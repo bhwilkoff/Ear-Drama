@@ -12,6 +12,7 @@
  *   ?view=plays                       Plays (js/plays-ui.js); ?play={script id},
  *   ?production={id}, ?production={id}&part={part id}  (this browser only)
  *   ?room={CODE}                      Listen Together's join sheet, over the view (§4.12)
+ *   #invite={TOKEN}                   a shared play's invitation, shown in Plays (§4.10a)
  * Path twins (/series/{key}, /episode/{id}, /search?q=) are forwarded into
  * these by 404.html. Harness doors: ?mute=1, ?door_seconds=n.
  *
@@ -223,6 +224,7 @@
   let firstRoute = true;
   function route() {
     takeRoomLink();
+    takeInviteLink();
     const r = parseRoute();
     VIEWS.forEach(v => { $(`view-${v}`).hidden = v !== r.view; });
     document.querySelectorAll('[data-nav]').forEach(a => {
@@ -249,6 +251,14 @@
     const q = p.toString();
     history.replaceState(null, '', q ? `?${q}` : location.pathname);
     TogetherUI.open(code);
+  }
+
+  /** An invite link (DEEP_LINKS.md): the token is held for this tab and leaves the address; Plays shows the invitation. */
+  function takeInviteLink() {
+    const token = PlaysShare.inviteToken(location);
+    if (!token) return;
+    PlaysShare.holdInvite(token);
+    history.replaceState(null, '', '?view=plays');
   }
 
   function setTitle(...parts) { document.title = [...parts.filter(Boolean), 'Ear Drama'].join(' · '); }

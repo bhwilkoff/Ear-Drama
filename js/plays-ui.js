@@ -7,6 +7,9 @@
  *
  * Every word of a script is drawn as printed; nothing here writes a list or
  * a blurb (§8 rule 2). The device voice is always labeled where it plays.
+ *
+ * Phase 2 (WEB-DESIGN §4.10a): a shared production's cast sheet is the
+ * Worker's (js/plays-share.js); recording is phase 1's, then uploaded.
  */
 const PlaysUI = (() => {
   'use strict';
@@ -20,6 +23,11 @@ const PlaysUI = (() => {
   let rec = null;
   /** The listen-through's rendered mix, kept for this page only: { id, from, url }. */
   let mix = null;
+  /** The route last drawn, redrawn when someone signs in or out here. */
+  let lastRoute = null;
+  const S = PlaysShare;
+  const REASONS = [['offensive', 'Offensive'], ['harassment', 'Harassment'], ['personal_information', 'Personal information'],
+                   ['not_a_performance', 'Not a performance'], ['other', 'Other']];
 
   const $ = (id) => document.getElementById(id);
   const ICON = {
@@ -130,6 +138,11 @@ const PlaysUI = (() => {
     }
     if (my !== token) return;
     body.replaceChildren();
+    if (S.pendingInvite()) {
+      const inv = await inviteBox(body, my);
+      if (my !== token) return;
+      body.append(inv);
+    }
     const mine = store.productions;
     if (mine.length) {
       const ul = h.el('ul', { class: 'play-list', 'aria-labelledby': 'plays-mine-h' });
@@ -162,6 +175,10 @@ const PlaysUI = (() => {
       section.append(ul);
     }
     body.append(section);
+    if (API.plays.available() && API.account.signedIn()) {
+      const classes = await classesBox(body, my);
+      if (my === token) body.append(classes);
+    }
   }
 
   /* ---- A play: its rights and parts ---- */
@@ -223,7 +240,7 @@ const PlaysUI = (() => {
     body.replaceChildren(h.stateBox('empty', { text: 'This production is not in this browser.' }));
   }
 
-  async function renderProduction(body, my, id) {
+  async function renderProduction(body, my, id, opts = {}) {
     body.replaceChildren(h.stateBox('loading'));
     let got;
     try { got = await production(my, id); } catch (err) {
@@ -235,6 +252,8 @@ const PlaysUI = (() => {
     if (!p || !script) { notOnDevice(body); return; }
     h.setTitle(p.title, 'Plays');
     $('plays-h').textContent = p.title;
+    const link = store.share(id);
+    if (link) return renderShared(body, my, p, script, link, opts);
 
     const refusal = h.el('p', { class: 'caption refusal', role: 'alert' });
     const apply = (change) => {
@@ -290,19 +309,423 @@ const PlaysUI = (() => {
         rerender();
       } }, 'Discard unused takes'));
     }
-    manage.append(h.el('button', { type: 'button', class: 'btn btn-ghost', onclick: async () => {
-      if (!confirm(`Delete ${p.title}? Every take is removed from this browser.`)) return;
-      if (mix && mix.id === id) { URL.revokeObjectURL(mix.url); mix = null; }
-      await store.delete(id);
-      h.navigate('?view=plays', true);
-    } }, 'Delete production'));
+    manage.append(deleteButton(p));
 
     body.replaceChildren(
       h.el('p', { class: 'caption cast-progress' }, progressLine(p, script)),
       h.el('ul', { class: 'cast-list', 'aria-label': 'Parts' }, rows),
       refusal,
       listenThrough(p, script, rerender),
+      shareBox(p, script, rerender),
       manage);
+  }
+
+  function deleteButton(p) {
+    return h.el('button', { type: 'button', class: 'btn btn-ghost', onclick: async () => {
+      if (!confirm(`Delete ${p.title}? Every take is removed from this browser.`)) return;
+      if (mix && mix.id === p.id) { URL.revokeObjectURL(mix.url); mix = null; }
+      await store.delete(p.id);
+      h.navigate('?view=plays', true);
+    } }, 'Delete production');
+  }
+
+  /* ---- Phase 2: a production shared through the Worker (§4.10a) ---- */
+
+  const signIn = () => { if (typeof AccountUI !== 'undefined') AccountUI.openSheet(); };
+
+  /** "Share this production": signed in only; while the Worker is a placeholder it is disabled, with no error. */
+  function shareBox(p, script, rerender) {
+    const box = h.el('div', { class: 'share-box' });
+    const line = h.el('p', { class: 'caption refusal', role: 'alert' });
+    if (!API.plays.available()) {
+      box.append(h.el('div', { class: 'actions' }, h.el('button', { type: 'button', class: 'btn', disabled: true }, 'Share this production')),
+        h.el('p', { class: 'caption' }, 'Not available yet'));
+      return box;
+    }
+    if (!API.account.signedIn()) {
+      box.append(h.el('div', { class: 'actions' }, h.el('button', { type: 'button', class: 'btn', onclick: signIn }, 'Share this production')),
+        h.el('p', { class: 'caption' }, 'Sharing needs a sign-in.'));
+      return box;
+    }
+    const name = h.el('input', { class: 'field-input', type: 'text', name: 'director', autocomplete: 'name', maxlength: '40',
+                                 placeholder: 'Your name', 'aria-label': 'Your name, optional' });
+    const go = h.el('button', { type: 'submit', class: 'btn' }, 'Share this production');
+    box.append(h.el('form', { class: 'take-form', onsubmit: async (e) => {
+      e.preventDefault();
+      go.disabled = true;
+      line.textContent = '';
+      try {
+        await S.share({ api: API.plays, store, local: store.production(p.id), script, displayName: name.value });
+        h.announce('Shared');
+        rerender();
+      } catch (err) {
+        console.error(err);
+        line.textContent = S.line(err);
+        go.disabled = false;
+      }
+    } }, name, go), line);
+    return box;
+  }
+
+  function sharedStatus(rec, script, part) {
+    const s = rec.parts[part.id] || { status: 'open' };
+    const name = s.performer ? ` · ${s.performer}` : '';
+    switch (s.status) {
+      case 'recording': {
+        const voiced = C.linesFor(script, part.id).filter(l => rec.chosen[l.id]).length;
+        return `${num.format(voiced)} of ${lines(part.lineCount)} recorded${name}`;
+      }
+      case 'done': return `Recorded${name}`;
+      case 'silent': return 'Left silent';
+      default: return lines(part.lineCount);
+    }
+  }
+
+  /** The consent step (Decision 059): the Worker's text exactly as it arrives; its version goes back with the answer. */
+  function askConsent(slot, consent) {
+    return new Promise(resolve => {
+      const done = (v) => { slot.replaceChildren(); resolve(v); };
+      const yes = h.el('button', { type: 'button', class: 'btn btn-primary', onclick: () => done(true) }, 'I agree');
+      slot.replaceChildren(h.el('section', { class: 'block consent', 'aria-labelledby': 'consent-h' },
+        h.el('h2', { class: 'section-header', id: 'consent-h' }, 'Consent'),
+        h.el('p', { class: 'body consent-text' }, String(consent.text || '')),
+        h.el('div', { class: 'actions' }, yes, h.el('button', { type: 'button', class: 'btn', onclick: () => done(false) }, 'Not now'))));
+      yes.focus();
+    });
+  }
+
+  /** Report a take or a member (guideline 1.2): a reason and an optional note. */
+  function reportForm(pid, target, onDone) {
+    const line = h.el('p', { class: 'caption refusal', role: 'alert' });
+    const reason = h.el('select', { class: 'field-input', 'aria-label': 'Reason' },
+      REASONS.map(([v, label]) => h.el('option', { value: v }, label)));
+    const note = h.el('input', { class: 'field-input', type: 'text', maxlength: '500', placeholder: 'Note', 'aria-label': 'Note, optional' });
+    const send = h.el('button', { type: 'submit', class: 'btn' }, 'Report');
+    const form = h.el('form', { class: 'report-form', onsubmit: async (e) => {
+      e.preventDefault();
+      send.disabled = true;
+      try {
+        const n = note.value.trim();
+        await API.plays.report({ production_id: pid, ...target, reason: reason.value, ...(n ? { note: n } : {}) });
+        h.announce('Reported');
+        onDone(true);
+      } catch (err) {
+        console.error(err);
+        line.textContent = S.line(err);
+        send.disabled = false;
+      }
+    } }, reason, note, send, h.el('button', { type: 'button', class: 'btn btn-ghost', onclick: () => onDone(false) }, 'Cancel'), line);
+    setTimeout(() => reason.focus(), 0);
+    return form;
+  }
+
+  async function renderShared(body, my, p, script, link, opts) {
+    const id = p.id;
+    const rerender = (o) => renderProduction(body, token, id, o);
+    if (!API.plays.available() || !API.account.signedIn()) {
+      const can = API.plays.available();
+      body.replaceChildren(h.el('p', { class: 'caption' }, can ? 'Sign in to see this production.' : 'Not available yet'),
+        h.el('div', { class: 'actions' }, can ? h.el('button', { type: 'button', class: 'btn', onclick: signIn }, 'Sign in') : null,
+          deleteButton(p)));
+      return;
+    }
+    let rec;
+    try { rec = await API.plays.get(link.pid); } catch (err) {
+      if (my !== token) return;
+      if (err.code === 'not_found') {
+        body.replaceChildren(h.el('p', { class: 'caption refusal' }, S.line(err)), h.el('div', { class: 'actions' }, deleteButton(p)));
+      } else failBox(body, err, () => rerender());
+      return;
+    }
+    if (my !== token) return;
+    const me = API.account.state().user_id;
+    const local = await S.follow(store, id, rec, me);
+    if (my !== token) return;
+    const pid = link.pid;
+    const line = h.el('p', { class: 'caption refusal', role: 'alert' });
+    const act = async (btn, fn) => {
+      btn.disabled = true;
+      line.textContent = '';
+      try { await fn(); rerender(); } catch (err) { console.error(err); line.textContent = S.line(err); btn.disabled = false; }
+    };
+    const button = (label, fn, cls = 'btn') => {
+      const b = h.el('button', { type: 'button', class: cls, onclick: () => act(b, fn) }, label);
+      return b;
+    };
+    const recording = S.recordingPart(rec);
+    const partHref = (part) => `?production=${encodeURIComponent(id)}&part=${encodeURIComponent(part)}`;
+
+    const rows = C.castParts(script).map(part => {
+      const s = rec.parts[part.id] || { status: 'open' };
+      const actions = h.el('div', { class: 'cast-actions' });
+      if (S.isMine(rec, part.id, me)) {
+        actions.append(h.el('a', { class: 'btn btn-accent', href: partHref(part.id) }, 'Record'));
+      } else if (rec.next === part.id) {
+        actions.append(button('Take part', () => API.plays.claim(pid, part.id), 'btn btn-accent'));
+        if (!C.isSpeaking(part.id)) actions.append(button('Leave silent', () => API.plays.partAction(pid, part.id, 'silent')));
+      } else if ((s.status === 'done' || s.status === 'silent') && (s.user_id === me || rec.director === me)) {
+        const b = button('Open part', () => API.plays.partAction(pid, part.id, 'reopen'));
+        b.disabled = !!recording;
+        actions.append(b);
+      }
+      return h.el('li', { class: 'cast-row', dataset: { status: s.status } },
+        h.el('a', { class: 'cast-main', href: partHref(part.id) },
+          h.el('span', { class: 'body-strong' }, part.title),
+          h.el('span', { class: 'caption' }, sharedStatus(rec, script, part))),
+        actions.childNodes.length ? actions : null);
+    });
+
+    const consentSlot = h.el('div');
+    const mineBox = h.el('div', { class: 'share-box' });
+    if (S.myParts(rec, me).length) {
+      const todo = S.pending(local, script, rec, me);
+      const flagged = todo.filter(t => t.bleed).length;
+      const ready = todo.length - flagged;
+      const status = h.el('p', { class: 'caption refusal', role: 'alert' });
+      const up = h.el('button', { type: 'button', class: 'btn', disabled: !ready, onclick: async () => {
+        up.disabled = true;
+        status.textContent = '';
+        const run = () => S.upload({ api: API.plays, store, local: store.production(id), script, rec, me,
+                                     agree: (c) => askConsent(consentSlot, c) });
+        let r = await run();
+        if (r.error && r.error.code === 'consent_required') r = await run();
+        if (my !== token) return;
+        if (r.error) { console.error(r.error); status.textContent = S.line(r.error); up.disabled = false; return; }
+        if (r.stopped) { up.disabled = false; return; }
+        h.announce(r.sent === 1 ? '1 take uploaded' : `${num.format(r.sent)} takes uploaded`);
+        rerender();
+      } }, ready === 1 ? 'Upload 1 take' : `Upload ${num.format(ready)} takes`);
+      const done = h.el('button', { type: 'button', class: 'btn', disabled: ready > 0, onclick: () =>
+        act(done, () => Promise.all(S.myParts(rec, me).map(part => API.plays.partAction(pid, part, 'done')))) }, 'Done with this part');
+      mineBox.append(h.el('div', { class: 'actions' }, up, done), status);
+      if (flagged) status.textContent = S.line({ code: 'bleed_flagged' });
+    }
+
+    body.replaceChildren(
+      h.el('ul', { class: 'cast-list', 'aria-label': 'Parts' }, rows),
+      line, mineBox, consentSlot,
+      sharedListen(rec, local, script, pid, opts, rerender),
+      peopleBox(rec, me, p, pid, rerender),
+      h.el('div', { class: 'actions' }, deleteButton(p)));
+  }
+
+  /** Listen through once every part is done or silent and every speaking line has a take (C5); then Publish, which only queues. */
+  function sharedListen(rec, local, script, pid, opts, rerender) {
+    const director = rec.director === API.account.state().user_id;
+    if (!S.complete(rec, script)) {
+      const n = S.unvoiced(rec, script).length;
+      const box = h.el('section', { class: 'block listen', 'aria-labelledby': 'listen-through-h' },
+        h.el('h2', { class: 'section-header', id: 'listen-through-h' }, 'Listen through'),
+        h.el('p', { class: 'caption' }, n ? (n === 1 ? '1 line still needs a voice.' : `${num.format(n)} lines still need a voice.`)
+          : S.line({ code: 'incomplete' })));
+      if (rec.hidden_takes) {
+        box.append(h.el('p', { class: 'caption' }, rec.hidden_takes === 1 ? '1 take is hidden from you.'
+          : `${num.format(rec.hidden_takes)} takes are hidden from you.`));
+      }
+      return box;
+    }
+    const here = C.stableStringify(local.chosen) === C.stableStringify(rec.chosen) && !C.missingSpeech(local, script).length;
+    let box;
+    if (here) {
+      box = listenThrough(local, script, () => rerender(), opts.autoplay);
+    } else {
+      const status = h.el('p', { class: 'caption', role: 'status' });
+      const go = h.el('button', { type: 'button', class: 'btn btn-primary', onclick: async () => {
+        go.disabled = true;
+        status.textContent = 'Getting the takes';
+        try {
+          await S.bringHome({ api: API.plays, store, localId: local.id, rec });
+          rerender({ autoplay: true });
+        } catch (err) { console.error(err); status.textContent = S.line(err); go.disabled = false; }
+      } }, svg('play', 'i-inline'), 'Listen through');
+      box = h.el('section', { class: 'block listen', 'aria-labelledby': 'listen-through-h' },
+        h.el('h2', { class: 'section-header', id: 'listen-through-h' }, 'Listen through'), go, status);
+    }
+    if (director) {
+      const line = h.el('p', { class: 'caption refusal', role: 'alert' });
+      if (rec.archive) {
+        box.append(h.el('p', { class: 'caption', role: 'status' },
+          rec.archive.status === 'pending_owner_account' ? 'Queued for archive.org' : 'Queued'));
+      } else {
+        const pub = h.el('button', { type: 'button', class: 'btn', onclick: async () => {
+          pub.disabled = true;
+          line.textContent = '';
+          try { await API.plays.publish(pid); rerender(); } catch (err) { console.error(err); line.textContent = S.line(err); pub.disabled = false; }
+        } }, 'Publish');
+        box.append(h.el('div', { class: 'actions' }, pub), line);
+      }
+    }
+    return box;
+  }
+
+  /** The people in a production, by display name only: Invite for the director; Report and Block for everyone else (§11.4). */
+  function peopleBox(rec, me, p, pid, rerender) {
+    const ul = h.el('ul', { class: 'cast-list', 'aria-labelledby': 'people-h' });
+    for (const m of rec.members) {
+      const row = h.el('li', { class: 'cast-row' });
+      const who = m.display_name || 'No name';
+      const tag = m.user_id === me ? 'You' : m.director ? 'Director' : '';
+      row.append(h.el('div', { class: 'cast-main' }, h.el('span', { class: 'body-strong' }, who),
+        tag ? h.el('span', { class: 'caption' }, tag) : null));
+      if (m.user_id !== me) {
+        const acts = h.el('div', { class: 'cast-actions' });
+        const report = h.el('button', { type: 'button', class: 'btn btn-ghost', onclick: () => {
+          acts.replaceWith(reportForm(pid, { user_id: m.user_id }, () => rerender()));
+        } }, 'Report');
+        const block = h.el('button', { type: 'button', class: 'btn btn-ghost', onclick: async () => {
+          if (!confirm(`Block ${who}? You will no longer hear their takes.`)) return;
+          block.disabled = true;
+          try { await API.plays.block(m.user_id); h.announce(`${who} blocked`); rerender(); } catch (err) { console.error(err); block.disabled = false; }
+        } }, 'Block');
+        acts.append(report, block);
+        row.append(acts);
+      }
+      ul.append(row);
+    }
+    const box = h.el('section', { class: 'block', 'aria-labelledby': 'people-h' },
+      h.el('h2', { class: 'section-header', id: 'people-h' }, 'People'), ul);
+    if (rec.director === me) {
+      const slot = h.el('div', { class: 'invite-slot' });
+      const line = h.el('p', { class: 'caption refusal', role: 'alert' });
+      const inv = h.el('button', { type: 'button', class: 'btn', onclick: async () => {
+        inv.disabled = true;
+        line.textContent = '';
+        try {
+          const made = await API.plays.invite(pid);
+          const url = S.inviteLink(made.token, location.origin + location.pathname);
+          const field = h.el('input', { class: 'field-input', type: 'text', readonly: true, value: url, 'aria-label': 'Invite link' });
+          const days = Math.max(1, Math.round((made.expires_at - Date.now()) / 86400000));
+          slot.replaceChildren(h.el('div', { class: 'take-form' }, field,
+            h.el('button', { type: 'button', class: 'btn', onclick: async () => {
+              try { if ((await shareTarget({ title: p.title, text: p.title, url })) === 'copied') h.announce('Link copied'); } catch { field.select(); }
+            } }, 'Share link')),
+            h.el('p', { class: 'caption' }, days === 1 ? 'Works for 1 day.' : `Works for ${num.format(days)} days.`));
+          inv.disabled = false;
+        } catch (err) { console.error(err); line.textContent = S.line(err); inv.disabled = false; }
+      } }, 'Invite');
+      box.append(h.el('div', { class: 'actions' }, inv), slot, line);
+    }
+    return box;
+  }
+
+  /* ---- An invite link (DEEP_LINKS.md): joining takes the person's tap, signed in ---- */
+
+  const inviteStatus = (pt) => ({ recording: 'Recording', done: 'Recorded', silent: 'Left silent' })[pt.status] || lines(pt.lineCount);
+
+  async function inviteBox(body, my) {
+    const token = S.pendingInvite();
+    const box = h.el('section', { class: 'block invite', 'aria-labelledby': 'invite-h' },
+      h.el('h2', { class: 'section-header', id: 'invite-h' }, 'Invitation'));
+    const line = h.el('p', { class: 'caption refusal', role: 'alert' });
+    const dismiss = h.el('button', { type: 'button', class: 'btn btn-ghost', onclick: () => {
+      S.holdInvite(null);
+      box.remove();
+    } }, 'Not now');
+    if (!API.plays.available()) {
+      box.append(h.el('p', { class: 'caption' }, 'Not available yet'), h.el('div', { class: 'actions' }, dismiss));
+      return box;
+    }
+    if (!API.account.signedIn()) {
+      box.append(h.el('div', { class: 'actions' },
+        h.el('button', { type: 'button', class: 'btn btn-primary', onclick: signIn }, 'Sign in to join'), dismiss));
+      return box;
+    }
+    let inv;
+    try { inv = await API.plays.viewInvite(token); } catch (err) {
+      console.error(err);
+      line.textContent = S.line(err);
+      box.append(line, h.el('div', { class: 'actions' }, dismiss));
+      return box;
+    }
+    const scripts = await API.castableScripts().catch(() => []);
+    const script = scripts.find(x => x.id === inv.scriptID);
+    const usable = !!script && script.revision === inv.scriptRevision;
+    box.append(h.el('p', { class: 'body-strong' }, inv.title));
+    const ul = h.el('ul', { class: 'cast-list', 'aria-label': 'Parts' });
+    for (const pt of inv.parts) {
+      const row = h.el('li', { class: 'cast-row', dataset: { status: pt.status } },
+        h.el('div', { class: 'cast-main' }, h.el('span', { class: 'body-strong' }, C.partTitle(pt.id)),
+          h.el('span', { class: 'caption' }, inviteStatus(pt))));
+      if (pt.id === inv.next && usable && !inv.member) {
+        const name = h.el('input', { class: 'field-input', type: 'text', name: 'performer', autocomplete: 'name', maxlength: '40',
+                                     placeholder: 'Your name', 'aria-label': `Your name, optional, for ${C.partTitle(pt.id)}` });
+        const go = h.el('button', { type: 'submit', class: 'btn btn-accent' }, 'Take part');
+        row.append(h.el('div', { class: 'cast-actions' }, h.el('form', { class: 'take-form', onsubmit: async (e) => {
+          e.preventDefault();
+          go.disabled = true;
+          line.textContent = '';
+          try {
+            const { local } = await S.join({ api: API.plays, store, token, part: pt.id, displayName: name.value, script });
+            S.holdInvite(null);
+            h.navigate(`?production=${encodeURIComponent(local.id)}`, true);
+          } catch (err) { console.error(err); line.textContent = S.line(err); go.disabled = false; }
+        } }, name, go)));
+      }
+      ul.append(row);
+    }
+    box.append(ul, line);
+    if (!usable) line.textContent = S.line({ code: 'revision_mismatch' });
+    const acts = h.el('div', { class: 'actions' });
+    if (inv.member && usable) {
+      acts.append(h.el('button', { type: 'button', class: 'btn', onclick: async () => {
+        try {
+          let local = store.findShared(inv.id);
+          if (!local) {
+            local = await store.create(script);
+            await store.setShare(local.id, { pid: inv.id });
+          }
+          S.holdInvite(null);
+          h.navigate(`?production=${encodeURIComponent(local.id)}`, true);
+        } catch (err) { console.error(err); line.textContent = S.line(err); }
+      } }, 'Open'));
+    }
+    acts.append(dismiss);
+    box.append(acts);
+    return box;
+  }
+
+  /* ---- Classes (Decision 059): a teacher makes one and shares its code; a student joins with it ---- */
+
+  async function classesBox(body, my) {
+    const box = h.el('section', { class: 'block', 'aria-labelledby': 'classes-h' },
+      h.el('h2', { class: 'section-header', id: 'classes-h' }, 'Classes'));
+    const line = h.el('p', { class: 'caption refusal', role: 'alert' });
+    const redraw = async () => { const b = await classesBox(body, my); box.replaceWith(b); };
+    let list = { teaching: [], member_of: [] };
+    try { list = await API.plays.classes(); } catch (err) { console.error(err); line.textContent = S.line(err); }
+    const rows = [
+      ...list.teaching.map(c => h.el('li', { class: 'cast-row' },
+        h.el('div', { class: 'cast-main' }, h.el('span', { class: 'body-strong' }, c.name),
+          h.el('span', { class: 'caption' }, c.under13 ? 'Under 13 · joins wait for the school’s consent' : 'Your class')),
+        h.el('span', { class: 'class-code tabular body-strong', 'aria-label': `Code ${c.code.split('').join(' ')}` },
+          `${c.code.slice(0, 4)} ${c.code.slice(4)}`))),
+      ...list.member_of.map(c => h.el('li', { class: 'cast-row' },
+        h.el('div', { class: 'cast-main' }, h.el('span', { class: 'body-strong' }, c.name)))),
+    ];
+    if (rows.length) box.append(h.el('ul', { class: 'cast-list', 'aria-label': 'Classes' }, rows));
+
+    const cname = h.el('input', { class: 'field-input', type: 'text', maxlength: '40', placeholder: 'Class name',
+                                  'aria-label': 'Class name', required: true });
+    const under = h.el('input', { type: 'checkbox', id: 'class-under13' });
+    const make = h.el('button', { type: 'submit', class: 'btn' }, 'Make a class');
+    const code = h.el('input', { class: 'field-input class-code-input', type: 'text', maxlength: '12', placeholder: 'Class code',
+                                 'aria-label': 'Class code', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', required: true });
+    const sname = h.el('input', { class: 'field-input', type: 'text', maxlength: '40', autocomplete: 'name', placeholder: 'Your name',
+                                  'aria-label': 'Your name, optional' });
+    const join = h.el('button', { type: 'submit', class: 'btn' }, 'Join a class');
+    const submit = (btn, fn) => async (e) => {
+      e.preventDefault();
+      btn.disabled = true;
+      line.textContent = '';
+      try { await fn(); await redraw(); } catch (err) { console.error(err); line.textContent = S.line(err); btn.disabled = false; }
+    };
+    box.append(
+      h.el('form', { class: 'take-form class-form', onsubmit: submit(make, () => API.plays.createClass(cname.value, under.checked)) },
+        cname, h.el('label', { class: 'check', for: 'class-under13' }, under, h.el('span', { class: 'body' }, 'Under 13')), make),
+      h.el('form', { class: 'take-form class-form', onsubmit: submit(join, () => API.plays.joinClass(code.value, sname.value)) },
+        code, sname, join),
+      line);
+    return box;
   }
 
   /**
@@ -310,7 +733,7 @@ const PlaysUI = (() => {
    * recording flow, so the listen-through opens only when every speaking line
    * has a human take; reaching its end without seeking ahead finishes the play.
    */
-  function listenThrough(p, script, rerender) {
+  function listenThrough(p, script, rerender, autoplay = false) {
     const box = h.el('section', { class: 'block listen', 'aria-labelledby': 'listen-through-h' },
       h.el('h2', { class: 'section-header', id: 'listen-through-h' }, 'Listen through'));
     const missing = C.missingSpeech(p, script).length;
@@ -368,6 +791,7 @@ const PlaysUI = (() => {
 
     box.append(play, slot, status);
     if (mix && mix.id === p.id && mix.from === from) attach(false);
+    else if (autoplay) prepare(true);
     if (finished) {
       box.append(h.el('div', { class: 'actions' }, h.el('button', { type: 'button', class: 'btn', onclick: async () => {
         try { await store.exportMix(p.id); } catch (err) { console.error(err); status.textContent = 'The mix did not export.'; }
@@ -396,13 +820,57 @@ const PlaysUI = (() => {
     h.setTitle(title, p.title, 'Plays');
     $('plays-h').textContent = title;
     const back = h.el('a', { class: 'eyebrow-link section-header', href: `?production=${encodeURIComponent(id)}` }, p.title);
-    if (C.stateOf(p, part).status !== 'recording') {
+    const link = store.share(id);
+    if (link && API.plays.available() && API.account.signedIn()) {
+      let remote = null;
+      try { remote = await API.plays.get(link.pid); } catch (err) { console.error(err); }
+      if (my !== token) return;
+      if (remote) {
+        const me = API.account.state().user_id;
+        const local = await S.follow(store, id, remote, me);
+        if (my !== token) return;
+        if (!S.isMine(remote, part, me)) { sharedReadAlong(body, back, local, script, part, remote, link.pid, my); return; }
+      }
+    }
+    if (C.stateOf(store.production(id), part).status !== 'recording') {
       body.replaceChildren(back, h.el('ol', { class: 'read-along' },
         C.linesFor(script, part).map(l => h.el('li', {}, lineView(l)))));
       return;
     }
     rec = { key, id, part, script, s: null, index: 0, headphones: false, back };
     paintRecording();
+  }
+
+  /** Another member's part: the lines with the takes the Worker shows this person, each playable and reportable. */
+  function sharedReadAlong(body, back, local, script, part, rec, pid, my) {
+    let player = null;
+    const play = async (btn, takeId) => {
+      btn.disabled = true;
+      try {
+        const bytes = await API.plays.audio(pid, takeId);
+        if (my !== token) return;
+        if (player) { player.pause(); URL.revokeObjectURL(player.src); }
+        player = new Audio(URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' })));
+        player.muted = muted;
+        if (typeof Player !== 'undefined') Player.pause();
+        await player.play().catch(() => {});
+      } catch (err) { console.error(err); h.announce(S.line(err)); }
+      btn.disabled = false;
+    };
+    const items = C.linesFor(script, part).map(l => {
+      const li = h.el('li', {}, lineView(l));
+      const takeId = rec.chosen[l.id];
+      if (takeId) {
+        const acts = h.el('div', { class: 'take-row' });
+        const b = h.el('button', { type: 'button', class: 'btn btn-ghost', onclick: () => play(b, takeId) }, svg('play', 'i-inline'), 'Take');
+        acts.append(b, h.el('button', { type: 'button', class: 'btn btn-ghost', onclick: () => {
+          acts.replaceWith(reportForm(pid, { take_id: takeId }, () => renderPart(body, ++token, local.id, part)));
+        } }, 'Report'));
+        li.append(acts);
+      }
+      return li;
+    });
+    body.replaceChildren(back, h.el('ol', { class: 'read-along' }, items));
   }
 
   function startRecording() {
@@ -556,6 +1024,12 @@ const PlaysUI = (() => {
   /** "Done with this part" hands the device on (§2.5). */
   function finishPart() {
     const { id, part, script } = rec;
+    // Shared: the takes are uploaded and the part finished on the Worker, from the cast sheet.
+    if (store.share(id)) {
+      leave();
+      h.navigate(`?production=${encodeURIComponent(id)}`, true);
+      return;
+    }
     try {
       store.update(C.finish(store.production(id), script, part));
     } catch (err) {
@@ -591,8 +1065,21 @@ const PlaysUI = (() => {
     rec = null;
   }
 
+  let watching = false;
   function render(r, helpers) {
     h = helpers;
+    lastRoute = r;
+    if (!watching && API.account && API.account.onChange) {
+      watching = true;
+      let was = API.account.signedIn();
+      API.account.onChange(() => {
+        const now = API.account.signedIn();
+        if (now === was) return;
+        was = now;
+        const live = rec && rec.s && rec.s.started;
+        if (!live && lastRoute && !$('view-plays').hidden) render(lastRoute, h);
+      });
+    }
     const my = ++token;
     const body = $('plays-body');
     const id = r.p.get('production');
