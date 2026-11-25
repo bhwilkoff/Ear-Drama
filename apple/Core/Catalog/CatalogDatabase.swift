@@ -341,7 +341,7 @@ nonisolated final class CatalogDatabase: @unchecked Sendable {
             SELECT \(Self.episodeColumns) FROM episodes e JOIN series s ON s.key = e.series_key
             WHERE EXISTS (SELECT 1 FROM recordings r WHERE r.episode_id = e.id) \(recommendAnd)
             ORDER BY random() LIMIT 1
-            """, [], Self.episode).first
+            """, [], decodeEpisode).first
     }
 
     /// `search(q)`: word-prefix, never substring, on every platform (§3.4).
