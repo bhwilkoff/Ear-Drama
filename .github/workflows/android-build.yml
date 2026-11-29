@@ -42,22 +42,15 @@ on:
     # Every branch that touches Android builds here, so agents verify in the cloud, not on the owner's Mac
     # (owner 2026-11-29). Tag pushes ignore the path filter.
     branches: ['**']
-    paths:
-      - 'android/**'
-      - 'assets/**'
-      - 'design-radios.json'
-      - 'design-tokens.json'
-      - 'art/radios/**'
-      - 'AppVersion.xcconfig'
-      - 'tools/test_version_contract.py'
-      - 'tools/set_app_identity.py'
-      - '.github/workflows/android-build.yml'
     tags:
       - 'v*-android'
       - 'v*-share'
     paths:
       - 'android/**'
       - 'assets/**'
+      - 'design-radios.json'
+      - 'design-tokens.json'
+      - 'art/radios/**'
       - 'AppVersion.xcconfig'
       - 'tools/test_version_contract.py'
       - 'tools/set_app_identity.py'
