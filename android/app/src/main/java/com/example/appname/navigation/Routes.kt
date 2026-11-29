@@ -8,8 +8,6 @@ import kotlinx.serialization.Serializable
 sealed interface Route : NavKey {
     /** Home (ANDROID-DESIGN §4.1; was Listen). */
     @Serializable data object Listen : Route
-    /** Browse: series and plays together (§4.2; was Series). */
-    @Serializable data object SeriesBrowse : Route
     /** Stations: Tonight in 19xx (§4.10), pushed from Home's On the air and Listen door (§3.1). */
     @Serializable data object Radio : Route
     /** Record (§4.9a, Decision 075): your productions, today's play, the plays. Not on a TV. */
@@ -83,15 +81,14 @@ sealed interface Route : NavKey {
  */
 enum class Tab(val label: String, val root: Route) {
     Home("Home", Route.Listen),
-    Browse("Browse", Route.SeriesBrowse),
-    Record("Record", Route.Record),
     Search("Search", Route.Search),
+    Record("Record", Route.Record),
     Library("Library", Route.Library),
     ;
 
     companion object {
-        /** The names before Decision 075 still open: listen, series, plays (now Record). */
-        private val RENAMED = mapOf("listen" to Home, "series" to Browse, "plays" to Record)
+        /** The names before Decision 075 still open: listen, series, plays (now Record); Browse is Search (Decision 092). */
+        private val RENAMED = mapOf("listen" to Home, "series" to Search, "browse" to Search, "plays" to Record)
 
         /** Doors that open Home and then push a screen that is no longer a tab (Decision 075). */
         fun pushedFromHome(name: String): Route? = when (name.lowercase()) {

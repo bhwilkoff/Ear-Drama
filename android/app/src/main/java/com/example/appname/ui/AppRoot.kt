@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmarks
-import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Search
@@ -37,6 +36,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import com.example.appname.app.AppContainer
+import com.example.appname.data.SearchFilters
 import com.example.appname.navigation.InboxRequest
 import com.example.appname.navigation.LocalPlayerMuted
 import com.example.appname.navigation.Route
@@ -63,14 +63,12 @@ import com.example.appname.ui.screens.RecordingScreen
 import com.example.appname.ui.screens.ScriptScreen
 import com.example.appname.ui.screens.PlayerSheet
 import com.example.appname.ui.screens.SearchScreen
-import com.example.appname.ui.screens.SeriesBrowseScreen
 import com.example.appname.ui.screens.SeriesScreen
 import com.example.appname.ui.screens.SurpriseScreen
 import com.example.appname.ui.screens.TranscriptScreen
 
 private fun Tab.icon(): ImageVector = when (this) {
     Tab.Home -> Icons.Filled.Home
-    Tab.Browse -> Icons.Filled.Explore
     Tab.Record -> Icons.Filled.Mic
     Tab.Search -> Icons.Filled.Search
     Tab.Library -> Icons.Filled.Bookmarks
@@ -92,8 +90,7 @@ fun AppRoot(
     var selected by rememberSaveable { mutableStateOf(Tab.Home) }
     var voicesRequest by remember { mutableStateOf(0) }
     var playerOpen by rememberSaveable { mutableStateOf(false) }
-    var incomingSearch by remember { mutableStateOf<String?>(null) }
-    var browseGenre by remember { mutableStateOf<String?>(null) }
+    var incomingSearch by remember { mutableStateOf<InboxRequest.Search?>(null) }
     var browseDramas by remember { mutableStateOf(false) }
     var browseVoices by remember { mutableStateOf(false) }
     var studioDoor by remember { mutableStateOf<InboxRequest.Read?>(null) }
@@ -145,7 +142,7 @@ fun AppRoot(
                 is InboxRequest.Person -> stacks.getValue(selected).navigateTo(Route.Person(request.id))
                 is InboxRequest.Search -> {
                     selected = Tab.Search
-                    incomingSearch = request.query
+                    incomingSearch = request
                 }
                 is InboxRequest.Room -> {
                     roomCode = request.code
@@ -193,12 +190,12 @@ fun AppRoot(
 
     val openEpisode: (String) -> Unit = { id -> stack.navigateTo(Route.Episode(id)) }
     val openSeries: (String) -> Unit = { key -> stack.navigateTo(Route.Series(key)) }
-    // A series page's genre link: Browse at its root, filtered to that genre.
+    // A series page's genre link: Search at its root, with that genre set.
     val openGenre: (String) -> Unit = { genre ->
-        val browse = stacks.getValue(Tab.Browse)
-        while (browse.size > 1) browse.removeAt(browse.lastIndex)
-        browseGenre = genre
-        selected = Tab.Browse
+        val search = stacks.getValue(Tab.Search)
+        while (search.size > 1) search.removeAt(search.lastIndex)
+        incomingSearch = InboxRequest.Search("", SearchFilters(genre = genre))
+        selected = Tab.Search
     }
     val openPerson: (String) -> Unit = { id -> stack.navigateTo(Route.Person(id)) }
     val openTranscript: (String) -> Unit = { id -> stack.navigateTo(Route.Transcript(id)) }
@@ -294,27 +291,16 @@ fun AppRoot(
                                 ListenScreen(
                                     onOpenEpisode = openEpisode, onOpenSeries = openSeries,
                                     onSurprise = { stack.navigateTo(Route.Surprise) },
-                                    onBrowse = { haptics(Haptic.Selection); selected = Tab.Browse },
+                                    onBrowse = { haptics(Haptic.Selection); selected = Tab.Search },
                                     onOpenDrama = openDrama,
-                                    onDramas = { haptics(Haptic.Selection); browseDramas = true; selected = Tab.Browse },
+                                    onDramas = { haptics(Haptic.Selection); browseDramas = true; selected = Tab.Search },
                                     onOpenPerson = openPerson,
-                                    onVoices = { haptics(Haptic.Selection); browseVoices = true; selected = Tab.Browse },
+                                    onVoices = { haptics(Haptic.Selection); browseVoices = true; selected = Tab.Search },
                                     onOpenStations = { stack.navigateTo(Route.Radio) },
                                     onOpenScript = openScript,
                                     onOpenProduction = openProduction,
                                     onRead = openReader,
                                     onOpenStudio = openStudio,
-                                )
-                            }
-                            entry<Route.SeriesBrowse> {
-                                SeriesBrowseScreen(
-                                    onOpenSeries = openSeries,
-                                    genreRequest = browseGenre, onGenreRequestHandled = { browseGenre = null },
-                                    dramasRequest = browseDramas, onDramasRequestHandled = { browseDramas = false },
-                                    voicesRequest = browseVoices, onVoicesRequestHandled = { browseVoices = false },
-                                    onOpenPerson = openPerson,
-                                    onOpenDrama = openDrama,
-                                    onOpenScript = openScript,
                                 )
                             }
                             entry<Route.Surprise> {
@@ -329,7 +315,7 @@ fun AppRoot(
                             entry<Route.Record> {
                                 RecordScreen(
                                     onOpenScript = openScript, onOpenProduction = openProduction, onOpenDrama = openDrama,
-                                    onDramas = { haptics(Haptic.Selection); browseDramas = true; selected = Tab.Browse },
+                                    onDramas = { haptics(Haptic.Selection); browseDramas = true; selected = Tab.Search },
                                     onRead = openReader,
                                     onOpenStudio = openStudio,
                                     onAddScript = { stack.navigateTo(Route.AddScript) },
@@ -357,6 +343,9 @@ fun AppRoot(
                                     onAddScript = { stack.navigateTo(Route.AddScript) },
                                     onOpenOwn = openOwn,
                                     onReadAt = openReaderAt,
+                                    onOpenDrama = openDrama,
+                                    dramasRequest = browseDramas, onDramasRequestHandled = { browseDramas = false },
+                                    voicesRequest = browseVoices, onVoicesRequestHandled = { browseVoices = false },
                                 )
                             }
                             entry<Route.Library> {
@@ -367,7 +356,7 @@ fun AppRoot(
                                     onListenTogether = { roomSheet = true },
                                     onOpenDownloads = { stack.navigateTo(Route.Downloads) },
                                     voicesRequest = voicesRequest,
-                                    onBrowse = { haptics(Haptic.Selection); selected = Tab.Browse },
+                                    onBrowse = { haptics(Haptic.Selection); selected = Tab.Search },
                                     onRecord = { haptics(Haptic.Selection); selected = Tab.Record },
                                     onOpenList = { stack.navigateTo(Route.LibraryList(it)) },
                                     onOpenPlay = { stack.navigateTo(Route.PlayProductions(it)) },

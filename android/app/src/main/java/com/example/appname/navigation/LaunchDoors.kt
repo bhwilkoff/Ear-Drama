@@ -11,7 +11,7 @@ sealed interface InboxRequest {
     data class Tab(val tab: String) : InboxRequest
     data class Item(val id: String) : InboxRequest
     data class Series(val key: String) : InboxRequest
-    data class Search(val query: String) : InboxRequest
+    data class Search(val query: String, val filters: com.example.appname.data.SearchFilters = com.example.appname.data.SearchFilters()) : InboxRequest
     data class Person(val id: String) : InboxRequest
 
     /** A Listen Together invitation: the sheet opens with [code] filled in; joining waits for Join. */

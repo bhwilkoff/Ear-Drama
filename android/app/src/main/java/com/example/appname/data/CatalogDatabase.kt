@@ -372,7 +372,10 @@ class CatalogDatabase internal constructor(private val connection: SQLiteConnect
     }
 
     /** §5 `seriesBrowse`: the listener drives it, so no `recommendAnd`. */
-    suspend fun seriesBrowse(filter: BrowseFilter, limit: Int = 200, offset: Int = 0): List<SeriesRow> = read {
+    suspend fun seriesBrowse(filter: BrowseFilter, limit: Int = 200, offset: Int = 0): List<SeriesRow> =
+        read { seriesBrowseBlocking(filter, limit, offset) }
+
+    private fun seriesBrowseBlocking(filter: BrowseFilter, limit: Int, offset: Int): List<SeriesRow> {
         val (clause, binds) = facetClause(filter)
         val order = when (filter.sort) {
             SeriesSort.Popular -> if (hasDownloads) {
@@ -382,7 +385,7 @@ class CatalogDatabase internal constructor(private val connection: SQLiteConnect
             SeriesSort.Episodes -> "s.episodes DESC, $nameKey COLLATE NOCASE, s.key"
             SeriesSort.FirstAired -> "s.first_date IS NULL, s.first_date, $nameKey COLLATE NOCASE, s.key"
         }
-        queryRaw(
+        return queryRaw(
             "SELECT $SERIES_COLUMNS FROM series s WHERE 1 = 1$clause ORDER BY $order LIMIT ? OFFSET ?",
             binds + limit + offset,
             ::seriesRow,
@@ -597,16 +600,18 @@ class CatalogDatabase internal constructor(private val connection: SQLiteConnect
      * people; a date the query names lists what aired then; what is said in a
      * shown transcript is its own section.
      */
-    suspend fun search(query: String, limit: Int = 100): SearchResults = read {
+    suspend fun search(query: String, limit: Int = 100): SearchResults = read { searchBlocking(query, limit) }
+
+    private fun searchBlocking(query: String, limit: Int, seriesLimit: Int = 20, transcriptLimit: Int = 50): SearchResults {
         val aired = airedBlocking(query, limit)
         val all = matchExpression(query, column = if (ftsHasTranscript) NON_TRANSCRIPT_COLUMNS else null)
-            ?: return@read SearchResults(emptyList(), emptyList(), aired = aired)
+            ?: return SearchResults(emptyList(), emptyList(), aired = aired)
         val seriesOnly = matchExpression(query, column = "series")!!
         val series = queryRaw(
             "SELECT $SERIES_COLUMNS FROM series s WHERE s.key IN (" +
                 "SELECT e.series_key FROM episodes_fts f JOIN episodes e ON e.rowid = f.rowid " +
-                "WHERE episodes_fts MATCH ?) ORDER BY s.episodes DESC, s.name COLLATE NOCASE LIMIT 20",
-            listOf(seriesOnly),
+                "WHERE episodes_fts MATCH ?) ORDER BY s.episodes DESC, s.name COLLATE NOCASE LIMIT ?",
+            listOf(seriesOnly, seriesLimit),
             ::seriesRow,
         )
         val episodes = queryRaw(
@@ -616,7 +621,24 @@ class CatalogDatabase internal constructor(private val connection: SQLiteConnect
             listOf(all, limit),
             ::episodeRow,
         )
-        SearchResults(series, episodes, searchPeopleBlocking(query), aired, transcriptBlocking(query, all))
+        return SearchResults(series, episodes, searchPeopleBlocking(query), aired, transcriptBlocking(query, all, transcriptLimit))
+    }
+
+    /**
+     * Search with its filters (Decision 092): the query's matches read wide, then narrowed by [SearchNarrowing] and cut to
+     * each section's usual length, the Series in the Sort's catalog order; the facet counts are over the same wide
+     * matches. [scripted] is the series keys "Has a script" keeps (a script this device holds).
+     */
+    suspend fun searchFiltered(query: String, filters: SearchFilters, scripted: Set<String>): FilteredSearch = read {
+        val wide = searchBlocking(query, limit = 1000, seriesLimit = 1000, transcriptLimit = 500)
+        val index = seriesBrowseBlocking(BrowseFilter(sort = filters.sort), Int.MAX_VALUE, 0)
+        val byKey = index.associateBy { it.key }
+        val order = index.withIndex().associate { (i, s) -> s.key to i }
+        val full = wide.copy(series = wide.series.map { byKey[it.key] ?: it })
+        FilteredSearch(
+            SearchNarrowing.narrow(full, filters, byKey, order, scripted),
+            SearchNarrowing.counts(full, filters, byKey, scripted),
+        )
     }
 
     /**

@@ -183,7 +183,7 @@ fun LibraryScreen(
                 }
                 if (side == LibraryModel.LISTENING) {
                     if (listeningEmpty) {
-                        item(key = "empty") { EmptyMessage("Nothing played yet.", action = EmptyAction("Browse", onBrowse)) }
+                        item(key = "empty") { EmptyMessage("Nothing played yet.", action = EmptyAction("Search", onBrowse)) }
                         n++
                     }
                     n += upNextItems(up, onOpenEpisode, onAll = { onOpenList(LIST_UP) })

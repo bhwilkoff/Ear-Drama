@@ -64,12 +64,13 @@ class LaunchDoorsTest {
         assertEquals(null, LaunchDoors.from(mapOf("appname_start_read_part" to ""), debug = true).startReadPart)
     }
 
-    /** Decision 075: five tabs; Stations and Surprise are Home pushes, and the old names still open. */
+    /** Decision 092: four tabs (Browse is Search); Stations and Surprise are Home pushes, and the old names still open. */
     @Test
     fun tabsAreActionsAndOldNamesStillOpen() {
-        assertEquals(listOf("Home", "Browse", "Record", "Search", "Library"), Tab.entries.map { it.label })
+        assertEquals(listOf("Home", "Search", "Record", "Library"), Tab.entries.map { it.label })
         assertEquals(Tab.Home, Tab.named("listen"))
-        assertEquals(Tab.Browse, Tab.named("series"))
+        assertEquals(Tab.Search, Tab.named("series"))
+        assertEquals(Tab.Search, Tab.named("browse"))
         assertEquals(null, Tab.named("radio"))
         assertEquals(Route.Radio, Tab.pushedFromHome("radio"))
         assertEquals(Tab.Record, Tab.named("plays"))

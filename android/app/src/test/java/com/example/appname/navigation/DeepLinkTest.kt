@@ -40,6 +40,14 @@ class DeepLinkTest {
         assertEquals(InboxRequest.Search("sorry wrong"), DeepLink.parse("https://eardrama.org/search?q=sorry+wrong"))
         assertEquals(InboxRequest.Search("Agnes M"), DeepLink.parse("eardrama://search?q=Agnes%20M#x"))
         assertEquals(InboxRequest.Search(""), DeepLink.parse("eardrama://search"))
+        val western = com.example.appname.data.SearchFilters(genre = "western", decade = 1950, network = "CBS", hasScript = true, sort = com.example.appname.data.SeriesSort.Name)
+        assertEquals(
+            InboxRequest.Search("gun", western),
+            DeepLink.parse("https://eardrama.org/search?q=gun&genre=western&decade=1950&network=CBS&script=1&sort=name"),
+        )
+        assertEquals(InboxRequest.Search("", western), DeepLink.parse("eardrama://browse?genre=western&decade=1957&network=CBS&script=1&sort=az"))
+        assertEquals(InboxRequest.Search("", com.example.appname.data.SearchFilters(genre = "comedy")), DeepLink.parse("eardrama://series?genre=comedy"))
+        assertEquals(InboxRequest.Series("suspense"), DeepLink.parse("eardrama://series/suspense"))
         assertEquals(InboxRequest.Tab("Library"), DeepLink.parse("https://eardrama.org/library"))
         assertEquals(InboxRequest.Tab("Library"), DeepLink.parse("https://eardrama.org/library/"))
     }
