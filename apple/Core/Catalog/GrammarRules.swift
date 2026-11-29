@@ -415,16 +415,20 @@ nonisolated enum ShowLine {
         func count(_ genre: String, _ decade: Int) -> Int { cells["\(genre)|\(decade)"] ?? 0 }
     }
 
-    /// Browse's decade by genre field: the shows per cell, decades in order. A show with no genre or
-    /// no first year is counted in `none` and left off the field.
-    static func decadeField(_ shows: [(genre: String?, first: String?)]) -> DecadeField {
+    /// Browse's decade by genre field: the shows per cell, decades in order. A show counts in every
+    /// decade it ran, first through last (no last, or one before the first: the first's alone), as the
+    /// Decade filter lists it. A show with no genre or no first year is counted in `none`, off the field.
+    static func decadeField(_ shows: [(genre: String?, first: String?, last: String?)]) -> DecadeField {
         var cells: [String: Int] = [:], decades = Set<Int>()
         var none = 0
         for s in shows {
             guard let g = s.genre, !g.isEmpty, let y = year(s.first) else { none += 1; continue }
-            let d = y / 10 * 10
-            decades.insert(d)
-            cells["\(g)|\(d)", default: 0] += 1
+            let d0 = y / 10 * 10
+            let d1 = max(d0, (year(s.last) ?? y) / 10 * 10)
+            for d in stride(from: d0, through: d1, by: 10) {
+                decades.insert(d)
+                cells["\(g)|\(d)", default: 0] += 1
+            }
         }
         let ds = decades.sorted()
         let genres = genreOrder.filter { g in ds.contains { cells["\(g)|\($0)"] != nil } }

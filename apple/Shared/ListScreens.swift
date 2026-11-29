@@ -512,7 +512,7 @@ struct SearchScreen: View {
         let lesser = listed.filter { !ShowLine.isShow($0.episodeCount) }
         let items = itemsOf(all)
         let field = ShowLine.decadeField(shownSeries(fieldBase).filter { ShowLine.isShow($0.episodeCount) }
-            .map { (genre: $0.genre, first: $0.firstDate) })
+            .map { (genre: $0.genre, first: $0.firstDate, last: $0.lastDate) })
         let plan = BrowseLayout.plan(width: columnWidth, decades: field.decades.count, tileMin: ShowTile.defaultWidth)
         VStack(alignment: .leading, spacing: 0) {
             // The column's width is read from a view that holds no content and every part below is

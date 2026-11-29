@@ -356,8 +356,8 @@ class CatalogDatabase internal constructor(private val connection: SQLiteConnect
     /** Every show under [network], as the decade field counts it (genre and decade are the field's own axes). */
     suspend fun fieldShows(network: String? = null): List<FieldShow> = read {
         val (clause, binds) = facetClause(BrowseFilter(network = network, showLine = true))
-        queryRaw("SELECT s.genre, s.first_date FROM series s WHERE 1 = 1$clause", binds) {
-            FieldShow(it.textOrNull(0), it.textOrNull(1))
+        queryRaw("SELECT s.genre, s.first_date, s.last_date FROM series s WHERE 1 = 1$clause", binds) {
+            FieldShow(it.textOrNull(0), it.textOrNull(1), it.textOrNull(2))
         }
     }
 

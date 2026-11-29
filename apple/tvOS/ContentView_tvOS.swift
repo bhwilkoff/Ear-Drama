@@ -628,7 +628,7 @@ private struct SearchScreen_tvOS: View {
         let lesser = all.filter { !ShowLine.isShow($0.episodeCount) }
         let listed = singles ? lesser : shows
         let field = ShowLine.decadeField(fieldBase.filter { ShowLine.isShow($0.episodeCount) }
-            .map { (genre: $0.genre, first: $0.firstDate) })
+            .map { (genre: $0.genre, first: $0.firstDate, last: $0.lastDate) })
         HStack(alignment: .firstTextBaseline, spacing: Spacing.s6) {
             Text(verbatim: singles ? countText(lesser.count, "single recording", "single recordings")
                  : countText(shows.count, "show", "shows"))

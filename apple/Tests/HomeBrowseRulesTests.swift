@@ -48,12 +48,15 @@ struct HomeBrowseRulesTests {
     }
 
     @Test func theDecadeFieldCountsShowsPerGenreAndDecade() {
-        let f = ShowLine.decadeField([("drama", "1944-01-01"), ("drama", "1949"), ("comedy", "1951"),
-                                      ("", "1950"), ("news", nil)])
+        let f = ShowLine.decadeField([("drama", "1944-01-01", nil), ("drama", "1949", nil), ("comedy", "1951", nil),
+                                      ("", "1950", nil), ("news", nil, nil)])
         #expect(f.decades == [1940, 1950])
         #expect(f.count("drama", 1940) == 2)
         #expect(f.none == 2, "no genre and no first year are counted, not drawn")
         #expect(f.genres == ["drama", "comedy"], "rows only for genres that have a cell")
+        let run = ShowLine.decadeField([("western", "1949", "1961"), ("western", "1955", "1950"), ("western", "1958", nil)])
+        #expect(run.count("western", 1940) == 1 && run.count("western", 1950) == 3 && run.count("western", 1960) == 1,
+                "a run fills every decade it ran; a last before the first, or none, is the first's decade alone")
         #expect(ShowLine.fieldSide(98, max: 98) == 32)
         #expect(ShowLine.fieldSide(1, max: 98) == 6, "a one-show cell keeps the floor")
         #expect(ShowLine.fieldSide(0, max: 98) == 0, "control: an empty cell draws nothing")
