@@ -1,0 +1,40 @@
+name: Apple build check
+
+# Compiles the iOS, macOS and tvOS app on a cloud runner for any pushed branch, so agents verify Swift changes
+# here instead of on the owner's Mac (owner 2026-11-29: "Are we using the Mac to make the builds!?").
+# No signing, no upload: the store build stays appstore-build-x27.yml (dispatch-only).
+
+on:
+  push:
+    paths: ['apple/**', 'project.yml', 'AppVersion.xcconfig', 'design-radios.json', 'design-tokens.json', 'art/radios/**', '.github/workflows/apple-build.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: apple-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        dest: ['generic/platform=iOS', 'generic/platform=macOS', 'generic/platform=tvOS']
+    steps:
+      - uses: actions/checkout@v5
+      - name: Select a released Xcode
+        run: |
+          XC="$(ls -d /Applications/Xcode_27.*.app 2>/dev/null | grep -iv beta | sort -V | tail -1)"
+          [ -n "$XC" ] || XC="$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -iv beta | sort -V | tail -1)"
+          sudo xcode-select -s "$XC"
+          echo "DEVELOPER_DIR=$XC/Contents/Developer" >> "$GITHUB_ENV"
+      - name: Generate the project
+        run: |
+          command -v xcodegen >/dev/null || brew install xcodegen
+          xcodegen generate
+      - name: Build ${{ matrix.dest }}
+        run: |
+          set -o pipefail
+          xcodebuild build -project EarDrama.xcodeproj -scheme EarDrama -destination '${{ matrix.dest }}' \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log | grep -E "error:|warning:|BUILD (SUCCEEDED|FAILED)" | tail -60
