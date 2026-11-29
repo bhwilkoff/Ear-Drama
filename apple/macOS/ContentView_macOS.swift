@@ -227,7 +227,7 @@ struct HelpCommands_macOS: Commands {
         CommandGroup(replacing: .help) {
             Button("Ear Drama Website") { openURL(SiteLinks.root) }
             Divider()
-            Button("Credits") { openURL(SiteLinks.credits) }
+            Button("Acknowledgments") { openURL(SiteLinks.credits) }
             Button("Privacy") { openURL(SiteLinks.privacy) }
             Button("Take-Down Requests") { openURL(SiteLinks.takedown) }
         }

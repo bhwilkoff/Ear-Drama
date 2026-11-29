@@ -658,7 +658,7 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   in one tap. The draw is the platform's own random: nothing needs to
   match another device. No copy is written; a pick with no data is
   absent.
-- **§4.10a The site pages are About Ear Drama**, the foot's last row (§4.6), a pushed list: "Credits", "Privacy", "Take-down requests", each a `Link` to
+- **§4.10a The site pages are About Ear Drama**, the foot's last row (§4.6), a pushed list: "Acknowledgments", "Privacy", "Take-down requests", each a `Link` to
   the website's page (`SiteLinks`), opened in the system browser. An
   empty Library keeps them (§7.4). Names only; the pages carry the words.
 - **§4.10 The account lives at the foot of Library**, never a tab, a

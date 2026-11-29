@@ -16,7 +16,7 @@ final class SiteLinksUITests: DeviceTestCase {
     func testLibraryCarriesTheThreePages() throws {
         let app = launch(["APP_START_TAB": "library", "APP_DOOR_SECONDS": "60"])
         openAbout(app)
-        for name in ["Credits", "Privacy", "Take-down requests"] {
+        for name in ["Acknowledgments", "Privacy", "Take-down requests"] {
             let link = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name)).firstMatch
             var n = 0
             while !link.waitForExistence(timeout: n == 0 ? 25 : 1) && n < 6 { app.scrollUp(); n += 1 }
@@ -31,10 +31,10 @@ final class SiteLinksUITests: DeviceTestCase {
     func testCreditsOpensTheSiteAndComesBack() throws {
         let app = launch(["APP_START_TAB": "library", "APP_DOOR_SECONDS": "120"])
         openAbout(app)
-        let link = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Credits")).firstMatch
+        let link = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Acknowledgments")).firstMatch
         var n = 0
         while !link.waitForExistence(timeout: n == 0 ? 25 : 1) && n < 6 { app.scrollUp(); n += 1 }
-        XCTAssertTrue(link.exists, "Credits link in Library")
+        XCTAssertTrue(link.exists, "Acknowledgments link in Library")
         link.tap()
 
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")

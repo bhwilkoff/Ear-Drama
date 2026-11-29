@@ -613,7 +613,7 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   are offline." with Try again when the device has no network. The
   listing's credit is one caption link, "Schedule: {paper}, via
   {source}", opened in the browser (text only on a TV).
-- **§4.11a The site pages** close Library: three `ListItem`s, "Credits",
+- **§4.11a The site pages** close Library: three `ListItem`s, "Acknowledgments",
   "Privacy", "Take-down requests", each opened in a Custom Tab
   (`SiteLinks.CREDITS`, `PRIVACY`, `TAKEDOWN`). An empty Library keeps
   them in the foot (§4.6, §7.1a). A TV shows the address as supporting text

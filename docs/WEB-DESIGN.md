@@ -426,7 +426,7 @@ web app follows today.
     order: **Account** (§4.11), **Voices** (a `<details>` whose summary is "Voices" and its state,
     "Kokoro · 1.0×" or "Device · 1.0×"; opening it mounts the full Voices controls in place, §4.11a),
     **Listen together** (§4.12), **Export my data** (with History as CSV), and **About Ear Drama** (a
-    `<details>` holding the site pages: Credits, Privacy, For schools, Security, Take-down requests,
+    `<details>` holding the site pages: Acknowledgments, Privacy, For schools, Security, Take-down requests,
     Delete an account). Library therefore draws no site footer of its own (§4.8).
   - **Wide** (from 1024 px): two columns, the side on the left and the foot on the right.
   - `tools/web_fit_library.py` shoots a new person and a heavy person, both sides, light and dark, at
@@ -1516,7 +1516,7 @@ web app follows today.
      load." above the lines with Try again, the casting kept; a transcript or copy remade since, a caption under the
      bar, in sight wherever casting is taken up; a write that fails, as §4.21 item 8. With no network a casting begun here opens if its episode's data was read before.
 - **§4.8 Site pages live in a quiet footer**, at the end of every view's
-  scroll except Home's (Decision 075) and Library's, whose About Ear Drama row holds the same pages (Decision 087), and on each site page: Credits, Privacy, Take-down requests,
+  scroll except Home's (Decision 075) and Library's, whose About Ear Drama row holds the same pages (Decision 087), and on each site page: Acknowledgments, Privacy, Take-down requests,
   Delete an account (§4.11).
   They are never featured in the main UI (AGENTS.md "side doors").
 
