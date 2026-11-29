@@ -1,0 +1,65 @@
+name: Radio render
+
+# Path-traces the period radios' layered art off the owner's Mac (RADIOS-DESIGN §2.9).
+# Dispatch only. The PNGs come back as an artifact; publishing them is a later tick's job.
+
+on:
+  workflow_dispatch:
+    inputs:
+      samples:
+        description: Cycles samples per pixel
+        default: "96"
+      width:
+        default: "880"
+      height:
+        default: "1000"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: radio-render-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      BLENDER_VERSION: 4.2.9
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Blender LTS
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 libice6 >/dev/null
+          f="blender-${BLENDER_VERSION}-linux-x64.tar.xz"
+          ok=""
+          for base in https://download.blender.org/release/Blender4.2 https://mirrors.ocf.berkeley.edu/blender/release/Blender4.2 https://ftp.nluug.nl/pub/graphics/blender/release/Blender4.2; do
+            if curl -fsSL --retry 3 -o "$f" "$base/$f"; then ok=1; break; fi
+          done
+          test -n "$ok"
+          tar -xf "$f"
+          echo "$PWD/blender-${BLENDER_VERSION}-linux-x64" >> "$GITHUB_PATH"
+
+      - name: Fetch CC0 scans
+        run: python3 tools/radio_render/fetch_materials.py build/radio-render/tex
+
+      - name: Render
+        run: |
+          set -euo pipefail
+          blender --version | head -1
+          blender -b --factory-startup -noaudio --python-exit-code 1 \
+            --python tools/radio_render/render_cabinet.py -- \
+            --tex build/radio-render/tex --out build/radio-render/out \
+            --samples "${{ inputs.samples }}" --w "${{ inputs.width }}" --h "${{ inputs.height }}"
+          ls -la build/radio-render/out
+          for f in museum.png sprite_body.png sprite_knob.png; do test -s "build/radio-render/out/$f"; done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: radio-render
+          path: build/radio-render/out/*.png
+          retention-days: 14
