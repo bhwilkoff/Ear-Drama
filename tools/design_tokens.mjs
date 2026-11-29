@@ -568,6 +568,12 @@ function androidColor(t, pkg) {
   kt('BOARDS (D2c-1): the block a tile or head stands on; surfaceAlt for a show with no genre', 'Board', 'boardColor', boards(t), 'BrandSurfaceAlt');
   kt('ON-BOARD: the one color everything on a board takes; the page text on the neutral board', 'OnBoard', 'onBoardColor', onBoards(t), 'BrandText');
   kt('MARKS (PLAYS-DESIGN 2.10): a highlight\'s tint in the script reader; yellow for an unnamed hue', 'Mark', 'markColor', marks(t), marks(t).length ? `Mark${pascal(marks(t)[0].name)}` : 'BrandSurfaceAlt');
+  const rr = radioRoom(t);
+  if (rr.length) {
+    L.push('');
+    L.push('// --- RADIO MODE (RADIOS-DESIGN 4.2): the room the set stands in and the chrome\'s ink over it; one value in both modes ---');
+    for (const g of rr) L.push(`val Radio${pascal(g.name)} = Color(${argb(g.dark)})`);
+  }
   const pm = printMount(t);
   if (pm) {
     const a8 = (h, a) => `0x${Math.round(a * 255).toString(16).padStart(2, '0').toUpperCase()}${hex6(h)}`;

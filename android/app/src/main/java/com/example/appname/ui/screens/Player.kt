@@ -3,7 +3,6 @@ package com.example.appname.ui.screens
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -47,6 +46,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -63,7 +63,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
 import androidx.media3.cast.MediaRouteButton
 import androidx.media3.common.util.UnstableApi
 import com.example.appname.playback.CastRoute
@@ -76,13 +75,11 @@ import com.example.appname.data.EpisodeRow
 import com.example.appname.data.Transcript
 import com.example.appname.data.labelItem
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import com.example.appname.navigation.SiteLinks
 import com.example.appname.ui.ArtCredit
 import com.example.appname.ui.QueueToggle
 import com.example.appname.ui.TextLink
-import com.example.appname.ui.ShareButton
 import com.example.appname.ui.episodeShareTitle
 import com.example.appname.ui.EventLine
 import com.example.appname.ui.GrammarRow
@@ -91,7 +88,11 @@ import com.example.appname.ui.ClaimTvFocus
 import com.example.appname.ui.LocalIsTelevision
 import com.example.appname.ui.Loadable
 import com.example.appname.ui.NowPlayingArt
-import com.example.appname.ui.NowPlayingRadio
+import com.example.appname.ui.RadioAssets
+import com.example.appname.data.RadioPrefs
+import com.example.appname.ui.shareLink
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.foundation.layout.heightIn
 import com.example.appname.ui.RadioMenu
 import com.example.appname.ui.NowPlayingPeople
 import com.example.appname.ui.LocalAppContainer
@@ -106,7 +107,7 @@ import com.example.appname.ui.theme.Spacing
 
 /** §4.13: true while this device is a guest in a room, which listens and never drives. */
 @Composable
-private fun rememberIsRoomGuest(): Boolean {
+internal fun rememberIsRoomGuest(): Boolean {
     val room by LocalAppContainer.current.together.status.collectAsState()
     return (room as? RoomStatus.In)?.isHost == false
 }
@@ -145,7 +146,7 @@ fun MiniPlayer(onExpand: () -> Unit) {
 }
 
 @Composable
-private fun PlayPauseButton(now: NowPlaying, engine: PlaybackEngine, filled: Boolean, enabled: Boolean, modifier: Modifier = Modifier) {
+internal fun PlayPauseButton(now: NowPlaying, engine: PlaybackEngine, filled: Boolean, enabled: Boolean, modifier: Modifier = Modifier) {
     val icon = if (now.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow
     val label = if (now.isPlaying) "Pause" else "Play"
     if (filled) {
@@ -192,6 +193,14 @@ fun PlayerSheet(
         episode?.let { db.episodeDetail(it.id)?.face ?: it.seriesFace }
     }
     val wide = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= PLAYER_PANES_FROM.dp
+    // RADIOS-DESIGN §4.2, §10: with Radio on, Now Playing is the radio, full screen; Off brings this sheet back.
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val radioReady = remember { RadioAssets.data(context).also { RadioPrefs.init(context) } != null }
+    val radioOn = RadioPrefs.state.collectAsState().value.on
+    if (episode != null && radioOn && radioReady) {
+        RadioModeScreen(onClose = onDismiss, onOpenEpisode = onOpenEpisode, onListenTogether = onListenTogether)
+        return
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -202,40 +211,37 @@ fun PlayerSheet(
             return@ModalBottomSheet
         }
         val playerScroll = rememberScrollState()
-        val playerScope = androidx.compose.runtime.rememberCoroutineScope()
         val controls: @Composable () -> Unit = {
         val playPause = remember { FocusRequester() }
-        // A TV's Up from the title goes to the radio (RADIOS-DESIGN §10.3): one focus stop above the transport.
-        val radioFocus = remember { FocusRequester() }
-        val radioOn = com.example.appname.data.RadioPrefs.state.collectAsState().value.on
         Column(
             Modifier.fillMaxWidth().padding(horizontal = Spacing.S4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            // The top row (RADIOS-DESIGN §8.1, ANDROID-DESIGN §5.3): the transcript, Radio and Share, never player verbs.
+            val tv = LocalIsTelevision.current
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                if ((hasTranscript as? Loadable.Ready)?.value == true) {
+                    IconButton(onClick = { onOpenTranscript(episode.id) }, modifier = Modifier.tvFocusMark()) {
+                        Icon(Icons.Filled.FormatQuote, contentDescription = Transcript.LABEL)
+                    }
+                }
+                if (!tv) {
+                    RadioMenu()
+                    IconButton(onClick = { context.shareLink(episodeShareTitle(episode), SiteLinks.episode(episode.id)) }) {
+                        Icon(Icons.Filled.Share, contentDescription = "Share ${episodeShareTitle(episode)}")
+                    }
+                }
+            }
             // R11a: full width, no taller than 44 % of the screen, so Play stays on the first screen;
             // on a short screen it gives up height until Add to queue and Share are in view too (N4b).
             val shown = (face as? Loadable.Ready)?.value ?: episode.seriesFace
             val art = episode.seriesWindowArt ?: shown?.art
             val screenH = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
             val maxSide = minOf(screenH * 0.44f, screenH - 480.dp).coerceAtLeast(160.dp)
-            val tv = LocalIsTelevision.current
-            // RADIOS-DESIGN §4.2, §10.3: with Radio on, a period radio takes the picture window's place inside the same
-            // bound (on a TV the ten-foot art area); under 240 dp the picture returns.
-            BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                NowPlayingRadio(
-                    width = maxWidth,
-                    height = if (tv) minOf(screenH * 0.52f, screenH - 300.dp).coerceAtLeast(200.dp) else maxSide,
-                    tenFoot = tv,
-                    onExitDown = { playPause.requestFocus() },
-                    focus = radioFocus,
-                    onFocused = { playerScope.launch { playerScroll.animateScrollTo(0) }; Unit },
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        NowPlayingArt(art, episode.seriesName, episode.seriesGenre, label = episode.labelItem(), maxSide = maxSide)
-                        // Shown larger than a page's head, so a credited portrait carries its credit (Decision 069).
-                        art?.credit?.let { ArtCredit(it, art.evidence) }
-                    }
-                }
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                NowPlayingArt(art, episode.seriesName, episode.seriesGenre, label = episode.labelItem(), maxSide = maxSide)
+                // Shown larger than a page's head, so a credited portrait carries its credit (Decision 069).
+                art?.credit?.let { ArtCredit(it, art.evidence) }
             }
             Spacer(Modifier.height(Spacing.S3.dp))
             Column(Modifier.fillMaxWidth()) {
@@ -245,7 +251,6 @@ fun PlayerSheet(
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.tvFocusMark()
-                        .focusProperties { if (tv && radioOn) up = radioFocus }
                         .clickable(onClickLabel = "Open episode") { onOpenEpisode(episode.id) },
                 )
                 TextLink(
@@ -285,40 +290,13 @@ fun PlayerSheet(
                     )
                 }
             }
-            Row(
-                Modifier.fillMaxWidth().padding(vertical = Spacing.S4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { SpeedMenu(now.speed, engine, enabled = !guest) }
-                if ((hasTranscript as? Loadable.Ready)?.value == true) {
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        IconButton(onClick = { onOpenTranscript(episode.id) }, modifier = Modifier.tvFocusMark()) {
-                            Icon(Icons.Filled.FormatQuote, contentDescription = Transcript.LABEL)
-                        }
-                    }
-                }
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    IconButton(onClick = onListenTogether, modifier = Modifier.tvFocusMark()) {
-                        Icon(
-                            Icons.Filled.Groups,
-                            contentDescription = "Listen together",
-                            tint = if (room is RoomStatus.In) MaterialTheme.colorScheme.primary else LocalContentColor.current,
-                        )
-                    }
-                }
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { LevelToggle(engine) }
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { SleepMenu(now, engine) }
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { RadioMenu() }
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { CastButton() }
-            }
+            PlayerOptionsRow(now, engine, guest, room is RoomStatus.In, onListenTogether, Modifier.padding(vertical = Spacing.S4.dp))
             Row(
                 Modifier.fillMaxWidth().padding(bottom = Spacing.S3.dp),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.S3.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 QueueToggle(episode.id, folded = false)
-                ShareButton(episodeShareTitle(episode), SiteLinks.episode(episode.id), folded = false)
             }
             if (now.upNext.isNotEmpty() && !wide) {
                 HorizontalDivider()
@@ -366,6 +344,42 @@ fun PlayerSheet(
     }
 }
 
+/**
+ * The options row (RADIOS-DESIGN §8.1, ANDROID-DESIGN §5.3; owner 2026-11-29: "The controls are extremely crowded on
+ * this view."): at most five equal slots, each a fifth of the row and at least 48 dp tall: Speed (its value), Sleep,
+ * Level volume, Listen together, Cast. A TV has no Cast or top row, so Radio takes the fifth slot there (§8.1).
+ */
+@Composable
+internal fun PlayerOptionsRow(
+    now: NowPlaying,
+    engine: PlaybackEngine,
+    guest: Boolean,
+    inRoom: Boolean,
+    onListenTogether: () -> Unit,
+    modifier: Modifier = Modifier,
+    onMenu: (String, Boolean) -> Unit = { _, _ -> },
+) {
+    val tv = LocalIsTelevision.current
+    val slot = Modifier.heightIn(min = 48.dp)
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Box(slot.weight(1f), contentAlignment = Alignment.Center) { SpeedMenu(now.speed, engine, enabled = !guest) { onMenu("speed", it) } }
+        Box(slot.weight(1f), contentAlignment = Alignment.Center) { SleepMenu(now, engine) { onMenu("sleep", it) } }
+        Box(slot.weight(1f), contentAlignment = Alignment.Center) { LevelToggle(engine) }
+        Box(slot.weight(1f), contentAlignment = Alignment.Center) {
+            IconButton(onClick = onListenTogether, modifier = Modifier.tvFocusMark()) {
+                Icon(
+                    Icons.Filled.Groups,
+                    contentDescription = "Listen together",
+                    tint = if (inRoom) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+                )
+            }
+        }
+        Box(slot.weight(1f), contentAlignment = Alignment.Center) {
+            if (tv) RadioMenu { onMenu("radio", it) } else CastButton()
+        }
+    }
+}
+
 /** The window width (dp) from which the player is two panes (ANDROID-DESIGN §5.3; the reader's and the studio's own switch). */
 internal const val PLAYER_PANES_FROM = 860
 
@@ -392,7 +406,7 @@ internal fun PlayerQueuePane(upNext: List<EpisodeRow>, onPlay: (EpisodeRow) -> U
  */
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
-private fun CastButton() {
+internal fun CastButton() {
     if (LocalIsTelevision.current) return
     val available by CastRoute.available.collectAsState()
     if (available) MediaRouteButton(Modifier.size(48.dp))
@@ -400,7 +414,7 @@ private fun CastButton() {
 
 /** Decision 067: volume leveled on the device as it plays, on by default; this turns it off and on. */
 @Composable
-private fun LevelToggle(engine: PlaybackEngine) {
+internal fun LevelToggle(engine: PlaybackEngine) {
     val on by engine.leveling.collectAsState()
     IconToggleButton(
         checked = on,
@@ -416,7 +430,7 @@ private fun LevelToggle(engine: PlaybackEngine) {
 }
 
 @Composable
-private fun PositionSlider(now: NowPlaying, engine: PlaybackEngine, enabled: Boolean) {
+internal fun PositionSlider(now: NowPlaying, engine: PlaybackEngine, enabled: Boolean) {
     var dragging by remember { mutableStateOf(false) }
     var dragValue by remember { mutableFloatStateOf(0f) }
     val duration = now.durationMs.coerceAtLeast(1)
@@ -448,8 +462,9 @@ private fun speedLabel(speed: Float): String =
     java.math.BigDecimal(speed.toString()).stripTrailingZeros().toPlainString() + "×"
 
 @Composable
-private fun SpeedMenu(speed: Float, engine: PlaybackEngine, enabled: Boolean) {
+internal fun SpeedMenu(speed: Float, engine: PlaybackEngine, enabled: Boolean, onOpenChange: (Boolean) -> Unit = {}) {
     var open by remember { mutableStateOf(false) }
+    LaunchedEffect(open) { onOpenChange(open) }
     // A room's drift nudge (0.97, 1.03) is not a speed anyone chose; the label shows the chosen one.
     val shown = PlaybackEngine.SPEEDS.minBy { kotlin.math.abs(it - speed) }
     Box {
@@ -475,14 +490,12 @@ private fun sleepLabel(mode: SleepMode): String = when (mode) {
 }
 
 @Composable
-private fun SleepMenu(now: NowPlaying, engine: PlaybackEngine) {
+internal fun SleepMenu(now: NowPlaying, engine: PlaybackEngine, onOpenChange: (Boolean) -> Unit = {}) {
     var open by remember { mutableStateOf(false) }
+    LaunchedEffect(open) { onOpenChange(open) }
     val armed = now.sleep as? SleepState.Armed
-    val status = when {
-        armed?.mode == SleepMode.EndOfEpisode -> "End of episode"
-        armed != null -> now.sleepRemainingMs?.let { formatClock(it) } ?: ""
-        else -> ""
-    }
+    // RADIOS-DESIGN §8.1: a moon, and the minutes left only while they run; the label says the rest.
+    val status = if (armed != null && armed.mode != SleepMode.EndOfEpisode) now.sleepRemainingMs?.let { formatClock(it) } ?: "" else ""
     Box {
         TextButton(
             onClick = { open = true },

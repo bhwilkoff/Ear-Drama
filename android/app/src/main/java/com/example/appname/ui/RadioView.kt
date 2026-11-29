@@ -233,17 +233,19 @@ object RadioStations {
 
 /** Now Playing's Radio control: Off, Match the air date, the radios. Choosing anything but Off turns the radio on. */
 @Composable
-fun RadioMenu() {
+fun RadioMenu(modifier: Modifier = Modifier, onOpenChange: (Boolean) -> Unit = {}) {
     val context = LocalContext.current
     val data = remember { RadioAssets.data(context).also { RadioPrefs.init(context) } } ?: return
     val prefs by RadioPrefs.state.collectAsState()
     val choice = RadioSpec.choice(prefs, data)
     val menu = RadioSpec.menu(data)
     var open by remember { mutableStateOf(false) }
+    val currentOnOpen by rememberUpdatedState(onOpenChange)
+    LaunchedEffect(open) { currentOnOpen(open) }
     Box {
         IconButton(
             onClick = { open = true },
-            modifier = Modifier.tvFocusMark().semantics {
+            modifier = modifier.tvFocusMark().semantics {
                 contentDescription = "Radio"
                 stateDescription = menu.firstOrNull { it.first == choice }?.second ?: "Off"
             },
@@ -325,6 +327,12 @@ fun NowPlayingRadio(
     onExitDown: () -> Unit,
     focus: FocusRequester? = null,
     onFocused: () -> Unit = {},
+    /** False in radio mode, where the stage keeps the set above the floor (RADIOS-DESIGN §4.2 rule 7). */
+    floor: Boolean = true,
+    /** A tap on the set off its controls and its scale: radio mode's chrome wakes (§4.2 rule 2). */
+    onWake: () -> Unit = {},
+    /** The paired set's width over its height, for the stage that places it. */
+    onAspect: (Float) -> Unit = {},
     picture: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -371,7 +379,9 @@ fun NowPlayingRadio(
     val radio = data.radios[pairing.radio]
     if (radio == null) { picture(); return }
     val h = min(height.value, width.value / radio.aspect.toFloat())
-    if (h < RADIO_MIN_HEIGHT.value && !tenFoot) { picture(); return }
+    if (floor && h < RADIO_MIN_HEIGHT.value && !tenFoot) { picture(); return }
+    val currentOnAspect by rememberUpdatedState(onAspect)
+    LaunchedEffect(radio.id) { currentOnAspect(radio.aspect.toFloat()) }
 
     LaunchedEffect(Unit) { RadioStations.load(container) }
     LaunchedEffect(pairing.radio) { RadioPrefs.shown(pairing.radio) }
@@ -460,7 +470,7 @@ fun NowPlayingRadio(
             val hh = min(height.value, width.value / r.aspect.toFloat())
             val spec = RadioSpec.radioSpec(data, id, state.copy(band = if (r.controls.any { it.verb == "band" }) band else "episode")) ?: return@Crossfade
             RadioPanel(
-                data, r, spec, state, tenFoot, onExitDown, focus, onFocused, act, haptics, cut = reduce || powerSave,
+                data, r, spec, state, tenFoot, onExitDown, focus, onFocused, act, haptics, cut = reduce || powerSave, onWake = onWake,
                 modifier = Modifier.size((hh * r.aspect.toFloat()).dp, hh.dp),
             )
         }
@@ -620,11 +630,11 @@ private class RadioTurner(
         }
     }
 
-    /** A tap on the dial's scale moves the needle there (§5.1); [x], [y] in the radio's units. */
-    fun tapScale(x: Double, y: Double) {
-        val sc = radio.scale ?: return
-        val tc = radio.controls.firstOrNull { it.verb == "tune" } ?: return
-        if (spec().controls[tc.id]?.role != RadioSpec.Role.Control) return
+    /** A tap on the dial's scale moves the needle there (§5.1); [x], [y] in the radio's units. False when it missed. */
+    fun tapScale(x: Double, y: Double): Boolean {
+        val sc = radio.scale ?: return false
+        val tc = radio.controls.firstOrNull { it.verb == "tune" } ?: return false
+        if (spec().controls[tc.id]?.role != RadioSpec.Role.Control) return false
         var t: Double? = null
         if (sc.shape == "line") {
             if (abs(y - sc.from[1]) <= 70 && x >= sc.from[0] - 30 && x <= sc.to[0] + 30) t = (x - sc.from[0]) / (sc.to[0] - sc.from[0])
@@ -632,8 +642,9 @@ private class RadioTurner(
             val a = Math.toDegrees(atan2(x - sc.c[0], -(y - sc.c[1])))
             if (a >= sc.fromDeg - 8 && a <= sc.toDeg + 8) t = (a - sc.fromDeg) / (sc.toDeg - sc.fromDeg)
         }
-        tune((t ?: return).coerceIn(0.0, 1.0), commit = true, slow = true)
+        tune((t ?: return false).coerceIn(0.0, 1.0), commit = true, slow = true)
         needle = null
+        return true
     }
 
     /** The control under a touch: inside its hit area (floored at a 44 dp target), the nearest center winning (§2.5). */
@@ -670,9 +681,11 @@ private fun RadioPanel(
     act: (RadioAction) -> Unit,
     haptics: (Haptic) -> Unit,
     cut: Boolean,
+    onWake: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val currentWake by rememberUpdatedState(onWake)
     val density = LocalDensity.current
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val look = RadioLook(dark = dark, plain = rememberHighContrastText(context))
@@ -690,7 +703,11 @@ private fun RadioPanel(
     var lastRepeat by remember { mutableDoubleStateOf(0.0) }
 
     Box(modifier) {
-        RadioDrawing(data, radio, spec, look, lamp, turner, if (tenFoot) (if (tvFocused) turner.interactive.getOrNull(tvIndex)?.id else null) else lifted, context)
+        val liftedId = if (tenFoot) (if (tvFocused) turner.interactive.getOrNull(tvIndex)?.id else null) else lifted
+        // §2.9: a radio the render index names, with its sprites bundled, is stacked from them; any other is drawn.
+        val sprites = remember(radio.id) { RadioSprites.layout(context, radio.id) }
+        if (sprites != null) RadioSpriteStack(data, radio, sprites, spec, look, lamp, turner.overrides, turner.needle, liftedId)
+        else RadioDrawing(data, radio, spec, look, lamp, turner, liftedId, context)
         val sizeState = remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
         Box(
             Modifier.fillMaxSize()
@@ -706,7 +723,7 @@ private fun RadioPanel(
                         if (c == null) {
                             val up = waitForUpOrCancellation()
                             if (up != null && (up.position - down.position).getDistance() < slop) {
-                                turner.tapScale((up.position.x / k).toDouble(), (up.position.y / k).toDouble())
+                                if (!turner.tapScale((up.position.x / k).toDouble(), (up.position.y / k).toDouble())) currentWake()
                             }
                             return@awaitEachGesture
                         }

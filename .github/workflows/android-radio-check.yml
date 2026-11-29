@@ -1,0 +1,75 @@
+name: Android radio check
+
+# The period radios' Kotlin tests and frames on a cloud runner (RADIOS-DESIGN §9, §11 R7e), so nothing builds on the
+# owner's Mac (owner 2026-11-29: "Are we using the Mac to make the builds!?"). The twin of apple-radio-check.yml: runs
+# RadioChromeTest (radio mode's fade, holds, placement and sprite record), RadioSpecTest (the golden) and the radio
+# render tests, checks the fade and hold rules match on the three stacks, plants mutants that RadioChromeTest must fail
+# on, and uploads the frames (each set stacked from its sprites, radio mode's stage shown and faded) to read.
+
+on:
+  push:
+    paths: ['android/app/src/main/java/com/example/appname/data/Radio*', 'android/app/src/main/java/com/example/appname/ui/Radio*',
+            'android/app/src/main/java/com/example/appname/ui/screens/RadioModeScreen.kt', 'android/app/src/main/java/com/example/appname/ui/screens/Player.kt',
+            'android/app/src/test/java/com/example/appname/data/Radio*', 'android/app/src/test/java/com/example/appname/ui/Radio*',
+            'android/app/build.gradle.kts', 'apple/Resources/RadioArt/**', 'design-radios.json', 'art/radios/**',
+            'js/radio-mode.js', 'apple/Core/Radios/RadioChrome.swift', 'tools/test_radio_chrome_parity.py',
+            '.github/workflows/android-radio-check.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: android-radio-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - name: The fade and hold rules match on the web, Apple and Android (controls must be caught)
+        run: python3 ../tools/test_radio_chrome_parity.py --control
+      - name: Radio tests and frames
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/frames"
+          GRAMMAR_RENDER_DIR="$RUNNER_TEMP/frames" ./gradlew :app:testDebugUnitTest --no-daemon \
+            --tests '*RadioChromeTest' --tests '*RadioSpecTest' --tests '*RadioModeRenderTest' --tests '*RadioRenderTest' 2>&1 | tee "$RUNNER_TEMP/test.log" \
+            | grep -E "RadioChromeTest|RadioSpecTest|Radio.*RenderTest|BUILD|FAILED|tests completed" | tail -80
+          ls "$RUNNER_TEMP/frames"/radio-mode | head -40
+      # A test is not a test until seen to fail: TalkBack no longer holding the chrome, a knob turn waking it, and a hold
+      # no longer revealing it must each fail RadioChromeTest. The mutants touch the checkout only and are never committed.
+      - name: Negative controls (each mutant must fail)
+        run: |
+          F=app/src/main/java/com/example/appname/data/RadioChrome.kt
+          for M in 's/if (f.talkBack || f.switchAccess || f.guest) return true/if (f.switchAccess || f.guest) return true/' \
+                   's/if (!on || input == Input.RadioControl) return this/if (!on) return this/' \
+                   's/if (held) return copy(hidden = false, deadline/if (held) return copy(deadline/'; do
+            cp "$F" "$RUNNER_TEMP/keep.kt"
+            sed -i "$M" "$F"
+            if cmp -s "$F" "$RUNNER_TEMP/keep.kt"; then echo "::error::mutant $M did not apply"; exit 1; fi
+            ./gradlew :app:testDebugUnitTest --no-daemon --tests '*RadioChromeTest' > "$RUNNER_TEMP/mutant.log" 2>&1 || true
+            if grep -E "RadioChromeTest > .* FAILED" "$RUNNER_TEMP/mutant.log" | head -5 | grep .; then
+              echo "mutant $M: failed as it must"
+            else
+              tail -40 "$RUNNER_TEMP/mutant.log"
+              echo "::error::mutant $M passed RadioChromeTest"; exit 1
+            fi
+            cp "$RUNNER_TEMP/keep.kt" "$F"
+          done
+      - name: Upload frames
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-radio-frames
+          path: ${{ runner.temp }}/frames
+          if-no-files-found: warn

@@ -156,6 +156,13 @@ fun markColor(key: String?, dark: Boolean): Color = when (key) {
     else -> if (dark) MarkYellowDark else MarkYellowLight
 }
 
+// --- RADIO MODE (RADIOS-DESIGN 4.2): the room the set stands in and the chrome's ink over it; one value in both modes ---
+val RadioSurround = Color(0xFF120E0B)
+val RadioPool = Color(0xFF2E241B)
+val RadioInk = Color(0xFFF2EDE6)
+val RadioInkMuted = Color(0xFFC9BFB2)
+val RadioRaised = Color(0xFF2A221B)
+
 // --- PRINT MOUNT (D2c-3): the ground a contained picture sits on; the hairline edge around every window ---
 val PrintGroundLight = Color(0xFFEDEDED)
 val PrintGroundDark = Color(0xFF2A2A2E)

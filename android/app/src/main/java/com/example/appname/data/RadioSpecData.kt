@@ -41,6 +41,8 @@ data class RadioData(
         val labelGapEm: Double = 0.6,
         val volumeStep: Double = 0.05,
         val sleepMinutes: List<Int> = listOf(15, 30, 45, 60),
+        /** Radio mode's chrome fades after this many seconds without input (RADIOS-DESIGN §4.2 rule 2); 4 until the data has it. */
+        val chromeIdleS: Double = 4.0,
     )
 
     data class Texture(val w: Double, val h: Double)
@@ -179,6 +181,7 @@ data class RadioData(
                 labelGapEm = num(n["labelGapEm"]) ?: d.labelGapEm,
                 volumeStep = num(n["volumeStep"]) ?: d.volumeStep,
                 sleepMinutes = (n["sleepMinutes"] as? JsonArray)?.mapNotNull { int(it) } ?: d.sleepMinutes,
+                chromeIdleS = num(n["chromeIdleS"]) ?: d.chromeIdleS,
             )
             val textures = (o["textures"] as? JsonObject).orEmpty().mapValues { (_, t) ->
                 val t2 = t as? JsonObject

@@ -80,7 +80,7 @@
       "pink":   { "light": "#F7D2E3", "dark": "#5B2743" }
     },
     "radio": {
-      "$about": "Radio mode (RADIOS-DESIGN 4.2, Decision 094): the near-black warm surround the set stands on, the soft pool of light under it, and the chrome laid over it when shown (ink, muted ink, the raised hover). One value in both modes: radio mode is always the dark room. Ink holds 7:1 and muted ink 4.5:1 on the surround and on the pool. Web and Apple (R7d); Android when R7e emits it.",
+      "$about": "Radio mode (RADIOS-DESIGN 4.2, Decision 094): the near-black warm surround the set stands on, the soft pool of light under it, and the chrome laid over it when shown (ink, muted ink, the raised hover). One value in both modes: radio mode is always the dark room. Ink holds 7:1 and muted ink 4.5:1 on the surround and on the pool. Web, Apple (R7d) and Android (R7e: RadioSurround and the rest in Color.kt).",
       "surround": { "light": "#120E0B", "dark": "#120E0B" },
       "pool":     { "light": "#2E241B", "dark": "#2E241B" },
       "ink":      { "light": "#F2EDE6", "dark": "#F2EDE6" },
