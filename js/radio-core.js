@@ -224,6 +224,154 @@ const RadioCore = (() => {
     return prefs.pin && (!data || data.set.includes(prefs.pin)) ? prefs.pin : 'match';
   }
 
-  return { pairRadio, radioSpec, menu, choiceOf, yearOf, KEYS: { on: 'ed.radio.on', pin: 'ed.radio.pin', last: 'ed.radio.last' } };
+  /* The dial's printing (§2.6), pure so tools/test_radio_scale_fit.mjs measures what js/radio.js draws. Advance
+     widths in em of the glyphs a dial carries: League Gothic (`dial`) and Jost 500 (`dial-geo`), read from the
+     subset fonts in fonts/. */
+  const GLYPHS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ &\'-.';
+  const ADV = {
+    dial: [354, 240, 363, 352, 351, 342, 342, 307, 340, 342, 389, 364, 358, 372, 327, 301, 363, 380, 188, 212, 375, 295, 484,
+      395, 358, 352, 358, 357, 338, 332, 368, 362, 512, 374, 358, 316, 154, 423, 151, 217, 157],
+    'dial-geo': [625, 474, 604, 576, 629, 597, 614, 556, 579, 614, 690, 601, 691, 701, 571, 521, 791, 744, 275, 276, 619, 481,
+      843, 783, 803, 578, 820, 595, 579, 504, 656, 690, 1020, 608, 601, 575, 300, 706, 294, 215, 309],
+  };
+  const CAP = { dial: 0.735, 'dial-geo': 0.7 };
+  const fontOf = (sc) => (sc.font === 'dial-geo' ? 'dial-geo' : 'dial');
+  const isNumeral = (t) => /^\d+$/.test(t);
+  /** A station's dial name: its first word in capitals ("Tonight in 1943" -> TONIGHT); numerals stay numerals. */
+  function dialName(text) {
+    const t = String(text ?? '').trim();
+    if (isNumeral(t)) return t;
+    return (t.split(/\s+/)[0] || '').toUpperCase().replace(/[^A-Z&'.-]/g, '');
+  }
+  const tracking = (t) => (isNumeral(t) ? 0.06 : 0.12);
+  function labelWidth(t, font, size) {
+    let em = 0;
+    for (const ch of t) { const i = GLYPHS.indexOf(ch); em += i < 0 ? 0.5 : ADV[font][i] / 1000; }
+    return (em + tracking(t) * Math.max(0, t.length - 1)) * size;
+  }
+  function pathPoints(d) {
+    const tk = d.replace(/,/g, ' ').trim().split(/\s+/);
+    const pts = [];
+    let i = 0, p = [0, 0];
+    const n = (k) => Number(tk[k]);
+    while (i < tk.length) {
+      const c = tk[i];
+      if (c === 'M' || c === 'L') { p = [n(i + 1), n(i + 2)]; pts.push(p); i += 3; }
+      else if (c === 'C') {
+        const [a, b, e] = [[n(i + 1), n(i + 2)], [n(i + 3), n(i + 4)], [n(i + 5), n(i + 6)]];
+        for (let k = 1; k <= 12; k++) { const t = k / 12, u = 1 - t; pts.push([0, 1].map(j => u * u * u * p[j] + 3 * u * u * t * a[j] + 3 * u * t * t * b[j] + t * t * t * e[j])); }
+        p = e; i += 7;
+      } else if (c === 'Q') {
+        const [a, e] = [[n(i + 1), n(i + 2)], [n(i + 3), n(i + 4)]];
+        for (let k = 1; k <= 12; k++) { const t = k / 12, u = 1 - t; pts.push([0, 1].map(j => u * u * p[j] + 2 * u * t * a[j] + t * t * e[j])); }
+        p = e; i += 5;
+      } else if (c === 'Z') { i += 1; if (i < tk.length) break; }
+      else throw new Error(`path token ${c}`);
+    }
+    return pts;
+  }
+  /** The ground a scale is printed on: the last layer before it in the scale's `face` material (§2.6). */
+  function bezelOf(R, sc) {
+    const face = sc.face || 'dial-face';
+    const i = R.layers.indexOf(sc);
+    const l = R.layers.slice(0, i).reverse().find(x => x.material === face && (x.d || x.kind === 'ellipse'));
+    if (!l) return null;
+    if (l.kind === 'ellipse') return Array.from({ length: 72 }, (_, k) => [l.cx + l.rx * Math.cos(k * Math.PI / 36), l.cy + l.ry * Math.sin(k * Math.PI / 36)]);
+    return pathPoints(l.d);
+  }
+  function scalePt(sc, t, rr) {
+    if (sc.shape === 'line') return [sc.from[0] + (sc.to[0] - sc.from[0]) * t, sc.from[1] + (sc.to[1] - sc.from[1]) * t];
+    const a = ((sc.fromDeg + (sc.toDeg - sc.fromDeg) * t) * Math.PI) / 180;
+    return [sc.c[0] + rr * Math.sin(a), sc.c[1] - rr * Math.cos(a)];
+  }
+  /** A label's four corners in viewBox units. */
+  function labelBox(l) {
+    const a = (l.rot * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a), hw = l.w / 2, hh = l.h / 2;
+    return [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].map(([x, y]) => [l.x + x * c - y * s, l.y + x * s + y * c]);
+  }
+  /** The quads a label covers: one box, or for a word set along an arc, short boxes each on its own tangent. */
+  function labelQuads(l, inset = 0) {
+    if (!l.arc) return [labelBox({ ...l, w: l.w + 2 * inset, h: l.h + 2 * inset })];
+    const { c, r, a0, flip } = l.arc;
+    const n = Math.max(2, Math.ceil(l.w / (l.h * 0.8)));
+    const span = ((l.w + 2 * inset) / r) * (180 / Math.PI);
+    return Array.from({ length: n }, (_, i) => {
+      const a = a0 + ((i + 0.5) / n - 0.5) * span, rad = (a * Math.PI) / 180;
+      return labelBox({ x: c[0] + r * Math.sin(rad), y: c[1] - r * Math.cos(rad), rot: flip ? a + 180 : a,
+        w: (l.w + 2 * inset) / n + 0.01, h: l.h + 2 * inset });
+    });
+  }
+  function inside(pt, poly) {
+    let c = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, yi] = poly[i], [xj, yj] = poly[j];
+      if ((yi > pt[1]) !== (yj > pt[1]) && pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi) + xi) c = !c;
+    }
+    return c;
+  }
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  function segsMeet(p, q, r, s) {
+    const d1 = cross(r, s, p), d2 = cross(r, s, q), d3 = cross(p, q, r), d4 = cross(p, q, s);
+    return ((d1 > 0) !== (d2 > 0)) && ((d3 > 0) !== (d4 > 0));
+  }
+  function boxesMeet(a, b) {
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if (segsMeet(a[i], a[(i + 1) % 4], b[j], b[(j + 1) % 4])) return true;
+    return inside(a[0], b) || inside(b[0], a);
+  }
+  /** A tick as a thin box (3 units wide, as drawn). */
+  function tickOf(sc, at) {
+    const [p, q] = sc.shape === 'line' ? (([x, y]) => [[x, y - sc.tick], [x, y]])(scalePt(sc, at)) : [scalePt(sc, at, sc.r), scalePt(sc, at, sc.r + sc.tick)];
+    const L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = ((q[1] - p[1]) / L) * 1.5, ny = (-(q[0] - p[0]) / L) * 1.5;
+    return [[p[0] + nx, p[1] + ny], [q[0] + nx, q[1] + ny], [q[0] - nx, q[1] - ny], [p[0] - nx, p[1] - ny]];
+  }
+  /** Where a label sits: numerals upright on their tick, words along an arc's tangent, upright on a line. */
+  function placeLabel(sc, m, text) {
+    const font = fontOf(sc);
+    const w = labelWidth(text, font, sc.size), h = CAP[font] * sc.size;
+    if (sc.shape === 'line') { const [x, y] = scalePt(sc, m.at); return { x, y: y + sc.textDy, rot: 0, w, h }; }
+    const [x, y] = scalePt(sc, m.at, sc.textR);
+    if (isNumeral(text)) return { x, y, rot: 0, w, h };
+    const a0 = sc.fromDeg + (sc.toDeg - sc.fromDeg) * m.at;
+    // a word on the lower half of a round dial reads the right way up, its tops toward the center
+    const flip = Math.abs(a0) > 90;
+    return { x, y, rot: flip ? a0 + 180 : a0, w, h, arc: { c: sc.c, r: sc.textR, a0, flip } };
+  }
+  /** Whether a placed label prints: inside its ground by `inset` and clear of every tick (rule 7). */
+  function labelFits(sc, bezel, marks, l, inset) {
+    if (bezel && !labelQuads(l, inset).every(q => q.every(p => inside(p, bezel)))) return false;
+    const quads = labelQuads(l);
+    return !marks.some(mk => { const t = tickOf(sc, mk.at); return quads.some(q => boxesMeet(q, t)); });
+  }
+  /** The labels a scale prints at its drawn size (§2.6): dial names, placed, dropped when they cross the ground's
+      edge, a tick, or a kept neighbor. The first and last always print where they can: one that would cross the
+      ground's edge slides along the scale toward the center until it fits; the last wins over its neighbor. */
+  function dialLabels(data, radioId, marks) {
+    const R = data.radios[radioId];
+    const sc = R.layers.find(l => l.kind === 'scale');
+    const bezel = bezelOf(R, sc);
+    const out = [];
+    const gap = sc.size * 0.3;
+    marks.forEach((m, i) => {
+      if (!m.text) return;
+      const text = dialName(m.text);
+      if (!text) return;
+      let l = { at: m.at, text, ...placeLabel(sc, m, text), font: fontOf(sc) };
+      const end = i === 0 || i === marks.length - 1;
+      for (let k = 1; end && !labelFits(sc, bezel, marks, l, 2) && k <= 50; k++) {
+        const at = m.at + (m.at < 0.5 ? 1 : -1) * k * 0.01;
+        l = { at: m.at, text, ...placeLabel(sc, { at }, text), font: fontOf(sc) };
+      }
+      if (!labelFits(sc, bezel, marks, l, 2)) return;
+      const prev = out[out.length - 1];
+      if (prev && labelQuads(prev, gap / 2).some(a => labelQuads(l).some(b => boxesMeet(a, b)))) {
+        if (i === marks.length - 1 && out.length > 1) out.pop(); else return;
+      }
+      out.push(l);
+    });
+    return out;
+  }
+
+  return { pairRadio, radioSpec, menu, choiceOf, yearOf, dialName, dialLabels, labelQuads, bezelOf, tickOf,
+    KEYS: { on: 'ed.radio.on', pin: 'ed.radio.pin', last: 'ed.radio.last' } };
 })();
 if (typeof module !== 'undefined') module.exports = RadioCore;

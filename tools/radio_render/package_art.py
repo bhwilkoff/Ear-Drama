@@ -67,6 +67,26 @@ def main():
     for k in ("glow-off", "glow-on"):
         lay.pop(k)
 
+    # every layer but a knob is cut to what it paints (alpha, or light for the glow), on the 3-pixel grid that keeps
+    # 1440 and 720 whole, so no transparent margin reaches the radio's window (RADIOS-DESIGN §1.1, drawn whole)
+    for lid in list(imgs):
+        if role(lid) == "knob":
+            continue
+        a = np.asarray(imgs[lid])
+        m = (a[..., :3].max(-1) > 3) if lid == "glow" else (a[..., 3] > 3)
+        ys, xs = np.nonzero(m)
+        if not len(xs):
+            raise SystemExit(f"{lid}: paints nothing")
+        x0, y0, w0, h0 = lay[lid]["px"]
+        gx = lambda v, up: int((np.ceil if up else np.floor)((v + x0) / 3) * 3 - x0)
+        gy = lambda v, up: int((np.ceil if up else np.floor)((v + y0) / 3) * 3 - y0)
+        c0, r0 = max(0, gx(xs.min() - 6, False)), max(0, gy(ys.min() - 6, False))
+        c1, r1 = min(w0, gx(xs.max() + 7, True)), min(h0, gy(ys.max() + 7, True))
+        imgs[lid] = imgs[lid].crop((c0, r0, c1, r1))
+        px = W / meta["view"][0]
+        nx, ny, nw, nh = x0 + c0, y0 + r0, c1 - c0, r1 - r0
+        lay[lid] = dict(lay[lid], px=[nx, ny, nw, nh], box=[round(nx / px, 3), round(ny / px, 3), round(nw / px, 3), round(nh / px, 3)])
+
     def order_key(lid):
         r = role(lid)
         return (ORDER.index("knob-*") if r == "knob" else ORDER.index(lid), lid)

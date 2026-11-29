@@ -124,6 +124,7 @@ def cut(ob, cutters_coll):
     b.operand_type = "COLLECTION"
     b.collection = cutters_coll
     b.solver = "EXACT"
+    b.use_hole_tolerant = True
     for o in cutters_coll.objects:
         o.hide_render = True
         o.hide_viewport = True
@@ -426,8 +427,8 @@ def studio(F, hdri, target_z):
     sweep.materials.append(sm)
 
     t = (0, F.ym, target_z)
-    area_light("key", (-1.15, F.ym - 1.35, 1.25), 95, 1.3, (1.0, 0.95, 0.88), t)
-    area_light("fill", (1.4, F.ym - 1.25, 0.45), 10, 1.8, (0.90, 0.94, 1.0), t)
+    area_light("key", (-1.15, F.ym - 1.35, 1.25), 100, 1.0, (1.0, 0.95, 0.88), t)
+    area_light("fill", (1.4, F.ym - 1.25, 0.45), 6, 1.8, (0.90, 0.94, 1.0), t)
     area_light("top", (0.15, F.ym + 0.25, 1.7), 30, 1.0, (1, 1, 1), t)
     area_light("rim", (0.9, F.ym + 0.9, 0.9), 20, 0.6, (1.0, 0.97, 0.92), t)
 
@@ -438,7 +439,7 @@ def studio(F, hdri, target_z):
     env = wn.nodes.new("ShaderNodeTexEnvironment")
     env.image = bpy.data.images.load(hdri)
     wn.links.new(env.outputs["Color"], wn.nodes["Background"].inputs["Color"])
-    wn.nodes["Background"].inputs["Strength"].default_value = 0.12
+    wn.nodes["Background"].inputs["Strength"].default_value = 0.08
     return sweep_ob
 
 
