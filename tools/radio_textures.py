@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""The period radios' three texture tiles (Decision 093, RADIOS-DESIGN §2.7), made here from fixed seeds so no
+"""The period radios' texture tiles (Decision 093, RADIOS-DESIGN §2.7): straight grain, figure, crazing, cloth and
+fine noise, made here from fixed seeds so no
 license question arises and every platform ships the same bitmaps. Stdlib only: integer-hash lattice noise and a
 small PNG writer. The seeds and sizes are `textures` in design-radios.json; the tiles go to art/radios/*.png.
 
     python3 tools/radio_textures.py           # write the tiles
     python3 tools/radio_textures.py --check   # exit 1 if a tile on disk differs from what the seeds make
 
-Every tile is seamless: the noise lattice wraps at the tile's own period, and the grain and weave repeat a whole
-number of times across it. Values are light (about 150 to 255) because the tiles are laid over a material with
+Every tile is seamless: the noise lattice wraps at the tile's own period (domain warps included), the weave and the
+crazing cells repeat a whole number of times across it, and the figure's chevron is a triangle wave of u. Values are light (about 150 to 255) because the tiles are laid over a material with
 `multiply`: white leaves the material as it is, darker marks it.
 
 --check compares the bytes. If only the deflate stream differs (another zlib build) while every decoded pixel is
@@ -56,31 +57,96 @@ def fbm(u, v, cx, cy, seed, octaves=4):
     return total / norm
 
 
+def stretch(vals, w, h, lo_v, hi_v, q=3):
+    """Maps raw values onto lo_v..hi_v (clipping the outer 0.5 % so a stray pore cannot flatten the tile), quantized
+    to steps of q so the PNG stays small."""
+    s = sorted(vals[::7])
+    lo, hi = s[len(s) // 200], s[-len(s) // 200 - 1]
+    rows = []
+    for y in range(h):
+        row = bytearray(w)
+        for x in range(w):
+            t = min(1.0, max(0.0, (vals[y * w + x] - lo) / (hi - lo)))
+            row[x] = min(255, int(round((lo_v + (hi_v - lo_v) * t) / q)) * q)
+        rows.append(row)
+    return rows
+
+
 def wood(w, h, seed):
-    """Vertical grain as figured walnut shows it: rings bent into slow flames, each its own darkness, broad light and
-    dark of the board, fine hairlines and pore flecks. Stretched over 120 to 255."""
+    """Straight-grained walnut, quarter-sawn: dense fine streaks of uneven width and darkness running the board's
+    length (domain-warped so they drift, never wave), a few stronger late-wood lines, open pores as short dark dashes
+    along the grain, and a broad light and dark of the board. No ring repeats at a fixed pitch."""
     vals = []
     for y in range(h):
         v = y / h
         for x in range(w):
             u = x / w
-            bend = 0.9 * (fbm(u, v, 2, 2, seed, 4) - 0.5) + 0.25 * (fbm(u, v, 4, 6, seed + 7, 3) - 0.5)
-            pos = u * 17 + bend * 5.0
+            drift = 0.035 * (fbm(u, v, 3, 2, seed, 3) - 0.5) + 0.008 * (fbm(u, v, 8, 4, seed + 7, 2) - 0.5)
+            uu = (u + drift) % 1.0
+            streak = fbm(uu, v, 48, 2, seed + 11, 3)
+            fine = fbm(uu, v, 160, 3, seed + 13, 2)
+            pos = uu * 9 + 2.2 * fbm(uu, v, 2, 1, seed + 17, 2)
             ring = pos % 1.0
-            depth = 0.35 + 0.65 * hash2(int(pos) % 17, 0, seed + 3)
-            late = depth * max(0.0, 1 - abs(ring - 0.7) / (0.13 + 0.16 * depth)) ** 1.6
-            fine = (u * 37 + bend * 9.0) % 1.0
-            hair = max(0.0, 1 - abs(fine - 0.5) / 0.08) ** 2
-            pores = max(0.0, fbm(u, v, 96, 6, seed + 29, 2) - 0.6) * 2.8
-            tone = fbm(u, v, 2, 2, seed + 41, 3) + 0.6 * fbm(u, v, 6, 2, seed + 53, 3)
-            vals.append(-0.7 * late - 0.07 * hair - 0.22 * pores + 1.25 * tone)
-    lo, hi = min(vals), max(vals)
+            depth = hash2(int(pos) % 9, 0, seed + 3)
+            late = max(0.0, 1 - abs(ring - 0.5) / (0.015 + 0.05 * depth)) * (0.3 + 0.7 * depth)
+            pore = max(0.0, fbm(uu, v, 320, 24, seed + 29, 1) - 0.76) * 4.0
+            tone = fbm(u, v, 2, 1, seed + 41, 3)
+            vals.append(0.6 * streak + 0.25 * fine - 0.4 * late - 0.3 * pore + 0.8 * tone)
+    return stretch(vals, w, h, 130, 255)
+
+
+def figure(w, h, seed):
+    """Figured walnut for the show panels: crotch feathers rising in nested chevrons from a central stem, with
+    fiddleback ripples across them (the shimmer a lacquered face throws). Seamless across: the chevron uses a
+    triangle wave of u."""
+    vals = []
+    for y in range(h):
+        v = y / h
+        for x in range(w):
+            u = x / w
+            tri = abs(((u + 0.5) % 1.0) - 0.5) * 2            # 0 at the edges, 1 at the center, periodic
+            warp = 1.3 * (fbm(u, v, 3, 3, seed, 4) - 0.5) + 0.25 * (fbm(u, v, 12, 8, seed + 3, 2) - 0.5)
+            amp = 1.4 + 2.0 * fbm(u, v, 2, 2, seed + 23, 2)
+            feather = (v * 6 + (1 - tri) ** 1.3 * amp + warp) % 1.0
+            band = max(0.0, 1 - abs(feather - 0.5) / (0.2 + 0.25 * fbm(u, v, 4, 4, seed + 31, 2))) ** 0.9
+            streak = fbm(u, v, 64, 4, seed + 11, 3)
+            ripple = 0.5 + 0.5 * math.sin(2 * math.pi * (v * 22 + 1.6 * fbm(u, v, 4, 4, seed + 19, 2)))
+            pore = max(0.0, fbm(u, v, 300, 24, seed + 29, 1) - 0.76) * 4.0
+            tone = fbm(u, v, 2, 2, seed + 41, 3)
+            vals.append(-0.3 * band + 0.45 * streak + 0.16 * ripple - 0.3 * pore + 0.7 * tone)
+    return stretch(vals, w, h, 120, 255)
+
+
+def crazing(w, h, seed):
+    """Aged lacquer's crazing: a fine net of hairline cracks (the edges of a jittered cell pattern), mostly white so
+    it barely marks the finish under multiply."""
+    n = 14
+    pts = {}
+    for i in range(n):
+        for j in range(n):
+            pts[(i, j)] = (i + 0.15 + 0.7 * hash2(i, j, seed), j + 0.15 + 0.7 * hash2(i, j, seed + 1))
     rows = []
     for y in range(h):
         row = bytearray(w)
         for x in range(w):
-            t = (vals[y * w + x] - lo) / (hi - lo)
-            row[x] = int(round((120 + 135 * t) / 3)) * 3
+            px, py = x / w * n, y / h * n
+            ci, cj = int(px), int(py)
+            d1 = d2 = 9.0
+            for di in (-1, 0, 1):
+                for dj in (-1, 0, 1):
+                    i, j = ci + di, cj + dj
+                    qx, qy = pts[(i % n, j % n)]
+                    qx += i - i % n
+                    qy += j - j % n
+                    d = math.hypot(px - qx, py - qy)
+                    if d < d1:
+                        d1, d2 = d, d1
+                    elif d < d2:
+                        d2 = d
+            edge = max(0.0, 1 - (d2 - d1) / 0.035)
+            fade = fbm(x / w, y / h, 3, 3, seed + 5, 2)
+            val = 255 - 150 * edge * max(0.0, fade - 0.25) * 1.6
+            row[x] = max(0, min(255, int(round(val / 5)) * 5))
         rows.append(row)
     return rows
 
@@ -128,7 +194,7 @@ def noise(w, h, seed):
     return rows
 
 
-MAKERS = {'wood-grain': wood, 'cloth-weave': cloth, 'fine-noise': noise}
+MAKERS = {'wood-grain': wood, 'wood-figure': figure, 'crazing': crazing, 'cloth-weave': cloth, 'fine-noise': noise}
 
 
 def paeth(a, b, c):
