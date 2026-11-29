@@ -417,7 +417,13 @@ The only shapes; a new one needs a new rule.
   return on any press focus would spend (Menu hides them first; a second Menu leaves Now Playing); focus stays in the
   radio's section while they are hidden; never hidden while VoiceOver or Switch Control runs. The screensaver is the
   person's setting ("Show During Music and Podcasts"), never blocked. *Replaced*: "the radio is §5.2a's art at 560 pt
-  tall".
+  tall". **As built (R7d, 2026-11-29):** `NowPlaying_tvOS.radioMode` on `RadioModeStage`, always stacked (the
+  transport row needs the width): focus opens on Pause; after 4 s the hero text, progress and row fade and stop taking
+  focus, so focus stays on the radio's section; Down past the radio's last control, a move in the row or Play/Pause
+  brings them back; Menu with them shown hides them, a second Menu leaves (a documented inversion of §6.1's "Back is
+  sacred", inside the player only). Focus in the chrome does not hold it (it always has focus); VoiceOver, Switch
+  Control, loading, error, offline and a guest do. The set is stacked from the bundled 2160 px sprites (RADIOS-DESIGN
+  §2.9).
 
 ## §6 Focus contract
 

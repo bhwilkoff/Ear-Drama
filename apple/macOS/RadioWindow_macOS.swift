@@ -60,6 +60,7 @@ private struct RadioWindowHooks: NSViewRepresentable {
         var token: NSObjectProtocol?
         var quitting: NSObjectProtocol?
         var screens: [NSObjectProtocol] = []
+        var onFullScreen: ((Bool) -> Void)?
         var terminating = false
     }
 
@@ -92,18 +93,18 @@ private struct RadioWindowHooks: NSViewRepresentable {
         // The system's own full screen (the green button, ⌃⌘F), never entered by the app on its own (§10.2).
         window.collectionBehavior.insert(.fullScreenPrimary)
         fit(window)
-        let report = onFullScreen
-        report(window.styleMask.contains(.fullScreen))
+        c.onFullScreen = onFullScreen
+        c.onFullScreen?(window.styleMask.contains(.fullScreen))
         c.screens = [
             NotificationCenter.default.addObserver(forName: NSWindow.willEnterFullScreenNotification, object: window, queue: .main) { _ in
                 MainActor.assumeIsolated {
                     window.contentResizeIncrements = NSSize(width: 1, height: 1)
-                    report(true)
+                    c.onFullScreen?(true)
                 }
             },
             NotificationCenter.default.addObserver(forName: NSWindow.didExitFullScreenNotification, object: window, queue: .main) { _ in
                 MainActor.assumeIsolated {
-                    report(false)
+                    c.onFullScreen?(false)
                     fit(window)
                 }
             },
