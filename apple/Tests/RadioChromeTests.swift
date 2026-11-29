@@ -105,7 +105,8 @@ struct RadioChromeTests {
         let shown = try! #require(p.shown)
         #expect(shown.maxY <= p.panel.minY)
         #expect(shown.minY >= 52)
-        #expect(p.faded.height > shown.height)
+        // A phone in portrait is width-bound shown and faded alike: the set keeps its size and moves up.
+        #expect(p.faded.height >= shown.height)
         #expect(p.faded.minX >= 8 && p.faded.maxX <= 390 - 8 + 0.5)
     }
 

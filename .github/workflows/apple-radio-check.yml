@@ -36,11 +36,30 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p "$RUNNER_TEMP/frames"
+          TEST_RUNNER_GRAMMAR_RENDER_DIR="$RUNNER_TEMP/frames" \
           xcodebuild test -project EarDrama.xcodeproj -scheme EarDrama -destination 'platform=macOS' \
             -only-testing:EarDramaTests/RadioSpecTests -only-testing:EarDramaTests/RadioChromeTests \
             -only-testing:EarDramaRenderTests/RadioRenderTests -only-testing:EarDramaRenderTests/RadioModeRenderTests \
-            TEST_RUNNER_GRAMMAR_RENDER_DIR="$RUNNER_TEMP/frames" CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log \
             | grep -E "error:|Test (Suite|Case|run)|✔|✘|passed|failed|TEST (SUCCEEDED|FAILED)" | tail -120
+      # A test is not a test until seen to fail: VoiceOver no longer holding the chrome, and a knob turn waking
+      # it, must each fail RadioChromeTests. The mutants are applied to the checkout only and never committed.
+      - name: Negative controls (each mutant must fail)
+        run: |
+          set -o pipefail
+          F=apple/Core/Radios/RadioChrome.swift
+          for M in 's/if f.voiceOver || f.switchControl/if f.switchControl/' 's/guard on, input != .radioControl else/guard on else/'; do
+            cp "$F" "$RUNNER_TEMP/keep.swift"
+            sed -i '' "$M" "$F"
+            if cmp -s "$F" "$RUNNER_TEMP/keep.swift"; then echo "::error::mutant $M did not apply"; exit 1; fi
+            if xcodebuild test -project EarDrama.xcodeproj -scheme EarDrama -destination 'platform=macOS' \
+                 -only-testing:EarDramaTests/RadioChromeTests CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "✘ Test .*issue" | head -5; then
+              echo "mutant $M: failed as it must"
+            else
+              echo "::error::mutant $M passed RadioChromeTests"; exit 1
+            fi
+            cp "$RUNNER_TEMP/keep.swift" "$F"
+          done
       - name: Upload frames
         if: always()
         uses: actions/upload-artifact@v4
