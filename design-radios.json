@@ -1,0 +1,2379 @@
+{
+ "v": 1,
+ "$about": "Period radios (Decision 093, docs/RADIOS-DESIGN.md). Units are each radio's own viewBox; angles are degrees, 0 at twelve o'clock, clockwise positive (the label counts the other way, on purpose). Paths use M L C Q Z only. No layer carries text: the only words a radio draws are its dial scale's marks, which radioSpec computes from the item and stations.json. Colors here are the drawn objects' own, never UI chrome (Decision 012).",
+ "set": [
+  "cathedral",
+  "tombstone",
+  "console",
+  "clock"
+ ],
+ "pairing": {
+  "rows": [
+   {
+    "to": 1934,
+    "radio": "cathedral"
+   },
+   {
+    "to": 1937,
+    "radio": "tombstone"
+   },
+   {
+    "to": 1949,
+    "radio": "console"
+   },
+   {
+    "to": null,
+    "radio": "clock"
+   }
+  ],
+  "fallback": "console"
+ },
+ "numbers": {
+  "lampReadyS": 4,
+  "eyeFullS": 20,
+  "eyeSteps": 6,
+  "minuteSteps": [
+   1,
+   2,
+   5,
+   10,
+   15,
+   30,
+   60
+  ],
+  "lampFadeOffMs": 1000,
+  "lampFadeOnMs": 300,
+  "swapMs": 250,
+  "needleHz": 1,
+  "darkGlow": 1.4,
+  "slowDragPtS": 40,
+  "charEm": 0.56,
+  "labelGapEm": 0.6,
+  "volumeStep": 0.05,
+  "sleepMinutes": [
+   15,
+   30,
+   45,
+   60
+  ]
+ },
+ "textures": {
+  "wood-grain": {
+   "seed": 1931,
+   "w": 256,
+   "h": 512
+  },
+  "cloth-weave": {
+   "seed": 1936,
+   "w": 128,
+   "h": 128
+  },
+  "fine-noise": {
+   "seed": 1953,
+   "w": 128,
+   "h": 128
+  }
+ },
+ "materials": {
+  "walnut": {
+   "base": "#5e3b20",
+   "gradient": {
+    "kind": "linear",
+    "angleDeg": 180,
+    "stops": [
+     [
+      0,
+      "#77492a"
+     ],
+     [
+      0.55,
+      "#5b371d"
+     ],
+     [
+      1,
+      "#3f2513"
+     ]
+    ]
+   },
+   "texture": {
+    "tile": "wood-grain",
+    "opacity": 0.85,
+    "scale": 1.1,
+    "blend": "multiply"
+   },
+   "sheen": {
+    "kind": "band",
+    "angleDeg": 115,
+    "at": 0.3,
+    "width": 0.22,
+    "opacity": 0.14
+   },
+   "aging": {
+    "tint": "#c79a4a",
+    "amount": 0
+   }
+  },
+  "walnut-figured": {
+   "base": "#8a5a30",
+   "gradient": {
+    "kind": "linear",
+    "angleDeg": 180,
+    "stops": [
+     [
+      0,
+      "#9c6a3a"
+     ],
+     [
+      0.5,
+      "#86552c"
+     ],
+     [
+      1,
+      "#6a4020"
+     ]
+    ]
+   },
+   "texture": {
+    "tile": "wood-grain",
+    "opacity": 0.9,
+    "scale": 0.7,
+    "blend": "multiply"
+   },
+   "sheen": {
+    "kind": "band",
+    "angleDeg": 115,
+    "at": 0.32,
+    "width": 0.2,
+    "opacity": 0.16
+   },
+   "aging": {
+    "tint": "#c79a4a",
+    "amount": 0
+   }
+  },
+  "walnut-dark": {
+   "base": "#3a2213",
+   "gradient": {
+    "kind": "linear",
+    "angleDeg": 180,
+    "stops": [
+     [
+      0,
+      "#4a2c18"
+     ],
+     [
+      1,
+      "#24140a"
+     ]
+    ]
+   },
+   "texture": {
+    "tile": "wood-grain",
+    "opacity": 0.7,
+    "scale": 1.4,
+    "blend": "multiply"
+   },
+   "sheen": {
+    "kind": "band",
+    "angleDeg": 115,
+    "at": 0.3,
+    "width": 0.18,
+    "opacity": 0.12
+   },
+   "aging": {
+    "tint": "#c79a4a",
+    "amount": 0
+   }
+  },
+  "veneer-light": {
+   "base": "#a5703d",
+   "gradient": {
+    "kind": "linear",
+    "angleDeg": 180,
+    "stops": [
+     [
+      0,
+      "#b8824b"
+     ],
+     [
+      0.6,
+      "#9e6a37"
+     ],
+     [
+      1,
+      "#80532a"
+     ]
+    ]
+   },
+   "texture": {
+    "tile": "wood-grain",
+    "opacity": 0.85,
+    "scale": 0.9,
+    "blend": "multiply"
+   },
+   "sheen": {
+    "kind": "band",
+    "angleDeg": 115,
+    "at": 0.3,
+    "width": 0.2,
+    "opacity": 0.16
+   },
+   "aging": {
+    "tint": "#c79a4a",
+    "amount": 0
+   }
+  },
+  "cloth-weave": {
+   "base": "#a08155",
+   "gradient": {
+    "kind": "linear",
+    "angleDeg": 180,
+    "stops": [
+     [
+      0,
+      "#b09062"
+     ],
+     [
+      1,
+      "#7d6240"
+     ]
+    ]
+   },
+   "texture": {
+    "tile": "cloth-weave",
+    "opacity": 0.8,
+    "scale": 0.55,
+    "blend": "multiply"
+   },
+   "aging": {
+    "tint": "#8a6a3a",
+    "amount": 0.1
+   }
+  },
+  "escutcheon-brass": {
+   "base": "#b8944e",
+   "gradient": {
+    "kind": "linear",
+    "angleDeg": 160,
+    "stops": [
+     [
+      0,
+      "#ecd38f"
+     ],
+     [
+      0.45,
+      "#b8924a"
+     ],
+     [
+      0.7,
+      "#8e6c2e"
+     ],
+     [
+      1,
+      "#c9a861"
+     ]
+    ]
+   },
+   "texture": {
+    "tile": "fine-noise",
+    "opacity": 0.35,
+    "scale": 1,
+    "blend": "multiply"
+   },
+   "sheen": {
+    "kind": "band",
+    "angleDeg": 120,
+    "at": 0.28,
+    "width": 0.12,
+    "opacity": 0.35
+   },
+   "aging": {
+    "tint": "#7a5a2a",
+    "amount": 0.12
+   }
+  },
+  "dial-face": {
+   "base": "#ead6a4",
+   "gradient": {
+    "kind": "linear",
+    "angleDeg": 180,
+    "stops": [
+     [
+      0,
+      "#f2e2b8"
+     ],
+     [
+      1,
+      "#dcc38a"
+     ]
+    ]
+   },
+   "texture": {
+    "tile": "fine-noise",
+    "opacity": 0.4,
+    "scale": 0.8,
+    "blend": "multiply"
+   },
+   "aging": {
+    "tint": "#c79a4a",
+    "amount": 0.14
+   }
+  },
+  "dial-ink": {
+   "base": "#3b2817"
+  },
+  "glass": {
+   "base": "#ffffff",
+   "gradient": {
+    "kind": "linear",
+    "angleDeg": 180,
+    "stops": [
+     [
+      0,
+      "#ffffff22"
+     ],
+     [
+      0.5,
+      "#ffffff00"
+     ],
+     [
+      1,
+      "#ffffff10"
+     ]
+    ]
+   }
+  },
+  "knob-bakelite": {
+   "base": "#2b1a10",
+   "gradient": {
+    "kind": "radial",
+    "center": [
+     0.35,
+     0.3
+    ],
+    "r": 0.85,
+    "stops": [
+     [
+      0,
+      "#5a3a24"
+     ],
+     [
+      0.55,
+      "#2c1a0f"
+     ],
+     [
+      1,
+      "#140b05"
+     ]
+    ]
+   },
+   "sheen": {
+    "kind": "spot",
+    "center": [
+     0.34,
+     0.28
+    ],
+    "r": 0.3,
+    "opacity": 0.3
+   }
+  },
+  "button-ivory": {
+   "base": "#e6d7b6",
+   "gradient": {
+    "kind": "linear",
+    "angleDeg": 180,
+    "stops": [
+     [
+      0,
+      "#f3e8cf"
+     ],
+     [
+      1,
+      "#cdb88f"
+     ]
+    ]
+   },
+   "texture": {
+    "tile": "fine-noise",
+    "opacity": 0.25,
+    "scale": 1,
+    "blend": "multiply"
+   },
+   "aging": {
+    "tint": "#c79a4a",
+    "amount": 0.12
+   }
+  },
+  "plastic-ivory": {
+   "base": "#e7dbc0",
+   "gradient": {
+    "kind": "linear",
+    "angleDeg": 180,
+    "stops": [
+     [
+      0,
+      "#f4ecd8"
+     ],
+     [
+      0.6,
+      "#e3d5b6"
+     ],
+     [
+      1,
+      "#c8b58f"
+     ]
+    ]
+   },
+   "texture": {
+    "tile": "fine-noise",
+    "opacity": 0.22,
+    "scale": 1.2,
+    "blend": "multiply"
+   },
+   "sheen": {
+    "kind": "band",
+    "angleDeg": 110,
+    "at": 0.22,
+    "width": 0.16,
+    "opacity": 0.4
+   },
+   "aging": {
+    "tint": "#c79a4a",
+    "amount": 0.12
+   }
+  },
+  "gold-trim": {
+   "base": "#c9a24e",
+   "gradient": {
+    "kind": "linear",
+    "angleDeg": 180,
+    "stops": [
+     [
+      0,
+      "#f2dc98"
+     ],
+     [
+      0.4,
+      "#c9a04a"
+     ],
+     [
+      0.62,
+      "#8f6c24"
+     ],
+     [
+      1,
+      "#d6b768"
+     ]
+    ]
+   },
+   "sheen": {
+    "kind": "band",
+    "angleDeg": 110,
+    "at": 0.3,
+    "width": 0.1,
+    "opacity": 0.3
+   },
+   "aging": {
+    "tint": "#7a5a2a",
+    "amount": 0.08
+   }
+  },
+  "chrome": {
+   "base": "#c8ccd0",
+   "gradient": {
+    "kind": "linear",
+    "angleDeg": 180,
+    "stops": [
+     [
+      0,
+      "#f4f6f8"
+     ],
+     [
+      0.45,
+      "#a9aeb3"
+     ],
+     [
+      0.55,
+      "#5e6368"
+     ],
+     [
+      1,
+      "#d5d9dc"
+     ]
+    ]
+   },
+   "aging": {
+    "tint": "#8a8070",
+    "amount": 0.1
+   }
+  },
+  "eye-green": {
+   "base": "#3ee07a",
+   "gradient": {
+    "kind": "radial",
+    "center": [
+     0.5,
+     0.5
+    ],
+    "r": 0.5,
+    "stops": [
+     [
+      0,
+      "#d8ffd0"
+     ],
+     [
+      0.35,
+      "#62f08c"
+     ],
+     [
+      0.8,
+      "#1fa652"
+     ],
+     [
+      1,
+      "#0d5a2a"
+     ]
+    ]
+   }
+  },
+  "lamp-warm": {
+   "base": "#ffb04a"
+  },
+  "bakelite-black": {
+   "base": "#1c1612",
+   "gradient": {
+    "kind": "linear",
+    "angleDeg": 180,
+    "stops": [
+     [
+      0,
+      "#2e2620"
+     ],
+     [
+      1,
+      "#0e0a08"
+     ]
+    ]
+   }
+  }
+ },
+ "parts": {
+  "knob-fluted": {
+   "layers": [
+    {
+     "id": "shadow",
+     "kind": "shadow",
+     "d": "M 0 -102 C 56.3 -102 102 -56.3 102 0 C 102 56.3 56.3 102 0 102 C -56.3 102 -102 56.3 -102 0 C -102 -56.3 -56.3 -102 0 -102 Z",
+     "blur": 10,
+     "opacity": 0.6,
+     "offset": [
+      12,
+      18
+     ],
+     "fixed": true
+    },
+    {
+     "id": "body",
+     "kind": "path",
+     "d": "M 0 -100 Q 14.3 -81.3 34.2 -94 Q 41.3 -71.5 64.3 -76.6 Q 63.2 -53.1 86.6 -50 Q 77.6 -28.2 98.5 -17.4 Q 82.6 -0 98.5 17.4 Q 77.6 28.2 86.6 50 Q 63.2 53.1 64.3 76.6 Q 41.3 71.5 34.2 94 Q 14.3 81.3 0 100 Q -14.3 81.3 -34.2 94 Q -41.3 71.5 -64.3 76.6 Q -63.2 53.1 -86.6 50 Q -77.6 28.2 -98.5 17.4 Q -82.6 0 -98.5 -17.4 Q -77.6 -28.2 -86.6 -50 Q -63.2 -53.1 -64.3 -76.6 Q -41.3 -71.5 -34.2 -94 Q -14.3 -81.3 -0 -100 Z",
+     "material": "knob-bakelite",
+     "bevel": {
+      "w": 6,
+      "hi": 0.22,
+      "lo": 0.5
+     }
+    },
+    {
+     "id": "cap",
+     "kind": "ellipse",
+     "cx": 0,
+     "cy": 0,
+     "rx": 64,
+     "ry": 64,
+     "material": "knob-bakelite",
+     "bevel": {
+      "w": 5,
+      "hi": 0.3,
+      "lo": 0.4
+     }
+    },
+    {
+     "id": "line",
+     "kind": "rect",
+     "x": -5,
+     "y": -94,
+     "w": 10,
+     "h": 40,
+     "rx": 4,
+     "material": "button-ivory",
+     "opacity": 0.85
+    },
+    {
+     "id": "hi",
+     "kind": "glass",
+     "cx": 0,
+     "cy": 0,
+     "rx": 100,
+     "ry": 100,
+     "highlight": {
+      "kind": "spot",
+      "center": [
+       0.32,
+       0.26
+      ],
+      "r": 0.32,
+      "opacity": 0.32
+     },
+     "fixed": true
+    }
+   ]
+  },
+  "knob-skirted": {
+   "layers": [
+    {
+     "id": "shadow",
+     "kind": "shadow",
+     "d": "M 0 -102 C 56.3 -102 102 -56.3 102 0 C 102 56.3 56.3 102 0 102 C -56.3 102 -102 56.3 -102 0 C -102 -56.3 -56.3 -102 0 -102 Z",
+     "blur": 12,
+     "opacity": 0.6,
+     "offset": [
+      14,
+      20
+     ],
+     "fixed": true
+    },
+    {
+     "id": "skirt",
+     "kind": "ellipse",
+     "cx": 0,
+     "cy": 0,
+     "rx": 100,
+     "ry": 100,
+     "material": "knob-bakelite",
+     "bevel": {
+      "w": 5,
+      "hi": 0.25,
+      "lo": 0.5
+     }
+    },
+    {
+     "id": "ticks",
+     "kind": "path",
+     "d": "M -1.5 -84 L -1.5 -96 L 1.5 -96 L 1.5 -84 Z M 16 -82.5 L 18.5 -94.2 L 21.4 -93.6 L 18.9 -81.8 Z M 32.8 -77.3 L 37.7 -88.3 L 40.4 -87.1 L 35.5 -76.1 Z M 48.2 -68.8 L 55.2 -78.5 L 57.6 -76.8 L 50.6 -67.1 Z M 61.4 -57.3 L 70.4 -65.3 L 72.3 -63.1 L 63.4 -55.1 Z M 72 -43.3 L 82.4 -49.3 L 83.9 -46.7 L 73.5 -40.7 Z M 79.4 -27.3 L 90.8 -31.1 L 91.7 -28.3 L 80.3 -24.6 Z M 83.4 -10.2 L 95.3 -11.5 L 95.6 -8.6 L 83.7 -7.3 Z M 83.7 7.3 L 95.6 8.6 L 95.3 11.5 L 83.4 10.2 Z M 80.3 24.6 L 91.7 28.3 L 90.8 31.1 L 79.4 27.3 Z M 73.5 40.7 L 83.9 46.7 L 82.4 49.3 L 72 43.3 Z M 63.4 55.1 L 72.3 63.1 L 70.4 65.3 L 61.4 57.3 Z M 50.6 67.1 L 57.6 76.8 L 55.2 78.5 L 48.2 68.8 Z M 35.5 76.1 L 40.4 87.1 L 37.7 88.3 L 32.8 77.3 Z M 18.9 81.8 L 21.4 93.6 L 18.5 94.2 L 16 82.5 Z M 1.5 84 L 1.5 96 L -1.5 96 L -1.5 84 Z M -16 82.5 L -18.5 94.2 L -21.4 93.6 L -18.9 81.8 Z M -32.8 77.3 L -37.7 88.3 L -40.4 87.1 L -35.5 76.1 Z M -48.2 68.8 L -55.2 78.5 L -57.6 76.8 L -50.6 67.1 Z M -61.4 57.3 L -70.4 65.3 L -72.3 63.1 L -63.4 55.1 Z M -72 43.3 L -82.4 49.3 L -83.9 46.7 L -73.5 40.7 Z M -79.4 27.3 L -90.8 31.1 L -91.7 28.3 L -80.3 24.6 Z M -83.4 10.2 L -95.3 11.5 L -95.6 8.6 L -83.7 7.3 Z M -83.7 -7.3 L -95.6 -8.6 L -95.3 -11.5 L -83.4 -10.2 Z M -80.3 -24.6 L -91.7 -28.3 L -90.8 -31.1 L -79.4 -27.3 Z M -73.5 -40.7 L -83.9 -46.7 L -82.4 -49.3 L -72 -43.3 Z M -63.4 -55.1 L -72.3 -63.1 L -70.4 -65.3 L -61.4 -57.3 Z M -50.6 -67.1 L -57.6 -76.8 L -55.2 -78.5 L -48.2 -68.8 Z M -35.5 -76.1 L -40.4 -87.1 L -37.7 -88.3 L -32.8 -77.3 Z M -18.9 -81.8 L -21.4 -93.6 L -18.5 -94.2 L -16 -82.5 Z",
+     "material": "button-ivory",
+     "opacity": 0.35
+    },
+    {
+     "id": "body",
+     "kind": "path",
+     "d": "M 0 -72 Q 11.6 -58.4 27.6 -66.5 Q 33.1 -49.5 50.9 -50.9 Q 49.5 -33.1 66.5 -27.6 Q 58.4 -11.6 72 -0 Q 58.4 11.6 66.5 27.6 Q 49.5 33.1 50.9 50.9 Q 33.1 49.5 27.6 66.5 Q 11.6 58.4 0 72 Q -11.6 58.4 -27.6 66.5 Q -33.1 49.5 -50.9 50.9 Q -49.5 33.1 -66.5 27.6 Q -58.4 11.6 -72 0 Q -58.4 -11.6 -66.5 -27.6 Q -49.5 -33.1 -50.9 -50.9 Q -33.1 -49.5 -27.6 -66.5 Q -11.6 -58.4 -0 -72 Z",
+     "material": "knob-bakelite",
+     "bevel": {
+      "w": 5,
+      "hi": 0.25,
+      "lo": 0.55
+     }
+    },
+    {
+     "id": "cap",
+     "kind": "ellipse",
+     "cx": 0,
+     "cy": 0,
+     "rx": 46,
+     "ry": 46,
+     "material": "knob-bakelite",
+     "bevel": {
+      "w": 4,
+      "hi": 0.3,
+      "lo": 0.4
+     }
+    },
+    {
+     "id": "line",
+     "kind": "path",
+     "d": "M 0 -99 L 7 -80 L -7 -80 Z",
+     "material": "button-ivory",
+     "opacity": 0.9
+    },
+    {
+     "id": "hi",
+     "kind": "glass",
+     "cx": 0,
+     "cy": 0,
+     "rx": 100,
+     "ry": 100,
+     "highlight": {
+      "kind": "spot",
+      "center": [
+       0.33,
+       0.27
+      ],
+      "r": 0.3,
+      "opacity": 0.28
+     },
+     "fixed": true
+    }
+   ]
+  },
+  "knob-ivory": {
+   "layers": [
+    {
+     "id": "shadow",
+     "kind": "shadow",
+     "d": "M 0 -102 C 56.3 -102 102 -56.3 102 0 C 102 56.3 56.3 102 0 102 C -56.3 102 -102 56.3 -102 0 C -102 -56.3 -56.3 -102 0 -102 Z",
+     "blur": 10,
+     "opacity": 0.45,
+     "offset": [
+      10,
+      16
+     ],
+     "fixed": true
+    },
+    {
+     "id": "body",
+     "kind": "path",
+     "d": "M 0 -100 Q 7.8 -88.9 17.4 -98.5 Q 23.1 -86.2 34.2 -94 Q 37.7 -80.9 50 -86.6 Q 51.2 -73.1 64.3 -76.6 Q 63.1 -63.1 76.6 -64.3 Q 73.1 -51.2 86.6 -50 Q 80.9 -37.7 94 -34.2 Q 86.2 -23.1 98.5 -17.4 Q 88.9 -7.8 100 -0 Q 88.9 7.8 98.5 17.4 Q 86.2 23.1 94 34.2 Q 80.9 37.7 86.6 50 Q 73.1 51.2 76.6 64.3 Q 63.1 63.1 64.3 76.6 Q 51.2 73.1 50 86.6 Q 37.7 80.9 34.2 94 Q 23.1 86.2 17.4 98.5 Q 7.8 88.9 0 100 Q -7.8 88.9 -17.4 98.5 Q -23.1 86.2 -34.2 94 Q -37.7 80.9 -50 86.6 Q -51.2 73.1 -64.3 76.6 Q -63.1 63.1 -76.6 64.3 Q -73.1 51.2 -86.6 50 Q -80.9 37.7 -94 34.2 Q -86.2 23.1 -98.5 17.4 Q -88.9 7.8 -100 0 Q -88.9 -7.8 -98.5 -17.4 Q -86.2 -23.1 -94 -34.2 Q -80.9 -37.7 -86.6 -50 Q -73.1 -51.2 -76.6 -64.3 Q -63.1 -63.1 -64.3 -76.6 Q -51.2 -73.1 -50 -86.6 Q -37.7 -80.9 -34.2 -94 Q -23.1 -86.2 -17.4 -98.5 Q -7.8 -88.9 -0 -100 Z",
+     "material": "plastic-ivory",
+     "bevel": {
+      "w": 6,
+      "hi": 0.5,
+      "lo": 0.35
+     }
+    },
+    {
+     "id": "ring",
+     "kind": "ellipse",
+     "cx": 0,
+     "cy": 0,
+     "rx": 58,
+     "ry": 58,
+     "material": "gold-trim",
+     "bevel": {
+      "w": 4,
+      "hi": 0.5,
+      "lo": 0.4
+     }
+    },
+    {
+     "id": "cap",
+     "kind": "ellipse",
+     "cx": 0,
+     "cy": 0,
+     "rx": 46,
+     "ry": 46,
+     "material": "plastic-ivory"
+    },
+    {
+     "id": "line",
+     "kind": "ellipse",
+     "cx": 0,
+     "cy": -76,
+     "rx": 7,
+     "ry": 7,
+     "material": "gold-trim"
+    },
+    {
+     "id": "hi",
+     "kind": "glass",
+     "cx": 0,
+     "cy": 0,
+     "rx": 100,
+     "ry": 100,
+     "highlight": {
+      "kind": "spot",
+      "center": [
+       0.32,
+       0.26
+      ],
+      "r": 0.34,
+      "opacity": 0.5
+     },
+     "fixed": true
+    }
+   ]
+  },
+  "button-cap": {
+   "layers": [
+    {
+     "id": "shadow",
+     "kind": "shadow",
+     "d": "M -38 -46 L 38 -46 C 43.5 -46 48 -41.5 48 -36 L 48 40 C 48 45.5 43.5 50 38 50 L -38 50 C -43.5 50 -48 45.5 -48 40 L -48 -36 C -48 -41.5 -43.5 -46 -38 -46 Z",
+     "blur": 6,
+     "opacity": 0.55,
+     "offset": [
+      5,
+      9
+     ],
+     "fixed": true
+    },
+    {
+     "id": "body",
+     "kind": "rect",
+     "x": -50,
+     "y": -50,
+     "w": 100,
+     "h": 100,
+     "rx": 10,
+     "material": "button-ivory",
+     "bevel": {
+      "w": 6,
+      "hi": 0.6,
+      "lo": 0.4
+     }
+    },
+    {
+     "id": "tab",
+     "kind": "rect",
+     "x": -36,
+     "y": -30,
+     "w": 72,
+     "h": 52,
+     "rx": 4,
+     "material": "dial-face",
+     "bevel": {
+      "w": 3,
+      "hi": 0.2,
+      "lo": 0.3,
+      "inset": true
+     }
+    },
+    {
+     "id": "hi",
+     "kind": "glass",
+     "x": -50,
+     "y": -50,
+     "w": 100,
+     "h": 100,
+     "rx": 10,
+     "highlight": {
+      "kind": "band",
+      "angleDeg": 180,
+      "at": 0.1,
+      "width": 0.2,
+      "opacity": 0.35
+     },
+     "fixed": true
+    }
+   ]
+  },
+  "eye-bezel": {
+   "layers": [
+    {
+     "id": "shadow",
+     "kind": "shadow",
+     "d": "M 0 -104 C 57.4 -104 104 -57.4 104 0 C 104 57.4 57.4 104 0 104 C -57.4 104 -104 57.4 -104 0 C -104 -57.4 -57.4 -104 0 -104 Z",
+     "blur": 8,
+     "opacity": 0.5,
+     "offset": [
+      6,
+      10
+     ]
+    },
+    {
+     "id": "rim",
+     "kind": "ellipse",
+     "cx": 0,
+     "cy": 0,
+     "rx": 100,
+     "ry": 100,
+     "material": "chrome",
+     "bevel": {
+      "w": 6,
+      "hi": 0.6,
+      "lo": 0.5
+     }
+    },
+    {
+     "id": "well",
+     "kind": "ellipse",
+     "cx": 0,
+     "cy": 0,
+     "rx": 80,
+     "ry": 80,
+     "material": "bakelite-black",
+     "bevel": {
+      "w": 6,
+      "hi": 0.2,
+      "lo": 0.6,
+      "inset": true
+     }
+    }
+   ]
+  },
+  "clock-face": {
+   "layers": [
+    {
+     "id": "shadow",
+     "kind": "shadow",
+     "d": "M 0 -104 C 57.4 -104 104 -57.4 104 0 C 104 57.4 57.4 104 0 104 C -57.4 104 -104 57.4 -104 0 C -104 -57.4 -57.4 -104 0 -104 Z",
+     "blur": 10,
+     "opacity": 0.4,
+     "offset": [
+      8,
+      12
+     ]
+    },
+    {
+     "id": "bezel",
+     "kind": "ellipse",
+     "cx": 0,
+     "cy": 0,
+     "rx": 100,
+     "ry": 100,
+     "material": "gold-trim",
+     "bevel": {
+      "w": 5,
+      "hi": 0.6,
+      "lo": 0.5
+     }
+    },
+    {
+     "id": "face",
+     "kind": "ellipse",
+     "cx": 0,
+     "cy": 0,
+     "rx": 88,
+     "ry": 88,
+     "material": "dial-face",
+     "bevel": {
+      "w": 6,
+      "hi": 0.15,
+      "lo": 0.35,
+      "inset": true
+     }
+    },
+    {
+     "id": "bars",
+     "kind": "path",
+     "d": "M -3.4 -55.9 L -3.4 -79.9 L 3.4 -79.9 L 3.4 -55.9 Z M 33.6 -61.4 L 38.6 -70.1 L 41.4 -68.5 L 36.4 -59.8 Z M 59.8 -36.4 L 68.5 -41.4 L 70.1 -38.6 L 61.4 -33.6 Z M 55.9 -3.4 L 79.9 -3.4 L 79.9 3.4 L 55.9 3.4 Z M 61.4 33.6 L 70.1 38.6 L 68.5 41.4 L 59.8 36.4 Z M 36.4 59.8 L 41.4 68.5 L 38.6 70.1 L 33.6 61.4 Z M 3.4 55.9 L 3.4 79.9 L -3.4 79.9 L -3.4 55.9 Z M -33.6 61.4 L -38.6 70.1 L -41.4 68.5 L -36.4 59.8 Z M -59.8 36.4 L -68.5 41.4 L -70.1 38.6 L -61.4 33.6 Z M -55.9 3.4 L -79.9 3.4 L -79.9 -3.4 L -55.9 -3.4 Z M -61.4 -33.6 L -70.1 -38.6 L -68.5 -41.4 L -59.8 -36.4 Z M -36.4 -59.8 L -41.4 -68.5 L -38.6 -70.1 L -33.6 -61.4 Z",
+     "material": "gold-trim"
+    },
+    {
+     "id": "dot",
+     "kind": "path",
+     "d": "M 7.7 -79.6 L 8 -82.6 L 9.4 -82.5 L 9.1 -79.5 Z M 15.9 -78.4 L 16.6 -81.3 L 17.9 -81 L 17.3 -78.1 Z M 24.1 -76.3 L 25 -79.2 L 26.3 -78.7 L 25.4 -75.9 Z M 31.9 -73.4 L 33.1 -76.1 L 34.4 -75.5 L 33.2 -72.8 Z M 46.5 -65.1 L 48.2 -67.6 L 49.3 -66.7 L 47.6 -64.3 Z M 53 -59.9 L 55 -62.1 L 56.1 -61.2 L 54 -59 Z M 59 -54 L 61.2 -56.1 L 62.1 -55 L 59.9 -53 Z M 64.3 -47.6 L 66.7 -49.3 L 67.6 -48.2 L 65.1 -46.5 Z M 72.8 -33.2 L 75.5 -34.4 L 76.1 -33.1 L 73.4 -31.9 Z M 75.9 -25.4 L 78.7 -26.3 L 79.2 -25 L 76.3 -24.1 Z M 78.1 -17.3 L 81 -17.9 L 81.3 -16.6 L 78.4 -15.9 Z M 79.5 -9.1 L 82.5 -9.4 L 82.6 -8 L 79.6 -7.7 Z M 79.6 7.7 L 82.6 8 L 82.5 9.4 L 79.5 9.1 Z M 78.4 15.9 L 81.3 16.6 L 81 17.9 L 78.1 17.3 Z M 76.3 24.1 L 79.2 25 L 78.7 26.3 L 75.9 25.4 Z M 73.4 31.9 L 76.1 33.1 L 75.5 34.4 L 72.8 33.2 Z M 65.1 46.5 L 67.6 48.2 L 66.7 49.3 L 64.3 47.6 Z M 59.9 53 L 62.1 55 L 61.2 56.1 L 59 54 Z M 54 59 L 56.1 61.2 L 55 62.1 L 53 59.9 Z M 47.6 64.3 L 49.3 66.7 L 48.2 67.6 L 46.5 65.1 Z M 33.2 72.8 L 34.4 75.5 L 33.1 76.1 L 31.9 73.4 Z M 25.4 75.9 L 26.3 78.7 L 25 79.2 L 24.1 76.3 Z M 17.3 78.1 L 17.9 81 L 16.6 81.3 L 15.9 78.4 Z M 9.1 79.5 L 9.4 82.5 L 8 82.6 L 7.7 79.6 Z M -7.7 79.6 L -8 82.6 L -9.4 82.5 L -9.1 79.5 Z M -15.9 78.4 L -16.6 81.3 L -17.9 81 L -17.3 78.1 Z M -24.1 76.3 L -25 79.2 L -26.3 78.7 L -25.4 75.9 Z M -31.9 73.4 L -33.1 76.1 L -34.4 75.5 L -33.2 72.8 Z M -46.5 65.1 L -48.2 67.6 L -49.3 66.7 L -47.6 64.3 Z M -53 59.9 L -55 62.1 L -56.1 61.2 L -54 59 Z M -59 54 L -61.2 56.1 L -62.1 55 L -59.9 53 Z M -64.3 47.6 L -66.7 49.3 L -67.6 48.2 L -65.1 46.5 Z M -72.8 33.2 L -75.5 34.4 L -76.1 33.1 L -73.4 31.9 Z M -75.9 25.4 L -78.7 26.3 L -79.2 25 L -76.3 24.1 Z M -78.1 17.3 L -81 17.9 L -81.3 16.6 L -78.4 15.9 Z M -79.5 9.1 L -82.5 9.4 L -82.6 8 L -79.6 7.7 Z M -79.6 -7.7 L -82.6 -8 L -82.5 -9.4 L -79.5 -9.1 Z M -78.4 -15.9 L -81.3 -16.6 L -81 -17.9 L -78.1 -17.3 Z M -76.3 -24.1 L -79.2 -25 L -78.7 -26.3 L -75.9 -25.4 Z M -73.4 -31.9 L -76.1 -33.1 L -75.5 -34.4 L -72.8 -33.2 Z M -65.1 -46.5 L -67.6 -48.2 L -66.7 -49.3 L -64.3 -47.6 Z M -59.9 -53 L -62.1 -55 L -61.2 -56.1 L -59 -54 Z M -54 -59 L -56.1 -61.2 L -55 -62.1 L -53 -59.9 Z M -47.6 -64.3 L -49.3 -66.7 L -48.2 -67.6 L -46.5 -65.1 Z M -33.2 -72.8 L -34.4 -75.5 L -33.1 -76.1 L -31.9 -73.4 Z M -25.4 -75.9 L -26.3 -78.7 L -25 -79.2 L -24.1 -76.3 Z M -17.3 -78.1 L -17.9 -81 L -16.6 -81.3 L -15.9 -78.4 Z M -9.1 -79.5 L -9.4 -82.5 L -8 -82.6 L -7.7 -79.6 Z",
+     "material": "dial-ink",
+     "opacity": 0.5
+    }
+   ]
+  }
+ },
+ "radios": {
+  "cathedral": {
+   "name": "Cathedral",
+   "years": [
+    1931,
+    1935
+   ],
+   "viewBox": [
+    1000,
+    1240
+   ],
+   "layers": [
+    {
+     "id": "contact",
+     "kind": "shadow",
+     "d": "M 65 1190 L 935 1190 C 948.8 1190 960 1201.2 960 1215 L 960 1215 C 960 1228.8 948.8 1240 935 1240 L 65 1240 C 51.2 1240 40 1228.8 40 1215 L 40 1215 C 40 1201.2 51.2 1190 65 1190 Z",
+     "blur": 18,
+     "opacity": 0.55,
+     "offset": [
+      0,
+      6
+     ]
+    },
+    {
+     "id": "body",
+     "kind": "path",
+     "d": "M 80 1150 L 80 560 C 80 285.6 290 70 500 70 C 710 70 920 285.6 920 560 L 920 1150 Z",
+     "material": "walnut-dark",
+     "grain": {
+      "angleDeg": 0
+     },
+     "bevel": {
+      "w": 10,
+      "hi": 0.25,
+      "lo": 0.45
+     },
+     "wear": [
+      {
+       "kind": "edge",
+       "width": 14,
+       "strength": 0.22
+      },
+      {
+       "kind": "fade",
+       "from": 0.35,
+       "strength": 0.14
+      }
+     ],
+     "dark": {
+      "ambient": 0.72
+     }
+    },
+    {
+     "id": "band",
+     "kind": "path",
+     "d": "M 112 1135 L 112 566 C 112 309.5 309.9 108 500 108 C 690.1 108 888 309.5 888 566 L 888 1135 Z",
+     "material": "walnut",
+     "grain": {
+      "angleDeg": 90
+     },
+     "bevel": {
+      "w": 6,
+      "hi": 0.2,
+      "lo": 0.4,
+      "inset": true
+     },
+     "dark": {
+      "ambient": 0.72
+     }
+    },
+    {
+     "id": "face",
+     "kind": "path",
+     "d": "M 150 1120 L 150 580 C 150 339.2 332 150 500 150 C 668 150 850 339.2 850 580 L 850 1120 Z",
+     "material": "walnut-figured",
+     "grain": {
+      "angleDeg": 0
+     },
+     "bevel": {
+      "w": 7,
+      "hi": 0.3,
+      "lo": 0.45
+     },
+     "wear": [
+      {
+       "kind": "ring",
+       "around": "tune",
+       "width": 60,
+       "strength": 0.16
+      },
+      {
+       "kind": "ring",
+       "around": "power",
+       "width": 50,
+       "strength": 0.16
+      }
+     ],
+     "dark": {
+      "ambient": 0.72
+     }
+    },
+    {
+     "id": "cloth",
+     "kind": "path",
+     "d": "M 260 700 L 260 520 C 260 357.6 404 230 500 230 C 596 230 740 357.6 740 520 L 740 700 Z",
+     "material": "cloth-weave",
+     "dark": {
+      "ambient": 0.7
+     }
+    },
+    {
+     "id": "fret",
+     "kind": "fretwork",
+     "d": "M 260 700 L 260 520 C 260 357.6 404 230 500 230 C 596 230 740 357.6 740 520 L 740 700 Z M 285 690 L 285 520 C 285 401.3 323.6 308 345.3 308 C 367.1 308 405.7 401.3 405.7 520 L 405.7 690 Z M 439.7 690 L 439.7 520 C 439.7 378.9 478.3 268 500 268 C 521.7 268 560.3 378.9 560.3 520 L 560.3 690 Z M 594.3 690 L 594.3 520 C 594.3 401.3 632.9 308 654.7 308 C 676.4 308 715 401.3 715 520 L 715 690 Z",
+     "cloth": "cloth",
+     "material": "walnut-dark",
+     "grain": {
+      "angleDeg": 0
+     },
+     "bevel": {
+      "w": 4,
+      "hi": 0.3,
+      "lo": 0.5
+     },
+     "dark": {
+      "ambient": 0.72
+     }
+    },
+    {
+     "id": "trac",
+     "kind": "path",
+     "d": "M 500 274 C 514.4 274 526 285.6 526 300 C 526 314.4 514.4 326 500 326 C 485.6 326 474 314.4 474 300 C 474 285.6 485.6 274 500 274 Z M 500 286 C 507.7 286 514 292.3 514 300 C 514 307.7 507.7 314 500 314 C 492.3 314 486 307.7 486 300 C 486 292.3 492.3 286 500 286 Z",
+     "material": "walnut-dark",
+     "bevel": {
+      "w": 3,
+      "hi": 0.3,
+      "lo": 0.5
+     },
+     "dark": {
+      "ambient": 0.72
+     }
+    },
+    {
+     "id": "rail",
+     "kind": "rect",
+     "x": 180,
+     "y": 728,
+     "w": 640,
+     "h": 18,
+     "rx": 9,
+     "material": "walnut-dark",
+     "bevel": {
+      "w": 4,
+      "hi": 0.3,
+      "lo": 0.5
+     },
+     "dark": {
+      "ambient": 0.72
+     }
+    },
+    {
+     "id": "esc",
+     "kind": "path",
+     "d": "M 390 790 L 610 790 C 643.1 790 670 816.9 670 850 L 670 900 C 670 933.1 643.1 960 610 960 L 390 960 C 356.9 960 330 933.1 330 900 L 330 850 C 330 816.9 356.9 790 390 790 Z",
+     "material": "escutcheon-brass",
+     "bevel": {
+      "w": 6,
+      "hi": 0.6,
+      "lo": 0.5
+     },
+     "dark": {
+      "ambient": 0.8
+     }
+    },
+    {
+     "id": "window",
+     "kind": "path",
+     "d": "M 411 818 L 589 818 C 614.4 818 635 838.6 635 864 L 635 884 C 635 909.4 614.4 930 589 930 L 411 930 C 385.6 930 365 909.4 365 884 L 365 864 C 365 838.6 385.6 818 411 818 Z",
+     "material": "dial-face",
+     "dark": {
+      "ambient": 0.85
+     }
+    },
+    {
+     "id": "lamp",
+     "kind": "lamp",
+     "at": [
+      500,
+      900
+     ],
+     "r": 70,
+     "halo": {
+      "r": 260
+     },
+     "spill": "window"
+    },
+    {
+     "id": "scale",
+     "kind": "scale",
+     "shape": "arc",
+     "c": [
+      500,
+      1060
+     ],
+     "r": 205,
+     "fromDeg": -30,
+     "toDeg": 30,
+     "tick": 16,
+     "textR": 172,
+     "ink": "dial-ink",
+     "font": "text",
+     "size": 22,
+     "maxMarks": 7,
+     "needle": {
+      "pivot": [
+       500,
+       1060
+      ],
+      "len": 225,
+      "width": 4,
+      "material": "dial-ink"
+     }
+    },
+    {
+     "id": "window-in",
+     "kind": "shadow",
+     "d": "M 411 818 L 589 818 C 614.4 818 635 838.6 635 864 L 635 884 C 635 909.4 614.4 930 589 930 L 411 930 C 385.6 930 365 909.4 365 884 L 365 864 C 365 838.6 385.6 818 411 818 Z",
+     "blur": 6,
+     "opacity": 0.0,
+     "offset": [
+      0,
+      0
+     ]
+    },
+    {
+     "id": "glass",
+     "kind": "glass",
+     "d": "M 411 818 L 589 818 C 614.4 818 635 838.6 635 864 L 635 884 C 635 909.4 614.4 930 589 930 L 411 930 C 385.6 930 365 909.4 365 884 L 365 864 C 365 838.6 385.6 818 411 818 Z",
+     "material": "glass",
+     "highlight": {
+      "kind": "band",
+      "angleDeg": 160,
+      "at": 0.22,
+      "width": 0.18,
+      "opacity": 0.32
+     },
+     "bevel": {
+      "w": 6,
+      "hi": 0.15,
+      "lo": 0.5,
+      "inset": true
+     }
+    },
+    {
+     "id": "base",
+     "kind": "path",
+     "d": "M 64 1135 L 936 1135 C 943.7 1135 950 1141.3 950 1149 L 950 1216 C 950 1223.7 943.7 1230 936 1230 L 64 1230 C 56.3 1230 50 1223.7 50 1216 L 50 1149 C 50 1141.3 56.3 1135 64 1135 Z",
+     "material": "walnut-dark",
+     "grain": {
+      "angleDeg": 90
+     },
+     "bevel": {
+      "w": 8,
+      "hi": 0.35,
+      "lo": 0.5
+     },
+     "wear": [
+      {
+       "kind": "edge",
+       "width": 10,
+       "strength": 0.25
+      }
+     ],
+     "dark": {
+      "ambient": 0.72
+     }
+    },
+    {
+     "id": "base-line",
+     "kind": "rect",
+     "x": 70,
+     "y": 1166,
+     "w": 860,
+     "h": 6,
+     "rx": 3,
+     "material": "walnut",
+     "opacity": 0.7
+    }
+   ],
+   "controls": [
+    {
+     "id": "power",
+     "kind": "knob",
+     "verb": "power-volume",
+     "part": "knob-fluted",
+     "at": [
+      730,
+      1030
+     ],
+     "r": 46,
+     "hitR": 70,
+     "detents": [
+      {
+       "value": "off",
+       "deg": -150
+      },
+      {
+       "value": "on",
+       "deg": -120
+      }
+     ],
+     "range": {
+      "fromDeg": -120,
+      "toDeg": 135
+     }
+    },
+    {
+     "id": "tune",
+     "kind": "knob",
+     "verb": "tune",
+     "part": "knob-skirted",
+     "at": [
+      500,
+      1030
+     ],
+     "r": 58,
+     "hitR": 76,
+     "turns": 1.5
+    },
+    {
+     "id": "tone",
+     "kind": "knob",
+     "verb": "tone",
+     "part": "knob-fluted",
+     "at": [
+      270,
+      1030
+     ],
+     "r": 46,
+     "hitR": 70,
+     "detents": [
+      {
+       "value": "off",
+       "deg": -60
+      },
+      {
+       "value": "on",
+       "deg": 60
+      }
+     ]
+    }
+   ]
+  },
+  "tombstone": {
+   "name": "Tombstone",
+   "years": [
+    1935,
+    1938
+   ],
+   "viewBox": [
+    1000,
+    1400
+   ],
+   "layers": [
+    {
+     "id": "contact",
+     "kind": "shadow",
+     "d": "M 85 1350 L 915 1350 C 928.8 1350 940 1361.2 940 1375 L 940 1375 C 940 1388.8 928.8 1400 915 1400 L 85 1400 C 71.2 1400 60 1388.8 60 1375 L 60 1375 C 60 1361.2 71.2 1350 85 1350 Z",
+     "blur": 18,
+     "opacity": 0.55,
+     "offset": [
+      0,
+      4
+     ]
+    },
+    {
+     "id": "body",
+     "kind": "path",
+     "d": "M 90 1340 L 90 200 C 90 170 100 160 130 160 L 240 160 L 240 130 C 240 100 250 90 280 90 L 720 90 C 750 90 760 100 760 130 L 760 160 L 870 160 C 900 160 910 170 910 200 L 910 1340 Z",
+     "material": "walnut-dark",
+     "grain": {
+      "angleDeg": 0
+     },
+     "bevel": {
+      "w": 10,
+      "hi": 0.25,
+      "lo": 0.45
+     },
+     "wear": [
+      {
+       "kind": "edge",
+       "width": 14,
+       "strength": 0.22
+      },
+      {
+       "kind": "fade",
+       "from": 0.3,
+       "strength": 0.12
+      }
+     ],
+     "dark": {
+      "ambient": 0.72
+     }
+    },
+    {
+     "id": "side-l",
+     "kind": "rect",
+     "x": 150,
+     "y": 250,
+     "w": 70,
+     "h": 1050,
+     "rx": 6,
+     "material": "walnut",
+     "grain": {
+      "angleDeg": 0
+     },
+     "bevel": {
+      "w": 4,
+      "hi": 0.25,
+      "lo": 0.4,
+      "inset": true
+     },
+     "dark": {
+      "ambient": 0.72
+     }
+    },
+    {
+     "id": "side-r",
+     "kind": "rect",
+     "x": 780,
+     "y": 250,
+     "w": 70,
+     "h": 1050,
+     "rx": 6,
+     "material": "walnut",
+     "grain": {
+      "angleDeg": 0,
+      "mirror": true
+     },
+     "bevel": {
+      "w": 4,
+      "hi": 0.25,
+      "lo": 0.4,
+      "inset": true
+     },
+     "dark": {
+      "ambient": 0.72
+     }
+    },
+    {
+     "id": "face",
+     "kind": "path",
+     "d": "M 250 1300 L 250 175 C 250 140 270 125 300 125 L 700 125 C 730 125 750 140 750 175 L 750 1300 Z",
+     "material": "veneer-light",
+     "grain": {
+      "angleDeg": 0
+     },
+     "bevel": {
+      "w": 7,
+      "hi": 0.35,
+      "lo": 0.45
+     },
+     "wear": [
+      {
+       "kind": "ring",
+       "around": "tune",
+       "width": 50,
+       "strength": 0.14
+      }
+     ],
+     "dark": {
+      "ambient": 0.7
+     }
+    },
+    {
+     "id": "cloth",
+     "kind": "path",
+     "d": "M 330 190 L 670 190 C 686.6 190 700 203.4 700 220 L 700 600 C 700 616.6 686.6 630 670 630 L 330 630 C 313.4 630 300 616.6 300 600 L 300 220 C 300 203.4 313.4 190 330 190 Z",
+     "material": "cloth-weave",
+     "dark": {
+      "ambient": 0.7
+     }
+    },
+    {
+     "id": "fret",
+     "kind": "fretwork",
+     "d": "M 330 190 L 670 190 C 686.6 190 700 203.4 700 220 L 700 600 C 700 616.6 686.6 630 670 630 L 330 630 C 313.4 630 300 616.6 300 600 L 300 220 C 300 203.4 313.4 190 330 190 Z M 312 190 L 322.9 190 C 329.5 190 334.9 195.4 334.9 202 L 334.9 618 C 334.9 624.6 329.5 630 322.9 630 L 312 630 C 305.4 630 300 624.6 300 618 L 300 202 C 300 195.4 305.4 190 312 190 Z M 372.9 190 L 383.7 190 C 390.3 190 395.7 195.4 395.7 202 L 395.7 618 C 395.7 624.6 390.3 630 383.7 630 L 372.9 630 C 366.2 630 360.9 624.6 360.9 618 L 360.9 202 C 360.9 195.4 366.2 190 372.9 190 Z M 433.7 190 L 444.6 190 C 451.2 190 456.6 195.4 456.6 202 L 456.6 618 C 456.6 624.6 451.2 630 444.6 630 L 433.7 630 C 427.1 630 421.7 624.6 421.7 618 L 421.7 202 C 421.7 195.4 427.1 190 433.7 190 Z M 494.6 190 L 505.4 190 C 512.1 190 517.4 195.4 517.4 202 L 517.4 618 C 517.4 624.6 512.1 630 505.4 630 L 494.6 630 C 487.9 630 482.6 624.6 482.6 618 L 482.6 202 C 482.6 195.4 487.9 190 494.6 190 Z M 555.4 190 L 566.3 190 C 572.9 190 578.3 195.4 578.3 202 L 578.3 618 C 578.3 624.6 572.9 630 566.3 630 L 555.4 630 C 548.8 630 543.4 624.6 543.4 618 L 543.4 202 C 543.4 195.4 548.8 190 555.4 190 Z M 616.3 190 L 627.1 190 C 633.8 190 639.1 195.4 639.1 202 L 639.1 618 C 639.1 624.6 633.8 630 627.1 630 L 616.3 630 C 609.7 630 604.3 624.6 604.3 618 L 604.3 202 C 604.3 195.4 609.7 190 616.3 190 Z M 677.1 190 L 688 190 C 694.6 190 700 195.4 700 202 L 700 618 C 700 624.6 694.6 630 688 630 L 677.1 630 C 670.5 630 665.1 624.6 665.1 618 L 665.1 202 C 665.1 195.4 670.5 190 677.1 190 Z",
+     "cloth": "cloth",
+     "material": "walnut-dark",
+     "grain": {
+      "angleDeg": 0
+     },
+     "bevel": {
+      "w": 4,
+      "hi": 0.3,
+      "lo": 0.5
+     },
+     "dark": {
+      "ambient": 0.72
+     }
+    },
+    {
+     "id": "ring",
+     "kind": "ellipse",
+     "cx": 500,
+     "cy": 930,
+     "rx": 178,
+     "ry": 178,
+     "material": "escutcheon-brass",
+     "bevel": {
+      "w": 7,
+      "hi": 0.6,
+      "lo": 0.5
+     },
+     "dark": {
+      "ambient": 0.8
+     }
+    },
+    {
+     "id": "dial",
+     "kind": "ellipse",
+     "cx": 500,
+     "cy": 930,
+     "rx": 158,
+     "ry": 158,
+     "material": "dial-face",
+     "dark": {
+      "ambient": 0.85
+     }
+    },
+    {
+     "id": "band-ring",
+     "kind": "path",
+     "d": "M 500 780 C 582.8 780 650 847.2 650 930 C 650 1012.8 582.8 1080 500 1080 C 417.2 1080 350 1012.8 350 930 C 350 847.2 417.2 780 500 780 Z M 500 784 C 580.6 784 646 849.4 646 930 C 646 1010.6 580.6 1076 500 1076 C 419.4 1076 354 1010.6 354 930 C 354 849.4 419.4 784 500 784 Z",
+     "material": "dial-ink",
+     "opacity": 0.35
+    },
+    {
+     "id": "lamp",
+     "kind": "lamp",
+     "at": [
+      500,
+      900
+     ],
+     "r": 90,
+     "halo": {
+      "r": 300
+     },
+     "spill": "dial"
+    },
+    {
+     "id": "scale",
+     "kind": "scale",
+     "shape": "arc",
+     "c": [
+      500,
+      930
+     ],
+     "r": 118,
+     "fromDeg": -135,
+     "toDeg": 135,
+     "tick": 16,
+     "textR": 92,
+     "ink": "dial-ink",
+     "font": "text",
+     "size": 20,
+     "maxMarks": 7,
+     "needle": {
+      "pivot": [
+       500,
+       930
+      ],
+      "len": 140,
+      "width": 4,
+      "material": "dial-ink",
+      "hub": 14
+     }
+    },
+    {
+     "id": "glass",
+     "kind": "glass",
+     "cx": 500,
+     "cy": 930,
+     "rx": 158,
+     "ry": 158,
+     "material": "glass",
+     "highlight": {
+      "kind": "spot",
+      "center": [
+       0.34,
+       0.26
+      ],
+      "r": 0.36,
+      "opacity": 0.38
+     },
+     "bevel": {
+      "w": 8,
+      "hi": 0.15,
+      "lo": 0.55,
+      "inset": true
+     }
+    },
+    {
+     "id": "base",
+     "kind": "path",
+     "d": "M 82 1290 L 918 1290 C 924.6 1290 930 1295.4 930 1302 L 930 1338 C 930 1344.6 924.6 1350 918 1350 L 82 1350 C 75.4 1350 70 1344.6 70 1338 L 70 1302 C 70 1295.4 75.4 1290 82 1290 Z",
+     "material": "walnut-dark",
+     "grain": {
+      "angleDeg": 90
+     },
+     "bevel": {
+      "w": 7,
+      "hi": 0.35,
+      "lo": 0.5
+     },
+     "wear": [
+      {
+       "kind": "edge",
+       "width": 10,
+       "strength": 0.25
+      }
+     ],
+     "dark": {
+      "ambient": 0.72
+     }
+    }
+   ],
+   "controls": [
+    {
+     "id": "eye",
+     "kind": "eye",
+     "verb": "signal",
+     "part": "eye-bezel",
+     "at": [
+      500,
+      700
+     ],
+     "r": 38,
+     "minDeg": 12,
+     "maxDeg": 90
+    },
+    {
+     "id": "power",
+     "kind": "knob",
+     "verb": "power-volume",
+     "part": "knob-fluted",
+     "at": [
+      590,
+      1185
+     ],
+     "r": 42,
+     "hitR": 64,
+     "detents": [
+      {
+       "value": "off",
+       "deg": -150
+      },
+      {
+       "value": "on",
+       "deg": -120
+      }
+     ],
+     "range": {
+      "fromDeg": -120,
+      "toDeg": 135
+     }
+    },
+    {
+     "id": "tune",
+     "kind": "knob",
+     "verb": "tune",
+     "part": "knob-skirted",
+     "at": [
+      410,
+      1185
+     ],
+     "r": 48,
+     "hitR": 66,
+     "turns": 1.5
+    },
+    {
+     "id": "tone",
+     "kind": "knob",
+     "verb": "tone",
+     "part": "knob-fluted",
+     "at": [
+      770,
+      1185
+     ],
+     "r": 40,
+     "hitR": 64,
+     "detents": [
+      {
+       "value": "off",
+       "deg": -60
+      },
+      {
+       "value": "on",
+       "deg": 60
+      }
+     ]
+    },
+    {
+     "id": "band",
+     "kind": "knob",
+     "verb": "band",
+     "part": "knob-fluted",
+     "at": [
+      230,
+      1185
+     ],
+     "r": 40,
+     "hitR": 64,
+     "detents": [
+      {
+       "value": "episode",
+       "deg": -45
+      },
+      {
+       "value": "stations",
+       "deg": 45
+      }
+     ]
+    }
+   ]
+  },
+  "console": {
+   "name": "Console",
+   "years": [
+    1938,
+    1948
+   ],
+   "viewBox": [
+    1000,
+    900
+   ],
+   "layers": [
+    {
+     "id": "body",
+     "kind": "path",
+     "d": "M 20 900 L 20 110 C 20 60 60 30 110 30 L 890 30 C 940 30 980 60 980 110 L 980 900 Z",
+     "material": "walnut-dark",
+     "grain": {
+      "angleDeg": 90
+     },
+     "bevel": {
+      "w": 10,
+      "hi": 0.3,
+      "lo": 0.45
+     },
+     "wear": [
+      {
+       "kind": "edge",
+       "width": 14,
+       "strength": 0.2
+      }
+     ],
+     "dark": {
+      "ambient": 0.72
+     }
+    },
+    {
+     "id": "leaf-l",
+     "kind": "path",
+     "d": "M 70 900 L 70 120 C 70 95 90 80 115 80 L 500 80 L 500 900 Z",
+     "material": "walnut-figured",
+     "grain": {
+      "angleDeg": 8
+     },
+     "dark": {
+      "ambient": 0.72
+     },
+     "wear": [
+      {
+       "kind": "ring",
+       "around": "tune",
+       "width": 50,
+       "strength": 0.14
+      }
+     ]
+    },
+    {
+     "id": "leaf-r",
+     "kind": "path",
+     "d": "M 500 900 L 500 80 L 885 80 C 910 80 930 95 930 120 L 930 900 Z",
+     "material": "walnut-figured",
+     "grain": {
+      "angleDeg": -8,
+      "mirror": true
+     },
+     "dark": {
+      "ambient": 0.72
+     },
+     "wear": [
+      {
+       "kind": "ring",
+       "around": "power",
+       "width": 50,
+       "strength": 0.14
+      }
+     ]
+    },
+    {
+     "id": "leaf-edge",
+     "kind": "path",
+     "d": "M 115 80 L 885 80 C 909.9 80 930 100.1 930 125 L 930 875 C 930 899.9 909.9 920 885 920 L 115 920 C 90.1 920 70 899.9 70 875 L 70 125 C 70 100.1 90.1 80 115 80 Z",
+     "material": "walnut",
+     "opacity": 0.0,
+     "bevel": {
+      "w": 7,
+      "hi": 0.3,
+      "lo": 0.45
+     }
+    },
+    {
+     "id": "seam",
+     "kind": "rect",
+     "x": 498,
+     "y": 80,
+     "w": 4,
+     "h": 820,
+     "material": "walnut-dark",
+     "opacity": 0.5
+    },
+    {
+     "id": "dial-bezel",
+     "kind": "path",
+     "d": "M 139 120 L 861 120 C 879.8 120 895 135.2 895 154 L 895 276 C 895 294.8 879.8 310 861 310 L 139 310 C 120.2 310 105 294.8 105 276 L 105 154 C 105 135.2 120.2 120 139 120 Z",
+     "material": "escutcheon-brass",
+     "bevel": {
+      "w": 6,
+      "hi": 0.6,
+      "lo": 0.5
+     },
+     "dark": {
+      "ambient": 0.8
+     }
+    },
+    {
+     "id": "dial",
+     "kind": "path",
+     "d": "M 149 138 L 851 138 C 864.3 138 875 148.7 875 162 L 875 268 C 875 281.3 864.3 292 851 292 L 149 292 C 135.7 292 125 281.3 125 268 L 125 162 C 125 148.7 135.7 138 149 138 Z",
+     "material": "dial-face",
+     "dark": {
+      "ambient": 0.85
+     }
+    },
+    {
+     "id": "lamp",
+     "kind": "lamp",
+     "at": [
+      500,
+      215
+     ],
+     "r": 110,
+     "halo": {
+      "r": 420
+     },
+     "spill": "dial"
+    },
+    {
+     "id": "rule",
+     "kind": "path",
+     "d": "M 151.5 236 L 848.5 236 C 849.3 236 850 236.7 850 237.5 L 850 237.5 C 850 238.3 849.3 239 848.5 239 L 151.5 239 C 150.7 239 150 238.3 150 237.5 L 150 237.5 C 150 236.7 150.7 236 151.5 236 Z",
+     "material": "dial-ink",
+     "opacity": 0.5
+    },
+    {
+     "id": "scale",
+     "kind": "scale",
+     "shape": "line",
+     "from": [
+      180,
+      236
+     ],
+     "to": [
+      820,
+      236
+     ],
+     "tick": 18,
+     "textDy": -26,
+     "ink": "dial-ink",
+     "font": "text",
+     "size": 22,
+     "maxMarks": 9,
+     "needle": {
+      "len": 120,
+      "width": 5,
+      "material": "dial-ink",
+      "y": 215
+     }
+    },
+    {
+     "id": "glass",
+     "kind": "glass",
+     "d": "M 149 138 L 851 138 C 864.3 138 875 148.7 875 162 L 875 268 C 875 281.3 864.3 292 851 292 L 149 292 C 135.7 292 125 281.3 125 268 L 125 162 C 125 148.7 135.7 138 149 138 Z",
+     "material": "glass",
+     "highlight": {
+      "kind": "band",
+      "angleDeg": 170,
+      "at": 0.18,
+      "width": 0.16,
+      "opacity": 0.3
+     },
+     "bevel": {
+      "w": 7,
+      "hi": 0.15,
+      "lo": 0.55,
+      "inset": true
+     }
+    },
+    {
+     "id": "btn-rail",
+     "kind": "path",
+     "d": "M 80 345 L 920 345 C 931 345 940 354 940 365 L 940 425 C 940 436 931 445 920 445 L 80 445 C 69 445 60 436 60 425 L 60 365 C 60 354 69 345 80 345 Z",
+     "material": "walnut-dark",
+     "bevel": {
+      "w": 5,
+      "hi": 0.15,
+      "lo": 0.5,
+      "inset": true
+     },
+     "dark": {
+      "ambient": 0.72
+     }
+    },
+    {
+     "id": "carve",
+     "kind": "path",
+     "d": "M 115 640 L 885 640 C 887.8 640 890 642.2 890 645 L 890 645 C 890 647.8 887.8 650 885 650 L 115 650 C 112.2 650 110 647.8 110 645 L 110 645 C 110 642.2 112.2 640 115 640 Z M 154 664 L 846 664 C 848.2 664 850 665.8 850 668 L 850 668 C 850 670.2 848.2 672 846 672 L 154 672 C 151.8 672 150 670.2 150 668 L 150 668 C 150 665.8 151.8 664 154 664 Z",
+     "material": "walnut-dark",
+     "bevel": {
+      "w": 3,
+      "hi": 0.25,
+      "lo": 0.5,
+      "inset": true
+     },
+     "dark": {
+      "ambient": 0.72
+     }
+    },
+    {
+     "id": "cloth",
+     "kind": "path",
+     "d": "M 170 900 L 170 820 C 170 752.8 315.2 700 500 700 C 684.8 700 830 752.8 830 820 L 830 900 Z",
+     "material": "cloth-weave",
+     "dark": {
+      "ambient": 0.7
+     }
+    },
+    {
+     "id": "fret",
+     "kind": "fretwork",
+     "d": "M 170 900 L 170 820 C 170 752.8 315.2 700 500 700 C 684.8 700 830 752.8 830 820 L 830 900 Z M 228 788 L 246 788 C 257 788 266 797 266 808 L 266 968 C 266 979 257 988 246 988 L 228 988 C 217 988 208 979 208 968 L 208 808 C 208 797 217 788 228 788 Z M 318 772 L 336 772 C 347 772 356 781 356 792 L 356 952 C 356 963 347 972 336 972 L 318 972 C 307 972 298 963 298 952 L 298 792 C 298 781 307 772 318 772 Z M 408 756 L 426 756 C 437 756 446 765 446 776 L 446 936 C 446 947 437 956 426 956 L 408 956 C 397 956 388 947 388 936 L 388 776 C 388 765 397 756 408 756 Z M 498 740 L 516 740 C 527 740 536 749 536 760 L 536 920 C 536 931 527 940 516 940 L 498 940 C 487 940 478 931 478 920 L 478 760 C 478 749 487 740 498 740 Z M 588 756 L 606 756 C 617 756 626 765 626 776 L 626 936 C 626 947 617 956 606 956 L 588 956 C 577 956 568 947 568 936 L 568 776 C 568 765 577 756 588 756 Z M 678 772 L 696 772 C 707 772 716 781 716 792 L 716 952 C 716 963 707 972 696 972 L 678 972 C 667 972 658 963 658 952 L 658 792 C 658 781 667 772 678 772 Z M 768 788 L 786 788 C 797 788 806 797 806 808 L 806 968 C 806 979 797 988 786 988 L 768 988 C 757 988 748 979 748 968 L 748 808 C 748 797 757 788 768 788 Z",
+     "cloth": "cloth",
+     "material": "walnut-dark",
+     "grain": {
+      "angleDeg": 0
+     },
+     "bevel": {
+      "w": 4,
+      "hi": 0.3,
+      "lo": 0.5
+     },
+     "dark": {
+      "ambient": 0.72
+     }
+    }
+   ],
+   "controls": [
+    {
+     "id": "eye",
+     "kind": "eye",
+     "verb": "signal",
+     "part": "eye-bezel",
+     "at": [
+      500,
+      82
+     ],
+     "r": 30,
+     "minDeg": 12,
+     "maxDeg": 90
+    },
+    {
+     "id": "power",
+     "kind": "knob",
+     "verb": "power-volume",
+     "part": "knob-fluted",
+     "at": [
+      800,
+      545
+     ],
+     "r": 44,
+     "hitR": 66,
+     "detents": [
+      {
+       "value": "off",
+       "deg": -150
+      },
+      {
+       "value": "on",
+       "deg": -120
+      }
+     ],
+     "range": {
+      "fromDeg": -120,
+      "toDeg": 135
+     }
+    },
+    {
+     "id": "tune",
+     "kind": "knob",
+     "verb": "tune",
+     "part": "knob-skirted",
+     "at": [
+      600,
+      545
+     ],
+     "r": 52,
+     "hitR": 70,
+     "turns": 2
+    },
+    {
+     "id": "tone",
+     "kind": "knob",
+     "verb": "tone",
+     "part": "knob-fluted",
+     "at": [
+      200,
+      545
+     ],
+     "r": 40,
+     "hitR": 66,
+     "detents": [
+      {
+       "value": "off",
+       "deg": -60
+      },
+      {
+       "value": "on",
+       "deg": 60
+      }
+     ]
+    },
+    {
+     "id": "band",
+     "kind": "knob",
+     "verb": "band",
+     "part": "knob-fluted",
+     "at": [
+      400,
+      545
+     ],
+     "r": 40,
+     "hitR": 66,
+     "detents": [
+      {
+       "value": "episode",
+       "deg": -45
+      },
+      {
+       "value": "stations",
+       "deg": 45
+      }
+     ]
+    },
+    {
+     "id": "btn0",
+     "kind": "button",
+     "verb": "preset",
+     "part": "button-cap",
+     "at": [
+      112.5,
+      395
+     ],
+     "w": 120,
+     "h": 74,
+     "index": 0
+    },
+    {
+     "id": "btn1",
+     "kind": "button",
+     "verb": "preset",
+     "part": "button-cap",
+     "at": [
+      267.5,
+      395
+     ],
+     "w": 120,
+     "h": 74,
+     "index": 1
+    },
+    {
+     "id": "btn2",
+     "kind": "button",
+     "verb": "preset",
+     "part": "button-cap",
+     "at": [
+      422.5,
+      395
+     ],
+     "w": 120,
+     "h": 74,
+     "index": 2
+    },
+    {
+     "id": "btn3",
+     "kind": "button",
+     "verb": "preset",
+     "part": "button-cap",
+     "at": [
+      577.5,
+      395
+     ],
+     "w": 120,
+     "h": 74,
+     "index": 3
+    },
+    {
+     "id": "btn4",
+     "kind": "button",
+     "verb": "preset",
+     "part": "button-cap",
+     "at": [
+      732.5,
+      395
+     ],
+     "w": 120,
+     "h": 74,
+     "index": 4
+    },
+    {
+     "id": "btn5",
+     "kind": "button",
+     "verb": "preset",
+     "part": "button-cap",
+     "at": [
+      887.5,
+      395
+     ],
+     "w": 120,
+     "h": 74,
+     "index": 5
+    }
+   ]
+  },
+  "clock": {
+   "name": "Clock radio",
+   "years": [
+    1950,
+    1959
+   ],
+   "viewBox": [
+    1000,
+    760
+   ],
+   "layers": [
+    {
+     "id": "contact",
+     "kind": "shadow",
+     "d": "M 65 700 L 935 700 C 948.8 700 960 711.2 960 725 L 960 725 C 960 738.8 948.8 750 935 750 L 65 750 C 51.2 750 40 738.8 40 725 L 40 725 C 40 711.2 51.2 700 65 700 Z",
+     "blur": 16,
+     "opacity": 0.5,
+     "offset": [
+      0,
+      4
+     ]
+    },
+    {
+     "id": "body",
+     "kind": "path",
+     "d": "M 140 60 L 860 60 C 926.3 60 980 113.7 980 180 L 980 600 C 980 666.3 926.3 720 860 720 L 140 720 C 73.7 720 20 666.3 20 600 L 20 180 C 20 113.7 73.7 60 140 60 Z",
+     "material": "plastic-ivory",
+     "bevel": {
+      "w": 16,
+      "hi": 0.6,
+      "lo": 0.35
+     },
+     "dark": {
+      "ambient": 0.74
+     }
+    },
+    {
+     "id": "trim",
+     "kind": "path",
+     "d": "M 28 395 L 972 395 C 976.4 395 980 398.6 980 403 L 980 403 C 980 407.4 976.4 411 972 411 L 28 411 C 23.6 411 20 407.4 20 403 L 20 403 C 20 398.6 23.6 395 28 395 Z",
+     "material": "gold-trim",
+     "bevel": {
+      "w": 3,
+      "hi": 0.6,
+      "lo": 0.5
+     },
+     "dark": {
+      "ambient": 0.8
+     }
+    },
+    {
+     "id": "well",
+     "kind": "ellipse",
+     "cx": 280,
+     "cy": 330,
+     "rx": 222,
+     "ry": 222,
+     "material": "plastic-ivory",
+     "bevel": {
+      "w": 10,
+      "hi": 0.25,
+      "lo": 0.4,
+      "inset": true
+     },
+     "dark": {
+      "ambient": 0.74
+     }
+    },
+    {
+     "id": "dial",
+     "kind": "path",
+     "d": "M 560 360 L 560 330 C 560 160 920 160 920 330 L 920 360 Z",
+     "material": "dial-face",
+     "dark": {
+      "ambient": 0.85
+     },
+     "bevel": {
+      "w": 6,
+      "hi": 0.2,
+      "lo": 0.4,
+      "inset": true
+     }
+    },
+    {
+     "id": "lamp",
+     "kind": "lamp",
+     "at": [
+      740,
+      320
+     ],
+     "r": 80,
+     "halo": {
+      "r": 260
+     },
+     "spill": "dial"
+    },
+    {
+     "id": "scale",
+     "kind": "scale",
+     "shape": "arc",
+     "c": [
+      740,
+      360
+     ],
+     "r": 150,
+     "fromDeg": -70,
+     "toDeg": 70,
+     "tick": 16,
+     "textR": 122,
+     "ink": "dial-ink",
+     "font": "text",
+     "size": 22,
+     "maxMarks": 7,
+     "needle": {
+      "pivot": [
+       740,
+       360
+      ],
+      "len": 165,
+      "width": 4,
+      "material": "gold-trim"
+     }
+    },
+    {
+     "id": "glass",
+     "kind": "glass",
+     "d": "M 560 360 L 560 330 C 560 160 920 160 920 330 L 920 360 Z",
+     "material": "glass",
+     "highlight": {
+      "kind": "band",
+      "angleDeg": 160,
+      "at": 0.25,
+      "width": 0.18,
+      "opacity": 0.3
+     }
+    },
+    {
+     "id": "dial-rim",
+     "kind": "path",
+     "d": "M 555 356 L 925 356 C 928.9 356 932 359.1 932 363 L 932 363 C 932 366.9 928.9 370 925 370 L 555 370 C 551.1 370 548 366.9 548 363 L 548 363 C 548 359.1 551.1 356 555 356 Z",
+     "material": "gold-trim",
+     "bevel": {
+      "w": 3,
+      "hi": 0.6,
+      "lo": 0.5
+     }
+    },
+    {
+     "id": "cloth",
+     "kind": "path",
+     "d": "M 564 455 L 916 455 C 929.3 455 940 465.7 940 479 L 940 636 C 940 649.3 929.3 660 916 660 L 564 660 C 550.7 660 540 649.3 540 636 L 540 479 C 540 465.7 550.7 455 564 455 Z",
+     "material": "bakelite-black"
+    },
+    {
+     "id": "fret",
+     "kind": "fretwork",
+     "d": "M 564 455 L 916 455 C 929.3 455 940 465.7 940 479 L 940 636 C 940 649.3 929.3 660 916 660 L 564 660 C 550.7 660 540 649.3 540 636 L 540 479 C 540 465.7 550.7 455 564 455 Z M 567 470 L 913 470 C 916.9 470 920 473.1 920 477 L 920 477 C 920 480.9 916.9 484 913 484 L 567 484 C 563.1 484 560 480.9 560 477 L 560 477 C 560 473.1 563.1 470 567 470 Z M 567 504 L 913 504 C 916.9 504 920 507.1 920 511 L 920 511 C 920 514.9 916.9 518 913 518 L 567 518 C 563.1 518 560 514.9 560 511 L 560 511 C 560 507.1 563.1 504 567 504 Z M 567 538 L 913 538 C 916.9 538 920 541.1 920 545 L 920 545 C 920 548.9 916.9 552 913 552 L 567 552 C 563.1 552 560 548.9 560 545 L 560 545 C 560 541.1 563.1 538 567 538 Z M 567 572 L 913 572 C 916.9 572 920 575.1 920 579 L 920 579 C 920 582.9 916.9 586 913 586 L 567 586 C 563.1 586 560 582.9 560 579 L 560 579 C 560 575.1 563.1 572 567 572 Z M 567 606 L 913 606 C 916.9 606 920 609.1 920 613 L 920 613 C 920 616.9 916.9 620 913 620 L 567 620 C 563.1 620 560 616.9 560 613 L 560 613 C 560 609.1 563.1 606 567 606 Z M 567 640 L 913 640 C 916.9 640 920 643.1 920 647 L 920 647 C 920 650.9 916.9 654 913 654 L 567 654 C 563.1 654 560 650.9 560 647 L 560 647 C 560 643.1 563.1 640 567 640 Z",
+     "cloth": "cloth",
+     "material": "gold-trim",
+     "bevel": {
+      "w": 3,
+      "hi": 0.6,
+      "lo": 0.5
+     },
+     "dark": {
+      "ambient": 0.8
+     }
+    }
+   ],
+   "controls": [
+    {
+     "id": "clock",
+     "kind": "clock",
+     "verb": "time",
+     "part": "clock-face",
+     "at": [
+      280,
+      330
+     ],
+     "r": 190,
+     "hands": {
+      "hour": {
+       "len": 100,
+       "w": 12
+      },
+      "minute": {
+       "len": 150,
+       "w": 8
+      },
+      "material": "dial-ink"
+     }
+    },
+    {
+     "id": "power",
+     "kind": "knob",
+     "verb": "power-volume",
+     "part": "knob-ivory",
+     "at": [
+      270,
+      640
+     ],
+     "r": 44,
+     "hitR": 64,
+     "detents": [
+      {
+       "value": "off",
+       "deg": -150
+      },
+      {
+       "value": "on",
+       "deg": -120
+      }
+     ],
+     "range": {
+      "fromDeg": -120,
+      "toDeg": 135
+     }
+    },
+    {
+     "id": "tune",
+     "kind": "knob",
+     "verb": "tune",
+     "part": "knob-ivory",
+     "at": [
+      440,
+      640
+     ],
+     "r": 44,
+     "hitR": 64,
+     "turns": 1
+    },
+    {
+     "id": "sleep",
+     "kind": "knob",
+     "verb": "sleep",
+     "part": "knob-ivory",
+     "at": [
+      110,
+      640
+     ],
+     "r": 38,
+     "hitR": 64,
+     "detents": [
+      {
+       "value": "off",
+       "deg": -135
+      },
+      {
+       "value": "end",
+       "deg": -90
+      },
+      {
+       "value": "15",
+       "deg": -30
+      },
+      {
+       "value": "30",
+       "deg": 30
+      },
+      {
+       "value": "45",
+       "deg": 90
+      },
+      {
+       "value": "60",
+       "deg": 135
+      }
+     ]
+    }
+   ]
+  }
+ }
+}
