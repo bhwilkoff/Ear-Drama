@@ -93,14 +93,24 @@ the other three follow in R6 so the set reaches seven (R5 §2.2).
 The console is drawn as its upper cabinet, seen standing in front of it:
 its dial, buttons and knobs sit at the top of a real console, and drawing
 the whole floor cabinet would make every control too small. The drawing is
-composed to that frame, never cropped from a larger one.
+composed to that frame, never cropped from a larger one: it ends on the
+cabinet's waist molding, with the grille whole above it.
+
+**Drawn whole (binding, 2026-11-28).** Every radio is drawn whole at every
+width: no layer of its art reaches past its `viewBox` (shadows count with
+their offset), and its solid art touches no edge of the window, since an edge
+it touches is an edge it was cut at. `tools/test_radios_data.mjs` checks the
+geometry and `tools/web_fit_nowplaying.py --radios` the painted art and that
+the window ends above the title (§9.2). Both were seen to fail on the R3
+console, whose grille ran off the bottom of its window.
 
 ### §1.2 "Realistic"
 
 **(taken; the owner may revise)** Each radio is drawn as it survives
 today, gently aged, not showroom-new: light plastics carry a slight amber
 (`aging`, §2.3), veneer is worn at its edges and around the knobs, dial
-faces are faintly yellowed, nickel is dulled. Restrained, never grungy: no
+faces are faintly yellowed, nickel is dulled, and lacquer shows fine
+crazing (the `crazing` tile, §2.7) and lighter, rubbed edges (`wear`). Restrained, never grungy: no
 cracks across a face, no dirt, no broken parts. A cast-resin colorway
 (R6's tabletop) is drawn butterscotch-shifted, as such resin looks today
 (R5 §1.3).
@@ -178,10 +188,21 @@ and no radio color is ever used for a button, a link or a page surface.
 
 - `gradient.kind`: `linear` or `radial` (`radial` adds `center` and `r` in
   0-1 of the layer's box). Stops are `[offset, color]`.
-- `texture.blend`: `normal`, `multiply` or `screen` only (all three exist
-  as SVG blend, SwiftUI `.blendMode`, Compose `BlendMode`).
-- `sheen` is a soft specular band (`band`) or spot (`spot`, with `center`
-  and `r`) drawn in white at `opacity`; it is static (no tilt, §11).
+- `texture` is one texture or a list, laid in order over the gradient. Two
+  tiles of different periods (straight grain under figure, crazing over both)
+  hide each other's repeat. `texture.blend`: `normal`, `multiply` or
+  `screen` only (all three exist as SVG blend, SwiftUI `.blendMode`, Compose
+  `BlendMode`).
+- `sheen` is one sheen or a list, each drawn in white at `opacity`, static
+  (no tilt, §11): a soft specular band (`band`: `angleDeg`, `at`, `width`
+  in 0-1 of the layer's box), a spot (`spot`: `center`, `r`), or a
+  **crescent** (`crescent`: the layer's shape less a copy of itself moved by
+  `offset` [dx, dy] in fractions of the layer's box, softened by `soft` units
+  of blur, faded by a white-to-clear linear gradient at `angleDeg` that clears
+  at `at`). The crescent is the curved reflection a lacquered arch, a domed
+  glass or a polished knob rim throws; on Apple it is the shape masked by the
+  moved copy with `.blendMode(.destinationOut)`, on Android a
+  `Path.op(DIFFERENCE)`. Added in R3b, 2026-11-28, for realism.
 - `aging.amount` 0-1 mixes `tint` over the base and stops: 0.08 to 0.15
   on light plastics, 0 on wood (wood ages by `wear`, §2.4).
 - Required materials in the first release: `walnut`, `walnut-figured`,
@@ -215,16 +236,29 @@ Each radio's `layers` is an ordered array, drawn first to last. A layer:
 - `grain.angleDeg` rotates a wood texture so veneer runs the way it
   would (vertical up a cathedral's arch, mirrored on a console's
   book-match: a `mirror: true` flag flips the tile on the right leaf).
+  `grain.shift` [x, y] (units, default [0, 0]) moves the tile's origin, so
+  two panels cut from the same tile do not show the same wood. The tile is
+  placed in the radio's units: translate by `shift`, then rotate, then mirror.
 - `wear` kinds: `edge` (lighter, rubbed finish along the layer's outline,
   `width` units, `strength` 0-1), `ring` (rubbed finish around a control,
   `around` a control id), `fade` (a sun-faded top, `from` 0-1 of the
   layer's height). Wear is static and deterministic; nothing is random at
   draw time.
 - `dark.ambient` multiplies the layer's lightness in dark mode (§7.3).
-  Default 1. Materials are never inverted.
-- `bevel` (`w`, `hi`, `lo`, optional `inset`) lights the inside of a
-  layer's outline from the upper left and shades it at the lower right
-  (swapped when `inset`, for a recess such as a dial window); `clip`
+  Default 1. Materials are never inverted. Drawn as `dark.tint` (a hex
+  color, default black) over the layer at opacity 1 − `ambient`: a warm brown
+  tint keeps ivory plastic ivory under a dimmer, warmer light instead of
+  turning it gray (the clock radio; R3b).
+- `bevel` (`w`, `hi`, `lo`, optional `inset`, optional `spec`) lights
+  the inside of a layer's outline from the upper left and shades it at the
+  lower right (swapped when `inset`, for a recess such as a dial window). It
+  is drawn as a soft roll (a white and a black stroke of width `w` at 0.75 ×
+  `hi` and `lo`, moved 0.55 `w` toward and away from the light, blurred
+  `w`/3) and then the molding's crisp edges: a light line and a dark line of
+  width `c` = max(1.5, 0.3 `w`), moved `c`/2, at min(1, 1.3 `hi`) and
+  min(1, 1.2 `lo`), unblurred; `spec` (0-1) adds a thin white specular line
+  of width max(1, `c`/2) moved `c` + 0.25 `w`, just inside the lit edge. All
+  of it is clipped to the layer's own shape (R3b, 2026-11-28); `clip`
   names an earlier layer whose shape bounds this one (a needle inside its
   window, slots that run off the console's frame). A lamp's `halo.clip`
   keeps the glow on the cabinet. Added in R3, 2026-11-28, for realism.
@@ -306,15 +340,17 @@ platform ships identical bitmaps (R5 §5.2):
 
 | Tile | Size | Use |
 |---|---|---|
-| `wood-grain` | 256 × 512, seamless | Every wood material, rotated by `grain` |
+| `wood-grain` | 384 × 768, seamless | Straight-grained walnut: domain-warped fine streaks, uneven late-wood lines, pores as short dashes; every wood material, rotated by `grain` |
+| `wood-figure` | 384 × 512, seamless | Crotch feathers with fiddleback ripple, for the show panels (cathedral face, console leaves), over `wood-grain` |
+| `crazing` | 256 × 256, seamless | Aged lacquer's hairline crazing, laid faintly over every wood |
 | `cloth-weave` | 128 × 128, seamless | Grille cloth |
-| `fine-noise` | 128 × 128, seamless | Plastics, dust on glass, dial faces |
+| `fine-noise` | 128 × 128, seamless | Plastics, dust on glass, dial faces, phenolic knobs |
 
 `tools/radio_textures.py` (stdlib only, a zlib PNG writer, fixed seeds in
 `design-radios.json` `textures`) writes them to `art/radios/*.png`; a
-test re-runs it and fails on any byte difference. A crazing tile is left
-out of the first release (a fourth tile only if R6's owner-eye review
-asks for it). CC0 textures (ambientCG, Poly Haven) are a fallback only if
+test re-runs it and fails on any byte difference. The figure and crazing
+tiles were added in R3b (2026-11-28), when the owner asked for sets that
+look photographed: one repeating grain tile read as printed wood. CC0 textures (ambientCG, Poly Haven) are a fallback only if
 our own look fake, recorded in `credits/` with the asset id. Never a
 texture taken from a photograph of a radio.
 
@@ -323,9 +359,9 @@ texture taken from a photograph of a radio.
 | Item | Budget | Check |
 |---|---|---|
 | One radio's entry (minified JSON) | ≤ 20 KB | `tools/test_radios_data.mjs` |
-| Texture tiles, together | ≤ 120 KB | same |
+| Texture tiles, together | ≤ 160 KB (raised from 120 KB in R3b: the figure and crazing tiles and a larger grain tile, so no repeat shows) | same |
 | `design-radios.json` + tiles, all seven radios | ≤ 300 KB | same |
-| Web code (`js/radio-core.js` + `js/radio.js`) | ≤ 40 KB unminified | same |
+| Web code (`js/radio-core.js` + `js/radio.js`) | ≤ 48 KB unminified (raised from 40 KB in R3b: crisp bevels, crescents, texture and sheen lists) | same |
 
 **(taken; the owner may revise)** Bundled in the Apple and Android apps
 (well inside B33's small-download rule, Decision 090). On the web nothing
@@ -688,8 +724,9 @@ stacks' outputs at once and the golden the same day.
 ### §7.3 Dark mode
 
 The radios are objects, not themes. In dark mode each layer's lightness is
-multiplied by its `dark.ambient` (default 1; bodies about 0.72), so the set
-reads as in a dim room, and the lamp's halo opacity is multiplied by
+multiplied by its `dark.ambient` (default 1; bodies about 0.72), toward its
+`dark.tint` (black for wood; a warm brown for ivory plastic, so it stays
+ivory, §2.4), so the set reads as in a dim room, and the lamp's halo opacity is multiplied by
 `numbers.darkGlow` (1.4), so the dial glows more visibly. The surface
 around the radio follows the tokens as the rest of Now Playing does. Wood,
 plastic and glass are never inverted or recolored.
@@ -805,11 +842,11 @@ of `LabelSpecTests`).
 
 | Tool | What it proves | Negative control |
 |---|---|---|
-| `tools/test_radios_data.mjs` | `design-radios.json` matches §2: known kinds and verbs, the path grammar, every radio in `set` has one power and one tune control, no text field in any layer, every material and part referenced exists, size budgets of §2.8, the dial ink against the dial face at least 4.5:1 (7:1 in its high-contrast form) | A layer with a `text` field; an `A` in a path; a radio over 20 KB |
+| `tools/test_radios_data.mjs` | `design-radios.json` matches §2: known kinds and verbs, the path grammar, every radio in `set` has one power and one tune control, no text field in any layer, every material and part referenced exists, sheens of known kinds (a crescent with its offset), every layer and control inside its radio's `viewBox` (drawn whole, §1.1), size budgets of §2.8, the dial ink against the dial face at least 4.5:1 (7:1 in its high-contrast form) | A layer with a `text` field; an `A` in a path; a radio over 20 KB; a layer past the viewBox (the R3 console fails it); a sheen of an unknown kind |
 | `tools/radio_textures.py --check` | The tiles regenerate byte for byte from their seeds | Change one seed |
 | `tools/test_radio_honesty.py` | §4.1 items 1, 2 and 7 by reading the source: radio modules hold no audio API and never start playback; no media-session, Now Playing info, CarPlay, Android Auto or Top Shelf file references a radio type | Import a radio type into the media-session file |
 | `tools/test_radio_parity.py` | The stored keys (§8.3), the menu's choices and the radio names match on the three stacks | Rename a key on one stack |
-| `tools/web_fit_nowplaying.py` (extended) | With Radio on: Play's bottom inside the first screen, no sideways scroll, every control's hit box at least 44 px, at 320, 375, 390 and 430 px, light and dark | Raise the window bound above 44dvh |
+| `tools/web_fit_nowplaying.py` (extended) | With Radio on: Play's bottom inside the first screen, no sideways scroll, every control's hit box at least 44 px, the radio drawn whole (its solid art strictly inside its window, the window above the title), at 320, 375, 390, 430 and 1440 px, light and dark | Raise the window bound above 44dvh; the R3 console (its art meets the window's bottom edge) |
 
 ---
 

@@ -55,14 +55,24 @@ const Radio = (() => {
       if (s.kind === 'spot') return radial(s.center, s.r, [[0, '#ffffff'], [1, '#ffffff00']]);
       return lin(s.angleDeg, [[Math.max(0, s.at - s.width), '#ffffff00'], [s.at, '#ffffff'], [Math.min(1, s.at + s.width), '#ffffff00']]);
     }
+    const list = (x) => (x ? (Array.isArray(x) ? x : [x]) : []);
+    /** A sheen: a band or spot, or a crescent (the shape less a copy moved by `offset`, a curved reflection). */
+    function gloss(l, s) {
+      if (s.kind !== 'crescent') return shape(l, { fill: sheenFill(s), opacity: s.opacity });
+      const [x, y, w, h] = bbox(l);
+      const m = def(E('mask', { maskUnits: 'userSpaceOnUse', x: x - w, y: y - h, width: 3 * w, height: 3 * h },
+        shape(l, { fill: '#fff' }), shape(l, { fill: '#000', transform: `translate(${s.offset[0] * w} ${s.offset[1] * h})`, filter: s.soft ? blur(s.soft) : null })));
+      return shape(l, { fill: lin(s.angleDeg, [[0, '#ffffff'], [s.at, '#ffffff00']]), opacity: s.opacity, mask: m });
+    }
     const pats = {};
     function pattern(t, grain) {
       const g = grain || {};
-      const key = `${t.tile}|${t.scale}|${g.angleDeg || 0}|${g.mirror ? 1 : 0}`;
+      const sh = g.shift || [0, 0];
+      const key = `${t.tile}|${t.scale}|${g.angleDeg || 0}|${g.mirror ? 1 : 0}|${sh}`;
       if (pats[key]) return pats[key];
       const tx = data.textures[t.tile];
       const w = tx.w * t.scale, h = tx.h * t.scale;
-      const tr = `rotate(${g.angleDeg || 0})${g.mirror ? ` scale(-1 1)` : ''}`;
+      const tr = `translate(${sh[0]} ${sh[1]}) rotate(${g.angleDeg || 0})${g.mirror ? ` scale(-1 1)` : ''}`;
       return (pats[key] = def(E('pattern', { patternUnits: 'userSpaceOnUse', width: w, height: h, patternTransform: tr },
         E('image', { href: `${opt.tiles}${t.tile}.png`, width: w, height: h, preserveAspectRatio: 'none' }))));
     }
@@ -77,11 +87,15 @@ const Radio = (() => {
     const clipOf = (l, key) => clips[key] || (clips[key] = def(E('clipPath', {}, shape(l, { 'clip-rule': 'evenodd' }))));
     function bevel(g, l, b, key) {
       const clip = clipOf(l, key);
-      const o = b.w * 0.55;
-      const [hiOff, loOff] = b.inset ? [-o, o] : [o, -o];
+      const s = b.inset ? -1 : 1;
+      const cw = Math.max(1.5, b.w * 0.3);
+      // A soft roll of light, then the molding's crisp edges: a light line where it turns to the light, a dark
+      // line where it turns away, and an optional thin specular line just inside the lit edge.
+      const line = (col, op, w, off, bl) => shape(l, { fill: 'none', stroke: col, 'stroke-width': w, 'stroke-opacity': op, transform: `translate(${off} ${off})`, filter: bl ? blur(bl) : null });
       g.append(E('g', { 'clip-path': clip },
-        shape(l, { fill: 'none', stroke: '#fff', 'stroke-width': b.w, 'stroke-opacity': b.hi, transform: `translate(${hiOff} ${hiOff})`, filter: blur(b.w / 3) }),
-        shape(l, { fill: 'none', stroke: '#000', 'stroke-width': b.w, 'stroke-opacity': b.lo, transform: `translate(${loOff} ${loOff})`, filter: blur(b.w / 3) })));
+        line('#fff', b.hi * 0.75, b.w, s * b.w * 0.55, b.w / 3), line('#000', b.lo * 0.75, b.w, -s * b.w * 0.55, b.w / 3),
+        line('#fff', Math.min(1, b.hi * 1.3), cw, s * cw / 2), line('#000', Math.min(1, b.lo * 1.2), cw, -s * cw / 2),
+        b.spec ? line('#fff', b.spec, Math.max(1, cw * 0.5), s * (cw + b.w * 0.25)) : null));
     }
     function bbox(l) {
       if (l.cx !== undefined) return [l.cx - l.rx, l.cy - l.ry, 2 * l.rx, 2 * l.ry];
@@ -97,12 +111,12 @@ const Radio = (() => {
       const g = E('g', { opacity: l.opacity !== undefined ? l.opacity : null });
       const m = data.materials[l.material];
       g.append(shape(l, { fill: fillOf(m) }));
-      if (m && m.texture && !plain) {
-        const t = shape(l, { fill: pattern(m.texture, l.grain), opacity: m.texture.opacity });
-        t.style.mixBlendMode = m.texture.blend;
+      for (const tx of plain || !m ? [] : list(m.texture)) {
+        const t = shape(l, { fill: pattern(tx, l.grain), opacity: tx.opacity });
+        t.style.mixBlendMode = tx.blend;
         g.append(t);
       }
-      if (m && m.sheen && !plain) g.append(shape(l, { fill: sheenFill(m.sheen), opacity: m.sheen.opacity }));
+      for (const s of plain || !m ? [] : list(m.sheen)) g.append(gloss(l, s));
       for (const w of (!plain && l.wear) || []) {
         if (w.kind === 'edge') {
           g.append(E('g', { 'clip-path': clipOf(l, key) }, shape(l, { fill: 'none', stroke: '#f6dcae', 'stroke-width': w.width * 2, 'stroke-opacity': w.strength, filter: blur(w.width / 2) })));
@@ -117,7 +131,7 @@ const Radio = (() => {
       }
       if (l.bevel) bevel(g, l, l.bevel, key);
       const amb = l.dark && l.dark.ambient;
-      if (opt.dark && amb && amb < 1) g.append(shape(l, { fill: '#000', opacity: 1 - amb }));
+      if (opt.dark && amb && amb < 1) g.append(shape(l, { fill: l.dark.tint || '#000', opacity: 1 - amb }));
       return g;
     }
 
@@ -136,7 +150,7 @@ const Radio = (() => {
       if (l.kind === 'glass') {
         const g = E('g');
         if (l.material && !plain) g.append(shape(l, { fill: fillOf(data.materials[l.material]) }));
-        if (l.highlight && !plain) g.append(shape(l, { fill: sheenFill(l.highlight), opacity: l.highlight.opacity }));
+        for (const s of plain ? [] : list(l.highlight)) g.append(gloss(l, s));
         if (l.bevel) bevel(g, l, l.bevel, key);
         return g;
       }
@@ -164,7 +178,7 @@ const Radio = (() => {
         const [x, y, w, h] = bbox(spill);
         const cx = (l.at[0] - x) / w, cy = (l.at[1] - y) / h;
         g.append(shape(spill, { fill: def(E('radialGradient', { cx, cy, r: Math.max(0.6, (l.r * 2.4) / Math.max(w, h)) },
-          ...stops([[0, '#fff0c0'], [0.4, '#ffcf6a'], [1, m.base + '50']]))), opacity: 0.92 }));
+          ...stops([[0, '#fff4c8'], [0.3, '#ffd57e'], [0.75, '#f0a040a0'], [1, '#9a5418c0']]))), opacity: 0.85 }));
       }
       if (!plain) {
         const hc = shapes[l.halo.clip];

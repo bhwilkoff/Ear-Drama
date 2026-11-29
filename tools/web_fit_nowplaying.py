@@ -8,6 +8,8 @@ design-radios.json `set`, opened by the ?radio=<id> door, at 320, 375, 390, 430 
 and paused (the media element is a stub that reports playing or paused; nothing loads or sounds). Fails on:
   - Play's bottom below the first screen, or Now Playing scrolling sideways;
   - a radio drawn under 240 px tall (the picture must return instead) or wider than 480 px;
+  - a radio not drawn whole: its solid art (shadows aside) meets an edge of its window, or the window runs under the
+    title (RADIOS-DESIGN §1.1);
   - a control's hit box under 44 px, or two push buttons whose centers are under 44 px apart;
   - any text in the drawing other than the dial scale's marks (no maker, model or call letters can be drawn);
   - the standard transport, options row and seek bar missing under the radio;
@@ -22,7 +24,8 @@ radio's controls and presses its power knob to see the stub toggle.
 Negative controls: set `.np-verbs` to `flex-wrap: wrap` and `.np-verbs .btn` to `flex: 1 0 70%` in css/styles.css;
 the two verbs drop a line apart and this fails. For the radios: change 0.44 to 0.6 in js/app.js radioFit (the
 window bound above 44dvh); Play leaves the first screen at 1440 px and this fails (seen 2026-11-28: 4 problems for the tombstone). Or add a `text` element to a
-radio's drawing; "text in the drawing" fails.
+radio's drawing; "text in the drawing" fails. Or restore the R3 console (git show 5c218564:design-radios.json); its
+art meets the bottom of its window and "not drawn whole" fails at every width (seen 2026-11-28: 20 problems).
 """
 import base64, json, os, subprocess, sys, tempfile, time
 
@@ -74,6 +77,32 @@ STUB = r"""
 })();
 """
 
+# Drawn whole (RADIOS-DESIGN §1.1): the radio's solid art (not its soft shadows) lies strictly inside its window and
+# touches no edge of it. An edge it touches is an edge it was cut at (the R3 console ran its grille off the bottom).
+# Its painted extent honors transforms and clip paths (a lamp's halo is clipped to the cabinet).
+WHOLE = r"""(svg) => {
+  const [, , VW, VH] = svg.getAttribute('viewBox').split(' ').map(Number);
+  let gb = null;
+  const ext = (n, m) => {
+    if (n.getAttribute('filter') && n.getAttribute('fill') === '#000') return;
+    const t = n.transform && n.transform.baseVal.consolidate();
+    const mm = t ? m.multiply(t.matrix) : m;
+    const c = n.getAttribute('clip-path');
+    if (n.tagName === 'g' && !c) { for (const k of n.children) ext(k, mm); return; }
+    const b = n.getBBox();
+    let [x0, y0, x1, y1] = [b.x, b.y, b.x + b.width, b.y + b.height];
+    if (c) { const k = svg.querySelector(c.slice(4, -1)).firstElementChild.getBBox(); [x0, y0, x1, y1] = [Math.max(x0, k.x), Math.max(y0, k.y), Math.min(x1, k.x + k.width), Math.min(y1, k.y + k.height)]; }
+    if (x1 <= x0 || y1 <= y0) return;
+    for (const [x, y] of [[x0, y0], [x1, y1], [x0, y1], [x1, y0]]) {
+      const p = new DOMPoint(x, y).matrixTransform(mm);
+      gb = gb ? [Math.min(gb[0], p.x), Math.min(gb[1], p.y), Math.max(gb[2], p.x), Math.max(gb[3], p.y)] : [p.x, p.y, p.x, p.y];
+    }
+  };
+  for (const n of svg.children) if (n.tagName !== 'defs') ext(n, new DOMMatrix());
+  return gb && (gb[0] < 1 || gb[1] < 1 || gb[2] > VW - 1 || gb[3] > VH - 1)
+    ? `the radio is not drawn whole: its art spans ${gb.map(Math.round)} and meets the edge of its ${VW}x${VH} window` : null;
+}"""
+
 RADIO_JS = r"""((w) => {
   const bad = [];
   const set = document.getElementById('np-radio-set');
@@ -85,6 +114,10 @@ RADIO_JS = r"""((w) => {
   if (r.height < 239.5) bad.push(`the radio is ${Math.round(r.height)} px tall, under 240`);
   if (r.width > 480.5) bad.push(`the radio is ${Math.round(r.width)} px wide, over 480`);
   if (r.left < -0.5 || r.right > vw + 0.5) bad.push('the radio leaves the screen sideways');
+  const whole = (__WHOLE__)(view.querySelector('svg.radio-art'));
+  if (whole) bad.push(whole);
+  const title = document.getElementById('np-title').getBoundingClientRect();
+  if (title.height && r.bottom > title.top + 0.5) bad.push(`the radio's window (bottom ${Math.round(r.bottom)}) runs under the title (top ${Math.round(title.top)})`);
   const play = document.querySelector('#now-playing [data-act="toggle"]').getBoundingClientRect();
   if (play.bottom > Math.min(vh, dlg.getBoundingClientRect().bottom) + 0.5) bad.push(`Play's bottom ${Math.round(play.bottom)} is below the first screen (${vh})`);
   if (dlg.scrollWidth > dlg.clientWidth + 1) bad.push('Now Playing scrolls sideways: ' + dlg.scrollWidth + ' > ' + dlg.clientWidth);
@@ -110,6 +143,8 @@ RADIO_JS = r"""((w) => {
   const order = ctls.map(n => `${n.dataset.id}:${n.getAttribute('role')}:${n.getAttribute('aria-label')}${n.getAttribute('aria-valuetext') ? ' (' + n.getAttribute('aria-valuetext') + ')' : ''}`);
   return JSON.stringify({ bad, shown: true, h: Math.round(r.height), w: Math.round(r.width), order, marks: words.map(t => t.textContent) });
 })"""
+
+RADIO_JS = RADIO_JS.replace('__WHOLE__', WHOLE)
 
 FRAME = """<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#777}</style>
 <iframe id="fit" src="%s" width="%d" height="%d" style="border:0;display:block"></iframe>"""

@@ -4,7 +4,8 @@
 // exists, the size budgets of §2.8, and the dial ink against the dial face at least 4.5:1 (7:1 in its
 // high-contrast form, black on the plain face).
 // Negative controls, run here on copies: a layer with a `text` field, an `A` in a path, a radio over 20 KB, a radio
-// named in pairing but not in `set`, a second tune control. Each must fail.
+// named in pairing but not in `set`, a second tune control, a layer past the viewBox (a cropped radio), a sheen of an
+// unknown kind. Each must fail.
 //   node tools/test_radios_data.mjs
 import fs from 'node:fs';
 import path from 'node:path';
@@ -21,7 +22,9 @@ const LAYER_KEYS = new Set(['id', 'kind', 'd', 'x', 'y', 'w', 'h', 'rx', 'ry', '
   'textDy', 'ink', 'font', 'size', 'maxMarks', 'needle', 'at', 'halo', 'spill', 'fixed']);
 // Inside a layer, a string may only be a reference or an enumeration: never words to draw.
 const STRING_OK = { id: /^[a-z][a-z0-9-]*$/, kind: null, d: null, material: null, cloth: null, spill: null, ink: null, clip: null, around: null,
-  font: /^(text|display)$/, shape: /^(arc|line)$/, tile: null, blend: /^(normal|multiply|screen)$/ };
+  font: /^(text|display)$/, shape: /^(arc|line)$/, tile: null, blend: /^(normal|multiply|screen)$/, tint: /^#[0-9a-f]{6}$/i };
+const SHEEN_KINDS = /^(band|spot|crescent)$/;
+const list = (x) => (x ? (Array.isArray(x) ? x : [x]) : []);
 const NUM = /^-?\d+(\.\d+)?$/;
 const ARITY = { M: 2, L: 2, C: 6, Q: 4, Z: 0 };
 
@@ -45,6 +48,26 @@ const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - 
 const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 const aged = (m) => { const b = hex(m.base); return m.aging && m.aging.amount ? mix(b, hex(m.aging.tint), m.aging.amount) : b; };
 
+function sheenProblems(s, where, bad) {
+  if (!SHEEN_KINDS.test(s.kind)) bad.push(`${where} has a sheen of unknown kind ${s.kind}`);
+  if (s.kind === 'crescent' && !(Array.isArray(s.offset) && s.offset.length === 2 && s.offset.every(Number.isFinite))) bad.push(`${where} has a crescent without an offset`);
+  if (!(s.opacity >= 0 && s.opacity <= 1)) bad.push(`${where} has a sheen opacity outside 0-1`);
+}
+
+/** The extent of a layer's geometry in its own units, or null (groups, scales, lamps). A shadow counts with its
+ *  offset; its blur may fade past the edge (the drawing does not clip it). */
+function extent(l) {
+  if (l.d) {
+    const n = l.d.match(/-?\d+(\.\d+)?/g).map(Number);
+    const xs = n.filter((_, i) => i % 2 === 0), ys = n.filter((_, i) => i % 2 === 1);
+    const [dx, dy] = l.kind === 'shadow' ? (l.offset || [0, 0]) : [0, 0];
+    return [Math.min(...xs) + dx, Math.min(...ys) + dy, Math.max(...xs) + dx, Math.max(...ys) + dy];
+  }
+  if (l.cx !== undefined) return [l.cx - l.rx, l.cy - l.ry, l.cx + l.rx, l.cy + l.ry];
+  if (l.x !== undefined) return [l.x, l.y, l.x + l.w, l.y + l.h];
+  return null;
+}
+
 export function validate(data, sizes) {
   const bad = [];
   const set = data.set || [];
@@ -66,8 +89,11 @@ export function validate(data, sizes) {
   const tiles = data.textures || {};
   for (const [name, m] of Object.entries(mats)) {
     if (!hex(m.base)) bad.push(`material ${name} has no base color`);
-    if (m.texture && !tiles[m.texture.tile]) bad.push(`material ${name} names tile ${m.texture.tile}, which is not generated`);
-    if (m.texture && !/^(normal|multiply|screen)$/.test(m.texture.blend)) bad.push(`material ${name} blends with ${m.texture.blend}`);
+    for (const t of list(m.texture)) {
+      if (!tiles[t.tile]) bad.push(`material ${name} names tile ${t.tile}, which is not generated`);
+      if (!/^(normal|multiply|screen)$/.test(t.blend)) bad.push(`material ${name} blends with ${t.blend}`);
+    }
+    for (const sh of list(m.sheen)) sheenProblems(sh, `material ${name}`, bad);
     for (const s of (m.gradient && m.gradient.stops) || []) if (!hex(s[1])) bad.push(`material ${name} has a stop that is not a hex color`);
   }
 
@@ -89,6 +115,7 @@ export function validate(data, sizes) {
       for (const ref of ['material', 'ink']) if (l[ref] && !mats[l[ref]]) bad.push(`${where} layer ${l.id} names material ${l[ref]}, which does not exist`);
       if (l.needle && l.needle.material && !mats[l.needle.material]) bad.push(`${where} needle names material ${l.needle.material}`);
       if (l.kind === 'fretwork' && !ids.has(l.cloth)) bad.push(`${where} fretwork ${l.id} sits over ${l.cloth}, which is not drawn before it`);
+      for (const sh of list(l.highlight)) sheenProblems(sh, `${where} layer ${l.id}`, bad);
       if (l.kind === 'lamp' && l.spill && !ids.has(l.spill)) bad.push(`${where} lamp spills on ${l.spill}, which is not drawn before it`);
       ids.add(l.id);
       if (l.layers) walk(l.layers, where, ids);
@@ -102,6 +129,16 @@ export function validate(data, sizes) {
     if (typeof r.name !== 'string' || !r.name) bad.push(`${id} has no menu name`);
     if (!Array.isArray(r.viewBox) || r.viewBox[0] !== 1000) bad.push(`${id}'s viewBox is not 1000 wide`);
     walk(r.layers, id, new Set());
+    // Drawn whole (§1.1): every layer, shadows with their blur, lies inside the viewBox, so nothing is cropped by it.
+    const [W, Hh] = r.viewBox || [0, 0];
+    for (const l of r.layers) {
+      const e = extent(l);
+      if (e && (e[0] < -0.5 || e[1] < -0.5 || e[2] > W + 0.5 || e[3] > Hh + 0.5)) bad.push(`${id} layer ${l.id} reaches past the viewBox (${e.map(Math.round)}): the radio would be cropped`);
+    }
+    for (const c of r.controls || []) {
+      const rr = c.r || Math.max(c.w || 0, c.h || 0) / 2;
+      if (c.at[0] - rr < 0 || c.at[1] - rr < 0 || c.at[0] + rr > W || c.at[1] + rr > Hh) bad.push(`${id} control ${c.id} reaches past the viewBox`);
+    }
     const ctl = r.controls || [];
     const count = (v) => ctl.filter(c => c.verb === v).length;
     if (count('power-volume') + count('power') !== 1) bad.push(`${id} must carry exactly one power control`);
@@ -132,9 +169,9 @@ export function validate(data, sizes) {
     if (hc < 7) bad.push(`the high-contrast scale (black on the plain face) is ${hc.toFixed(2)}:1, under 7:1`);
   }
   if (sizes) {
-    if (sizes.tiles > 120 * 1024) bad.push(`the tiles are ${sizes.tiles} bytes together, over 120 KB`);
+    if (sizes.tiles > 160 * 1024) bad.push(`the tiles are ${sizes.tiles} bytes together, over 160 KB`);
     if (sizes.tiles + sizes.data > 300 * 1024) bad.push(`data and tiles are ${sizes.tiles + sizes.data} bytes, over 300 KB`);
-    if (sizes.code > 40 * 1024) bad.push(`js/radio-core.js and js/radio.js are ${sizes.code} bytes, over 40 KB`);
+    if (sizes.code > 48 * 1024) bad.push(`js/radio-core.js and js/radio.js are ${sizes.code} bytes, over 48 KB`);
   }
   return bad;
 }
@@ -186,6 +223,15 @@ test('negative control: a pairing row naming a radio not in set fails', () => {
 test('negative control: a second tune control fails', () => {
   const d = clone(); const r = d.radios[d.set[0]]; r.controls.push({ ...r.controls.find(c => c.verb === 'tune'), id: 'tune2' });
   if (!validate(d).some(p => /exactly one tune/.test(p))) throw new Error('two tune controls passed');
+});
+test('negative control: a layer that runs past the viewBox (the R3 console grille) fails', () => {
+  const d = clone(); const r = d.radios.console;
+  r.layers.push({ id: 'spill-over', kind: 'path', d: `M 186 800 L 242 800 L 242 ${r.viewBox[1] + 114} L 186 ${r.viewBox[1] + 114} Z`, material: 'walnut' });
+  if (!validate(d).some(p => /past the viewBox/.test(p))) throw new Error('a cropped layer passed');
+});
+test('negative control: a sheen of an unknown kind fails', () => {
+  const d = clone(); d.materials.walnut.sheen = [{ kind: 'swirl', opacity: 0.2 }];
+  if (!validate(d).some(p => /unknown kind swirl/.test(p))) throw new Error('an unknown sheen passed');
 });
 test('negative control: dial ink too pale fails', () => {
   const d = clone(); d.materials['dial-ink'].base = '#c9b48a';
