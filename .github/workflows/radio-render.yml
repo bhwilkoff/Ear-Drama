@@ -13,10 +13,10 @@ on:
         description: Radio id in design-radios.json
         default: cathedral
       mode:
-        description: museum (one frame, a critique pass) or all (every layer, packaged)
+        description: museum (one frame, a critique pass), all (every layer, packaged) or parts (the live layers alone)
         default: museum
         type: choice
-        options: [museum, all]
+        options: [museum, all, parts]
       samples:
         description: Cycles samples per pixel
         default: "128"
@@ -38,7 +38,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        pass: ${{ fromJSON(inputs.mode == 'all' && '["museum","body","parts"]' || '["museum"]') }}
+        pass: ${{ fromJSON(inputs.mode == 'all' && '["museum","body","parts"]' || (inputs.mode == 'parts' && '["parts"]' || '["museum"]')) }}
     env:
       BLENDER_VERSION: 4.2.9
     steps:

@@ -350,7 +350,7 @@ def dial_ground(name, lit):
     if lit:
         bulb = m.math("SUBTRACT", 1.0, m.smooth(d, 0.0, 1.35))
         m.link(m.mix((1.0, 0.60, 0.26), (0.0, 0.0, 0.0), m.math("MULTIPLY", stain, 0.4)), m.bs.inputs["Emission Color"])
-        m.link(m.math("ADD", 0.9, m.math("MULTIPLY", bulb, 2.6)), m.bs.inputs["Emission Strength"])
+        m.link(m.math("ADD", 0.45, m.math("MULTIPLY", bulb, 1.5)), m.bs.inputs["Emission Strength"])
     return m.mat
 
 

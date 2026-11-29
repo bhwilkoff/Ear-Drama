@@ -138,8 +138,16 @@ else:
     M["dial"].data.materials[0] = unlit
     sc.cycles.film_transparent_glass = True
     sc.cycles.film_transparent_roughness = 0.12
-    show([M["glass"]])
+    # the glass alone in the scene, so its transmission sees the backdrop (transparent) and only its reflections
+    # and dust remain; a camera-invisible dial would still show through it
+    keep = {M["glass"]}
+    hidden = [o for o in renderables() if o not in keep and not o.hide_render]
+    for o in hidden:
+        o.hide_render = True
+    M["glass"].visible_camera = True
     shoot("glass", M["boxes"]["glass"])
+    for o in hidden:
+        o.hide_render = False
     sc.cycles.film_transparent_glass = False
     # the glow: the lit dial's light on the escutcheon and the face, as the difference of two frames
     sc.render.film_transparent = False
