@@ -65,12 +65,12 @@ AGE = {
     "contests": "NONE", "gambling": False, "gamblingSimulated": "NONE",
     "horrorOrFearThemes": "INFREQUENT_OR_MILD",
     "matureOrSuggestiveThemes": "INFREQUENT_OR_MILD",
-    "medicalOrTreatmentInformation": "NONE", "profanityOrCrudeHumor": "NONE",
+    "medicalOrTreatmentInformation": "NONE", "profanityOrCrudeHumor": "INFREQUENT_OR_MILD",
     "sexualContentGraphicAndNudity": "NONE", "sexualContentOrNudity": "NONE",
     "violenceCartoonOrFantasy": "NONE", "violenceRealistic": "INFREQUENT_OR_MILD",
     "violenceRealisticProlongedGraphicOrSadistic": "NONE",
     "unrestrictedWebAccess": False, "userGeneratedContent": True,
-    "messagingAndChat": False, "socialMedia": False, "gunsOrOtherWeapons": "NONE", "advertising": False, "lootBox": False,
+    "messagingAndChat": True, "socialMedia": False, "gunsOrOtherWeapons": "INFREQUENT_OR_MILD", "advertising": False, "lootBox": False,
     "healthOrWellnessTopics": False, "parentalControls": False, "ageAssurance": False,
 }
 

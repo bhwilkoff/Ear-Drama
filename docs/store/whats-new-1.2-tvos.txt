@@ -1,0 +1,3 @@
+Search is one page, with the filters under the field.
+
+A period radio can stand in for Now Playing's picture; off by default.

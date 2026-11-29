@@ -1,0 +1,15 @@
+Search and Browse are one Search tab: type to find a show, or use the filters with the field empty.
+
+Classes. A teacher makes a class, types students' first names, chooses who reads which part, and starts a reading. Students pick their name with the class code. They need no account and no email.
+
+Read a play together. Everyone in a room sees the same line, on iPhone, iPad, Mac, Android and the web. Do a table read, rehearse with your lines hidden, or record, each person on their own device.
+
+Record your part at home and send it to your teacher or director when both apps are open. A take passes through our server and is not stored there.
+
+Add your own script: paste it or open a text file, and Ear Drama proposes the parts. Share it with the people in your production.
+
+Publish a finished play to the Internet Archive, with everyone's agreement, under the names they chose.
+
+Period radios on Now Playing: turn one on, and the radio matches the year the show aired. Off by default.
+
+For teachers: delete a class, change its end date, and export it. A class marked under 13 never publishes.

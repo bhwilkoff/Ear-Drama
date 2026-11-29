@@ -1,26 +1,38 @@
-SCREEN RECORDING (Guideline 2.1): attached in App Review Information (ear-drama-app-review-2.mp4, 5:46), recorded on a physical iPhone running iOS 27.2.1. It begins with launching the app and shows: listening (Home, a live station, Browse, a series, an episode, play and pause), Search, and Record (a play in the script reader, page turns, the contents, choosing a part, the recording studio); Sign in with Apple; a shared production with a second member, where Report (with its reasons) and Block appear beside that member; and Account > Delete Account, confirmed, ending signed out.
+This version adds classes for teachers, read rooms, sending a recorded part to a teacher or director, publishing to archive.org, and an optional period radio on Now Playing. Browse and Search are now one Search tab.
+
+SCREEN RECORDING (2.1): supplied with 1.0.137 (physical iPhone): launch, listening, Record, Sign in with Apple, Report and Block, Delete Account. A new one of classes and rooms on request.
 
 1. PURPOSE AND AUDIENCE
-Ear Drama is a free, ad-free place to listen to old-time radio and radio drama from the Internet Archive, and to read and record radio plays yourself. It is for anyone who enjoys audio drama: listeners who want an evening of classic radio, and students, teachers, families and amateur actors who want to perform a play together. It solves a real problem: the Internet Archive holds tens of thousands of these broadcasts, but as raw uploads they are hard to find, date and listen to. Ear Drama organizes them into series and episodes with dates and casts, rebuilds real broadcast evenings as live "stations", and pairs listening with a script reader and a recording studio so people can make new radio plays from public-domain scripts.
+Ear Drama is a free, ad-free place to listen to old-time radio and radio drama from the Internet Archive, and to read, record and publish radio plays. It is for listeners, families, amateur actors, teachers and students. It is a general-audience app, not in the Kids category.
 
-2. HOW TO USE THE MAIN FEATURES (no login needed)
-- Home: "On the air" plays a station right away (Listen Live); the Listen, Find a show and Record a play buttons lead to each part of the app.
-- Browse and Search: find any series or episode; tap an episode and Play.
-- Record tab: choose a play (Today's play, or the Plays list), tap Read to open the script reader, choose "I'm playing" and a part, then Record. Each of your lines is recorded take by take; the other parts are read by on-device voices. Recordings stay on the device.
-- Library: what you have played, queued and downloaded.
-Signing in (Sign in with Apple, optional) only syncs listening across devices and enables shared productions. To review sign-in, use your own Apple ID; Account in Library has Sign Out and Delete Account (deletes the account and its data on our server).
-User content: a person can invite others to a shared production by link. Each shared production has Report and Block for every member (People section), and a director can remove any line.
+2. HOW TO USE IT
+- No sign-in: Home, Search, Record (find a play, Read, record your part on this device), Library, and Read Together.
+- Sign in: Library, Account, Sign in with Apple (or Google). Use your own Apple ID; no demo account is needed.
+- Delete Account: Library, Account, Delete Account, confirm. This deletes the account's data on our server.
+- Read room: Record, any play, Read Together. You lead the room it opens: Next moves the line on every device; the Reading menu has the mode, Lock Joining and End. Others join at eardrama.org/read/CODE. A room is deleted 6 hours after last use.
+- Class: signed in, Record, Classes, Make a Class. Open it in Library (Making), paste first names under Seats, Add Names, Start a Reading. On a second device or a browser, a student opens the room link, enters the class code and picks a name; no account.
+- Publish: a finished shared production's Publish shows the CC0 consent first.
+- Radio: Now Playing, Radio (off by default).
+- Mac: the same.
 
 3. EXTERNAL SERVICES
-- Internet Archive (archive.org): the audio streams and the recordings' public metadata.
-- Project Gutenberg: public-domain play texts (pre-processed into our catalog).
-- eardrama.org (GitHub Pages): our published catalog data and pages.
-- Our own server (a Cloudflare Worker with a database): optional accounts, sync, shared productions, reports and blocks.
-- Sign in with Apple (and Sign in with Google on the web and Android): authentication.
-- Apple's on-device speech synthesis (AVSpeechSynthesizer): the stand-in voices. Nothing is sent to an AI service; no analytics, no ads, no payments.
+archive.org (audio, metadata, published plays); Project Gutenberg (play texts, pre-processed); eardrama.org on GitHub Pages (catalog); GitHub (optional voice files); our Cloudflare Worker and database (accounts, sync, productions, classes, rooms); Sign in with Apple and Google. Voices run on the device. No AI service, analytics, ads or payments.
+
+PURCHASES: none; the app is free.
 
 4. REGIONS
-The app works the same in every region; there are no regional differences in features or content.
+The app works the same in every region.
 
 5. THIRD-PARTY MATERIAL
-Ear Drama does not host audio; it streams recordings that the Internet Archive publishes publicly, with each recording linked to its archive.org source. Recordings are removed on request: a take-down process is at https://eardrama.org/takedown/ (complete notices are answered within 48 hours), and Learning is Change, Inc. has a designated DMCA agent registered with the U.S. Copyright Office (DMCA-1083942). Play scripts offered for reading and recording are limited to texts whose public-domain status in the U.S. is documented on their Project Gutenberg record (published before 1931, or marked public domain by Project Gutenberg); each play carries that evidence.
+Ear Drama does not host the broadcasts; it streams recordings the Internet Archive publishes, each linked to its source. Recordings are removed on request at eardrama.org/takedown; Learning is Change, Inc. has a registered DMCA agent (DMCA-1083942). Library plays are US public-domain Project Gutenberg texts, each with its evidence; only those can be published.
+
+6. USER CONTENT (1.2)
+Record, a shared production, People: every other member has Report (with reasons) and Block. A take or a shared script can be reported too. A room's leader can Remove a reader, which locks joining. Names pass a server-side filter. A new report emails the developer, who removes the content or the member; a reported take cannot be published.
+
+7. CHILDREN (1.3, 5.1.1, 5.1.4)
+A child under 13 takes part only as a seat in a teacher's class marked Under 13: no account, email, birth date or photo, just a name the teacher types. That class sends no student recording until the teacher records the school's or district's approval, and it can never publish. Outside a class, a birth-year question comes before sharing, inviting or publishing; only "under 13 or not" is kept, on the device, and under 13 keeps sharing off. A teacher's note is seen only by its student. Teachers can export or delete a class, and it is deleted after its end date.
+
+8. WHERE RECORDINGS GO
+A take stays on the device that made it. Sent to a director, teacher or room, it passes through our server and is not stored there. Publishing is 13 and over (a class also needs the teacher's two confirmations) and uploads to archive.org under CC0, credited by chosen names; a class is credited to its teacher.
+
+BACKGROUND AUDIO (2.5.4): Ear Drama is an audio player; listening continues outside the app, in Now Playing.
