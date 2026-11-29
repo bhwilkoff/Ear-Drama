@@ -217,6 +217,26 @@ hosted by us, credited; the old Release assets need not be deleted (item closed)
   Apple ID in FaceTime on the iPad or Duo, answering the first calls.
 - [ ] **B42 Listening pass** of the sound board's duck depths (audible: ask the owner first).
 
+## Round 5 batches (2026-11-28; owner: period radios on Now Playing)
+
+Owner, 2026-11-28: "After you are done with this set of updates, I'd like to upgrade the now playing screen to allow
+for an optional view that gives you a set fully anachronistic and realistic looking old radios that function with
+skeuomorphic features. You will need to fully research period era radio designs and the ability to build those designs
+into the now playing view, but only if you enable them. Please make use of an autonomous loop to make this work well."
+
+- [ ] **R1 Research** (Opus): period radio designs 1920s-1960s from primary/museum sources (forms, materials, dials,
+  controls, magic eye, warm-up); what each control can honestly do in our player; rendering per platform (SwiftUI
+  Canvas/shaders, Compose Canvas/AGSL, web SVG/CSS/canvas, tvOS focus); accessibility, reduce motion, performance,
+  trade dress (generic archetypes, no maker names or logos); lessons from skeuomorphic players. `docs/research/design/R5-period-radios.md`.
+- [ ] **R2 Design**: `docs/RADIOS-DESIGN.md` from FEATURE-DESIGN-template; the set, the off-by-default switch (Library >
+  Listening preference + a Now Playing toggle), control mapping, states (loading, paused, live, buffering, offline);
+  a Decision. learning-orientation-design first.
+- [ ] **R3 Web** first (fastest to observe): one radio end to end, then the set. Frames at 375/1440 light/dark.
+- [ ] **R4 Apple** (iOS, iPad, Duo, macOS; tvOS ten-foot variant). Frames on the iPhone 12 and the Duo.
+- [ ] **R5 Android** (phone, tablet; TV variant). Frames on the Pixel 8a and Google TV.
+- [ ] **R6 Polish pass**: owner-eye review of every radio on every platform against the research photos; reduce
+  motion; VoiceOver/TalkBack; a sound test only with the owner's yes.
+
 ## Waiting on the owner (never blocks the loop)
 
 **B19**: the Workshop's answer (request drafted to Larry Groebe, owner sends). Kokoro re-export for Android and web word marks; a read-only Cloudflare analytics token for a usage
