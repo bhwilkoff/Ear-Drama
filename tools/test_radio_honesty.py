@@ -15,7 +15,7 @@ import glob, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RADIO_CODE = ['js/radio.js', 'js/radio-core.js'] + [p for p in glob.glob('apple/**/*.swift', root_dir=ROOT, recursive=True)
-    + glob.glob('android/**/*.kt', root_dir=ROOT, recursive=True) if re.match(r'(RadioSpec|RadioView|RadioArt)', os.path.basename(p))]
+    + glob.glob('android/**/*.kt', root_dir=ROOT, recursive=True) if re.match(r'(RadioSpec|RadioView|RadioArt|RadioSprite|RadioMode|RadioChrome|RadioRender)', os.path.basename(p))]
 AUDIO = re.compile(r'AudioContext|webkitAudioContext|AVAudioEngine|AVAudioPlayer|AVPlayer\b|SoundPool|MediaPlayer|ToneGenerator|'
                    r'ExoPlayer|new Audio\(|\.play\(\)|createOscillator|setTimeout')
 SYSTEM = ['js/player.js'] + [p for p in glob.glob('apple/**/*.swift', root_dir=ROOT, recursive=True)

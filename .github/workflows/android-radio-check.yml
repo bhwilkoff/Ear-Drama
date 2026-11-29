@@ -46,6 +46,9 @@ jobs:
             --tests '*RadioChromeTest' --tests '*RadioSpecTest' --tests '*RadioModeRenderTest' --tests '*RadioRenderTest' 2>&1 | tee "$RUNNER_TEMP/test.log" \
             | grep -E "RadioChromeTest|RadioSpecTest|Radio.*RenderTest|BUILD|FAILED|tests completed" | tail -80
           ls "$RUNNER_TEMP/frames"/radio-mode | head -40
+      - name: Why a radio test failed
+        if: failure()
+        run: grep -h -A12 "<failure" app/build/test-results/testDebugUnitTest/*Radio*.xml | head -120
       # A test is not a test until seen to fail: TalkBack no longer holding the chrome, a knob turn waking it, and a hold
       # no longer revealing it must each fail RadioChromeTest. The mutants touch the checkout only and are never committed.
       - name: Negative controls (each mutant must fail)

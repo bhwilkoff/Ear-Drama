@@ -1118,6 +1118,12 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   `Modifier.weight(1f)` and at least 48 dp tall, icons and those two
   values only, each with its `contentDescription`; the transcript and
   Radio move to the sheet's top row beside Share; then "Up next".
+  **As built (R7e, 2026-11-29):** `PlayerOptionsRow` holds the five; the
+  sheet's top row is the transcript (when there is one), Radio and Share
+  as `IconButton`s at the right; Add to queue stays a labeled button under
+  the row. A TV has no top row and no Cast (Share and Cast are phone
+  verbs there), so Radio takes the fifth slot (RADIOS-DESIGN §8.1's
+  Android TV row) and the transcript keeps a top-row button.
   *Replaced*: "then speed, the transcript, and the sleep timer as
   `DropdownMenu`s".
   *Amended* (B21; Decision 080, owner 2026-11-16, Q2: *"Two panes"*; the
@@ -1149,7 +1155,17 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   surround in portrait and landscape; the top row, title, slider, transport and options fade after
   `getRecommendedTimeoutMillis(4000, FLAG_CONTENT_CONTROLS)` and return on a tap off the set; never while TalkBack
   (touch exploration) or Switch Access runs, a menu is open or focus is inside them; `keepScreenOn` only while it
-  shows and plays; Back leaves. At 860 dp the queue pane steps aside while the radio shows. *Replaced* (R7a): "A
+  shows and plays; Back leaves. At 860 dp the queue pane steps aside while the radio shows. **As built (R7e,
+  2026-11-29):** radio mode is `RadioModeScreen`, a full-screen `Dialog` (`decorFitsSystemWindows = false`, cutout
+  short edges) shown in the sheet's place whenever Radio is on, so Off brings the sheet back and Close leaves Now
+  Playing; the system bars are hidden on the dialog's window with the chrome. `RadioChrome` (`data/`) is the Kotlin twin
+  of the Swift and web rules (the fade, the holds, `place`, `keepAwake`), `RadioModeStage` places the set stacked or
+  side and fades the chrome with `AnimatedVisibility` (a hidden control leaves composition, so it takes no tap, focus
+  or TalkBack node), and `RadioSpriteStack` stacks the bundled sprites (RADIOS-DESIGN §2.9). A tap on the room or on
+  the set off its controls and scale, a key no radio control took, a mouse move, the remote's Play/Pause, or Down past
+  the radio's last control wakes the chrome; a knob turn never does. On a TV the room is inset by the 48 x 27 dp safe
+  area, the panel always stacked, focus moves to the radio when the chrome fades and back to Pause when it returns,
+  and Back hides the chrome before a second Back leaves. *Replaced* (R7a): "A
   Radio `DropdownMenu` beside Speed and Sleep ... replaces only the picture window ... inside the same 44% bound;
   under 240 dp tall the picture returns." Plain gradients on every API level (no AGSL), so API 29 and 34 look the same. Each knob
   carries `progressBarRangeInfo` and `setProgress` semantics; the volume knob sets `STREAM_MUSIC`. Android TV: the

@@ -547,7 +547,14 @@ off the Mac, published once as layered sprites.**
   `apple-stale`), and decodes each sprite with ImageIO's thumbnail path at
   the drawn size (a power-of-two step) so a phone never holds a 2160 px
   bitmap. One width, not 1440 and 2160: the 1440 set would add 1.3 MB to
-  save a decode that happens once per size.
+  save a decode that happens once per size. **Android (R7e, 2026-11-29)**
+  ships the same 58 files with no second copy in git: Gradle's `copyRadios`
+  copies `apple/Resources/RadioArt/<radio>/2160/*.webp` and
+  `art/radios/render/index.json` into the generated assets
+  (`radios/render/...`), so the Apple copy's byte-for-byte check covers both
+  apps; `RadioSprites` decodes each with `BitmapFactory` at a power-of-two
+  `inSampleSize` at or above the drawn width (the same buckets as ImageIO's
+  thumbnail path), off the main thread, in a 64 MB LRU.
 - **Drawing.** Each client stacks the sprites natively (`<img>`/CSS
   transforms or a canvas on the web, SwiftUI `Image` layers, Compose
   `Image`/`drawImage`), turning knob sprites about their centers, cross-fading
@@ -800,7 +807,9 @@ you are using."*
    web reads `numbers.chromeIdleS` and uses 4 s while the data file has
    none, because `design-radios.json` was being re-rendered in parallel that
    tick; the number and `chromeHides` join the golden with R7d) without input, and are shown on entry so the
-   person sees them go. They return on a tap that is not on a radio control,
+   person sees them go. (R7e, Android: `getRecommendedTimeoutMillis(4000,
+   FLAG_CONTENT_CONTROLS | FLAG_CONTENT_ICONS)`, which is 4 s unless the
+   person set a longer accessibility timeout.) They return on a tap that is not on a radio control,
    any pointer move, a key that is not a focused radio control's own, and
    on TVs any press focus would spend (Menu or Back hides them first; a
    second leaves). A tap on a knob turns the knob and does not reveal the
@@ -822,6 +831,13 @@ you are using."*
    chrome hides at once, without the dissolve (R7c, 2026-11-29). The web
    cannot see a screen reader; it holds the chrome while keyboard focus
    (`:focus-visible`) is inside it, and `?a11y=1` holds it for tests.
+   Android reads TalkBack as touch exploration and Switch Access as an
+   enabled accessibility service of that id, both followed live (R7e).
+   The rule now lives in three languages (`js/radio-mode.js`,
+   `RadioChrome.swift`, `RadioChrome.kt`); *check:
+   `tools/test_radio_chrome_parity.py --control`* holds their holds, the
+   knob-turn exemption, the hold that reveals, the 4 s idle and the
+   placement numbers to one rule (five planted drifts each caught).
 4. **The chrome when shown** is a top strip (Close, the Radio menu,
    AirPlay or Cast) and a panel: title and event line, the scrubber with
    times, back 15, Play, forward 30, and the five-slot options row of
