@@ -22,7 +22,7 @@ struct RadioWindow_macOS: View {
             let inset = geo.size.width * 0.05
             let bound = CGSize(width: geo.size.width - 2 * inset, height: geo.size.height - 2 * inset)
             NowPlayingRadio(bound: bound) {
-                ContentUnavailableView("Radio", systemImage: "radio")
+                EmptyState("Radio", systemImage: "radio")
             }
             .frame(width: geo.size.width, height: geo.size.height)
         }
