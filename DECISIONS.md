@@ -103,6 +103,7 @@ Entries 001-045 are in `docs/decisions/DECISIONS-001-045.md` and 046-065 in `doc
 - 085: The owner's routes take a GitHub OIDC token, not a stored one (owner 2026-11-22)
 - 086: Voice defaults live in Library > Voices (no Settings page); Kokoro leads them where it can run; a play's cast only overrides (owner 2026-11-22)
 - 087: Library is two sides, Listening and Making, over one foot; an empty section is absent (owner 2026-11-23)
+- 092: Browse and Search are one section, Search: the field over Browse's filters (owner 2026-11-28)
 
 ---
 
@@ -1082,3 +1083,14 @@ for the room. New client states or words for a take are changed in §12.11 first
 - Not in K2: `castParts` always listing Sound (it would show a part with no board behind it; it ships with the board, W/A/D), the pack (K1), the listen plan's live cues, and any UI.
 
 **Who was in the room, who gains, who pays:** the owner asked; whoever holds the Sound part gains a mix that behaves the same in the studio, the export and a published play; the cost is three ports of one function and a golden to keep in step.
+
+## 092: Browse and Search are one section, Search: the field over Browse's filters (owner 2026-11-28)
+
+**Rule**: the sections are **Home · Search · Record · Library** (four; a TV has no Record). Search is one page: the field, then Browse's scope bar (Shows | Voices | Ear dramas), then Browse's filters (Genre, Decade, Network, Has a script, Sort). With the field empty it is Browse as it was: every show, faceted, Popular first. With words in the field it is the search results, and the filters narrow them: Series by the series' genre, network, decade and script; episodes by their series' genre, network and script and by their own air date's decade. A section a filter cannot describe (People, Plays, Characters, Lines, Your scripts) leaves while any filter is set and returns when the filters are cleared. Facet counts are computed against the query's matches as well as the other facets, so no offered choice yields nothing. Sort orders the Series section. The query and the filters live in one address (`?view=search&q=&genre=&decade=&network=&script=1&sort=`); `?view=browse…` and the app link `browse` open the same page with the same filters. Record keeps its own play finder (search plus Voices, Length, Form, Era); Search still finds plays by title, character and spoken line. CarPlay and Android Auto keep their own car tabs.
+
+**Why**: the owner, 2026-11-28: *"Can we combine the search and browse functionalities? It seems strange to have all of the filters without the ability to search and it seems strange to search without the ability to filter. I don't know that we need two different surfaces/pages at all."* Both pages read the same series index and the same projection; two tabs made a person choose between finding by facet and finding by word before they knew which would work. Apple Podcasts, Apple Music and Spotify put their browse lists inside the Search tab, and the owner chose the name Search over Browse and Find so iOS 26's separate search tab (`Tab(role: .search)`) and Android's always-drawn search bar keep the field one tap away. They chose to keep plays in Record, which is the making verb, over a fourth scope here.
+
+**How to apply**: the binding design docs' tab and Browse/Search rules change first (WEB-DESIGN §3.1, §4.1, §4.3, §4.6; iOS, macOS, tvOS, Android design docs), then PARITY.md (the Shell, Browse and Search rows), then the build on every platform. Replaces Decision 075's five sections and Browse as a section; 075's Home, Record and "Record this" rules stand. A genre link on a series page opens Search with that genre set. `tools/app_config.py`'s anchors and any UI test that taps a Browse tab change with the ports.
+
+**Who was in the room, who gains, who pays:** the owner asked; a listener gains one place that answers both "what is there" and "where is that"; the cost is one fewer tab for discovering by facet (the filters now sit under a field), and a port on every platform.
+
