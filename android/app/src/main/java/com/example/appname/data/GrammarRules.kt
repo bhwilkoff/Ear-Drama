@@ -231,10 +231,10 @@ fun <R> nightShows(rows: List<R>, titleOf: (R) -> String?, episodesOf: (R) -> In
     return Night(shows, singles)
 }
 
-/** A show as the field sees it: its genre and the date it first aired. */
-data class FieldShow(val genre: String?, val first: String?)
+/** A show as the field sees it: its genre and the dates it first and last aired. */
+data class FieldShow(val genre: String?, val first: String?, val last: String? = null)
 
-/** Browse's decade by genre field: the shows per cell, decades in order; [none] shows are counted, not drawn. */
+/** Browse's decade by genre field: the shows per cell (a show counts in every decade it ran, first through last), decades in order; [none] shows are counted, not drawn. */
 class DecadeField(
     val decades: List<Int>,
     val genres: List<String>,
@@ -252,9 +252,12 @@ fun decadeField(shows: List<FieldShow>): DecadeField {
     for (s in shows) {
         val y = yearOf(s.first)
         if (s.genre.isNullOrEmpty() || y == null) { none++; continue }
-        val d = Math.floorDiv(y, 10) * 10
-        decades.add(d)
-        cells.merge(s.genre to d, 1, Int::plus)
+        val d0 = Math.floorDiv(y, 10) * 10
+        val d1 = maxOf(d0, Math.floorDiv(yearOf(s.last) ?: y, 10) * 10)
+        for (d in d0..d1 step 10) {
+            decades.add(d)
+            cells.merge(s.genre to d, 1, Int::plus)
+        }
     }
     val ds = decades.toList()
     val genres = GENRE_ORDER.filter { g -> ds.any { (g to it) in cells } }

@@ -99,6 +99,9 @@ class GrammarTest {
         assertEquals("a cell counts its shows", 2, f.count("drama", 1940))
         assertEquals("no genre and no first year are counted, not drawn", 2, f.none)
         assertEquals("rows only for genres that have a cell", listOf("drama", "comedy"), f.genres)
+        val run = decadeField(listOf(FieldShow("western", "1949", "1961"), FieldShow("western", "1955", "1950"), FieldShow("western", "1958", null)))
+        assertEquals("a run fills every decade it ran; a last before the first, or none, is the first's decade alone",
+            listOf(1, 3, 1), listOf(run.count("western", 1940), run.count("western", 1950), run.count("western", 1960)))
         assertEquals("the biggest cell is the full side", 32, fieldSide(98, 98))
         assertEquals("a one-show cell keeps the floor", 6, fieldSide(1, 98))
         assertEquals("control: an empty cell draws nothing", 0, fieldSide(0, 98))
