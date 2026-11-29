@@ -52,8 +52,9 @@ jobs:
             cp "$F" "$RUNNER_TEMP/keep.swift"
             sed -i '' "$M" "$F"
             if cmp -s "$F" "$RUNNER_TEMP/keep.swift"; then echo "::error::mutant $M did not apply"; exit 1; fi
-            if xcodebuild test -project EarDrama.xcodeproj -scheme EarDrama -destination 'platform=macOS' \
-                 -only-testing:EarDramaTests/RadioChromeTests CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "✘ Test .*issue" | head -5; then
+            xcodebuild test -project EarDrama.xcodeproj -scheme EarDrama -destination 'platform=macOS' \
+              -only-testing:EarDramaTests/RadioChromeTests CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/mutant.log" 2>&1 || true
+            if grep -E "✘ Test .*issue" "$RUNNER_TEMP/mutant.log" | head -5 | grep .; then
               echo "mutant $M: failed as it must"
             else
               echo "::error::mutant $M passed RadioChromeTests"; exit 1
