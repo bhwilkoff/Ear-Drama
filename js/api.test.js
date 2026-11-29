@@ -194,6 +194,7 @@ test('home and browse: the show line, the day by year, the night, the decade fie
   assertEq(JSON.stringify(f.decades), JSON.stringify([1940, 1950]), 'decades from the first year');
   assertEq(f.count('drama', 1940), 2, 'a cell counts its shows');
   assertEq(f.none, 2, 'no genre and no first year are counted, not drawn');
+  assertEq(API.decadeField([{ genre: 'western', first: '1949', last: '1961' }]).count('western', 1950), 1, 'a run fills every decade it ran');
   assertEq(JSON.stringify(f.genres), JSON.stringify(['drama', 'comedy']), 'rows only for genres that have a cell');
   assertEq(API.fieldSide(98, 98), 32, 'the biggest cell is the full side');
   assertEq(API.fieldSide(1, 98), 6, 'a one-show cell keeps the floor');
@@ -810,6 +811,10 @@ test('search filters: genre, network, decade and script narrow the series', () =
   assertEq(API.browseFilter(SHOWS, { ...F0, genre: 'western' }).length, 2);
   assertEq(API.browseFilter(SHOWS, { ...F0, network: 'Mutual' }).map(s => s.key).join(), 'lone');
   assertEq(API.browseFilter(SHOWS, { ...F0, decade: '1950' }).map(s => s.key).join(), 'gunsmoke');
+  assertEq(API.browseFilter([{ key: 'run', first: '1949-04-26', last: '1961-06-18', kind: 'series' }], { ...F0, decade: '1950' }).length, 1,
+    'a run counts in every decade it was on the air, as Apple and Android count it');
+  assertEq(API.decadesOf({ first: '1949-04-26', last: '1961-06-18' }).join(), '1940,1950,1960');
+  assertEq(API.decadesOf({ first: '1944', last: null }).join(), '1940', 'no last date: the first decade alone');
   assertEq(API.browseFilter(SHOWS, { ...F0, script: true }).map(s => s.key).join(), 'gunsmoke');
 });
 test('search filters: a facet counts against the others, never its own choice', () => {

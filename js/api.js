@@ -430,7 +430,16 @@ const API = (() => {
 
   /* ---- Search's filters (Decision 092, WEB-DESIGN §4.3, §4.6): one rule for the empty field and for a query ---- */
 
-  const decadeOf = (s) => (s.first ? `${s.first.slice(0, 3)}0` : null);
+  /** The decades a series ran in, first through last (no last date: the first's alone), as every platform counts
+      them (Apple `SearchFilters.decades(of:)`, Android `decadesSpanning`): "1950" lists Gunsmoke, 1949 to 1961. */
+  function decadesOf(s) {
+    const y0 = s.first && /^\d{4}/.test(s.first) ? Math.floor(+s.first.slice(0, 4) / 10) * 10 : null;
+    if (y0 === null) return [];
+    const y1 = s.last && /^\d{4}/.test(s.last) ? Math.max(y0, Math.floor(+s.last.slice(0, 4) / 10) * 10) : y0;
+    const out = [];
+    for (let d = y0; d <= y1; d += 10) out.push(String(d));
+    return out;
+  }
   const networksOf = (s) => (s.networks ? s.networks.split(', ') : []);
   /** Is any of the four narrowing filters set? (Sort and singles do not narrow what a query finds.) */
   const filterActive = (f) => !!(f.script || f.genre || f.decade || f.network);
@@ -443,7 +452,7 @@ const API = (() => {
       && (s.kind === 'plays' || f.singles == null || !!f.singles === !isShow(s.episodes))
       && (on('script') ? !f.script || s.hasScript : true)
       && (on('genre') ? !f.genre || s.genre === f.genre : true)
-      && (on('decade') ? !f.decade || decadeOf(s) === f.decade : true)
+      && (on('decade') ? !f.decade || decadesOf(s).includes(f.decade) : true)
       && (on('network') ? !f.network || networksOf(s).includes(f.network) : true));
   }
   /** Does a matched episode survive the filters? Its series answers genre, network and script; its own air
@@ -503,17 +512,18 @@ const API = (() => {
     }
     return { shows, singles };
   }
-  /** Browse's decade by genre field: the shows per cell, decades in order. A show with no genre or no
-      first year is counted in `none` and left off the field. */
+  /** Browse's decade by genre field: the shows on the air per cell (a show counts in every decade it ran,
+      `decadesOf`), decades in order. A show with no genre or no first year is counted in `none` and left off. */
   function decadeField(shows) {
     const cell = new Map(), decades = new Set();
     let none = 0;
     for (const s of shows) {
       if (!s.genre || !s.first || !/^\d{4}/.test(s.first)) { none++; continue; }
-      const d = Math.floor(+s.first.slice(0, 4) / 10) * 10;
-      decades.add(d);
-      const k = `${s.genre}|${d}`;
-      cell.set(k, (cell.get(k) || 0) + 1);
+      for (const d of decadesOf(s).map(Number)) {
+        decades.add(d);
+        const k = `${s.genre}|${d}`;
+        cell.set(k, (cell.get(k) || 0) + 1);
+      }
     }
     const ds = [...decades].sort((a, b) => a - b);
     const genres = genreOrder.filter(g => ds.some(d => cell.has(`${g}|${d}`)));
@@ -1961,7 +1971,7 @@ const API = (() => {
   return {
     rooms, read, plays, isOffline, offlineLine,
     DataError, dataBase, getJSON, fnv1a, shardOf, tokens, termFile, rowsOf, byDownloads, artOf, artURL, ART_STEPS, wideAspect, artAspect, artShape, cropRect, cropBlobURL,
-    monogram, blockSize, nameStep, headNameStep, windowFill, eventParts, RUN_AXIS, runSpan, runBars, undatedBare, azLetter, azLetters, gradeOf, SHOW_MIN, isShow, decadeOf, networksOf, filterActive, browseFilter, episodeKept, sortSeries, genreOrder, dayYears, nightShows, decadeField, fieldSide, pathQuery, shareLink,
+    monogram, blockSize, nameStep, headNameStep, windowFill, eventParts, RUN_AXIS, runSpan, runBars, undatedBare, azLetter, azLetters, gradeOf, SHOW_MIN, isShow, decadesOf, networksOf, filterActive, browseFilter, episodeKept, sortSeries, genreOrder, dayYears, nightShows, decadeField, fieldSide, pathQuery, shareLink,
     manifest, seriesIndex, leadPicture, artRow, galleryOf, seriesLead, playLead, onAirOf, episodeFacts, mediumDate, titleDates, looksLikeIdentifier, recordingLabel, recordingNamed, safeLink, aboutParagraphs, aboutLink, showFacts, recordingFacts, listen, thisDay, onThisDay, episodesByIds, sameDay, listenShelves, homeShelves, homeShows, uploadTagged, placeholderTitle, LENGTH_BANDS, seriesPage, episodeDetail, arcOf,
     forwarding, forwardingOf,
     searchSeries, searchEpisodeNumbers, searchDocs, rightsLine,

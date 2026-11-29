@@ -295,7 +295,10 @@ web app follows today.
   plays moved to Record (§4.15, Decision 075); a play is still found by
   Search. Its filters are visible controls in one row under the field and the scope bar (Shows | Voices | Ear dramas), as Archive Watch's
   chips (its iOS-DESIGN §4.2a): Genre, Decade, Network, "Has a script",
-  and Sort. Sort is Popular (the default), A to Z, Most episodes, and
+  and Sort. A series is in every decade it was on the air, first date through last (no last date: the first's
+  decade alone), as Apple and Android count it; the decade by genre field counts the same way (`API.decadesOf`).
+  *Replaced* (2026-11-28): the web counted a series only in the decade of its first date, so 284 runs that
+  crossed a decade (Gunsmoke, 1949 to 1961) were missing from later decades here and present in the apps. Sort is Popular (the default), A to Z, Most episodes, and
   Oldest first. Popular is the published `downloads` (contract §3.3):
   counted series first, most downloaded first, then every row without a
   count by `sortName`; its heading "Most downloaded first" is true now that

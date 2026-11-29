@@ -1736,7 +1736,7 @@
      SERIES BROWSE
   ================================================================ */
 
-  const { decadeOf, networksOf, browseFilter } = API;
+  const { decadesOf, networksOf, browseFilter } = API;
 
   /* The faceted list of every show (WEB-DESIGN §4.3): Search with the field empty. */
 
@@ -1798,7 +1798,7 @@
     $('f-script-label').parentElement.hidden = !scripted && !f.script;
     fillSelect($('f-genre'), 'All genres', byCount(facetCount(browseFilter(rows, f, 'genre'), s => s.genre)), f.genre,
       k => manifest.genreNames[k] || k);
-    const dec = facetCount(browseFilter(rows, f, 'decade'), decadeOf);
+    const dec = facetCount(browseFilter(rows, f, 'decade'), decadesOf);
     fillSelect($('f-decade'), 'All decades', new Map([...dec].sort()), f.decade, k => `${k}s`);
     const nets = byCount(facetCount(browseFilter(rows, f, 'network'), networksOf));
     fillSelect($('f-network'), 'All networks', new Map([...nets].slice(0, 40)), f.network);
