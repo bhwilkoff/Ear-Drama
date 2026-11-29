@@ -228,7 +228,7 @@ into the now playing view, but only if you enable them. Please make use of an au
   controls, magic eye, warm-up); what each control can honestly do in our player; rendering per platform (SwiftUI
   Canvas/shaders, Compose Canvas/AGSL, web SVG/CSS/canvas, tvOS focus); accessibility, reduce motion, performance,
   trade dress (generic archetypes, no maker names or logos); lessons from skeuomorphic players. `docs/research/design/R5-period-radios.md`.
-- [ ] **R2 Design**: `docs/RADIOS-DESIGN.md` from FEATURE-DESIGN-template; the set, the off-by-default switch (Library >
+- [x] **R2 Design** (done 2026-11-28: RADIOS-DESIGN.md, Decision 093): `docs/RADIOS-DESIGN.md` from FEATURE-DESIGN-template; the set, the off-by-default switch (Library >
   Listening preference + a Now Playing toggle), control mapping, states (loading, paused, live, buffering, offline);
   a Decision. learning-orientation-design first.
 - [ ] **R3 Web** first (fastest to observe): one radio end to end, then the set. Frames at 375/1440 light/dark.
@@ -457,3 +457,4 @@ GRW request sent or not.
 
 - 2026-11-27 21:35: Kokoro web: the q8 model measured and refused on single-thread WASM (RTF 1.33); v5 (decoder weights fp16-stored, fp32 compute, 211 MB) published and live; 150-symbol pieces at phrase ends, full-length self-test, a kill before the first render becomes the memory refusal (19394ea2). Site deploys had failed since 2026-11-26 on a pulse test aged out of its fixture window (fixed 8f5e1406). Display faults merged (7658b1cc): placeholder titles withheld, BCE life years, article-doubled roles folded (92 plays); catalog published, plays-library-2026-11-28 published, site redeployed. iPhone 12 Safari, 15:57, before the piece fix: v5 downloaded, WebGPU session made at 45 s, tab killed at the first render. Not verified after the fix: iPhone 12 blocked by a Screen Time "Time Limit" on eardrama.org (21:31); on the Duo XCUITest's screenshots and taps go to the outer display, so SafariKokoroUITests cannot drive it (host captures of display 123-456-789 work). Waiting on the owner: lift the Time Limit, or try Download on the Duo by hand.
 - 2026-11-28 20:29: Decision 092 (one Search) live on web; 1.2.1 (183) on TestFlight; Android 1.2.1 (27) on Play internal. web_fit_invite fixed (stale check: invite play controls removed by Decision 082; Ear dramas frame shot the spinner); PASS 56 frames, --break fails. R1 radios research merged; R2 design running (defaults: air-date pairing + pin, gently aged, no added audio, four radios first, bundled).
+- 2026-11-28 20:50: R2 merged (RADIOS-DESIGN.md, Decision 093, PARITY row). R3 web running (Opus): data file, pairRadio/radioSpec + golden, SVG renderer, Radio menu; three critique passes per radio against the museum references.
