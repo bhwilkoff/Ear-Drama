@@ -2,9 +2,9 @@
   "$about": "Every scan and font the radio renders use (RADIOS-DESIGN §2.9). Poly Haven assets are CC0 1.0 (polyhaven.com/license); scans are fetched in CI by fetch_materials.py and never committed. tools/test_radio_art.py fails on an asset here that is not CC0, and on a scan a render script names that is not listed here. Never a texture from a photograph of a radio.",
   "base": "https://dl.polyhaven.org/file/ph-assets",
   "textures": {
-    "walnut": { "asset": "black_walnut_veneer_02", "maps": ["diff", "nor_gl", "rough"], "res": "2k", "license": "CC0-1.0", "source": "https://polyhaven.com/a/black_walnut_veneer_02", "author": "Jenelle van Heerden", "use": "straight-grained walnut: the cabinet, moldings, reeds, base and plinth, and bleached for the inlaid line" },
-    "figured": { "asset": "smoked_walnut_veneer", "maps": ["diff", "nor_gl", "rough"], "res": "2k", "license": "CC0-1.0", "source": "https://polyhaven.com/a/smoked_walnut_veneer", "author": "Jenelle van Heerden", "use": "figured walnut, book-matched about the center line: the front panel" },
-    "cloth": { "asset": "ribbed_corduroy", "maps": ["diff", "nor_gl", "rough"], "res": "2k", "license": "CC0-1.0", "source": "https://polyhaven.com/a/ribbed_corduroy", "author": "colormass (photography), Rico Cilliers (processing)", "use": "the grille cloth's ribs, desaturated and dyed gold" }
+    "walnut": { "asset": "black_walnut_veneer_02", "maps": ["diff", "nor_gl"], "res": "4k", "license": "CC0-1.0", "source": "https://polyhaven.com/a/black_walnut_veneer_02", "author": "Jenelle van Heerden", "use": "straight-grained walnut: the cabinet, moldings, reeds, base and plinth, and bleached for the inlaid line" },
+    "figured": { "asset": "smoked_walnut_veneer", "maps": ["diff", "nor_gl"], "res": "4k", "license": "CC0-1.0", "source": "https://polyhaven.com/a/smoked_walnut_veneer", "author": "Jenelle van Heerden", "use": "figured walnut, book-matched about the center line: the front panel" },
+    "cloth": { "asset": "ribbed_corduroy", "maps": ["diff", "nor_gl"], "res": "2k", "license": "CC0-1.0", "source": "https://polyhaven.com/a/ribbed_corduroy", "author": "colormass (photography), Rico Cilliers (processing)", "use": "the grille cloth's ribs, desaturated and dyed gold" }
   },
   "hdri": { "asset": "studio_small_09", "res": "1k", "license": "CC0-1.0", "source": "https://polyhaven.com/a/studio_small_09", "author": "Sergej Majboroda", "use": "studio reflections" },
   "fonts": {

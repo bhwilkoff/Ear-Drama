@@ -15,6 +15,7 @@ import radio_geom as G
 
 S = 0.00046          # metres per viewBox unit: the cathedral's 880-unit body is 40.5 cm wide
 D = 2.4              # camera distance from the mapping plane (m); lens follows, so the plane maps 1:1
+SHEEN = (5.0, 9.0)   # watts of the two reflection cards behind the camera (studio)
 
 
 class Frame:
@@ -293,9 +294,30 @@ class NT:
         n.inputs["Roughness"].default_value = rough
         n.inputs["W"].default_value = w
         n.inputs["Distortion"].default_value = distortion
-        if coord is not None:
-            self.link(coord, n.inputs["Vector"])
+        # world space by default: an unlinked noise would use each object's own bounding box, which stretches it
+        # along a long thin part (the base's streaks in R7b) and changes its scale from part to part
+        self.link(coord if coord is not None else self.obj(), n.inputs["Vector"])
         return n.outputs["Fac"]
+
+    def add(self, *terms, clamp=False):
+        out = terms[0]
+        for k, t in enumerate(terms[1:]):
+            out = self.math("ADD", out, t, clamp=clamp and k == len(terms) - 2)
+        return out
+
+    def mul(self, *terms):
+        out = terms[0]
+        for t in terms[1:]:
+            out = self.math("MULTIPLY", out, t)
+        return out
+
+    def cracks(self, coord, width, randomness=0.9):
+        """1 on the edges of a Voronoi cell pattern over coord (already scaled: one cell per unit), 0 inside."""
+        v = self.node("ShaderNodeTexVoronoi", feature="DISTANCE_TO_EDGE")
+        v.inputs["Scale"].default_value = 1.0
+        v.inputs["Randomness"].default_value = randomness
+        self.link(coord, v.inputs["Vector"])
+        return self.math("SUBTRACT", 1.0, self.smooth(v.outputs["Distance"], 0.0, width))
 
     def geo(self):
         if not hasattr(self, "_geo"):
@@ -426,10 +448,19 @@ def studio(F, hdri, target_z):
     sweep.materials.append(sm)
 
     t = (0, F.ym, target_z)
-    area_light("key", (-1.5, F.ym - 1.0, 1.35), 115, 0.9, (1.0, 0.95, 0.88), t)
-    area_light("fill", (1.4, F.ym - 1.25, 0.45), 3.5, 1.8, (0.90, 0.94, 1.0), t)
-    area_light("top", (0.15, F.ym + 0.25, 1.7), 30, 1.0, (1, 1, 1), t)
+    # one soft key, close and to the upper left, so the light falls off across the front and down to the base
+    area_light("key", (-1.0, F.ym - 0.8, 1.05), 46, 0.75, (1.0, 0.95, 0.88), t)
+    area_light("fill", (1.4, F.ym - 1.25, 0.45), 2.0, 1.8, (0.90, 0.94, 1.0), t)
+    area_light("top", (0.15, F.ym + 0.25, 1.7), 26, 1.0, (1, 1, 1), t)
     area_light("rim", (0.9, F.ym + 0.9, 0.9), 20, 0.6, (1.0, 0.97, 0.92), t)
+    # what the finish reflects: two dim round cards behind the camera, up and to the left. A flat front seen
+    # straight on mirrors only what is beside the lens, so without these the lacquer shows no sheen at all;
+    # with them it carries a veil that fades toward the lower right and shows every smudge, check and rubbed patch
+    zc = F.zc
+    for nm, loc, power, dia in (("sheen", (-0.70, F.ycam - 0.30, zc + 0.70), SHEEN[0], 1.5),
+                                ("sheen_wide", (-0.50, F.ycam - 0.30, zc + 0.60), SHEEN[1], 2.6)):
+        ob = area_light(nm, loc, power, dia, (1.0, 0.97, 0.93), (loc[0] * 0.2, F.ym, zc + (loc[2] - zc) * 0.2), shape="DISK")
+        ob.visible_camera = False
 
     world = bpy.data.worlds.new("w")
     bpy.context.scene.world = world
