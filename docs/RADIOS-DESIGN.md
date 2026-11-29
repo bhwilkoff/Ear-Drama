@@ -9,8 +9,28 @@ here (WEB-DESIGN §5.11, iOS-DESIGN §5.10, macOS-DESIGN §5.9, tvOS-DESIGN
 §5.6, ANDROID-DESIGN §5.5).
 
 I want a person who turns the radio on to hear an episode on a set like
-the ones in homes the year it aired, and to work it with its own knobs,
-while every standard control stays where it was.
+the ones in homes the year it aired, filling the screen as a real, well-worn
+object, and to work it with its own knobs, while every standard control is
+one tap away and never lost to assistive technology.
+
+**Amended 2026-11-29 (R7a, Decision 094).** The owner, about a frame of the
+clock radio on the open Duo: *"1. The modern buttons and features should
+fade away when you have turned on the Radio mode. The goal of the mode is
+that it is just you putting the radio up and watching/listening to it as if
+you were gathered around the radio to listen like in the 19030s. It should
+be full screen for whatever screen you are using. 2. Text on top of an old
+radio doesn't make sense if it isn't integrated into the design. 3. The
+controls are extremely crowded on this view. It needs to be redesigned to
+better ensure everything fits and is easy to use. 4. The radios themselves
+still really look like a vector drawing of those radios rather than a real
+representation. I'd like these to look like perfect replicas,
+onto-realistic and well-worn works of art."* The research is
+`docs/research/design/R7-radios-fullscreen-photoreal.md` (cited as R7 §n).
+It replaced §4.2 (placement) with radio mode, set the dial's lettering into
+the dial (§2.6), moved the Radio control out of the options row (§8.1), and
+replaced the vector art with path-traced layered renders (§2.9). Where this
+document's older sections and those disagree, §2.6, §2.9, §4.2 and §8.1
+win.
 
 **Anchor.** The owner, 2026-11-28: *"I'd like to upgrade the now playing
 screen to allow for an optional view that gives you a set fully
@@ -45,7 +65,9 @@ revise)** where it appears.
   and every control is a real one. Participation: the person can pin a
   set and tune between stations by hand. Agency: every knob is an extra
   way in, never the only one. Clarity over cleverness: one data file, one
-  pure function per stack, native drawing; no 3D, no photographs, no
+  pure function per stack, native drawing of the live parts over art
+  rendered once in CI and published (§2.9, since R7a); no photographs of
+  real radios, no 3D engine in any client, no
   shaders that a platform cannot run with a fallback.
 - **The case against, and the answer.** A beautiful distraction on the
   screen most used at bedtime, and a large drawn surface on five
@@ -56,11 +78,15 @@ revise)** where it appears.
 
 ## §1. What the radios are
 
-When **Radio** is on, Now Playing's picture window shows a period radio
+When **Radio** is on, Now Playing becomes **radio mode** (§4.2, since
+R7a): the radio fills the screen on a dark surround, and the title, the
+event line, the transport and the options fade away after a few seconds,
+returning on a tap off the set, a pointer move, a key or a remote press.
+The radio is a second face for verbs the player already has; it adds
+none. *Replaced* (R7a): "Now Playing's picture window shows a period radio
 instead of the episode's picture. The title, the event line, the
 transport, the options row and everything below stay exactly where they
-are. The radio is a second face for verbs the player already has; it adds
-none.
+are."
 
 | Mode | Binding name | What the person gets |
 |---|---|---|
@@ -69,7 +95,7 @@ none.
 | On, pinned | the radio's name (**Battery set**, **Cathedral**, **Tombstone**, **Console**, **Tabletop**, **Clock radio**, **Transistor**, in that order since R6a) | That one set for everything |
 
 These names are the only words the feature puts on screen outside the
-dial's own printed scale (§2.6). They are forms of radio, not products.
+dial's own printed scale (§2.6), and they appear only in menus. They are forms of radio, not products.
 No caption names the year or the set under the radio (only essential
 words on screen); the accessibility label of the drawing does: "Cathedral
 radio, a set like those of 1933" (matched) or "Cathedral radio" (pinned
@@ -131,9 +157,27 @@ cracks across a face, no dirt, no broken parts. A cast-resin colorway
 (R6's tabletop) is drawn butterscotch-shifted, as such resin looks today
 (R5 §1.3).
 
+**Amended 2026-11-29 (R7a): photographic, and well worn.** The owner asked
+for "perfect replicas, onto-realistic and well-worn works of art". Each
+radio is a path-traced render of an original period form (§2.9) that must
+pass for a photograph of a surviving set beside a museum record: real
+veneer, cloth and metal scans, the lacquer rubbed through on the edges and
+around the knobs, grime in recesses, crazing, finger smudges, sun fade,
+tarnished brass, yellowed celluloid, dust on the glass. "Well worn" moves
+the dial further than "gently aged": wear that shows use is wanted; damage
+(cracks across a face, missing parts, burns) is still not.
+
 ---
 
 ## §2. The art spec format
+
+**Since R7a (2026-11-29)** the cabinet, its parts and its light are
+rendered, not drawn (§2.9). This file keeps what every client computes
+from: `numbers`, `pairing`, `set`, each radio's `viewBox`, `controls`
+(positions, hit areas, detents, verbs), the `scale` geometry and its `ink`
+and `face`. Its materials, layers, parts and textures (§2.3, §2.4, §2.7)
+remain the drawing until a radio's rendered layer set ships on a platform,
+then become the render script's input or are retired (R7b decides which).
 
 One data file, **`design-radios.json`** at the repository root beside
 `design-tokens.json`. It is too large for the tokens generator to carry
@@ -367,8 +411,33 @@ data:
   holds every scale's `ink` on its `face` to 4.5:1, and the high-contrast
   scale (§7.2: black ink, or white on a dark face, whichever reads) to 7:1.
   Added in R6a, 2026-11-29.
-- `font`: `text` (Public Sans) or `display` (Big Shoulders), at `size`
-  units, from the shipped fonts; no period typeface is added.
+- `font`: **amended 2026-11-29 (R7a)**: `dial` (League Gothic, SIL OFL
+  1.1, the revival of Alternate Gothic No. 1, ATF 1903) on every set, or
+  `dial-geo` (Jost, OFL, a 1920s geometric sans) on the clock radio's face
+  and the 1950s sets, at `size` units. Both ship as font files under their
+  licenses, subset to capitals, numerals and the marks a dial uses. *Replaced*:
+  "`text` (Public Sans) or `display` (Big Shoulders) ... no period
+  typeface is added."
+- **Printed into the dial (R7a, R7 §2).** The owner: *"Text on top of an
+  old radio doesn't make sense if it isn't integrated into the design."*
+  Rules: (1) the Episode band prints **numerals only** (the item's minutes,
+  no unit), the Stations band prints each station's **dial name** in
+  capitals, composed by rule from its name (a genre station's first word;
+  Tonight's slot `TONIGHT`, its year in the accessibility label), never
+  another word; (2) tracked wide (0.12 em capitals, 0.06 em numerals),
+  sized in the radio's units so it scales with the set, never with Dynamic
+  Type; (3) on an arc, numerals stand upright on their ticks and words
+  follow the curve, each glyph turned to the tangent; on a line, upright;
+  (4) the ink is multiplied into the rendered dial ground, softened 0.4
+  units and broken by a seeded flake mask, so the ground's grain and
+  yellowing show through like aged print; (5) drawing order: dial ground
+  (lit or unlit sprite), scale, needle, the glass sprite, the escutcheon,
+  so the words sit under the glass; (6) when the lamp is on, the lit ground
+  replaces the unlit one: dark ink stays dark, light ink on a dark face
+  glows faintly amber; (7) nothing is printed outside the scale's arc or
+  line, and no label may cross the bezel or a tick (the scale's `textR`
+  and `inner`/`outer` radii are checked, §9.2); (8) Increase Contrast drops
+  the softening and flakes and prints full-contrast ink.
 - A label that would not fit between its neighbors at the drawn size is
   dropped (its tick stays); the first and last always print.
 
@@ -408,6 +477,60 @@ texture taken from a photograph of a radio.
 loads until Radio is first turned on: the two scripts, the data file and
 the tiles are fetched then and cached by the service worker on first use,
 never added to the shell's precache.
+
+### §2.9 The rendered art (R7a, 2026-11-29; R7 §4)
+
+**Path-traced renders of original period forms, built by script, rendered
+off the Mac, published once as layered sprites.**
+
+- **Source.** One Blender LTS `bpy` script per radio in
+  `tools/radio_render/` (the spike: `render_cabinet.py`, the cathedral's
+  cabinet), modeling our own form of each type: our proportions and
+  fretwork, no maker, badge, model, logo or lettering (§4.1 item 4), the
+  same archetypes as §1.1.
+- **Materials.** CC0 photoscans only (Poly Haven, CC0 1.0), listed by asset
+  id in `tools/radio_render/materials.json` and credited in `credits/`; the
+  rest as physically based shaders. Never a texture taken from a photograph
+  of a radio; never a photograph of a radio as art (R7 §4.1: the CC0 photos
+  that exist cover three of seven forms, nearly all show a maker's name,
+  and their knobs, needles and reflections are baked in).
+- **Wear** is authored in the shaders from fixed seeds (rubbed edges, grime,
+  crazing, smudges, sun fade, tarnish, dust), with optional hand-painted
+  masks per radio checked into the repo. The same inputs render the same
+  pixels.
+- **Camera and light**, one for all seven: straight on, a long lens, the
+  same museum softbox, fill, top light and studio HDRI, so a knob sprite
+  turned in 2D stays true and the seven read as one collection.
+- **Layers per radio.** `body` (everything fixed, every live part removed,
+  contact shadow in alpha), each knob, wheel, toggle and push button (up and
+  down) on its own, `dial-unlit` and `dial-lit` (the ground the scale is
+  printed on), `glass`, `glow` (the lamp's light on the cabinet, added at
+  the lamp's level), the eye's sectors, the clock's hands, and a
+  `layout.json` placing each in the radio's `viewBox` units so `controls`,
+  hit areas and the goldens do not change.
+- **Sizes and formats.** Widths 720, 1440 and 2160 px; WebP for the web and
+  Android, HEIC (PNG fallback) for Apple. Budget per radio at 1440: 450 KB
+  for every layer together; all seven at all three sizes under 12 MB.
+- **Rendering.** `.github/workflows/radio-render.yml`, dispatch only:
+  Ubuntu, Blender LTS from a release mirror, Cycles on CPU with
+  OpenImageDenoise, the scans fetched by `fetch_materials.py`. **Never on
+  this Mac.** The job uploads the set as an artifact; a publish step (R7b)
+  attaches it to a release `radios-art-vN` with a manifest of sizes and
+  hashes.
+- **Consumption (the data plane).** Built once; every client consumes it.
+  The web fetches the sprite set for one radio on first use (service-worker
+  cached, never precached); the apps bundle 1440 (phones) and 2160 (iPad,
+  Mac, TV) or fetch the larger set on first use if the bundle would pass
+  B33's budget (Decision 090). No client renders, edits or derives art.
+- **Drawing.** Each client stacks the sprites natively (`<img>`/CSS
+  transforms or a canvas on the web, SwiftUI `Image` layers, Compose
+  `Image`/`drawImage`), turning knob sprites about their centers, cross-fading
+  `dial-unlit` to `dial-lit` and `glow` by the lamp level, and drawing only
+  the scale (§2.6) and the needle as vectors.
+- **The bar for done.** Each radio's museum frame (the set on a grey sweep,
+  rendered by the same job) is read beside a CC0 museum photograph of a
+  surviving set of its form; it ships when it reads as a photograph of a
+  real, used object. An honest "it still looks rendered" sends it back.
 
 ---
 
@@ -502,8 +625,9 @@ From R5 §3.3; every rule here is a check in §9 or says "no check yet".
 3. **The eye and the lamp are driven by real state** (§6) or are static.
    *Check: the goldens.*
 4. **No printed frequencies, call letters, maker names, logos, badges or
-   model numbers.** Station names and minutes only, from data, in our
-   type. *Check: `tools/test_radios_data.mjs`* (no text field exists in a
+   model numbers.** Dial names and minutes only, from data, printed in the
+   dial's period type (§2.6); nothing baked into the rendered art carries a
+   letter (§2.9). *Check: `tools/test_radios_data.mjs`* (no text field exists in a
    layer; a negative control adds one and must fail).
 5. **A control that cannot act on this platform, in this state, is not
    drawn as a control** (§6.2). *Check: the goldens' capability cases.*
@@ -516,22 +640,69 @@ From R5 §3.3; every rule here is a check in §9 or says "no check yet".
    referenced from the media-session, Now Playing info, CarPlay, Android
    Auto or Top Shelf files).
 
-### §4.2 Placement
+### §4.2 Radio mode (replaces Placement, R7a 2026-11-29; R7 §1)
 
-1. The radio replaces only Now Playing's picture window. Its height bound
-   is the window's (44% of the screen on phones, `min(100%, 44dvh)` on the
-   web; the art area on TVs, §10), so Play stays on a phone's first
-   screen. *Check: `tools/web_fit_nowplaying.py` extended in R3.*
-2. The standard transport, the options row, the event line, On the air
-   and That night on the radio are unchanged and always present under it.
-   The radio is never the only way to do anything.
-3. A radio is never drawn smaller than **240 pt tall** (web 240 CSS px,
-   Android 240 dp). Where the window would be shorter (a phone in
-   landscape, a split-screen sliver), Now Playing shows the picture, and
-   the radio returns when there is room. No caption explains it.
-4. The radio appears nowhere else: not the mini player, rows, tiles,
-   Detail, Home, Library, the lock screen or the car.
-5. Off by default on every platform and every new install.
+The owner: *"The modern buttons and features should fade away when you have
+turned on the Radio mode ... It should be full screen for whatever screen
+you are using."*
+
+1. **Full screen.** With Radio on, Now Playing is the radio: drawn whole,
+   centered, on a near-black warm surround with a soft pool of light under
+   the set and its rendered contact shadow. Scale: the largest that fits
+   the safe area less a 16 pt gutter (8 pt in phone portrait), never
+   upscaled past the largest sprite, never cropped. No photographed room or
+   table. *Check: `tools/web_fit_nowplaying.py --radios` (the set whole and
+   inside the safe area at every size, §9.2).*
+2. **The chrome fades.** The title and event line, scrubber, transport,
+   options and the system bars fade out (300 ms) after `numbers.chromeIdleS`
+   (4 s, stretched on Android to `getRecommendedTimeoutMillis` with
+   `FLAG_CONTENT_CONTROLS`; a new number in `design-radios.json`, so R7c
+   adds it to the golden on three stacks with `radioSpec` returning
+   `chromeHides` per state and assistive flag) without input, and are shown on entry so the
+   person sees them go. They return on a tap that is not on a radio control,
+   any pointer move, a key that is not a focused radio control's own, and
+   on TVs any press focus would spend (Menu or Back hides them first; a
+   second leaves). A tap on a knob turns the knob and does not reveal the
+   chrome.
+3. **Never hidden from people who need it.** The chrome does not fade while
+   VoiceOver, Switch Control, Full Keyboard Access, Voice Control, TalkBack
+   or Switch Access is running, while focus or a press is inside it, while
+   a menu is open, while loading, in error or offline, or for a Listen
+   Together guest. Then it stays, laid over the lower part of the screen,
+   and the radio fits above it. Reduce Motion: the fade stays (a dissolve
+   is the endorsed substitute); nothing slides or scales.
+4. **The chrome when shown** is a top strip (Close, the Radio menu,
+   AirPlay or Cast) and a bottom panel on a scrim: title and event line,
+   the scrubber with times, back 15, Play, forward 30, and the five-slot
+   options row of §8.1. The radio does not move when it appears.
+5. **System bars and wake.** Hidden with the chrome (iOS status bar and
+   home indicator; Android immersive, transient bars by swipe; the web's
+   Fullscreen API on the dialog where it exists, which iPhone Safari lacks:
+   there the dialog already fills the viewport). The screen is kept awake
+   while radio mode shows and audio plays (Wake Lock, `isIdleTimerDisabled`,
+   `keepScreenOn`) and let go on pause, when the sleep timer ends, when Now
+   Playing closes and whenever the page hides.
+6. **Getting out.** Close (leaves Now Playing; the preference stays), the
+   Radio menu's Off (the picture returns), and each platform's own gesture
+   (swipe down on iOS, Back on Android and TVs, Esc on the web and in Mac
+   full screen). The Podcasts 2012 lesson (R5 §4) holds: opt-in by name,
+   the standard controls hidden, never replaced, one tap away.
+7. **The floor.** A radio is never drawn smaller than 240 pt tall (web 240
+   CSS px, Android 240 dp); with the chrome held up (rule 3) on a phone in
+   landscape, the set may fall under it, and then the picture shows until
+   there is room. No caption explains it.
+8. **Nowhere else.** Not the mini player, rows, tiles, Detail, Home,
+   Library, the lock screen or the car (§4.1 item 7).
+9. **Off by default** on every platform and every new install.
+
+*Replaced* (R7a): "§4.2 Placement. 1. The radio replaces only Now
+Playing's picture window. Its height bound is the window's (44% of the
+screen on phones, `min(100%, 44dvh)` on the web; the art area on TVs,
+§10), so Play stays on a phone's first screen. 2. The standard transport,
+the options row, the event line, On the air and That night on the radio
+are unchanged and always present under it." Rules 3 to 5 of the old list
+are rules 7 to 9 here. On the air and That night on the radio are not
+shown in radio mode; they return with Off.
 
 ### §4.3 Mapping
 
@@ -805,22 +976,35 @@ plastic and glass are never inverted or recolored.
 
 ## §8. The switch
 
-### §8.1 One menu in Now Playing's options
+### §8.1 One menu, in Now Playing's top bar (amended R7a, 2026-11-29)
 
-**(taken; the owner may revise)** One control named **Radio** in Now
-Playing's options row, a native menu whose choices are: **Off**, **Match
-the air date**, then the radios in `set` order by name. Choosing anything
-but Off turns the radio on; it is the toggle and the pin in one control,
-the way Speed and Sleep are one control each.
+**(taken; the owner may revise)** One control named **Radio**, a native
+menu whose choices are: **Off**, **Match the air date**, then the radios in
+`set` order by name. Choosing anything but Off turns radio mode on; it is
+the toggle and the pin in one control.
+
+**Moved out of the options row (R7a, R7 §3).** The owner: *"The controls
+are extremely crowded on this view."* Radio changes the whole screen, so it
+is a top-bar control beside the transcript and Share, never one of the
+player's verbs. The options row is then **at most five equal slots**: Speed
+(its value, `1×`), Sleep (a moon; the minutes left only while running),
+Level volume, Listen Together, AirPlay or Cast; icons and those two values
+only, each slot the row's width divided by five and at least 44 pt / 48 dp
+tall, each with its label for assistive technology. In radio mode the same
+row is the revealed bottom panel's last line (§4.2 rule 4).
 
 | Platform | Control |
 |---|---|
-| Web | A `<select id="np-radio">` labeled "Radio", styled as `np-speed`, in the options row's own line (WEB-DESIGN §6.4: on a phone every verb other than speed and sleep has its own row) |
-| iOS, iPadOS | A `Menu("Radio")` with a `Picker` inside, beside Speed and Sleep; the label shows the choice |
-| macOS | A **Radio** submenu in the Controls menu (Off, Match the air date, the radios). Choosing a radio opens the **Radio window** (§10.2); closing that window sets Off. A transport-bar button (`radio`, SF Symbol `radio`) toggles the window with the last choice. ⌥⌘R shows or hides it |
-| tvOS | A Radio button in the options at the transport row's right, opening a `Menu` with the same choices |
-| Android | A `DropdownMenu` "Radio" beside Speed and Sleep, as they are |
-| Android TV | The same menu as a focusable option |
+| Web | A `radio` icon button in the Now Playing dialog's header, opening a native `<select>`-backed menu (the `np-radio` element keeps its id and its label "Radio") |
+| iOS, iPadOS | A `Menu` labeled "Radio" (SF Symbol `radio`) as a toolbar item beside the transcript and Share; at regular width in the player pane's toolbar |
+| macOS | Unchanged: a **Radio** submenu in the Controls menu, the transport-bar `radio` button, ⌥⌘R; the Radio window (§10.2) |
+| tvOS | Unchanged: a Radio button in the options at the transport row's right (a TV has no toolbar) |
+| Android | An `IconButton` (Material Symbol `radio`) in the sheet's top row beside the transcript and Share, opening a `DropdownMenu` |
+| Android TV | A focusable Radio option in the options, as tvOS |
+
+*Replaced* (R7a): "One control named **Radio** in Now Playing's options
+row"; the web row "in the options row's own line"; iOS "beside Speed and
+Sleep"; Android "beside Speed and Sleep, as they are".
 
 ### §8.2 Library's foot
 
@@ -901,7 +1085,9 @@ revert failed the same 36 cases, and the file was put back.
 | `tools/radio_textures.py --check` | The tiles regenerate byte for byte from their seeds | Change one seed |
 | `tools/test_radio_honesty.py` | §4.1 items 1, 2 and 7 by reading the source: radio modules hold no audio API and never start playback; no media-session, Now Playing info, CarPlay, Android Auto or Top Shelf file references a radio type | Import a radio type into the media-session file |
 | `tools/test_radio_parity.py` (site deploy, 2026-11-29) | The stored keys (§8.3), the menu's choices and the radio names match on the three stacks; the web's names and menu follow the data's `set` order | `--control`: a renamed key on Android, a renamed radio in the data |
-| `tools/web_fit_nowplaying.py` (extended) | With Radio on: Play's bottom inside the first screen, no sideways scroll, every control's hit box at least 44 px, the radio drawn whole (its solid art strictly inside its window, the window above the title), at 320, 375, 390, 430 and 1440 px, light and dark | Raise the window bound above 44dvh; the R3 console (its art meets the window's bottom edge) |
+| `tools/web_fit_nowplaying.py` (extended; **changes in R7c** for §4.2) | With Radio on: the set whole, centered and inside the safe area less its gutter, never upscaled past its sprite; no sideways scroll; every radio control's hit box at least 44 px; the chrome shown on entry and gone after `chromeIdleS`, back on a tap off the set and on a pointer move, never on a knob tap; with a screen-reader flag set (`?a11y=1` door) the chrome never fades; the revealed options row one line of at most five slots each at least 44 px, at 320, 375, 390, 430, 844 x 390 and 1440 px, light and dark. *Replaced* (R7a): "Play's bottom inside the first screen ... the window above the title" | The chrome fading under the screen-reader flag; a sixth slot in the row; a set scaled past the safe area |
+| `tools/test_radio_art.py` (**new in R7b**) | The published layer set: every radio in `set` has every layer §2.9 names at each width, under the size budget, with `layout.json` placing each live layer on its control's `at` within 1 unit; the manifest's hashes match; the render script names only assets in `materials.json`, each CC0 | A missing knob sprite; a layer 2 units off its control; a non-CC0 asset id |
+| `tools/test_radio_scale_fit.mjs` (**new in R7b**) | §2.6 rule 7: at the drawn size, no scale label crosses the dial's bezel or a tick, on every radio, band and golden scale case; every label is numerals or a composed dial name in capitals | A dial name of "Tonight in 1943"; a label moved 10 units outward |
 | `tools/web_fit_nowplaying.py` Reduce Motion check (R6d, 2026-11-29) | The whole radios run emulates `prefers-reduced-motion: reduce`; fails on a running animation, an animation or a transition over 0 s on any radio element (the lamp and needle cut, §7.2) | Delete the global reduce rule's `transition`/`animation` lines, make the `.radio-set` rule apply always and drop `opt.reduce` from the lamp fade: "radio-set has animation rx-in" and "a 0.3s transition on opacity" (seen 2026-11-29) |
 | `js/export.test.js`, `DataExportTests.jsonCarriesTheThreeRadioKeys`, `DataExportTest` "the json carries the three radio keys" (R6d) | Export my data holds `radio: { on, pin, last }` on all three stacks, Off and empty by default (§8.3) | Drop `radio` from any one `build`/`json()`; its test fails |
 | `RadioSpecTests.reduceMotionCutsTheLampAndTheSwap`, `RadioMotionTest` (R6d) | Apple: the lamp fade and radio swap resolve to `nil` (a cut) under Reduce Motion (`RadioSpec.motionSeconds`, the one function `RadioArt`, `RadioView` use); Android: animator duration scale 0 makes `RadioMotion.reduce()` true, which sets the Crossfade to `snap()` and the lamp `cut` | Return a duration under reduce; flip `reduce()` |
@@ -912,11 +1098,19 @@ revert failed the same 36 cases, and the file was put back.
 
 ### §10.1 Phones and tablets (web, iOS, iPadOS, Android)
 
-The radio is in the picture window's place, inside the sheet or dialog,
-the sheet's first screen unchanged in what it holds. At regular width (the
-open Duo, an iPad, an Android tablet; Decision 080's two panes) the radio
-is in the player pane; the queue pane is unchanged. Web desktop: the
-radio's width is capped at 480 px inside the dialog.
+**Amended R7a (2026-11-29).** Radio mode (§4.2) takes the whole screen in
+portrait and landscape: on iOS the sheet or the regular-width cover
+becomes a full-screen cover with the status bar and home indicator hidden;
+at regular width (the open Duo, an iPad, an Android tablet) the queue pane
+steps aside while the radio shows and returns with the chrome; on Android
+the sheet goes immersive; on the web the dialog fills the viewport and
+calls the Fullscreen API where the browser has it (desktop, Android
+Chrome, iPad Safari; not iPhone Safari). Every phone in landscape gets the
+radio now (the 240 pt floor binds only when the chrome is held up). The Duo
+is checked open and closed, portrait and landscape, on every change.
+*Replaced*: "The radio is in the picture window's place, inside the sheet
+or dialog ... Web desktop: the radio's width is capped at 480 px inside the
+dialog."
 
 ### §10.2 macOS: the Radio window
 
@@ -926,15 +1120,25 @@ The radio is its own window, `Window("Radio", id: "radio")`: it opens at
 420 pt wide, keeps the radio's aspect when resized (min 240 pt tall, the
 §4.2 floor), remembers its frame, floats like any document window (not
 always-on-top), and shows only while an item is loaded or the menu is set.
-Its title is the radio's name. The pointer hovers knobs (the knob lifts a
+Its title is the radio's name. **Since R7a** it can go full screen with the
+system's own control (⌃⌘F, the green button), where §4.2's chrome rules
+apply, the transport bar is the revealed chrome, and the pointer hides
+until it moves (`NSCursor.setHiddenUntilMouseMoves`); in a window nothing
+fades. The pointer hovers knobs (the knob lifts a
 shade), the scroll wheel turns them, and Full Keyboard Access walks them in
 order. A Mac radio is a thing on the desk beside the work, which is the
 Mac's idiom for an object you glance at.
 
 ### §10.3 TVs (tvOS, Android TV; smart-TV web later)
 
-**(taken; the owner may revise)** The radio is not the TV's default. When
-Radio is on, it is Now Playing's picture at ten-foot size: on tvOS it takes
+**(taken; the owner may revise)** The radio is not the TV's default.
+**Amended R7a:** when Radio is on, Now Playing is the radio full screen
+inside the 90 x 60 safe area (§4.2); the hero text, progress and transport
+row fade after `chromeIdleS` and return on any press focus would spend;
+Menu hides them, a second Menu leaves; the screensaver is the system's
+(the person's "Show During Music and Podcasts" setting decides), never
+blocked. Focus stays on the radio's controls while the chrome is hidden.
+*Replaced*: "it is Now Playing's picture at ten-foot size: on tvOS it takes
 the hero's art area at 560 pt tall (tvOS-DESIGN §5.2a; 29 pt is the floor
 for any printed scale text that carries meaning, so the scale prints
 fewer, larger marks: `maxMarks` 5 at ten feet), on Android TV the same area
@@ -977,6 +1181,12 @@ did not cover. Frames are read by the agent before the tick is reported.
 | **R4 Apple** | `RadioSpec.swift` (Core) with `RadioSpecTests` passing the golden and its negative controls; `RadioView` (SwiftUI `Canvas`) in iOS/iPadOS Now Playing, the Mac Radio window, the tvOS art area; the Radio menu and the Library foot row on each; `xcodegen` first | Frames on the **iPhone 12** (light and dark, each radio playing), the **open and closed Duo** (the player pane at regular width; the sheet closed), the iPad; the Mac Radio window (window-only capture) at its default and a resized frame; **Ben Bedroom** Apple TV with the tombstone focused on its tuning knob (frames read; `pyatv` presses Left/Right and Select); VoiceOver's adjustable actions driven by the `ios_uitest.py` tap tier on the iPhone 12 (`accessibilityIncrement` moves Position by 30 s); clean Release builds of iOS, macOS and tvOS with no warnings |
 | **R5 Android** | `RadioSpec.kt` with `RadioSpecTest` passing the golden and its negative controls; `RadioArt` (Compose `Canvas`) in the sheet and the two-pane layout; the Radio menu and the foot row; Android TV focus | Frames on the **Pixel 8a** (each radio, light and dark), a Robolectric render at API 29 and 34 showing the same look, the **Google TV** (10.0.0.55) and the second TV (10.0.0.139) with the radio at ten feet and D-pad turns observed; TalkBack's adjust actions driven by a UI Automator test; `lintRelease` clean |
 | **R6a The set of seven, web** (done 2026-11-29) | `boxset`, `tabletop`, `transistor` in `design-radios.json`; the `part` layer, the scale's `face`, the toggle and the thumbwheel drawn on the web; the perforation tile; the seven-row table and the tabletop fallback; the golden regenerated | Frames at 1440 dark and 375 light beside Wikimedia Commons photos of surviving sets, three critique passes each; `web_fit_nowplaying.py --radios` over all seven (build/qa/radios-r6a) |
+| **R7a Research and redesign** (done 2026-11-29) | R7 research; §2.6, §2.9, §4.2, §8.1, §9, §10, this table; Decision 094; the platform docs; the spike `tools/radio_render/render_cabinet.py` and `.github/workflows/radio-render.yml` | The spike's frames read beside CC0 museum photographs (R7 §5) |
+| **R7b Pipeline and one radio, web** | The cathedral modeled whole (cabinet, fretwork cut into the front, escutcheon, three knobs, dial ground lit and unlit, glass, glow); every layer of §2.9 at three widths; `layout.json`; the release publish step; `tools/test_radio_art.py`; `tools/test_radio_scale_fit.mjs`; League Gothic and Jost subset into `fonts/`; `js/radio.js` stacking sprites with the scale printed per §2.6 | The museum frame beside the CC0 Philco cathedral record, read and judged in writing; the web Now Playing at 375 and 1440, lit and unlit, playing and paused (headless Chrome, muted, iframe at 375); the art test's controls seen to fail; sizes against the budget |
+| **R7c The seven and radio mode, web** | The other six radios through the same pipeline; radio mode (§4.2) with the chrome rules, Fullscreen API, Wake Lock and exits; Radio in the header and the five-slot options row (§8.1, WEB-DESIGN §6.4 as amended) | Each museum frame beside its form's reference; `web_fit_nowplaying.py --radios` as amended at every size including 844 x 390; the chrome fade and return recorded; real iPhone Safari through `SafariKokoroUITests` with radio mode |
+| **R7d Apple** | Sprite stacking in `RadioArt` (iOS, iPadOS, macOS, tvOS); radio mode as a full-screen cover with hidden bars, idle timer, VoiceOver and Switch Control holding the chrome; the toolbar Radio menu and five-slot options row (iOS-DESIGN §5.3 as amended); Mac full screen; tvOS chrome fade; one build-heavy job at a time | Frames on the open and closed Duo (portrait and landscape), iPhone 12, iPad, the Mac window and full screen, Ben Bedroom; VoiceOver run showing the chrome stays; Release builds clean |
+| **R7e Android** | Sprite stacking in `RadioArt.kt`; immersive radio mode with `keepScreenOn`, `getRecommendedTimeoutMillis`, TalkBack holding the chrome; the top-row Radio button and five-slot row (ANDROID-DESIGN §5.3 as amended); Android TV chrome fade | Pixel 8a portrait and landscape, a tablet or Robolectric 840 dp render, both TVs; TalkBack run; `lintRelease` clean |
+| **R7f Device pass and ship** | Every platform on its device, light and dark, each radio at least once; owner-eye review sheet with each museum frame beside its reference | Frames read; PARITY cells honest; ship per the release rules |
 | **R6 Polish and the set of seven** | `boxset`, `tabletop`, `transistor`; the seven-row pairing table and `fallback: "tabletop"`; goldens regenerated on three stacks the same day; an owner-eye review sheet (each radio beside the museum records R5 cites, linked, not copied) for the owner to judge; smart-TV web; PARITY to its new cells | The review sheet published for the owner; every radio framed on web, iPhone 12, Duo, Mac, Ben Bedroom, Pixel 8a and Google TV; Reduce Motion and VoiceOver/TalkBack passes on one radio per platform; a sound test only with the owner's yes |
 
 ---
@@ -1011,7 +1221,10 @@ did not cover. Frames are read by the agent before the tick is reported.
 | The eye following program level (a tape-recorder eye) | Needs an audio tap beside the existing leveling tap on Apple and a `TeeAudioProcessor` on Android for a second meaning of one control; signal only in the first release | 2026-11-28 |
 | A glass highlight that moves with device tilt | Motion sensors (and a permission prompt on iOS Safari) for decoration; static highlight | 2026-11-28 |
 | AGSL or Metal bloom on the lamp | Plain gradients look the same on every Android API level; a shader is a second look to keep | 2026-11-28 |
-| Photographs or 3D models of real radios | Trade dress and photo rights (R5 §2.1, §5.1); turning knobs in a photo looks wrong; 3D is three engines | 2026-11-28 |
+| Photographs of real radios as the art | CC0 photos cover three of seven forms, nearly all show a maker's name, each is one famous model's trade dress, and their knobs, needles and reflections are baked in (R7 §4.1). Amended 2026-11-29: path-traced renders of our own forms are now the art (§2.9); a 3D engine in any client is still out | 2026-11-28, amended 2026-11-29 |
+| Image generation for the radios or their textures | The owner's rule against AI-made product content; provenance unclear; knobs and symmetry come out wrong | 2026-11-29 |
+| A photographed room or table behind radio mode | Crops differently at every aspect and invents a setting; a dark surround with the set's own shadow instead (§4.2) | 2026-11-29 |
+| A "keep controls visible" preference for radio mode | Assistive technology already holds the chrome (§4.2 rule 3) and a tap returns it; a preference would be a Library row for a rare need. Revisit if anyone asks | 2026-11-29 |
 | A speed knob | No period set had one; speed stays in the options row | 2026-11-28 |
 | The radio on the lock screen, CarPlay, Android Auto, widgets, Top Shelf | §4.1 item 7 | 2026-11-28 |
 | The radio as the TV's default ambient view | Not the default (§10.3); the owner may revise | 2026-11-28 |

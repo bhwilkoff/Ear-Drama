@@ -1296,9 +1296,17 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   *Replaced*: "**§5.3 The player is a sheet** with its drag indicator
   (`PlayerSheet_iOS`)". The player itself: series, title, date and network, the scrubber,
   elapsed and remaining time, back 15 s, Play, forward 30 s, then
-  speed, the sleep timer, and AirPlay's own `AVRoutePickerView`
-  (`RoutePicker_iOS`, labeled "AirPlay"; the `.longFormAudio` session
-  routes the whole player, and Now Playing follows it). Errors
+  **one options row of at most five equal slots** (amended 2026-11-29,
+  Decision 094; owner: *"The controls are extremely crowded on this
+  view."*): speed (its value, `1×`), the sleep timer (a moon; minutes left
+  only while running), Level volume, Listen Together (§5.8), and AirPlay's
+  own `AVRoutePickerView` (`RoutePicker_iOS`, labeled "AirPlay"; the
+  `.longFormAudio` session routes the whole player, and Now Playing
+  follows it); each slot `.frame(maxWidth: .infinity, minHeight: 44)`,
+  icons and those two values only, each with its accessibility label. No
+  word "Sleep" on screen. Radio is a toolbar `Menu` beside the transcript
+  and Share (§5.10). *Replaced*: "then speed, the sleep timer, and
+  AirPlay's own `AVRoutePickerView`". Errors
   and the offline warning sit under them, and "Next:" names what the
   queue holds. The toolbar carries Close and, when there is one, the
   transcript.
@@ -1377,15 +1385,22 @@ device. Audit frames: `build/qa/duo-audit/` (local).
     capability the App ID lacks fails, so it stays off until then.
     Verifying needs two devices on two Apple IDs in a FaceTime call.
 
-- **§5.10 Period radios** (Decision 093; `docs/RADIOS-DESIGN.md` is binding for what they do)
-  (owner, 2026-11-28: *"I'd like to upgrade the now playing screen to allow for an optional view that gives you a set fully anachronistic and realistic looking old radios that function with skeuomorphic features ... but only if you enable them."*). Off by default. A `Menu("Radio")` beside Speed and Sleep (Off, Match the air date, the radios) and the same
-  choice as a foot row after Voices in Library. When on, `RadioView` (SwiftUI `Canvas`, Core `RadioSpec`) replaces
-  only the `PictureWindow` on the sheet and in the regular-width player pane (§5.3), inside the same 44% bound, so
-  the first screen still holds the transport; under 240 pt tall the picture returns. Each knob is one accessibility
+- **§5.10 Period radios** (Decision 093, amended by Decision 094; `docs/RADIOS-DESIGN.md` is binding for what they do)
+  (owner, 2026-11-28: *"I'd like to upgrade the now playing screen to allow for an optional view that gives you a set fully anachronistic and realistic looking old radios that function with skeuomorphic features ... but only if you enable them."*). Off by default. A toolbar `Menu` labeled "Radio" (SF Symbol `radio`) beside the transcript and Share
+  (Off, Match the air date, the radios) and the same choice as a foot row after Voices in Library. **Radio mode**
+  (RADIOS-DESIGN §4.2, owner, 2026-11-29: *"The modern buttons and features should fade away when you have turned on the Radio mode ... It should be full screen for whatever screen you are using ... The controls are extremely crowded on this view."*): the player presents as a `fullScreenCover` at every width
+  with `.statusBarHidden()` and `.persistentSystemOverlays(.hidden)`; the radio's rendered layers (RADIOS-DESIGN §2.9)
+  stacked whole on a dark surround in portrait and landscape; the toolbar, title, scrubber, transport and options
+  fade (`.opacity`, 0.3 s) after 4 s idle and return on a tap off the set; never while
+  `UIAccessibility.isVoiceOverRunning`, `isSwitchControlRunning` or Full Keyboard Access is on, a menu is open or
+  focus is inside them; `isIdleTimerDisabled` only while it shows and plays; swipe down or Close leaves. At regular
+  width the queue pane steps aside while the radio shows. *Replaced* (R7a): "A `Menu("Radio")` beside Speed and
+  Sleep ... replaces only the `PictureWindow` ... inside the same 44% bound ... under 240 pt tall the picture
+  returns." Each knob is one accessibility
   element with `.accessibilityAdjustableAction`; the volume knob only follows `AVAudioSession.outputVolume` (the app
   cannot set it) and its click is play/pause. Haptics: `light` for power, `selection` for detents, buttons and minute
   marks. The lock screen, Control Center and CarPlay keep the episode's picture (§5.4). Check every radio on the
-  open and closed Duo.
+  open and closed Duo, portrait and landscape, with the chrome shown and hidden.
 
 ## §6 Look
 

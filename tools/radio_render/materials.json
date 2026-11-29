@@ -1,0 +1,10 @@
+{
+  "$about": "CC0 scans the radio renders use (RADIOS-DESIGN §2.9). Poly Haven assets are CC0 1.0 (polyhaven.com/license). Fetched in CI by fetch_materials.py; never committed.",
+  "base": "https://dl.polyhaven.org/file/ph-assets",
+  "textures": {
+    "walnut": { "asset": "black_walnut_veneer_01", "maps": ["diff", "nor_gl", "rough"], "res": "2k" },
+    "figured": { "asset": "american_walnut_veneer", "maps": ["diff", "nor_gl", "rough"], "res": "2k" },
+    "cloth": { "asset": "rough_linen", "maps": ["diff", "nor_gl", "rough"], "res": "1k" }
+  },
+  "hdri": { "asset": "studio_small_09", "res": "1k" }
+}
