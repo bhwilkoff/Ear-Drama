@@ -230,6 +230,13 @@ smooth(esc)
 dial = prism("dial_face", offset_outline(win, -0.004), yF - 0.0008, 0.0005)
 glass = prism("glass", offset_outline(win, -0.002), yF - 0.003, 0.0015)
 
+# two inlaid stripes of lighter wood running down from the grille
+stripes = []
+for sx in (-0.012, 0.012):
+    st = prism(f"inlay{sx}", [(sx - 0.0012, PLINTH + 0.012), (sx + 0.0012, PLINTH + 0.012),
+                               (sx + 0.0012, gz0 - 0.004), (sx - 0.0012, gz0 - 0.004)], yF - 0.0003, 0.0004)
+    stripes.append(st)
+
 # fluted knobs
 
 
@@ -241,6 +248,15 @@ def knob(name, cx, cz, r=0.017, depth=0.019, flutes=20):
         outline.append((cx + rr * math.cos(a), cz + rr * math.sin(a)))
     ob = prism(name, outline, yF - depth, depth)
     bevel(ob, 0.0045, 5, angle=60)
+    notch = prism(name + "_notch", [(cx - 0.0011, cz + r * 0.25), (cx + 0.0011, cz + r * 0.25),
+                                     (cx + 0.0011, cz + r * 1.1), (cx - 0.0011, cz + r * 1.1)],
+                  yF - depth - 0.01, 0.0115)
+    notch.hide_render = True
+    notch.hide_viewport = True
+    b = ob.modifiers.new("notch", "BOOLEAN")
+    b.operation = "DIFFERENCE"
+    b.object = notch
+    b.solver = "EXACT"
     smooth(ob)
     return ob
 
@@ -342,13 +358,13 @@ def wear_masks(nt, seed=0.0):
     noise.inputs["W"].default_value = seed
     edge_raw = math_node(nt, "SUBTRACT", 1.0, ao_in.outputs["AO"])
     edge_n = math_node(nt, "MULTIPLY", edge_raw, noise.outputs["Fac"])
-    edge = ramp(nt, edge_n, [(0.18, gray(0)), (0.34, gray(1))])
+    edge = ramp(nt, edge_n, [(0.09, gray(0)), (0.22, gray(1))])
 
     ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
     ao.only_local = True
     ao.samples = 8
     ao.inputs["Distance"].default_value = 0.025
-    cavity = ramp(nt, ao.outputs["AO"], [(0.35, gray(0.45)), (0.95, gray(1))])
+    cavity = ramp(nt, ao.outputs["AO"], [(0.35, gray(0.3)), (0.95, gray(1))])
 
     sm = nt.nodes.new("ShaderNodeTexNoise")
     sm.inputs["Scale"].default_value = 7.0
@@ -393,7 +409,7 @@ def lacquered_wood(name, prefix, tint, darken=1.0, rot=math.pi / 2, seed=0.0):
     col = mix(nt, col, (0.62, 0.48, 0.34, 1), fade, "SCREEN")
     nt.links.new(col, bs.inputs["Base Color"])
     nm = nt.nodes.new("ShaderNodeNormalMap")
-    nm.inputs["Strength"].default_value = 0.12
+    nm.inputs["Strength"].default_value = 0.6
     nt.links.new(nor.outputs["Color"], nm.inputs["Color"])
     bvl = nt.nodes.new("ShaderNodeBevel")
     bvl.inputs["Radius"].default_value = 0.0015
@@ -456,12 +472,12 @@ def cloth_mat():
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     bs = nt.nodes.new("ShaderNodeBsdfPrincipled")
     nt.links.new(bs.outputs[0], out.inputs["Surface"])
-    diff = img_node(nt, "cloth_diff.jpg", scale=2.5)
-    nor = img_node(nt, "cloth_nor_gl.jpg", noncolor=True, scale=2.5)
+    diff = img_node(nt, "cloth_diff.jpg", scale=6.0)
+    nor = img_node(nt, "cloth_nor_gl.jpg", noncolor=True, scale=6.0)
     hsv = nt.nodes.new("ShaderNodeHueSaturation")
     hsv.inputs["Saturation"].default_value = 0.0
     nt.links.new(diff.outputs["Color"], hsv.inputs["Color"])
-    col = mix(nt, hsv.outputs["Color"], (0.62, 0.50, 0.30, 1), 1.0, "MULTIPLY")
+    col = mix(nt, hsv.outputs["Color"], (0.72, 0.55, 0.22, 1), 1.0, "MULTIPLY")
     # a woven stripe, as period grille cloth carried
     wave = nt.nodes.new("ShaderNodeTexWave")
     wave.inputs["Scale"].default_value = 28.0
@@ -471,13 +487,13 @@ def cloth_mat():
     nt.links.new(col, bs.inputs["Base Color"])
     bs.inputs["Roughness"].default_value = 0.95
     nm = nt.nodes.new("ShaderNodeNormalMap")
-    nm.inputs["Strength"].default_value = 0.8
+    nm.inputs["Strength"].default_value = 1.4
     nt.links.new(nor.outputs["Color"], nm.inputs["Color"])
     nt.links.new(nm.outputs["Normal"], bs.inputs["Normal"])
     return mat
 
 
-def dial_mat(lit=0.9):
+def dial_mat(lit=0.25):
     mat = bpy.data.materials.new("dial")
     nt = node_tree(mat)
     out = nt.nodes.new("ShaderNodeOutputMaterial")
@@ -511,11 +527,14 @@ def assign(ob, mat):
     ob.data.materials.append(mat)
 
 
-walnut = lacquered_wood("walnut", "walnut", (0.62, 0.40, 0.22, 1), 0.55, seed=1.0)
-figured = lacquered_wood("figured", "figured", (0.70, 0.45, 0.24, 1), 0.62, seed=2.0)
-dark = lacquered_wood("walnut_dark", "walnut", (0.48, 0.30, 0.17, 1), 0.38, seed=3.0)
+walnut = lacquered_wood("walnut", "walnut", (0.85, 0.42, 0.16, 1), 0.42, seed=1.0)
+figured = lacquered_wood("figured", "figured", (0.80, 0.40, 0.15, 1), 0.36, seed=2.0)
+dark = lacquered_wood("walnut_dark", "walnut", (0.60, 0.30, 0.13, 1), 0.22, seed=3.0)
+inlay = lacquered_wood("inlay", "figured", (1.0, 0.85, 0.55, 1), 1.0, rot=0.0, seed=5.0)
 assign(body, walnut)
 assign(plinth, dark)
+for st in stripes:
+    assign(st, inlay)
 assign(panel, figured)
 bead.data.materials.append(dark)
 assign(cloth, cloth_mat())
@@ -567,7 +586,7 @@ def area(name, loc, power, size, color=(1, 1, 1)):
 
 
 area("key", (-1.1, -1.4, 1.2), 95, 1.4, (1.0, 0.95, 0.88))
-area("fill", (1.3, -1.2, 0.5), 18, 1.6, (0.92, 0.95, 1.0))
+area("fill", (1.3, -1.2, 0.5), 10, 1.6, (0.92, 0.95, 1.0))
 area("top", (0.2, 0.5, 1.6), 40, 1.0)
 
 world = bpy.data.worlds.new("w")
