@@ -11,7 +11,7 @@ final class LayoutSweepUITests: DeviceTestCase {
     func testSurprise() { sweep(tab("surprise"), "surprise") }
 
     func testBrowse() {
-        let app = tab("browse")
+        let app = tab("search")
         sweep(app, "browse-shows")
         app.swipeDown(velocity: .fast); app.swipeDown(velocity: .fast); app.swipeDown(velocity: .fast)
         app.buttons["Voices"].tap(); sleep(3)
@@ -70,16 +70,16 @@ final class LayoutSweepUITests: DeviceTestCase {
 
     func testMiniHomeLandscape() { withMiniLandscape("Home", "mini-land-home", root: "Ear Drama") }
     func testMiniLibraryLandscape() { withMiniLandscape("Library", "mini-land-library") }
-    func testMiniBrowseLandscape() { withMiniLandscape("Browse", "mini-land-browse") }
+    func testMiniBrowseLandscape() { withMiniLandscape("Search", "mini-land-browse") }
 
     func testMiniRecord() { withMini("Record", "mini-record") }
     func testMiniLibrary() { withMini("Library", "mini-library") }
     func testMiniHome() { withMini("Home", "mini-home", root: "Ear Drama") }
-    func testMiniBrowse() { withMini("Browse", "mini-browse") }
+    func testMiniBrowse() { withMini("Search", "mini-browse") }
     func testMiniSearch() { withMini("Search", "mini-search") }
 
     /// A name of 60 characters or more (Fixture.longName): the head board holds it to three lines and its facts stay on screen.
-    func testLongTitleSeries() { sweep(tab("browse", ["APP_START_ITEM": Fixture.longName]), "series-long-title") }
+    func testLongTitleSeries() { sweep(tab("search", ["APP_START_ITEM": Fixture.longName]), "series-long-title") }
 
     /// Record (Decision 075: the plays are tiles on the Record tab), a play, Record This, the cast sheet and
     /// a taken part's studio gate. Nothing is recorded: Start Recording is never pressed. The production
@@ -137,7 +137,7 @@ final class LayoutSweepUITests: DeviceTestCase {
     }
 
     func testPerson() {
-        let app = tab("browse")
+        let app = tab("search")
         app.buttons["Voices"].tap(); sleep(3)
         let face = app.buttons.matching(identifier: "voice-face").firstMatch
         XCTAssertTrue(face.waitForExistence(timeout: 20), "a voice")
@@ -239,9 +239,9 @@ final class LayoutSweepUITests: DeviceTestCase {
     }
 
     /// A series page of each shape (Fixture: picked per run from the catalog): rich, bare, words without a picture.
-    func testSeries() { sweep(tab("browse", ["APP_START_ITEM": Fixture.rich]), "series") }
-    func testBareSeries() { sweep(tab("browse", ["APP_START_ITEM": Fixture.bare]), "series-bare") }
-    func testNoPictureSeries() { sweep(tab("browse", ["APP_START_ITEM": Fixture.noPicture]), "series-no-picture") }
+    func testSeries() { sweep(tab("search", ["APP_START_ITEM": Fixture.rich]), "series") }
+    func testBareSeries() { sweep(tab("search", ["APP_START_ITEM": Fixture.bare]), "series-bare") }
+    func testNoPictureSeries() { sweep(tab("search", ["APP_START_ITEM": Fixture.noPicture]), "series-no-picture") }
 
     func testEpisode() {
         let app = launch(["APP_START_ITEM": Fixture.long, "APP_DOOR_SECONDS": "300"])

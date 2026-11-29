@@ -1,16 +1,16 @@
 import SwiftUI
 
-/// The top-level verbs (Decision 075; iOS-DESIGN §3.1): Home what is on and where to start, Browse
-/// every show by facet, Record making an ear drama, Search, Library. Stations and Surprise are pushes
-/// from Home (`Route.stations`, `Route.surprise`), never sections. The TV lists four: it records
-/// nothing (tvOS-DESIGN §2.1), so `.record` is never selected there.
+/// The top-level verbs (Decision 092; iOS-DESIGN §3.1): Home what is on and where to start, Search
+/// finding by word and by facet (Browse's filters under the field), Record making an ear drama, Library.
+/// Stations and Surprise are pushes from Home (`Route.stations`, `Route.surprise`), never sections. The
+/// TV lists three: it records nothing (tvOS-DESIGN §2.1), so `.record` is never selected there. The
+/// order is the sidebar's and the Mac's Command-1 to Command-4.
 enum AppTab: String, CaseIterable, Identifiable, Hashable {
-    case home, browse, record, search, library
+    case home, search, record, library
     var id: String { rawValue }
     var title: String {
         switch self {
         case .home: "Home"
-        case .browse: "Browse"
         case .record: "Record"
         case .search: "Search"
         case .library: "Library"
@@ -19,18 +19,17 @@ enum AppTab: String, CaseIterable, Identifiable, Hashable {
     var symbol: String {
         switch self {
         case .home: "house"
-        case .browse: "square.grid.2x2"
         case .record: "mic"
         case .search: "magnifyingglass"
         case .library: "books.vertical"
         }
     }
 
-    /// A door's or link's name for a section, the older names included: listen is Home, series
-    /// Browse, plays Record (Decision 075), and radio, stations and surprise open Home and then push
-    /// that screen (`push(forDoor:)`).
+    /// A door's or link's name for a section, the older names included: listen is Home, browse and
+    /// series Search (Decision 092), plays Record (Decision 075), and radio, stations and surprise open
+    /// Home and then push that screen (`push(forDoor:)`).
     init?(door raw: String) {
-        var renamed = ["listen": "home", "series": "browse", "plays": "record",
+        var renamed = ["listen": "home", "browse": "search", "series": "search", "plays": "record",
                        "radio": "home", "stations": "home", "surprise": "home"]
         #if DEBUG
         // A test door only (the App Review recording: drags do not scroll on an open iPhone Duo).
@@ -148,8 +147,8 @@ final class AppStore {
         case series(String)
         case episode(String)
         case person(String)
-        /// Search with its query filled in.
-        case search(String)
+        /// Search with its query and filters filled in (`browse` links too, Decision 092).
+        case search(String, filters: SearchFilters = SearchFilters())
         /// A finished ear drama, by its production id.
         case drama(String)
         /// A read room by code; `screen` opens it as the shared screen.
@@ -163,32 +162,35 @@ final class AppStore {
     /// A deep link's search query, taken once by the Search screen.
     var pendingSearch: String?
 
-    /// A genre the series page asked Browse to filter to, taken once by Browse.
-    var pendingBrowseGenre: String?
+    /// The filters a link or a series page asked Search to set, taken once by Search with `pendingSearch`.
+    var pendingFilters: SearchFilters?
 
-    /// Browse's Ear dramas scope, asked for by Home's All; taken once by Browse.
+    /// Search's Ear dramas scope, asked for by Home's All; taken once by Search.
     var pendingBrowseDramas = false
 
-    /// Browse's Voices scope, asked for by Home's All; taken once by Browse.
+    /// Search's Voices scope, asked for by Home's All; taken once by Search.
     var pendingBrowseVoices = false
 
     func openBrowseVoices() {
-        paths[.browse] = NavigationPath()
+        paths[.search] = NavigationPath()
+        pendingSearch = ""
         pendingBrowseVoices = true
-        selectedTab = .browse
+        selectedTab = .search
     }
 
     func openBrowseDramas() {
-        paths[.browse] = NavigationPath()
+        paths[.search] = NavigationPath()
+        pendingSearch = ""
         pendingBrowseDramas = true
-        selectedTab = .browse
+        selectedTab = .search
     }
 
-    /// Opens Browse filtered to a genre, at its root.
-    func openBrowse(genre: String) {
-        paths[.browse] = NavigationPath()
-        pendingBrowseGenre = genre
-        selectedTab = .browse
+    /// Opens Search at its root with the field empty and only this genre set (a series page's genre, Decision 092).
+    func openSearch(genre: String) {
+        paths[.search] = NavigationPath()
+        pendingSearch = ""
+        pendingFilters = SearchFilters(genre: genre)
+        selectedTab = .search
     }
 
     func post(_ request: InboxRequest) { inbox.append(request) }
@@ -293,10 +295,11 @@ final class AppStore {
                 push(Route.episode(id))
             case .person(let id):
                 push(Route.person(id))
-            case .search(let q):
+            case .search(let q, let filters):
                 selectedTab = .search
                 paths[.search] = NavigationPath()
                 pendingSearch = q
+                pendingFilters = filters
             }
         }
         return toPlay

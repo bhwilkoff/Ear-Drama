@@ -819,11 +819,11 @@ struct HeadBoard: View {
         VStack(alignment: .leading, spacing: Spacing.s1) {
             if let genreKey {
                 HStack(spacing: 0) {
-                    Button { store.openBrowse(genre: genreKey) } label: {
+                    Button { store.openSearch(genre: genreKey) } label: {
                         Text(verbatim: GenreDisplay.name(genreKey).uppercased()).underline()
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Browse \(GenreDisplay.name(genreKey))")
+                    .accessibilityLabel("Search \(GenreDisplay.name(genreKey))")
                     if let kickerRest, !kickerRest.isEmpty { Text(verbatim: " \u{00B7} " + kickerRest.uppercased()) }
                 }
                 .font(TypeRamp.caption)

@@ -5,7 +5,7 @@ import AppKit
 /// screen, size, and appearance takes no pointer, no relaunch, and never the owner's
 /// focus. Each line of the file is a command; the app deletes the file when done.
 ///
-///     tab browse | item <key> | play <id> | person <name> | search <text>
+///     tab search | item <key> | play <id> | person <name> | search <text>
 ///     size 1600x1000 | look dark|light | scroll 900 | back
 enum DoorFile_macOS {
     static func watch(_ store: AppStore) async {

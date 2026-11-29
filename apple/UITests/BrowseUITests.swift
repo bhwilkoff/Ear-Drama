@@ -8,7 +8,7 @@ final class BrowseUITests: DeviceTestCase {
     }
 
     func testFilterChipAndSort() throws {
-        let app = launch(["APP_START_TAB": "browse", "APP_DOOR_SECONDS": "120"])
+        let app = launch(["APP_START_TAB": "search", "APP_DOOR_SECONDS": "120"])
         let script = app.buttons["Has a script"]
         XCTAssertTrue(script.waitForExistence(timeout: 30), "Has a script chip")
         XCTAssertTrue(app.buttons.matching(identifier: "show-tile").firstMatch.waitForExistence(timeout: 30), "show tiles")
@@ -46,5 +46,33 @@ final class BrowseUITests: DeviceTestCase {
         app.buttons["Sort: A to Z"].tap()
         app.buttons["Popular"].tap()
         XCTAssertTrue(app.buttons["Sort: Popular"].waitForExistence(timeout: 5), "default restored")
+    }
+
+    /// Decision 092: words in the field keep the filters, a link's filters land on the chips, and a filter narrows the
+    /// results, taking People away while it is set.
+    func testWordsAndFiltersAreOnePage() throws {
+        let app = launch(["APP_START_TAB": "search", "APP_DOOR_SECONDS": "120"])
+        XCTAssertTrue(app.buttons["Has a script"].waitForExistence(timeout: 30), "Browse's chips on Search")
+        sleep(2)
+        app.open(URL(string: "eardrama://browse?q=night&decade=1940")!)
+        XCTAssertTrue(app.buttons["1940s"].waitForExistence(timeout: 15), "the link's decade on its chip")
+        XCTAssertTrue(app.buttons["Clear filters"].waitForExistence(timeout: 5), "a filter is set")
+        let found = text(app, matching: "(?i:^(series|episodes)$)")
+        XCTAssertTrue(found.waitForExistence(timeout: 20), "results for the words, narrowed")
+        XCTAssertFalse(text(app, matching: "(?i:^people$)").exists, "People leave while a filter is set")
+        shot(app, "04-words-and-decade")
+
+        app.buttons["Clear filters"].tap()
+        XCTAssertTrue(app.buttons["Decade"].waitForExistence(timeout: 5), "the decade cleared")
+        XCTAssertTrue(found.waitForExistence(timeout: 20), "the words stay")
+        shot(app, "05-words-cleared")
+
+        app.buttons["Genre"].tap()
+        let counted = app.buttons.matching(NSPredicate(format: "label MATCHES %@", "^.+ \\([0-9,]+\\)$")).firstMatch
+        XCTAssertTrue(counted.waitForExistence(timeout: 5), "the genre menu counts the query's matches")
+        counted.tap()
+        XCTAssertTrue(app.buttons["Clear filters"].waitForExistence(timeout: 5), "the genre set")
+        XCTAssertTrue(text(app, matching: "(?i:^(series|episodes)$)").waitForExistence(timeout: 20), "a counted genre never yields nothing")
+        shot(app, "06-words-and-genre")
     }
 }

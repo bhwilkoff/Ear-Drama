@@ -16,13 +16,10 @@ struct ContentView_tvOS: View {
     var body: some View {
         @Bindable var store = store
         TabView(selection: Binding(get: { store.selectedTab }, set: { store.selectResettingPrevious($0) })) {
-            // tvOS-DESIGN §2.1 (Decision 075): four entries; Stations and Surprise open from Home's
-            // hero, and there is no Record (the TV has no microphone).
+            // tvOS-DESIGN §2.1 (Decisions 075, 092): three entries, Search holding Browse under its field;
+            // Stations and Surprise open from Home's hero, and there is no Record (the TV has no microphone).
             Tab(AppTab.home.title, systemImage: AppTab.home.symbol, value: AppTab.home) {
                 stack(.home) { ListenScreen_tvOS() }
-            }
-            Tab(AppTab.browse.title, systemImage: AppTab.browse.symbol, value: AppTab.browse) {
-                stack(.browse) { SeriesBrowseScreen_tvOS() }
             }
             Tab(AppTab.search.title, systemImage: AppTab.search.symbol, value: AppTab.search, role: .search) {
                 stack(.search) { SearchScreen_tvOS() }
@@ -446,10 +443,12 @@ private struct DayStrip_tvOS: View {
     }
 }
 
-// MARK: - Browse (was Series; the TV lists no plays, PLAYS-DESIGN §6)
+// MARK: - Search (Decision 092: the field over Browse's scopes and pickers; was Browse, was Series)
 
-private struct SeriesBrowseScreen_tvOS: View {
+private struct SearchScreen_tvOS: View {
     @Environment(CatalogStore.self) private var catalog
+    @State private var query = ""
+    @State private var results = SearchResults()
     @State private var series: [SeriesRow]?
     @State private var fieldBase: [SeriesRow] = []
     @State private var genres: [String] = []
@@ -465,11 +464,17 @@ private struct SeriesBrowseScreen_tvOS: View {
     @Environment(AppStore.self) private var store
 
     private struct Key: Hashable { let genre: String?; let decade: Int?; let sort: SeriesSort; let load: Int }
+    private struct SearchKey: Hashable { let query: String; let filters: SearchFilters }
+
+    private var searching: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
+    private var filtersNow: SearchFilters { SearchFilters(genre: genre, decade: decade, sort: sort) }
 
     var body: some View {
         Group {
             if catalog.state == .unavailable {
                 CatalogUnavailableView()
+            } else if searching && scope == .shows {
+                searchResults
             } else if let series {
                 ScrollView(.vertical) {
                     VStack(alignment: .leading, spacing: Spacing.s4) {
@@ -479,11 +484,11 @@ private struct SeriesBrowseScreen_tvOS: View {
                         .pickerStyle(.segmented)
                         .fixedSize()
                         if scope == .dramas {
-                            FinishedBrowse()
+                            FinishedBrowse(matching: query)
                         } else if scope == .plays {
                             PlaysBrowse_tvOS()
                         } else if scope == .voices {
-                            VoicesBrowse()
+                            VoicesBrowse(matching: query)
                         } else {
                             results(series)
                         }
@@ -508,10 +513,23 @@ private struct SeriesBrowseScreen_tvOS: View {
             shown = BrowseScreenPage.size
             azFrom = nil
         }
-        .onChange(of: store.pendingBrowseGenre, initial: true) { _, g in
-            guard let g else { return }
-            genre = g; decade = nil; scope = .shows
-            store.pendingBrowseGenre = nil
+        .searchable(text: $query, prompt: "Titles, people, spoken words")
+        .onChange(of: store.pendingSearch, initial: true) { _, q in
+            guard let q else { return }
+            query = q
+            store.pendingSearch = nil
+        }
+        .onChange(of: store.pendingFilters, initial: true) { _, f in
+            guard let f else { return }
+            // The TV's pickers are Genre, the decade field and Sort; a link's network or script is not shown here.
+            genre = f.genre; decade = f.decade; sort = f.sort; scope = .shows
+            store.pendingFilters = nil
+        }
+        .task(id: SearchKey(query: query, filters: filtersNow)) {
+            let q = query
+            guard (try? await Task.sleep(for: .milliseconds(300))) != nil else { return }
+            results = q.trimmingCharacters(in: .whitespaces).isEmpty ? SearchResults()
+                : await catalog.search(q, filters: filtersNow, scripted: []).results
         }
         .onChange(of: store.pendingBrowseDramas, initial: true) { _, asked in
             guard asked else { return }
@@ -522,6 +540,67 @@ private struct SeriesBrowseScreen_tvOS: View {
             guard asked else { return }
             scope = .voices
             store.pendingBrowseVoices = false
+        }
+    }
+
+    /// Words on the Shows scope: the results as shelves under the pickers, narrowed by them (People only while no
+    /// filter is set).
+    private var searchResults: some View {
+        let filtered = filtersNow.isSet
+        return ScrollView(.vertical) {
+            LazyVStack(alignment: .leading, spacing: TV.rowGap) {
+                VStack(alignment: .leading, spacing: Spacing.s4) {
+                    Picker("Search", selection: $scope) {
+                        ForEach(BrowseScope.offered, id: \.self) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .fixedSize()
+                    HStack(spacing: Spacing.s6) {
+                        Spacer()
+                        filters
+                    }
+                    .focusSection()
+                }
+                if !results.series.isEmpty {
+                    TVShelf(title: "Shows") {
+                        ForEach(results.series) { TileLink(value: Route.series($0.key), series: $0) }
+                    }
+                }
+                if !filtered, !results.people.isEmpty {
+                    TVShelf(title: "People") {
+                        ForEach(results.people) { row in
+                            NavigationLink(value: Route.person(row.id)) {
+                                TVFace(art: row.person.art, name: row.person.name, line: PersonRowLabel.count(row.episodes))
+                            }
+                            .buttonStyle(TVBareButtonStyle())
+                        }
+                    }
+                }
+                if let aired = results.aired, !aired.episodes.isEmpty {
+                    TVShelf(title: aired.title, lazy: true) {
+                        ForEach(aired.episodes) { TVEpisodeLink(episode: $0) }
+                    }
+                }
+                if !results.episodes.isEmpty {
+                    TVShelf(title: "Episodes", lazy: true) {
+                        ForEach(results.episodes) { TVEpisodeLink(episode: $0) }
+                    }
+                }
+                if !results.transcript.isEmpty {
+                    TVShelf(title: Transcript.label, lazy: true) {
+                        let words = Transcript.searchWords(query)
+                        ForEach(results.transcript) { TranscriptHitCard_tvOS(episode: $0, words: words) }
+                    }
+                }
+                if results.isEmpty(ignoringPeople: filtered) {
+                    EmptyState("No matches for “\(query)”", systemImage: "magnifyingglass",
+                               action: filtered ? .init(title: "Clear Filters") { genre = nil; decade = nil } : nil)
+                        .frame(height: 360)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .padding(.top, TV.rootClearance)
+            .padding(.bottom, 60)
         }
     }
 
@@ -661,8 +740,8 @@ private struct SeriesScreen_tvOS: View {
                         Label(on ? "Following" : "Follow", systemImage: on ? "checkmark" : "plus")
                     }
                     if let genre = series.genre {
-                        Button(GenreDisplay.name(genre)) { store.openBrowse(genre: genre) }
-                            .accessibilityLabel("Browse \(GenreDisplay.name(genre))")
+                        Button(GenreDisplay.name(genre)) { store.openSearch(genre: genre) }
+                            .accessibilityLabel("Search \(GenreDisplay.name(genre))")
                     }
                 }
                 if let about = page.about {
@@ -997,66 +1076,6 @@ private struct VersionsSection_tvOS: View {
 
 // MARK: - Search and Library
 
-private struct SearchScreen_tvOS: View {
-    @Environment(CatalogStore.self) private var catalog
-    @Environment(AppStore.self) private var store
-    @State private var query = ""
-    @State private var results = SearchResults()
-
-    var body: some View {
-        ScrollView(.vertical) {
-            LazyVStack(alignment: .leading, spacing: TV.rowGap) {
-                if !results.series.isEmpty {
-                    TVShelf(title: "Shows") {
-                        ForEach(results.series) { TileLink(value: Route.series($0.key), series: $0) }
-                    }
-                }
-                if !results.people.isEmpty {
-                    TVShelf(title: "People") {
-                        ForEach(results.people) { row in
-                            NavigationLink(value: Route.person(row.id)) {
-                                TVFace(art: row.person.art, name: row.person.name, line: PersonRowLabel.count(row.episodes))
-                            }
-                            .buttonStyle(TVBareButtonStyle())
-                        }
-                    }
-                }
-                if let aired = results.aired, !aired.episodes.isEmpty {
-                    TVShelf(title: aired.title, lazy: true) {
-                        ForEach(aired.episodes) { TVEpisodeLink(episode: $0) }
-                    }
-                }
-                if !results.episodes.isEmpty {
-                    TVShelf(title: "Episodes", lazy: true) {
-                        ForEach(results.episodes) { TVEpisodeLink(episode: $0) }
-                    }
-                }
-                if !results.transcript.isEmpty {
-                    TVShelf(title: Transcript.label, lazy: true) {
-                        let words = Transcript.searchWords(query)
-                        ForEach(results.transcript) { TranscriptHitCard_tvOS(episode: $0, words: words) }
-                    }
-                }
-            }
-            .padding(.vertical, Spacing.s6)
-        }
-        .overlay {
-            if !query.isEmpty, results.isEmpty { EmptyState("No matches for “\(query)”", systemImage: "magnifyingglass") }
-        }
-        .searchable(text: $query, prompt: "Titles, people, spoken words")
-        .onChange(of: store.pendingSearch, initial: true) { _, q in
-            guard let q else { return }
-            query = q
-            store.pendingSearch = nil
-        }
-        .task(id: query) {
-            let q = query
-            guard (try? await Task.sleep(for: .milliseconds(300))) != nil else { return }
-            results = q.isEmpty ? SearchResults() : await catalog.search(q)
-        }
-    }
-}
-
 /// §4.5: the episode's card with the line where the words are said, verbatim.
 private struct TranscriptHitCard_tvOS: View {
     let episode: EpisodeRow
@@ -1096,7 +1115,7 @@ private struct LibraryScreen_tvOS: View {
                         let upNext = LibraryModel.upNext(started: inProgress.map(\.id), queued: queued.map(\.id))
                         if upNext.isEmpty && following.isEmpty {
                             EmptyState("Nothing played yet", systemImage: "books.vertical",
-                                       action: .init(title: "Browse") { app.selectResettingPrevious(.browse) },
+                                       action: .init(title: "Search") { app.selectResettingPrevious(.search) },
                                        focus: $emptyFocused)
                                 .frame(height: 360)
                                 .frame(maxWidth: .infinity)

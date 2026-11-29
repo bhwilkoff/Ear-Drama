@@ -104,10 +104,12 @@ Mac uses the same Core, so the same code holds them:
 
 ## §3 Navigation shell
 
-- **§3.1 Five sidebar sections, hard set** (Decision 075, owner
+- **§3.1 Four sidebar sections, hard set** (Decision 092, owner 2026-11-28:
+  *"Can we combine the search and browse functionalities? It seems strange to have all of the filters without the ability to search and it seems strange to search without the ability to filter. I don't know that we need two different surfaces/pages at all."*; over Decision 075, owner
   2026-11-14: *"It is entirely unclear what the app is or how to use it
-  easily"*): Home, Browse, Record, Search, Library, in `AppTab` order
-  (`apple/Core/Store/AppStore.swift`), ⌘1 to ⌘5 in the Go menu (§5.5).
+  easily"*): Home, Search, Record, Library, in `AppTab` order
+  (`apple/Core/Store/AppStore.swift`), ⌘1 to ⌘4 in the Go menu (§5.5).
+  Search holds Browse (§4.0).
   Home is iOS-DESIGN §4.1 as a `WidePage` (§4.0a): On the air, Continue,
   then the rule rows (no doors, Decision 089).
   **Stations** is pushed in Home's stack (On the air's All Stations) and **Surprise** by Home's toolbar button (⇧⌘S in the Go
@@ -129,6 +131,8 @@ Mac uses the same Core, so the same code holds them:
     a second production asks for an account in a sheet, as iOS.
   - *Pending port* (2026-11-15 design review): the heading and the kicker of
     iOS-DESIGN's pending Home note.
+  - *Replaced* (2026-11-28, Decision 092): "Five sidebar sections, hard set ...
+    Home, Browse, Record, Search, Library, in `AppTab` order ... ⌘1 to ⌘5 in the Go menu".
   - *Replaced* (2026-11-14, Decision 075): "Six sidebar sections, hard
     set (Decision 068 ...): Home, Browse, Stations, Surprise, Search,
     Library ... ⌘1 to ⌘6 ... Plays are rows in Browse and Search".
@@ -140,8 +144,9 @@ Mac uses the same Core, so the same code holds them:
   `NavigationStack` bound to the selected section's path and re-created
   per section (`.id(store.selectedTab)`), so each section keeps its own
   path. Every stack applies the shared `routeDestinations()` registry.
-- **§3.3 Search lives in the toolbar** (`.searchable(placement:
-  .toolbar)`), over the shared `SearchResultsList`, so its sections are
+- **§3.3 Search's field lives in the toolbar** (`.searchable(placement:
+  .toolbar)`, ⌘F focuses it) over the shared `SearchScreen` (§4.0): Browse with the field empty, the shared
+  `SearchResultsList` narrowed by the chips with words in it, so its sections are
   iOS's (iOS-DESIGN §4.5: Aired, Episodes, Automatic transcript).
 - **§3.4 Everything external lands in the inbox**, drained by `RootView`
   (the same rule as iOS §3.5).
@@ -166,8 +171,11 @@ only here:
   picks stand side by side as the window allows. Library stays a List.
   Automatic transcript is a page button in the episode's button row, and a
   recording is a row, not a button shape.
-- **§4.0 Browse** is iOS's (`docs/iOS-DESIGN.md` §4.2): the same chips,
-  "Sort: Popular" by default, in a `safeAreaBar` under the toolbar.
+- **§4.0 Search holds Browse** (Decision 092) as iOS's (`docs/iOS-DESIGN.md` §4.2): the toolbar's field, then the
+  scope bar and the same chips, "Sort: Popular" by default, in a `safeAreaBar` under the toolbar; typed, the chips
+  narrow the results and count the query's matches, and People and the plays leave while a filter is set.
+  - *Replaced* (2026-11-28, Decision 092): "**§4.0 Browse** is iOS's (`docs/iOS-DESIGN.md` §4.2): the same chips,
+    "Sort: Popular" by default, in a `safeAreaBar` under the toolbar."
 - **§4.1 The transcript opens a window** from Detail, the transport bar,
   or the Controls menu (§2.2), never a sheet.
 - **§4.1r Home reads as one thing** (Decision 081, owner 2026-11-19: *"the home screen ... still reads like a long list of items that feel unrelated ... The goal is to have the home view feel more cohesive and inviting from the moment that you open the app."*; rulings: "Home: all of R3a §4.1", "label art C on every platform"). The shared rules are WEB-DESIGN §4.2r 1-8 and
@@ -463,7 +471,7 @@ only here:
   (AGENTS.md: "Only essential words on screen. A caption must be a
   refusal, a warning, or a fact the person cannot discover by
   looking."): the fact and at most one action. An empty Library is
-  "Nothing played yet" with Browse, which selects Browse in the sidebar,
+  "Nothing played yet" with Search, which selects Search in the sidebar,
   and the Account row stays under it; the site pages are the Help
   menu's (§5.6), so they are not in Library on the Mac.
 - **§7.5 No hints**, as iOS §7.5: every command is in the menu bar

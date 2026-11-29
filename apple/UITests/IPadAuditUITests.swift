@@ -17,7 +17,7 @@ final class IPadAuditUITests: DeviceTestCase {
         sweep(tab("stations"), "\(tag)-stations", pages: 2)
         sweep(tab("surprise"), "\(tag)-surprise", pages: 1)
         sweep(tab("library"), "\(tag)-library", pages: 2)
-        sweep(tab("browse"), "\(tag)-browse", pages: 8)
+        sweep(tab("search"), "\(tag)-browse", pages: 8)
         let search = tab("search")
         var field = search.searchFields.firstMatch
         if !field.waitForExistence(timeout: 3) {
@@ -29,9 +29,9 @@ final class IPadAuditUITests: DeviceTestCase {
         sleep(4)
         sweep(search, "\(tag)-search", pages: 3)
         for (name, item) in [("rich", Fixture.rich), ("bare", Fixture.bare), ("long", Fixture.longName), ("no-picture", Fixture.noPicture)] {
-            sweep(tab("browse", ["APP_START_ITEM": item]), "\(tag)-series-\(name)", pages: 3)
+            sweep(tab("search", ["APP_START_ITEM": item]), "\(tag)-series-\(name)", pages: 3)
         }
-        let person = tab("browse")
+        let person = tab("search")
         person.buttons["Voices"].tap(); sleep(3)
         let face = person.buttons.matching(identifier: "voice-face").firstMatch
         if face.waitForExistence(timeout: 20) { face.tap(); sleep(4); sweep(person, "\(tag)-person", pages: 4) }
@@ -40,7 +40,7 @@ final class IPadAuditUITests: DeviceTestCase {
         shot(mini, "\(tag)-nowplaying")
         let close = mini.buttons["Close player"]
         if close.waitForExistence(timeout: 5) { close.tap(); sleep(2) }
-        for t in ["Home", "Library", "Browse"] {
+        for t in ["Home", "Library", "Search"] {
             openTab(mini, t); sleep(3)
             sweep(mini, "\(tag)-mini-\(t.lowercased())", pages: 9)
         }
@@ -51,12 +51,12 @@ final class IPadAuditUITests: DeviceTestCase {
         sweep(tab("home"), "\(tag)-home", pages: 4)
         sweep(tab("record"), "\(tag)-record", pages: 2)
         sweep(tab("stations"), "\(tag)-stations", pages: 1)
-        sweep(tab("browse"), "\(tag)-browse", pages: 1)
+        sweep(tab("search"), "\(tag)-browse", pages: 1)
         for (name, item) in [("rich", Fixture.rich), ("sparse", Fixture.bare)] {
-            sweep(tab("browse", ["APP_START_ITEM": item]), "\(tag)-series-\(name)", pages: 1)
+            sweep(tab("search", ["APP_START_ITEM": item]), "\(tag)-series-\(name)", pages: 1)
         }
-        shot(tab("browse", ["APP_START_ITEM": Fixture.long]), "\(tag)-episode-p00")
-        let person = tab("browse")
+        shot(tab("search", ["APP_START_ITEM": Fixture.long]), "\(tag)-episode-p00")
+        let person = tab("search")
         person.buttons["Voices"].tap(); sleep(3)
         shot(person, "\(tag)-voices-p00")
         let face = person.buttons.matching(identifier: "voice-face").firstMatch

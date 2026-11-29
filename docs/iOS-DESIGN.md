@@ -223,12 +223,12 @@ The common text lives in `docs/WEB-DESIGN.md` (§4.5, §5, §8) and
 
 ## §3 Navigation shell
 
-- **§3.1 Five sections, Record among them** (Decision 075, owner
-  2026-11-14: *"It is entirely unclear what the app is or how to use it
+- **§3.1 Four sections, Search holding Browse** (Decision 092, owner
+  2026-11-28: *"Can we combine the search and browse functionalities? It seems strange to have all of the filters without the ability to search and it seems strange to search without the ability to filter. I don't know that we need two different surfaces/pages at all."*; over Decision 075, owner 2026-11-14: *"It is entirely unclear what the app is or how to use it
   easily"*; *"The ability/functionality for recording new Ear Dramas is
-  significantly buried"*). **iPhone, iPad and the Duo: five tabs, hard
-  set, Home, Browse, Record, Search, Library**, with Search's
-  `Tab(role: .search)` so the system places it. The same five on every
+  significantly buried"*). **iPhone, iPad and the Duo: four tabs, hard
+  set, Home, Search, Record, Library**, with Search's
+  `Tab(role: .search)` so the system places it. The same four on every
   width: the tab bar on iPhone, the sidebar on iPad, the vertical strip on
   the open Duo. **Stations** is a push from Home (`Route.stations`, from
   On the air's "All Stations") and **Surprise** a push
@@ -237,11 +237,15 @@ The common text lives in `docs/WEB-DESIGN.md` (§4.5, §5, §8) and
   any width, so the Duo's strip shows nothing twice (the 2026-11-14 Duo
   pass, `build/qa/duo-2026-11-14/01-home.png`).
   Each section owns one verb (Archive Watch §12.2): Home what is on now
-  and where to start, Browse every show by facet, Record making an ear
-  drama (your productions, then the plays), Search find, Library yours.
+  and where to start, Search find, by word and by facet (§4.2), Record making an ear
+  drama (your productions, then the plays, with its own play finder), Library yours.
   **Record this** sits beside Play on any page with a castable script.
-  `AppTab` (`apple/Core/Store/AppStore.swift`) holds the five; adding any
-  other amends this rule first. There is no Settings tab or gear.
+  `AppTab` (`apple/Core/Store/AppStore.swift`) holds the four; adding any
+  other amends this rule first. There is no Settings tab or gear. A door or
+  link that names `browse` (or the older `series`) opens Search.
+  - *Replaced* (2026-11-28, Decision 092): "**iPhone, iPad and the Duo: five tabs, hard
+    set, Home, Browse, Record, Search, Library** ... Each section owns one verb ...
+    Browse every show by facet ... Search find ... `AppTab` ... holds the five".
   - *Replaced* (2026-11-14, Decision 075): "**iPhone: five tabs, hard
     set, Home, Browse, Stations, Search, Library** ... At regular width
     (iPad, the open Duo) the sidebar also lists Surprise ... No section is
@@ -438,7 +442,26 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   is a horizontally scrolling row of S-tier labels that tunes in on a tap (`selection` haptic). At regular width (the open
   Duo, an iPad, §3.6) the hero keeps one column's width beside the dial and Continue, never
   stretched past its tier. Built in Round 3 V6.
-- **§4.2 Browse** (was Series) is a `List` of radio series (the plays
+- **§4.2 Search: the field over Browse** (Decision 092, owner 2026-11-28:
+  *"Can we combine the search and browse functionalities? It seems strange to have all of the filters without the ability to search and it seems strange to search without the ability to filter. I don't know that we need two different surfaces/pages at all."*).
+  The Search tab is ONE page (`SearchScreen`, `apple/Shared/ListScreens.swift`): the `.searchable` field (the
+  tab's own on iOS 26, prompt "Titles, people, spoken words"), then Browse's scope bar (Shows | Voices | Ear dramas),
+  then on Shows Browse's chips (Genre, Decade, Network, Has a script, Sort), pinned under the title as below. **With
+  the field empty it is Browse as it was** (the rest of this rule). **With words in it** the Shows scope is §4.5's
+  results, and the chips narrow them (`SearchNarrowing`, `apple/Core/Catalog/SearchFilters.swift`): Series by the
+  series' genre, network, decade (its run overlaps it, Browse's rule) and script; episodes, Aired and Automatic
+  transcript by their series' genre, network and script and by their own air date's decade. **While any filter is
+  set, Your Scripts, People and the plays (Plays, Characters, Lines) leave**, and return when the filters are
+  cleared; a filtered search with nothing left offers Clear Filters. **Sort orders the Series section** (the catalog's
+  order for that sort). Typed, each chip's menu offers only the values the query's matches and the other filters
+  leave, each with its count ("Comedy (12)"), so no offered choice yields nothing; "Has a script" leaves when none
+  would. The Voices and Ear dramas scopes keep the names and titles the words begin (word prefix, as every search).
+  `eardrama://search?q=&genre=&decade=&network=&script=1&sort=` and `eardrama://browse…` (and their https twins)
+  open this page with those filters (`DeepLink`, `SearchFilters(queryItems:)`); a series page's genre opens it with
+  the field empty and that genre set (`AppStore.openSearch(genre:)`). Record keeps its own play finder (§4.14).
+  - *Replaced* (2026-11-28, Decision 092): "**§4.2 Browse** (was Series) is a `List` of radio series ... so the large
+    "Browse" title shows as on Home and Library", Browse being its own tab beside Search.
+- **§4.2 (Browse, the field empty)** (was Series) is a `List` of radio series (the plays
   moved to Record, §4.14, Decision 075: the Kind chip goes, and so does
   every sentence below about plays in Browse), under a horizontally scrolling row of capsule chips,
   as Archive Watch's iOS-DESIGN §4.2a: Kind, Genre, Decade, Network,
@@ -451,7 +474,7 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   once anything is set. The scope and chips are a bar under the navigation bar
   (`safeAreaBar` on 26, an inset whose material stops at the safe area
   before), or the list's own first row in a short window (§3.6i), over ONE
-  `List` for every state, so the large "Browse" title
+  `List` for every state, so the large "Search" title
   shows as on Home and Library (the title was blank on an iPhone 12,
   2026-10-24, under an inset whose material ran to the top edge over a
   swapped list; the fix awaits that device). A play
@@ -517,8 +540,7 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   `apple/Core/Store/SiteLinks.swift`; DEEP_LINKS.md), so a person
   without the app lands on the web page. A link is shared, never the
   file (§4.8).
-- **§4.5 Search** is `.searchable` with the prompt "Titles, series,
-  people", debounced, series first, then People (§4.13, word-prefix on
+- **§4.5 Search's results** (the words typed, §4.2) are debounced, series first (in the Sort's order, §4.2), then People (§4.13, word-prefix on
   the name, most episodes first, eight), then plays (B31 §3.3, WEB-DESIGN §4.6's plays rule, `PlaySearchSections`:
   **Plays**, word prefix on the title and author; **Characters**, a role's printed name from the library's
   `characters.json`, each row the play with "Role · N lines · author", most lines first; **Lines**, the plays with one

@@ -83,13 +83,13 @@ The common text is in `docs/WEB-DESIGN.md` and `docs/iOS-DESIGN.md`
 
 ## §2 Information architecture
 
-- **§2.1 Four sidebar entries, hard set** (Decision 075, owner
-  2026-11-14; Decision 075's five less Record): Home, Browse, Search,
+- **§2.1 Three sidebar entries, hard set** (Decision 092, owner 2026-11-28:
+  *"Can we combine the search and browse functionalities? It seems strange to have all of the filters without the ability to search and it seems strange to search without the ability to filter. I don't know that we need two different surfaces/pages at all."*; Decision 092's four less Record): Home, Search,
   Library, in a `TabView` with `.sidebarAdaptable`; Search uses
-  `Tab(role: .search)`. **Record is n/a on the TV**: it has no microphone
+  `Tab(role: .search)` and holds Browse under its field (§4.2). **Record is n/a on the TV**: it has no microphone
   and records nothing (PLAYS-DESIGN §6, §11.7 rule 12), so there is no
   Record entry, no Record a Play row, no Today's play, no Try a
-  Line, and no Record This (Today's Scene is on Home, to hear); Search and Surprise show no plays, and Browse shows them only as its Plays scope (§4.2; *replaced* 2026-11-26: "Browse, Search, and Surprise show no plays"). Library keeps
+  Line, and no Record This (Today's Scene is on Home, to hear); Search's results and Surprise show no plays, and Search shows them only as its Plays scope (§4.2; *replaced* 2026-11-26: "Browse, Search, and Surprise show no plays"). Library keeps
   the shared Ear dramas this person is in, to listen to (§4.12): that is
   all "making" means on a TV. **Home opens on what is on the air**: its
   hero is On the air (tonight's slot on now, else the first genre station
@@ -112,6 +112,8 @@ The common text is in `docs/WEB-DESIGN.md` and `docs/iOS-DESIGN.md`
     No **Try a Line** (the TV has no microphone and records nothing,
     PLAYS-DESIGN §6) and no **Read** (§4.13, Decision 076: no Read door on
     a TV). The card is a listening invitation; focus lands on Hear It.
+  - *Replaced* (2026-11-28, Decision 092): "**Four sidebar entries, hard set** (Decision 075 ...): Home, Browse, Search,
+    Library".
   - *Replaced* (2026-11-14, Decision 075): "Six sidebar entries, hard set
     (Decision 068 ...): Home, Browse, Stations, Search, Library, Surprise
     ... Stations is the TV's most natural entry ("Tonight in 1942", §4.8)".
@@ -194,7 +196,15 @@ The only shapes; a new one needs a new rule.
   tile is a focus stop (`.focusable()`, lifted by hand: scale 1.08 and a shadow, the rest dimmed, since `.hoverEffect(.highlight)` drew no mark on Ben Bedroom) that opens nothing until the reader reaches the TV
   (B21), then its page with Read. Loading is the spinner; a failed read "This did not load." with Try Again; offline
   "You are offline."; an older library without collections shows the count and no shelves ("No plays yet").
-- **§4.2 Browse** (was Series) is Shows, Voices, Ear dramas and Plays (§4.2a) at natural width, then one line: the
+- **§4.2 Search holds Browse** (Decision 092): the Search tab's `.searchable` field, then Browse as below. With the
+  field empty it is Browse as it was. With words in it the Shows scope is §4.5's results as shelves under the scope
+  picker and the Genre and Sort menus, narrowed by the genre and the field's decade (`SearchNarrowing`, the iOS rule:
+  Series by the series' facets, episodes by their series' genre and their own air date's decade; Sort orders the
+  Shows shelf); People leave while a filter is set, and nothing left offers Clear Filters. Voices and Ear dramas keep
+  the names the words begin; the Plays scope is unchanged (§4.2a), and the results never list plays. A link's
+  network or script filter is not drawn here (the TV has no such menus).
+  - *Replaced* (2026-11-28, Decision 092): Browse as its own sidebar entry beside Search.
+- **§4.2 (Browse, the field empty)** (was Series) is Shows, Voices, Ear dramas and Plays (§4.2a) at natural width, then one line: the
   count, then Genre and Sort as menus (Popular by default, A to Z, Most episodes, Oldest first;
   Popular as `docs/iOS-DESIGN.md` §4.2), By decade and the singles switch; then the tiles. The tab
   bar names the section, so the screen draws no title, as every tvOS tab. In A to Z a letter starts
@@ -232,12 +242,11 @@ The only shapes; a new one needs a new rule.
   bit rate and length (never "Recording 2", never the identifier), and plays that copy in Now
   Playing. Play on the episode already loaded opens Now Playing where
   it is, never from the start (§5.4).
-- **§4.5 Search** is `.searchable` with the prompt "Titles, series,
-  people", series first, then People (§4.11), then "Aired {date}" when
+- **§4.5 Search's results** (the words typed, §4.2; prompt "Titles, people, spoken words") are series first, then People (§4.11), then "Aired {date}" when
   the query names an air date, then episodes, then **Automatic
   transcript**: each row the episode row plus the line where the words
   are said, verbatim (iOS-DESIGN §4.5).
-- **§4.6 Library** (direction B, owner 2026-11-23: *"Most people we exclusively use this app for listening, so let's do option B ..."*; replaces D3-5 and its rule that every section keeps its header and caption) is **Listening only** on a TV, as focus shelves: **Up next** (the started episodes, then the queue in order, each once; a held Select offers Remove from History or the queue menu) and **Shows you follow** (the grammar's show tiles through `.card`), then, signed in and only when there are some, **Ear dramas** (the shared productions this person is in, newest first, to listen to: §4.12), then the foot headed "Account and preferences": **Account** (§4.9), **Show a Reading** (§4.13), **About Ear Drama** (the site's pages as addresses, §4.9a). There is no Making side, no Voices, no Export, no History or Downloads on a TV. No Better voices step either (PLAYS-DESIGN §2.8 rule 13, Decision 090): the TV runs no Kokoro, so there is nothing to offer. Shared ear dramas stay listed (restored 2026-11-23, owner: they are listening content; Decision 087 item 4 stands); the TV still records and edits nothing. An empty shelf is absent, no header and no caption; a Library with nothing heads with "Nothing played yet" and Browse (§7.3a). Not yet seen on a TV.
+- **§4.6 Library** (direction B, owner 2026-11-23: *"Most people we exclusively use this app for listening, so let's do option B ..."*; replaces D3-5 and its rule that every section keeps its header and caption) is **Listening only** on a TV, as focus shelves: **Up next** (the started episodes, then the queue in order, each once; a held Select offers Remove from History or the queue menu) and **Shows you follow** (the grammar's show tiles through `.card`), then, signed in and only when there are some, **Ear dramas** (the shared productions this person is in, newest first, to listen to: §4.12), then the foot headed "Account and preferences": **Account** (§4.9), **Show a Reading** (§4.13), **About Ear Drama** (the site's pages as addresses, §4.9a). There is no Making side, no Voices, no Export, no History or Downloads on a TV. No Better voices step either (PLAYS-DESIGN §2.8 rule 13, Decision 090): the TV runs no Kokoro, so there is nothing to offer. Shared ear dramas stay listed (restored 2026-11-23, owner: they are listening content; Decision 087 item 4 stands); the TV still records and edits nothing. An empty shelf is absent, no header and no caption; a Library with nothing heads with "Nothing played yet" and Search (§7.3a). Not yet seen on a TV.
 - **§4.9 The account** is the foot of Library, as on iOS
   (`docs/iOS-DESIGN.md` §4.10), never a tab and never at first launch.
   The row pushes `AccountScreen_tvOS`: signed out, Sign in with Apple
@@ -444,7 +453,7 @@ The only shapes; a new one needs a new rule.
   discover by looking."): the fact and at most one action, which takes
   the focus through `.defaultFocus` (`tvos-platform-patterns`: declared,
   never `onAppear`). An empty Library is "Nothing played yet" with
-  Browse (it selects Browse and resets Library's stack, §3), heading the
+  Search (it selects Search and resets Library's stack, §3), heading the
   list, with Account, the three site addresses, and the downloads line
   still under it. Tonight that could not load takes the focus on Try
   Again. No results echo the query and take no focus from the keyboard.
@@ -527,8 +536,8 @@ The rights line, the transcript label, and volume leveling are as in
 
 - **Focus is claimed by `defaultFocus` alone**, which the template's §6.2
   calls unreliable on tvOS; pressed on the set 2026-11-04 it held on every page.
-- **Series browse has only a Genre facet**, no network or decade
-  (`SeriesBrowseScreen_tvOS` passes `network: nil, decade: nil`).
+- **Search's browse has only a Genre menu and the decade field**, no network or script
+  (`SearchScreen_tvOS` passes `network: nil`).
 - **Library has no Played section**, and Remove from History does not
   ask first, so focus is left to the engine afterward (§6.4).
 - **Search has no loading state** (`SearchScreen_tvOS`).

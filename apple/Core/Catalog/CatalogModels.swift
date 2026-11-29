@@ -412,8 +412,11 @@ nonisolated struct SearchResults: Hashable, Sendable {
     /// Episodes whose shown transcript says the query's words, less those in
     /// `episodes`; each carries its `transcriptURL` (contract §3.4).
     var transcript: [EpisodeRow] = []
-    var isEmpty: Bool {
-        series.isEmpty && episodes.isEmpty && people.isEmpty && (aired?.episodes.isEmpty ?? true)
+    var isEmpty: Bool { isEmpty(ignoringPeople: false) }
+
+    /// Empty but for the people, which Search hides while a filter is set (Decision 092).
+    func isEmpty(ignoringPeople: Bool) -> Bool {
+        series.isEmpty && episodes.isEmpty && (ignoringPeople || people.isEmpty) && (aired?.episodes.isEmpty ?? true)
             && transcript.isEmpty
     }
 }

@@ -63,7 +63,7 @@ final class AppReviewTourUITests: DeviceTestCase {
 
         // Browse, a series, an episode.
         mark("browse")
-        openTab(app, "Browse")
+        openTab(app, "Search")
         sleep(3)
         app.scrollUp(); pause(2)
         dump(app, "browse")

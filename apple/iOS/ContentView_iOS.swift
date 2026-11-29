@@ -3,9 +3,10 @@ import SwiftUI
 
 /// iPhone and iPad: one TabView whose style adapts (a tab bar on iPhone, a
 /// sidebar on iPad), one NavigationStack per tab, and the shared destination
-/// registry on every stack. iOS-DESIGN §3.1 (Decision 075): five tabs at every
-/// width, Home, Browse, Record, Search, Library; Stations and Surprise are
-/// pushes from Home, never tabs, so the Duo's strip shows nothing twice.
+/// registry on every stack. iOS-DESIGN §3.1 (Decision 092): four tabs at every
+/// width, Home, Search, Record, Library, Search holding Browse's filters under
+/// its field; Stations and Surprise are pushes from Home, never tabs, so the
+/// Duo's strip shows nothing twice.
 struct ContentView_iOS: View {
     @Environment(AppStore.self) private var store
     @Environment(PlaysLibrary.self) private var plays
@@ -16,14 +17,11 @@ struct ContentView_iOS: View {
             Tab(AppTab.home.title, systemImage: AppTab.home.symbol, value: AppTab.home) {
                 stack(.home) { ListenScreen() }
             }
-            Tab(AppTab.browse.title, systemImage: AppTab.browse.symbol, value: AppTab.browse) {
-                stack(.browse) { SeriesBrowseScreen() }
+            Tab(AppTab.search.title, systemImage: AppTab.search.symbol, value: AppTab.search, role: .search) {
+                stack(.search) { SearchScreen() }
             }
             Tab(AppTab.record.title, systemImage: AppTab.record.symbol, value: AppTab.record) {
                 stack(.record) { RecordScreen() }
-            }
-            Tab(AppTab.search.title, systemImage: AppTab.search.symbol, value: AppTab.search, role: .search) {
-                stack(.search) { SearchScreen_iOS() }
             }
             Tab(AppTab.library.title, systemImage: AppTab.library.symbol, value: AppTab.library) {
                 stack(.library) { LibraryScreen() }
@@ -188,19 +186,4 @@ private struct HapticFeedback_iOS: ViewModifier {
     }
 }
 
-private struct SearchScreen_iOS: View {
-    @Environment(AppStore.self) private var store
-    @State private var query = ""
-
-    var body: some View {
-        SearchResultsList(query: query)
-            .navigationTitle("Search")
-            .searchable(text: $query, prompt: "Titles, people, spoken words")
-            .onChange(of: store.pendingSearch, initial: true) { _, q in
-                guard let q else { return }
-                query = q
-                store.pendingSearch = nil
-            }
-    }
-}
 #endif

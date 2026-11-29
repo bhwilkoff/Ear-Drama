@@ -525,7 +525,7 @@ nonisolated final class CatalogDatabase: @unchecked Sendable {
     /// "sorr" finds "Sorry, Wrong Number" and never "Mr. Sorrowful". Episodes
     /// match titles, series, and people; a date the query names lists what
     /// aired then; what is said in a shown transcript is its own section.
-    func search(_ query: String, limit: Int = 100) -> SearchResults {
+    func search(_ query: String, limit: Int = 100, seriesLimit: Int = 20, transcriptLimit: Int = 50) -> SearchResults {
         let aired = searchAired(query, limit: limit)
         let columns = ftsHasTranscript ? Self.nonTranscriptColumns : nil
         guard let match = Self.ftsQuery(query, columns: columns) else { return SearchResults(aired: aired) }
@@ -539,10 +539,23 @@ nonisolated final class CatalogDatabase: @unchecked Sendable {
         let series = rows("""
             SELECT \(Self.seriesColumns) FROM series s
             WHERE s.episodes > 0 AND (s.name LIKE ? OR s.name LIKE ?)
-            ORDER BY s.episodes DESC LIMIT 20
+            ORDER BY s.episodes DESC LIMIT \(seriesLimit)
             """, [.text("\(phrase)%"), .text("% \(phrase)%")], decodeSeries)
         return SearchResults(series: series, episodes: episodes, people: searchPeople(query), aired: aired,
-                             transcript: searchTranscripts(query, excluding: match))
+                             transcript: searchTranscripts(query, excluding: match, limit: transcriptLimit))
+    }
+
+    /// Search with its filters (Decision 092): the query's matches read wide, then narrowed by `SearchNarrowing` and
+    /// cut to each section's usual length, the Series in the Sort's catalog order; the facet counts are over the same
+    /// wide matches. `scripted` is the series keys "Has a script" keeps (a script this device holds).
+    func search(_ query: String, filters: SearchFilters, scripted: Set<String>) -> FilteredSearch {
+        let wide = search(query, limit: 1000, seriesLimit: 1000, transcriptLimit: 500)
+        let index = seriesBrowse(sort: filters.sort)
+        let byKey = Dictionary(index.map { ($0.key, $0) }, uniquingKeysWith: { a, _ in a })
+        let order = Dictionary(index.enumerated().map { ($1.key, $0) }, uniquingKeysWith: { a, _ in a })
+        return FilteredSearch(
+            results: SearchNarrowing.narrow(wide, filters, seriesByKey: byKey, order: order, scripted: scripted),
+            counts: SearchNarrowing.counts(wide, filters, seriesByKey: byKey, scripted: scripted))
     }
 
     /// Search's transcript section: episodes whose shown automatic transcript

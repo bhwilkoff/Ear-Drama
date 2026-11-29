@@ -91,9 +91,10 @@ enum BrowseScope: String, CaseIterable, Hashable {
     }
 }
 
-/// The finished dramas as Browse's scope: the count and the order, then the tiles; loading, empty,
-/// failed and offline each say what they are.
+/// The finished dramas as Search's scope: the count and the order, then the tiles; loading, empty,
+/// failed and offline each say what they are. Words in Search's field keep the titles they begin (Decision 092).
 struct FinishedBrowse: View {
+    var matching = ""
     @Environment(CatalogStore.self) private var catalog
     @State private var finished = FinishedStore.shared
     @State private var width: CGFloat = 0
@@ -116,15 +117,19 @@ struct FinishedBrowse: View {
                     EmptyState("No ear dramas yet", systemImage: "waveform")
                 }
             }
-            if !finished.plays.isEmpty, width > 0 {
+            let shown = finished.plays.filter { SearchNarrowing.nameMatches($0.title, matching) }
+            if !finished.plays.isEmpty, shown.isEmpty {
+                EmptyState("No matches for “\(matching)”", systemImage: "magnifyingglass")
+            }
+            if !shown.isEmpty, width > 0 {
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.s3) {
-                    Text(verbatim: countText(finished.plays.count, "ear drama", "ear dramas") + (finished.hasMore ? "+" : ""))
+                    Text(verbatim: countText(shown.count, "ear drama", "ear dramas") + (finished.hasMore ? "+" : ""))
                         .font(TypeRamp.bodyStrong)
                         .foregroundStyle(Color.brandText)
                     Spacer(minLength: 0)
                     Text("Newest first").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
                 }
-                ShowGrid(items: finished.plays, fixedWidth: width) { play, tileWidth in
+                ShowGrid(items: shown, fixedWidth: width) { play, tileWidth in
                     FinishedTile(play: play, width: tileWidth)
                 }
                 if finished.hasMore {
