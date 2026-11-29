@@ -44,13 +44,13 @@ def build(F, tex, fonts, work):
         n_scratch=30, n_ding=22, low_v=880)
     toner = K.toner_mask("console_toner", VIEW, [([p for p in body_o if p[1] < 890], 70, 0.85), ([p for p in leaf_o if p[1] < 886], 40, 0.55)])
 
-    straight = lambda n, tint, dk, seed, grain="v", off=(0, 0): lacquered(n, F, tex, "walnut", mask, tint, dk, False, grain, off, seed=seed, toner=toner, tscale=TS)
-    m_body = straight("body", (0.42, 0.40, 0.36), 0.40, 41.0, "h", (0.19, 0.0))
+    straight = lambda n, tint, dk, seed, grain="v", off=(0, 0): lacquered(n, F, tex, "walnut", mask, tint, dk, False, grain, off, seed=seed, toner=toner, tscale=TS, sat=0.95)
+    m_body = straight("body", (0.50, 0.38, 0.28), 0.42, 41.0, "h", (0.19, 0.0))
     m_dark = straight("molding", (0.40, 0.33, 0.30), 0.30, 42.0, "v", (0.41, 0.23))
     m_dark_r = straight("molding_r", (0.43, 0.34, 0.29), 0.27, 42.6, "v", (0.77, 0.51))
     m_cap = straight("cap", (0.40, 0.34, 0.30), 0.32, 43.0, "h", (0.25, 0.6))
     m_waist = straight("waist", (0.40, 0.33, 0.30), 0.30, 44.0, "h", (0.61, 0.3))
-    m_face = lacquered("face", F, tex, "figured", mask, (0.46, 0.42, 0.37), 0.50, True, "v", (0.07, 0.22), seed=45.0, figure=1.5, toner=toner, tscale=TS)
+    m_face = lacquered("face", F, tex, "figured", mask, (0.54, 0.42, 0.30), 0.56, True, "v", (0.07, 0.22), seed=45.0, figure=1.5, toner=toner, tscale=TS, sat=0.95)
     fixed = []
 
     cb = SP.bbox("cloth")
@@ -116,7 +116,7 @@ def build(F, tex, fonts, work):
         R.bevel(b, 0.0022, 5, 40)
         b.data.materials.append(m_btn)
         tab = R.prism(kid + "_tab", F, G.rounded_rect(u - w * 0.66, v - hh * 0.52, u + w * 0.66, v + hh * 0.36, 3), yb - 0.00015, 0.0003)
-        tab.data.materials.append(K.dial_ground(kid + "_paper", F, False, u, v, w * 0.8, hh * 0.7, base=(0.66, 0.58, 0.40), seed=50.0 + i))
+        tab.data.materials.append(K.dial_ground(kid + "_paper", F, False, u, v, w * 0.8, hh * 0.7, base=(0.50, 0.44, 0.30), seed=50.0 + i))
         fixed += [b, tab]
 
     er = K.bezel("eye_rim", F, eu, ev, eye["r"], eye["r"] - 8, PF, 0.004, n=96)

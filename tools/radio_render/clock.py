@@ -59,8 +59,8 @@ def build(F, tex, fonts, work):
         drags=[(120, 640, 470, 652, 0.5, 0.5, 3), (640, 90, 930, 104, 0.45, 0.45, -2), (905, 520, 950, 640, 0.4, 0.5, 8)],
         n_scratch=34, n_ding=14, low_v=520, bounds=(40, 56, 960, 690))
 
-    ivory, aged = (0.78, 0.72, 0.57), (0.86, 0.68, 0.40)
-    m_shell = K.plastic("ivory", F, mask, ivory, aged, seed=1.0, rough=0.13, sss=0.08, sun=(0.5, 0.4), deep_y=YM + 0.0058)
+    ivory, aged = (0.78, 0.72, 0.57), (0.84, 0.64, 0.36)
+    m_shell = K.plastic("ivory", F, mask, ivory, aged, seed=1.0, rough=0.13, sss=0.08, sun=(0.6, 0.5), yellow=1.0, coat=0.6, deep_y=YM + 0.0058)
     m_knob = K.plastic("ivory_knob", F, None, ivory, (0.86, 0.70, 0.44), seed=4.0, rough=0.16, sss=0.08, yellow=1.0)
     m_gold = K.metal("gold", (0.80, 0.60, 0.28), seed=2.0, rough=0.2, tarnish=(0.22, 0.15, 0.07), amount=0.5)
     m_gold2 = K.metal("gold_strip", (0.78, 0.60, 0.30), seed=7.0, rough=0.26, tarnish=(0.20, 0.14, 0.07), amount=0.7)
@@ -84,8 +84,8 @@ def build(F, tex, fonts, work):
     # the clock: a printed face, raised gold batons, a domed crystal in its bezel (hands are the client's)
     cu, cv = SP.controls["clock"]["at"]
     face = K.disc("clock_face", F, cu, cv, 142, YM + 0.0028, 0.002)
-    face.data.materials.append(K.dial_ground("clock_ground", F, False, cu, cv, 150, 150, base=(0.72, 0.64, 0.46),
-                                             edge_col=(0.46, 0.34, 0.18), seed=3.0))
+    face.data.materials.append(K.dial_ground("clock_ground", F, False, cu, cv, 150, 150, base=(0.56, 0.49, 0.34),
+                                             edge_col=(0.34, 0.25, 0.13), seed=3.0))
     fixed.append(face)
     m_tick = K.flat("clock_tick", (0.05, 0.035, 0.02), 0.6)
     for k in range(60):

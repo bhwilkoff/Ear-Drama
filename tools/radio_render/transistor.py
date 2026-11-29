@@ -55,7 +55,7 @@ def build(F, tex, fonts, work):
         n_scratch=46, n_ding=14, low_v=None, bounds=(40, 200, 960, 750))
 
     m_shell = K.plastic("case_red", F, mask, (0.34, 0.028, 0.018), (1.25, 2.6, 2.0), seed=31.0, rough=0.2, sun=(0.35, -0.5), yellow=0.6,
-                        grime_col=(0.30, 0.24, 0.20), chip=(0.62, 0.30, 0.24), mottle=0.15)
+                        grime_col=(0.30, 0.24, 0.20), chip=(0.62, 0.30, 0.24), mottle=0.15, coat=0.45)
     m_chrome = K.metal("chrome", (0.78, 0.79, 0.80), seed=32.0, rough=0.09, tarnish=(0.30, 0.27, 0.22), amount=0.4, pit=(0.14, 0.07, 0.03))
     m_chrome2 = K.metal("chrome_bezel", (0.78, 0.79, 0.80), seed=33.0, rough=0.09, tarnish=(0.30, 0.27, 0.22), amount=0.5, pit=(0.14, 0.07, 0.03))
     m_goldw = K.metal("wheel_gold", (0.80, 0.60, 0.28), seed=34.0, rough=0.22, tarnish=(0.24, 0.16, 0.07), amount=0.55)

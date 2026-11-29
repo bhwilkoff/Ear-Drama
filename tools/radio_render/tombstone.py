@@ -48,13 +48,13 @@ def build(F, tex, fonts, work):
         n_scratch=30, n_ding=20, low_v=1000)
     toner = K.toner_mask("tombstone_toner", VIEW, [([p for p in body_o if p[1] < 1090], 75, 0.85), ([p for p in face_o if p[1] < 1078], 38, 0.55)])
 
-    straight = lambda n, tint, dk, seed, grain="v", off=(0, 0): lacquered(n, F, tex, "walnut", mask, tint, dk, False, grain, off, seed=seed, toner=toner)
-    m_body = straight("body", (0.46, 0.39, 0.32), 0.44, 21.0, "v", (0.19, 0.0))
+    straight = lambda n, tint, dk, seed, grain="v", off=(0, 0): lacquered(n, F, tex, "walnut", mask, tint, dk, False, grain, off, seed=seed, toner=toner, sat=0.95)
+    m_body = straight("body", (0.52, 0.38, 0.27), 0.46, 21.0, "v", (0.19, 0.0))
     m_dark = straight("molding", (0.40, 0.33, 0.30), 0.30, 22.0, "v", (0.41, 0.23))
     m_dark_r = straight("molding_r", (0.43, 0.34, 0.29), 0.27, 22.6, "v", (0.77, 0.51))
     m_top = straight("top", (0.44, 0.39, 0.34), 0.40, 23.0, "h", (0.25, 0.6))
     m_base = straight("base", (0.40, 0.33, 0.30), 0.32, 24.0, "h", (0.61, 0.3))
-    m_face = lacquered("face", F, tex, "figured", mask, (0.56, 0.46, 0.35), 0.74, True, "v", (0.11, 0.32), seed=25.0, figure=1.4, toner=toner)
+    m_face = lacquered("face", F, tex, "figured", mask, (0.60, 0.45, 0.30), 0.74, True, "v", (0.11, 0.32), seed=25.0, figure=1.4, toner=toner, sat=0.95)
     m_line = lacquered("inlay", F, tex, "walnut", mask, (0.36, 0.30, 0.27), 0.22, False, "h", (0.3, 0.6), seed=26.0, age=0.6, patchy=0.6)
     fixed = []
 
@@ -117,8 +117,8 @@ def build(F, tex, fonts, work):
 
     dial = R.prism("dial", F, G.circle(du, dv, 147, 96), YM + 0.0022, 0.0006)
     lamp = SP.layers["lamp"]["at"]
-    m_unlit = K.dial_ground("dial_unlit", F, False, du, dv, 146, 146, base=(0.66, 0.55, 0.34), seed=1.0)
-    m_lit = K.dial_ground("dial_lit", F, True, du, dv, 146, 146, lamp=lamp, base=(0.66, 0.55, 0.34), seed=1.0)
+    m_unlit = K.dial_ground("dial_unlit", F, False, du, dv, 146, 146, seed=1.0)
+    m_lit = K.dial_ground("dial_lit", F, True, du, dv, 146, 146, lamp=lamp, seed=1.0)
     dial.data.materials.append(m_unlit)
     gl = K.clear(K.disc("glass", F, du, dv, 144, YM - 0.0012, 0.0012, dome=0.0045))
     gl.data.materials.append(K.glass("glass", zl(dv + 140), zl(dv + 100)))

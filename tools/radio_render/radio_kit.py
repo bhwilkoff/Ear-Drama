@@ -431,7 +431,7 @@ def flat(name, col, rough=0.6, metallic=0.0):
 
 def plastic(name, F, mask, base, aged, seed=0.0, k=1.0, rough=0.2, sss=0.0, sun=(0.5, 0.35), yellow=0.8,
             deep_y=None, deep_col=(0.012, 0.011, 0.010), grime_col=(0.20, 0.15, 0.10), chip=None, mottle=0.25,
-            swirl=None):
+            swirl=None, coat=0.0):
     """Molded plastic or Bakelite, decades handled: yellowed or browned unevenly (worst where the sun reached), dirt in
     every recess, greasy where fingers went, scuffed dull in fields, hairlines, specks, small chips.
 
@@ -481,6 +481,13 @@ def plastic(name, F, mask, base, aged, seed=0.0, k=1.0, rough=0.2, sss=0.0, sun=
     if deep is not None:
         r = m.math("MAXIMUM", r, m.math("MULTIPLY", deep, 0.95))
     m.link(r, m.bs.inputs["Roughness"])
+    if coat:
+        # the molding's own skin: on a flat front seen straight on it mirrors only the cards beside the lens, and that
+        # veil is what shows every smudge and scuff
+        m.bs.inputs["Coat Weight"].default_value = coat
+        cr = m.add(0.05, m.math("MULTIPLY", scuff, 0.26), m.math("MULTIPLY", dirt, 0.4), m.math("MULTIPLY", hairs, 0.16),
+                   m.math("MULTIPLY", scr_m, 0.3), m.math("MULTIPLY", rub_m, 0.10), clamp=True)
+        m.link(cr, m.bs.inputs["Coat Roughness"])
     if sss:
         m.bs.inputs["Subsurface Weight"].default_value = sss
         m.bs.inputs["Subsurface Radius"].default_value = (0.004, 0.003, 0.002)
@@ -551,7 +558,7 @@ def cloth(name, tex, tint, z_lo, z_hi, scale=5.0, stain_x=0.01):
     return m.mat
 
 
-def dial_ground(name, F, lit, cu, cv, ru, rv, lamp=None, base=(0.70, 0.60, 0.40), edge_col=(0.42, 0.30, 0.15),
+def dial_ground(name, F, lit, cu, cv, ru, rv, lamp=None, base=(0.50, 0.42, 0.27), edge_col=(0.30, 0.21, 0.11),
                 seed=0.0, glow=1.0):
     """Aged celluloid or printed card: browned in from the edge and from one corner, foxed, a tide line where damp
     stood; lit from behind by a pilot lamp near `lamp` (u, v) at about 2,600 K."""
@@ -567,7 +574,7 @@ def dial_ground(name, F, lit, cu, cv, ru, rv, lamp=None, base=(0.70, 0.60, 0.40)
     stain = m.smooth(m.noise(260.0, 5.0, 0.6, 9.0 + seed), 0.48, 0.75)
     col = m.mix(base, edge_col, m.math("MULTIPLY", edge, 0.85))
     col = m.mix(col, tuple(c * 0.88 for c in edge_col), m.math("MULTIPLY", corner, 0.55))
-    col = m.mix(col, tuple((a + b) / 2 for a, b in zip(base, edge_col)), m.math("MULTIPLY", stain, 0.3))
+    col = m.mix(col, tuple((a + b) / 2 for a, b in zip(base, edge_col)), m.math("MULTIPLY", stain, 0.4))
     tide = m.smooth(m.math("ABSOLUTE", m.math("SUBTRACT", m.add(d, m.math("MULTIPLY", wob, 1.4), m.math("MULTIPLY", dx, 0.25)), 0.80)), 0.0, 0.09)
     col = m.mix(col, m.mix(col, (0.86, 0.82, 0.76), 1.0, "MULTIPLY"), m.math("SUBTRACT", 1.0, tide))
     fox = m.smooth(m.noise(1500.0, 2.0, 0.5, 13.0 + seed), 0.70, 0.76)

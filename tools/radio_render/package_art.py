@@ -85,7 +85,8 @@ def main():
     if "glass" in imgs:
         ga = np.asarray(imgs["glass"]).astype(np.float32)
         rgb, al = ga[..., :3], ga[..., 3:] / 255
-        veil = np.median(rgb[al[..., 0] > 0.9], axis=0)
+        seen = rgb[al[..., 0] > 0.9]
+        veil = np.median(seen, axis=0) if len(seen) else np.zeros(3, np.float32)
         refl = np.clip((rgb - veil) * 1.4, 0, 255) * al
         imgs["glass"] = Image.fromarray(refl.astype(np.uint8), "RGB").convert("RGBA")
     for k in ("glow-off", "glow-on"):

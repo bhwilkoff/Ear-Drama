@@ -61,7 +61,7 @@ def build(F, tex, fonts, work):
 
     m_shell = K.plastic("bakelite_brown", F, mask, (0.085, 0.034, 0.014), (1.35, 1.25, 1.0), seed=11.0, rough=0.15, sun=(0.7, -0.3),
                         yellow=0.55, deep_y=YM + 0.0068, grime_col=(0.30, 0.26, 0.22), chip=(0.20, 0.10, 0.05), mottle=0.4,
-                        swirl=((0.034, 0.013, 0.006), 0.6))
+                        swirl=((0.034, 0.013, 0.006), 0.6), coat=0.5)
     m_gold = K.metal("gold", (0.80, 0.60, 0.28), seed=12.0, rough=0.2, tarnish=(0.20, 0.13, 0.06), amount=0.65)
     m_cat = K.plastic("catalin", F, None, (0.62, 0.31, 0.055), (0.80, 0.62, 0.40), seed=13.0, rough=0.13, sss=0.35, yellow=0.7,
                       mottle=0.2, swirl=((0.80, 0.52, 0.16), 0.55), chip=(0.85, 0.6, 0.25))
