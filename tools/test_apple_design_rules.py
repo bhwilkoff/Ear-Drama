@@ -75,12 +75,12 @@ def tv_share_code(text):
             and "ShareCode.image(url.absoluteString)" in text)
 
 
-def phone_shell_is_five_verbs(text, home):
-    """iOS-DESIGN §3.1 (Decision 075): the bar is Home, Browse, Record, Search, Library at
-    every width; no Surprise tab and no gate that lists one (the Duo's strip shows hidden tabs,
+def phone_shell_is_four_verbs(text, home):
+    """iOS-DESIGN §3.1 (Decision 092, was 075's five): the bar is Home, Search, Record, Library at
+    every width, Search holding Browse; no Surprise tab and no gate that lists one (the Duo's strip shows hidden tabs,
     2026-11-14); Stations and Surprise are Home's pushes."""
     tabs = re.findall(r"Tab\(AppTab\.(\w+)\.title", text)
-    return (tabs == ["home", "browse", "record", "search", "library"]
+    return (tabs == ["home", "search", "record", "library"]
             and "showsSurpriseTab" not in text and "AppTab.surprise" not in text
             and "AppTab.stations" not in text and "store.push(Route.surprise)" in home
             and "store.push(Route.stations)" in read("apple/Shared/HomeOnAir.swift"))
@@ -168,10 +168,10 @@ def main():
         ("tvOS tab roots carry Now Playing", tv_way_back, tv,
          tv.replace("                        NowPlayingEntry_tvOS()\n", "")),
         ("tvOS Detail has Versions", tv_versions, tv, tv.replace("VersionsSection_tvOS(detail: detail)", "EmptyView()")),
-        ("iPhone's bar is five verbs; Surprise from Home", lambda t: phone_shell_is_five_verbs(t, detail), phone,
+        ("iPhone's bar is four verbs; Surprise from Home", lambda t: phone_shell_is_four_verbs(t, detail), phone,
          phone.replace("Tab(AppTab.record.title, systemImage: AppTab.record.symbol, value: AppTab.record)",
                        "Tab(AppTab.stations.title, systemImage: AppTab.stations.symbol, value: AppTab.stations)")),
-        ("no Surprise tab gate returns", lambda t: phone_shell_is_five_verbs(t, detail), phone,
+        ("no Surprise tab gate returns", lambda t: phone_shell_is_four_verbs(t, detail), phone,
          phone + "\nprivate var showsSurpriseTab: Bool { true }\n"),
         ("tvOS Detail shares the https twin as a QR code", tv_share_code, tv,
          tv.replace("url: SiteLinks.episode(episode.id))", "url: episode.transcriptURL!)")),
