@@ -110,7 +110,8 @@ describe("seats: names the teacher typed, no accounts", () => {
     const roster = (await (await call("GET", `/v1/plays/classes/${c.id}`, { token: t.access_token })).json()).seats;
     expect(roster.find((s) => s.label === "Lucy").claimed).toBe(true);
     expect(roster.find((s) => s.label === "Tom").claimed).toBe(false);
-    expect(JSON.stringify(roster)).not.toContain("key");
+    // Field names, not the serialized text: a random seat id can contain the letters "key".
+    expect(roster.flatMap((s) => Object.keys(s)).filter((k) => /key/i.test(k))).toEqual([]);
   });
 
   it(`a class holds at most ${MAX_SEATS} seats, and only its teacher adds, removes, or releases them`, async () => {
