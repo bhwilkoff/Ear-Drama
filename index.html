@@ -41,15 +41,12 @@
       <a class="nav-item" href="?view=home" data-nav="home">
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 2 11.5h3V21h5.5v-6h3v6H19v-9.5h3z"/></svg>
         <span>Home</span></a>
-      <a class="nav-item" href="?view=browse" data-nav="browse">
-        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg>
-        <span>Browse</span></a>
-      <a class="nav-item ear-drama-only" href="?view=record" data-nav="record">
-        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1a7 7 0 0 0 6-6.9z"/></svg>
-        <span>Record</span></a>
       <a class="nav-item" href="?view=search" data-nav="search">
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 3a7 7 0 0 1 5.6 11.2l5.1 5.1-1.4 1.4-5.1-5.1A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg>
         <span>Search</span></a>
+      <a class="nav-item ear-drama-only" href="?view=record" data-nav="record">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1a7 7 0 0 0 6-6.9z"/></svg>
+        <span>Record</span></a>
       <a class="nav-item" href="?view=library" data-nav="library">
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h3v16H4zm5 0h3v16H9zm5.2.6 2.9-.8 4.2 15.5-2.9.8z"/></svg>
         <span>Library</span></a>
@@ -64,25 +61,6 @@
             <span>Surprise</span></a>
         </div>
         <div id="listen-body"></div>
-      </section>
-
-      <section id="view-series" class="view" aria-labelledby="series-h" hidden>
-        <h1 id="series-h" class="view-heading" tabindex="-1">Browse</h1>
-        <div id="browse-scope" class="segmented ear-drama-only" role="group" aria-label="Browse"></div>
-        <form id="browse-filters" class="filters" aria-label="Filter">
-          <label class="filter"><span class="caption">Genre</span><select id="f-genre" name="genre"></select></label>
-          <label class="filter"><span class="caption">Decade</span><select id="f-decade" name="decade"></select></label>
-          <label class="filter"><span class="caption">Network</span><select id="f-network" name="network"></select></label>
-          <label class="filter"><span class="caption">Sort</span><select id="f-sort" name="sort">
-            <option value="popular">Popular</option>
-            <option value="name">A to Z</option>
-            <option value="count">Most episodes</option>
-            <option value="first">Oldest first</option>
-          </select></label>
-          <label class="filter-check ear-drama-only"><input id="f-script" type="checkbox" name="script" value="1"><span id="f-script-label" class="body">Has a script</span></label>
-        </form>
-        <p id="browse-count" class="caption" aria-live="polite"></p>
-        <div id="browse-body"></div>
       </section>
 
       <section id="view-show" class="view" aria-labelledby="show-h" hidden>
@@ -161,6 +139,21 @@
           <input id="search-q" class="field-input" type="search" name="q" autocomplete="off"
                  placeholder="Titles, people, spoken words" enterkeyhint="search">
         </form>
+        <div id="browse-scope" class="segmented ear-drama-only" role="group" aria-label="Scope"></div>
+        <form id="browse-filters" class="filters" aria-label="Filter">
+          <label class="filter"><span class="caption">Genre</span><select id="f-genre" name="genre"></select></label>
+          <label class="filter"><span class="caption">Decade</span><select id="f-decade" name="decade"></select></label>
+          <label class="filter"><span class="caption">Network</span><select id="f-network" name="network"></select></label>
+          <label class="filter"><span class="caption">Sort</span><select id="f-sort" name="sort">
+            <option value="popular">Popular</option>
+            <option value="name">A to Z</option>
+            <option value="count">Most episodes</option>
+            <option value="first">Oldest first</option>
+          </select></label>
+          <label class="filter-check ear-drama-only"><input id="f-script" type="checkbox" name="script" value="1"><span id="f-script-label" class="body">Has a script</span></label>
+        </form>
+        <p id="browse-count" class="caption" aria-live="polite"></p>
+        <div id="browse-body"></div>
         <div id="search-body" aria-live="polite"></div>
       </section>
 
@@ -238,15 +231,12 @@
     <a class="tab" href="?view=home" data-nav="home">
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 2 11.5h3V21h5.5v-6h3v6H19v-9.5h3z"/></svg>
       <span>Home</span></a>
-    <a class="tab" href="?view=browse" data-nav="browse">
-      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg>
-      <span>Browse</span></a>
-    <a class="tab ear-drama-only" href="?view=record" data-nav="record">
-      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1a7 7 0 0 0 6-6.9z"/></svg>
-      <span>Record</span></a>
     <a class="tab" href="?view=search" data-nav="search">
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 3a7 7 0 0 1 5.6 11.2l5.1 5.1-1.4 1.4-5.1-5.1A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg>
       <span>Search</span></a>
+    <a class="tab ear-drama-only" href="?view=record" data-nav="record">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1a7 7 0 0 0 6-6.9z"/></svg>
+      <span>Record</span></a>
     <a class="tab" href="?view=library" data-nav="library">
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h3v16H4zm5 0h3v16H9zm5.2.6 2.9-.8 4.2 15.5-2.9.8z"/></svg>
       <span>Library</span></a>

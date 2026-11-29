@@ -1,21 +1,20 @@
 /**
  * Ear Drama on the web: the views, the router, and the player's face.
  *
- * Routes (every view has a URL; the https twins of the apps' links). Five sections,
- * Home, Browse, Record, Search, Library (Decision 075, WEB-DESIGN §4.1):
+ * Routes (every view has a URL; the https twins of the apps' links). Four sections,
+ * Home, Search, Record, Library (Decisions 075 and 092, WEB-DESIGN §4.1):
  *   ?view=home&start=&length=         Home (also the bare site): On the air, the doors, rule rows
- *   ?view=browse&script=1&genre=&decade=&network=&sort=   Browse: the series
+ *   ?view=search&q=&scope=&script=1&genre=&decade=&network=&sort=   Search: the field, the scope, the filters (Browse is its empty field)
  *   ?view=record&voices=&length=&kind=&sort=   Record: yours, today's play, the plays
  *   ?view=stations                    Stations (opened from Home): Tonight in 19xx on the one clock
  *   ?view=surprise                    Surprise (Home's button): three random picks
  *   ?series={key}&season={1948-49|undated}       a series page
  *   ?item={episode id}                episode Detail
- *   ?view=search&q=                   Search
  *   ?view=library&side=listen|make&list=upnext|history|marks&productions=&section=voices    Library (this device; Decision 087; the old &tab= still opens)
  *   ?cast={episode id}                casting an episode by ear (js/ear-ui.js; this browser only)
  *   ?play={script id}, ?production={id}, ?production={id}&part={part id}
  *                                     an ear drama (js/plays-ui.js; this browser only)
- * Older names are rewritten in place: listen, series, radio; plays and browse&kind=plays open Record.
+ * Older names are rewritten in place: listen, radio; series and browse open Search; plays and browse&kind=plays open Record.
  *   ?room={CODE}                      Listen Together's join sheet, over the view (§4.12)
  *   /invite#{TOKEN}, #invite={TOKEN}  an ear drama invite, its own page (?view=invite; §4.10a)
  *   ?drama={id}                       a finished ear drama (/drama/{id})
@@ -39,17 +38,17 @@
   'use strict';
 
   const $ = (id) => document.getElementById(id);
-  /* Views are named by their section ids in index.html (view-listen is Home, view-series Browse,
-     view-radio Stations); the URL and the nav use the section names. */
-  const VIEWS = ['listen', 'series', 'show', 'episode', 'person', 'radio', 'surprise', 'record', 'own', 'plays', 'reader', 'readroom', 'class', 'invite', 'drama', 'search', 'library'];
-  const VIEW_OF = { home: 'listen', browse: 'series', stations: 'radio', surprise: 'surprise', record: 'record', search: 'search',
+  /* Views are named by their section ids in index.html (view-listen is Home, view-radio Stations);
+     the URL and the nav use the section names. */
+  const VIEWS = ['listen', 'show', 'episode', 'person', 'radio', 'surprise', 'record', 'own', 'plays', 'reader', 'readroom', 'class', 'invite', 'drama', 'search', 'library'];
+  const VIEW_OF = { home: 'listen', stations: 'radio', surprise: 'surprise', record: 'record', search: 'search',
                     library: 'library', invite: 'invite' };
-  /* Decision 075: five sections. Stations and Surprise are pages Home opens, so they light Home;
+  /* Decisions 075 and 092: four sections. Stations and Surprise are pages Home opens, so they light Home;
      a play and a production light Record. */
-  const TAB_OF = { listen: 'home', series: 'browse', show: 'browse', episode: 'browse', person: 'browse', radio: 'home',
-                   surprise: 'home', record: 'record', own: 'record', plays: 'record', reader: 'record', readroom: 'record', class: 'library', invite: 'record', drama: 'browse', search: 'search', library: 'library' };
+  const TAB_OF = { listen: 'home', show: 'search', episode: 'search', person: 'search', radio: 'home',
+                   surprise: 'home', record: 'record', own: 'record', plays: 'record', reader: 'record', readroom: 'record', class: 'library', invite: 'record', drama: 'search', search: 'search', library: 'library' };
   /** Older names (Decisions 068, 075): an old ?view= opens the new section, and the address is rewritten. */
-  const RENAMED = { listen: 'home', series: 'browse', radio: 'stations', plays: 'record' };
+  const RENAMED = { listen: 'home', series: 'search', browse: 'search', radio: 'stations', plays: 'record' };
   const PAGE = 60;
 
   /* ================================================================
@@ -599,7 +598,7 @@
       if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     if (r.view !== 'plays' && r.view !== 'invite' && r.view !== 'drama') PlaysUI.leave();
-    ({ listen: renderListen, series: renderBrowse, show: renderShow, episode: renderEpisode, person: renderPerson,
+    ({ listen: renderListen, show: renderShow, episode: renderEpisode, person: renderPerson,
        radio: renderRadio, surprise: renderSurprise, record: renderRecord, own: (r) => (r.p.get('cast') ? EarUI : OwnUI).render(r, playsHelpers), plays: renderPlays, reader: renderReader, readroom: (r) => ReadUI.render(r, playsHelpers), class: (r) => ClassUI.render(r, playsHelpers), invite: renderInvite, drama: renderDrama, search: renderSearch,
        library: renderLibrary })[r.view](r);
     if (r.view === 'reader' || r.view === 'plays' || (r.view === 'own' && r.p.get('cast'))) VoicesStep.shared().firstUse();
@@ -702,7 +701,7 @@
       box.append(dayAndNight(rows, idx, today, seen));
       return true;
     });
-    homeRow(voicesBox, ['Most heard voices', el('a', { class: 'caption', href: '?view=browse&scope=voices' }, 'All voices')],
+    homeRow(voicesBox, ['Most heard voices', el('a', { class: 'caption', href: '?view=search&scope=voices' }, 'All voices')],
       () => API.voices(12), (voices, box) => {
         if (!voices.length) return false;
         box.append(el('ul', { class: 'g-faces-rail' }, ...voices.slice(0, 12).map(p => voiceFace(p))),
@@ -1737,21 +1736,9 @@
      SERIES BROWSE
   ================================================================ */
 
-  const decadeOf = (s) => (s.first ? `${s.first.slice(0, 3)}0` : null);
-  const networksOf = (s) => (s.networks ? s.networks.split(', ') : []);
+  const { decadeOf, networksOf, browseFilter } = API;
 
-  /* Browse lists series and plays together (WEB-DESIGN §4.3). A play's record carries no genre,
-     decade, or network, so any of those narrows to series; "Has a script" keeps what carries one:
-     the plays, and a series with an episode that links one (its index row's `scripts`). */
-  function browseFilter(rows, f, ...skips) {
-    const on = (k) => !skips.includes(k);
-    return rows.filter(s => (on('kind') ? !f.kind || s.kind === f.kind : true)
-      && (s.kind === 'plays' || !!f.singles === !API.isShow(s.episodes))
-      && (on('script') ? !f.script || s.hasScript : true)
-      && (on('genre') ? !f.genre || s.genre === f.genre : true)
-      && (on('decade') ? !f.decade || decadeOf(s) === f.decade : true)
-      && (on('network') ? !f.network || networksOf(s).includes(f.network) : true));
-  }
+  /* The faceted list of every show (WEB-DESIGN §4.3): Search with the field empty. */
 
   /** A castable script as a Browse row (contract: castable-scripts.json, read through API). */
   function playItem(script) {
@@ -1782,9 +1769,13 @@
         el('span', { class: 'g-face-count caption tabular' }, plural(p.episodes, 'episode', 'episodes'))));
   }
   /** Browse's Voices scope: the published most-heard list (contract §3.3 `voices`), most credited episodes first. */
-  function renderVoices(body, countLine) {
+  function renderVoices(body, countLine, q = '') {
     countLine.replaceChildren();
-    load(body, () => API.voices(), (rows) => {
+    const words = API.tokens(q).filter(w => w.length >= 2);
+    load(body, () => API.voices().then(all => (words.length
+      ? all.filter(p => { const t = API.tokens(p.name); return words.every(w => t.some(x => x.startsWith(w))); })
+      : all)), (rows) => {
+      if (!rows.length && words.length) { body.append(stateBox('empty', { text: `No voices match “${q.trim()}”.` })); return; }
       if (!rows.length) { body.append(stateBox('empty', { text: 'No voices listed yet.' })); return; }
       countLine.replaceChildren(el('span', { class: 'g-count nw' }, plural(rows.length, 'voice', 'voices')));
       body.append(el('ul', { class: 'g-faces g-faces-voices', 'aria-label': 'Most heard voices' }, ...rows.map(p => voiceFace(p))));
@@ -1793,63 +1784,102 @@
     });
   }
 
-  function renderBrowse(r) {
-    setTitle('Browse');
-    const scope = ['dramas', 'voices'].includes(r.p.get('scope')) ? r.p.get('scope') : 'shows';
+  /** Count what `fn` names across `list`, most first (ties by name). */
+  const facetCount = (list, fn) => {
+    const c = new Map();
+    list.forEach(s => [].concat(fn(s)).forEach(k => { if (k) c.set(k, (c.get(k) || 0) + 1); }));
+    return c;
+  };
+  const byCount = (c) => new Map([...c].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(b[0])));
+  /** Fill Genre, Decade, Network and Has a script from `rows`, each counted against the other three. */
+  function fillFacets(rows, f) {
+    const scripted = browseFilter(rows, f, 'script').filter(s => s.hasScript).length;
+    $('f-script-label').textContent = `Has a script (${num.format(scripted)})`;
+    $('f-script-label').parentElement.hidden = !scripted && !f.script;
+    fillSelect($('f-genre'), 'All genres', byCount(facetCount(browseFilter(rows, f, 'genre'), s => s.genre)), f.genre,
+      k => manifest.genreNames[k] || k);
+    const dec = facetCount(browseFilter(rows, f, 'decade'), decadeOf);
+    fillSelect($('f-decade'), 'All decades', new Map([...dec].sort()), f.decade, k => `${k}s`);
+    const nets = byCount(facetCount(browseFilter(rows, f, 'network'), networksOf));
+    fillSelect($('f-network'), 'All networks', new Map([...nets].slice(0, 40)), f.network);
+  }
+  const indexRow = (s) => ({ ...s, kind: 'series', hasScript: !onTV() && s.scripts > 0 });
+  const filtersOf = (p) => ({ kind: '', script: p.get('script') === '1', genre: p.get('genre') || '', decade: p.get('decade') || '',
+    network: p.get('network') || '', sort: p.get('sort') || 'popular', singles: p.get('singles') === '1' });
+
+  /** The address of the page as the field and the filters now stand (one address, Decision 092). */
+  function searchAddress() {
+    const p = new URLSearchParams({ view: 'search' });
+    const q = $('search-q').value;
+    if (q) p.set('q', q);
+    const scope = new URLSearchParams(location.search).get('scope');
+    if (['voices', 'dramas'].includes(scope)) p.set('scope', scope);
+    for (const k of ['genre', 'decade', 'network', 'sort']) {
+      const v = $(`f-${k}`).value;
+      if (v && !(k === 'sort' && v === 'popular')) p.set(k, v);
+    }
+    if ($('f-script').checked) p.set('script', '1');
+    if (new URLSearchParams(location.search).get('singles') === '1') p.set('singles', '1');
+    return p;
+  }
+
+  /** Search: the field, the scope bar, the filters, then the faceted list (field empty) or the results. */
+  function renderSearch(r) {
+    setTitle('Search');
+    const q = r.p.get('q') || '';
+    const input = $('search-q');
+    if (input.value !== q) input.value = q;
+    drawSearch(r.p);
+  }
+
+  function drawSearch(p) {
+    const q = p.get('q') || '';
+    const scope = ['dramas', 'voices'].includes(p.get('scope')) ? p.get('scope') : 'shows';
     const scopeBar = $('browse-scope');
-    scopeBar.replaceChildren(...[['shows', 'Shows', '?view=browse'], ['voices', 'Voices', '?view=browse&scope=voices'],
-      ['dramas', 'Ear dramas', '?view=browse&scope=dramas']].map(([k, label, href]) =>
-      el('button', { type: 'button', 'aria-pressed': String(scope === k), onclick: () => { if (scope !== k) navigate(href); } }, label)));
+    const hrefOf = (k) => { const x = new URLSearchParams({ view: 'search' }); if (q) x.set('q', q); if (k !== 'shows') x.set('scope', k); return `?${x}`; };
+    scopeBar.replaceChildren(...[['shows', 'Shows'], ['voices', 'Voices'], ['dramas', 'Ear dramas']].map(([k, label]) =>
+      el('button', { type: 'button', 'aria-pressed': String(scope === k), onclick: () => { if (scope !== k) navigate(hrefOf(k), true); } }, label)));
     $('browse-filters').hidden = scope !== 'shows';
+    $('search-form').hidden = scope === 'dramas';
+    ++searchSeq;
+    $('search-body').replaceChildren();
+    const body = $('browse-body');
     if (scope === 'voices') {
-      renderVoices($('browse-body'), $('browse-count'));
+      renderVoices(body, $('browse-count'), q);
       return;
     }
     if (scope === 'dramas') {
-      PlaysUI.renderDramas($('browse-body'), $('browse-count'), playsHelpers);
+      PlaysUI.renderDramas(body, $('browse-count'), playsHelpers);
       return;
     }
-    const kind = '';   // Decision 075: the plays are Record's; Browse lists series
-    const f = { kind, script: r.p.get('script') === '1', genre: r.p.get('genre') || '', decade: r.p.get('decade') || '',
-                network: r.p.get('network') || '', sort: r.p.get('sort') || 'popular', singles: r.p.get('singles') === '1' };
-    const body = $('browse-body');
+    const f = filtersOf(p);
     $('f-sort').value = f.sort;
     $('f-script').checked = f.script;
+    if (API.tokens(q).some(w => w.length >= 2)) {
+      body.replaceChildren();
+      $('browse-count').replaceChildren();
+      runSearch(q, f);
+      return;
+    }
+    drawBrowse(f);
+  }
+
+  function drawBrowse(f) {
+    const body = $('browse-body');
     load(body, async () => {
       const [idx, m] = await Promise.all([API.seriesIndex(), API.manifest()]);
       manifest = m;
-      return { rows: idx.rows.map(s => ({ ...s, kind: 'series', hasScript: !onTV() && s.scripts > 0 })) };
+      return { rows: idx.rows.map(indexRow) };
     }, ({ rows }) => {
-      const count = (list, fn) => {
-        const c = new Map();
-        list.forEach(s => [].concat(fn(s)).forEach(k => { if (k) c.set(k, (c.get(k) || 0) + 1); }));
-        return c;
-      };
-      const byCount = (c) => new Map([...c].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(b[0])));
-      const scripted = browseFilter(rows, f, 'script').filter(s => s.hasScript).length;
-      $('f-script-label').textContent = `Has a script (${num.format(scripted)})`;
-      $('f-script-label').parentElement.hidden = !scripted && !f.script;
-      fillSelect($('f-genre'), 'All genres', byCount(count(browseFilter(rows, f, 'genre'), s => s.genre)), f.genre,
-        k => manifest.genreNames[k] || k);
-      const dec = count(browseFilter(rows, f, 'decade'), decadeOf);
-      fillSelect($('f-decade'), 'All decades', new Map([...dec].sort()), f.decade, k => `${k}s`);
-      const nets = byCount(count(browseFilter(rows, f, 'network'), networksOf));
-      fillSelect($('f-network'), 'All networks', new Map([...nets].slice(0, 40)), f.network);
+      fillFacets(rows, f);
 
       const list = browseFilter(rows, f);
       const key = s => s.sortName || s.name;
-      const byName = (a, b) => key(a).localeCompare(key(b), 'en', { sensitivity: 'base' });
-      const sorters = {
-        popular: API.byDownloads(byName),
-        name: byName,
-        count: (a, b) => b.episodes - a.episodes || byName(a, b),
-        first: (a, b) => (a.first || '9999').localeCompare(b.first || '9999') || byName(a, b),
-      };
-      list.sort(sorters[f.sort] || sorters.popular);
+      API.sortSeries(list, f.sort);
       const plays = list.filter(s => s.kind === 'plays').length;
       const series = list.length - plays;
       const here = (over) => {
-        const p = new URLSearchParams({ view: 'browse' });
+        const p = new URLSearchParams({ view: 'search' });
         const v = { ...f, ...over };
         for (const k of ['genre', 'decade', 'network', 'sort']) if (v[k] && !(k === 'sort' && v[k] === 'popular')) p.set(k, v[k]);
         if (v.script) p.set('script', '1');
@@ -1883,7 +1913,7 @@
             })]))) : null;
 
       if (!list.length) {
-        const clear = f.sort === 'popular' ? '?view=browse' : `?view=browse&sort=${encodeURIComponent(f.sort)}`;
+        const clear = f.sort === 'popular' ? '?view=search' : `?view=search&sort=${encodeURIComponent(f.sort)}`;
         body.append(stateBox('empty', { text: 'Nothing matches these filters.', action: { label: 'Clear filters', href: clear } }));
         return;
       }
@@ -1928,16 +1958,7 @@
     });
   }
 
-  $('browse-filters').addEventListener('change', () => {
-    const p = new URLSearchParams({ view: 'browse' });
-    for (const k of ['genre', 'decade', 'network', 'sort']) {
-      const v = $(`f-${k}`).value;
-      if (v && !(k === 'sort' && v === 'popular')) p.set(k, v);
-    }
-    if ($('f-script').checked) p.set('script', '1');
-    if (new URLSearchParams(location.search).get('singles') === '1') p.set('singles', '1');
-    navigate(`?${p}`, true);
-  });
+  $('browse-filters').addEventListener('change', () => navigate(`?${searchAddress()}`, true));
 
   /* ================================================================
      SERIES PAGE
@@ -2058,8 +2079,8 @@
         listBox.replaceChildren(eps.length ? episodeList(eps, { genre: s.genre }) : stateBox('empty', { text: 'No episodes in this season.' }));
       };
 
-      const genreLink = genre && s.genre ? el('a', { class: 'g-kicker-link', href: `?view=browse&genre=${encodeURIComponent(s.genre)}`,
-        'aria-label': `Browse ${genre}` }, genre) : genre;
+      const genreLink = genre && s.genre ? el('a', { class: 'g-kicker-link', href: `?view=search&genre=${encodeURIComponent(s.genre)}`,
+        'aria-label': `Search ${genre}` }, genre) : genre;
       const lead = API.seriesLead(s);
       const head = headBoard({ series: s, hero: true, picture: lead, kicker: genreLink ? [genreLink] : null, name: s.name,
         facts: API.showFacts(s, years(s.first, s.last), plural(s.episodes.length, 'episode', 'episodes')), first: s.first, last: s.last, years: s.years });
@@ -2362,42 +2383,59 @@
   let searchTimer = null;
 
   /** Word-prefix, as everywhere (WEB-DESIGN §4.6): every query word begins a word of the title or author. */
-  function renderSearch(r) {
-    setTitle('Search');
-    const q = r.p.get('q') || '';
-    const input = $('search-q');
-    if (input.value !== q) input.value = q;
-    runSearch(q);
-  }
-
-  async function runSearch(q) {
+  async function runSearch(q, f = filtersOf(new URLSearchParams())) {
     const seq = ++searchSeq;
     const body = $('search-body');
     const words = API.tokens(q).filter(w => w.length >= 2);
     if (!words.length) { body.replaceChildren(); return; }
     body.replaceChildren(stateBox('loading'));
     try {
-      const [series, numbers, scripts, people, aired, saidAll, mine] = await Promise.all([API.searchSeries(q),
-        API.searchEpisodeNumbers(q), onTV() ? [] : castable(), API.searchPeople(q), API.searchAired(q),
-        API.searchSaidNumbers(q), onTV() ? [] : OwnUI.matching(words).catch((e) => { console.error(e); return []; })]);
+      const narrowed = API.filterActive(f);
+      const none = { total: 0, rows: [] };
+      const [idx, hits, numbers, scripts, people, aired, saidAll, mine] = await Promise.all([API.seriesIndex(), API.searchSeries(q, Infinity),
+        API.searchEpisodeNumbers(q), onTV() || narrowed ? [] : castable(), narrowed ? none : API.searchPeople(q), API.searchAired(q),
+        API.searchSaidNumbers(q), onTV() || narrowed ? [] : OwnUI.matching(words).catch((e) => { console.error(e); return []; })]);
       if (seq !== searchSeq) return;
+      const { byKey } = idx;
+      const qf = { ...f, singles: null };
+      const matches = hits.rows.map(indexRow);
+      manifest = await API.manifest();
+      fillFacets(matches, qf);
+      const kept = API.sortSeries(API.browseFilter(matches, qf), f.sort);
+      const series = { total: kept.length, rows: kept };
+      const keep = narrowed ? (d) => API.episodeKept(byKey.has(d.series) ? indexRow(byKey.get(d.series)) : null, d, f) : null;
       const playBox = el('div');
       const playsFound = !onTV() && scripts.length ? await playSearch(playBox, q, scripts, { current: () => seq === searchSeq, ids: 'rs' }) : false;
       if (seq !== searchSeq) return;
       const titled = new Set(numbers);
       const said = saidAll.filter(n => !titled.has(n));
       body.replaceChildren();
-      const addOwn = !playsFound && !mine.length && !onTV() ? el('div', { class: 'actions' }, OwnUI.addLink(playsHelpers, 'btn')) : null;
+      const addOwn = !playsFound && !mine.length && !onTV() && !narrowed ? el('div', { class: 'actions' }, OwnUI.addLink(playsHelpers, 'btn')) : null;
       if (!series.total && !people.total && !numbers.length && !playsFound && !(aired && aired.rows.length)
           && !said.length && !mine.length) {
-        body.append(stateBox('empty', { text: `No matches for “${q.trim()}”.` }), ...[addOwn].filter(Boolean));
+        body.append(stateBox('empty', narrowed ? { text: `No matches for “${q.trim()}” with these filters.`, action: { label: 'Clear filters', href: `?view=search&q=${encodeURIComponent(q.trim())}` } }
+          : { text: `No matches for “${q.trim()}”.` }), ...[addOwn].filter(Boolean));
         return;
       }
+      const settle = () => {
+        if (seq === searchSeq && !body.querySelector('section')) body.prepend(stateBox('empty', { text: `No matches for “${q.trim()}” with these filters.`, action: { label: 'Clear filters', href: `?view=search&q=${encodeURIComponent(q.trim())}` } }));
+      };
       if (series.total) {
-        body.append(el('section', { class: 'block', 'aria-labelledby': 'rs-h' },
+        const list = el('ul', { class: 'series-list' }, series.rows.slice(0, 8).map(seriesRow));
+        const sec = el('section', { class: 'block', 'aria-labelledby': 'rs-h' },
           el('div', { class: 'block-head' }, el('h2', { class: 'section-header', id: 'rs-h' }, 'Series'),
-            el('span', { class: 'caption' }, plural(series.total, 'series', 'series'))),
-          el('ul', { class: 'series-list' }, series.rows.map(seriesRow))));
+            el('span', { class: 'caption' }, plural(series.total, 'series', 'series'))), list);
+        if (series.total > 8) {
+          let shown = 8;
+          const more = el('button', { type: 'button', class: 'btn btn-ghost' }, 'Show more');
+          more.addEventListener('click', () => {
+            series.rows.slice(shown, shown + 30).forEach(r => list.append(seriesRow(r)));
+            shown += 30;
+            if (shown >= series.total) more.remove();
+          });
+          sec.append(more);
+        }
+        body.append(sec);
       }
       if (people.total) {
         body.append(el('section', { class: 'block', 'aria-labelledby': 'rpe-h' },
@@ -2413,81 +2451,61 @@
           el('ul', { class: 'series-list' }, mine.map(row => OwnUI.scriptRow(row, playsHelpers)))));
       }
       if (aired && aired.rows.length) {
-        const { byKey } = await API.seriesIndex();
-        if (seq !== searchSeq) return;
         body.append(pagedEpisodes('ra-h', `Aired ${API.dateLabel(aired.prefix)}`, aired.rows.length,
-          async (from, to) => aired.rows.slice(from, to), byKey, seq, q));
+          async (from, to) => aired.rows.slice(from, to), byKey, seq, q, 30, null, keep, f, settle));
       }
       if (numbers.length) {
-        const { byKey } = await API.seriesIndex();
-        const list = el('ul', { class: 'ep-list' });
-        const sec = el('section', { class: 'block', 'aria-labelledby': 're-h' },
-          el('div', { class: 'block-head' }, el('h2', { class: 'section-header', id: 're-h' }, 'Episodes'),
-            el('span', { class: 'caption' }, plural(numbers.length, 'episode', 'episodes'))), list);
-        body.append(sec);
-        let shown = 0;
-        const more = el('button', { type: 'button', class: 'btn btn-ghost' }, 'Show more');
-        const page = async () => {
-          more.disabled = true;
-          try {
-            const docs = await API.searchDocs(numbers.slice(shown, shown + 30));
-            if (seq !== searchSeq) return;
-            docs.forEach(d => list.append(episodeRow({ ...d, seriesName: byKey.get(d.series)?.name || null },
-              { showSeries: true })));
-            paintProgress(list);
-            shown += docs.length;
-            if (shown >= numbers.length) more.remove();
-          } catch (err) {
-            console.error(err);
-            more.replaceWith(stateBox(problem(err), { retry: () => runSearch(q) }));
-          }
-          more.disabled = false;
-        };
-        more.addEventListener('click', page);
-        await page();
-        if (shown < numbers.length) sec.append(more);
+        body.append(pagedEpisodes('re-h', 'Episodes', numbers.length,
+          (from, to) => API.searchDocs(numbers.slice(from, to)), byKey, seq, q, 30, null, keep, f, settle));
       }
       if (said.length) {
-        const { byKey } = await API.seriesIndex();
-        if (seq !== searchSeq) return;
         const heard = API.saidWords(q);
         body.append(pagedEpisodes('rt-h', API.transcriptLabel, said.length,
-          (from, to) => API.searchDocs(said.slice(from, to)), byKey, seq, q, 10, (ep, row) => quoteInto(ep, row, heard)));
+          (from, to) => API.searchDocs(said.slice(from, to)), byKey, seq, q, 10, (ep, row) => quoteInto(ep, row, heard), keep, f, settle));
       }
       if (addOwn) body.append(addOwn);
     } catch (err) {
       if (seq !== searchSeq) return;
       console.error(err);
-      body.replaceChildren(stateBox(problem(err), { retry: () => runSearch(q) }));
+      body.replaceChildren(stateBox(problem(err), { retry: () => runSearch(q, f) }));
     }
   }
 
-  /** A titled section of episode rows, `size` at a time behind Show more; `decorate` adds to each row. */
-  function pagedEpisodes(id, title, total, fetchRows, byKey, seq, q, size = 30, decorate = null) {
+  /** A titled section of episode rows, `size` at a time behind Show more; `decorate` adds to each row. `keep`
+      (Decision 092) drops matched episodes the filters rule out: the raw list is read on until `size` rows are kept,
+      the count is the kept so far (with a plus while more is unread), and a section that keeps none is removed. */
+  function pagedEpisodes(id, title, total, fetchRows, byKey, seq, q, size = 30, decorate = null, keep = null, f = undefined, settle = null) {
     const list = el('ul', { class: 'ep-list' });
+    const countEl = el('span', { class: 'caption' }, plural(total, 'episode', 'episodes'));
     const sec = el('section', { class: 'block', 'aria-labelledby': id },
-      el('div', { class: 'block-head' }, el('h2', { class: 'section-header', id }, title),
-        el('span', { class: 'caption' }, plural(total, 'episode', 'episodes'))), list);
-    let shown = 0;
+      el('div', { class: 'block-head' }, el('h2', { class: 'section-header', id }, title), countEl), list);
+    let read = 0, kept = 0;
     const more = el('button', { type: 'button', class: 'btn btn-ghost' }, 'Show more');
     const page = async () => {
       more.disabled = true;
       try {
-        const docs = await fetchRows(shown, shown + size);
-        if (seq !== searchSeq) return;
-        docs.forEach(d => {
-          const ep = { ...d, seriesName: byKey.get(d.series)?.name || null };
-          const row = episodeRow(ep, { showSeries: true });
-          if (decorate) decorate(ep, row);
-          list.append(row);
-        });
+        let got = 0;
+        while (read < total && got < size) {
+          const docs = await fetchRows(read, Math.min(read + size, total));
+          if (seq !== searchSeq) return;
+          if (!docs.length) { read = total; break; }
+          read += docs.length;
+          docs.filter(d => !keep || keep(d)).forEach(d => {
+            const ep = { ...d, seriesName: byKey.get(d.series)?.name || null };
+            const row = episodeRow(ep, { showSeries: true });
+            if (decorate) decorate(ep, row);
+            list.append(row);
+            got++; kept++;
+          });
+        }
         paintProgress(list);
-        shown += docs.length;
-        if (shown >= total) more.remove();
+        if (keep) countEl.textContent = plural(kept, 'episode', 'episodes') + (read < total ? '+' : '');
+        if (read >= total) more.remove();
         else if (!more.isConnected) sec.append(more);
+        if (keep && !kept && read >= total) { sec.remove(); if (settle) settle(); }
       } catch (err) {
         console.error(err);
-        more.replaceWith(stateBox(problem(err), { retry: () => runSearch(q) }));
+        more.replaceWith(stateBox(problem(err), { retry: () => runSearch(q, f) }));
       }
       more.disabled = false;
     };
@@ -2511,17 +2529,16 @@
     }
   }
 
-  $('search-q').addEventListener('input', (e) => {
+  const redraw = () => {
+    const p = searchAddress();
+    history.replaceState(history.state, '', `?${p}`);
+    drawSearch(p);
+  };
+  $('search-q').addEventListener('input', () => {
     clearTimeout(searchTimer);
-    const q = e.target.value;
-    searchTimer = setTimeout(() => {
-      const p = new URLSearchParams({ view: 'search' });
-      if (q) p.set('q', q);
-      history.replaceState(history.state, '', `?${p}`);
-      runSearch(q);
-    }, 180);
+    searchTimer = setTimeout(redraw, 180);
   });
-  $('search-form').addEventListener('submit', (e) => { e.preventDefault(); clearTimeout(searchTimer); runSearch($('search-q').value); });
+  $('search-form').addEventListener('submit', (e) => { e.preventDefault(); clearTimeout(searchTimer); redraw(); });
 
   /* ================================================================
      PLAYS (js/plays-ui.js draws them with these helpers)
@@ -2678,7 +2695,7 @@
      LIBRARY (this device)
   ================================================================ */
 
-  const BROWSE = { label: 'Browse', href: '?view=browse' };
+  const BROWSE = { label: 'Browse', href: '?view=search' };
   /* Library (WEB-DESIGN §4.7, Decision 087): Listening | Making over one foot; an empty section is absent. */
   const SIDE_KEY = 'ed.library.side';
   const UP_NEXT_ROWS = 5;

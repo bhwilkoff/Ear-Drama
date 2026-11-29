@@ -793,6 +793,65 @@ test('the play library: the index when published, the bundle when not; a script 
   assertEq(threw, 'offline', 'a library script that cannot load and is not bundled reports why');
 });
 
+// Decision 092: the filters over a query (Search = the field over Browse's filters).
+const F0 = { script: false, genre: '', decade: '', network: '', sort: 'popular', singles: null };
+const SHOWS = [
+  { key: 'gunsmoke', name: 'Gunsmoke', genre: 'western', first: '1952-04-26', networks: 'CBS', episodes: 400, kind: 'series', hasScript: true },
+  { key: 'lone', name: 'The Lone Ranger', genre: 'western', first: '1933-01-30', networks: 'ABC, Mutual', episodes: 300, kind: 'series', hasScript: false },
+  { key: 'gang', name: 'Gangbusters', genre: 'drama', first: '1936-07-20', networks: 'CBS', episodes: 200, kind: 'series', hasScript: false },
+  { key: 'one', name: 'Gun One-Off', genre: null, first: null, networks: null, episodes: 1, kind: 'series', hasScript: false },
+];
+test('search filters: no filter keeps every series, singles included when singles is null', () => {
+  assertEq(API.browseFilter(SHOWS, F0).length, 4);
+  assertEq(API.browseFilter(SHOWS, { ...F0, singles: false }).length, 3, 'the browse list leaves singles out');
+  assert(!API.filterActive(F0) && !API.filterActive({ ...F0, sort: 'name', singles: true }), 'sort and singles do not narrow');
+});
+test('search filters: genre, network, decade and script narrow the series', () => {
+  assertEq(API.browseFilter(SHOWS, { ...F0, genre: 'western' }).length, 2);
+  assertEq(API.browseFilter(SHOWS, { ...F0, network: 'Mutual' }).map(s => s.key).join(), 'lone');
+  assertEq(API.browseFilter(SHOWS, { ...F0, decade: '1950' }).map(s => s.key).join(), 'gunsmoke');
+  assertEq(API.browseFilter(SHOWS, { ...F0, script: true }).map(s => s.key).join(), 'gunsmoke');
+});
+test('search filters: a facet counts against the others, never its own choice', () => {
+  const f = { ...F0, genre: 'western', decade: '1950' };
+  const genres = new Set(API.browseFilter(SHOWS, f, 'genre').map(s => s.genre));
+  assertEq([...genres].join(), 'western', 'only the decade-matching genre is offered, no zero choice');
+  assertEq(API.browseFilter(SHOWS, f, 'decade').length, 2, 'both westerns offer their decades');
+  assertEq(API.browseFilter(SHOWS, f).length, 1);
+});
+test('search filters: an episode follows its series and its own air date', () => {
+  const [gun, lone] = SHOWS;
+  assert(API.episodeKept(null, { date: '1955-01-01' }, F0), 'no filter keeps everything, even an unknown series');
+  assert(!API.episodeKept(null, { date: '1955-01-01' }, { ...F0, genre: 'western' }), 'an unknown series cannot pass a filter');
+  assert(API.episodeKept(gun, { date: '1955-01-01' }, { ...F0, genre: 'western' }), 'series genre');
+  assert(!API.episodeKept(gun, { date: '1955-01-01' }, { ...F0, genre: 'drama' }), 'wrong genre');
+  assert(!API.episodeKept(lone, { date: '1950-01-01' }, { ...F0, script: true }), 'series has no script');
+  assert(API.episodeKept(lone, { date: '1955-03-04' }, { ...F0, decade: '1950' }), 'the episode, not the series, sets the decade');
+  assert(!API.episodeKept(lone, { date: '1938-03-04' }, { ...F0, decade: '1950' }), 'episode outside the decade');
+  assert(!API.episodeKept(lone, { date: null }, { ...F0, decade: '1950' }), 'an undated episode has no decade');
+});
+test('search filters: Sort orders the series', () => {
+  assertEq(API.sortSeries([...SHOWS], 'name').map(s => s.key).join(), 'gang,one,gunsmoke,lone');
+  assertEq(API.sortSeries([...SHOWS], 'first').map(s => s.key)[0], 'lone', 'oldest first');
+  assertEq(API.sortSeries([...SHOWS], 'count').map(s => s.key)[0], 'gunsmoke');
+});
+
+// The page itself: one section, one address (read from the shipped files).
+test('search page: four destinations, no Browse, Browse links forward to Search', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(__dirname + '/../index.html', 'utf-8');
+  const js = fs.readFileSync(__dirname + '/app.js', 'utf-8');
+  const navs = [...html.matchAll(/data-nav="(\w+)"/g)].map(m => m[1]);
+  assertEq(navs.filter(n => n === 'browse').length, 0, 'no Browse tab or sidebar item');
+  assertEq([...new Set(navs)].join(), 'home,search,record,library', 'four destinations in order');
+  assert(!/id="view-series"/.test(html), 'no Browse section');
+  const view = html.slice(html.indexOf('id="view-search"'));
+  assert(view.indexOf('id="search-q"') < view.indexOf('id="browse-scope"') && view.indexOf('id="browse-scope"') < view.indexOf('id="browse-filters"'),
+    'field, then scope bar, then filters');
+  assert(/RENAMED = \{[^}]*browse: 'search'/.test(js) && /RENAMED = \{[^}]*series: 'search'/.test(js), '?view=browse and ?view=series are rewritten to search');
+  assert(!/href: `?view=browse|href: '\?view=browse/.test(js), 'no link in the app opens ?view=browse');
+});
+
 // --- RUNNER ----------------------------------------------------------
 
 async function run() {

@@ -18,6 +18,7 @@
       else if (head === 'person' && rest) to.set('person', rest);
       else if (head === 'drama' && rest) to.set('drama', rest);
       else if (head === 'search') { to.set('view', 'search'); if (q.get('q')) to.set('q', q.get('q')); }
+      else if (head === 'browse') { to.set('view', 'search'); q.forEach(function (v, k) { to.set(k, v); }); }
       else if (head === 'library') to.set('view', 'library');
       else if (head === 'parts') to.set('read-room', 'parts');
       else if (head === 'listen') to.set('view', 'listen');

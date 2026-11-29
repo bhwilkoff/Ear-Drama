@@ -49,14 +49,14 @@ web app follows today.
 
 ## §3 Routing and URL state
 
-- **§3.1 Query routes, not hash routes.** `?view=home|browse|record|search|library`
-  (Decision 075), and the two pages Home opens, `?view=stations` and
-  `?view=surprise`; `?view=browse&genre=&decade=&network=&script=1&sort=`,
+- **§3.1 Query routes, not hash routes.** `?view=home|search|record|library`
+  (Decisions 075, 092), and the two pages Home opens, `?view=stations` and
+  `?view=surprise`; `?view=search&q=&scope=voices|dramas&genre=&decade=&network=&script=1&sort=` (Decision 092: one page for the field and the filters),
   `?view=record&voices=&length=&form=&era=&sort=` with `balance=`, `subject=`, `locc=`, `oneact=1`, `collection=`, `scenes=`, `q=` (§4.15), `?view=record&add=1` and
   `?script={own script id}&edit=parts` (§4.21, on this browser only: no path twin, no app link),
   `?cast={episode id}` (§4.22, the same),
   `?series={key}&season=`, `?item={episode id}`, `?person={person id}&order=newest`
-  (§4.14), `?view=search&q=`,
+  (§4.14),
   `?view=library&side=listen|make&list=upnext|history|marks&productions={script id}&section=voices` (§4.7; the older `&tab=continue|queue|following|history|dramas` still opens, read as the side or list it became), the script reader (§4.16) `?read={script id}` with an
   optional `&line={line id}` to open at a line, and for an ear drama (§4.10) `?play={script id}`,
   `?production={id}`, `?production={id}&part={part id}`, `?room={CODE}`
@@ -64,7 +64,8 @@ web app follows today.
   `&screen=1`) for reading together (§4.17, §4.18; the path twin `/read/{CODE}`), and
   `?class={id}` (`&cast={production id}`) for the class page (§4.19). Every
   older name still opens, rewritten in place (`history.replaceState`) so the
-  address shows the new one: `?view=listen` is Home, `?view=series` Browse,
+  address shows the new one: `?view=listen` is Home, `?view=series` and
+  `?view=browse` (with every parameter it carried) Search,
   `?view=radio` Stations, and `?view=plays` and `?view=browse&kind=plays`
   are Record. `?view=stations` and `?view=surprise` stay as they are
   (Decision 075 moved them off the nav, not off the web). This inverts the
@@ -72,6 +73,9 @@ web app follows today.
   forward into. A production lives only in the browser that made it
   (PLAYS-DESIGN §6), so its routes have no path twin and no app link; a
   shared one is reached by its invite, `/invite#{token}` (§4.10a).
+  - *Replaced* (2026-11-28, Decision 092): "`?view=home|browse|record|search|library`
+    (Decision 075) ... `?view=browse&genre=&decade=&network=&script=1&sort=` ...
+    `?view=search&q=`", two routes for one question.
   - *Replaced* (2026-11-14): "`?view=home|browse|stations|surprise|search|library`
     (Decision 068) ... `?view=plays` Browse narrowed to plays (`kind=plays`)".
 - **§3.2 Every `eardrama://` link has an `https://eardrama.org` path
@@ -87,23 +91,27 @@ web app follows today.
 
 ## §4 Surfaces
 
-- **§4.1 Navigation: five sections, Record among them** (Decision 075,
+- **§4.1 Navigation: four sections, Record among them** (Decisions 075 and 092,
   owner 2026-11-14: *"It is entirely unclear what the app is or how to use
   it easily ... Right now, it just shows as a database of old content"* and
   *"The ability/functionality for recording new Ear Dramas is significantly
-  buried"*). Five destinations, **Home, Browse, Record, Search, Library**: a
-  bottom tab bar on a phone, five columns from 320 px, and a sidebar from
-  768 px listing the same five, nothing more. Each owns one verb (the verb
+  buried"*). Four destinations, **Home, Search, Record, Library**: a
+  bottom tab bar on a phone, four columns from 320 px, and a sidebar from
+  768 px listing the same four, nothing more (a TV has no Record). Each owns one verb (the verb
   test, Archive Watch iOS-DESIGN §12.2): Home is what is on now and where
-  to start, Browse is every show by facet, Record is making an ear drama
-  (your productions, then the plays), Search finds, Library is yours.
+  to start, Search finds, by word or by facet (every show with the field empty), Record is making an ear drama
+  (your productions, then the plays), Library is yours.
   **Stations** is a page Home opens (its live block's "All stations" and
   the dial), and **Surprise** is a button in Home's heading row;
-  both keep their URLs (§3.1) and light the Home tab. The phone's five
-  reduce to the car's four (Continue, Stations, Browse, Downloads) without
-  a new one (R17). Depth is at most two from a section: section, series,
+  both keep their URLs (§3.1) and light the Home tab. The phone's four
+  reach the car's four (Continue, Stations, Browse, Downloads), which keep their own names (R17). Depth is at most two from a section: section, series,
   episode; Record, play, cast sheet; Home, Stations; a season or a Library
   section is a segmented scope, never a push.
+  - *Replaced* (2026-11-28, Decision 092; owner: *"Can we combine the search and browse
+    functionalities? ... I don't know that we need two different surfaces/pages at all."*):
+    "Five destinations, **Home, Browse, Record, Search, Library** ... Home is what is on now
+    and where to start, Browse is every show by facet, Record is making an ear drama (your
+    productions, then the plays), Search finds, Library is yours."
   - *Replaced* (2026-11-14, Decision 075): "Six destinations, **Home,
     Browse, Stations, Surprise, Search, Library** (Decision 068) ... There
     is no section for a content type: a stage play sits in Browse and
@@ -282,9 +290,10 @@ web app follows today.
   hero's window; no rail opens on a show the row above shows; no show twice (hero, rails, night
   tiles); at 1024 px and wider the scene's board is at most 60% of the column; On the air never
   shows a `#NNN` upload tag, against a fixture that gives every slot a raw title (`fx.html`).
-- **§4.3 Browse** (was Series, Decision 068) lists the radio series. The
+- **§4.3 Browse is Search with the field empty** (Decision 092; was a section, Decision 068). With no words in
+  the field, Search (§4.6) lists the radio series. The
   plays moved to Record (§4.15, Decision 075); a play is still found by
-  Search. Its filters are visible controls in one row, as Archive Watch's
+  Search. Its filters are visible controls in one row under the field and the scope bar (Shows | Voices | Ear dramas), as Archive Watch's
   chips (its iOS-DESIGN §4.2a): Genre, Decade, Network, "Has a script",
   and Sort. Sort is Popular (the default), A to Z, Most episodes, and
   Oldest first. Popular is the published `downloads` (contract §3.3):
@@ -296,6 +305,8 @@ web app follows today.
   selection, so no offered choice yields zero rows (§10.5). The real count
   is shown. "Has a script" narrows to the series with an episode whose
   Detail row carries a `script` (contract §3.1).
+  - *Replaced* (2026-11-28, Decision 092): "**§4.3 Browse** (was Series, Decision 068) lists the radio
+    series", a section of its own at `?view=browse`, whose filters stood without a field.
   - *Replaced* (2026-11-14): "lists radio series and stage plays together
     ... Kind (Any kind, Series, Plays) ... A play has no count, so under
     Popular it sorts after every counted series", which headed a list of
@@ -333,7 +344,19 @@ web app follows today.
     2026-10-22 in headless Chrome from `http://127.0.0.1`: the fetch
     followed archive.org's 302 to the storage node, which answered 200,
     `access-control-allow-origin: *`, `text/plain; charset=utf-8`.
-- **§4.6 Search** is word-prefix over the projection's term files,
+- **§4.6 Search** (Decision 092) is one page: the field, then the scope bar (Shows | Voices | Ear dramas;
+  the scope bar is not drawn on a TV), then the filters
+  (Genre, Decade, Network, Sort, Has a script, §4.3), then the body. With the field empty the body is the
+  faceted list of every show (§4.3). With words in it the body is the results below, and the filters
+  narrow them: **Series** by the series' genre, network, decade and script and ordered by Sort; the
+  episode sections (Aired, Episodes, Automatic transcript) by their series' genre, network and script
+  and by the episode's own air date's decade; **People, Plays, Characters, Lines and Your scripts leave
+  while any filter is set** and return when it is cleared (a filter cannot describe them). Facet counts
+  are computed against the query's series matches and the other facets (the `browseFilter` rule), so no
+  offered choice yields nothing; "Has a script" and the decade of an episode that no show matches still
+  count only shows. On Voices the field filters the list by name; on Ear dramas the field and the filters are
+  not drawn (the list is paged from the Worker). The query and the filters are one address (§3.1).
+  Series search is word-prefix over the projection's term files,
   debounced 180 ms, series first, then people (§4.14, from
   `search/people/`, most episodes first, eight shown with the total), then
   plays (B31 §3.3: **Plays**, word prefix on the title and author; **Characters**, a role's printed name from
@@ -359,6 +382,9 @@ web app follows today.
   does not load. The query is mirrored to the URL. The client never builds
   an index of its own from fetched transcripts: it would search only what
   this browser happened to open.
+  - *Replaced* (2026-11-28, Decision 092): "**§4.6 Search** is word-prefix over the projection's term
+    files, debounced 180 ms, series first ...", a page that was only a field, with no scope and no
+    filters, beside a Browse that was only filters.
 - **§4.7 Library** (Decision 087, owner 2026-11-23: *"Most people we exclusively use this app for
   listening, so let's do option B to make it easier for them to use the app that way."*). One scroll:
   the heading, a two-way segmented control **Listening** | **Making** (`#library-sides`, buttons with

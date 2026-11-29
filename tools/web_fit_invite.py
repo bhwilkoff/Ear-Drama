@@ -114,7 +114,7 @@ FRAMES = [  # name, path, kind, ready, signed
     ('invite-out', '/?view=invite&mute=1', 'invite', r'Take part', False),
     ('invite-in', '/?view=invite&mute=1', 'invite', r'Take part', True),
     ('invite-gone', '/?view=invite&mute=1', 'gone', r'has ended', False),
-    ('dramas', '/?view=browse&scope=dramas&mute=1', 'dramas', r'ear dramas', False),
+    ('dramas', '/?view=search&scope=dramas&mute=1', 'dramas', r'ear dramas', False),
     ('drama', '/?drama=d0&mute=1', 'drama', r'Play', False),
     ('drama-wait', '/?drama=d1&mute=1', 'preparing', r'still being prepared', False),
     ('home', '/?mute=1', 'home', r'New ear dramas', False),

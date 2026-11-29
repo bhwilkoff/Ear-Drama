@@ -47,8 +47,8 @@ pools (Suspense, most of the catalog); never for a public deploy until
 the DMCA agent is registered. To read data from another host, change
 the meta tag's `content` to that base URL.
 
-**Routes**: `?view=home|browse|stations|surprise|search|library` (the pre-068 `listen|series|radio|plays` are rewritten to them), `?series={key}`
-(`&season=1948-49|undated`), `?item={episode id}`, `?view=search&q=`,
+**Routes**: `?view=home|search|stations|surprise|record|library` (`browse`, `series` and the pre-068 `listen|radio|plays` are rewritten to them; Decision 092 folded Browse into Search), `?series={key}`
+(`&season=1948-49|undated`), `?item={episode id}`, `?view=search&q=&scope=&genre=&decade=&network=&script=1&sort=`,
 `?view=library&side=listen|make&list=upnext|history|marks&section=voices` (Decision 087; the older `&tab=` still opens). `404.html` forwards the
 path twins `/series/{key}`, `/episode/{id}`, `/search?q=`, `/library`.
 

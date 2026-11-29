@@ -86,7 +86,7 @@ def pages(data):
     q = urllib.parse.quote
     return [
         ('home', '?view=home&mute=1', r'Start a show', True),
-        ('browse', '?view=browse&mute=1', r'\d shows', True),
+        ('browse', '?view=search&mute=1', r'\d shows', True),
         ('series-picture', f"?series={q(pic[F['key']])}&mute=1", re.escape(pic[F['name']]), False),
         ('series-label', f"?series={q(nopic[F['key']])}&mute=1", re.escape(nopic[F['name']]), True),
         ('episode-label', f"?item={q(ep[0])}&mute=1", re.escape(nopic[F['name']]), True),
