@@ -3243,30 +3243,63 @@
     clearInterval(radioSet.clockTimer);
     radioMode(false);
   }
-  /** Radio mode (RADIOS-DESIGN §4.2): the set whole and centered on the screen less a 16 px gutter (8 in phone
-      portrait), never upscaled past its largest sprite; a chrome held up for good (?a11y=1, a guest) keeps its room.
-      Under 240 px tall, or in forced colors, the picture returns (rule 7). */
+  /** Radio mode (RADIOS-DESIGN §4.2): with the chrome faded, the set whole and centered on the screen less a 16 px
+      gutter (8 in phone portrait), never upscaled past its largest sprite. With the chrome shown, nothing of it lies
+      over the set: the set shrinks into the room the chrome leaves, either above a bottom block (stacked, top-aligned
+      under the header) or beside a band at the right (side), whichever draws the set larger; stacked on a tie or when
+      the band's contents do not fit its height. Under 240 px faded, or in forced colors, the picture returns (rule 7);
+      under 240 px with the chrome shown, the set steps out until the chrome fades. */
   function radioRoom() { return [document.documentElement.clientWidth || window.innerWidth, window.innerHeight]; }
   function radioFit() {
     if (!radioSet.view) return;
     const [w, h] = radioSet.data.radios[radioSet.id].viewBox;
     const [vw, vh] = radioRoom();
-    const gutter = vw < 600 && vh > vw ? 8 : 16;
-    np.classList.add('radio-mode');
-    const pinned = radioHeld(true);
-    const top = pinned ? np.querySelector('.np-top').offsetHeight : 0;
-    const bottom = pinned ? np.querySelector('.np-panel').offsetHeight : 0;
+    const g = vw < 600 && vh > vw ? 8 : 16;
     const lay = radioSet.art && radioSet.art.radios && radioSet.art.radios[radioSet.id];
     const capW = lay && Array.isArray(lay.widths) ? Math.max(...lay.widths) / (window.devicePixelRatio || 1) : Infinity;
-    const tall = Math.min(vh - top - bottom - 2 * gutter, (vw - 2 * gutter) * (h / w), capW * (h / w));
-    const fits = tall >= 240 && !prefersMedia('(forced-colors: active)');
-    radioSet.view.el.style.setProperty('--rh', `${Math.floor(tall)}px`);
-    np.style.setProperty('--rtop', `${top}px`);
-    np.style.setProperty('--rbottom', `${bottom}px`);
-    np.style.setProperty('--pool-y', `${Math.round((vh + top - bottom + tall) / 2)}px`);
+    const tallIn = (rw, rh) => Math.max(0, Math.floor(Math.min(rh, rw * (h / w), capW * (h / w))));
+    np.classList.add('radio-mode');
+    const panel = np.querySelector('.np-panel');
+    const topH = np.querySelector('.np-top').offsetHeight;
+    np.classList.add('chrome-side');
+    const bandW = panel.offsetWidth, bandFits = panel.scrollHeight <= vh;
+    np.classList.remove('chrome-side');
+    const stackH = panel.offsetHeight;
+    const full = tallIn(vw - 2 * g, vh - 2 * g);
+    const stacked = tallIn(vw - 2 * g, vh - topH - stackH - g);
+    const side = bandFits ? tallIn(vw - bandW - 2 * g, vh - topH - 2 * g) : 0;
+    const useSide = side > stacked;
+    radioSet.geo = {
+      off: { h: full, top: 0, right: 0, bottom: 0, align: 'center', pad: g },
+      on: useSide ? { h: side, top: topH, right: bandW, bottom: 0, align: 'center', pad: g, side: true }
+        : { h: stacked, top: topH, right: 0, bottom: stackH, align: 'flex-start', pad: 0 },
+    };
+    const fits = full >= 240 && !prefersMedia('(forced-colors: active)');
     $('np-radio-set').hidden = !fits;
     $('np-art').classList.toggle('has-radio', fits);
     radioMode(fits);
+    radioPlace(false);
+  }
+  /** Puts the set where the chrome's state says (radioSet.geo), moving and scaling it there over 300 ms (FLIP) unless
+      Reduce Motion is on; the layout itself is final at once, so hit boxes are never scaled. */
+  function radioPlace(animate) {
+    if (!radioSet.view || !radioSet.geo || !np.classList.contains('radio-mode')) return;
+    const shown = !np.classList.contains('chrome-off');
+    const gm = shown ? radioSet.geo.on : radioSet.geo.off;
+    const el = radioSet.view.el;
+    const before = animate ? el.getBoundingClientRect() : null;
+    np.classList.toggle('chrome-side', !!radioSet.geo.on.side);
+    np.classList.toggle('set-tucked', gm.h < 240);
+    el.style.setProperty('--rh', `${Math.max(gm.h, 1)}px`);
+    for (const [k, v] of [['--rtop', gm.top], ['--rright', gm.right], ['--rbottom', gm.bottom], ['--rpad', gm.pad]]) np.style.setProperty(k, `${v}px`);
+    np.style.setProperty('--ralign', gm.align);
+    const after = el.getBoundingClientRect();
+    np.style.setProperty('--pool-y', `${Math.round(after.bottom)}px`);
+    np.style.setProperty('--pool-x', `${Math.round((after.left + after.right) / 2)}px`);
+    if (!before || !before.width || !after.width || !el.animate || prefersMedia('(prefers-reduced-motion: reduce)')) return;
+    const k = before.width / after.width;
+    el.animate([{ transformOrigin: '0 0', transform: `translate(${before.left - after.left}px, ${before.top - after.top}px) scale(${k})` },
+      { transformOrigin: '0 0', transform: 'none' }], { duration: 300, easing: 'ease' });
   }
   /** The chrome fades after numbers.chromeIdleS (4 s) without input and never while it is needed (§4.2 rules 2, 3);
       the screen stays awake only while radio mode shows and audio plays (rule 5). */
@@ -3283,7 +3316,8 @@
   function radioChrome() {
     if (!radioSet.chrome && typeof RadioMode !== 'undefined') {
       radioSet.chrome = RadioMode.chrome({ idleMs: (radioSet.data.numbers.chromeIdleS ?? 4) * 1000, held: radioHeld,
-        show: () => np.classList.remove('chrome-off'), hide: () => np.classList.add('chrome-off') });
+        show: () => { np.classList.remove('chrome-off'); radioPlace(true); },
+        hide: () => { np.classList.add('chrome-off'); radioPlace(true); } });
       RadioMode.bind(np, radioSet.chrome);
     }
     return radioSet.chrome;
@@ -3294,7 +3328,7 @@
     radioSet.mode = on;
     const c = radioChrome();
     if (on && np.open) { if (c) c.start(); radioFullscreen(true); }
-    if (!on) { if (c) c.stop(); np.classList.remove('chrome-off'); radioFullscreen(false); }
+    if (!on) { if (c) c.stop(); np.classList.remove('chrome-off', 'chrome-side', 'set-tucked'); radioFullscreen(false); }
     radioWake();
   }
   function radioWake() {

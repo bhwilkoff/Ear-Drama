@@ -787,7 +787,7 @@ button.rx-ctl { border-radius: 10px; cursor: pointer; }
 .now-playing.radio-mode {
   width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; overflow: hidden;
   color-scheme: dark;
-  background: radial-gradient(ellipse 46% 9% at 50% var(--pool-y, 80%), var(--color-radio-pool), transparent),
+  background: radial-gradient(ellipse 46% 9% at var(--pool-x, 50%) var(--pool-y, 80%), var(--color-radio-pool), transparent),
     radial-gradient(ellipse 60% 50% at 50% 50%, color-mix(in srgb, var(--color-radio-pool) 55%, transparent), transparent 80%) var(--color-radio-surround);
   --color-text: var(--color-radio-ink); --color-text-muted: var(--color-radio-ink-muted); --color-link: var(--color-radio-ink);
   --color-primary: var(--color-radio-ink); --color-on-primary: var(--color-radio-surround); --color-secondary: var(--color-radio-ink);
@@ -796,12 +796,15 @@ button.rx-ctl { border-radius: 10px; cursor: pointer; }
 .now-playing.radio-mode::backdrop { background: var(--color-radio-surround); opacity: 1; }
 .radio-mode .np-inner { position: relative; display: block; max-width: none; height: 100%; padding: 0; }
 .radio-mode .np-art, .radio-mode .np-verbs, .radio-mode #np-next, .radio-mode #np-story, .radio-mode .np-people { display: none; }
-.radio-mode .np-radio-set:not([hidden]) { position: absolute; inset: var(--rtop, 0) 0 var(--rbottom, 0); align-items: center; margin: 0; }
-.radio-mode .np-top { position: absolute; top: 0; left: 0; right: 0; z-index: 1; margin: 0; padding: var(--space-2) var(--space-4) var(--space-6);
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--color-radio-surround) 88%, transparent), transparent); }
+/* Nothing of the chrome lies over the set (§4.2 rule 4): js/app.js gives the set the room the chrome leaves, a block
+   at the bottom (stacked) or a band at the right (.chrome-side), and the whole screen when the chrome fades. */
+.radio-mode .np-radio-set:not([hidden]) { position: absolute; inset: var(--rtop, 0) var(--rright, 0) var(--rbottom, 0) 0; padding: var(--rpad, 0);
+  align-items: var(--ralign, center); margin: 0; }
+.radio-mode.set-tucked .np-radio-set { visibility: hidden; }
+.radio-mode .np-top { position: absolute; top: 0; left: 0; right: 0; z-index: 1; margin: 0; padding: var(--space-2) var(--space-4); }
 .radio-mode .np-panel { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; display: flex; flex-direction: column; gap: var(--space-1);
-  padding: var(--space-8) max(var(--space-4), calc((100% - 520px) / 2)) var(--space-4);
-  background: linear-gradient(to top, color-mix(in srgb, var(--color-radio-surround) 94%, transparent) 60%, transparent); }
+  padding: var(--space-2) max(var(--space-4), calc((100% - 520px) / 2)) var(--space-4); }
+.radio-mode.chrome-side .np-panel { left: auto; top: 0; width: min(400px, 40%); justify-content: center; padding: var(--space-8) var(--space-6) var(--space-4) 0; }
 .radio-mode .seek { margin-top: 0; }
 .radio-mode .np-controls { margin: 0; }
 .radio-mode .np-chrome { transition: opacity 300ms ease, visibility 0s linear 0s; }

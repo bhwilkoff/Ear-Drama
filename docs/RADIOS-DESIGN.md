@@ -753,9 +753,25 @@ you are using."*
    cannot see a screen reader; it holds the chrome while keyboard focus
    (`:focus-visible`) is inside it, and `?a11y=1` holds it for tests.
 4. **The chrome when shown** is a top strip (Close, the Radio menu,
-   AirPlay or Cast) and a bottom panel on a scrim: title and event line,
-   the scrubber with times, back 15, Play, forward 30, and the five-slot
-   options row of §8.1. The radio does not move when it appears.
+   AirPlay or Cast) and a panel: title and event line, the scrubber with
+   times, back 15, Play, forward 30, and the five-slot options row of
+   §8.1. **Nothing of it lies over the set** (amended R7c, 2026-11-29; the
+   owner: *"Text on top of an old radio doesn't make sense if it isn't
+   integrated into the design."*). When the chrome shows, the set moves and
+   shrinks (300 ms, with the fade; at once under Reduce Motion) into the
+   room the chrome leaves; when it fades, the set grows back to its full
+   size, centered. The room is chosen by rule, per screen: **stacked** (the
+   panel a block at the bottom, the set top-aligned under the top strip)
+   or **side** (the panel a band at the right, at most 400 pt or 40% of
+   the width, the set centered in the rest under the top strip), whichever
+   draws the set larger; stacked on a tie or when the band's contents do
+   not fit its height. A phone in portrait is stacked; a laptop or TV
+   screen in landscape is side. If the set would be under the 240 pt floor
+   with the chrome shown, it steps out until the chrome fades (rule 7).
+   *Check: `tools/web_fit_nowplaying.py --radios` (no chrome box meets the
+   set's box at any width; control seen to fail).* *Replaced* (R7c): "and
+   a bottom panel on a scrim ... The radio does not move when it
+   appears."
 5. **System bars and wake.** Hidden with the chrome (iOS status bar and
    home indicator; Android immersive, transient bars by swipe; the web's
    Fullscreen API on the dialog where it exists, which iPhone Safari lacks:

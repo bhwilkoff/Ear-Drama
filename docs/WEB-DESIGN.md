@@ -1762,7 +1762,11 @@ web app follows today.
   viewport and calls `requestFullscreen()` (with the `webkit` fallback) where the browser has it (desktop, Android
   Chrome, iPad Safari; never iPhone Safari, where the dialog already fills the viewport); the radio's rendered sprites
   (RADIOS-DESIGN §2.9) are stacked whole and centered on a dark surround; the header, title, scrubber, transport and
-  options fade after 4 s idle and return on a tap off the set, a pointer move or a key; Esc leaves full screen. The
+  options fade after 4 s idle and return on a tap off the set, a pointer move or a key; Esc leaves full screen. No
+  chrome lies over the set (RADIOS-DESIGN §4.2 rule 4, amended R7c): shown, the set moves and shrinks (a 300 ms FLIP
+  `element.animate`, none under Reduce Motion; the layout is final at once, so hit boxes are never scaled) into the
+  room above a bottom block (stacked) or beside a right band (`.chrome-side`), whichever draws it larger, stacked on a
+  tie: 375 px portrait is stacked, 1440 x 900 is side; faded, it grows back, centered. The
   chrome never fades while focus is inside it, a menu is open, or the page cannot know a screen reader is absent
   enough to be sure (`?a11y=1` holds it for tests). Wake Lock is held while radio mode shows and audio plays and
   re-requested on `visibilitychange`. Every drawn control is a real element over an `aria-hidden` drawing

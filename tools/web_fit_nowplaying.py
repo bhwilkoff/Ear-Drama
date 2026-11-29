@@ -13,6 +13,8 @@ Fails on:
   - a radio not drawn whole: its solid art (shadows aside) meets an edge of its window (RADIOS-DESIGN §1.1);
   - the options row not one line of at most five slots, each at least 44 px tall and wide, or a sixth slot;
   - the chrome not shown on entry, or still shown 4 s later; with ?a11y=1, the chrome faded;
+  - with the chrome shown, any box of it (the header strip, the bottom block or side band) meeting the set's box, or
+    the set stepped out; with it faded, the set not back at full size and centered;
   - at 1440 px light: a touch on the power knob waking the faded chrome, or a touch off the set not waking it;
   - a control's hit box under 44 px, or two push buttons whose centers are under 44 px apart;
   - any text in the drawing other than the dial scale's marks (no maker, model or call letters can be drawn);
@@ -31,7 +33,8 @@ radio's controls and presses its power knob to see the stub toggle.
 
 Negative controls: set `.np-verbs` to `flex-wrap: wrap` and `.np-verbs .btn` to `flex: 1 0 70%` in css/styles.css;
 the two verbs drop a line apart and this fails. For the radios: in js/app.js radioFit change `(vw - 2 * gutter)` to `vw` (the
-gutter dropped); "leaves the screen less its gutter" fails at the phone widths. Or in js/radio-mode.js drop `if (o.held()) { arm(); return; }`; "with ?a11y=1 the chrome faded" fails. Or add a `text` element to a
+gutter dropped); "leaves the screen less its gutter" fails at the phone widths. Or in js/radio-mode.js drop `if (o.held()) { arm(); return; }`; "with ?a11y=1 the chrome faded" fails. Or in css/styles.css give `.radio-mode .np-radio-set:not([hidden])` `inset: 0`
+(the set ignores the chrome's room); "the chrome ... lies over the set" fails (seen 2026-11-29). Or add a `text` element to a
 radio's drawing; "text in the drawing" fails. Or restore the R3 console (git show 5c218564:design-radios.json); its
 art meets the bottom of its window and "not drawn whole" fails at every width (seen 2026-11-28: 20 problems). Reduce Motion: the global `@media (prefers-reduced-motion: reduce)` rule in css/styles.css already
 zeroes every transition and animation, so defeat both layers: delete its `transition`/`animation` lines, change the
@@ -128,7 +131,7 @@ RADIO_JS = r"""((w) => {
   const g = vw < 600 && vh > vw ? 8 : 16;
   if (r.left < g - 0.5 || r.right > vw - g + 0.5 || r.top < g - 0.5 || r.bottom > vh - g + 0.5) bad.push(`the radio (${[r.left, r.top, r.right, r.bottom].map(Math.round)}) leaves the screen less its ${g} px gutter (${vw}x${vh})`);
   const fit = Math.min(vh - 2 * g, (vw - 2 * g) * r.height / r.width);
-  if (r.height < fit - 2) bad.push(`the radio is ${Math.round(r.height)} px tall where ${Math.floor(fit)} fits`);
+  if (dlg0.classList.contains('chrome-off') && r.height < fit - 2) bad.push(`the radio is ${Math.round(r.height)} px tall where ${Math.floor(fit)} fits`);
   const row = [...document.querySelectorAll('.np-options > *')].filter(n => !n.hidden && getComputedStyle(n).display !== 'none');
   if (row.length > 5) bad.push(`the options row has ${row.length} slots, over five`);
   const tops = new Set(row.map(n => Math.round(n.getBoundingClientRect().top)));
@@ -179,6 +182,29 @@ RADIO_JS = r"""((w) => {
 RADIO_JS = RADIO_JS.replace('__WHOLE__', WHOLE)
 
 CHROME = r"""(() => { const d = document.getElementById('now-playing'); return d.classList.contains('chrome-off') ? 'faded' : 'shown'; })()"""
+
+# The owner, 2026-11-29: "Text on top of an old radio doesn't make sense if it isn't integrated into the design."
+# With the chrome shown, no box of it (the header strip, the bottom block or side band) may meet the set's box, and
+# the set must be there (not stepped out); with it faded, the set is back at the largest size the screen allows.
+PLACE = r"""JSON.stringify((() => {
+  const d = document.getElementById('now-playing'), set = d.querySelector('#np-radio-set .radio-set');
+  if (!set || d.querySelector('#np-radio-set').hidden) return ['the radio is not shown'];
+  const r = set.getBoundingClientRect(), bad = [];
+  const vw = document.documentElement.clientWidth, vh = window.innerHeight, g = vw < 600 && vh > vw ? 8 : 16;
+  if (!d.classList.contains('chrome-off')) {
+    if (getComputedStyle(d.querySelector('#np-radio-set')).visibility === 'hidden') bad.push('the set stepped out while the chrome shows');
+    for (const sel of ['.np-top', '.np-panel']) {
+      const c = d.querySelector(sel).getBoundingClientRect();
+      if (c.left < r.right - 0.5 && r.left < c.right - 0.5 && c.top < r.bottom - 0.5 && r.top < c.bottom - 0.5)
+        bad.push(`the chrome (${sel} ${[c.left, c.top, c.right, c.bottom].map(Math.round)}) lies over the set (${[r.left, r.top, r.right, r.bottom].map(Math.round)})`);
+    }
+  } else {
+    const fit = Math.min(vh - 2 * g, (vw - 2 * g) * r.height / r.width);
+    if (r.height < fit - 2) bad.push(`faded, the set is ${Math.round(r.height)} px tall where ${Math.floor(fit)} fits`);
+    if (Math.abs((r.top + r.bottom) / 2 - vh / 2) > 2 && r.height < vh - 2 * g - 2) bad.push('faded, the set is not centered');
+  }
+  return bad.concat([d.classList.contains('chrome-side') ? 'side' : 'stacked']);
+})())"""
 
 # Each fact RadioMode.holds reads, printed when the chrome did not fade, so the failure names its hold.
 HOLDS = r"""JSON.stringify((() => { const d = document.getElementById('now-playing'); const f = document.activeElement; let pop = null;
@@ -310,11 +336,15 @@ def radios(b, port, work, shots):
                         b.ws.call('Input.dispatchMouseEvent', {'type': t, 'x': m[0], 'y': m[1], 'button': 'left', 'clickCount': 1})
                     time.sleep(0.5)
                     first = chrome()
+                    placed = json.loads(b.js(f"{W}.eval({json.dumps(PLACE)})"))
+                    layout = placed.pop()
                     if shots and w in (375, 1440):
                         snap(b, os.path.join(shots, f'{rid}-{w}-{scheme}-chrome-shown.png'), w, h)
                     time.sleep(4.3)
                     later = chrome()
+                    regrown = json.loads(b.js(f"{W}.eval({json.dumps(PLACE)})"))[:-1]
                     bad = ([] if first == 'shown' else ['the chrome is not shown on entry']) + ([] if later == 'faded' else ['the chrome is still shown 4.8 s after entry'])
+                    bad += placed + regrown
                     if bad:
                         print('      log: ' + ' | '.join(json.loads(b.js(f"JSON.stringify({W}.__log)"))[:40]))
                         print('      holds: ' + b.js(f"{W}.eval({json.dumps(HOLDS)})"))
@@ -345,7 +375,7 @@ def radios(b, port, work, shots):
                         if shots:
                             snap(b, os.path.join(shots, f'{rid}-{w}-{scheme}-a11y-held.png'), w, h)
                     problems += len(bad)
-                    print(('FAIL ' if bad else 'ok   ') + f"{rid:9} {w:4} {scheme:5} chrome   {bad or 'shown on entry, faded after 4 s' + (', knob does not wake, a tap does, ?a11y=1 holds' if w == 1440 and not dark else '')}")
+                    print(('FAIL ' if bad else 'ok   ') + f"{rid:9} {w:4} {scheme:5} chrome   {bad or 'shown on entry (' + layout + ', clear of the set), faded after 4 s, set full again' + (', knob does not wake, a tap does, ?a11y=1 holds' if w == 1440 and not dark else '')}")
                 if rid == data['set'][0] and w == 1440 and not dark:
                     # The power knob is a real control: a press of Space on it pauses the (stub) player, and again plays.
                     got = b.js("(() => { const n = document.querySelector('.rx-ctl[data-id=power]'); n.focus(); const a0 = Player.audio.paused; "
