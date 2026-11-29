@@ -393,7 +393,7 @@ def lacquered_wood(name, prefix, tint, darken=1.0, rot=math.pi / 2, seed=0.0):
     col = mix(nt, col, (0.62, 0.48, 0.34, 1), fade, "SCREEN")
     nt.links.new(col, bs.inputs["Base Color"])
     nm = nt.nodes.new("ShaderNodeNormalMap")
-    nm.inputs["Strength"].default_value = 0.35
+    nm.inputs["Strength"].default_value = 0.12
     nt.links.new(nor.outputs["Color"], nm.inputs["Color"])
     bvl = nt.nodes.new("ShaderNodeBevel")
     bvl.inputs["Radius"].default_value = 0.0015
@@ -548,7 +548,7 @@ for p in sweep.polygons:
     p.use_smooth = True
 sm = bpy.data.materials.new("sweep")
 sm.use_nodes = True
-sm.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.36, 0.36, 0.35, 1)
+sm.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.18, 0.18, 0.175, 1)
 sm.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.9
 sweep.materials.append(sm)
 
@@ -566,9 +566,9 @@ def area(name, loc, power, size, color=(1, 1, 1)):
     return ob
 
 
-area("key", (-1.1, -1.4, 1.2), 520, 1.4, (1.0, 0.97, 0.92))
-area("fill", (1.3, -1.2, 0.5), 140, 1.6, (0.92, 0.95, 1.0))
-area("top", (0.2, 0.5, 1.6), 220, 1.0)
+area("key", (-1.1, -1.4, 1.2), 95, 1.4, (1.0, 0.95, 0.88))
+area("fill", (1.3, -1.2, 0.5), 18, 1.6, (0.92, 0.95, 1.0))
+area("top", (0.2, 0.5, 1.6), 40, 1.0)
 
 world = bpy.data.worlds.new("w")
 scene.world = world
@@ -577,14 +577,14 @@ wn = world.node_tree
 env = wn.nodes.new("ShaderNodeTexEnvironment")
 env.image = bpy.data.images.load(tex_path("studio.hdr"))
 wn.links.new(env.outputs["Color"], wn.nodes["Background"].inputs["Color"])
-wn.nodes["Background"].inputs["Strength"].default_value = 0.35
+wn.nodes["Background"].inputs["Strength"].default_value = 0.12
 
 cam_d = bpy.data.cameras.new("cam")
 cam_d.lens = 135
 cam_d.sensor_fit = "AUTO"
 cam = bpy.data.objects.new("cam", cam_d)
 scene.collection.objects.link(cam)
-cam.location = (0, -3.4, 0.27)
+cam.location = (0, -2.7, 0.27)
 cam.rotation_euler = (Vector((0, 0, 0.255)) - cam.location).to_track_quat("-Z", "Y").to_euler()
 scene.camera = cam
 
