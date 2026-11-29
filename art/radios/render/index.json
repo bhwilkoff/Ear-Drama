@@ -149,23 +149,23 @@
      "role": "glow",
      "file": "glow",
      "box": [
-      387.5,
+      300.0,
       638.889,
-      200.0,
-      204.167
+      400.0,
+      262.963
      ],
      "px": {
       "2160": [
-       432,
-       441
+       864,
+       568
       ],
       "1440": [
-       288,
-       294
+       576,
+       379
       ],
       "720": [
-       144,
-       147
+       288,
+       189
       ]
      },
      "blend": "screen"
@@ -267,337 +267,337 @@
   {
    "path": "cathedral/2160/body.webp",
    "asset": "cathedral-2160-body.webp",
-   "bytes": 176114,
-   "sha256": "c3129d69a3358a6e7e29154afcd666b48e08f8ab8fc4fd4b8556278f064da688"
+   "bytes": 213844,
+   "sha256": "8b5f264580863beaa924955034e16d6aa13f6406920cf2e14ead9bf59a1d6944"
   },
   {
    "path": "cathedral/2160/body.png",
    "asset": "cathedral-2160-body.png",
-   "bytes": 2958501,
-   "sha256": "2055a46d19cd16b2ed82262c6b5c9faca9c38094b87da5405bc3ec24bbc273c1"
+   "bytes": 3639214,
+   "sha256": "6294b888e13b0891c9096744eeb0a1539e32bda28b49340c09f3849a5d2c270b"
   },
   {
    "path": "cathedral/2160/dial-unlit.webp",
    "asset": "cathedral-2160-dial-unlit.webp",
-   "bytes": 3696,
-   "sha256": "7e45aefcbc80bd35ea0e8a77d6c83f8a22c22535b32a8ebcde496c6095749ad1"
+   "bytes": 4320,
+   "sha256": "15305d72ba27677f70ae09a0eeb63bf8baa6c415854b3b0fdce08bb1a04a3095"
   },
   {
    "path": "cathedral/2160/dial-unlit.png",
    "asset": "cathedral-2160-dial-unlit.png",
-   "bytes": 55288,
-   "sha256": "8c6d0aaf9178825b8058e8340b8e3fe3c68b8815da442331766ead4f8f19b3a4"
+   "bytes": 56511,
+   "sha256": "a22fa305845d7f5563c9f0e188517554383eb498da19e4f76d6d9c9cae62a29e"
   },
   {
    "path": "cathedral/2160/dial-lit.webp",
    "asset": "cathedral-2160-dial-lit.webp",
-   "bytes": 4526,
-   "sha256": "e1eab74b3c3bf3ecf46c55bb277fc7089a6f33bda198e9278cd1a999daee05db"
+   "bytes": 4838,
+   "sha256": "62651ce2d07a210b7f4dec92faeebf86383d154c0c075bb13e88e867caeaead8"
   },
   {
    "path": "cathedral/2160/dial-lit.png",
    "asset": "cathedral-2160-dial-lit.png",
-   "bytes": 61464,
-   "sha256": "f03cb66f92a94d7cbddf338015941b4d9fb21b8dd8ae8e5c8f11e4113eacfe64"
+   "bytes": 55071,
+   "sha256": "9f68a9ad4da98eb6ff1ec2124ffcede5368780f37a0a846ede0d2b586268f598"
   },
   {
    "path": "cathedral/2160/glass.webp",
    "asset": "cathedral-2160-glass.webp",
-   "bytes": 286,
-   "sha256": "2083360dffbb30dd251458a4d22ac699274e255841d645eeb50f4425c27e2c45"
+   "bytes": 288,
+   "sha256": "2a7da60c0543634c73bec1a2224b72671e28d466d985e38c5ec04920c22f5635"
   },
   {
    "path": "cathedral/2160/glass.png",
    "asset": "cathedral-2160-glass.png",
-   "bytes": 10127,
-   "sha256": "a976b05d5cd46a047b1b7f62fcf57463c38be98069aadd7f23242e62d50e51d7"
+   "bytes": 11580,
+   "sha256": "db368d673c582508e2e86b8813751a7743d05dfcb2b27d235474fd998676f924"
   },
   {
    "path": "cathedral/2160/esc.webp",
    "asset": "cathedral-2160-esc.webp",
-   "bytes": 7890,
-   "sha256": "f4f46104988082737ff84dd5ad4db45577ac7ade32627735ab595e1ee9e3d7c1"
+   "bytes": 11540,
+   "sha256": "e0e3b58a1cf1c81611307c1529c03e7a83bf6ae09ef1318258e0f072a73f533b"
   },
   {
    "path": "cathedral/2160/esc.png",
    "asset": "cathedral-2160-esc.png",
-   "bytes": 49778,
-   "sha256": "ab2c20fb733ca6b0a72689d2b7f24a60f1386480925f66c75b39e169b333f9e3"
+   "bytes": 87374,
+   "sha256": "0da60d76d70c6fcdabf88b089ebe7c109557403048eccd3a414658a51d290c7c"
   },
   {
    "path": "cathedral/2160/glow.webp",
    "asset": "cathedral-2160-glow.webp",
-   "bytes": 406,
-   "sha256": "f8476283e9e673b816f6fad103f7298a72be3f80b2b695e8f418e3fbb72ffb1c"
+   "bytes": 1112,
+   "sha256": "1acebebb5478b190e78d206754d5038e799ed3536f0f3eea58261fb0a74d4560"
   },
   {
    "path": "cathedral/2160/glow.png",
    "asset": "cathedral-2160-glow.png",
-   "bytes": 1177,
-   "sha256": "73e4779af72220f7ac95f005a4002ea2029e93359fa28a177c1a7b2079cd63d6"
+   "bytes": 10862,
+   "sha256": "b233de2cb037b3c552f5dd7e5b834e81b9ee332058cfb946dc6dd8a63485ab9d"
   },
   {
    "path": "cathedral/2160/knob-power.webp",
    "asset": "cathedral-2160-knob-power.webp",
-   "bytes": 5930,
-   "sha256": "375194c3cd3f02771cb0c2170257e626713d77bfe752dbcf15c8ef6a8d4a344b"
+   "bytes": 5842,
+   "sha256": "24273f508dcdc9467f930e7929c5e04f80ab96b244d773f207c415df96227c62"
   },
   {
    "path": "cathedral/2160/knob-power.png",
    "asset": "cathedral-2160-knob-power.png",
-   "bytes": 43212,
-   "sha256": "2ae84d1238f91526cdd092b565f82d7efd1250a82e24ea32d95870051053d932"
+   "bytes": 49643,
+   "sha256": "15c7c9efd962888ee413106c41445fe31aa8c675fd3739f4574f6309bdb3140b"
   },
   {
    "path": "cathedral/2160/knob-tone.webp",
    "asset": "cathedral-2160-knob-tone.webp",
-   "bytes": 6014,
-   "sha256": "5e2be61d10eab8dccc6b0825e976174765012be009aec9fe16dc4272058ef442"
+   "bytes": 6030,
+   "sha256": "db45fa050ac49065a5eccf14bc94865c508d6209ba6c7ad8eb02f7062d7e2e3a"
   },
   {
    "path": "cathedral/2160/knob-tone.png",
    "asset": "cathedral-2160-knob-tone.png",
-   "bytes": 43622,
-   "sha256": "c614c62cc964dda96e64d14c0f62dd8e314ba1b047e51dd87847f49014f2813f"
+   "bytes": 50587,
+   "sha256": "63a3a42791587295d210f39d2b24febb801bfd8be9c92b7b11577338202bcb21"
   },
   {
    "path": "cathedral/2160/knob-tune.webp",
    "asset": "cathedral-2160-knob-tune.webp",
-   "bytes": 7272,
-   "sha256": "b10dd7f7bb172e53923783b9db54e0856f5a473797589737e52623003bf6f346"
+   "bytes": 7856,
+   "sha256": "14e234fab766b63c1a8c2153a37326c2fabf9169267d02c03ade8bab9d05d33a"
   },
   {
    "path": "cathedral/2160/knob-tune.png",
    "asset": "cathedral-2160-knob-tune.png",
-   "bytes": 59871,
-   "sha256": "fbbe3af0f881db8466c11fc31c529451212b671330d13ab325e3ca9171f2a1b7"
+   "bytes": 73301,
+   "sha256": "0fd79937777f858aa49a7a15b9c625b7d1bf0fb08317aa052b635e3dc777cac3"
   },
   {
    "path": "cathedral/1440/body.webp",
    "asset": "cathedral-1440-body.webp",
-   "bytes": 121812,
-   "sha256": "7baa3882698071d4eec56884cbec2d8d729d45812eb13133630b3e4ca4f63b25"
+   "bytes": 135968,
+   "sha256": "32c84f4d53339b31410be83ef089f48f8930d2c5ccbe1b42edefcb5ee369e7c3"
   },
   {
    "path": "cathedral/1440/body.png",
    "asset": "cathedral-1440-body.png",
-   "bytes": 1610303,
-   "sha256": "0ae65191d85fee73f17de30a080c70c6e2639650e4d711c0e33574d216677569"
+   "bytes": 1883452,
+   "sha256": "6ed8a0bb5e21c534d33b1a44c555f3a104b7d8e7aeef24a049c1a49903fd21ef"
   },
   {
    "path": "cathedral/1440/dial-unlit.webp",
    "asset": "cathedral-1440-dial-unlit.webp",
-   "bytes": 2978,
-   "sha256": "c5154c077128da917da9b6b4299bc6a8ae0babb2dc0dc9247654806b049ccd04"
+   "bytes": 3064,
+   "sha256": "5d642e60c23816392b116a6b9969003753e569587e60d96bb55b358cf246ce2f"
   },
   {
    "path": "cathedral/1440/dial-unlit.png",
    "asset": "cathedral-1440-dial-unlit.png",
-   "bytes": 31507,
-   "sha256": "ab2e7e0c96caab31aa23a7870eb54f8bd0f911c0f36e175cb3b0dcedc0eee56e"
+   "bytes": 32341,
+   "sha256": "b0f7ebcaa06b120a33b2a6920265da550776af706d1fb125c8dc07bd70fd7831"
   },
   {
    "path": "cathedral/1440/dial-lit.webp",
    "asset": "cathedral-1440-dial-lit.webp",
-   "bytes": 4432,
-   "sha256": "ceafb98763db4e9afd42d666d29b935d434ff9a325ab51fb51ae33e3441909a2"
+   "bytes": 4342,
+   "sha256": "39231be35be1ea72272b2da0f544634594c14aa369eece9383d874ff5e9fff61"
   },
   {
    "path": "cathedral/1440/dial-lit.png",
    "asset": "cathedral-1440-dial-lit.png",
-   "bytes": 34674,
-   "sha256": "6ab2a3bc81c510b60c2402e50f4b053e7619a2ff7d126d193107dfee5c364488"
+   "bytes": 31897,
+   "sha256": "d3ab24611bd51278ac9a9ff89ab8156948f81331d85ab5b4afca23baded29014"
   },
   {
    "path": "cathedral/1440/glass.webp",
    "asset": "cathedral-1440-glass.webp",
-   "bytes": 168,
-   "sha256": "03f88ada16e90732c38f5ff32a64fdfea5e36160182955877b39095e909cbbc5"
+   "bytes": 164,
+   "sha256": "8dae9d523b4d2bd6ac2219c573b29b9ea3161b4fbc42ea57d0c04521e28f29b3"
   },
   {
    "path": "cathedral/1440/glass.png",
    "asset": "cathedral-1440-glass.png",
-   "bytes": 5219,
-   "sha256": "24493f8399f6d847adc6ede0e69177a5a774227248df235fd298c27d9f17455e"
+   "bytes": 6277,
+   "sha256": "d20624bb0788aa9256e18590a02327bc1087922d2b179ec6be8cf363177ac999"
   },
   {
    "path": "cathedral/1440/esc.webp",
    "asset": "cathedral-1440-esc.webp",
-   "bytes": 7114,
-   "sha256": "f86740757172e4ebf6240e48b5b6e208fb1f62642c15ea56f8fee925a1df0ea8"
+   "bytes": 8386,
+   "sha256": "616de7c739e20f16828df1db3d45211b3ec1489977878af168a69afc88435c23"
   },
   {
    "path": "cathedral/1440/esc.png",
    "asset": "cathedral-1440-esc.png",
-   "bytes": 28242,
-   "sha256": "40d8641721e3abf4693f01f2ba28b0302ae2a08bd3601b2130b84629434ef4a3"
+   "bytes": 45989,
+   "sha256": "57227b479319fa99628105a203c0bf3d9db445447c63fc0bdfcb6cdf832013b8"
   },
   {
    "path": "cathedral/1440/glow.webp",
    "asset": "cathedral-1440-glow.webp",
-   "bytes": 218,
-   "sha256": "f4dc9b1736386fbdf0edaf69d6c7aeff483ca5cce830f5cc93d7f7662d14db2a"
+   "bytes": 488,
+   "sha256": "7f6e45cff376b6c8bb9b2354b102d99be1e83b0ca42b28161ce05c01f9da7b6c"
   },
   {
    "path": "cathedral/1440/glow.png",
    "asset": "cathedral-1440-glow.png",
-   "bytes": 844,
-   "sha256": "923b252483001a677f66216c91c0b68c5b8587e4e529f13c25f2355924441fd5"
+   "bytes": 9859,
+   "sha256": "a527892f6f28f15ab57b0ecbad6d4a302f1c890ede8473bf201e84cb78b895b2"
   },
   {
    "path": "cathedral/1440/knob-power.webp",
    "asset": "cathedral-1440-knob-power.webp",
-   "bytes": 4788,
-   "sha256": "134f70ccdece994662dbf14c33e97a227d3922aa1b7855c6ad2e584f1ab289db"
+   "bytes": 4722,
+   "sha256": "5d72f82ad2e94fb2790bff00aebd1a4e88f976a24bbccda07b479984db7bf990"
   },
   {
    "path": "cathedral/1440/knob-power.png",
    "asset": "cathedral-1440-knob-power.png",
-   "bytes": 23832,
-   "sha256": "2fb874434e4803d954acc4afcd6409d91de12cf575658a0ecb98d2018be85bfd"
+   "bytes": 26497,
+   "sha256": "e31bec2d1774eb7577b701b0bb2889fad19370bf001839676ba4b797aeff22e9"
   },
   {
    "path": "cathedral/1440/knob-tone.webp",
    "asset": "cathedral-1440-knob-tone.webp",
-   "bytes": 4818,
-   "sha256": "b428c81a40db56c744d3e5b4d3c68836fd0c641c5c26d99bc1252d0f28c633ab"
+   "bytes": 4762,
+   "sha256": "fa2d92a72708b55eb638ccda68e95c1dba7584dcaf30ef6343af5d45e18aa247"
   },
   {
    "path": "cathedral/1440/knob-tone.png",
    "asset": "cathedral-1440-knob-tone.png",
-   "bytes": 24334,
-   "sha256": "a8f066e698dab9575cee7a543d3e87e2007a5fc8ff76afa9fdc45ad08236dfdd"
+   "bytes": 27041,
+   "sha256": "6428880c42b14dc2230ab129011ffb3fc002e2e830d5bae6ff277011e028b004"
   },
   {
    "path": "cathedral/1440/knob-tune.webp",
    "asset": "cathedral-1440-knob-tune.webp",
-   "bytes": 5616,
-   "sha256": "c84823223ce5ef280b05cee746e50b80d2d13141baf5f7a2874e54ace766e45b"
+   "bytes": 6304,
+   "sha256": "17e79aac4bb0aebf13a6e6d657e668cd40200f8e222feb3b36d5229b5f297a5c"
   },
   {
    "path": "cathedral/1440/knob-tune.png",
    "asset": "cathedral-1440-knob-tune.png",
-   "bytes": 33100,
-   "sha256": "e9038b0c5dade1866b6979637952e1c4c41f3ce07643a69daaa212fbf7d82151"
+   "bytes": 38759,
+   "sha256": "58bd20c453b0d522737ed07086bfd785cf37bab7cf68cc54bd08d51915d176ef"
   },
   {
    "path": "cathedral/720/body.webp",
    "asset": "cathedral-720-body.webp",
-   "bytes": 49754,
-   "sha256": "804b4af1460dac352b56321b9743b4ccc1149849f4b275ffbcd5c66d17199d85"
+   "bytes": 48732,
+   "sha256": "bfa366820c84e1518a89f2e89d5c38b22c673f5e676c6124ded7ad54ddf077d3"
   },
   {
    "path": "cathedral/720/body.png",
    "asset": "cathedral-720-body.png",
-   "bytes": 496161,
-   "sha256": "c684e80d7d7cf07529ef2db9c3393a279b22d3bea4ff93b10466748e5f006ede"
+   "bytes": 528478,
+   "sha256": "cf0d837539856f7e80e0ad6ad2287505b1b4ccd3dd6d4413040a4c8f4a9400ba"
   },
   {
    "path": "cathedral/720/dial-unlit.webp",
    "asset": "cathedral-720-dial-unlit.webp",
-   "bytes": 1358,
-   "sha256": "038254b0b6b277813c60f88c3cbe8edc87f22bc5ffb9661e606bb8cea7200d1c"
+   "bytes": 1380,
+   "sha256": "d6a0d68268c58444f7b7eb4bd4d00611c4f98d02f2f000466199f340d300d0f8"
   },
   {
    "path": "cathedral/720/dial-unlit.png",
    "asset": "cathedral-720-dial-unlit.png",
-   "bytes": 9458,
-   "sha256": "0879422a448c41e5345875a70a585454621942a70e877d2111e0d35f37d83fb7"
+   "bytes": 10071,
+   "sha256": "3e65b63e435c8dd7c817cfaee378765770ca5e7f7482f7ec3972d8fb9a5122f2"
   },
   {
    "path": "cathedral/720/dial-lit.webp",
    "asset": "cathedral-720-dial-lit.webp",
-   "bytes": 2102,
-   "sha256": "e65ecf7e0834df0170c01f853d8695ee588eb9ac8bcf0a4eb876fd8a8315624f"
+   "bytes": 2138,
+   "sha256": "d50e7f7636d1fe260b03f80f66e8809e53691cb5df43e4fb9cef004f8dfa995d"
   },
   {
    "path": "cathedral/720/dial-lit.png",
    "asset": "cathedral-720-dial-lit.png",
-   "bytes": 11125,
-   "sha256": "1214d43e544da0431831d129d03d109923d846367d35dd3d1df44e6bbbea9dd9"
+   "bytes": 10880,
+   "sha256": "130c5a8cbff50f6a62f402fc1e9d71c79242a77b19fa4c711f14ed0238b67740"
   },
   {
    "path": "cathedral/720/glass.webp",
    "asset": "cathedral-720-glass.webp",
    "bytes": 92,
-   "sha256": "79df0d028debfd16eaafcb2092fbab2554d82d932ec87dbe54223eab5389fc9f"
+   "sha256": "efe5ff0c393729849d0cfccc5ffe6408c366d3a73812dc927950a1f8638033cd"
   },
   {
    "path": "cathedral/720/glass.png",
    "asset": "cathedral-720-glass.png",
-   "bytes": 1597,
-   "sha256": "a300e340465816eae0c3088ce88fb4c63d041b5f7fc0abd50beb2b14b47b7744"
+   "bytes": 2114,
+   "sha256": "d7697a7f2e422a241b8e02ec9343ff870a28921d8849db1903b4801410515c65"
   },
   {
    "path": "cathedral/720/esc.webp",
    "asset": "cathedral-720-esc.webp",
-   "bytes": 3554,
-   "sha256": "4b967ead1203a1917623a1e72f3cdae0552dc8b8fdc5e0f81f1f5cea8555392a"
+   "bytes": 3964,
+   "sha256": "ca1928955d71e8abb94e79b667bed34b2892da7bcac9459987d3b1841c6e868e"
   },
   {
    "path": "cathedral/720/esc.png",
    "asset": "cathedral-720-esc.png",
-   "bytes": 10238,
-   "sha256": "3a61834ed6fb9ac266b6bd494883feafa96dc3b7e9911809cffba7f1bf47cac7"
+   "bytes": 14813,
+   "sha256": "f67e74e88efbb8cc4a829828644fd9299620b7e1536cfa6eb8640d35e3b9a465"
   },
   {
    "path": "cathedral/720/glow.webp",
    "asset": "cathedral-720-glow.webp",
-   "bytes": 102,
-   "sha256": "163dfb9915334768008c27e04e2418140cbe5de733d2dd6a298b95a6bd9cfaa1"
+   "bytes": 162,
+   "sha256": "6ece2d58b2e6b5bdcefd4ec67fca420ce06d4ae54b04959cddde86e4cab6f54b"
   },
   {
    "path": "cathedral/720/glow.png",
    "asset": "cathedral-720-glow.png",
-   "bytes": 300,
-   "sha256": "fda47bddc5aefc769948eae0d61dfcc98dc7c34b58b920fc5f77297dac5b26c9"
+   "bytes": 2559,
+   "sha256": "8c1b6e68f3e9db3c3edaaad2a459ab17f21a3031fe11268e2a551d055b84e0c5"
   },
   {
    "path": "cathedral/720/knob-power.webp",
    "asset": "cathedral-720-knob-power.webp",
-   "bytes": 2222,
-   "sha256": "d21a086c501403062049c0107145d355d1ea94deff6688a827293401147f529e"
+   "bytes": 2268,
+   "sha256": "a115462e90f47db960115932b4d5d69dc75f96393b591a72e363dd5b403108dc"
   },
   {
    "path": "cathedral/720/knob-power.png",
    "asset": "cathedral-720-knob-power.png",
-   "bytes": 8196,
-   "sha256": "2e7b2bfdc8a599eaed7a086518a8a0ee8772e6876bc8a74b904a45bef621c199"
+   "bytes": 8722,
+   "sha256": "78020946fb200f339d92e84530435f9e459c3169b3f0dcbe1573724ebb22b323"
   },
   {
    "path": "cathedral/720/knob-tone.webp",
    "asset": "cathedral-720-knob-tone.webp",
-   "bytes": 2236,
-   "sha256": "26e7137a896887d5e44aea09ac13000b31d8db1d3f35d50121aee37d26e23d7e"
+   "bytes": 2340,
+   "sha256": "be2dab513b3d6d42b43ef47cba2dae0f3f3a0d8eea8e16a5d163841154d49680"
   },
   {
    "path": "cathedral/720/knob-tone.png",
    "asset": "cathedral-720-knob-tone.png",
-   "bytes": 8260,
-   "sha256": "b8e26ad985d5244d499faa769e2bfa79b7f69cf404bb16df5b5206ee32413ec1"
+   "bytes": 8744,
+   "sha256": "1279ebb17c5dc4a9d8adcff88193f491d1992cc1df4e2f3756b3cbb24d43d059"
   },
   {
    "path": "cathedral/720/knob-tune.webp",
    "asset": "cathedral-720-knob-tune.webp",
-   "bytes": 2602,
-   "sha256": "0ca052431b16a570d56cf3a2e5370245b5ee731b2b198e9b75e087bd7576ed76"
+   "bytes": 2922,
+   "sha256": "4af51bc8f8a2550602bb7e731612e671bf9ba818ed3a6dffd07183b2635d30fc"
   },
   {
    "path": "cathedral/720/knob-tune.png",
    "asset": "cathedral-720-knob-tune.png",
-   "bytes": 11228,
-   "sha256": "3776313fc5aa5ba214065cfcf155d9d05bac47d9112c91be27c1644c0208ae57"
+   "bytes": 12528,
+   "sha256": "e16929f84232de9d2cd70b06e0a6f46abff1c6b57764fae42e4d0d129c802e70"
   }
  ],
- "release": "radios-art-v1",
+ "release": "radios-art-v2",
  "totals": {
   "cathedral": {
-   "webp@2160": 212134,
-   "png@2160": 3283040,
-   "webp@1440": 151944,
-   "png@1440": 1792055,
-   "webp@720": 64022,
-   "png@720": 556563
+   "webp@2160": 255670,
+   "png@2160": 4034143,
+   "webp@1440": 168200,
+   "png@1440": 2102112,
+   "webp@720": 63998,
+   "png@720": 598909
   }
  }
 }
