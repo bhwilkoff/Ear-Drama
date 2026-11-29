@@ -120,12 +120,12 @@ def lacquered(name, F, tex, prefix, mask, tint, darken=1.0, book=False, grain="v
     xx = m.math("ABSOLUTE", x) if book else x
     xx = m.math("ADD", xx, off[0])
     zz = m.math("ADD", z, off[1])
-    vec = m.comb(zz, y, xx) if grain == "v" else m.comb(xx, y, zz)
+    # a front projection (the camera only sees fronts and the ledges' tops); depth runs into the grain so a
+    # ledge's top shows grain rather than one streak. Grain runs along the scan's u, so "v" puts u on height.
+    zy = m.math("SUBTRACT", zz, y)
+    vec = m.comb(zy, xx, 0.0) if grain == "v" else m.comb(xx, zy, 0.0)
     diff = m.image(os.path.join(tex, f"{prefix}_diff.jpg"), vec)
     nor = m.image(os.path.join(tex, f"{prefix}_nor_gl.jpg"), vec, noncolor=True)
-    for im in (diff, nor):
-        im.projection = "BOX"
-        im.projection_blend = 0.2
     muv = front_uv(m, F)
     mk = m.node("ShaderNodeTexImage", extension="EXTEND", interpolation="Linear")
     mk.image = mask
@@ -212,7 +212,7 @@ def lacquered(name, F, tex, prefix, mask, tint, darken=1.0, book=False, grain="v
     return m.mat
 
 
-def bakelite(name, base=(0.022, 0.014, 0.010), seed=0.0):
+def bakelite(name, base=(0.016, 0.010, 0.007), seed=0.0):
     m = R.NT(name)
     mot = m.noise(220.0, 6.0, 0.6, seed)
     col = m.ramp(mot, [(0.35, tuple(c * 0.75 for c in base)), (0.7, tuple(c * 1.35 for c in base))])
@@ -220,12 +220,12 @@ def bakelite(name, base=(0.022, 0.014, 0.010), seed=0.0):
     ao.inputs["Distance"].default_value = 0.0025
     cav = m.math("SUBTRACT", 1.0, ao.outputs["AO"])
     dust = m.math("MULTIPLY", m.smooth(cav, 0.15, 0.6), m.smooth(m.noise(400.0, 4.0, 0.6, seed + 1), 0.4, 0.7))
-    col = m.mix(col, (0.16, 0.15, 0.135), m.math("MULTIPLY", dust, 0.4))
+    col = m.mix(col, (0.14, 0.13, 0.12), m.math("MULTIPLY", dust, 0.3))
     m.link(col, m.bs.inputs["Base Color"])
     g = m.geo()
     nx, ny, nz = m.sep(g.outputs["Normal"])
     edge = m.smooth(m.math("SUBTRACT", 1.0, m.math("ABSOLUTE", ny)), 0.5, 0.95)
-    r = m.math("ADD", 0.30, m.math("MULTIPLY", dust, 0.45))
+    r = m.math("ADD", 0.22, m.math("MULTIPLY", dust, 0.45))
     r = m.math("SUBTRACT", r, m.math("MULTIPLY", edge, 0.12))
     r = m.math("ADD", r, m.math("MULTIPLY", m.smooth(m.noise(14.0, 3.0, 0.5, seed + 3), 0.5, 0.8), 0.12), clamp=True)
     m.link(r, m.bs.inputs["Roughness"])

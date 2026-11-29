@@ -763,6 +763,8 @@ button.rx-ctl { border-radius: 10px; cursor: pointer; }
 .rx-ctl:focus-visible, .rx-ctl:has(:focus-visible) { outline: 3px solid var(--color-link); outline-offset: 2px; }
 .rx-t { font-family: var(--font-body); font-weight: 600; letter-spacing: 0.02em; }
 .rx-display { font-family: var(--font-display); }
+.rx-dial { font-family: "Dial Gothic", var(--font-body); font-weight: 400; }
+.rx-dial-geo { font-family: "Dial Geometric", var(--font-body); font-weight: 500; }
 @media (prefers-reduced-motion: no-preference) { .radio-set { animation: rx-in 250ms ease-out; } }
 @keyframes rx-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-contrast: more) { .rx-ctl:focus-visible, .rx-ctl:has(:focus-visible) { outline-width: 6px; } }
