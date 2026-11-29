@@ -1752,6 +1752,17 @@ web app follows today.
   The receiver fetches the element's own src, the archive.org copy. No
   Cast SDK and no receiver of our own. Listen Together is a separate verb.
 
+- **§5.11 Period radios** (Decision 093; `docs/RADIOS-DESIGN.md` is binding for what they do)
+  (owner, 2026-11-28: *"I'd like to upgrade the now playing screen to allow for an optional view that gives you a set fully anachronistic and realistic looking old radios that function with skeuomorphic features ... but only if you enable them."*). Off by default. One `<select id="np-radio">` named Radio in Now Playing's options (Off, Match the air date,
+  the radios), on its own line on a phone, and the same choice as a row after Voices in Library's foot. When on,
+  the radio replaces only the picture window (§6.4), inside its `min(100%, 44dvh)` bound and 480 px wide at most, so
+  Play stays on a phone's first screen; under 240 px tall the picture returns. Every drawn control is a real element
+  over an `aria-hidden` SVG (`role="slider"`, a radiogroup, `aria-pressed`), does one verb the player already has
+  (RADIOS-DESIGN §4.3), and is trim where it cannot act (the tone knob on iPhone and iPad, where Level volume does
+  not exist; the volume knob follows read-only there). Nothing is added to the audio. The Media Session artwork stays
+  the episode's (§5.6). `js/radio-core.js`, `js/radio.js` and `design-radios.json` load only once Radio is first
+  turned on and are not in the shell's precache. Forced colors show the picture.
+
 ## §6 Look
 
 - **§6.1 Every value is a token** from `design-tokens.json`; nothing in

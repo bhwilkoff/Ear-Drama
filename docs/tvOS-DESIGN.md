@@ -404,6 +404,15 @@ The only shapes; a new one needs a new rule.
   stay theirs, a hold that catches up on play, Decision 067), with "The
   host has the controls." under them.
 
+- **§5.6 Period radios** (Decision 093; `docs/RADIOS-DESIGN.md` is binding for what they do)
+  (owner, 2026-11-28: *"I'd like to upgrade the now playing screen to allow for an optional view that gives you a set fully anachronistic and realistic looking old radios that function with skeuomorphic features ... but only if you enable them."*). Off by default and never the TV's default view. A Radio option in the transport row's options opens a `Menu`
+  (Off, Match the air date, the radios); Library's foot carries the same row after Account. When on, the radio is
+  §5.2a's art at 560 pt tall; its controls are one focus section above the transport row, reached by moving up,
+  and focus still opens on Pause (the inversion stays). Only the focused control is lit; Left/Right turns it one
+  step (30 s on seek), Select toggles power or presses a button, Play/Pause on the remote works from anywhere. No
+  volume control (the TV owns it). Printed scale text is 29 pt at least, so the scale prints at most five marks.
+  Top Shelf and the system Now Playing keep the episode's picture.
+
 ## §6 Focus contract
 
 - **§6.1 The unbreakable rules**: dark-first, the 29 pt body floor, the
