@@ -86,6 +86,10 @@ nonisolated enum RadioChrome {
 
     static let floor: CGFloat = 240
     static let bandMax: CGFloat = 400
+    /// The narrowest band the panel's contents fit across (the transport and five 44 pt slots with their margins).
+    /// Narrower, the band's contents do not fit and the panel is stacked (rule 4). Seen on the iPhone 12, 2026-11-29:
+    /// a 156 pt band was chosen in portrait, wrapping the title and cutting off the transport.
+    static let bandMin: CGFloat = 320
 
     /// The gutter: 8 pt in phone portrait, 16 elsewhere.
     static func gutter(_ room: CGSize) -> CGFloat { room.width < 600 && room.height > room.width ? 8 : 16 }
@@ -106,7 +110,7 @@ nonisolated enum RadioChrome {
         let faded = CGRect(x: (room.width - fullH * aspect) / 2, y: (room.height - fullH) / 2, width: fullH * aspect, height: fullH)
         let band = min(bandMax, room.width * 0.4)
         let stackedH = tall(room.width - 2 * g, room.height - top - stackHeight - g)
-        let sideH = bandFits ? tall(room.width - band - 2 * g, room.height - top - 2 * g) : 0
+        let sideH = bandFits && band >= bandMin ? tall(room.width - band - 2 * g, room.height - top - 2 * g) : 0
         let side = sideH > stackedH
         if side {
             let w = room.width - band

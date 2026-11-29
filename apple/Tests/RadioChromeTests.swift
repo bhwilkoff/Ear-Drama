@@ -120,6 +120,12 @@ struct RadioChromeTests {
         #expect(shown.minY >= 52)
     }
 
+    @Test func aPhoneInPortraitIsNeverSideEvenWithATallPanel() {
+        // The device case: a panel tall enough that the stacked set is smaller than a 156 pt band's would be.
+        let p = RadioChrome.place(room: CGSize(width: 390, height: 763), aspect: 1000 / 1120, top: 60, stackHeight: 500)
+        #expect(!p.side)
+    }
+
     @Test func aBandThatDoesNotFitIsStacked() {
         let p = RadioChrome.place(room: CGSize(width: 1920, height: 1080), aspect: 1000 / 1120, top: 0, stackHeight: 320,
                                   bandFits: false)

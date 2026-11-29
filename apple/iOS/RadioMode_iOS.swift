@@ -60,7 +60,6 @@ struct RadioMode_iOS: View {
         .onChange(of: radioPrefs.prefs.pin) { menuOpen = false }
         .onReceive(NotificationCenter.default.publisher(for: .GCKeyboardDidConnect)) { _ in keyboard = true }
         .onReceive(NotificationCenter.default.publisher(for: .GCKeyboardDidDisconnect)) { _ in keyboard = GCKeyboard.coalesced != nil }
-        .accessibilityIdentifier(fader.hidden ? "radio-mode-faded" : "radio-mode-shown")
     }
 
     /// Rule 3. iOS gives no public signal for Full Keyboard Access, so an attached keyboard stands for it: the chrome

@@ -39,7 +39,8 @@ struct RadioModeStage<Radio: View, Top: View, Panel: View>: View {
             // Never upscaled past the largest sprite (rule 1).
             let maxH = CGFloat(RadioSprites.width) / max(displayScale, 1) / a
             let p = RadioChrome.place(room: room, aspect: a, maxHeight: maxH, top: topHeight, stackHeight: stackHeight,
-                                      bandFits: bandAllowed && bandHeight <= room.height - topHeight)
+                                      bandFits: bandAllowed && bandHeight <= room.height - topHeight
+                                          && (measuredStack != nil || hints.aspect > 0))
             let frame = chromeShown ? (p.shown ?? p.faded) : p.faded
             let move = reduceMotion ? nil : Animation.easeInOut(duration: 0.3)
             ZStack(alignment: .topLeading) {
@@ -58,6 +59,9 @@ struct RadioModeStage<Radio: View, Top: View, Panel: View>: View {
                     .frame(width: p.side ? p.panel.width : room.width, alignment: .top)
                     .fixedSize(horizontal: false, vertical: true)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { h in
+                        // A presentation's first passes can lay the panel out at almost no width, which measures it
+                        // absurdly tall; a stacked height measured then would latch the band in, so it is ignored.
+                        guard room.width >= 200 else { return }
                         if p.side { bandHeight = h } else { measuredStack = h }
                     }
                     .offset(x: p.side ? p.panel.minX : 0, y: p.side ? max(topHeight, (room.height - bandHeight) / 2) : room.height - stackHeight)
@@ -66,7 +70,8 @@ struct RadioModeStage<Radio: View, Top: View, Panel: View>: View {
             .frame(width: room.width, height: room.height, alignment: .topLeading)
         }
         .onPreferenceChange(RadioAspectKey.self) { if $0 > 0 { measuredAspect = $0 } }
-        .background(Color.radioSurround.ignoresSafeArea())
+        // The room reaches under the system insets (the home indicator's strip): a tap there is the screen's too.
+        .background(Color.radioSurround.ignoresSafeArea().onTapGesture(perform: onRoomTap))
         .environment(\.colorScheme, .dark)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: chromeShown)
     }

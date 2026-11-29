@@ -843,7 +843,9 @@ you are using."*
    set's box at any width; control seen to fail); Apple:
    `RadioChromeTests` over `RadioChrome.place`.* On a TV the transport is
    one focus row that needs the screen's width, so it is always stacked
-   (R7d). *Replaced* (R7c): "and
+   (R7d). A band narrower than 320 pt cannot hold the transport and the five
+   slots, so it never counts as fitting (R7d, seen on the iPhone 12: a
+   156 pt portrait band wrapped the title and cut off the transport). *Replaced* (R7c): "and
    a bottom panel on a scrim ... The radio does not move when it
    appears."
 5. **System bars and wake.** Hidden with the chrome (iOS status bar and
