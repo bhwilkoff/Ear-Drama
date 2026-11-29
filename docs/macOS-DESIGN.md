@@ -417,6 +417,14 @@ only here:
   Decision 062's, named once in `PlayerNumbers` (`docs/iOS-DESIGN.md`
   §5.7).
 
+- **§5.9 Period radios** (Decision 093; `docs/RADIOS-DESIGN.md` is binding for what they do)
+  (owner, 2026-11-28: *"I'd like to upgrade the now playing screen to allow for an optional view that gives you a set fully anachronistic and realistic looking old radios that function with skeuomorphic features ... but only if you enable them."*). Off by default. The Mac has no Now Playing sheet, so the radio is its own window, `Window("Radio")`
+  (RADIOS-DESIGN §10.2): opened by a Radio submenu in the Controls menu (Off, Match the air date, the radios), a
+  `radio` button in the transport bar, or ⌥⌘R; closing it sets Off. It keeps the radio's aspect when resized (240 pt
+  tall at least) and remembers its frame. Knobs turn by drag, the scroll wheel and the arrow keys under Full Keyboard
+  Access, each also an `accessibilityRepresentation { Slider }`; the volume knob sets the player's own volume. The
+  same choice is a foot row after Voices in Library. The system Now Playing item keeps the episode's picture.
+
 ## §6 Look
 
 - **§6.1 Tokens only**, through the generated `apple/Core/Design.swift`,

@@ -1133,6 +1133,15 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   the web. A finished episode starts over. `PlayerNumbersTest` checks the
   web player carries the same numbers.
 
+- **§5.5 Period radios** (Decision 093; `docs/RADIOS-DESIGN.md` is binding for what they do)
+  (owner, 2026-11-28: *"I'd like to upgrade the now playing screen to allow for an optional view that gives you a set fully anachronistic and realistic looking old radios that function with skeuomorphic features ... but only if you enable them."*). Off by default. A Radio `DropdownMenu` beside Speed and Sleep (Off, Match the air date, the radios) and the
+  same choice as a foot row after Voices in Library. When on, `RadioArt` (Compose `Canvas`, `RadioSpec.kt`) replaces
+  only the picture window on the sheet and in the 860 dp player pane (§5.3), inside the same 44% bound; under 240 dp
+  tall the picture returns. Plain gradients on every API level (no AGSL), so API 29 and 34 look the same. Each knob
+  carries `progressBarRangeInfo` and `setProgress` semantics; the volume knob sets `STREAM_MUSIC`. Android TV: the
+  radio at ten feet as tvOS-DESIGN §5.6 (focus section above the transport, D-pad turns, focus opens on Pause). The
+  notification, the lock screen and Android Auto keep the episode's picture (§5.1).
+
 ## §6 Theme
 
 - **§6.1 Brand first; dynamic color is not the default**
