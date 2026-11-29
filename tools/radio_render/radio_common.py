@@ -245,6 +245,8 @@ class NT:
         self.nt.links.new(a, b)
 
     def set(self, sock, v):
+        if isinstance(v, (tuple, list)) and len(v) == 3 and sock.type == "RGBA":
+            v = tuple(v) + (1.0,)
         if isinstance(v, (int, float, tuple, list)):
             sock.default_value = v
         else:
@@ -329,18 +331,15 @@ def _rgba(c):
     return tuple(c) + (1,) * (4 - len(c))
 
 
-def write_mask(path, arr):
-    """An (H, W, 4) float array in [0, 1], row 0 at the top, written as a 16-bit PNG Blender loads as data."""
+def write_mask(name, arr):
+    """An (H, W, 4) float array in [0, 1], row 0 at the top, as an in-memory float image read as data."""
     h, w, _ = arr.shape
-    img = bpy.data.images.new(os.path.basename(path), w, h, alpha=True, float_buffer=True)
+    img = bpy.data.images.new(name, w, h, alpha=True, float_buffer=True)
+    img.colorspace_settings.name = "Non-Color"
+    img.alpha_mode = "CHANNEL_PACKED"
     img.pixels.foreach_set(np.ascontiguousarray(arr[::-1]).astype(np.float32).ravel())
-    img.filepath_raw = path
-    img.file_format = "PNG"
-    img.save()
-    bpy.data.images.remove(img)
-    im = bpy.data.images.load(path)
-    im.colorspace_settings.name = "Non-Color"
-    return im
+    img.update()
+    return img
 
 
 # ------------------------------------------------------------------ value noise in numpy (wear masks)

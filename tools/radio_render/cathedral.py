@@ -82,7 +82,7 @@ def wear_mask(path):
         dx, dy = x1 - x0, y1 - y0
         t = np.clip(((uu - x0) * dx + (vv - y0) * dy) / (dx * dx + dy * dy), 0, 1)
         dd = np.hypot(uu - (x0 + t * dx), vv - (y0 + t * dy))
-        line = (1 - R.smoothstep(w * 0.4, w, dd)) * np.sin(np.pi * t) ** 0.6 * s
+        line = (1 - R.smoothstep(w * 0.4, w, dd)) * np.clip(np.sin(np.pi * t), 0, 1) ** 0.6 * s
         scratch[i0:i1, j0:j1] = np.maximum(scratch[i0:i1, j0:j1], line)
     ding = np.zeros_like(rub)
     spots = [(rng.uniform(80, 920), rng.uniform(150, 1000)) for _ in range(30)]
@@ -99,9 +99,7 @@ def wear_mask(path):
         dd = np.hypot(UU[i0:i1, j0:j1] - cu, (VV[i0:i1, j0:j1] - cv) * rng.uniform(0.8, 1.3))
         ding[i0:i1, j0:j1] = np.maximum(ding[i0:i1, j0:j1], (1 - R.smoothstep(0, r, dd)) ** 1.4)
     arr = np.stack([np.clip(rub, 0, 1), np.clip(grime, 0, 1), np.clip(scratch, 0, 1), np.clip(ding, 0, 1)], -1)
-    im = R.write_mask(path, arr)
-    im.alpha_mode = "CHANNEL_PACKED"
-    return im
+    return R.write_mask(os.path.basename(path), arr)
 
 
 # ------------------------------------------------------------------ materials
