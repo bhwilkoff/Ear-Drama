@@ -223,7 +223,10 @@ const Radio = (() => {
           E('feTurbulence', { type: 'fractalNoise', baseFrequency: 0.6, numOctaves: 2, seed: 1931, result: 'n' }),
           E('feComponentTransfer', { in: 'n', result: 'flakes' }, E('feFuncA', { type: 'linear', slope: -14, intercept: 9.6 })),
           E('feComposite', { in: 'soft', in2: 'flakes', operator: 'in' }))));
-        live.marks.style.mixBlendMode = 'multiply';
+        // Multiply only darkens: cream fill engraved into a black panel (the battery set, the transistor) would vanish,
+        // so a light ink on a dark face is laid on as it is (§2.6 rule 6).
+        const sum = (m) => hex(data.materials[m].base).reduce((a, v) => a + v, 0);
+        if (sum(l.ink) < sum(l.face || 'dial-face')) live.marks.style.mixBlendMode = 'multiply';
       }
       const faceL = hex(data.materials[l.face || 'dial-face'].base).reduce((a, v) => a + v, 0);
       const ink = plain ? (faceL < 383 ? '#fff' : '#000') : rgb(hex(data.materials[l.ink].base));
@@ -304,40 +307,45 @@ const Radio = (() => {
       g.setAttribute('transform', `scale(${scaleX} ${scaleY})`);
       return g;
     }
+    /** A control drawn over the drawing. Over a rendered body (§2.9, radios-art-v3) the fixed parts are already in the
+        render: a button draws only its press (no button-down sprite exists), the eye only its green sector, the clock
+        only its hands. */
     function control(c) {
       const at = E('g', { transform: `translate(${c.at[0]} ${c.at[1]})` });
       const p = data.parts[c.part];
+      const onBody = !!art;
       if (c.kind === 'knob' || c.kind === 'thumbwheel' || c.kind === 'toggle') {
         const pg = c.r ? partGroup(p, c.r / 100, c.r / 100) : partGroup(p, c.w / 200, c.h / 200);
         at.append(pg);
         live.knobs[c.id] = pg.rots || [];
       } else if (c.kind === 'button') {
         const inner = E('g', { class: 'rx-btn' });
-        inner.append(partGroup(p, c.w / 100, c.h / 100));
+        if (!onBody) inner.append(partGroup(p, c.w / 100, c.h / 100));
         const shade = E('rect', { x: -c.w / 2, y: -c.h / 2, width: c.w, height: c.h, rx: 8, fill: '#000', opacity: 0 });
         inner.append(shade);
         at.append(inner);
-        live.buttons[c.id] = { inner, shade };
+        live.buttons[c.id] = { inner, shade, onBody };
       } else if (c.kind === 'eye') {
         const s = c.r / 100;
-        at.append(partGroup(p, s, s));
+        if (!onBody) at.append(partGroup(p, s, s));
         const fan = E('g', { transform: `scale(${s})` });
         const green = data.materials['eye-green'];
         const glowC = E('circle', { r: 72, fill: fillOf(green) });
         const wedge = E('path', { fill: '#03160a' });
-        fan.append(glowC, wedge, E('circle', { r: 24, fill: '#0b0a08' }), E('circle', { r: 72, fill: radial([0.35, 0.3], 0.4, [[0, '#ffffff'], [1, '#ffffff00']]), opacity: 0.25 }));
+        fan.append(...[glowC, wedge, E('circle', { r: 24, fill: '#0b0a08' }),
+          onBody ? null : E('circle', { r: 72, fill: radial([0.35, 0.3], 0.4, [[0, '#ffffff'], [1, '#ffffff00']]), opacity: 0.25 })].filter(Boolean));
         at.append(fan);
         live.eye = { glowC, wedge };
       } else if (c.kind === 'clock') {
         const s = c.r / 100;
-        at.append(partGroup(p, s, s));
+        if (!onBody) at.append(partGroup(p, s, s));
         const hm = c.hands;
         const col = rgb(hex(data.materials[hm.material].base));
         const hand = (h) => E('g', { class: 'rx-hand' }, E('rect', { x: -h.w / 2, y: -h.len, width: h.w, height: h.len + h.w * 1.5, rx: h.w / 2, fill: col, filter: blur(1) }));
         const hh = hand(hm.hour), mm = hand(hm.minute), sh = hand(hm.hour), sm = hand(hm.minute);
-        at.append(E('g', { transform: 'translate(3 5)', opacity: 0.25 }, sh, sm), hh, mm,
+        at.append(...[E('g', { transform: 'translate(3 5)', opacity: 0.25 }, sh, sm), hh, mm,
           E('circle', { r: 10, fill: col }),
-          E('circle', { r: 90 * s, fill: radial([0.32, 0.26], 0.45, [[0, '#ffffff'], [1, '#ffffff00']]), opacity: 0.45 }));
+          onBody ? null : E('circle', { r: 90 * s, fill: radial([0.32, 0.26], 0.45, [[0, '#ffffff'], [1, '#ffffff00']]), opacity: 0.45 })].filter(Boolean));
         live.hands = [[hh, sh], [mm, sm]];
       }
       return at;
@@ -360,9 +368,13 @@ const Radio = (() => {
         preserveAspectRatio: 'none', decoding: 'async', filter });
       const sc = R.layers.find(l => l.kind === 'scale');
       live.lamps = [];
+      // A set with no glow layer has no lamp (the battery set, the transistor): its dial-lit is the unlit ground again,
+      // so it is not stacked and nothing on it is lit.
+      const lampless = !art.layout.layers.some(l => l.id === 'glow');
       for (const L of art.layout.layers) {
         const [bx, by] = L.box;
-        if (L.role === 'knob') {
+        if (lampless && L.id === 'dial-lit') { /* the scale still goes on here, below */ }
+        else if (L.role === 'knob') {
           const c = R.controls.find(x => x.id === L.control);
           if (!c) continue;
           const rot = E('g', { class: 'rx-rot' }, img(L, bx - c.at[0], by - c.at[1], dim));
@@ -464,8 +476,9 @@ const Radio = (() => {
           n.setAttribute('aria-label', b.text || '');
           n.setAttribute('aria-pressed', String(b.down));
           n.disabled = b.role === 'readout';
-          live.buttons[c.id].inner.setAttribute('transform', b.down ? 'translate(0 7)' : '');
-          live.buttons[c.id].shade.setAttribute('opacity', b.down ? 0.16 : 0);
+          const lb = live.buttons[c.id];
+          lb.inner.setAttribute('transform', b.down && !lb.onBody ? 'translate(0 7)' : '');
+          lb.shade.setAttribute('opacity', b.down ? (lb.onBody ? 0.38 : 0.16) : 0);
           continue;
         }
         const o = sp.controls[c.id];

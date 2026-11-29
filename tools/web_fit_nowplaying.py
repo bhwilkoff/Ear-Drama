@@ -103,6 +103,7 @@ WHOLE = r"""(svg) => {
     const mm = t ? m.multiply(t.matrix) : m;
     const c = n.getAttribute('clip-path');
     if (n.tagName === 'g' && !c) { for (const k of n.children) ext(k, mm); return; }
+    if (n.tagName === 'image') return;  // a rendered layer's box is its frame, not its paint: SPRITE_EDGES reads its pixels
     const b = n.getBBox();
     let [x0, y0, x1, y1] = [b.x, b.y, b.x + b.width, b.y + b.height];
     if (c) { const k = svg.querySelector(c.slice(4, -1)).firstElementChild.getBBox(); [x0, y0, x1, y1] = [Math.max(x0, k.x), Math.max(y0, k.y), Math.min(x1, k.x + k.width), Math.min(y1, k.y + k.height)]; }
@@ -117,6 +118,26 @@ WHOLE = r"""(svg) => {
     ? `the radio is not drawn whole: its art spans ${gb.map(Math.round)} and meets the edge of its ${VW}x${VH} window` : null;
 }"""
 
+# A rendered set is whole when no opaque pixel of its body touches the body sprite's frame where that frame is the
+# radio's window edge (a render cropped by its camera shows paint on the edge).
+SPRITE_EDGES = r"""(async () => {
+  const im = document.querySelector('#np-radio-set svg.radio-art image');
+  if (!im) return [];
+  const svg = im.ownerSVGElement, [, , VW, VH] = svg.getAttribute('viewBox').split(' ').map(Number);
+  const x = +im.getAttribute('x'), y = +im.getAttribute('y'), w = +im.getAttribute('width'), h = +im.getAttribute('height');
+  const img = new Image(); img.src = im.href.baseVal; await img.decode();
+  const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+  const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+  const W = c.width, H = c.height, px = g.getImageData(0, 0, W, H).data, a = (i, j) => px[(j * W + i) * 4 + 3];
+  const edge = (name, n, f) => { let m = 0; for (let k = 0; k < n; k++) m = Math.max(m, f(k)); return m > 24 ? name : null; };
+  const out = [];
+  if (x <= 1) out.push(edge('left', H, j => a(0, j)));
+  if (x + w >= VW - 1) out.push(edge('right', H, j => a(W - 1, j)));
+  if (y <= 1) out.push(edge('top', W, i => a(i, 0)));
+  if (y + h >= VH - 1) out.push(edge('bottom', W, i => a(i, H - 1)));
+  return out.filter(Boolean).map(e => `the rendered body is cut at the ${e} of its window (opaque pixels on the frame)`);
+})()"""
+
 RADIO_JS = r"""((w) => {
   const bad = [];
   const dlg0 = document.getElementById('now-playing');
@@ -130,7 +151,7 @@ RADIO_JS = r"""((w) => {
   if (r.height < 239.5) bad.push(`the radio is ${Math.round(r.height)} px tall, under 240`);
   const g = vw < 600 && vh > vw ? 8 : 16;
   if (r.left < g - 0.5 || r.right > vw - g + 0.5 || r.top < g - 0.5 || r.bottom > vh - g + 0.5) bad.push(`the radio (${[r.left, r.top, r.right, r.bottom].map(Math.round)}) leaves the screen less its ${g} px gutter (${vw}x${vh})`);
-  const fit = Math.min(vh - 2 * g, (vw - 2 * g) * r.height / r.width);
+  const fit = Math.min(vh - 2 * g, (vw - 2 * g) * r.height / r.width, (window.__capW || Infinity) * r.height / r.width);
   if (dlg0.classList.contains('chrome-off') && r.height < fit - 2) bad.push(`the radio is ${Math.round(r.height)} px tall where ${Math.floor(fit)} fits`);
   const row = [...document.querySelectorAll('.np-options > *')].filter(n => !n.hidden && getComputedStyle(n).display !== 'none');
   if (row.length > 5) bad.push(`the options row has ${row.length} slots, over five`);
@@ -199,7 +220,7 @@ PLACE = r"""JSON.stringify((() => {
         bad.push(`the chrome (${sel} ${[c.left, c.top, c.right, c.bottom].map(Math.round)}) lies over the set (${[r.left, r.top, r.right, r.bottom].map(Math.round)})`);
     }
   } else {
-    const fit = Math.min(vh - 2 * g, (vw - 2 * g) * r.height / r.width);
+    const fit = Math.min(vh - 2 * g, (vw - 2 * g) * r.height / r.width, (window.__capW || Infinity) * r.height / r.width);
     if (r.height < fit - 2) bad.push(`faded, the set is ${Math.round(r.height)} px tall where ${Math.floor(fit)} fits`);
     if (Math.abs((r.top + r.bottom) / 2 - vh / 2) > 2 && r.height < vh - 2 * g - 2) bad.push('faded, the set is not centered');
   }
@@ -277,6 +298,7 @@ def classic(b, port):
 
 def radios(b, port, work, shots):
     data = json.load(open(os.path.join(ROOT, 'design-radios.json')))
+    art_index = json.load(open(os.path.join(ROOT, 'art', 'radios', 'render', 'index.json'))).get('radios', {}) if os.environ.get('RADIO_ART') else {}
     problems = 0
     printed = set()
     only = os.environ.get('RADIOS')
@@ -302,6 +324,13 @@ def radios(b, port, work, shots):
                 deadline = time.time() + 20
                 while time.time() < deadline and not b.js(f"!!({inner}).document.querySelector('#np-radio-set .radio-set')"):
                     time.sleep(0.4)
+                # Never upscaled past the largest sprite (§4.2 rule 1): the fit the checks expect honors the same cap.
+                lay = art_index.get(rid)
+                b.js(f"(({inner}).__capW = {max(lay['widths']) / 2 if lay else 'Infinity'}, 1)")
+                if lay and w == 1440 and not dark:
+                    cut = json.loads(b.js(f"({inner}).eval({json.dumps(SPRITE_EDGES)}).then(JSON.stringify)"))
+                    problems += len(cut)
+                    print(('FAIL ' if cut else 'ok   ') + f"{rid:9} body sprite {cut or 'clear of its window edges'}")
                 for state in ('playing', 'paused'):
                     b.js(f"(() => {{ const W = {inner}; W.__media.playing = {'true' if state == 'playing' else 'false'}; "
                          f"W.document.getElementById('audio').dispatchEvent(new Event('{'play' if state == 'playing' else 'pause'}')); return 1; }})()")
