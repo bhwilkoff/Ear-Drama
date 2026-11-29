@@ -389,7 +389,7 @@ samples, OpenImageDenoise) and uploads `museum.png` (880 x 1000),
 `sprite_knob.png` (one knob alone). The whole job takes about 10 minutes
 of runner time; nothing ran on the Mac.
 
-Four runs (2026-11-29, Mountain time 06:35 to 07:25): a script error (a
+Four runs (2026-11-29, Mountain time 06:35 to 07:05): a script error (a
 noise node's `W` input exists only in 4D), an overexposed frame (area
 lights about five times too strong), a correctly exposed frame, and one
 with amber lacquer, stronger wear, finer cloth, knob pointers and inlay.
