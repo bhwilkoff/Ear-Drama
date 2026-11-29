@@ -110,3 +110,6 @@ _site/
 
 # The site's ONNX Runtime, fetched and checked by tools/fetch_onnx_runtime.py (never committed)
 /vendor/
+
+# The rendered radios' sprites come from the radios-art-vN release (tools/fetch_radio_art.py); only index.json is kept.
+/art/radios/render/*/

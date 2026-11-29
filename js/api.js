@@ -1303,6 +1303,21 @@ const API = (() => {
   }
 
   /**
+   * The rendered radios (Decision 094, RADIOS-DESIGN §2.9): art/radios/render/index.json names each radio whose
+   * layered sprites are published, with its layout inline. A radio it does not name stays on the drawn path.
+   * Fetched with design-radios.json, only once Radio is on; a missing index is no rendered radios, never an error.
+   */
+  let radioArtOnce = null;
+  function radioArt() {
+    if (!radioArtOnce) {
+      radioArtOnce = fetch(new URL('art/radios/render/index.json', document.baseURI), { signal: AbortSignal.timeout(15000) })
+        .then(r => (r.ok ? r.json() : { v: 1, radios: {} }))
+        .catch(() => { radioArtOnce = null; return { v: 1, radios: {} }; });
+    }
+    return radioArtOnce;
+  }
+
+  /**
    * The castable plays (PLAYS-DESIGN §3): catalog/plays/castable-scripts.json,
    * served at data/plays/. Only scripts the rights test calls castable and
    * whose parse is clean are in it; the client adds no filter of its own.
@@ -1992,7 +2007,7 @@ const API = (() => {
     personPage, lifeYears, personGroups, searchPeople, voices,
     sounds, transcript, transcriptCues, cuesURL, transcriptLines, transcriptLabel, transcriptSnippet, saidWords, searchSaidNumbers,
     dateQuery, dateLabel, searchAired,
-    localDate, tonight, tonightFile, onAir, stations, onNow, ahead, castableScripts, radios, playLibrary, playIndex, playCollections, playCharacters, playSaid, playLines, playScriptOnce, playScript, playWindowPicture, account,
+    localDate, tonight, tonightFile, onAir, stations, onNow, ahead, castableScripts, radios, radioArt, playLibrary, playIndex, playCollections, playCharacters, playSaid, playLines, playScriptOnce, playScript, playWindowPicture, account,
   };
 })();
 

@@ -36,6 +36,9 @@ python3 tools/fetch_kokoro_model.py "$out/data/kokoro"
 # The ONNX Runtime those voices run on, from our own origin (Decision 084, R3d T1: no third-party script
 # at runtime): the pinned npm tarball, checked against its SHA-512 integrity, or the build stops.
 python3 tools/fetch_onnx_runtime.py "$out/vendor/onnxruntime-web"
+# The rendered radios' sprites (Decision 094, RADIOS-DESIGN §2.9), WebP, from the release art/radios/render/index.json
+# names, each checked against its recorded bytes and SHA-256, or the build stops (tools/fetch_radio_art.py).
+python3 tools/fetch_radio_art.py "$out/art/radios/render"
 # A real page at every served /series/{key} and /episode/{id}, so a preview bot reads a 200 with a
 # card; a path it does not write stays with 404.html.
 # The finished ear dramas come from the Worker's open listing; if it cannot be read, the drama

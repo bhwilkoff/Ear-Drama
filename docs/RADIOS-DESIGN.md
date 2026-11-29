@@ -439,7 +439,21 @@ data:
   and `inner`/`outer` radii are checked, §9.2); (8) Increase Contrast drops
   the softening and flakes and prints full-contrast ink.
 - A label that would not fit between its neighbors at the drawn size is
-  dropped (its tick stays); the first and last always print.
+  dropped (its tick stays); the first and last always print where they
+  can. **Amended 2026-11-29 (R7b):** an end label that would cross the
+  ground's edge slides along the scale toward the center until it fits;
+  when even the first and last cannot share the dial (the cathedral's
+  window on the Stations band) the first prints. Dial names are composed
+  at draw time by `RadioCore.dialName`, not by `radioSpec`, so the golden's
+  marks keep the stations' names and no stack's golden changes; labels are
+  placed and dropped by `RadioCore.dialLabels` (pure, with League Gothic's
+  and Jost's advance widths), which `tools/test_radio_scale_fit.mjs`
+  measures. On an arc a word is set as quads on the tangent (the web draws
+  it on an SVG `textPath`, each glyph on the curve); on the lower half of a
+  round dial a word reads upright with its tops toward the center. The
+  data's `font` is now `dial` or `dial-geo` (the clock radio and the
+  transistor); the native drawers fall back to their text face until R7d
+  and R7e load the fonts.
 
 ### §2.7 Textures
 
@@ -470,7 +484,7 @@ texture taken from a photograph of a radio.
 | One radio's entry (minified JSON) | ≤ 20 KB | `tools/test_radios_data.mjs` |
 | Texture tiles, together | ≤ 160 KB (raised from 120 KB in R3b: the figure and crazing tiles and a larger grain tile, so no repeat shows) | same |
 | `design-radios.json` + tiles, all seven radios | ≤ 300 KB | same |
-| Web code (`js/radio-core.js` + `js/radio.js`) | ≤ 48 KB unminified (raised from 40 KB in R3b: crisp bevels, crescents, texture and sheen lists) | same |
+| Web code (`js/radio-core.js` + `js/radio.js`) | ≤ 58 KB unminified (raised from 40 KB in R3b: crisp bevels, crescents, texture and sheen lists; from 48 KB in R7b: sprite stacking and the dial's printing, with the vector path kept until R7c retires it) | same |
 
 **(taken; the owner may revise)** Bundled in the Apple and Android apps
 (well inside B33's small-download rule, Decision 090). On the web nothing
@@ -531,6 +545,37 @@ off the Mac, published once as layered sprites.**
   rendered by the same job) is read beside a CC0 museum photograph of a
   surviving set of its form; it ships when it reads as a photograph of a
   real, used object. An honest "it still looks rendered" sends it back.
+- **As built (R7b, 2026-11-29).** `tools/radio_render/render_radio.py` is
+  the driver (passes `museum`, `body`, `parts` on one camera, light and
+  seed); `radio_common.py` the shared Blender helpers (the viewBox-to-world
+  frame, meshes from outlines, the lathe-turned knob, the studio);
+  `radio_geom.py` and `cathedral_design.py` the front drawn in viewBox
+  units in plain Python (checkable without Blender); `cathedral.py` the
+  model, its materials and its painted wear mask (fixed seeds). The camera
+  is a pinhole whose front-panel plane maps 1:1 onto the viewBox; a knob's
+  front face is placed so it projects exactly onto its control's `at`.
+  Layers: `body` (contact shadow in alpha; every live part out but still
+  casting its shadow), `esc` (the escutcheon, drawn over the glass, rule 5
+  of §2.6), `knob-<control>`, `dial-unlit`, `dial-lit`, `glass`
+  (transparent glass film: only its reflections and dust) and `glow` (the
+  lit frame less the unlit one, drawn `screen`). Each is cut to what it
+  paints on a 3-pixel grid at 2160 so 1440 and 720 stay whole; a knob's box
+  is centered on its control. `tools/radio_render/package_art.py` writes
+  WebP and PNG at the three widths (WebP quality steps down until 1440 is
+  inside 450 KB), `layout.json` (each layer's `box` in viewBox units, its
+  `role`, `blend`, a knob's `control` and `pivot`) and a manifest of bytes
+  and SHA-256. HEIC for Apple waits for R7d; PNG is its fallback now.
+- **Published and placed (R7b).** `tools/publish_radio_art.py` uploads a
+  package to the `radios-art-vN` release (an asset already there with other
+  bytes stops it: a published version never changes) and rewrites
+  `art/radios/render/index.json`: each rendered radio's layout inline and
+  every file's asset, bytes and SHA-256. **That index is the switch**: a
+  radio it names is stacked from sprites, any other stays on the vector
+  path until R7c renders it. `tools/fetch_radio_art.py` (run by
+  `tools/assemble_site.sh`) places the WebP files under
+  `art/radios/render/<radio>/<width>/`, each checked against the index and
+  the release, or the site build stops. The web picks the smallest width
+  that covers the set's drawn size times the device pixel ratio.
 
 ---
 
@@ -1086,8 +1131,8 @@ revert failed the same 36 cases, and the file was put back.
 | `tools/test_radio_honesty.py` | §4.1 items 1, 2 and 7 by reading the source: radio modules hold no audio API and never start playback; no media-session, Now Playing info, CarPlay, Android Auto or Top Shelf file references a radio type | Import a radio type into the media-session file |
 | `tools/test_radio_parity.py` (site deploy, 2026-11-29) | The stored keys (§8.3), the menu's choices and the radio names match on the three stacks; the web's names and menu follow the data's `set` order | `--control`: a renamed key on Android, a renamed radio in the data |
 | `tools/web_fit_nowplaying.py` (extended; **changes in R7c** for §4.2) | With Radio on: the set whole, centered and inside the safe area less its gutter, never upscaled past its sprite; no sideways scroll; every radio control's hit box at least 44 px; the chrome shown on entry and gone after `chromeIdleS`, back on a tap off the set and on a pointer move, never on a knob tap; with a screen-reader flag set (`?a11y=1` door) the chrome never fades; the revealed options row one line of at most five slots each at least 44 px, at 320, 375, 390, 430, 844 x 390 and 1440 px, light and dark. *Replaced* (R7a): "Play's bottom inside the first screen ... the window above the title" | The chrome fading under the screen-reader flag; a sixth slot in the row; a set scaled past the safe area |
-| `tools/test_radio_art.py` (**new in R7b**) | The published layer set: every radio in `set` has every layer §2.9 names at each width, under the size budget, with `layout.json` placing each live layer on its control's `at` within 1 unit; the manifest's hashes match; the render script names only assets in `materials.json`, each CC0 | A missing knob sprite; a layer 2 units off its control; a non-CC0 asset id |
-| `tools/test_radio_scale_fit.mjs` (**new in R7b**) | §2.6 rule 7: at the drawn size, no scale label crosses the dial's bezel or a tick, on every radio, band and golden scale case; every label is numerals or a composed dial name in capitals | A dial name of "Tonight in 1943"; a label moved 10 units outward |
+| `tools/test_radio_art.py` (built R7b; run by `tools/test_web.sh`, `--release` also reads the release's digests) | The published layer set: every radio in `set` has every layer §2.9 names at each width, under the size budget, with `layout.json` placing each live layer on its control's `at` within 1 unit; the manifest's hashes match; the render script names only assets in `materials.json`, each CC0 | A missing knob sprite; a layer 2 units off its control; a non-CC0 asset id |
+| `tools/test_radio_scale_fit.mjs` (built R7b; a `tools/test_web.sh` suite; `--control tonight`, `--control outward`) | §2.6 rule 7: at the drawn size, no scale label crosses the dial's bezel or a tick, on every radio, band and golden scale case; every label is numerals or a composed dial name in capitals | A dial name of "Tonight in 1943"; a label moved 10 units outward |
 | `tools/web_fit_nowplaying.py` Reduce Motion check (R6d, 2026-11-29) | The whole radios run emulates `prefers-reduced-motion: reduce`; fails on a running animation, an animation or a transition over 0 s on any radio element (the lamp and needle cut, §7.2) | Delete the global reduce rule's `transition`/`animation` lines, make the `.radio-set` rule apply always and drop `opt.reduce` from the lamp fade: "radio-set has animation rx-in" and "a 0.3s transition on opacity" (seen 2026-11-29) |
 | `js/export.test.js`, `DataExportTests.jsonCarriesTheThreeRadioKeys`, `DataExportTest` "the json carries the three radio keys" (R6d) | Export my data holds `radio: { on, pin, last }` on all three stacks, Off and empty by default (§8.3) | Drop `radio` from any one `build`/`json()`; its test fails |
 | `RadioSpecTests.reduceMotionCutsTheLampAndTheSwap`, `RadioMotionTest` (R6d) | Apple: the lamp fade and radio swap resolve to `nil` (a cut) under Reduce Motion (`RadioSpec.motionSeconds`, the one function `RadioArt`, `RadioView` use); Android: animator duration scale 0 makes `RadioMotion.reduce()` true, which sets the Crossfade to `snap()` and the lamp `cut` | Return a duration under reduce; flip `reduce()` |
@@ -1182,7 +1227,7 @@ did not cover. Frames are read by the agent before the tick is reported.
 | **R5 Android** | `RadioSpec.kt` with `RadioSpecTest` passing the golden and its negative controls; `RadioArt` (Compose `Canvas`) in the sheet and the two-pane layout; the Radio menu and the foot row; Android TV focus | Frames on the **Pixel 8a** (each radio, light and dark), a Robolectric render at API 29 and 34 showing the same look, the **Google TV** (10.0.0.55) and the second TV (10.0.0.139) with the radio at ten feet and D-pad turns observed; TalkBack's adjust actions driven by a UI Automator test; `lintRelease` clean |
 | **R6a The set of seven, web** (done 2026-11-29) | `boxset`, `tabletop`, `transistor` in `design-radios.json`; the `part` layer, the scale's `face`, the toggle and the thumbwheel drawn on the web; the perforation tile; the seven-row table and the tabletop fallback; the golden regenerated | Frames at 1440 dark and 375 light beside Wikimedia Commons photos of surviving sets, three critique passes each; `web_fit_nowplaying.py --radios` over all seven (build/qa/radios-r6a) |
 | **R7a Research and redesign** (done 2026-11-29) | R7 research; §2.6, §2.9, §4.2, §8.1, §9, §10, this table; Decision 094; the platform docs; the spike `tools/radio_render/render_cabinet.py` and `.github/workflows/radio-render.yml` | The spike's frames read beside CC0 museum photographs (R7 §5) |
-| **R7b Pipeline and one radio, web** | The cathedral modeled whole (cabinet, fretwork cut into the front, escutcheon, three knobs, dial ground lit and unlit, glass, glow); every layer of §2.9 at three widths; `layout.json`; the release publish step; `tools/test_radio_art.py`; `tools/test_radio_scale_fit.mjs`; League Gothic and Jost subset into `fonts/`; `js/radio.js` stacking sprites with the scale printed per §2.6 | The museum frame beside the CC0 Philco cathedral record, read and judged in writing; the web Now Playing at 375 and 1440, lit and unlit, playing and paused (headless Chrome, muted, iframe at 375); the art test's controls seen to fail; sizes against the budget |
+| **R7b Pipeline and one radio, web** (built 2026-11-29; the museum frame does not yet pass §2.9's bar: a believable cathedral at a glance, still a clean render on inspection, wear too even; frames in build/qa/radios-r7b) | The cathedral modeled whole (cabinet, fretwork cut into the front, escutcheon, three knobs, dial ground lit and unlit, glass, glow); every layer of §2.9 at three widths; `layout.json`; the release publish step; `tools/test_radio_art.py`; `tools/test_radio_scale_fit.mjs`; League Gothic and Jost subset into `fonts/`; `js/radio.js` stacking sprites with the scale printed per §2.6 | The museum frame beside the CC0 Philco cathedral record, read and judged in writing; the web Now Playing at 375 and 1440, lit and unlit, playing and paused (headless Chrome, muted, iframe at 375); the art test's controls seen to fail; sizes against the budget |
 | **R7c The seven and radio mode, web** | The other six radios through the same pipeline; radio mode (§4.2) with the chrome rules, Fullscreen API, Wake Lock and exits; Radio in the header and the five-slot options row (§8.1, WEB-DESIGN §6.4 as amended) | Each museum frame beside its form's reference; `web_fit_nowplaying.py --radios` as amended at every size including 844 x 390; the chrome fade and return recorded; real iPhone Safari through `SafariKokoroUITests` with radio mode |
 | **R7d Apple** | Sprite stacking in `RadioArt` (iOS, iPadOS, macOS, tvOS); radio mode as a full-screen cover with hidden bars, idle timer, VoiceOver and Switch Control holding the chrome; the toolbar Radio menu and five-slot options row (iOS-DESIGN §5.3 as amended); Mac full screen; tvOS chrome fade; one build-heavy job at a time | Frames on the open and closed Duo (portrait and landscape), iPhone 12, iPad, the Mac window and full screen, Ben Bedroom; VoiceOver run showing the chrome stays; Release builds clean |
 | **R7e Android** | Sprite stacking in `RadioArt.kt`; immersive radio mode with `keepScreenOn`, `getRecommendedTimeoutMillis`, TalkBack holding the chrome; the top-row Radio button and five-slot row (ANDROID-DESIGN §5.3 as amended); Android TV chrome fade | Pixel 8a portrait and landscape, a tablet or Robolectric 840 dp render, both TVs; TalkBack run; `lintRelease` clean |

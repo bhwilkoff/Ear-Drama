@@ -2,8 +2,11 @@
  * The period radios drawn (Decision 093, RADIOS-DESIGN §2, §5, §7): an SVG per radio from design-radios.json, the
  * body drawn once, the live parts moved by radioSpec. Every control is a real element over the aria-hidden drawing
  * and does one verb the host (js/app.js) already has. Nothing here touches audio or starts playback.
- *   Radio.view(data, id, { tiles, dark, contrast, reduce, act({ verb, value }), preview(seconds|null) })
+ *   Radio.view(data, id, { tiles, dark, contrast, reduce, sprites, act({ verb, value }), preview(seconds|null) })
  *     -> { el, update(spec, state), destroy() }
+ * `sprites` ({ base, width, layout }, Decision 094, §2.9): the radio's published renders, stacked in the layout's
+ * order with the knobs turning about their controls and the dial's lit ground and the glow faded by the lamp; only
+ * the scale and needle are drawn. Without it the radio is drawn from its vector layers.
  */
 const Radio = (() => {
   'use strict';
@@ -23,8 +26,22 @@ const Radio = (() => {
   const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
   const clampDeg = (v, a, b) => Math.max(a, Math.min(b, v));
 
+  /** The dial's faces (§2.6: League Gothic and Jost, OFL, subset), added once a radio is first drawn, never with the
+      shell; the service worker keeps them after that. */
+  let fontsAdded = false;
+  function dialFonts() {
+    if (fontsAdded || typeof FontFace === 'undefined' || !document.fonts) return;
+    fontsAdded = true;
+    for (const [family, file, weight] of [['Dial Gothic', 'league-gothic-dial', '400'], ['Dial Geometric', 'jost-dial', '500']]) {
+      const f = new FontFace(family, `url(${new URL(`fonts/${file}.woff2`, document.baseURI)})`, { weight, display: 'block' });
+      document.fonts.add(f);
+      f.load().catch(() => {});
+    }
+  }
+
   /** The drawing: static body, live parts, and the references `update` moves. */
   function view(data, id, opt) {
+    dialFonts();
     const R = data.radios[id];
     const [W, Hh] = R.viewBox;
     const pre = `rd${++serial}-`;
@@ -197,7 +214,17 @@ const Radio = (() => {
     function scale(l) {
       const g = E('g', { class: 'rx-scale' });
       live.scaleL = l;
-      live.marks = E('g');
+      live.marks = E('g', { class: 'rx-print' });
+      // §2.6 rule 4: on a rendered ground the ink is multiplied in, softened and flaked like aged print; never under
+      // Increase Contrast (rule 8)
+      if (opt.sprites && !plain) {
+        live.marks.setAttribute('filter', def(E('filter', { x: '-5%', y: '-5%', width: '110%', height: '110%' },
+          E('feGaussianBlur', { in: 'SourceGraphic', stdDeviation: 0.4, result: 'soft' }),
+          E('feTurbulence', { type: 'fractalNoise', baseFrequency: 0.6, numOctaves: 2, seed: 1931, result: 'n' }),
+          E('feComponentTransfer', { in: 'n', result: 'flakes' }, E('feFuncA', { type: 'linear', slope: -14, intercept: 9.6 })),
+          E('feComposite', { in: 'soft', in2: 'flakes', operator: 'in' }))));
+        live.marks.style.mixBlendMode = 'multiply';
+      }
       const faceL = hex(data.materials[l.face || 'dial-face'].base).reduce((a, v) => a + v, 0);
       const ink = plain ? (faceL < 383 ? '#fff' : '#000') : rgb(hex(data.materials[l.ink].base));
       live.ink = ink;
@@ -229,6 +256,24 @@ const Radio = (() => {
       if (key === live.marksKey) return;
       live.marksKey = key;
       const kids = [];
+      const printed = typeof RadioCore !== 'undefined' && RadioCore.dialLabels ? RadioCore.dialLabels(data, id, marks) : null;
+      if (printed) {
+        for (const m of marks) {
+          if (l.shape === 'line') { const [x, y] = scalePoint(l, m.at); kids.push(E('rect', { x: x - 1.5, y: y - l.tick, width: 3, height: l.tick, fill: live.ink })); continue; }
+          const [x0, y0] = scalePoint(l, m.at, l.r);
+          const [x1, y1] = scalePoint(l, m.at, l.r + l.tick);
+          kids.push(E('line', { x1: x0, y1: y0, x2: x1, y2: y1, stroke: live.ink, 'stroke-width': 3, 'stroke-linecap': 'round' }));
+        }
+        // §2.6: numerals upright on their ticks, dial names along the arc, tracked wide, sized in the radio's units
+        for (const t of printed) {
+          const track = /^\d+$/.test(t.text) ? 0.06 : 0.12;
+          kids.push(E('text', { x: t.x, y: t.y + t.h / 2, dx: (track * l.size) / 2, 'text-anchor': 'middle', 'font-size': l.size,
+            'letter-spacing': `${track}em`, fill: live.ink, class: t.font === 'dial-geo' ? 'rx-dial-geo' : 'rx-dial',
+            transform: t.rot ? `rotate(${t.rot} ${t.x} ${t.y})` : null }, document.createTextNode(t.text)));
+        }
+        live.marks.replaceChildren(...kids);
+        return;
+      }
       for (const m of marks) {
         if (l.shape === 'line') {
           const [x, y] = scalePoint(l, m.at);
@@ -298,8 +343,47 @@ const Radio = (() => {
       return at;
     }
 
-    R.layers.forEach((l, i) => svg.append(layer(l, i, 'r', ctlById)));
-    for (const c of R.controls) svg.append(control(c));
+    const art = opt.sprites || null;
+    if (art) drawSprites();
+    else {
+      R.layers.forEach((l, i) => svg.append(layer(l, i, 'r', ctlById)));
+      for (const c of R.controls) svg.append(control(c));
+    }
+
+    /** The rendered layers (§2.9): body, dial ground unlit and lit, the printed scale and needle, glass, escutcheon,
+        glow, knobs. In dark mode every layer but the lamp's light is dimmed as the room is (§7.3). */
+    function drawSprites() {
+      for (const l of R.layers) if (l.d) shapes[l.id] = l;
+      const dim = opt.dark && !plain ? def(E('filter', { 'color-interpolation-filters': 'sRGB' },
+        E('feComponentTransfer', {}, ...['R', 'G', 'B'].map(ch => E(`feFunc${ch}`, { type: 'linear', slope: 0.82 }))))) : null;
+      const img = (L, x, y, filter) => E('image', { href: `${art.base}${art.width}/${L.file}.webp`, x, y, width: L.box[2], height: L.box[3],
+        preserveAspectRatio: 'none', decoding: 'async', filter });
+      const sc = R.layers.find(l => l.kind === 'scale');
+      live.lamps = [];
+      for (const L of art.layout.layers) {
+        const [bx, by] = L.box;
+        if (L.role === 'knob') {
+          const c = R.controls.find(x => x.id === L.control);
+          if (!c) continue;
+          const rot = E('g', { class: 'rx-rot' }, img(L, bx - c.at[0], by - c.at[1], dim));
+          svg.append(E('g', { transform: `translate(${c.at[0]} ${c.at[1]})` }, rot));
+          live.knobs[c.id] = [rot];
+        } else if (L.id === 'dial-lit' || L.id === 'glow') {
+          const g = E('g', { class: 'rx-lamp', opacity: 0 }, img(L, bx, by, null));
+          if (L.blend === 'screen') g.style.mixBlendMode = 'screen';
+          g.dataset.gain = L.id === 'glow' && opt.dark ? data.numbers.darkGlow : 1;
+          live.lamps.push(g);
+          svg.append(g);
+        } else {
+          const el = img(L, bx, by, L.blend === 'screen' ? null : dim);
+          if (L.blend === 'screen') el.style.mixBlendMode = 'screen';
+          svg.append(el);
+        }
+        // §2.6 rule 5: ground, scale, needle, then the glass and escutcheon over them
+        if (L.id === 'dial-lit' && sc) svg.append(layer(sc, 0, 'r', ctlById));
+      }
+      for (const c of R.controls) if (!live.knobs[c.id]) svg.append(control(c));
+    }
 
     // The real controls, laid over the drawing in `controls` order (§5.1).
     const box = H('div', { class: 'radio-set', 'data-radio': id });
@@ -366,7 +450,10 @@ const Radio = (() => {
     function update(sp, st) {
       spec = sp; state = st;
       const fade = opt.reduce ? 0 : sp.lamp.fadeMs;
-      if (live.lamp) { live.lamp.style.transition = `opacity ${fade}ms ease-out`; live.lamp.style.opacity = sp.lamp.level; }
+      for (const g of live.lamps || (live.lamp ? [live.lamp] : [])) {
+        g.style.transition = `opacity ${fade}ms ease-out`;
+        g.style.opacity = Math.min(1, sp.lamp.level * Number(g.dataset.gain || 1));
+      }
       drawMarks(sp.scale.marks);
       if (!(dragging && dragging.c.verb === 'tune')) moveNeedle(sp.needle);
       for (const c of R.controls) {
