@@ -40,7 +40,7 @@ def wear_mask(path):
     breakup = np.clip(1.3 * n1 - 0.15, 0, 1) * (0.75 + 0.25 * n2)
     for u, v, r in C.KNOBS.values():
         d = np.hypot(UU - u, VV - v)
-        ring = R.smoothstep(r * 0.95, r * 1.15, d) * (1 - R.smoothstep(r * 1.35, r * 2.0, d))
+        ring = np.minimum(1.0, 1.3 * R.smoothstep(r * 0.95, r * 1.15, d) * (1 - R.smoothstep(r * 1.4, r * 2.1, d)))
         below = 0.35 + 0.65 * np.clip((VV - v) / r + 0.5, 0, 1)
         rub = np.maximum(rub, ring * below)
         halo = R.smoothstep(r * 1.9, r * 2.4, d) * (1 - R.smoothstep(r * 2.4, r * 3.2, d))
@@ -60,7 +60,7 @@ def wear_mask(path):
     # the base's and plinth's front edges, and a hand-worn band along the bottom of the face
     for v0, v1 in ((986, 1000), (1034, 1046), (1078, 1088)):
         rub = np.maximum(rub, R.smoothstep(v0 - 4, v0, VV) * (1 - R.smoothstep(v1, v1 + 6, VV)) * 0.8)
-    rub = np.maximum(rub, np.exp(-((VV - 930) / 70) ** 2) * ((UU > 170) & (UU < 830)) * 0.35)
+    rub = np.maximum(rub, np.exp(-((VV - 935) / 75) ** 2) * ((UU > 170) & (UU < 830)) * 0.5)
     rub *= breakup
     grime = np.maximum(grime, R.smoothstep(930, 985, VV) * (VV < 990) * 0.45)
     grime *= np.clip(1.5 * R.fbm((MH, MW), 30, rng, 4) - 0.25, 0, 1)
@@ -102,6 +102,32 @@ def wear_mask(path):
     return R.write_mask(os.path.basename(path), arr)
 
 
+def toner_mask(name):
+    """Shading lacquer, as 1930s finishers sprayed it: a darker toner feathered in from the cabinet's edge and along
+    the front panel's edge. One channel over the viewBox at 1 px a unit."""
+    f = C.front()
+    h, w = 560, 500
+    U = (np.arange(w, dtype=np.float32) + 0.5) * 2
+    V = (np.arange(h, dtype=np.float32) + 0.5) * 2
+    UU, VV = np.meshgrid(U, V)
+
+    def dist(pts):
+        p = np.array(pts, np.float32)
+        out = np.empty((h, w), np.float32)
+        for r0 in range(0, h, 40):
+            du = UU[r0:r0 + 40, :, None] - p[None, None, :, 0]
+            dv = VV[r0:r0 + 40, :, None] - p[None, None, :, 1]
+            out[r0:r0 + 40] = np.sqrt(du * du + dv * dv).min(axis=2)
+        return out
+
+    body = [q for q in G.resample(f["body"], 420) if q[1] < 1000]
+    face = [q for q in G.resample(f["face"], 360) if q[1] < 980]
+    t = np.maximum((1 - R.smoothstep(0, 75, dist(body))) * 0.85, (1 - R.smoothstep(0, 38, dist(face))) * 0.55)
+    t = np.kron(t, np.ones((2, 2), np.float32))
+    arr = np.stack([t, t, t, np.ones_like(t)], -1)
+    return R.write_mask(name, arr)
+
+
 # ------------------------------------------------------------------ materials
 
 
@@ -114,7 +140,7 @@ def front_uv(m, F):
 
 
 def lacquered(name, F, tex, prefix, mask, tint, darken=1.0, book=False, grain="v", off=(0.0, 0.0), sat=0.62,
-              seed=0.0, coat_tint=(0.96, 0.89, 0.78), figure=1.0):
+              seed=0.0, coat_tint=(0.96, 0.89, 0.78), figure=1.0, toner=None):
     m = R.NT(name)
     x, y, z = m.sep(m.obj())
     xx = m.math("ABSOLUTE", x) if book else x
@@ -164,6 +190,12 @@ def lacquered(name, F, tex, prefix, mask, tint, darken=1.0, book=False, grain="v
     faded.inputs["Value"].default_value = 1.28
     m.link(stained, faded.inputs["Color"])
     stained = m.mix(stained, faded.outputs["Color"], m.math("MULTIPLY", fz, 0.55))
+    if toner is not None:
+        tn = m.node("ShaderNodeTexImage", extension="EXTEND", interpolation="Linear")
+        tn.image = toner
+        m.link(muv, tn.inputs["Vector"])
+        shade = m.mix(stained, (0.36, 0.33, 0.28), 1.0, "MULTIPLY")
+        stained = m.mix(stained, shade, m.math("MULTIPLY", tn.outputs["Color"], front))
     worn = m.mix(raw, (0.55, 0.43, 0.31), 1.0, "MULTIPLY")
     col = m.mix(stained, worn, m.math("MULTIPLY", rub, 0.8))
     ao = m.node("ShaderNodeAmbientOcclusion", samples=4, only_local=True)
@@ -198,7 +230,7 @@ def lacquered(name, F, tex, prefix, mask, tint, darken=1.0, book=False, grain="v
     smudge = m.smooth(m.noise(8.0, 4.0, 0.55, seed + 2.2), 0.48, 0.78)
     m.link(m.math("SUBTRACT", 1.0, m.math("MINIMUM", m.math("ADD", m.math("MULTIPLY", rub, 0.9),
                                                          m.math("MULTIPLY", ding_m, 0.5)), 1.0)), m.bs.inputs["Coat Weight"])
-    cr = m.math("ADD", 0.16, m.math("MULTIPLY", smudge, 0.16))
+    cr = m.math("ADD", 0.12, m.math("MULTIPLY", smudge, 0.16))
     cr = m.math("ADD", cr, m.math("MULTIPLY", scr_m, 0.35))
     cr = m.math("ADD", cr, m.math("MULTIPLY", crk, 0.12))
     cr = m.math("ADD", cr, m.math("MULTIPLY", rub, 0.3), clamp=True)
@@ -348,13 +380,14 @@ def build(F, tex, fonts, work):
     f = C.front()
     ob_fixed, prints = [], []
     mask = wear_mask(os.path.join(work, "cathedral_wear.png"))
+    toner = toner_mask("cathedral_toner")
 
-    straight = lambda n, tint, dk, seed, grain="v", off=(0, 0): lacquered(n, F, tex, "walnut", mask, tint, dk, False, grain, off, seed=seed)
+    straight = lambda n, tint, dk, seed, grain="v", off=(0, 0): lacquered(n, F, tex, "walnut", mask, tint, dk, False, grain, off, seed=seed, toner=toner)
     m_body = straight("body", (0.42, 0.40, 0.36), 0.44, 1.0, "v", (0.13, 0.0))
     m_dark = straight("molding", (0.40, 0.33, 0.30), 0.30, 2.0, "v", (0.37, 0.21))
     m_base = straight("base", (0.40, 0.33, 0.30), 0.32, 3.0, "h", (0.55, 0.4))
     m_plinth = straight("plinth", (0.42, 0.35, 0.32), 0.36, 3.5, "h", (0.71, 0.1))
-    m_face = lacquered("face", F, tex, "figured", mask, (0.44, 0.41, 0.37), 0.46, True, "v", (0.06, 0.18), seed=4.0, figure=1.5)
+    m_face = lacquered("face", F, tex, "figured", mask, (0.44, 0.41, 0.37), 0.46, True, "v", (0.06, 0.18), seed=4.0, figure=1.5, toner=toner)
     m_inlay = lacquered("inlay", F, tex, "walnut", mask, (1.0, 0.86, 0.62), 1.4, False, "v", (0.3, 0.6), sat=0.3, seed=5.0)
 
     # the cabinet: a front slab with the grille's recess through it, on a solid back
@@ -365,6 +398,7 @@ def build(F, tex, fonts, work):
     ob_fixed += [front, body]
 
     panel = R.slab("panel", F, f["face"], f["openings"] + [G.offset(f["window"], 9)], YM + PT / 2, PT / 2 + 0.0004, 0.0016)
+    PF = YM - 0.0004  # the panel's face, where the inlay and screws sit
     panel.data.materials.append(m_face)
     ob_fixed.append(panel)
 
@@ -394,11 +428,11 @@ def build(F, tex, fonts, work):
         idx = [i for i in range(len(a)) if a[i][1] <= 968]
         start = next(i for i in idx if (i - 1) % len(a) not in idx)
         run = [(start + j) % len(a) for j in range(len(idx))]
-        inl = R.strip(f"inlay{k}", F, [a[i] for i in run], [b[i] for i in run], YM - 0.00012, 0.0003)
+        inl = R.strip(f"inlay{k}", F, [a[i] for i in run], [b[i] for i in run], PF - 0.00012, 0.0003)
         inl.data.materials.append(m_inlay)
         ob_fixed.append(inl)
     for u0 in (487.5, 509.5):
-        s = R.prism(f"stripe{u0}", F, [(u0, 662), (u0 + 3, 662), (u0 + 3, 984), (u0, 984)], YM - 0.00012, 0.0003)
+        s = R.prism(f"stripe{u0}", F, [(u0, 662), (u0 + 3, 662), (u0 + 3, 984), (u0, 984)], PF - 0.00012, 0.0003)
         s.data.materials.append(m_inlay)
         ob_fixed.append(s)
 
@@ -415,7 +449,7 @@ def build(F, tex, fonts, work):
         bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=6 * S)
         sc = bpy.context.active_object
         x, z = F.xz(u, v)
-        sc.location = (x, YM, z)
+        sc.location = (x, PF, z)
         sc.scale = (1, 0.38, 1)
         sc.data.materials.append(m_screw)
         R.smooth(sc)
