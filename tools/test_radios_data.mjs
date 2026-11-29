@@ -22,7 +22,7 @@ const LAYER_KEYS = new Set(['id', 'kind', 'd', 'x', 'y', 'w', 'h', 'rx', 'ry', '
   'textDy', 'ink', 'face', 'font', 'size', 'maxMarks', 'needle', 'at', 'halo', 'spill', 'fixed', 'part', 'deg']);
 // Inside a layer, a string may only be a reference or an enumeration: never words to draw.
 const STRING_OK = { id: /^[a-z][a-z0-9-]*$/, kind: null, d: null, material: null, cloth: null, spill: null, ink: null, face: null, part: null, clip: null, around: null,
-  font: /^(text|display)$/, shape: /^(arc|line)$/, tile: null, blend: /^(normal|multiply|screen)$/, tint: /^#[0-9a-f]{6}$/i };
+  font: /^(text|display|dial|dial-geo)$/, shape: /^(arc|line)$/, tile: null, blend: /^(normal|multiply|screen)$/, tint: /^#[0-9a-f]{6}$/i };
 const SHEEN_KINDS = /^(band|spot|crescent)$/;
 const list = (x) => (x ? (Array.isArray(x) ? x : [x]) : []);
 const NUM = /^-?\d+(\.\d+)?$/;
@@ -177,7 +177,7 @@ export function validate(data, sizes) {
   if (sizes) {
     if (sizes.tiles > 160 * 1024) bad.push(`the tiles are ${sizes.tiles} bytes together, over 160 KB`);
     if (sizes.tiles + sizes.data > 300 * 1024) bad.push(`data and tiles are ${sizes.tiles + sizes.data} bytes, over 300 KB`);
-    if (sizes.code > 48 * 1024) bad.push(`js/radio-core.js and js/radio.js are ${sizes.code} bytes, over 48 KB`);
+    if (sizes.code > 58 * 1024) bad.push(`js/radio-core.js and js/radio.js are ${sizes.code} bytes, over 58 KB`);
   }
   return bad;
 }

@@ -2855,7 +2855,7 @@
      "textR": 134,
      "ink": "engrave-fill",
      "face": "phenolic",
-     "font": "text",
+     "font": "dial",
      "size": 21,
      "maxMarks": 7,
      "needle": {
@@ -3191,7 +3191,7 @@
      "tick": 14,
      "textR": 200,
      "ink": "dial-ink",
-     "font": "text",
+     "font": "dial",
      "size": 20,
      "maxMarks": 7,
      "clip": "window",
@@ -3670,7 +3670,7 @@
      "tick": 16,
      "textR": 88,
      "ink": "dial-ink",
-     "font": "text",
+     "font": "dial",
      "size": 19,
      "maxMarks": 7,
      "needle": {
@@ -4114,7 +4114,7 @@
      "tick": 16,
      "textDy": -24,
      "ink": "dial-ink",
-     "font": "text",
+     "font": "dial",
      "size": 21,
      "maxMarks": 9,
      "needle": {
@@ -4641,7 +4641,7 @@
      "tick": 16,
      "textR": 108,
      "ink": "dial-ink",
-     "font": "text",
+     "font": "dial",
      "size": 23,
      "maxMarks": 7,
      "needle": {
@@ -5157,7 +5157,7 @@
      "tick": 14,
      "textR": 84,
      "ink": "dial-ink",
-     "font": "text",
+     "font": "dial-geo",
      "size": 19,
      "maxMarks": 7,
      "needle": {
@@ -5532,7 +5532,7 @@
      "textR": 134,
      "ink": "dial-cream",
      "face": "dial-black",
-     "font": "text",
+     "font": "dial-geo",
      "size": 20,
      "maxMarks": 7,
      "needle": {

@@ -374,7 +374,11 @@ const Radio = (() => {
           g.dataset.gain = L.id === 'glow' && opt.dark ? data.numbers.darkGlow : 1;
           live.lamps.push(g);
           svg.append(g);
-        } else svg.append(img(L, bx, by, dim));
+        } else {
+          const el = img(L, bx, by, L.blend === 'screen' ? null : dim);
+          if (L.blend === 'screen') el.style.mixBlendMode = 'screen';
+          svg.append(el);
+        }
         // §2.6 rule 5: ground, scale, needle, then the glass and escutcheon over them
         if (L.id === 'dial-lit' && sc) svg.append(layer(sc, 0, 'r', ctlById));
       }

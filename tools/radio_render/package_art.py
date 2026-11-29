@@ -62,8 +62,24 @@ def main():
     on = np.asarray(Image.open(os.path.join(A.render, "glow-on.png")).convert("RGB")).astype(np.float32)
     g = np.clip(on - off, 0, 255)
     g[g < 2.5] = 0
+    # inside the dial's window the glow frame saw the cabinet behind the (hidden) dial: that light belongs to the
+    # dial-lit layer, so the glow keeps only what falls outside the window (the dial ground less its 9-unit lip)
+    if "dial-unlit" in lay:
+        pxu = W / meta["view"][0]
+        gx, gy = lay["glow-on"]["px"][:2]
+        dx, dy, dw, dh = lay["dial-unlit"]["px"]
+        lip = int(round(11 * pxu))
+        g[max(0, dy - gy + lip):max(0, dy - gy + dh - lip), max(0, dx - gx + lip):max(0, dx - gx + dw - lip)] = 0
     imgs["glow"] = Image.fromarray(g.astype(np.uint8), "RGB").convert("RGBA")
     lay["glow"] = dict(lay["glow-on"], id="glow")
+    # The glass renders over the studio's backdrop (its dust and smudges are too rough for Cycles' transparent-glass
+    # film), so keep what glass adds, its reflections: the frame less its own median veil, drawn `screen`.
+    if "glass" in imgs:
+        ga = np.asarray(imgs["glass"]).astype(np.float32)
+        rgb, al = ga[..., :3], ga[..., 3:] / 255
+        veil = np.median(rgb[al[..., 0] > 0.9], axis=0)
+        refl = np.clip((rgb - veil) * 1.4, 0, 255) * al
+        imgs["glass"] = Image.fromarray(refl.astype(np.uint8), "RGB").convert("RGBA")
     for k in ("glow-off", "glow-on"):
         lay.pop(k)
 
@@ -90,7 +106,7 @@ def main():
         if role(lid) == "knob":
             continue
         a = np.asarray(imgs[lid])
-        m = (a[..., :3].max(-1) > 3) if lid == "glow" else (a[..., 3] > 3)
+        m = (a[..., :3].max(-1) > 3) if lid in ("glow", "glass") else (a[..., 3] > 3)
         ys, xs = np.nonzero(m)
         if not len(xs):
             raise SystemExit(f"{lid}: paints nothing")
@@ -115,7 +131,7 @@ def main():
         x, y, w, h = e["px"]
         L = {"id": lid, "role": role(lid), "file": lid, "box": e["box"],
              "px": {str(wd): [round(w * wd / W), round(h * wd / W)] for wd in WIDTHS}}
-        if lid == "glow":
+        if lid in ("glow", "glass"):
             L["blend"] = "screen"
         if role(lid) == "knob":
             L["control"] = e["control"]
@@ -134,7 +150,7 @@ def main():
             for lid in ids:
                 im = resized(imgs[lid], wd)
                 b = io.BytesIO()
-                if lid == "glow":
+                if lid in ("glow", "glass"):
                     im.convert("RGB").save(b, "WEBP", quality=q, method=6)
                 else:
                     im.save(b, "WEBP", quality=q, alpha_quality=90, method=6, exact=False)
@@ -160,7 +176,7 @@ def main():
             blobs = {"webp": webp[(wd, lid, "webp")]}
             b = io.BytesIO()
             im = resized(imgs[lid], wd)
-            (im.convert("RGB") if lid == "glow" else im).save(b, "PNG", optimize=True)
+            (im.convert("RGB") if lid in ("glow", "glass") else im).save(b, "PNG", optimize=True)
             blobs["png"] = b.getvalue()
             for ext, blob in blobs.items():
                 rel = f"{A.radio}/{wd}/{lid}.{ext}"

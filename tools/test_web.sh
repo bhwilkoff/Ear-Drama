@@ -8,7 +8,7 @@
 # last write wins, deletion), Listen Together against a stubbed Worker built
 # from worker/src/room-protocol.js (join, leave, drift, handoff, an ended
 # room, the core golden-checked against the protocol), the label (its golden specs, shared with Swift and
-# Kotlin, and a mutant that must fail them), the period radios (their golden spec and pairing, the art data's rules, mutants that must fail), reading together (the read room's client golden-checked against
+# Kotlin, and a mutant that must fail them), the period radios (their golden spec and pairing, the art data's rules, the dial's printing fit, the rendered layers' record, mutants that must fail), reading together (the read room's client golden-checked against
 # worker/test/read-golden.json with a mutant, the socket and its polling fallback against a stub Worker, the casting board), the library's castable manifest (built from the library it names, its drift caught by name), a person's own scripts on the device (what is kept, the locks a take puts on a line, the database's version 1 to 2, a full disk, export), an episode cast by ear (what is lit, heard, carried, undone and taken up again, the keys, the times' address, the player held), an own script shared (the one resolver by every door, what it refuses to draw, owed and undone, the freeze and Edit a copy), and two checks a browser
 # will not show you. Each suite runs the SHIPPED files, so a test can never
 # drift from what actually runs.
@@ -43,6 +43,7 @@ DEFAULT_SUITES="js/api.test.js
   js/label.test.js
   js/radio.test.js
   tools/test_radios_data.mjs
+  tools/test_radio_scale_fit.mjs
   js/find.test.js
   js/own-core.test.js
   js/own.test.js
@@ -109,6 +110,12 @@ fi
 # run and failed the deploy (D3-6, 2026-10-30).
 if ! python3 tools/test_js_null_children.py; then
   fail=1; failed+=("null children")
+fi
+
+# The rendered radios' record (RADIOS-DESIGN §9.2, R7b): every layer at every width, inside the budget, placed on its
+# control, and only CC0 scans behind it.
+if ! python3 tools/test_radio_art.py; then
+  fail=1; failed+=("radio art")
 fi
 
 if [ "$fail" -ne 0 ]; then

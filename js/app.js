@@ -3169,8 +3169,8 @@
   const loadScript = (src) => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.append(sc); });
   function loadRadios() {
     if (!radioSet.loading) {
-      radioSet.loading = Promise.all([loadScript('js/radio-core.js'), loadScript('js/radio.js'), API.radios(), radioEntries()])
-        .then(([, , d]) => { radioSet.data = d; return d; })
+      radioSet.loading = Promise.all([loadScript('js/radio-core.js'), loadScript('js/radio.js'), API.radios(), radioEntries(), API.radioArt()])
+        .then(([, , d, , art]) => { radioSet.data = d; radioSet.art = art; return d; })
         .catch((e) => { console.error('radios', e); radioSet.loading = null; return null; });
     }
     return radioSet.loading;
@@ -3203,7 +3203,7 @@
     radioUnmount();
     const theme = document.documentElement.dataset.theme;
     radioSet.view = Radio.view(radioSet.data, id, {
-      tiles: 'art/radios/', reduce: prefersMedia('(prefers-reduced-motion: reduce)'), contrast: prefersMedia('(prefers-contrast: more)'),
+      tiles: 'art/radios/', sprites: radioSprites(id), reduce: prefersMedia('(prefers-reduced-motion: reduce)'), contrast: prefersMedia('(prefers-contrast: more)'),
       dark: theme === 'dark' || (theme !== 'light' && prefersMedia('(prefers-color-scheme: dark)')),
       act: actOnRadio,
       preview: (sec) => { if (sec === null) radioPaint('state'); else $('np-pos').textContent = fmtClock(sec); },
@@ -3211,6 +3211,15 @@
     radioSet.id = id;
     $('np-radio-set').replaceChildren(radioSet.view.el);
     radioFit();
+  }
+  /** The radio's published renders (Decision 094, §2.9), at the smallest width that covers its drawn size on this
+      screen; null keeps it drawn. */
+  function radioSprites(id) {
+    const lay = radioSet.art && radioSet.art.radios && radioSet.art.radios[id];
+    if (!lay || !Array.isArray(lay.widths)) return null;
+    const need = Math.min(480, window.innerWidth) * (window.devicePixelRatio || 1);
+    const width = lay.widths.slice().sort((a, b) => a - b).find(w => w >= need) || Math.max(...lay.widths);
+    return { base: `art/radios/render/${id}/`, width, layout: lay };
   }
   function radioUnmount() {
     if (radioSet.view) radioSet.view.destroy();

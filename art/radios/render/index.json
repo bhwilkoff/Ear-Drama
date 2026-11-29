@@ -1,0 +1,603 @@
+{
+ "v": 1,
+ "radios": {
+  "cathedral": {
+   "v": 1,
+   "radio": "cathedral",
+   "view": [
+    1000,
+    1120
+   ],
+   "widths": [
+    2160,
+    1440,
+    720
+   ],
+   "formats": [
+    "webp",
+    "png"
+   ],
+   "layers": [
+    {
+     "id": "body",
+     "role": "body",
+     "file": "body",
+     "box": [
+      4.167,
+      40.278,
+      991.667,
+      1068.056
+     ],
+     "px": {
+      "2160": [
+       2142,
+       2307
+      ],
+      "1440": [
+       1428,
+       1538
+      ],
+      "720": [
+       714,
+       769
+      ]
+     }
+    },
+    {
+     "id": "dial-unlit",
+     "role": "dial-unlit",
+     "file": "dial-unlit",
+     "box": [
+      406.944,
+      734.722,
+      186.111,
+      108.333
+     ],
+     "px": {
+      "2160": [
+       402,
+       234
+      ],
+      "1440": [
+       268,
+       156
+      ],
+      "720": [
+       134,
+       78
+      ]
+     }
+    },
+    {
+     "id": "dial-lit",
+     "role": "dial-lit",
+     "file": "dial-lit",
+     "box": [
+      406.944,
+      734.722,
+      186.111,
+      108.333
+     ],
+     "px": {
+      "2160": [
+       402,
+       234
+      ],
+      "1440": [
+       268,
+       156
+      ],
+      "720": [
+       134,
+       78
+      ]
+     }
+    },
+    {
+     "id": "glass",
+     "role": "glass",
+     "file": "glass",
+     "box": [
+      413.889,
+      741.667,
+      172.222,
+      94.444
+     ],
+     "px": {
+      "2160": [
+       372,
+       204
+      ],
+      "1440": [
+       248,
+       136
+      ],
+      "720": [
+       124,
+       68
+      ]
+     },
+     "blend": "screen"
+    },
+    {
+     "id": "esc",
+     "role": "esc",
+     "file": "esc",
+     "box": [
+      390.278,
+      711.111,
+      218.056,
+      148.611
+     ],
+     "px": {
+      "2160": [
+       471,
+       321
+      ],
+      "1440": [
+       314,
+       214
+      ],
+      "720": [
+       157,
+       107
+      ]
+     }
+    },
+    {
+     "id": "glow",
+     "role": "glow",
+     "file": "glow",
+     "box": [
+      387.5,
+      638.889,
+      200.0,
+      204.167
+     ],
+     "px": {
+      "2160": [
+       432,
+       441
+      ],
+      "1440": [
+       288,
+       294
+      ],
+      "720": [
+       144,
+       147
+      ]
+     },
+     "blend": "screen"
+    },
+    {
+     "id": "knob-power",
+     "role": "knob",
+     "file": "knob-power",
+     "box": [
+      633.333,
+      866.667,
+      109.722,
+      109.722
+     ],
+     "px": {
+      "2160": [
+       237,
+       237
+      ],
+      "1440": [
+       158,
+       158
+      ],
+      "720": [
+       79,
+       79
+      ]
+     },
+     "control": "power",
+     "pivot": [
+      688.0,
+      922.0
+     ]
+    },
+    {
+     "id": "knob-tone",
+     "role": "knob",
+     "file": "knob-tone",
+     "box": [
+      256.944,
+      866.667,
+      109.722,
+      109.722
+     ],
+     "px": {
+      "2160": [
+       237,
+       237
+      ],
+      "1440": [
+       158,
+       158
+      ],
+      "720": [
+       79,
+       79
+      ]
+     },
+     "control": "tone",
+     "pivot": [
+      312.0,
+      922.0
+     ]
+    },
+    {
+     "id": "knob-tune",
+     "role": "knob",
+     "file": "knob-tune",
+     "box": [
+      433.333,
+      838.889,
+      133.333,
+      133.333
+     ],
+     "px": {
+      "2160": [
+       288,
+       288
+      ],
+      "1440": [
+       192,
+       192
+      ],
+      "720": [
+       96,
+       96
+      ]
+     },
+     "control": "tune",
+     "pivot": [
+      500.0,
+      906.0
+     ]
+    }
+   ]
+  }
+ },
+ "files": [
+  {
+   "path": "cathedral/2160/body.webp",
+   "asset": "cathedral-2160-body.webp",
+   "bytes": 176114,
+   "sha256": "c3129d69a3358a6e7e29154afcd666b48e08f8ab8fc4fd4b8556278f064da688"
+  },
+  {
+   "path": "cathedral/2160/body.png",
+   "asset": "cathedral-2160-body.png",
+   "bytes": 2958501,
+   "sha256": "2055a46d19cd16b2ed82262c6b5c9faca9c38094b87da5405bc3ec24bbc273c1"
+  },
+  {
+   "path": "cathedral/2160/dial-unlit.webp",
+   "asset": "cathedral-2160-dial-unlit.webp",
+   "bytes": 3696,
+   "sha256": "7e45aefcbc80bd35ea0e8a77d6c83f8a22c22535b32a8ebcde496c6095749ad1"
+  },
+  {
+   "path": "cathedral/2160/dial-unlit.png",
+   "asset": "cathedral-2160-dial-unlit.png",
+   "bytes": 55288,
+   "sha256": "8c6d0aaf9178825b8058e8340b8e3fe3c68b8815da442331766ead4f8f19b3a4"
+  },
+  {
+   "path": "cathedral/2160/dial-lit.webp",
+   "asset": "cathedral-2160-dial-lit.webp",
+   "bytes": 4526,
+   "sha256": "e1eab74b3c3bf3ecf46c55bb277fc7089a6f33bda198e9278cd1a999daee05db"
+  },
+  {
+   "path": "cathedral/2160/dial-lit.png",
+   "asset": "cathedral-2160-dial-lit.png",
+   "bytes": 61464,
+   "sha256": "f03cb66f92a94d7cbddf338015941b4d9fb21b8dd8ae8e5c8f11e4113eacfe64"
+  },
+  {
+   "path": "cathedral/2160/glass.webp",
+   "asset": "cathedral-2160-glass.webp",
+   "bytes": 286,
+   "sha256": "2083360dffbb30dd251458a4d22ac699274e255841d645eeb50f4425c27e2c45"
+  },
+  {
+   "path": "cathedral/2160/glass.png",
+   "asset": "cathedral-2160-glass.png",
+   "bytes": 10127,
+   "sha256": "a976b05d5cd46a047b1b7f62fcf57463c38be98069aadd7f23242e62d50e51d7"
+  },
+  {
+   "path": "cathedral/2160/esc.webp",
+   "asset": "cathedral-2160-esc.webp",
+   "bytes": 7890,
+   "sha256": "f4f46104988082737ff84dd5ad4db45577ac7ade32627735ab595e1ee9e3d7c1"
+  },
+  {
+   "path": "cathedral/2160/esc.png",
+   "asset": "cathedral-2160-esc.png",
+   "bytes": 49778,
+   "sha256": "ab2c20fb733ca6b0a72689d2b7f24a60f1386480925f66c75b39e169b333f9e3"
+  },
+  {
+   "path": "cathedral/2160/glow.webp",
+   "asset": "cathedral-2160-glow.webp",
+   "bytes": 406,
+   "sha256": "f8476283e9e673b816f6fad103f7298a72be3f80b2b695e8f418e3fbb72ffb1c"
+  },
+  {
+   "path": "cathedral/2160/glow.png",
+   "asset": "cathedral-2160-glow.png",
+   "bytes": 1177,
+   "sha256": "73e4779af72220f7ac95f005a4002ea2029e93359fa28a177c1a7b2079cd63d6"
+  },
+  {
+   "path": "cathedral/2160/knob-power.webp",
+   "asset": "cathedral-2160-knob-power.webp",
+   "bytes": 5930,
+   "sha256": "375194c3cd3f02771cb0c2170257e626713d77bfe752dbcf15c8ef6a8d4a344b"
+  },
+  {
+   "path": "cathedral/2160/knob-power.png",
+   "asset": "cathedral-2160-knob-power.png",
+   "bytes": 43212,
+   "sha256": "2ae84d1238f91526cdd092b565f82d7efd1250a82e24ea32d95870051053d932"
+  },
+  {
+   "path": "cathedral/2160/knob-tone.webp",
+   "asset": "cathedral-2160-knob-tone.webp",
+   "bytes": 6014,
+   "sha256": "5e2be61d10eab8dccc6b0825e976174765012be009aec9fe16dc4272058ef442"
+  },
+  {
+   "path": "cathedral/2160/knob-tone.png",
+   "asset": "cathedral-2160-knob-tone.png",
+   "bytes": 43622,
+   "sha256": "c614c62cc964dda96e64d14c0f62dd8e314ba1b047e51dd87847f49014f2813f"
+  },
+  {
+   "path": "cathedral/2160/knob-tune.webp",
+   "asset": "cathedral-2160-knob-tune.webp",
+   "bytes": 7272,
+   "sha256": "b10dd7f7bb172e53923783b9db54e0856f5a473797589737e52623003bf6f346"
+  },
+  {
+   "path": "cathedral/2160/knob-tune.png",
+   "asset": "cathedral-2160-knob-tune.png",
+   "bytes": 59871,
+   "sha256": "fbbe3af0f881db8466c11fc31c529451212b671330d13ab325e3ca9171f2a1b7"
+  },
+  {
+   "path": "cathedral/1440/body.webp",
+   "asset": "cathedral-1440-body.webp",
+   "bytes": 121812,
+   "sha256": "7baa3882698071d4eec56884cbec2d8d729d45812eb13133630b3e4ca4f63b25"
+  },
+  {
+   "path": "cathedral/1440/body.png",
+   "asset": "cathedral-1440-body.png",
+   "bytes": 1610303,
+   "sha256": "0ae65191d85fee73f17de30a080c70c6e2639650e4d711c0e33574d216677569"
+  },
+  {
+   "path": "cathedral/1440/dial-unlit.webp",
+   "asset": "cathedral-1440-dial-unlit.webp",
+   "bytes": 2978,
+   "sha256": "c5154c077128da917da9b6b4299bc6a8ae0babb2dc0dc9247654806b049ccd04"
+  },
+  {
+   "path": "cathedral/1440/dial-unlit.png",
+   "asset": "cathedral-1440-dial-unlit.png",
+   "bytes": 31507,
+   "sha256": "ab2e7e0c96caab31aa23a7870eb54f8bd0f911c0f36e175cb3b0dcedc0eee56e"
+  },
+  {
+   "path": "cathedral/1440/dial-lit.webp",
+   "asset": "cathedral-1440-dial-lit.webp",
+   "bytes": 4432,
+   "sha256": "ceafb98763db4e9afd42d666d29b935d434ff9a325ab51fb51ae33e3441909a2"
+  },
+  {
+   "path": "cathedral/1440/dial-lit.png",
+   "asset": "cathedral-1440-dial-lit.png",
+   "bytes": 34674,
+   "sha256": "6ab2a3bc81c510b60c2402e50f4b053e7619a2ff7d126d193107dfee5c364488"
+  },
+  {
+   "path": "cathedral/1440/glass.webp",
+   "asset": "cathedral-1440-glass.webp",
+   "bytes": 168,
+   "sha256": "03f88ada16e90732c38f5ff32a64fdfea5e36160182955877b39095e909cbbc5"
+  },
+  {
+   "path": "cathedral/1440/glass.png",
+   "asset": "cathedral-1440-glass.png",
+   "bytes": 5219,
+   "sha256": "24493f8399f6d847adc6ede0e69177a5a774227248df235fd298c27d9f17455e"
+  },
+  {
+   "path": "cathedral/1440/esc.webp",
+   "asset": "cathedral-1440-esc.webp",
+   "bytes": 7114,
+   "sha256": "f86740757172e4ebf6240e48b5b6e208fb1f62642c15ea56f8fee925a1df0ea8"
+  },
+  {
+   "path": "cathedral/1440/esc.png",
+   "asset": "cathedral-1440-esc.png",
+   "bytes": 28242,
+   "sha256": "40d8641721e3abf4693f01f2ba28b0302ae2a08bd3601b2130b84629434ef4a3"
+  },
+  {
+   "path": "cathedral/1440/glow.webp",
+   "asset": "cathedral-1440-glow.webp",
+   "bytes": 218,
+   "sha256": "f4dc9b1736386fbdf0edaf69d6c7aeff483ca5cce830f5cc93d7f7662d14db2a"
+  },
+  {
+   "path": "cathedral/1440/glow.png",
+   "asset": "cathedral-1440-glow.png",
+   "bytes": 844,
+   "sha256": "923b252483001a677f66216c91c0b68c5b8587e4e529f13c25f2355924441fd5"
+  },
+  {
+   "path": "cathedral/1440/knob-power.webp",
+   "asset": "cathedral-1440-knob-power.webp",
+   "bytes": 4788,
+   "sha256": "134f70ccdece994662dbf14c33e97a227d3922aa1b7855c6ad2e584f1ab289db"
+  },
+  {
+   "path": "cathedral/1440/knob-power.png",
+   "asset": "cathedral-1440-knob-power.png",
+   "bytes": 23832,
+   "sha256": "2fb874434e4803d954acc4afcd6409d91de12cf575658a0ecb98d2018be85bfd"
+  },
+  {
+   "path": "cathedral/1440/knob-tone.webp",
+   "asset": "cathedral-1440-knob-tone.webp",
+   "bytes": 4818,
+   "sha256": "b428c81a40db56c744d3e5b4d3c68836fd0c641c5c26d99bc1252d0f28c633ab"
+  },
+  {
+   "path": "cathedral/1440/knob-tone.png",
+   "asset": "cathedral-1440-knob-tone.png",
+   "bytes": 24334,
+   "sha256": "a8f066e698dab9575cee7a543d3e87e2007a5fc8ff76afa9fdc45ad08236dfdd"
+  },
+  {
+   "path": "cathedral/1440/knob-tune.webp",
+   "asset": "cathedral-1440-knob-tune.webp",
+   "bytes": 5616,
+   "sha256": "c84823223ce5ef280b05cee746e50b80d2d13141baf5f7a2874e54ace766e45b"
+  },
+  {
+   "path": "cathedral/1440/knob-tune.png",
+   "asset": "cathedral-1440-knob-tune.png",
+   "bytes": 33100,
+   "sha256": "e9038b0c5dade1866b6979637952e1c4c41f3ce07643a69daaa212fbf7d82151"
+  },
+  {
+   "path": "cathedral/720/body.webp",
+   "asset": "cathedral-720-body.webp",
+   "bytes": 49754,
+   "sha256": "804b4af1460dac352b56321b9743b4ccc1149849f4b275ffbcd5c66d17199d85"
+  },
+  {
+   "path": "cathedral/720/body.png",
+   "asset": "cathedral-720-body.png",
+   "bytes": 496161,
+   "sha256": "c684e80d7d7cf07529ef2db9c3393a279b22d3bea4ff93b10466748e5f006ede"
+  },
+  {
+   "path": "cathedral/720/dial-unlit.webp",
+   "asset": "cathedral-720-dial-unlit.webp",
+   "bytes": 1358,
+   "sha256": "038254b0b6b277813c60f88c3cbe8edc87f22bc5ffb9661e606bb8cea7200d1c"
+  },
+  {
+   "path": "cathedral/720/dial-unlit.png",
+   "asset": "cathedral-720-dial-unlit.png",
+   "bytes": 9458,
+   "sha256": "0879422a448c41e5345875a70a585454621942a70e877d2111e0d35f37d83fb7"
+  },
+  {
+   "path": "cathedral/720/dial-lit.webp",
+   "asset": "cathedral-720-dial-lit.webp",
+   "bytes": 2102,
+   "sha256": "e65ecf7e0834df0170c01f853d8695ee588eb9ac8bcf0a4eb876fd8a8315624f"
+  },
+  {
+   "path": "cathedral/720/dial-lit.png",
+   "asset": "cathedral-720-dial-lit.png",
+   "bytes": 11125,
+   "sha256": "1214d43e544da0431831d129d03d109923d846367d35dd3d1df44e6bbbea9dd9"
+  },
+  {
+   "path": "cathedral/720/glass.webp",
+   "asset": "cathedral-720-glass.webp",
+   "bytes": 92,
+   "sha256": "79df0d028debfd16eaafcb2092fbab2554d82d932ec87dbe54223eab5389fc9f"
+  },
+  {
+   "path": "cathedral/720/glass.png",
+   "asset": "cathedral-720-glass.png",
+   "bytes": 1597,
+   "sha256": "a300e340465816eae0c3088ce88fb4c63d041b5f7fc0abd50beb2b14b47b7744"
+  },
+  {
+   "path": "cathedral/720/esc.webp",
+   "asset": "cathedral-720-esc.webp",
+   "bytes": 3554,
+   "sha256": "4b967ead1203a1917623a1e72f3cdae0552dc8b8fdc5e0f81f1f5cea8555392a"
+  },
+  {
+   "path": "cathedral/720/esc.png",
+   "asset": "cathedral-720-esc.png",
+   "bytes": 10238,
+   "sha256": "3a61834ed6fb9ac266b6bd494883feafa96dc3b7e9911809cffba7f1bf47cac7"
+  },
+  {
+   "path": "cathedral/720/glow.webp",
+   "asset": "cathedral-720-glow.webp",
+   "bytes": 102,
+   "sha256": "163dfb9915334768008c27e04e2418140cbe5de733d2dd6a298b95a6bd9cfaa1"
+  },
+  {
+   "path": "cathedral/720/glow.png",
+   "asset": "cathedral-720-glow.png",
+   "bytes": 300,
+   "sha256": "fda47bddc5aefc769948eae0d61dfcc98dc7c34b58b920fc5f77297dac5b26c9"
+  },
+  {
+   "path": "cathedral/720/knob-power.webp",
+   "asset": "cathedral-720-knob-power.webp",
+   "bytes": 2222,
+   "sha256": "d21a086c501403062049c0107145d355d1ea94deff6688a827293401147f529e"
+  },
+  {
+   "path": "cathedral/720/knob-power.png",
+   "asset": "cathedral-720-knob-power.png",
+   "bytes": 8196,
+   "sha256": "2e7b2bfdc8a599eaed7a086518a8a0ee8772e6876bc8a74b904a45bef621c199"
+  },
+  {
+   "path": "cathedral/720/knob-tone.webp",
+   "asset": "cathedral-720-knob-tone.webp",
+   "bytes": 2236,
+   "sha256": "26e7137a896887d5e44aea09ac13000b31d8db1d3f35d50121aee37d26e23d7e"
+  },
+  {
+   "path": "cathedral/720/knob-tone.png",
+   "asset": "cathedral-720-knob-tone.png",
+   "bytes": 8260,
+   "sha256": "b8e26ad985d5244d499faa769e2bfa79b7f69cf404bb16df5b5206ee32413ec1"
+  },
+  {
+   "path": "cathedral/720/knob-tune.webp",
+   "asset": "cathedral-720-knob-tune.webp",
+   "bytes": 2602,
+   "sha256": "0ca052431b16a570d56cf3a2e5370245b5ee731b2b198e9b75e087bd7576ed76"
+  },
+  {
+   "path": "cathedral/720/knob-tune.png",
+   "asset": "cathedral-720-knob-tune.png",
+   "bytes": 11228,
+   "sha256": "3776313fc5aa5ba214065cfcf155d9d05bac47d9112c91be27c1644c0208ae57"
+  }
+ ],
+ "release": "radios-art-v1",
+ "totals": {
+  "cathedral": {
+   "webp@2160": 212134,
+   "png@2160": 3283040,
+   "webp@1440": 151944,
+   "png@1440": 1792055,
+   "webp@720": 64022,
+   "png@720": 556563
+  }
+ }
+}
