@@ -232,7 +232,7 @@ into the now playing view, but only if you enable them. Please make use of an au
   Listening preference + a Now Playing toggle), control mapping, states (loading, paused, live, buffering, offline);
   a Decision. learning-orientation-design first.
 - [x] **R3 Web** first (merged 2026-11-28, off by default; frames build/qa/radios-r3) (fastest to observe): one radio end to end, then the set. Frames at 375/1440 light/dark.
-- [ ] **R3b Realism pass (web)**: console cropped at 1440; wood depth, crisp bevels, plastic gloss, glass, knobs, eye, tracery, wear. Art settled before ports.
+- [x] **R3b Realism pass (web)** (merged 2026-11-28; frames build/qa/radios-r3b): console cropped at 1440; wood depth, crisp bevels, plastic gloss, glass, knobs, eye, tracery, wear. Art settled before ports.
 - [ ] **R4 Apple** (iOS, iPad, Duo, macOS; tvOS ten-foot variant). Frames on the iPhone 12 and the Duo.
 - [ ] **R5 Android** (phone, tablet; TV variant). Frames on the Pixel 8a and Google TV.
 - [ ] **R6 Polish pass**: owner-eye review of every radio on every platform against the research photos; reduce
@@ -460,3 +460,4 @@ GRW request sent or not.
 - 2026-11-28 20:29: Decision 092 (one Search) live on web; 1.2.1 (183) on TestFlight; Android 1.2.1 (27) on Play internal. web_fit_invite fixed (stale check: invite play controls removed by Decision 082; Ear dramas frame shot the spinner); PASS 56 frames, --break fails. R1 radios research merged; R2 design running (defaults: air-date pairing + pin, gently aged, no added audio, four radios first, bundled).
 - 2026-11-28 20:50: R2 merged (RADIOS-DESIGN.md, Decision 093, PARITY row). R3 web running (Opus): data file, pairRadio/radioSpec + golden, SVG renderer, Radio menu; three critique passes per radio against the museum references.
 - 2026-11-28 21:27: R3 merged and pushed (web radios, four, off by default; 38 suites, 80 fit checks). Frames read: clean illustrations, not yet photographic; console cropped at 1440. R3b realism pass running (Opus) before any port.
+- 2026-11-28 22:10: R3b merged and live (console whole, a drawn-whole check that fails on the old one; figured wood, crisp bevels, lacquer crescents, tracery, glossy ivory that stays ivory in dark). Still renders, not photographs. R4 Apple running (the one build-heavy job).
