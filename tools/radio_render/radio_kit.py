@@ -592,7 +592,8 @@ def dial_ground(name, F, lit, cu, cv, ru, rv, lamp=None, base=(0.50, 0.42, 0.27)
         bulb = m.math("SUBTRACT", 1.0, m.smooth(ld, 0.0, 1.5))
         through = m.mix((1.0, 0.62, 0.28), (0.55, 0.27, 0.09), m.math("MAXIMUM", m.math("MULTIPLY", stain, 0.5), m.math("MULTIPLY", edge, 0.6)))
         m.link(through, m.bs.inputs["Emission Color"])
-        m.link(m.math("MULTIPLY", m.math("ADD", 0.40, m.math("MULTIPLY", bulb, 1.5)), glow), m.bs.inputs["Emission Strength"])
+        # gentle: under AgX a stronger lamp washes the celluloid to white and the scale printed over it loses its ground
+        m.link(m.math("MULTIPLY", m.math("ADD", 0.20, m.math("MULTIPLY", bulb, 0.7)), glow), m.bs.inputs["Emission Strength"])
     return m.mat
 
 
