@@ -3019,12 +3019,21 @@
     $('np-pos').textContent = fmtClock(seeking ? Number(seekEl.value) : t);
     $('np-left').textContent = `-${fmtClock(Math.max(0, d - t))}`;
     $('np-speed').value = String(Player.nearestSpeed(a.playbackRate || 1));
-    $('np-level').setAttribute('aria-pressed', Player.leveling ? 'true' : 'false');
-    $('np-level').disabled = !Player.canLevel;
+    const lvOn = Player.canLevel && Player.leveling;
+    $('np-level').classList.toggle('is-on', lvOn);
+    $('np-level').setAttribute('aria-label', Player.canLevel ? `Level volume: ${lvOn ? 'on' : 'off'}` : 'Level volume: not in this browser');
     $('np-level-note').hidden = Player.canLevel;
+    document.querySelectorAll('#level-menu [data-level]').forEach(b => {
+      b.disabled = !Player.canLevel;
+      b.setAttribute('aria-current', Player.canLevel && (b.dataset.level === 'on') === lvOn ? 'true' : 'false');
+    });
     const st = sleepText();
-    document.querySelectorAll('.sleep-label').forEach(x => { x.textContent = st; });
-    document.querySelectorAll('[data-act="sleep"]').forEach(b => b.setAttribute('aria-label', st));
+    document.querySelectorAll('[data-act="sleep"], #np-sleep').forEach(b => b.setAttribute('aria-label', st));
+    // The slot shows a moon, and the minutes left only while a timer runs (RADIOS-DESIGN §8.1).
+    const left = Player.sleep && Player.sleep.kind === 'time' ? Player.sleepRemaining() : null;
+    $('np-sleep').classList.toggle('is-on', !!Player.sleep);
+    $('np-sleep-left').hidden = left === null;
+    $('np-sleep-left').textContent = left === null ? '' : `${Math.max(1, Math.ceil(left / 60))}m`;
     $('sleep-off').hidden = !Player.sleep;
     document.querySelectorAll('#sleep-menu [data-sleep]').forEach(b => {
       const s = Player.sleep;
@@ -3151,10 +3160,12 @@
   function paintRadioPickers() {
     const c = radioChoice();
     $('np-radio').value = c;
+    $('np-radio').closest('.np-radio-pick').classList.toggle('is-on', c !== 'off');
     $('radio-state').textContent = RADIO_NAMES[c];
     document.querySelectorAll('input[name="radio-choice"]').forEach(i => { i.checked = i.value === c; });
   }
   function chooseRadio(c) {
+    if (c !== 'off') radioFullscreen(true);
     if (radioDoor) return;
     keepRadio('on', String(c !== 'off'));
     keepRadio('pin', c === 'off' || c === 'match' ? '' : c);
@@ -3169,8 +3180,8 @@
   const loadScript = (src) => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.append(sc); });
   function loadRadios() {
     if (!radioSet.loading) {
-      radioSet.loading = Promise.all([loadScript('js/radio-core.js'), loadScript('js/radio.js'), API.radios(), radioEntries(), API.radioArt()])
-        .then(([, , d, , art]) => { radioSet.data = d; radioSet.art = art; return d; })
+      radioSet.loading = Promise.all([loadScript('js/radio-core.js'), loadScript('js/radio.js'), loadScript('js/radio-mode.js'), API.radios(), radioEntries(), API.radioArt()])
+        .then(([, , , d, , art]) => { radioSet.data = d; radioSet.art = art; return d; })
         .catch((e) => { console.error('radios', e); radioSet.loading = null; return null; });
     }
     return radioSet.loading;
@@ -3217,7 +3228,8 @@
   function radioSprites(id) {
     const lay = radioSet.art && radioSet.art.radios && radioSet.art.radios[id];
     if (!lay || !Array.isArray(lay.widths)) return null;
-    const need = Math.min(480, window.innerWidth) * (window.devicePixelRatio || 1);
+    const [vw, vh] = radioRoom();
+    const need = Math.min(vw, vh * lay.view[0] / lay.view[1]) * (window.devicePixelRatio || 1);
     const width = lay.widths.slice().sort((a, b) => a - b).find(w => w >= need) || Math.max(...lay.widths);
     return { base: `art/radios/render/${id}/`, width, layout: lay };
   }
@@ -3229,17 +3241,109 @@
     $('np-radio-set').hidden = true;
     $('np-art').classList.remove('has-radio');
     clearInterval(radioSet.clockTimer);
+    radioMode(false);
   }
-  /** The window's bound (min(100%, 44dvh), 480 px wide at most) narrowed to the radio's aspect; under 240 px tall the picture returns (§4.2). */
+  /** Radio mode (RADIOS-DESIGN §4.2): with the chrome faded, the set whole and centered on the screen less a 16 px
+      gutter (8 in phone portrait), never upscaled past its largest sprite. With the chrome shown, nothing of it lies
+      over the set: the set shrinks into the room the chrome leaves, either above a bottom block (stacked, top-aligned
+      under the header) or beside a band at the right (side), whichever draws the set larger; stacked on a tie or when
+      the band's contents do not fit its height. Under 240 px faded, or in forced colors, the picture returns (rule 7);
+      under 240 px with the chrome shown, the set steps out until the chrome fades. */
+  function radioRoom() { return [document.documentElement.clientWidth || window.innerWidth, window.innerHeight]; }
   function radioFit() {
     if (!radioSet.view) return;
     const [w, h] = radioSet.data.radios[radioSet.id].viewBox;
-    const room = Math.min(480, $('np-radio-set').parentElement.clientWidth - 2 * (parseFloat(getComputedStyle($('np-radio-set').parentElement).paddingLeft) || 0));
-    const tall = Math.min(window.innerHeight * 0.44, room * (h / w));
-    const fits = tall >= 240;
-    radioSet.view.el.style.setProperty('--rh', `${Math.floor(tall)}px`);
+    const [vw, vh] = radioRoom();
+    const g = vw < 600 && vh > vw ? 8 : 16;
+    const lay = radioSet.art && radioSet.art.radios && radioSet.art.radios[radioSet.id];
+    const capW = lay && Array.isArray(lay.widths) ? Math.max(...lay.widths) / (window.devicePixelRatio || 1) : Infinity;
+    const tallIn = (rw, rh) => Math.max(0, Math.floor(Math.min(rh, rw * (h / w), capW * (h / w))));
+    np.classList.add('radio-mode');
+    const panel = np.querySelector('.np-panel');
+    const topH = np.querySelector('.np-top').offsetHeight;
+    np.classList.add('chrome-side');
+    const bandW = panel.offsetWidth, bandFits = panel.scrollHeight <= vh;
+    np.classList.remove('chrome-side');
+    const stackH = panel.offsetHeight;
+    const full = tallIn(vw - 2 * g, vh - 2 * g);
+    const stacked = tallIn(vw - 2 * g, vh - topH - stackH - g);
+    const side = bandFits ? tallIn(vw - bandW - 2 * g, vh - topH - 2 * g) : 0;
+    const useSide = side > stacked;
+    radioSet.geo = {
+      off: { h: full, top: 0, right: 0, bottom: 0, align: 'center', pad: g },
+      on: useSide ? { h: side, top: topH, right: bandW, bottom: 0, align: 'center', pad: g, side: true }
+        : { h: stacked, top: topH, right: 0, bottom: stackH, align: 'flex-start', pad: 0 },
+    };
+    const fits = full >= 240 && !prefersMedia('(forced-colors: active)');
     $('np-radio-set').hidden = !fits;
     $('np-art').classList.toggle('has-radio', fits);
+    radioMode(fits);
+    radioPlace(false);
+  }
+  /** Puts the set where the chrome's state says (radioSet.geo), moving and scaling it there over 300 ms (FLIP) unless
+      Reduce Motion is on; the layout itself is final at once, so hit boxes are never scaled. */
+  function radioPlace(animate) {
+    if (!radioSet.view || !radioSet.geo || !np.classList.contains('radio-mode')) return;
+    const shown = !np.classList.contains('chrome-off');
+    const gm = shown ? radioSet.geo.on : radioSet.geo.off;
+    const el = radioSet.view.el;
+    const before = animate ? el.getBoundingClientRect() : null;
+    np.classList.toggle('chrome-side', !!radioSet.geo.on.side);
+    np.classList.toggle('set-tucked', gm.h < 240);
+    el.style.setProperty('--rh', `${Math.max(gm.h, 1)}px`);
+    for (const [k, v] of [['--rtop', gm.top], ['--rright', gm.right], ['--rbottom', gm.bottom], ['--rpad', gm.pad]]) np.style.setProperty(k, `${v}px`);
+    np.style.setProperty('--ralign', gm.align);
+    const after = el.getBoundingClientRect();
+    np.style.setProperty('--pool-y', `${Math.round(after.bottom)}px`);
+    np.style.setProperty('--pool-x', `${Math.round((after.left + after.right) / 2)}px`);
+    if (!before || !before.width || !after.width || !el.animate || prefersMedia('(prefers-reduced-motion: reduce)')) return;
+    const k = before.width / after.width;
+    el.animate([{ transformOrigin: '0 0', transform: `translate(${before.left - after.left}px, ${before.top - after.top}px) scale(${k})` },
+      { transformOrigin: '0 0', transform: 'none' }], { duration: 300, easing: 'ease' });
+  }
+  /** The chrome fades after numbers.chromeIdleS (4 s) without input and never while it is needed (§4.2 rules 2, 3);
+      the screen stays awake only while radio mode shows and audio plays (rule 5). */
+  const a11yDoor = new URLSearchParams(location.search).get('a11y') === '1';
+  function radioHeld(forGood) {
+    const st = forGood === true ? {} : radioNow();
+    const f = document.activeElement;
+    let menu = false;
+    try { menu = !!np.querySelector(':popover-open'); } catch { /* no Popover API: no menus to hold */ }
+    return RadioMode.holds({ door: a11yDoor, guest: Player.following, phase: st.phase, online: st.online,
+      focusInChrome: !!(f && f.closest && f.closest('#now-playing .np-chrome') && f.matches(':focus-visible')),
+      menuOpen: menu, sheetOpen: [...document.querySelectorAll('dialog[open]')].some(d => d !== np) }, forGood === true);
+  }
+  function radioChrome() {
+    if (!radioSet.chrome && typeof RadioMode !== 'undefined') {
+      radioSet.chrome = RadioMode.chrome({ idleMs: (radioSet.data.numbers.chromeIdleS ?? 4) * 1000, held: radioHeld,
+        show: () => { np.classList.remove('chrome-off'); radioPlace(true); },
+        hide: () => { np.classList.add('chrome-off'); radioPlace(true); } });
+      RadioMode.bind(np, radioSet.chrome);
+    }
+    return radioSet.chrome;
+  }
+  function radioMode(on) {
+    np.classList.toggle('radio-mode', on);
+    if (on === !!radioSet.mode) return;
+    radioSet.mode = on;
+    const c = radioChrome();
+    if (on && np.open) { if (c) c.start(); radioFullscreen(true); }
+    if (!on) { if (c) c.stop(); np.classList.remove('chrome-off', 'chrome-side', 'set-tucked'); radioFullscreen(false); }
+    radioWake();
+  }
+  function radioWake() {
+    if (typeof RadioMode === 'undefined') return;
+    radioSet.lock = radioSet.lock || RadioMode.wakeLock(navigator);
+    radioSet.lock.sync(!!radioSet.mode && np.open && !document.hidden && !Player.audio.paused);
+  }
+  /** The Fullscreen API on the dialog where the browser has it; iPhone Safari has none, and the dialog already fills
+      the viewport there. Called inside the tap that asks for radio mode, so the browser allows it. */
+  function radioFullscreen(on) {
+    const cur = document.fullscreenElement || document.webkitFullscreenElement;
+    const f = on ? (!cur && np.open && (np.requestFullscreen || np.webkitRequestFullscreen))
+      : (cur === np && (document.exitFullscreen || document.webkitExitFullscreen));
+    if (!f) return;
+    try { const p = f.call(on ? np : document); if (p && p.catch) p.catch(() => {}); } catch { /* refused without a tap */ }
   }
   window.addEventListener('resize', radioFit);
   for (const q of ['(prefers-color-scheme: dark)', '(prefers-contrast: more)', '(prefers-reduced-motion: reduce)']) {
@@ -3274,6 +3378,8 @@
   }
   /** On change only; the needle at most once a second, nothing while Now Playing is closed or the page hidden (§7.4). */
   function radioPaint(kind) {
+    radioWake();
+    if (radioSet.chrome) radioSet.chrome.check();
     if (!radioSet.view || !np.open || document.hidden) return;
     if (kind === 'time') { const n = Date.now(); if (n - radioSet.lastTick < 1000 / radioSet.data.numbers.needleHz) return; radioSet.lastTick = n; }
     const st = radioNow();
@@ -3281,8 +3387,16 @@
     clearInterval(radioSet.clockTimer);
     if (radioSet.id === 'clock') radioSet.clockTimer = setInterval(() => radioPaint('clock'), 15000);
   }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) radioPaint('state'); else clearInterval(radioSet.clockTimer); });
-  np.addEventListener('close', () => clearInterval(radioSet.clockTimer));
+  document.addEventListener('visibilitychange', () => { radioWake(); if (!document.hidden) radioPaint('state'); else clearInterval(radioSet.clockTimer); });
+  np.addEventListener('close', () => {
+    clearInterval(radioSet.clockTimer);
+    // The close event is queued: a reopen that ran before it keeps its chrome timer.
+    if (np.open) return;
+    if (radioSet.chrome) radioSet.chrome.stop();
+    np.classList.remove('chrome-off');
+    radioFullscreen(false);
+    radioWake();
+  });
   async function joinRadioStation(i) {
     const e = (radioSet.entries || [])[i];
     if (!e) return;
@@ -3310,7 +3424,12 @@
     else if (act === 'fwd') Player.forward();
     else if (act === 'sleep') { if (!np.open) np.showModal(); $('sleep-menu').showPopover(); }
   });
-  $('mini-open').addEventListener('click', () => { np.showModal(); radioFit(); radioPaint('state'); });
+  $('mini-open').addEventListener('click', () => {
+    np.showModal();
+    radioFit();
+    if (radioSet.mode) { radioFullscreen(true); const c = radioChrome(); if (c) c.start(); }
+    radioPaint('state');
+  });
   $('np-close').addEventListener('click', () => np.close());
   seekEl.addEventListener('input', () => { seeking = true; $('np-pos').textContent = fmtClock(Number(seekEl.value)); });
   seekEl.addEventListener('change', () => { seeking = false; Player.seek(Number(seekEl.value)); });
@@ -3331,9 +3450,12 @@
     const story = Player.nextStory();
     if (story) Player.load(story);
   });
-  $('np-level').addEventListener('click', () => {
-    const on = !Player.leveling;
+  $('level-menu').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-level]');
+    if (!b || b.disabled) return;
+    const on = b.dataset.level === 'on';
     Player.setLeveling(on);
+    $('level-menu').hidePopover();
     announce(on ? 'Volume leveling on' : 'Volume leveling off');
   });
   // Another speaker (WEB-DESIGN §5.10): the browser's own AirPlay or Cast picker, shown while a target is there.
@@ -3343,7 +3465,7 @@
       const b = $('np-remote');
       b.hidden = !kind || onTV();
       if (b.hidden) return;
-      $('np-remote-label').textContent = RemoteOutput.LABELS[kind];
+      b.setAttribute('aria-label', RemoteOutput.LABELS[kind]);
       b.querySelectorAll('svg[data-kind]').forEach((s) => { s.hidden = s.dataset.kind !== kind; });
     });
     $('np-remote').addEventListener('click', () => RemoteOutput.prompt(audio, window));

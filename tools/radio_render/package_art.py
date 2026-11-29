@@ -58,30 +58,39 @@ def main():
         if lid in ("glow-off", "glow-on"):
             continue
         imgs[lid] = Image.open(os.path.join(A.render, lid + ".png")).convert("RGBA")
-    off = np.asarray(Image.open(os.path.join(A.render, "glow-off.png")).convert("RGB")).astype(np.float32)
-    on = np.asarray(Image.open(os.path.join(A.render, "glow-on.png")).convert("RGB")).astype(np.float32)
-    g = np.clip(on - off, 0, 255)
-    g[g < 2.5] = 0
+    has_glow = "glow-on" in lay   # a set with no pilot lamp has no glow
+    if has_glow:
+        off = np.asarray(Image.open(os.path.join(A.render, "glow-off.png")).convert("RGB")).astype(np.float32)
+        on = np.asarray(Image.open(os.path.join(A.render, "glow-on.png")).convert("RGB")).astype(np.float32)
+        g = np.clip(on - off, 0, 255)
+        g[g < 2.5] = 0
     # inside the dial's window the glow frame saw the cabinet behind the (hidden) dial: that light belongs to the
     # dial-lit layer, so the glow keeps only what falls outside the window (the dial ground less its 9-unit lip)
-    if "dial-unlit" in lay:
+    if has_glow and "dial-unlit" in lay:
         pxu = W / meta["view"][0]
         gx, gy = lay["glow-on"]["px"][:2]
         dx, dy, dw, dh = lay["dial-unlit"]["px"]
         lip = int(round(11 * pxu))
-        g[max(0, dy - gy + lip):max(0, dy - gy + dh - lip), max(0, dx - gx + lip):max(0, dx - gx + dw - lip)] = 0
-    imgs["glow"] = Image.fromarray(g.astype(np.uint8), "RGB").convert("RGBA")
-    lay["glow"] = dict(lay["glow-on"], id="glow")
+        if lay["dial-unlit"].get("shape") == "round":
+            yy, xx = np.mgrid[0:g.shape[0], 0:g.shape[1]]
+            cx, cy = dx - gx + dw / 2, dy - gy + dh / 2
+            g[np.hypot((xx - cx) / (dw / 2 - lip), (yy - cy) / (dh / 2 - lip)) < 1] = 0
+        else:
+            g[max(0, dy - gy + lip):max(0, dy - gy + dh - lip), max(0, dx - gx + lip):max(0, dx - gx + dw - lip)] = 0
+    if has_glow:
+        imgs["glow"] = Image.fromarray(g.astype(np.uint8), "RGB").convert("RGBA")
+        lay["glow"] = dict(lay["glow-on"], id="glow")
     # The glass renders over the studio's backdrop (its dust and smudges are too rough for Cycles' transparent-glass
     # film), so keep what glass adds, its reflections: the frame less its own median veil, drawn `screen`.
     if "glass" in imgs:
         ga = np.asarray(imgs["glass"]).astype(np.float32)
         rgb, al = ga[..., :3], ga[..., 3:] / 255
-        veil = np.median(rgb[al[..., 0] > 0.9], axis=0)
+        seen = rgb[al[..., 0] > 0.9]
+        veil = np.median(seen, axis=0) if len(seen) else np.zeros(3, np.float32)
         refl = np.clip((rgb - veil) * 1.4, 0, 255) * al
         imgs["glass"] = Image.fromarray(refl.astype(np.uint8), "RGB").convert("RGBA")
     for k in ("glow-off", "glow-on"):
-        lay.pop(k)
+        lay.pop(k, None)
 
     # The body's shadow catcher also darkens the whole floor around the set (a broad haze up to ~40% that would print
     # as a grey band under the radio). Keep only the contact shadow: under the set's foot, inside its width, feathered

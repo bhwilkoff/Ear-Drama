@@ -99,7 +99,7 @@ const SHELL = [
 
 const BYPASS = ['/pulse/', '/cast/', '/auth/'];
 // The period radios (Decision 093) load only once Radio is turned on: never precached, kept after first use.
-const ON_USE = ['js/radio-core.js', 'js/radio.js', 'art/radios/', 'fonts/league-gothic-dial.woff2', 'fonts/jost-dial.woff2'];
+const ON_USE = ['js/radio-core.js', 'js/radio.js', 'js/radio-mode.js', 'art/radios/', 'fonts/league-gothic-dial.woff2', 'fonts/jost-dial.woff2'];
 const DATA_TIMEOUT_MS = 4000;
 
 self.addEventListener('install', (event) => {

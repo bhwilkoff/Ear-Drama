@@ -67,6 +67,11 @@
   --color-mark-green: #CDEBC5;
   --color-mark-blue: #CFE2F8;
   --color-mark-pink: #F7D2E3;
+  --color-radio-surround: #120E0B;
+  --color-radio-pool: #2E241B;
+  --color-radio-ink: #F2EDE6;
+  --color-radio-ink-muted: #C9BFB2;
+  --color-radio-raised: #2A221B;
   --color-print-ground: #EDEDED;
   --color-print-edge: rgba(19, 19, 22, 0.18);
   --font-display: "Big Shoulders", "Arial Narrow", system-ui, sans-serif;
@@ -151,6 +156,11 @@ html[data-theme="dark"] {
   --color-mark-green: #1F4A2B;
   --color-mark-blue: #1D3D63;
   --color-mark-pink: #5B2743;
+  --color-radio-surround: #120E0B;
+  --color-radio-pool: #2E241B;
+  --color-radio-ink: #F2EDE6;
+  --color-radio-ink-muted: #C9BFB2;
+  --color-radio-raised: #2A221B;
   --color-print-ground: #2A2A2E;
   --color-print-edge: rgba(242, 242, 244, 0.16);
 }
@@ -211,6 +221,11 @@ html[data-theme="dark"] {
     --color-mark-green: #1F4A2B;
     --color-mark-blue: #1D3D63;
     --color-mark-pink: #5B2743;
+    --color-radio-surround: #120E0B;
+    --color-radio-pool: #2E241B;
+    --color-radio-ink: #F2EDE6;
+    --color-radio-ink-muted: #C9BFB2;
+    --color-radio-raised: #2A221B;
     --color-print-ground: #2A2A2E;
     --color-print-edge: rgba(242, 242, 244, 0.16);
   }
@@ -746,9 +761,9 @@ a.g-face:hover .g-face-name { text-decoration: underline; }
 .np-art { margin-bottom: var(--space-3); }
 .np-art .np-window { width: min(100%, 36vh); width: min(100%, 36dvh); margin: 0 auto; border-radius: var(--radius-card); }
 
-/* Period radios (Decision 093, WEB-DESIGN §5.11, RADIOS-DESIGN §4.2): the radio takes the picture window's place,
-   inside min(100%, 44dvh) tall and 480 px wide at most, narrowed to the radio's own aspect; js/app.js sets --rh
-   (its height in px) and drops it, showing the picture, when that would be under 240 px. */
+/* Period radios (Decision 094, WEB-DESIGN §5.11, RADIOS-DESIGN §4.2): radio mode. js/app.js sets --rh (the set's
+   height in px, the largest that fits the screen less its gutter) and .radio-mode on the dialog; under 240 px the
+   picture returns. The chrome (.np-chrome) is laid over the set and fades with .chrome-off; the set never moves. */
 .np-art.has-radio { display: none; }
 .np-radio-set:not([hidden]) { display: flex; justify-content: center; margin-bottom: var(--space-3); }
 .radio-set { position: relative; container-type: inline-size; aspect-ratio: var(--ar); height: var(--rh, 300px); touch-action: none;
@@ -769,6 +784,32 @@ button.rx-ctl { border-radius: 10px; cursor: pointer; }
 @keyframes rx-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-contrast: more) { .rx-ctl:focus-visible, .rx-ctl:has(:focus-visible) { outline-width: 6px; } }
 @media (forced-colors: active) { .np-art.has-radio { display: block; } .np-radio-set:not([hidden]) { display: none; } }
+.now-playing.radio-mode {
+  width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; overflow: hidden;
+  color-scheme: dark;
+  background: radial-gradient(ellipse 46% 9% at var(--pool-x, 50%) var(--pool-y, 80%), var(--color-radio-pool), transparent),
+    radial-gradient(ellipse 60% 50% at 50% 50%, color-mix(in srgb, var(--color-radio-pool) 55%, transparent), transparent 80%) var(--color-radio-surround);
+  --color-text: var(--color-radio-ink); --color-text-muted: var(--color-radio-ink-muted); --color-link: var(--color-radio-ink);
+  --color-primary: var(--color-radio-ink); --color-on-primary: var(--color-radio-surround); --color-secondary: var(--color-radio-ink);
+  --color-surface-alt: var(--color-radio-raised); --color-border: var(--color-radio-raised); color: var(--color-text);
+}
+.now-playing.radio-mode::backdrop { background: var(--color-radio-surround); opacity: 1; }
+.radio-mode .np-inner { position: relative; display: block; max-width: none; height: 100%; padding: 0; }
+.radio-mode .np-art, .radio-mode .np-verbs, .radio-mode #np-next, .radio-mode #np-story, .radio-mode .np-people { display: none; }
+/* Nothing of the chrome lies over the set (§4.2 rule 4): js/app.js gives the set the room the chrome leaves, a block
+   at the bottom (stacked) or a band at the right (.chrome-side), and the whole screen when the chrome fades. */
+.radio-mode .np-radio-set:not([hidden]) { position: absolute; inset: var(--rtop, 0) var(--rright, 0) var(--rbottom, 0) 0; padding: var(--rpad, 0);
+  align-items: var(--ralign, center); margin: 0; }
+.radio-mode.set-tucked .np-radio-set { visibility: hidden; }
+.radio-mode .np-top { position: absolute; top: 0; left: 0; right: 0; z-index: 1; margin: 0; padding: var(--space-2) var(--space-4); }
+.radio-mode .np-panel { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; display: flex; flex-direction: column; gap: var(--space-1);
+  padding: var(--space-2) max(var(--space-4), calc((100% - 520px) / 2)) var(--space-4); }
+.radio-mode.chrome-side .np-panel { left: auto; top: 0; width: min(400px, 40%); justify-content: center; padding: var(--space-8) var(--space-6) var(--space-4) 0; }
+.radio-mode .seek { margin-top: 0; }
+.radio-mode .np-controls { margin: 0; }
+.radio-mode .np-chrome { transition: opacity 300ms ease, visibility 0s linear 0s; }
+.radio-mode.chrome-off .np-chrome { opacity: 0; visibility: hidden; transition: opacity 300ms ease, visibility 0s linear 300ms; }
+.radio-mode.chrome-off { cursor: none; }
 .lib-radio-choices { display: grid; gap: var(--space-1); margin: 0 0 var(--space-3); padding: 0 0 0 calc(20px + var(--space-2)); border: 0; }
 .lib-radio-choices label { display: flex; align-items: center; gap: var(--space-2); min-height: var(--tap); }
 .np-meta { margin: 0; text-align: left; }
@@ -1171,11 +1212,33 @@ li.pl-lx.sel .pl-mine { margin-left: 0; }
 }
 .now-playing::backdrop { background: var(--color-scrim); opacity: 0.4; }
 .np-inner { display: flex; flex-direction: column; gap: var(--space-2); max-width: 520px; margin: 0 auto; padding: var(--space-4); }
-.np-top { display: flex; justify-content: flex-start; margin-bottom: var(--space-4); }
+.np-top { display: flex; align-items: center; gap: var(--space-1); margin-bottom: var(--space-4); }
+.np-top #np-close { margin-right: auto; }
+.np-panel { display: contents; }
+/* The Radio menu (RADIOS-DESIGN §8.1): the radio icon is the face of a native <select>, laid invisibly over it. */
+.np-radio-pick { position: relative; }
+.np-radio-pick select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; }
+.np-radio-pick:has(select:focus-visible) { outline: 2px solid var(--color-link); outline-offset: 2px; }
+.np-radio-pick.is-on { color: var(--color-secondary); }
 .seek { width: 100%; margin-top: var(--space-4); accent-color: var(--color-primary); min-height: var(--tap); }
 .np-times { display: flex; justify-content: space-between; }
 .np-controls { display: flex; justify-content: center; align-items: center; gap: var(--space-6); margin: var(--space-4) 0; }
-.np-options { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-3); }
+/* The options row (RADIOS-DESIGN §8.1, WEB-DESIGN §6.4): one line of five equal slots, icons and two values only. */
+.np-options { display: flex; justify-content: center; align-items: center; }
+.np-options > * { flex: 0 0 20%; min-width: 0; }
+.np-slot { display: inline-flex; align-items: center; justify-content: center; gap: 2px; width: 100%; min-width: 0; min-height: var(--tap);
+  padding: 0; border: 0; border-radius: var(--radius-card); background: none; color: var(--color-text); cursor: pointer; }
+.np-slot svg { width: 24px; height: 24px; flex: none; fill: currentColor; }
+.np-slot:hover:not(:disabled) { background: var(--color-surface-alt); }
+.np-slot:disabled { opacity: 0.35; cursor: default; }
+.np-slot[aria-pressed="true"], .np-slot.is-on { color: var(--color-secondary); }
+.np-slot-value { font-size: var(--type-caption-size); font-weight: var(--type-body-strong-weight); white-space: nowrap; }
+.np-slot-value[hidden] { display: none; }
+.np-speed select { width: 100%; min-height: var(--tap); padding: 0; border: 0; border-radius: var(--radius-card); background: none;
+  -webkit-appearance: none; appearance: none; text-align: center; text-align-last: center; font-weight: var(--type-body-strong-weight); cursor: pointer; }
+.np-speed select:hover:not(:disabled) { background: var(--color-surface-alt); }
+.menu-note { padding: var(--space-2) var(--space-3); }
+.menu-note[hidden] { display: none; }
 @media (min-width: 768px) {
   .now-playing { width: 520px; height: fit-content; max-height: 90vh; margin: auto; border-radius: var(--radius-card); border: 1px solid var(--color-border); }
 }
@@ -1286,9 +1349,6 @@ li.pl-lx.sel .pl-mine { margin-left: 0; }
 html.tv .account-row { display: none; }
 
 /* ---- Listen Together (WEB-DESIGN §4.12): a button on the player, a row in Library, one sheet ---- */
-.np-together { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); }
-.np-together .btn-ghost { padding: 0 var(--space-2); }
-.np-together .btn-ghost:disabled { color: var(--color-text-muted); opacity: 1; }
 .room-code { margin: var(--space-2) 0 var(--space-1); font-variant-numeric: tabular-nums; letter-spacing: 0.08em; }
 .consent-sheet .consent-text { margin-bottom: var(--space-4); }
 .consent-sheet .actions + .actions { padding-top: var(--space-2); }
@@ -1302,15 +1362,6 @@ html.tv .account-row { display: none; }
 html.tv .np-together { display: none; }
 .np-remote[hidden], html.tv .np-remote { display: none; }
 .agreed-list .cast-row { justify-content: space-between; align-items: center; }
-
-/* Now Playing's options on a phone: speed beside the sleep timer on one row, every other verb its own
-   full row, so no pair wraps apart (D3-4). */
-@media (max-width: 599px) {
-  .np-options { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr); align-items: end; }
-  .np-options .np-together, .np-options #np-transcript, .np-options .np-remote, .np-options .np-radio-pick { grid-column: 1 / -1; justify-self: start; }
-  .np-options .sleep-btn { min-width: 0; }
-  .np-options .sleep-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-}
 
 /* Now Playing's verbs and people (D3-9): queue and Share on one line that never wraps apart; the faces and the
    night's broadcasts under the controls. */

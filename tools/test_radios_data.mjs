@@ -177,7 +177,7 @@ export function validate(data, sizes) {
   if (sizes) {
     if (sizes.tiles > 160 * 1024) bad.push(`the tiles are ${sizes.tiles} bytes together, over 160 KB`);
     if (sizes.tiles + sizes.data > 300 * 1024) bad.push(`data and tiles are ${sizes.tiles + sizes.data} bytes, over 300 KB`);
-    if (sizes.code > 58 * 1024) bad.push(`js/radio-core.js and js/radio.js are ${sizes.code} bytes, over 58 KB`);
+    if (sizes.code > 62 * 1024) bad.push(`js/radio-core.js, js/radio.js and js/radio-mode.js are ${sizes.code} bytes, over 62 KB`);
   }
   return bad;
 }
@@ -186,7 +186,7 @@ const size = (p) => (fs.existsSync(path.join(ROOT, p)) ? fs.statSync(path.join(R
 const sizes = {
   data: size('design-radios.json'),
   tiles: Object.keys(DATA.textures).filter(k => !k.startsWith('$')).reduce((n, k) => n + size(`art/radios/${k}.png`), 0),
-  code: size('js/radio-core.js') + size('js/radio.js'),
+  code: size('js/radio-core.js') + size('js/radio.js') + size('js/radio-mode.js'),
 };
 
 let passes = 0, failures = 0;

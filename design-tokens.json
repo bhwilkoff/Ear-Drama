@@ -78,6 +78,14 @@
       "green":  { "light": "#CDEBC5", "dark": "#1F4A2B" },
       "blue":   { "light": "#CFE2F8", "dark": "#1D3D63" },
       "pink":   { "light": "#F7D2E3", "dark": "#5B2743" }
+    },
+    "radio": {
+      "$about": "Radio mode (RADIOS-DESIGN 4.2, Decision 094): the near-black warm surround the set stands on, the soft pool of light under it, and the chrome laid over it when shown (ink, muted ink, the raised hover). One value in both modes: radio mode is always the dark room. Ink holds 7:1 and muted ink 4.5:1 on the surround and on the pool. Web only until R7d and R7e emit it natively.",
+      "surround": { "light": "#120E0B", "dark": "#120E0B" },
+      "pool":     { "light": "#2E241B", "dark": "#2E241B" },
+      "ink":      { "light": "#F2EDE6", "dark": "#F2EDE6" },
+      "inkMuted": { "light": "#C9BFB2", "dark": "#C9BFB2" },
+      "raised":   { "light": "#2A221B", "dark": "#2A221B" }
     }
   },
   "font": {

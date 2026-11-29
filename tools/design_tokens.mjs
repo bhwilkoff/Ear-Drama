@@ -85,6 +85,10 @@ export function onBoards(t) { return group(t, 'onBoard'); }
 // behind marked words. Emitted on every platform.
 export function marks(t) { return group(t, 'mark'); }
 
+// Radio mode's room (RADIOS-DESIGN 4.2): the surround, the pool of light and the
+// chrome's ink over them. Web only until R7d and R7e emit it natively.
+export function radioRoom(t) { return group(t, 'radio'); }
+
 // The print mount (D2c-3): the ground a contained picture sits on and the hairline
 // edge around every picture window, the edge as a color at an opacity per mode.
 // Emitted on every platform (D3-1).
@@ -210,6 +214,7 @@ function webVars(t, mode) {
     ...boards(t).map((g) => `--color-board-${kebab(g.name)}: ${g[mode].toUpperCase()};`),
     ...onBoards(t).map((g) => `--color-on-board-${kebab(g.name)}: ${g[mode].toUpperCase()};`),
     ...marks(t).map((g) => `--color-mark-${kebab(g.name)}: ${g[mode].toUpperCase()};`),
+    ...radioRoom(t).map((g) => `--color-radio-${kebab(g.name)}: ${g[mode].toUpperCase()};`),
     ...(printMount(t) ? [
       `--color-print-ground: ${printMount(t).ground[mode].toUpperCase()};`,
       `--color-print-edge: ${rgba(printMount(t).edge[mode], printMount(t).edge.opacity[mode])};`,
