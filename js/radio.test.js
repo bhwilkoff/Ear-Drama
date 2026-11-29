@@ -99,11 +99,11 @@ test('the core is pure: no clock, no chance, no DOM, no audio (honesty list item
 
 test('the menu: Off, Match the air date, then the radios by name in set order (§8.1)', () => {
   const m = C.menu(DATA).map(x => x.text);
-  ok(JSON.stringify(m) === JSON.stringify(['Off', 'Match the air date', 'Cathedral', 'Tombstone', 'Console', 'Clock radio']), m.join(', '));
+  ok(JSON.stringify(m) === JSON.stringify(['Off', 'Match the air date', 'Battery set', 'Cathedral', 'Tombstone', 'Console', 'Tabletop', 'Clock radio', 'Transistor']), m.join(', '));
   ok(C.choiceOf({ on: false, pin: 'clock' }, DATA) === 'off', 'off wins');
   ok(C.choiceOf({ on: true, pin: '' }, DATA) === 'match', 'on without a pin is Match the air date');
   ok(C.choiceOf({ on: true, pin: 'tombstone' }, DATA) === 'tombstone', 'a pin');
-  ok(C.choiceOf({ on: true, pin: 'boxset' }, DATA) === 'match', 'a pin not in set reads as Match');
+  ok(C.choiceOf({ on: true, pin: 'crystal' }, DATA) === 'match', 'a pin not in set reads as Match');
   ok(C.KEYS.on === 'ed.radio.on' && C.KEYS.pin === 'ed.radio.pin' && C.KEYS.last === 'ed.radio.last', 'the stored keys of §8.3');
 });
 

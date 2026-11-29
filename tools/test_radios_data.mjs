@@ -1,11 +1,11 @@
 // design-radios.json matches RADIOS-DESIGN §2 (Decision 093): known kinds and verbs, the path grammar (M L C Q Z),
 // each radio in `set` with one power and one tune control, no text anywhere in the art (an allow-list of keys, and
 // string values only where a string is a reference or an enumeration), every material, part and tile referenced
-// exists, the size budgets of §2.8, and the dial ink against the dial face at least 4.5:1 (7:1 in its
-// high-contrast form, black on the plain face).
+// exists, the size budgets of §2.8, and every scale's ink against the face it is printed on (`face`, default
+// dial-face) at least 4.5:1 (7:1 in its high-contrast form: black or white, whichever reads, on the plain face).
 // Negative controls, run here on copies: a layer with a `text` field, an `A` in a path, a radio over 20 KB, a radio
 // named in pairing but not in `set`, a second tune control, a layer past the viewBox (a cropped radio), a sheen of an
-// unknown kind. Each must fail.
+// unknown kind, a pale ink, a trim part that does not exist, a toggle without its off detent. Each must fail.
 //   node tools/test_radios_data.mjs
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,14 +14,14 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = JSON.parse(fs.readFileSync(path.join(ROOT, 'design-radios.json'), 'utf8'));
 
-const LAYER_KINDS = ['path', 'rect', 'ellipse', 'group', 'fretwork', 'shadow', 'glass', 'scale', 'lamp'];
+const LAYER_KINDS = ['path', 'rect', 'ellipse', 'group', 'fretwork', 'shadow', 'glass', 'scale', 'lamp', 'part'];
 const CONTROL_VERBS = { knob: ['power-volume', 'tune', 'tone', 'band', 'sleep'], thumbwheel: ['power-volume', 'tune'], toggle: ['power'],
   button: ['preset'], eye: ['signal'], clock: ['time'] };
 const LAYER_KEYS = new Set(['id', 'kind', 'd', 'x', 'y', 'w', 'h', 'rx', 'ry', 'cx', 'cy', 'material', 'grain', 'clip', 'opacity', 'wear',
   'dark', 'bevel', 'layers', 'cloth', 'blur', 'offset', 'highlight', 'shape', 'c', 'r', 'fromDeg', 'toDeg', 'from', 'to', 'tick', 'textR',
-  'textDy', 'ink', 'font', 'size', 'maxMarks', 'needle', 'at', 'halo', 'spill', 'fixed']);
+  'textDy', 'ink', 'face', 'font', 'size', 'maxMarks', 'needle', 'at', 'halo', 'spill', 'fixed', 'part', 'deg']);
 // Inside a layer, a string may only be a reference or an enumeration: never words to draw.
-const STRING_OK = { id: /^[a-z][a-z0-9-]*$/, kind: null, d: null, material: null, cloth: null, spill: null, ink: null, clip: null, around: null,
+const STRING_OK = { id: /^[a-z][a-z0-9-]*$/, kind: null, d: null, material: null, cloth: null, spill: null, ink: null, face: null, part: null, clip: null, around: null,
   font: /^(text|display)$/, shape: /^(arc|line)$/, tile: null, blend: /^(normal|multiply|screen)$/, tint: /^#[0-9a-f]{6}$/i };
 const SHEEN_KINDS = /^(band|spot|crescent)$/;
 const list = (x) => (x ? (Array.isArray(x) ? x : [x]) : []);
@@ -64,6 +64,7 @@ function extent(l) {
     return [Math.min(...xs) + dx, Math.min(...ys) + dy, Math.max(...xs) + dx, Math.max(...ys) + dy];
   }
   if (l.cx !== undefined) return [l.cx - l.rx, l.cy - l.ry, l.cx + l.rx, l.cy + l.ry];
+  if (l.kind === 'part') return [l.at[0] - l.r, l.at[1] - l.r, l.at[0] + l.r, l.at[1] + l.r];
   if (l.x !== undefined) return [l.x, l.y, l.x + l.w, l.y + l.h];
   return null;
 }
@@ -112,7 +113,18 @@ export function validate(data, sizes) {
       }
       if (!LAYER_KINDS.includes(l.kind)) bad.push(`${where} layer ${l.id} has an unknown kind ${l.kind}`);
       if (l.d !== undefined) for (const p of pathProblems(l.d)) bad.push(`${where} layer ${l.id}: ${p}`);
-      for (const ref of ['material', 'ink']) if (l[ref] && !mats[l[ref]]) bad.push(`${where} layer ${l.id} names material ${l[ref]}, which does not exist`);
+      for (const ref of ['material', 'ink', 'face']) if (l[ref] && !mats[l[ref]]) bad.push(`${where} layer ${l.id} names material ${l[ref]}, which does not exist`);
+      if (l.kind === 'part' && (!parts[l.part] || !(l.r > 0) || !Array.isArray(l.at))) bad.push(`${where} trim part ${l.id} names part ${l.part}, which does not exist, or lacks at and r`);
+      if (l.kind === 'scale' && l.ink && mats[l.ink]) {
+        // The scale's ink on the face it is printed on, aged as drawn; and the high-contrast form, black or white.
+        const fm = mats[l.face || 'dial-face'];
+        if (fm) {
+          const c = contrast(aged(fm), aged(mats[l.ink]));
+          if (c < 4.5) bad.push(`${where} scale: ${l.ink} on ${l.face || 'dial-face'} is ${c.toFixed(2)}:1, under 4.5:1`);
+          const hc = Math.max(contrast(hex(fm.base), [0, 0, 0]), contrast(hex(fm.base), [255, 255, 255]));
+          if (hc < 7) bad.push(`${where} scale: the high-contrast scale on the plain ${l.face || 'dial-face'} is ${hc.toFixed(2)}:1, under 7:1`);
+        }
+      }
       if (l.needle && l.needle.material && !mats[l.needle.material]) bad.push(`${where} needle names material ${l.needle.material}`);
       if (l.kind === 'fretwork' && !ids.has(l.cloth)) bad.push(`${where} fretwork ${l.id} sits over ${l.cloth}, which is not drawn before it`);
       for (const sh of list(l.highlight)) sheenProblems(sh, `${where} layer ${l.id}`, bad);
@@ -150,8 +162,9 @@ export function validate(data, sizes) {
       if (!CONTROL_VERBS[c.kind] || !CONTROL_VERBS[c.kind].includes(c.verb)) bad.push(`${id} control ${c.id}: ${c.kind} cannot carry ${c.verb}`);
       if (c.part && !parts[c.part]) bad.push(`${id} control ${c.id} names part ${c.part}, which does not exist`);
       if (c.kind === 'knob' && !(c.hitR >= c.r)) bad.push(`${id} control ${c.id}: hitR is smaller than the knob`);
+      if ((c.kind === 'thumbwheel' || c.kind === 'toggle') && !(c.w > 0 && c.h > 0 && c.hitR >= Math.max(c.w, c.h) / 2)) bad.push(`${id} control ${c.id}: a ${c.kind} needs w, h and a hitR at least half its size`);
       const dv = (c.detents || []).map(d => d.value);
-      const need = { 'power-volume': ['off', 'on'], tone: ['off', 'on'], band: ['episode', 'stations'], sleep: ['off', 'end'] }[c.verb];
+      const need = { 'power-volume': ['off', 'on'], power: ['off', 'on'], tone: ['off', 'on'], band: ['episode', 'stations'], sleep: ['off', 'end'] }[c.verb];
       if (need && need.some(v => !dv.includes(v))) bad.push(`${id} control ${c.id} lacks the ${need.join('/')} detents`);
       if (c.verb === 'sleep') for (const m of data.numbers.sleepMinutes || []) if (!dv.includes(String(m))) bad.push(`${id} sleep knob lacks the ${m} minute detent`);
       if (c.verb === 'power-volume' && !c.range) bad.push(`${id} control ${c.id} has no volume range`);
@@ -161,13 +174,6 @@ export function validate(data, sizes) {
     if (size > 20480) bad.push(`${id} is ${size} bytes minified, over the 20 KB budget`);
   }
 
-  const face = mats['dial-face'], ink = mats['dial-ink'];
-  if (face && ink) {
-    const c = contrast(aged(face), aged(ink));
-    if (c < 4.5) bad.push(`dial ink on the dial face is ${c.toFixed(2)}:1, under 4.5:1`);
-    const hc = contrast(hex(face.base), [0, 0, 0]);
-    if (hc < 7) bad.push(`the high-contrast scale (black on the plain face) is ${hc.toFixed(2)}:1, under 7:1`);
-  }
   if (sizes) {
     if (sizes.tiles > 160 * 1024) bad.push(`the tiles are ${sizes.tiles} bytes together, over 160 KB`);
     if (sizes.tiles + sizes.data > 300 * 1024) bad.push(`data and tiles are ${sizes.tiles + sizes.data} bytes, over 300 KB`);
@@ -217,7 +223,7 @@ test('negative control: a radio over 20 KB fails', () => {
   if (!validate(d).some(p => /20 KB/.test(p))) throw new Error('an oversized radio passed');
 });
 test('negative control: a pairing row naming a radio not in set fails', () => {
-  const d = clone(); d.pairing.rows[0].radio = 'boxset';
+  const d = clone(); d.pairing.rows[0].radio = 'crystal';
   if (!validate(d).some(p => /not in set/.test(p))) throw new Error('an undrawn radio in pairing passed');
 });
 test('negative control: a second tune control fails', () => {
@@ -236,6 +242,18 @@ test('negative control: a sheen of an unknown kind fails', () => {
 test('negative control: dial ink too pale fails', () => {
   const d = clone(); d.materials['dial-ink'].base = '#c9b48a';
   if (!validate(d).some(p => /4\.5:1/.test(p))) throw new Error('a pale ink passed');
+});
+test('negative control: engraved fill darkened on the battery set\'s black panel fails', () => {
+  const d = clone(); d.materials['engrave-fill'].base = '#4a4038';
+  if (!validate(d).some(p => /engrave-fill on phenolic/.test(p))) throw new Error('a dark ink on a dark panel passed');
+});
+test('negative control: a trim part that does not exist fails', () => {
+  const d = clone(); d.radios.boxset.layers.find(l => l.kind === 'part').part = 'knob-missing';
+  if (!validate(d).some(p => /trim part/.test(p))) throw new Error('a missing part passed');
+});
+test('negative control: a toggle without its off detent fails', () => {
+  const d = clone(); const c = d.radios.boxset.controls.find(x => x.kind === 'toggle'); c.detents = c.detents.filter(x => x.value !== 'off');
+  if (!validate(d).some(p => /off\/on detents/.test(p))) throw new Error('a toggle with no off passed');
 });
 
 console.log(failures ? `FAIL: ${failures} of ${passes + failures}` : `PASS: ${passes} radio data checks`);

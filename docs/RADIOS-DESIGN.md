@@ -66,7 +66,7 @@ none.
 |---|---|---|
 | Off (the default) | **Off** | Now Playing as it is today |
 | On, matched | **Match the air date** | The set paired with the item's air year (§3) |
-| On, pinned | the radio's name (**Cathedral**, **Tombstone**, **Console**, **Clock radio**; later **Battery set**, **Tabletop**, **Transistor**) | That one set for everything |
+| On, pinned | the radio's name (**Battery set**, **Cathedral**, **Tombstone**, **Console**, **Tabletop**, **Clock radio**, **Transistor**, in that order since R6a) | That one set for everything |
 
 These names are the only words the feature puts on screen outside the
 dial's own printed scale (§2.6). They are forms of radio, not products.
@@ -77,8 +77,10 @@ or undated).
 
 ### §1.1 The set
 
-**(taken; the owner may revise)** The first release draws four radios;
-the other three follow in R6 so the set reaches seven (R5 §2.2).
+**(taken; the owner may revise)** The first release drew four radios;
+R6a (2026-11-29, web first) drew the other three, so the set is seven (R5
+§2.2). `set`, and so the menu, runs in the order of the years shown, oldest
+first.
 
 | Id | Name | Form and years shown | Body | Dial | Controls drawn (§5) | Release |
 |---|---|---|---|---|---|---|
@@ -86,9 +88,23 @@ the other three follow in R6 so the set reaches seven (R5 §2.2).
 | `tombstone` | Tombstone | Tall stepped top, 1935 to 1938 | Two-tone veneer, vertical grille bars | Round dial under domed glass, long needle; magic eye above | power/volume, tuning, tone, band switch, eye | R3 |
 | `console` | Console | Floor cabinet, upper front, 1938 to 1948 | Book-matched walnut, Deco carving, cloth grille below | Wide slide-rule dial; magic eye | six push buttons, power/volume, tuning, tone, band switch, eye | R3 |
 | `clock` | Clock radio | Postwar plastic, 1950 to 1959 | Ivory thermoplastic with gold-tone trim (one colorway; turquoise, pink and charcoal are an R6 question for the owner) | Half-round tuning dial beside a clock face | power/volume, tuning, sleep knob, clock | R3 |
-| `boxset` | Battery set | Box set with horn, 1923 to 1927 | Mahogany-stained box, black phenolic panel, nickel screws, gooseneck horn | Three engraved 0-100 dials, one a control | power (toggle), tuning; two dials and a rheostat as trim | R6 |
-| `tabletop` | Tabletop | Streamline molded plastic, 1938 to 1948 | Brown Bakelite, ivory, and one cast-resin color | Round dial at the rounded end | power/volume, tuning | R6 |
-| `transistor` | Transistor | Portable, 1955 to 1962 | Molded front, perforated metal grille, leatherette case and strap | Thumbwheel window | volume thumbwheel with power, tuning thumbwheel | R6 |
+| `boxset` | Battery set | Box set with horn, 1923 to 1927 | Mahogany-stained box, black phenolic panel, nickel screws and jacks, a gooseneck horn standing on the lid | Three engraved dials (graduations only, no numerals); the middle one tunes, its pointer reading minutes engraved on the panel above it | power (toggle), tuning; two dials and a rheostat as trim | R6a (web) |
+| `tabletop` | Tabletop | Streamline molded plastic, 1938 to 1948 | Brown Bakelite (drawn), with cast-resin butterscotch knobs; ivory and a cast-resin body are an owner question | Round dial at the rounded end; louvered grille and three speed lines | power/volume, tuning | R6a (web) |
+| `transistor` | Transistor | Portable, 1955 to 1962 | Red molded case, perforated gold-tone grille in a chrome surround, leather strap, earphone jack | A gold thumbwheel inside a fixed black ring printed with the minutes | tuning thumbwheel, volume thumbwheel with power | R6a (web) |
+
+**The three of R6a, control by control (§4.3 applies).** *Battery set:* the
+toggle is **power** alone (play/pause; a battery set had no volume knob, its
+rheostats set the tubes' filaments), announced "Power", On or Off. The middle
+dial is **tuning**: its pointer sweeps the minutes engraved on the panel. The
+left and right dials and the rheostat knob are **trim**, drawn as `part`
+layers (§2.4): no hit area, not focusable, not announced; a second and third
+tuning stage would be controls that do nothing (honesty item 5). *Tabletop:*
+**power/volume** knob and **tuning** knob, both cast-resin. *Transistor:*
+the large thumbwheel is **tuning** (its pointer reads the fixed ring), the
+small one **power/volume** (its first click off, as on the real sets). The
+battery set and the transistor draw **no dial lamp**, as none had one (R5
+§2.2): `radioSpec` still returns `lamp`, and the drawing shows power by the
+toggle's bat and the volume wheel's turn instead.
 
 The console is drawn as its upper cabinet, seen standing in front of it:
 its dial, buttons and knobs sit at the top of a real console, and drawing
@@ -134,8 +150,8 @@ reads it, to the goldens (§9).
 {
   "v": 1,
   "$about": "Period radios (Decision 093, docs/RADIOS-DESIGN.md).",
-  "set": ["cathedral", "tombstone", "console", "clock"],
-  "pairing": { "rows": [ { "to": 1934, "radio": "cathedral" } ], "fallback": "console" },
+  "set": ["boxset", "cathedral", "tombstone", "console", "tabletop", "clock", "transistor"],
+  "pairing": { "rows": [ { "to": 1927, "radio": "boxset" } ], "fallback": "tabletop" },
   "numbers": { },
   "textures": { },
   "materials": { },
@@ -209,7 +225,11 @@ and no radio color is ever used for a button, a link or a page surface.
   `walnut-dark`, `veneer-light`, `cloth-weave`, `escutcheon-brass`,
   `dial-face` (yellowed celluloid), `dial-ink`, `glass`, `knob-bakelite`,
   `button-ivory`, `plastic-ivory`, `gold-trim`, `chrome`, `eye-green`,
-  `lamp-warm` (about 2,600 K, never white or blue).
+  `lamp-warm` (about 2,600 K, never white or blue). R6a added `mahogany`,
+  `phenolic`, `nickel`, `engrave-fill`, `horn-shell`, `horn-inside`,
+  `knob-black`, `bakelite-brown`, `catalin-butterscotch`, `case-red`,
+  `leather`, `grille-gold` (the perforation tile over gold), `grille-plain`,
+  `dial-black` and `dial-cream`.
 
 ### §2.4 Layers
 
@@ -232,6 +252,7 @@ Each radio's `layers` is an ordered array, drawn first to last. A layer:
 | `glass` | `d` or ellipse fields, `highlight` (`band` or `spot`) | Domed dial glass; static highlight |
 | `scale` | see §2.6 | The printed dial scale, the one place text is drawn |
 | `lamp` | `at`, `r`, `halo.r`, `spill` (a layer id the glow warms) | §2.5 |
+| `part` | `part`, `at`, `r`, `deg` | A shared part (§2.5) drawn as fixed **trim**: placed and scaled as a knob of radius `r` would be, its turning layers set once at `deg`, never moved, with no hit area, focus or label (the battery set's second and third dials and its rheostat). Added in R6a, 2026-11-29 |
 
 - `grain.angleDeg` rotates a wood texture so veneer runs the way it
   would (vertical up a cathedral's arch, mirrored on a console's
@@ -284,8 +305,20 @@ order (§5.1).
 | `kind` | Verbs it may carry | Geometry fields |
 |---|---|---|
 | `knob` | `power-volume`, `tune`, `tone`, `band`, `sleep` | `at`, `r`, `hitR`, `range` (continuous) and/or `detents`; `turns` for `tune` (full scale = `turns` × 360°; a period tuning knob turned more than once) |
-| `thumbwheel` | `power-volume`, `tune` (R6 transistor) | `at`, `w`, `h`, `hitR`, as a knob with a vertical drag |
-| `toggle` | `power` (R6 battery set) | `at`, `w`, `h`, `detents` |
+| `thumbwheel` | `power-volume`, `tune` (R6 transistor) | `at`, `w`, `h`, `hitR` (at least half of `w` and `h`), and a knob's `range`/`detents`/`turns`; turns as a knob, vertical drag only |
+| `toggle` | `power` (R6 battery set) | `at`, `w`, `h`, `hitR`, `detents` `off` and `on` (the bat's angle: `on` 0, pointing up; `off` −180, pointing down) |
+
+A thumbwheel's or toggle's part is drawn in a 200-unit box around its
+origin and scaled by `w`/200 and `h`/200 (a knob's part by `r`/100, a push
+button's by `w`/100 and `h`/100). The `power` verb is play/pause alone: no
+volume, label "Power", value "On" or "Off"; a tap, Space or Enter flips it,
+an up or down drag or arrow key sets it.
+
+**A tuning knob that is its own pointer** (the battery set's dial, the
+transistor's wheel). The scale's needle pivots on the knob's center and is
+drawn under it, longer than the knob, so only its tip shows past the rim as
+the knob's pointer. `turns` is then (`toDeg` − `fromDeg`)/360, so the knob
+and the needle turn together.
 | `button` | `preset` | `at`, `w`, `h`, `index` (0 = Dial, 1 = Tonight, 2 onward the genre stations in `stations.json` order) |
 | `eye` | `signal` | `at`, `r`, `minDeg`, `maxDeg` (the dark wedge's angle) |
 | `clock` | `time` | `at`, `r`, `hands` (hour and minute lengths and widths) |
@@ -328,6 +361,12 @@ data:
   its words sit on); a line scale carries `tick` and `textDy`. The needle
   has `len`, `width`, an optional `hub`, a `material`, and on a line
   scale its `y`.
+- `face` names the material the scale is printed on (default `dial-face`):
+  the battery set engraves cream fill into its black `phenolic` panel, the
+  transistor prints cream on a `dial-black` ring. `tools/test_radios_data.mjs`
+  holds every scale's `ink` on its `face` to 4.5:1, and the high-contrast
+  scale (§7.2: black ink, or white on a dark face, whichever reads) to 7:1.
+  Added in R6a, 2026-11-29.
 - `font`: `text` (Public Sans) or `display` (Big Shoulders), at `size`
   units, from the shipped fonts; no period typeface is added.
 - A label that would not fit between its neighbors at the drawn size is
@@ -345,6 +384,7 @@ platform ships identical bitmaps (R5 §5.2):
 | `crazing` | 256 × 256, seamless | Aged lacquer's hairline crazing, laid faintly over every wood |
 | `cloth-weave` | 128 × 128, seamless | Grille cloth |
 | `fine-noise` | 128 × 128, seamless | Plastics, dust on glass, dial faces, phenolic knobs |
+| `perforation` | 64 × 64, seamless | A punched grille: 4 × 4 staggered round holes, shaded inside; the transistor's grille (R6a) |
 
 `tools/radio_textures.py` (stdlib only, a zlib PNG writer, fixed seeds in
 `design-radios.json` `textures`) writes them to `art/radios/*.png`; a
@@ -380,8 +420,8 @@ first row whose `to` is at or after the item's air year wins; the last row
 has `to: null` and takes every later year. Overlap years take the earlier,
 more common form (R5 §2.3).
 
-**First release (four radios).** Until a form is drawn, its years go to
-the nearest drawn form:
+**First release (four radios; replaced in R6a).** Until a form was drawn,
+its years went to the nearest drawn form:
 
 | Air year | Radio |
 |---|---|
@@ -393,8 +433,9 @@ the nearest drawn form:
 `fallback`: `console` (the widest-spanning drawn form, standing in for the
 tabletop until R6).
 
-**From R6 (seven radios).** The same file, these rows, and `fallback:
-"tabletop"`:
+**From R6 (seven radios; in `design-radios.json` since R6a, 2026-11-29).**
+The same file, these rows, and `fallback: "tabletop"`, the most era-neutral
+form, replacing the console as the undated set:
 
 | Air year | Radio |
 |---|---|
@@ -716,7 +757,7 @@ stacks' outputs at once and the golden the same day.
 | Setting | Radio behavior |
 |---|---|
 | **Reduce Motion** (`prefers-reduced-motion`, `accessibilityReduceMotion`, Android's animator scale 0 or Remove animations) | Needle and knobs jump; the lamp cuts on and off; the eye shows only its quantized states with no transition; a radio change cuts. |
-| **Increase Contrast** (`prefers-contrast: more`, `colorSchemeContrast == .increased`, Android high-contrast text) | Textures off, sheen off, the lamp's halo off; the dial face plain and the scale and needle in full-contrast ink (black on the face, at least 7:1); focus rings at double width. |
+| **Increase Contrast** (`prefers-contrast: more`, `colorSchemeContrast == .increased`, Android high-contrast text) | Textures off, sheen off, the lamp's halo off; a light overlay (a material whose every gradient stop is translucent, `light-falloff`) is not drawn, since its flat base would paint the cabinet black (found and fixed on Apple and the web in R6b, 2026-11-29); the dial face plain and the scale and needle in full-contrast ink (black on the face, at least 7:1); focus rings at double width. |
 | **Forced colors** (web, Windows High Contrast) | The radio steps aside for the picture window; the option stays on and the radio returns when forced colors end. |
 | **Larger text / Dynamic Type** | The radio scales with the window, not with text; every essential fact (title, event line, times) is in the standard text under it. The scale's printed labels do not grow; they are never the only label (§5.2). |
 | **Bold text, Smart Invert** | Bold text changes nothing in the drawing. Smart Invert must not invert the radio (`accessibilityIgnoresInvertColors` on Apple; the web drawing is an image role). |
@@ -815,12 +856,14 @@ array lengths exactly.
 
 Cases, at least:
 
-- **Pairing**: years 1922, 1927, 1928, 1934, 1935, 1937, 1938, 1941,
-  1942, 1949, 1950, 1957, 1958, 1975; a year-only date and a full date;
-  undated with `last` set, with `last` naming a radio not in `set`, and
-  with nothing; a pin over a dated item; a pin naming a radio not in
-  `set`; Tonight in 1941; a genre-station slot; a live session that holds
-  across two slots of different years.
+- **Pairing**: years 1922, 1923, 1927, 1928, 1934, 1935, 1937, 1938,
+  1941, 1942, 1946, 1949, 1950, 1957, 1958, 1962, 1975; a year-only date
+  and a full date; undated with `last` set, with `last` naming a radio not
+  in `set`, and with nothing (the tabletop fallback since R6a); a pin over a
+  dated item; a pin naming a radio not in `set`; Tonight in 1941; a
+  genre-station slot; a live session that holds across two slots of
+  different years; since R6a, the battery set and the tabletop pinned and
+  the transistor as `last` and as a held live set.
 - **States**, for each radio in `set`: idle, loading at ahead 0, 2 and 4
   s, playing, buffering at ahead 15, 5 and 0, paused, error, offline with
   and without buffer, live on a set with and without a band switch, the
@@ -837,6 +880,16 @@ reported (a test is not a test until seen to fail): change one pairing row
 (1934 → 1935), change `eyeFullS`, and drop the guest rule; plus each
 stack's own comparator mutant (the `theComparatorSeesADifference` pattern
 of `LabelSpecTests`).
+
+**R6a (2026-11-29) regenerated the golden on the web only**: 34 pairing
+cases and 267 spec cases, with the three new radios in every state and the
+new pairing rows. `apple/Tests/RadioSpecTests.swift` and Android
+`RadioSpecTest.kt` read the same file, so their ports (R6b Apple, R6c
+Android) must rerun them, and port the `power` verb's label (a toggle is
+"Power", never "Power and volume"), before either stack ships the seven.
+R6b (Apple, 2026-11-29) passes all 34 + 267; with the `power` label rule
+reverted, 36 cases failed (`boxset: idle $.controls.power.label: Power and
+volume, wanted Power`), and the file was put back.
 
 ### §9.2 Data and honesty checks
 
@@ -918,6 +971,7 @@ did not cover. Frames are read by the agent before the tick is reported.
 | **R3b Web: the four** | `tombstone`, `console`, `clock` in the data file; eye, band switch, push buttons, tone, clock and sleep knob in `js/radio.js`; goldens for all four | The R3a frame set for each radio (each radio in at least playing and paused at 375 and 1440, light and dark), the console at 320 px with all six buttons ≥ 44 px wide, the clock radio showing the real time; `test_radios_data` under budget; Chrome's accessibility tree dump for every control |
 | **R4 Apple** | `RadioSpec.swift` (Core) with `RadioSpecTests` passing the golden and its negative controls; `RadioView` (SwiftUI `Canvas`) in iOS/iPadOS Now Playing, the Mac Radio window, the tvOS art area; the Radio menu and the Library foot row on each; `xcodegen` first | Frames on the **iPhone 12** (light and dark, each radio playing), the **open and closed Duo** (the player pane at regular width; the sheet closed), the iPad; the Mac Radio window (window-only capture) at its default and a resized frame; **Ben Bedroom** Apple TV with the tombstone focused on its tuning knob (frames read; `pyatv` presses Left/Right and Select); VoiceOver's adjustable actions driven by the `ios_uitest.py` tap tier on the iPhone 12 (`accessibilityIncrement` moves Position by 30 s); clean Release builds of iOS, macOS and tvOS with no warnings |
 | **R5 Android** | `RadioSpec.kt` with `RadioSpecTest` passing the golden and its negative controls; `RadioArt` (Compose `Canvas`) in the sheet and the two-pane layout; the Radio menu and the foot row; Android TV focus | Frames on the **Pixel 8a** (each radio, light and dark), a Robolectric render at API 29 and 34 showing the same look, the **Google TV** (10.0.0.55) and the second TV (10.0.0.139) with the radio at ten feet and D-pad turns observed; TalkBack's adjust actions driven by a UI Automator test; `lintRelease` clean |
+| **R6a The set of seven, web** (done 2026-11-29) | `boxset`, `tabletop`, `transistor` in `design-radios.json`; the `part` layer, the scale's `face`, the toggle and the thumbwheel drawn on the web; the perforation tile; the seven-row table and the tabletop fallback; the golden regenerated | Frames at 1440 dark and 375 light beside Wikimedia Commons photos of surviving sets, three critique passes each; `web_fit_nowplaying.py --radios` over all seven (build/qa/radios-r6a) |
 | **R6 Polish and the set of seven** | `boxset`, `tabletop`, `transistor`; the seven-row pairing table and `fallback: "tabletop"`; goldens regenerated on three stacks the same day; an owner-eye review sheet (each radio beside the museum records R5 cites, linked, not copied) for the owner to judge; smart-TV web; PARITY to its new cells | The review sheet published for the owner; every radio framed on web, iPhone 12, Duo, Mac, Ben Bedroom, Pixel 8a and Google TV; Reduce Motion and VoiceOver/TalkBack passes on one radio per platform; a sound test only with the owner's yes |
 
 ---
@@ -935,6 +989,11 @@ did not cover. Frames are read by the agent before the tick is reported.
    adjustable actions (§5.2).
 6. [ ] Its row in PARITY.md and its pointer in its DESIGN doc's player
    section, the same day.
+7. [ ] Every kind the data uses, R6a's included: the `part` trim layer,
+   the scale's `face` (white high-contrast ink on a dark face), the
+   `toggle` (verb `power`) and the `thumbwheel` (vertical drag), parts in
+   a 200-unit box for both, and the `perforation` tile; a set with no
+   `lamp` layer draws no glow.
 
 ---
 

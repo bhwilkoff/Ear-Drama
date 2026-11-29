@@ -47,6 +47,8 @@ const Radio = (() => {
     const radial = (c, r, list, aging) => def(E('radialGradient', { cx: c[0], cy: c[1], r }, ...stops(list, aging)));
     function fillOf(m) {
       if (!m) return '#000';
+      // A light overlay (every stop translucent, as light-falloff) is lighting, not a surface: Increase Contrast drops it.
+      if (plain && m.gradient && m.gradient.stops.every(([, c]) => alpha(c) < 1)) return 'none';
       const g = plain ? null : m.gradient;
       if (!g) return rgb(tint(m.base, m.aging));
       return g.kind === 'radial' ? radial(g.center, g.r, g.stops, m.aging) : lin(g.angleDeg, g.stops, m.aging);
@@ -163,6 +165,7 @@ const Radio = (() => {
         return g;
       }
       if (l.kind === 'lamp') return lamp(l);
+      if (l.kind === 'part') { const pg = partGroup(data.parts[l.part], l.r / 100, l.r / 100); (pg.rots || []).forEach(g => g.setAttribute('transform', `rotate(${l.deg || 0})`)); return E('g', { transform: `translate(${l.at[0]} ${l.at[1]})` }, pg); }
       if (l.kind === 'scale') return scale(l);
       const s = surface(l, key, ctx);
       shapes[l.id] = l;
@@ -195,12 +198,13 @@ const Radio = (() => {
       const g = E('g', { class: 'rx-scale' });
       live.scaleL = l;
       live.marks = E('g');
-      const ink = plain ? '#000' : rgb(hex(data.materials[l.ink].base));
+      const faceL = hex(data.materials[l.face || 'dial-face'].base).reduce((a, v) => a + v, 0);
+      const ink = plain ? (faceL < 383 ? '#fff' : '#000') : rgb(hex(data.materials[l.ink].base));
       live.ink = ink;
       g.append(live.marks);
       const nd = l.needle;
       const nm = nd.material && data.materials[nd.material];
-      const ncol = plain ? '#000' : rgb(hex(nm ? nm.base : data.materials[l.ink].base));
+      const ncol = plain ? ink : rgb(hex(nm ? nm.base : data.materials[l.ink].base));
       let needle;
       if (l.shape === 'arc') {
         needle = E('g', { class: 'rx-needle' },
@@ -258,8 +262,8 @@ const Radio = (() => {
     function control(c) {
       const at = E('g', { transform: `translate(${c.at[0]} ${c.at[1]})` });
       const p = data.parts[c.part];
-      if (c.kind === 'knob') {
-        const pg = partGroup(p, c.r / 100, c.r / 100);
+      if (c.kind === 'knob' || c.kind === 'thumbwheel' || c.kind === 'toggle') {
+        const pg = c.r ? partGroup(p, c.r / 100, c.r / 100) : partGroup(p, c.w / 200, c.h / 200);
         at.append(pg);
         live.knobs[c.id] = pg.rots || [];
       } else if (c.kind === 'button') {
@@ -329,7 +333,7 @@ const Radio = (() => {
       }
       n.tabIndex = 0;
       n.setAttribute('aria-label', o.label);
-      if (c.verb === 'power-volume' && !volSlider) {
+      if ((c.verb === 'power-volume' && !volSlider) || c.verb === 'power') {
         n.setAttribute('role', 'button');
         n.setAttribute('aria-pressed', String(o.detent === 'on'));
         n.removeAttribute('aria-valuetext');
@@ -379,7 +383,7 @@ const Radio = (() => {
         }
         const o = sp.controls[c.id];
         setRole(c, o);
-        if (c.kind === 'knob' && !(dragging && dragging.c === c)) turn(c, o.deg);
+        if (c.kind !== 'eye' && c.kind !== 'clock' && !(dragging && dragging.c === c)) turn(c, o.deg);
       }
       if (live.eye && sp.eye) {
         const w = sp.eye.wedgeDeg / 2, r = 72;
@@ -456,6 +460,13 @@ const Radio = (() => {
         turn(c, clampDeg(deg, 0, turns));
         return clampDeg(deg, 0, turns);
       }
+      if (c.verb === 'power') {
+        const off = c.detents.find(d => d.value === 'off').deg, on = c.detents.find(d => d.value === 'on').deg;
+        const nowOn = Math.abs(deg - on) < Math.abs(deg - off);
+        turn(c, nowOn ? on : off);
+        if (commit && nowOn !== (o.detent === 'on')) act('toggle');
+        return deg;
+      }
       if (c.verb === 'power-volume') {
         const off = c.detents.find(d => d.value === 'off').deg;
         const on = c.detents.find(d => d.value === 'on').deg;
@@ -482,6 +493,7 @@ const Radio = (() => {
     }
     function step(c, dir, big) {
       const o = spec.controls[c.id];
+      if (c.verb === 'power') { if ((dir > 0) !== (o.detent === 'on')) act('toggle'); return; }
       if (c.verb === 'power-volume') {
         if (o.label !== 'Power and volume') return;
         if (o.detent === 'off') { if (dir > 0) act('toggle'); return; }
@@ -500,7 +512,7 @@ const Radio = (() => {
     function tap(c) {
       const o = spec.controls[c.id];
       if (c.kind === 'button') { act('preset', c.index); return; }
-      if (c.verb === 'power-volume') act('toggle');
+      if (c.verb === 'power-volume' || c.verb === 'power') act('toggle');
       else if (c.verb === 'band' || c.verb === 'tone') commitDetent(c, c.detents.find(d => d.value !== o.detent).value);
       else if (c.verb === 'sleep') step(c, 1);
     }
@@ -534,7 +546,7 @@ const Radio = (() => {
       if (!d.moved) {
         d.moved = true;
         const far = Math.hypot(ev.clientX - cx, ev.clientY - cy) > c.r * d.k * 0.3;
-        d.mode = far && Math.abs(dx) > Math.abs(dy) * 0.6 ? 'rotary' : 'vertical';
+        d.mode = c.kind === 'knob' && far && Math.abs(dx) > Math.abs(dy) * 0.6 ? 'rotary' : 'vertical';
         d.a0 = ang; d.base = d.deg;
       }
       let deg;
@@ -572,7 +584,7 @@ const Radio = (() => {
       else if (k === 'PageDown') step(c, -1, true);
       else if (k === 'Home') step(c, -1e6);
       else if (k === 'End') step(c, 1e6);
-      else if ((k === ' ' || k === 'Enter') && c.verb === 'power-volume') act('toggle');
+      else if ((k === ' ' || k === 'Enter') && /^power/.test(c.verb)) act('toggle');
       else if (k === ' ' || k === 'Enter') { /* nothing on other controls (§5.1) */ }
       else done = false;
       if (done) { ev.preventDefault(); ev.stopPropagation(); }

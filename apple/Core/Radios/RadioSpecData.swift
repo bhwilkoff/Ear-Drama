@@ -81,6 +81,9 @@ nonisolated struct RadioData: Sendable {
         var at: [Double] = [0, 0]
         var r = 0.0
         var haloR = 0.0, haloClip: String?, spill: String?
+        // part (trim): a shared part placed at `at`, scaled r/100, its turning layers set once at `deg`
+        var part: String?
+        var deg = 0.0
         // scale
         var shape = "arc"
         var c: [Double] = [0, 0]
@@ -88,6 +91,8 @@ nonisolated struct RadioData: Sendable {
         var from: [Double] = [0, 0], to: [Double] = [0, 0]
         var tick = 0.0, textR = 0.0, textDy = 0.0
         var ink = "dial-ink", font = "text"
+        /// The material the scale is printed on (§2.6), which picks the high-contrast ink.
+        var face = "dial-face"
         var size = 20.0
         var maxMarks = 7
         var needle: Needle?
@@ -235,12 +240,15 @@ nonisolated extension RadioData {
         out.r = num(l["r"]) ?? 0
         if let halo = l["halo"] as? [String: Any] { out.haloR = num(halo["r"]) ?? 0; out.haloClip = halo["clip"] as? String }
         out.spill = l["spill"] as? String
+        out.part = l["part"] as? String
+        out.deg = num(l["deg"]) ?? 0
         out.shape = l["shape"] as? String ?? "arc"
         out.c = nums(l["c"]) ?? [0, 0]
         out.fromDeg = num(l["fromDeg"]) ?? 0; out.toDeg = num(l["toDeg"]) ?? 0
         out.from = nums(l["from"]) ?? [0, 0]; out.to = nums(l["to"]) ?? [0, 0]
         out.tick = num(l["tick"]) ?? 0; out.textR = num(l["textR"]) ?? 0; out.textDy = num(l["textDy"]) ?? 0
         out.ink = l["ink"] as? String ?? "dial-ink"; out.font = l["font"] as? String ?? "text"
+        out.face = l["face"] as? String ?? "dial-face"
         out.size = num(l["size"]) ?? 20; out.maxMarks = int(l["maxMarks"]) ?? 7
         if let nd = l["needle"] as? [String: Any] {
             out.needle = Needle(pivot: nums(nd["pivot"]) ?? [0, 0], len: num(nd["len"]) ?? 0, width: num(nd["width"]) ?? 3,
