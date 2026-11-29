@@ -303,9 +303,8 @@ class NT:
         return self._geo
 
     def obj(self):
-        if not hasattr(self, "_tc"):
-            self._tc = self.node("ShaderNodeTexCoord")
-        return self._tc.outputs["Object"]
+        """World position: every cabinet part is modeled in world coordinates, so this is the radio's own space."""
+        return self.geo().outputs["Position"]
 
     def sep(self, vec):
         s = self.node("ShaderNodeSeparateXYZ")
@@ -427,8 +426,8 @@ def studio(F, hdri, target_z):
     sweep.materials.append(sm)
 
     t = (0, F.ym, target_z)
-    area_light("key", (-1.15, F.ym - 1.35, 1.25), 100, 1.0, (1.0, 0.95, 0.88), t)
-    area_light("fill", (1.4, F.ym - 1.25, 0.45), 6, 1.8, (0.90, 0.94, 1.0), t)
+    area_light("key", (-1.5, F.ym - 1.0, 1.35), 115, 0.9, (1.0, 0.95, 0.88), t)
+    area_light("fill", (1.4, F.ym - 1.25, 0.45), 3.5, 1.8, (0.90, 0.94, 1.0), t)
     area_light("top", (0.15, F.ym + 0.25, 1.7), 30, 1.0, (1, 1, 1), t)
     area_light("rim", (0.9, F.ym + 0.9, 0.9), 20, 0.6, (1.0, 0.97, 0.92), t)
 
@@ -474,8 +473,12 @@ def render_settings(samples):
         sc.cycles.denoiser = "OPENIMAGEDENOISE"
     except Exception:
         pass
-    sc.cycles.max_bounces = 10
-    sc.cycles.transmission_bounces = 8
+    sc.cycles.max_bounces = 6
+    sc.cycles.diffuse_bounces = 3
+    sc.cycles.glossy_bounces = 3
+    sc.cycles.transmission_bounces = 6
+    sc.cycles.transparent_max_bounces = 8
+    sc.cycles.sample_clamp_indirect = 8.0
     sc.cycles.seed = 7
     sc.view_settings.view_transform = "AgX"
     try:
@@ -506,3 +509,27 @@ def strip(name, F, outer, inner, y_front, depth):
     bm.to_mesh(me)
     bm.free()
     return link(bpy.data.objects.new(name, me))
+
+
+def slab(name, F, outer, holes, y_center, half, bevel_r, res=4):
+    """A flat slab with holes, as a filled 2D curve: the curve's even-odd fill cuts every hole cleanly (no boolean),
+    and its bevel rounds every edge, the holes' too. Stands in the XZ plane, faces -Y, centered at y_center."""
+    cu = bpy.data.curves.new(name, "CURVE")
+    cu.dimensions = "2D"
+    cu.fill_mode = "BOTH"
+    cu.extrude = max(0.0, half - bevel_r)
+    cu.bevel_depth = bevel_r
+    cu.bevel_resolution = res
+    cu.offset = -bevel_r
+    for pts in [outer] + list(holes):
+        sp = cu.splines.new("POLY")
+        sp.points.add(len(pts) - 1)
+        for i, (u, v) in enumerate(pts):
+            x, z = F.xz(u, v)
+            sp.points[i].co = (x, z, 0, 1)
+        sp.use_cyclic_u = True
+        sp.use_smooth = True
+    ob = link(bpy.data.objects.new(name, cu))
+    ob.rotation_euler = (math.pi / 2, 0, 0)
+    ob.location = (0, y_center, 0)
+    return ob

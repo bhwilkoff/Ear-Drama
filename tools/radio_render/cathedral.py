@@ -61,7 +61,7 @@ def wear_mask(path):
     for v0, v1 in ((986, 1000), (1034, 1046), (1078, 1088)):
         rub = np.maximum(rub, R.smoothstep(v0 - 4, v0, VV) * (1 - R.smoothstep(v1, v1 + 6, VV)) * 0.8)
     rub = np.maximum(rub, np.exp(-((VV - 930) / 70) ** 2) * ((UU > 170) & (UU < 830)) * 0.35)
-    rub *= breakup * 0.75
+    rub *= breakup
     grime = np.maximum(grime, R.smoothstep(930, 985, VV) * (VV < 990) * 0.45)
     grime *= np.clip(1.5 * R.fbm((MH, MW), 30, rng, 4) - 0.25, 0, 1)
 
@@ -113,7 +113,7 @@ def front_uv(m, F):
     return m.comb(u, v, 0.0)
 
 
-def lacquered(name, F, tex, prefix, mask, tint, darken=1.0, book=False, grain="v", off=(0.0, 0.0), sat=0.82,
+def lacquered(name, F, tex, prefix, mask, tint, darken=1.0, book=False, grain="v", off=(0.0, 0.0), sat=0.62,
               seed=0.0, coat_tint=(0.96, 0.89, 0.78), figure=1.0):
     m = R.NT(name)
     x, y, z = m.sep(m.obj())
@@ -164,9 +164,9 @@ def lacquered(name, F, tex, prefix, mask, tint, darken=1.0, book=False, grain="v
     faded.inputs["Value"].default_value = 1.28
     m.link(stained, faded.inputs["Color"])
     stained = m.mix(stained, faded.outputs["Color"], m.math("MULTIPLY", fz, 0.55))
-    worn = m.mix(raw, (0.52, 0.40, 0.29), 1.0, "MULTIPLY")
-    col = m.mix(stained, worn, m.math("MULTIPLY", rub, 0.6))
-    ao = m.node("ShaderNodeAmbientOcclusion", samples=8, only_local=True)
+    worn = m.mix(raw, (0.55, 0.43, 0.31), 1.0, "MULTIPLY")
+    col = m.mix(stained, worn, m.math("MULTIPLY", rub, 0.8))
+    ao = m.node("ShaderNodeAmbientOcclusion", samples=4, only_local=True)
     ao.inputs["Distance"].default_value = 0.010
     col = m.mix(col, m.ramp(ao.outputs["AO"], [(0.25, 0.42), (0.9, 1.0)]), 1.0, "MULTIPLY")
     col = m.mix(col, m.mix(col, (0.62, 0.60, 0.58), 1.0, "MULTIPLY"), grime_m)
@@ -216,7 +216,7 @@ def bakelite(name, base=(0.022, 0.014, 0.010), seed=0.0):
     m = R.NT(name)
     mot = m.noise(220.0, 6.0, 0.6, seed)
     col = m.ramp(mot, [(0.35, tuple(c * 0.75 for c in base)), (0.7, tuple(c * 1.35 for c in base))])
-    ao = m.node("ShaderNodeAmbientOcclusion", samples=8, only_local=True)
+    ao = m.node("ShaderNodeAmbientOcclusion", samples=4, only_local=True)
     ao.inputs["Distance"].default_value = 0.0025
     cav = m.math("SUBTRACT", 1.0, ao.outputs["AO"])
     dust = m.math("MULTIPLY", m.smooth(cav, 0.15, 0.6), m.smooth(m.noise(400.0, 4.0, 0.6, seed + 1), 0.4, 0.7))
@@ -248,19 +248,19 @@ def pointer_paint(name):
 def brass(name, seed=0.0):
     m = R.NT(name)
     m.bs.inputs["Metallic"].default_value = 1.0
-    ao = m.node("ShaderNodeAmbientOcclusion", samples=8, only_local=True)
+    ao = m.node("ShaderNodeAmbientOcclusion", samples=4, only_local=True)
     ao.inputs["Distance"].default_value = 0.003
     cav = m.smooth(m.math("SUBTRACT", 1.0, ao.outputs["AO"]), 0.05, 0.45)
     g = m.geo()
     nx, ny, nz = m.sep(g.outputs["Normal"])
     hi = m.smooth(m.math("SUBTRACT", 1.0, m.math("ABSOLUTE", m.math("ADD", m.math("MULTIPLY", m.math("ABSOLUTE", ny), 2.0), -1.0))), 0.4, 0.9)
-    base = m.mix((0.24, 0.165, 0.08), (0.17, 0.12, 0.06), m.smooth(m.noise(30.0, 4.0, 0.6, seed), 0.3, 0.7))
+    base = m.mix((0.15, 0.105, 0.055), (0.11, 0.08, 0.045), m.smooth(m.noise(30.0, 4.0, 0.6, seed), 0.3, 0.7))
     col = m.mix(base, (0.07, 0.055, 0.03), m.math("MULTIPLY", cav, 0.9))
-    col = m.mix(col, (0.45, 0.33, 0.17), m.math("MULTIPLY", hi, m.smooth(m.noise(90.0, 4.0, 0.6, seed + 1), 0.35, 0.6)))
+    col = m.mix(col, (0.34, 0.25, 0.13), m.math("MULTIPLY", hi, m.smooth(m.noise(90.0, 4.0, 0.6, seed + 1), 0.35, 0.6)))
     spots = m.smooth(m.noise(260.0, 3.0, 0.5, seed + 4), 0.68, 0.76)
     col = m.mix(col, (0.18, 0.16, 0.09), m.math("MULTIPLY", spots, 0.6))
     m.link(col, m.bs.inputs["Base Color"])
-    r = m.math("ADD", 0.36, m.math("MULTIPLY", m.smooth(m.noise(12.0, 4.0, 0.6, seed + 2), 0.4, 0.75), 0.22))
+    r = m.math("ADD", 0.42, m.math("MULTIPLY", m.smooth(m.noise(12.0, 4.0, 0.6, seed + 2), 0.4, 0.75), 0.2))
     r = m.math("ADD", r, m.math("MULTIPLY", cav, 0.25), clamp=True)
     m.link(r, m.bs.inputs["Roughness"])
     return m.mat
@@ -350,29 +350,21 @@ def build(F, tex, fonts, work):
     mask = wear_mask(os.path.join(work, "cathedral_wear.png"))
 
     straight = lambda n, tint, dk, seed, grain="v", off=(0, 0): lacquered(n, F, tex, "walnut", mask, tint, dk, False, grain, off, seed=seed)
-    m_body = straight("body", (0.41, 0.38, 0.35), 0.42, 1.0, "v", (0.13, 0.0))
+    m_body = straight("body", (0.42, 0.40, 0.36), 0.44, 1.0, "v", (0.13, 0.0))
     m_dark = straight("molding", (0.40, 0.33, 0.30), 0.30, 2.0, "v", (0.37, 0.21))
     m_base = straight("base", (0.40, 0.33, 0.30), 0.32, 3.0, "h", (0.55, 0.4))
     m_plinth = straight("plinth", (0.42, 0.35, 0.32), 0.36, 3.5, "h", (0.71, 0.1))
-    m_face = lacquered("face", F, tex, "figured", mask, (0.45, 0.41, 0.37), 0.44, True, "v", (0.06, 0.18), seed=4.0, figure=1.5)
+    m_face = lacquered("face", F, tex, "figured", mask, (0.44, 0.41, 0.37), 0.46, True, "v", (0.06, 0.18), seed=4.0, figure=1.5)
     m_inlay = lacquered("inlay", F, tex, "walnut", mask, (1.0, 0.86, 0.62), 1.4, False, "v", (0.3, 0.6), sat=0.3, seed=5.0)
 
-    cut_body = R.cutters("cut_body")
-    R.prism("recess", F, G.offset(f["grille"], 4), YF - 0.01, 0.024, cut_body)
-    body = R.prism("body", F, f["body"], YF, DEPTH)
-    R.cut(body, cut_body)
-    R.bevel(body, 0.0085, 8, 40)
+    # the cabinet: a front slab with the grille's recess through it, on a solid back
+    front = R.slab("front", F, f["body"], [G.offset(f["grille"], 4)], YF + 0.007, 0.007, 0.0068, 5)
+    front.data.materials.append(m_body)
+    body = R.prism("body", F, f["body"], YF + 0.0135, DEPTH - 0.0135)
     body.data.materials.append(m_body)
-    ob_fixed.append(body)
+    ob_fixed += [front, body]
 
-    cut_panel = R.cutters("cut_panel")
-    for i, o in enumerate(f["openings"]):
-        R.prism(f"open{i}", F, o, YM - 0.01, 0.03, cut_panel)
-    R.prism("winhole", F, G.offset(f["window"], 9), YM - 0.01, 0.03, cut_panel)
-    panel = R.prism("panel", F, f["face"], YM, PT + 0.0008)
-    R.cut(panel, cut_panel)
-    R.bevel(panel, 0.0017, 3, 40)
-    panel.modifiers.new("tri", "TRIANGULATE").min_vertices = 5
+    panel = R.slab("panel", F, f["face"], f["openings"] + [G.offset(f["window"], 9)], YM + PT / 2, PT / 2 + 0.0004, 0.0016)
     panel.data.materials.append(m_face)
     ob_fixed.append(panel)
 
@@ -431,13 +423,8 @@ def build(F, tex, fonts, work):
 
     # the escutcheon and its two screws
     m_brass = brass("brass")
-    cut_esc = R.cutters("cut_esc")
-    R.prism("escwin", F, f["window"], YM - 0.02, 0.04, cut_esc)
-    esc = R.prism("escutcheon", F, f["esc"], YM - 0.0045, 0.0050)
-    R.cut(esc, cut_esc)
-    R.bevel(esc, 0.0019, 5, 35, profile=0.6)
+    esc = R.slab("escutcheon", F, f["esc"], [f["window"]], YM - 0.0022, 0.0024, 0.0020, 5)
     esc.data.materials.append(m_brass)
-    R.smooth(esc)
     esc_parts = [esc]
     for u, v in f["screws"][2:]:
         bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=5.5 * S)

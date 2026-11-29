@@ -41,7 +41,8 @@ model = importlib.import_module(A.radio)
 design = importlib.import_module(f"{A.radio}_design")
 
 F = R.Frame(design.VIEW, design.GROUND_V, model.YM)
-W = A.w
+# the museum frame is for reading beside a photograph, never shipped: 1400 px is plenty
+W = min(A.w, 1400) if A.pass_ == "museum" else A.w
 H = round(W * F.H / F.W)
 R.render_settings(A.samples)
 cam = R.camera(F, W, H)
