@@ -232,7 +232,7 @@ object RadioSpec {
             var out = ControlOut(deg = 0.0)
             when {
                 c.verb == "power-volume" || c.verb == "power" -> {
-                    val settable = caps.volumeSettable && !caps.remote
+                    val settable = c.verb == "power-volume" && caps.volumeSettable && !caps.remote
                     out = out.copy(label = if (settable) "Power and volume" else "Power")
                     out = if (dead) {
                         out.copy(deg = c.detentDeg("off"), detent = "off", value = Value.Number(0.0), valueText = "Off")

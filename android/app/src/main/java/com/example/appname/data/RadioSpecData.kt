@@ -99,12 +99,16 @@ data class RadioData(
         val at: List<Double> = listOf(0.0, 0.0),
         val r: Double = 0.0,
         val haloR: Double = 0.0, val haloClip: String? = null, val spill: String? = null,
+        // part (trim, §2.4): a shared part placed at `at`, scaled r/100, its turning layers set once at `deg`
+        val part: String? = null, val deg: Double = 0.0,
         val shape: String = "arc",
         val c: List<Double> = listOf(0.0, 0.0),
         val fromDeg: Double = 0.0, val toDeg: Double = 0.0,
         val from: List<Double> = listOf(0.0, 0.0), val to: List<Double> = listOf(0.0, 0.0),
         val tick: Double = 0.0, val textR: Double = 0.0, val textDy: Double = 0.0,
         val ink: String = "dial-ink", val font: String = "text",
+        /** The material the scale is printed on (§2.6), which picks the high-contrast ink. */
+        val face: String = "dial-face",
         val size: Double = 20.0,
         val maxMarks: Int = 7,
         val needle: Needle? = null,
@@ -248,11 +252,12 @@ data class RadioData(
                 fixed = bool(l["fixed"]) ?: false,
                 at = nums(l["at"]) ?: listOf(0.0, 0.0), r = num(l["r"]) ?: 0.0,
                 haloR = num(halo?.get("r")) ?: 0.0, haloClip = str(halo?.get("clip")), spill = str(l["spill"]),
+                part = str(l["part"]), deg = num(l["deg"]) ?: 0.0,
                 shape = str(l["shape"]) ?: "arc", c = nums(l["c"]) ?: listOf(0.0, 0.0),
                 fromDeg = num(l["fromDeg"]) ?: 0.0, toDeg = num(l["toDeg"]) ?: 0.0,
                 from = nums(l["from"]) ?: listOf(0.0, 0.0), to = nums(l["to"]) ?: listOf(0.0, 0.0),
                 tick = num(l["tick"]) ?: 0.0, textR = num(l["textR"]) ?: 0.0, textDy = num(l["textDy"]) ?: 0.0,
-                ink = str(l["ink"]) ?: "dial-ink", font = str(l["font"]) ?: "text", size = num(l["size"]) ?: 20.0, maxMarks = int(l["maxMarks"]) ?: 7,
+                ink = str(l["ink"]) ?: "dial-ink", font = str(l["font"]) ?: "text", face = str(l["face"]) ?: "dial-face", size = num(l["size"]) ?: 20.0, maxMarks = int(l["maxMarks"]) ?: 7,
                 needle = nd?.let {
                     Needle(nums(it["pivot"]) ?: listOf(0.0, 0.0), num(it["len"]) ?: 0.0, num(it["width"]) ?: 3.0, num(it["hub"]), str(it["material"]), num(it["y"]) ?: 0.0)
                 },

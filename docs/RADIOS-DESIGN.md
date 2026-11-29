@@ -757,7 +757,7 @@ stacks' outputs at once and the golden the same day.
 | Setting | Radio behavior |
 |---|---|
 | **Reduce Motion** (`prefers-reduced-motion`, `accessibilityReduceMotion`, Android's animator scale 0 or Remove animations) | Needle and knobs jump; the lamp cuts on and off; the eye shows only its quantized states with no transition; a radio change cuts. |
-| **Increase Contrast** (`prefers-contrast: more`, `colorSchemeContrast == .increased`, Android high-contrast text) | Textures off, sheen off, the lamp's halo off; a light overlay (a material whose every gradient stop is translucent, `light-falloff`) is not drawn, since its flat base would paint the cabinet black (found and fixed on Apple and the web in R6b, 2026-11-29); the dial face plain and the scale and needle in full-contrast ink (black on the face, at least 7:1); focus rings at double width. |
+| **Increase Contrast** (`prefers-contrast: more`, `colorSchemeContrast == .increased`, Android high-contrast text) | Textures off, sheen off, the lamp's halo off; a light overlay (a material whose every gradient stop is translucent, `light-falloff`) is not drawn, since its flat base would paint the cabinet black (found and fixed on Apple and the web in R6b and on Android in R6c, 2026-11-29); the dial face plain and the scale and needle in full-contrast ink (black on the face, at least 7:1); focus rings at double width. |
 | **Forced colors** (web, Windows High Contrast) | The radio steps aside for the picture window; the option stays on and the radio returns when forced colors end. |
 | **Larger text / Dynamic Type** | The radio scales with the window, not with text; every essential fact (title, event line, times) is in the standard text under it. The scale's printed labels do not grow; they are never the only label (§5.2). |
 | **Bold text, Smart Invert** | Bold text changes nothing in the drawing. Smart Invert must not invert the radio (`accessibilityIgnoresInvertColors` on Apple; the web drawing is an image role). |
@@ -890,6 +890,8 @@ Android) must rerun them, and port the `power` verb's label (a toggle is
 R6b (Apple, 2026-11-29) passes all 34 + 267; with the `power` label rule
 reverted, 36 cases failed (`boxset: idle $.controls.power.label: Power and
 volume, wanted Power`), and the file was put back.
+R6c (Android, 2026-11-29) passes all 34 + 267 in `RadioSpecTest`; the same
+revert failed the same 36 cases, and the file was put back.
 
 ### §9.2 Data and honesty checks
 

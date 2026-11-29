@@ -17,7 +17,7 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * The period radios (Decision 093) painted to PNG by the same painter Now Playing uses, so a person can set them beside
  * the web's and Apple's frames (build/qa/radios-r3b, build/qa/radios-r4). Each radio playing, light and dark, at a
- * phone's window size. Runs only when GRAMMAR_RENDER_DIR names a directory:
+ * phone's window size, and in the plain look of high-contrast text. Runs only when GRAMMAR_RENDER_DIR names a directory:
  * `GRAMMAR_RENDER_DIR=/tmp/out ./gradlew testDebugUnitTest --tests '*RadioRenderTest'`.
  * Robolectric's offline jars are API 35 only here, so the API 29 render RADIOS-DESIGN §11 asks for is not made; the
  * painter uses only calls API 29 has (plain gradients, blur masks, BlendMode), never AGSL.
@@ -45,13 +45,14 @@ class RadioRenderTest {
         for (id in data.set) {
             val radio = data.radios.getValue(id)
             val spec = RadioSpec.radioSpec(data, id, state(id))!!
-            for (dark in listOf(false, true)) {
+            // Light, dark, and the plain look of high-contrast text (§7.2), which once painted the cabinet black.
+            for ((name, look) in listOf("light" to RadioLook(), "dark" to RadioLook(dark = true), "contrast" to RadioLook(plain = true))) {
                 val h = 1056
                 val w = (h * radio.aspect).toInt()
                 val started = System.nanoTime()
-                val bmp = RadioPainter.whole(data, radio, RadioLook(dark = dark), tiles, type, spec, w, h)
+                val bmp = RadioPainter.whole(data, radio, look, tiles, type, spec, w, h)
                 val ms = (System.nanoTime() - started) / 1_000_000
-                val f = File(out, "radio-$id-${if (dark) "dark" else "light"}.png")
+                val f = File(out, "radio-$id-$name.png")
                 f.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
                 println("[RadioRenderTest] ${f.name} ${w}x$h in $ms ms")
                 assertTrue(f.length() > 10_000)

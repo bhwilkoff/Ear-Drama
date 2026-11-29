@@ -8,11 +8,13 @@ import android.graphics.BlendMode
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.media.AudioManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
 import android.view.KeyEvent as AndroidKeyEvent
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -86,6 +88,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -666,7 +670,7 @@ private fun RadioPanel(
     val context = LocalContext.current
     val density = LocalDensity.current
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    val look = RadioLook(dark = dark, plain = false)
+    val look = RadioLook(dark = dark, plain = rememberHighContrastText(context))
     val currentSpec by rememberUpdatedState(spec)
     val currentState by rememberUpdatedState(state)
     val currentAct by rememberUpdatedState(act)
@@ -727,7 +731,8 @@ private fun RadioPanel(
                             if (!moved) {
                                 moved = true
                                 val far = hypot(ch.position.x - cx, ch.position.y - cy) > c.r * k * 0.3
-                                rotary = far && abs(dx) > abs(dy) * 0.6
+                                // A thumbwheel or a toggle moves by vertical drag only (§5).
+                                rotary = c.kind == "knob" && far && abs(dx) > abs(dy) * 0.6
                                 angle = ang
                                 base = startDeg
                             }
@@ -855,6 +860,7 @@ private fun Modifier.controlSemantics(
             contentDescription = o.label ?: "Power"
             stateDescription = o.valueText ?: ""
             role = Role.Switch
+            toggleableState = ToggleableState(o.detent == "on")
             onClick { t.tap(c); true }
         }
         else -> {
@@ -868,6 +874,34 @@ private fun Modifier.controlSemantics(
             if (c.verb != "tune") onClick { t.tap(c); true }
         }
     }
+}
+
+/**
+ * Android's high-contrast text setting, live, as the radio's plain look (§7.2): the platform's listener on API 36, the
+ * secure setting read and observed below it.
+ */
+@Composable
+private fun rememberHighContrastText(context: Context): Boolean {
+    val app = context.applicationContext
+    val am = remember { app.getSystemService(AccessibilityManager::class.java) }
+    fun read(): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) am?.isHighContrastTextEnabled == true
+        else runCatching { Settings.Secure.getInt(app.contentResolver, "high_text_contrast_enabled", 0) == 1 }.getOrDefault(false)
+    var on by remember { mutableStateOf(read()) }
+    DisposableEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA && am != null) {
+            val listener = AccessibilityManager.HighContrastTextStateChangeListener { on = it }
+            am.addHighContrastTextStateChangeListener(app.mainExecutor, listener)
+            onDispose { am.removeHighContrastTextStateChangeListener(listener) }
+        } else {
+            val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) { on = read() }
+            }
+            runCatching { app.contentResolver.registerContentObserver(Settings.Secure.getUriFor("high_text_contrast_enabled"), false, observer) }
+            onDispose { app.contentResolver.unregisterContentObserver(observer) }
+        }
+    }
+    return on
 }
 
 private fun clockText(state: RadioSpec.State): String =
