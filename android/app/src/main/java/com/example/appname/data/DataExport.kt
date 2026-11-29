@@ -27,6 +27,8 @@ data class DataExport(
     val scripts: List<JsonObject> = emptyList(),
     /** The sounds the person recorded or brought for the Sound part, each whole (B32 §3.4 item 4; docs/EXPORT.md `ownSounds[]`). */
     val ownSounds: List<JsonObject> = emptyList(),
+    /** The three radio keys as stored (RADIOS-DESIGN §8.3; docs/EXPORT.md `radio`). */
+    val radio: RadioSpec.Prefs = RadioSpec.Prefs(),
 ) {
     data class History(
         val episode: String,
@@ -80,6 +82,7 @@ data class DataExport(
             }))
             put("scripts", JsonArray(scripts))
             put("ownSounds", JsonArray(ownSounds))
+            put("radio", obj("on" to JsonPrimitive(radio.on), "pin" to JsonPrimitive(radio.pin), "last" to JsonPrimitive(radio.last)))
             put("marks", JsonArray(marks.map { m ->
                 obj(
                     "script" to text(m.script), "title" to text(m.title), "revision" to text(m.revision), "line" to text(m.line),

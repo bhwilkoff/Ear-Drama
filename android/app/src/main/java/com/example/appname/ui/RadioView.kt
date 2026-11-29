@@ -149,6 +149,11 @@ sealed interface RadioAction {
 }
 
 /** design-radios.json and the tiles, read from the bundled assets once (§2.8). */
+/** Reduce Motion (§5.5): with animations off (animator duration scale 0) the lamp and the swap cut. */
+object RadioMotion {
+    fun reduce(): Boolean = !ValueAnimator.areAnimatorsEnabled()
+}
+
 object RadioAssets {
     @Volatile private var data: RadioData? = null
     @Volatile private var read = false
@@ -448,7 +453,7 @@ fun NowPlayingRadio(
             is RadioAction.Preset -> if (a.i == 0) band = "episode" else scope.launch { RadioStations.join(a.i - 1, container) }
         }
     }
-    val reduce = remember { !ValueAnimator.areAnimatorsEnabled() }
+    val reduce = remember { RadioMotion.reduce() }
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Crossfade(targetState = pairing.radio, animationSpec = if (reduce || powerSave) snap() else tween(data.numbers.swapMs.toInt()), label = "radio") { id ->
             val r = data.radios[id] ?: return@Crossfade

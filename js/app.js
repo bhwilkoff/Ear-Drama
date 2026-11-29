@@ -2723,7 +2723,9 @@
       const marks = typeof MarksCore !== 'undefined' ? (() => { try { return MarksCore.exportRows(localStorage); } catch { return []; } })() : [];
       let scripts = [];
       try { scripts = await OwnScripts.shared().exportRows(); } catch (e) { console.error(e); }
-      return DataExport.build(Store, productions, Date.now(), marks, scripts, ownSounds);
+      let radio = null;
+      try { radio = { on: localStorage.getItem('ed.radio.on') === 'true', pin: localStorage.getItem('ed.radio.pin') || '', last: localStorage.getItem('ed.radio.last') || '' }; } catch { /* a blocked store: Off */ }
+      return DataExport.build(Store, productions, Date.now(), marks, scripts, ownSounds, radio);
     };
     row.replaceChildren(
       el('button', { type: 'button', class: 'btn btn-ghost', onclick: async () => {

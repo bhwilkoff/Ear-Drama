@@ -81,6 +81,13 @@ struct ExportRow: View {
         }
     }
 
+    /// The three radio keys as stored, never the DEBUG launch door's run-only choice (RADIOS-DESIGN §8.3).
+    private static func storedRadio() -> RadioSpec.Prefs {
+        let d = UserDefaults.standard
+        return .init(on: d.bool(forKey: RadioSpec.keys.on), pin: d.string(forKey: RadioSpec.keys.pin) ?? "",
+                     last: d.string(forKey: RadioSpec.keys.last) ?? "")
+    }
+
     private struct Key: Hashable { let history: Int; let queue: [String]; let follows: [String] }
 
     private func gather() async -> DataExport {
@@ -107,7 +114,8 @@ struct ExportRow: View {
                                     chosen: p.chosen[t.lineID] == t.id)
                 }, sound: p.sound, range: p.range)
             },
-            marks: MarkStore().exportRows(), ink: InkStore().exportRows(), scripts: plays.own.exportRows(), ownSounds: plays.ownSounds.exportRows())
+            marks: MarkStore().exportRows(), ink: InkStore().exportRows(), scripts: plays.own.exportRows(), ownSounds: plays.ownSounds.exportRows(),
+            radio: Self.storedRadio())
     }
 }
 #endif

@@ -126,6 +126,8 @@ nonisolated struct DataExport: Sendable, Equatable {
     var ink: [InkRow] = []
     var scripts: [Script] = []
     var ownSounds: [OwnSoundRow] = []
+    /// The three radio keys as stored (RADIOS-DESIGN §8.3; docs/EXPORT.md `radio`).
+    var radio: RadioSpec.Prefs = .init()
 
     static let historyColumns = ["episode", "title", "seriesName", "airDate", "listenedAt", "positionSeconds", "durationSeconds"]
 
@@ -180,6 +182,7 @@ nonisolated struct DataExport: Sendable, Equatable {
                 if let episode = s.episode { o["episode"] = episode }
                 return o
             },
+            "radio": ["on": radio.on, "pin": radio.pin, "last": radio.last] as [String: Any],
             "ownSounds": ownSounds.map { o in
                 drop([("id", o.id), ("name", o.name), ("created", Self.iso(o.created)), ("from", o.from), ("seconds", o.seconds),
                       ("bytes", o.bytes), ("wav", o.wav)])

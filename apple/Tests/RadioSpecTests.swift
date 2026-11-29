@@ -211,6 +211,12 @@ struct RadioSpecTests {
         }
     }
 
+    @Test func reduceMotionCutsTheLampAndTheSwap() {
+        #expect(RadioSpec.motionSeconds(ms: 1000, reduceMotion: true) == nil)
+        #expect(RadioSpec.motionSeconds(ms: 250, reduceMotion: true) == nil)
+        #expect(RadioSpec.motionSeconds(ms: 1000, reduceMotion: false) == 1)
+    }
+
     @Test func aNewerFormatDrawsNothing() {
         #expect(RadioData.parse(Data(#"{"v": 2, "set": []}"#.utf8)) == nil)
     }

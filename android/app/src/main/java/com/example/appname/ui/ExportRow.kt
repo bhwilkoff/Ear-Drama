@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.appname.data.DataExport
+import com.example.appname.data.RadioPrefs
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -93,6 +94,7 @@ fun ExportRow(modifier: Modifier = Modifier) {
             marks = com.example.appname.plays.MarksRepository(com.example.appname.plays.MarksDatabase.get(context).marks()).exportRows(),
             scripts = withContext(Dispatchers.IO) { container.plays.own.exportRows() },
             ownSounds = withContext(Dispatchers.IO) { container.plays.ownSounds.exportRows() },
+            radio = RadioPrefs.stored(context),
         )
     }
 

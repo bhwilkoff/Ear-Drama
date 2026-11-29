@@ -47,6 +47,10 @@ const scripts = [{ id: 'own-1', title: 'Mine', source: 'Added by you', created: 
 assert.deepStrictEqual(DataExport.build(Store, [], 0, [], scripts).scripts, scripts, 'the scripts the person added travel as given (OwnScripts.exportRows)');
 assert.deepStrictEqual(data.scripts, [], 'none is an empty list');
 
+assert.deepStrictEqual(data.radio, { on: false, pin: '', last: '' }, 'the radio keys are always present, Off by default (RADIOS-DESIGN §8.3)');
+const radioRow = { on: true, pin: 'console', last: 'console' };
+assert.deepStrictEqual(DataExport.build(Store, [], 0, [], [], [], radioRow).radio, radioRow, 'the three radio keys travel as stored');
+
 const csv = DataExport.historyCsv(data).split('\r\n');
 assert.strictEqual(csv[0], 'episode,title,seriesName,airDate,listenedAt,positionSeconds,durationSeconds');
 assert.ok(csv[2].includes('"One, with a comma"'), 'a comma is quoted');

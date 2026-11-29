@@ -6,6 +6,9 @@ import Foundation
 nonisolated enum RadioSpec {
     static let keys = (on: "ed.radio.on", pin: "ed.radio.pin", last: "ed.radio.last")
 
+    /// Reduce Motion (§5.5): the lamp's fade and the swap between radios are nil, a cut, when it is on; else seconds.
+    static func motionSeconds(ms: Double, reduceMotion: Bool) -> Double? { reduceMotion ? nil : ms / 1000 }
+
     // MARK: Pairing (§3.2)
 
     struct Item: Sendable, Equatable {

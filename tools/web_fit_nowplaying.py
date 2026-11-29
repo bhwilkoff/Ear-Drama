@@ -13,7 +13,9 @@ and paused (the media element is a stub that reports playing or paused; nothing 
   - a control's hit box under 44 px, or two push buttons whose centers are under 44 px apart;
   - any text in the drawing other than the dial scale's marks (no maker, model or call letters can be drawn);
   - the standard transport, options row and seek bar missing under the radio;
-  - the lamp lit while paused, or dark while playing; on a set with no lamp, its power control disagreeing.
+  - the lamp lit while paused, or dark while playing; on a set with no lamp, its power control disagreeing;
+  - Reduce Motion (emulated for the whole radios run): any running animation, animation or transition over 0 s on the
+    radio's elements (the lamp and the needle cut, §5.5).
 --shots DIR writes a PNG per radio, width, scheme and state (the 375 px frames through a 375 px iframe: headless
 Chrome lays a page out wider than about 500 px otherwise). The tool also prints the keyboard focus order of the
 radio's controls and presses its power knob to see the stub toggle.
@@ -25,7 +27,10 @@ Negative controls: set `.np-verbs` to `flex-wrap: wrap` and `.np-verbs .btn` to 
 the two verbs drop a line apart and this fails. For the radios: change 0.44 to 0.6 in js/app.js radioFit (the
 window bound above 44dvh); Play leaves the first screen at 1440 px and this fails (seen 2026-11-28: 4 problems for the tombstone). Or add a `text` element to a
 radio's drawing; "text in the drawing" fails. Or restore the R3 console (git show 5c218564:design-radios.json); its
-art meets the bottom of its window and "not drawn whole" fails at every width (seen 2026-11-28: 20 problems).
+art meets the bottom of its window and "not drawn whole" fails at every width (seen 2026-11-28: 20 problems). Reduce Motion: the global `@media (prefers-reduced-motion: reduce)` rule in css/styles.css already
+zeroes every transition and animation, so defeat both layers: delete its `transition`/`animation` lines, change the
+`.radio-set` rule's `no-preference` to `all`, and set `fade` in js/radio.js update() to `sp.lamp.fadeMs`; it fails with
+"radio-set has animation rx-in" and "a 0.3s transition on opacity" (seen 2026-11-29, console).
 """
 import base64, json, os, subprocess, sys, tempfile, time
 
@@ -144,6 +149,18 @@ RADIO_JS = r"""((w) => {
   const pw = view.querySelector('.rx-ctl[data-id=power]');
   const on = pw && (pw.getAttribute('aria-pressed') === 'true' || /^On/.test(pw.getAttribute('aria-valuetext') || ''));
   if (!lamp && pw && on !== playing) bad.push(`the power control reads ${on ? 'on' : 'off'} while ${playing ? 'playing' : 'paused'}`);
+  // Reduce Motion (RADIOS-DESIGN §5.5): the lamp and the needle cut. No running animation, no transition longer than 0 on the radio.
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) bad.push('prefers-reduced-motion is not emulated: the Reduce Motion check is blind');
+  const moving = (view.getAnimations ? view.getAnimations({ subtree: true }) : []).filter(a => a.playState === 'running');
+  if (moving.length) bad.push(`Reduce Motion: ${moving.length} animation(s) running on the radio (${moving.map(a => a.animationName || a.transitionProperty).join(',')})`);
+  for (const n of [view, ...view.querySelectorAll('*')]) {
+    const cs = getComputedStyle(n);
+    if (cs.animationName !== 'none' && parseFloat(cs.animationDuration) > 0) bad.push(`Reduce Motion: ${n.className && n.className.baseVal !== undefined ? n.className.baseVal : n.className} has animation ${cs.animationName}`);
+    if (cs.transitionProperty !== 'all' || cs.transitionDuration !== '0s') {
+      const ds = cs.transitionDuration.split(',').map(parseFloat);
+      if (ds.some(d => d > 0)) bad.push(`Reduce Motion: a ${cs.transitionDuration} transition on ${cs.transitionProperty}`);
+    }
+  }
   const order = ctls.map(n => `${n.dataset.id}:${n.getAttribute('role')}:${n.getAttribute('aria-label')}${n.getAttribute('aria-valuetext') ? ' (' + n.getAttribute('aria-valuetext') + ')' : ''}`);
   return JSON.stringify({ bad, shown: true, h: Math.round(r.height), w: Math.round(r.width), order, marks: words.map(t => t.textContent) });
 })"""
@@ -213,7 +230,7 @@ def radios(b, port, work, shots):
     for rid in [r for r in data['set'] if not only or r in only.split(',')]:
         for dark in (False, True):
             scheme = 'dark' if dark else 'light'
-            b.ws.call('Emulation.setEmulatedMedia', {'features': [{'name': 'prefers-color-scheme', 'value': scheme}]})
+            b.ws.call('Emulation.setEmulatedMedia', {'features': [{'name': 'prefers-color-scheme', 'value': scheme}, {'name': 'prefers-reduced-motion', 'value': 'reduce'}]})
             for w in (320, 375, 390, 430, 1440):
                 h = 900
                 b.ws.call('Emulation.setDeviceMetricsOverride', {'width': w if w > 500 else 600, 'height': h, 'deviceScaleFactor': 2, 'mobile': False})
