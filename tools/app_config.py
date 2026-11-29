@@ -110,10 +110,10 @@ HOOK_TYPE_SIZE = "APP_TYPE_SIZE"
 HOOK_FORCE_OFFLINE = "APP_FORCE_OFFLINE"
 # Library drawn as a new listener's, for its empty state (Apple, Android; draws only, never erases).
 HOOK_EMPTY_LIBRARY = "APP_EMPTY_LIBRARY"
-# The period radio for this run: a radio id, match or off (RADIOS-DESIGN §8; Apple so far, never written to the
+# The period radio for this run: a radio id, match or off (RADIOS-DESIGN §8; Apple and Android, never written to the
 # device's own setting). With HOOK_START_ITEM + HOOK_AUTOPLAY it frames Now Playing on that radio.
 HOOK_RADIO = "APP_RADIO"
-# The whole app in one appearance (light | dark), for frames of both without changing the device (Apple so far).
+# The whole app in one appearance (light | dark), for frames of both without changing the device (Apple, Android).
 HOOK_APPEARANCE = "APP_APPEARANCE"
 
 # The item every runner's "item" scenario opens with HOOK_START_ITEM (the web's

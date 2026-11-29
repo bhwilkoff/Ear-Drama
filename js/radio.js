@@ -285,11 +285,11 @@ const Radio = (() => {
         const hm = c.hands;
         const col = rgb(hex(data.materials[hm.material].base));
         const hand = (h) => E('g', { class: 'rx-hand' }, E('rect', { x: -h.w / 2, y: -h.len, width: h.w, height: h.len + h.w * 1.5, rx: h.w / 2, fill: col, filter: blur(1) }));
-        const hh = hand(hm.hour), mm = hand(hm.minute);
-        at.append(E('g', { transform: 'translate(3 5)', opacity: 0.25 }, hand(hm.hour), hand(hm.minute)), hh, mm,
+        const hh = hand(hm.hour), mm = hand(hm.minute), sh = hand(hm.hour), sm = hand(hm.minute);
+        at.append(E('g', { transform: 'translate(3 5)', opacity: 0.25 }, sh, sm), hh, mm,
           E('circle', { r: 10, fill: col }),
           E('circle', { r: 90 * s, fill: radial([0.32, 0.26], 0.45, [[0, '#ffffff'], [1, '#ffffff00']]), opacity: 0.45 }));
-        live.hands = [hh, mm];
+        live.hands = [[hh, sh], [mm, sm]];
       }
       return at;
     }
@@ -388,8 +388,8 @@ const Radio = (() => {
         live.eye.glowC.setAttribute('opacity', sp.eye.on ? 1 : 0.14);
       }
       if (live.hands) {
-        live.hands[0].setAttribute('transform', `rotate(${sp.clockHands.hourDeg})`);
-        live.hands[1].setAttribute('transform', `rotate(${sp.clockHands.minuteDeg})`);
+        for (const g of live.hands[0]) g.setAttribute('transform', `rotate(${sp.clockHands.hourDeg})`);
+        for (const g of live.hands[1]) g.setAttribute('transform', `rotate(${sp.clockHands.minuteDeg})`);
       }
     }
     function turn(c, deg) { for (const g of live.knobs[c.id] || []) g.setAttribute('transform', `rotate(${deg})`); }

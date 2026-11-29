@@ -3,6 +3,7 @@ package com.example.appname.ui.screens
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -62,6 +63,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import androidx.media3.cast.MediaRouteButton
 import androidx.media3.common.util.UnstableApi
 import com.example.appname.playback.CastRoute
@@ -74,6 +76,7 @@ import com.example.appname.data.EpisodeRow
 import com.example.appname.data.Transcript
 import com.example.appname.data.labelItem
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import com.example.appname.navigation.SiteLinks
 import com.example.appname.ui.ArtCredit
@@ -88,6 +91,8 @@ import com.example.appname.ui.ClaimTvFocus
 import com.example.appname.ui.LocalIsTelevision
 import com.example.appname.ui.Loadable
 import com.example.appname.ui.NowPlayingArt
+import com.example.appname.ui.NowPlayingRadio
+import com.example.appname.ui.RadioMenu
 import com.example.appname.ui.NowPlayingPeople
 import com.example.appname.ui.LocalAppContainer
 import com.example.appname.ui.tvFocusMark
@@ -196,7 +201,13 @@ fun PlayerSheet(
             Box(Modifier.padding(Spacing.S6.dp)) { Text("Nothing is playing.") }
             return@ModalBottomSheet
         }
+        val playerScroll = rememberScrollState()
+        val playerScope = androidx.compose.runtime.rememberCoroutineScope()
         val controls: @Composable () -> Unit = {
+        val playPause = remember { FocusRequester() }
+        // A TV's Up from the title goes to the radio (RADIOS-DESIGN §10.3): one focus stop above the transport.
+        val radioFocus = remember { FocusRequester() }
+        val radioOn = com.example.appname.data.RadioPrefs.state.collectAsState().value.on
         Column(
             Modifier.fillMaxWidth().padding(horizontal = Spacing.S4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -205,14 +216,27 @@ fun PlayerSheet(
             // on a short screen it gives up height until Add to queue and Share are in view too (N4b).
             val shown = (face as? Loadable.Ready)?.value ?: episode.seriesFace
             val art = episode.seriesWindowArt ?: shown?.art
-            NowPlayingArt(
-                art, episode.seriesName, episode.seriesGenre,
-                label = episode.labelItem(),
-                maxSide = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
-                    .let { h -> minOf(h * 0.44f, h - 480.dp).coerceAtLeast(160.dp) },
-            )
-            // Shown larger than a page's head, so a credited portrait carries its credit (Decision 069).
-            art?.credit?.let { ArtCredit(it, art.evidence) }
+            val screenH = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+            val maxSide = minOf(screenH * 0.44f, screenH - 480.dp).coerceAtLeast(160.dp)
+            val tv = LocalIsTelevision.current
+            // RADIOS-DESIGN §4.2, §10.3: with Radio on, a period radio takes the picture window's place inside the same
+            // bound (on a TV the ten-foot art area); under 240 dp the picture returns.
+            BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                NowPlayingRadio(
+                    width = maxWidth,
+                    height = if (tv) minOf(screenH * 0.52f, screenH - 300.dp).coerceAtLeast(200.dp) else maxSide,
+                    tenFoot = tv,
+                    onExitDown = { playPause.requestFocus() },
+                    focus = radioFocus,
+                    onFocused = { playerScope.launch { playerScroll.animateScrollTo(0) }; Unit },
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        NowPlayingArt(art, episode.seriesName, episode.seriesGenre, label = episode.labelItem(), maxSide = maxSide)
+                        // Shown larger than a page's head, so a credited portrait carries its credit (Decision 069).
+                        art?.credit?.let { ArtCredit(it, art.evidence) }
+                    }
+                }
+            }
             Spacer(Modifier.height(Spacing.S3.dp))
             Column(Modifier.fillMaxWidth()) {
                 Text(
@@ -220,7 +244,9 @@ fun PlayerSheet(
                     style = MaterialTheme.typography.headlineSmall,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.tvFocusMark().clickable(onClickLabel = "Open episode") { onOpenEpisode(episode.id) },
+                    modifier = Modifier.tvFocusMark()
+                        .focusProperties { if (tv && radioOn) up = radioFocus }
+                        .clickable(onClickLabel = "Open episode") { onOpenEpisode(episode.id) },
                 )
                 TextLink(
                     episode.seriesName,
@@ -238,7 +264,6 @@ fun PlayerSheet(
             }
             PositionSlider(now, engine, enabled = !guest)
             // On a TV the sheet takes the D-pad on Play or Pause (§9.2); every control wears the ring.
-            val playPause = remember { FocusRequester() }
             ClaimTvFocus(playPause, episode.id)
             Row(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.S6.dp),
@@ -284,6 +309,7 @@ fun PlayerSheet(
                 }
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { LevelToggle(engine) }
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { SleepMenu(now, engine) }
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { RadioMenu() }
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { CastButton() }
             }
             Row(
@@ -330,12 +356,12 @@ fun PlayerSheet(
         }
         if (wide) {
             Row(Modifier.fillMaxWidth().navigationBarsPadding()) {
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { controls() }
+                Column(Modifier.weight(1f).verticalScroll(playerScroll)) { controls() }
                 VerticalDivider()
                 PlayerQueuePane(now.upNext, onPlay = { engine.play(it) }, modifier = Modifier.weight(1f))
             }
         } else {
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()) { controls() }
+            Column(Modifier.fillMaxWidth().verticalScroll(playerScroll).navigationBarsPadding()) { controls() }
         }
     }
 }

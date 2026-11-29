@@ -9,7 +9,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
  */
 sealed interface InboxRequest {
     data class Tab(val tab: String) : InboxRequest
-    data class Item(val id: String) : InboxRequest
+    /** [autoplay] (DEBUG `appname_autoplay`): the episode also starts, and Now Playing opens over it. */
+    data class Item(val id: String, val autoplay: Boolean = false) : InboxRequest
     data class Series(val key: String) : InboxRequest
     data class Search(val query: String, val filters: com.example.appname.data.SearchFilters = com.example.appname.data.SearchFilters()) : InboxRequest
     data class Person(val id: String) : InboxRequest
@@ -100,12 +101,18 @@ data class LaunchDoors(
     val playQuery: String? = null,
     val playPicks: String? = null,
     val browseScope: String? = null,
+    /** APP_AUTOPLAY (`appname_autoplay`): with an episode in [startItem], it plays and Now Playing opens. */
+    val autoplay: Boolean = false,
+    /** APP_RADIO (`appname_radio`): the period radio for this run (a radio id, `match` or `off`), never written (RADIOS-DESIGN §8.3). */
+    val radio: String? = null,
+    /** APP_APPEARANCE (`appname_appearance`): `light` or `dark` for the whole app this run, without changing the device. */
+    val appearance: String? = null,
 ) {
     fun requests(): List<InboxRequest> =
         listOfNotNull(
             startTab?.let(InboxRequest::Tab),
             // A series key has no `|`; an episode id always does (Apple's door reads it the same way).
-            startItem?.let { if ('|' in it) InboxRequest.Item(it) else InboxRequest.Series(it) },
+            startItem?.let { if ('|' in it) InboxRequest.Item(it, autoplay) else InboxRequest.Series(it) },
             startReadRoom?.let { ReadCore.normalizeCode(it) }?.let { InboxRequest.ReadRoom(it, startScreen, startSeat) },
             if (startReadPair) InboxRequest.ReadPair else null,
             startAlong?.takeIf { it.isNotBlank() }?.let { InboxRequest.Along(alongPid(it)) },
@@ -150,6 +157,9 @@ data class LaunchDoors(
         const val EXTRA_PLAY_QUERY = "appname_play_query"
         const val EXTRA_PLAY_PICKS = "appname_play_picks"
         const val EXTRA_BROWSE_SCOPE = "appname_browse_scope"
+        const val EXTRA_AUTOPLAY = "appname_autoplay"
+        const val EXTRA_RADIO = "appname_radio"
+        const val EXTRA_APPEARANCE = "appname_appearance"
         const val EXTRA_READ_DIAG = "appname_read_diag"
         const val EXTRA_WORKER_URL = "appname_worker_url"
         private val BENCH_HOST = Regex("""^http://(10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|localhost|127\.0\.0\.1):\d+$""")
@@ -193,6 +203,9 @@ data class LaunchDoors(
                 playQuery = extras[EXTRA_PLAY_QUERY]?.toString()?.takeIf { it.isNotBlank() },
                 playPicks = extras[EXTRA_PLAY_PICKS]?.toString()?.takeIf { it.isNotBlank() },
                 browseScope = extras[EXTRA_BROWSE_SCOPE]?.toString()?.takeIf { it.isNotBlank() },
+                autoplay = extras[EXTRA_AUTOPLAY].let { it == true || it == "1" || it == "true" },
+                radio = extras[EXTRA_RADIO]?.toString()?.takeIf { it.isNotBlank() },
+                appearance = extras[EXTRA_APPEARANCE]?.toString()?.takeIf { it == "light" || it == "dark" },
             )
         }
     }

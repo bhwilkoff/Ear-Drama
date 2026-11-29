@@ -41,6 +41,21 @@ class LaunchDoorsTest {
         assertEquals(listOf(InboxRequest.Item("sus|1943-05-25")), LaunchDoors(startItem = "sus|1943-05-25").requests())
     }
 
+    /** RADIOS-DESIGN §8.3: the radio, autoplay and appearance doors frame Now Playing in a debug build and do nothing in release. */
+    @Test
+    fun theRadioFrameDoors() {
+        val extras = mapOf<String, Any?>(
+            LaunchDoors.EXTRA_START_ITEM to "sus|1943-05-25", LaunchDoors.EXTRA_AUTOPLAY to true,
+            LaunchDoors.EXTRA_RADIO to "tombstone", LaunchDoors.EXTRA_APPEARANCE to "dark",
+        )
+        val doors = LaunchDoors.from(extras, debug = true)
+        assertEquals("tombstone", doors.radio)
+        assertEquals("dark", doors.appearance)
+        assertEquals(listOf<InboxRequest>(InboxRequest.Item("sus|1943-05-25", autoplay = true)), doors.requests())
+        assertEquals(LaunchDoors(), LaunchDoors.from(extras, debug = false))
+        assertEquals(null, LaunchDoors.from(mapOf(LaunchDoors.EXTRA_APPEARANCE to "sepia"), debug = true).appearance)
+    }
+
     /** Decision 082: the read room doors, and their twins on the other platforms. */
     @Test
     fun theReadRoomDoors() {

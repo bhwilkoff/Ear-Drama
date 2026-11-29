@@ -10,6 +10,7 @@ import androidx.media3.cast.CastPlayer
 import androidx.media3.cast.RemoteCastPlayer
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.DeviceInfo
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
@@ -60,6 +61,14 @@ data class NowPlaying(
     val failed: Boolean = false,
     /** The failure was the network, not the recording. */
     val offline: Boolean = false,
+    /** Play was asked for (it may still be loading); false once paused. */
+    val playWhenReady: Boolean = false,
+    /** Audio buffered ahead of the playhead, ms. */
+    val aheadMs: Long = 0,
+    /** The audio plays on another device (a Cast receiver), whose own buffer and volume this one cannot see. */
+    val remote: Boolean = false,
+    /** The sleep timer's fade gain now, 1 when none runs. */
+    val fade: Float = 1f,
 ) {
     /** The one line a failure shows, or null. */
     val problem: String?
@@ -713,8 +722,15 @@ class PlaybackEngine(
             ),
             upNext = if (sleep.allowsAutoAdvance()) episodes.drop(index + 1) else emptyList(),
             nextStory = offer?.takeIf { it.first == current?.id }?.second,
+            playWhenReady = p.playWhenReady,
+            aheadMs = (p.bufferedPosition - p.currentPosition).coerceAtLeast(0),
+            remote = p.deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE,
+            fade = lastFactor,
         )
     }
+
+    /** Re-reads the buffer and the transport between ticks (the ticker sleeps while nothing plays, a load included). */
+    fun refresh() = publish()
 
     /** Binding a controller starts the session service, which posts the media notification. */
     private fun ensureSession() {

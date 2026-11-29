@@ -67,10 +67,38 @@ val copyCastableScripts = tasks.register<CopyCastableScripts>("copyCastableScrip
     scripts.from(listOf(rootProject.file("../catalog/plays/castable-scripts.json")).filter { it.isFile })
 }
 
+// The period radios (docs/RADIOS-DESIGN.md §2.8): `design-radios.json` and the tiles in `art/radios/`, bundled as
+// assets the same way, read as shipped.
+abstract class CopyRadios : DefaultTask() {
+    @get:InputFiles
+    abstract val spec: ConfigurableFileCollection
+
+    @get:InputFiles
+    abstract val tiles: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val outDir: DirectoryProperty
+
+    @TaskAction
+    fun run() {
+        val dir = outDir.get().asFile
+        dir.deleteRecursively()
+        File(dir, "radios").mkdirs()
+        spec.files.firstOrNull { it.isFile }?.copyTo(File(dir, "design-radios.json"), overwrite = true)
+        tiles.files.filter { it.isFile && it.extension == "png" }.forEach { it.copyTo(File(dir, "radios/${it.name}"), overwrite = true) }
+    }
+}
+
+val copyRadios = tasks.register<CopyRadios>("copyRadios") {
+    spec.from(listOf(rootProject.file("../design-radios.json")).filter { it.isFile })
+    tiles.from(rootProject.fileTree("../art/radios") { include("*.png") })
+}
+
 androidComponents {
     onVariants { variant ->
         variant.sources.assets?.addGeneratedSourceDirectory(copyCatalogSeed, CopyCatalogSeed::outDir)
         variant.sources.assets?.addGeneratedSourceDirectory(copyCastableScripts, CopyCastableScripts::outDir)
+        variant.sources.assets?.addGeneratedSourceDirectory(copyRadios, CopyRadios::outDir)
     }
 }
 
