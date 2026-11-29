@@ -233,7 +233,7 @@ into the now playing view, but only if you enable them. Please make use of an au
   a Decision. learning-orientation-design first.
 - [x] **R3 Web** first (merged 2026-11-28, off by default; frames build/qa/radios-r3) (fastest to observe): one radio end to end, then the set. Frames at 375/1440 light/dark.
 - [x] **R3b Realism pass (web)** (merged 2026-11-28; frames build/qa/radios-r3b): console cropped at 1440; wood depth, crisp bevels, plastic gloss, glass, knobs, eye, tracery, wear. Art settled before ports.
-- [ ] **R4 Apple** (iOS, iPad, Duo, macOS; tvOS ten-foot variant). Frames on the iPhone 12 and the Duo.
+- [x] **R4 Apple** (merged 2026-11-28; Duo and Mac frames in build/qa/radios-r4; iPhone 12 and Ben Bedroom skipped: the owner's Ear Drama was running) (iOS, iPad, Duo, macOS; tvOS ten-foot variant). Frames on the iPhone 12 and the Duo.
 - [ ] **R5 Android** (phone, tablet; TV variant). Frames on the Pixel 8a and Google TV.
 - [ ] **R6 Polish pass**: owner-eye review of every radio on every platform against the research photos; reduce
   motion; VoiceOver/TalkBack; a sound test only with the owner's yes.
@@ -461,3 +461,4 @@ GRW request sent or not.
 - 2026-11-28 20:50: R2 merged (RADIOS-DESIGN.md, Decision 093, PARITY row). R3 web running (Opus): data file, pairRadio/radioSpec + golden, SVG renderer, Radio menu; three critique passes per radio against the museum references.
 - 2026-11-28 21:27: R3 merged and pushed (web radios, four, off by default; 38 suites, 80 fit checks). Frames read: clean illustrations, not yet photographic; console cropped at 1440. R3b realism pass running (Opus) before any port.
 - 2026-11-28 22:10: R3b merged and live (console whole, a drawn-whole check that fails on the old one; figured wood, crisp bevels, lacquer crescents, tracery, glossy ivory that stays ivory in dark). Still renders, not photographs. R4 Apple running (the one build-heavy job).
+- 2026-11-28 23:20: R4 merged (Apple radios: Canvas renderer, Radio menu, Mac radio window, tvOS focus stop; 3 Release builds 0 warnings; 795 Core tests; golden 26+153 cases). Seen on the open Duo and a Mac window; not on the iPhone 12 or the Apple TV (Ear Drama running on both). Fixed the radio window's empty state (design rule). R5 Android running.
