@@ -258,13 +258,25 @@
 
   <dialog id="now-playing" class="now-playing" aria-labelledby="np-title">
     <div class="np-inner">
-      <div class="np-top">
+      <div class="np-top np-chrome">
         <button type="button" class="icon-btn" id="np-close" aria-label="Close player">
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6-1.4-1.4L12 12.2 7.4 7.6z"/></svg>
         </button>
+        <a class="icon-btn" id="np-transcript" href="#" hidden aria-label="Automatic transcript">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 17h3l2-4V7H5v6h3zm8 0h3l2-4V7h-6v6h3z"/></svg></a>
+        <span class="icon-btn np-radio-pick">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 6H8.3l8.3-3.4L15.9 1 3.2 6.2C2.5 6.4 2 7.2 2 8v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm0 2v3h-2V9h-2v2H4V8zM7 19a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/></svg>
+          <label for="np-radio" class="sr-only">Radio</label>
+          <select id="np-radio">
+            <option value="off">Off</option><option value="match">Match the air date</option>
+            <option value="boxset">Battery set</option><option value="cathedral">Cathedral</option><option value="tombstone">Tombstone</option>
+            <option value="console">Console</option><option value="tabletop">Tabletop</option><option value="clock">Clock radio</option>
+            <option value="transistor">Transistor</option>
+          </select></span>
       </div>
       <div id="np-art" class="np-art"></div>
       <div id="np-radio-set" class="np-radio-set" hidden></div>
+      <div class="np-panel np-chrome">
       <h2 id="np-title" class="view-heading"></h2>
       <p id="np-meta" class="np-meta"></p>
       <label for="np-seek" class="sr-only">Position</label>
@@ -289,45 +301,29 @@
           <span>Share</span></button>
       </div>
       <div class="np-options">
-        <label class="filter"><span class="caption">Speed</span>
+        <span class="np-slot np-speed"><label for="np-speed" class="sr-only">Speed</label>
           <select id="np-speed">
             <option value="0.75">0.75×</option><option value="1" selected>1×</option>
             <option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option>
-          </select></label>
-        <button type="button" class="btn sleep-btn" id="np-sleep" popovertarget="sleep-menu">
-          <svg aria-hidden="true" viewBox="0 0 24 24" class="i-inline"><path d="M12.3 3a9 9 0 1 0 8.7 11.3A7 7 0 0 1 12.3 3z"/></svg>
-          <span class="sleep-label">Sleep timer</span></button>
-        <span class="np-together np-level">
-          <button type="button" class="btn btn-ghost" id="np-level" aria-pressed="true">
-            <svg aria-hidden="true" viewBox="0 0 24 24" class="i-inline"><path d="M3 10h2v4H3zm4-3h2v10H7zm4-4h2v18h-2zm4 4h2v10h-2zm4 3h2v4h-2z"/></svg>
-            Level volume</button>
-          <span id="np-level-note" class="caption" hidden>Not in this browser</span>
-        </span>
-        <label class="filter np-radio-pick"><span class="caption">Radio</span>
-          <select id="np-radio">
-            <option value="off">Off</option><option value="match">Match the air date</option>
-            <option value="boxset">Battery set</option><option value="cathedral">Cathedral</option><option value="tombstone">Tombstone</option>
-            <option value="console">Console</option><option value="tabletop">Tabletop</option><option value="clock">Clock radio</option>
-            <option value="transistor">Transistor</option>
-          </select></label>
-        <a class="btn btn-ghost" id="np-transcript" href="#" hidden>
-          <svg aria-hidden="true" viewBox="0 0 24 24" class="i-inline"><path d="M6 17h3l2-4V7H5v6h3zm8 0h3l2-4V7h-6v6h3z"/></svg>
-          Automatic transcript</a>
-        <span class="np-together">
-          <button type="button" class="btn btn-ghost" id="np-together" aria-pressed="false">
-            <svg aria-hidden="true" viewBox="0 0 24 24" class="i-inline"><path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 2c-2.3 0-7 1.2-7 3.5V19h14v-2.5C15 14.2 10.3 13 8 13zm8 0c-.3 0-.6 0-1 .1 1.2.8 2 1.9 2 3.4V19h6v-2.5c0-2.3-4.7-3.5-7-3.5z"/></svg>
-            <span class="together-label">Listen together</span></button>
-          <span id="np-together-note" class="caption" hidden>Not available yet</span>
-        </span>
-        <button type="button" class="btn btn-ghost np-remote" id="np-remote" hidden>
-          <svg aria-hidden="true" viewBox="0 0 24 24" class="i-inline" data-kind="airplay"><path d="M3 4h18v12h-5l-1.5-2H19V6H5v8h4.5L8 16H3zm9 8 6 8H6z"/></svg>
-          <svg aria-hidden="true" viewBox="0 0 24 24" class="i-inline" data-kind="cast" hidden><path d="M21 3H3a2 2 0 0 0-2 2v3h2V5h18v14h-7v2h7a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM1 18v3h3a3 3 0 0 0-3-3zm0-4v2a5 5 0 0 1 5 5h2a7 7 0 0 0-7-7zm0-4v2a9 9 0 0 1 9 9h2A11 11 0 0 0 1 10z"/></svg>
-          <span id="np-remote-label">AirPlay</span></button>
+          </select></span>
+        <button type="button" class="np-slot sleep-btn" id="np-sleep" popovertarget="sleep-menu" aria-label="Sleep timer">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12.3 3a9 9 0 1 0 8.7 11.3A7 7 0 0 1 12.3 3z"/></svg>
+          <span class="np-slot-value tabular" id="np-sleep-left" hidden></span></button>
+        <button type="button" class="np-slot" id="np-level" popovertarget="level-menu" aria-label="Level volume">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10h2v4H3zm4-3h2v10H7zm4-4h2v18h-2zm4 4h2v10h-2zm4 3h2v4h-2z"/></svg></button>
+        <button type="button" class="np-slot np-together" id="np-together" aria-pressed="false">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 2c-2.3 0-7 1.2-7 3.5V19h14v-2.5C15 14.2 10.3 13 8 13zm8 0c-.3 0-.6 0-1 .1 1.2.8 2 1.9 2 3.4V19h6v-2.5c0-2.3-4.7-3.5-7-3.5z"/></svg>
+          <span class="together-label sr-only">Listen together</span></button>
+        <button type="button" class="np-slot np-remote" id="np-remote" hidden aria-label="AirPlay">
+          <svg aria-hidden="true" viewBox="0 0 24 24" data-kind="airplay"><path d="M3 4h18v12h-5l-1.5-2H19V6H5v8h4.5L8 16H3zm9 8 6 8H6z"/></svg>
+          <svg aria-hidden="true" viewBox="0 0 24 24" data-kind="cast" hidden><path d="M21 3H3a2 2 0 0 0-2 2v3h2V5h18v14h-7v2h7a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM1 18v3h3a3 3 0 0 0-3-3zm0-4v2a5 5 0 0 1 5 5h2a7 7 0 0 0-7-7zm0-4v2a9 9 0 0 1 9 9h2A11 11 0 0 0 1 10z"/></svg>
+        </button>
       </div>
       <p id="np-next" class="caption"></p>
       <button type="button" class="btn" id="np-story" hidden>
         <svg aria-hidden="true" viewBox="0 0 24 24" class="i-inline"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
         <span>Next story</span></button>
+      </div>
       <section id="np-air" class="block np-people" hidden></section>
       <section id="np-night" class="block np-people" hidden></section>
     </div>
@@ -339,6 +335,12 @@
       <button type="button" data-sleep="45">45 minutes</button>
       <button type="button" data-sleep="60">1 hour</button>
       <button type="button" data-sleep="off" id="sleep-off" hidden>Turn off</button>
+    </div>
+    <div id="level-menu" class="menu" popover aria-label="Level volume">
+      <p class="menu-title caption">Level volume</p>
+      <button type="button" data-level="on">On</button>
+      <button type="button" data-level="off">Off</button>
+      <p id="np-level-note" class="menu-note caption" hidden>Not in this browser</p>
     </div>
   </dialog>
 

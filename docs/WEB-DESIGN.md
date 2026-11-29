@@ -1735,8 +1735,10 @@ web app follows today.
   fetched with `crossorigin` so Web Audio can hear it; a copy refused that
   way plays again without it, unleveled. The graph is built only once a
   tap or key has started the AudioContext. Not on iPhone or iPad (a page's
-  AudioContext stops at the lock screen) or a TV engine: the button is
-  disabled with "Not in this browser" (a refusal, §1.5). The sleep fade and
+  AudioContext stops at the lock screen) or a TV engine: the slot's menu
+  (On, Off) shows its choices disabled under "Not in this browser" (a
+  refusal, §1.5; amended R7c 2026-11-29, when the row became icon slots:
+  *replaced* "the button is disabled with 'Not in this browser'"). The sleep fade and
   the mute door ride the graph's output gain. No per-file measurement is
   read.
 - **§5.10 Another speaker is the browser's own picker** (the owner,
@@ -1755,7 +1757,8 @@ web app follows today.
 - **§5.11 Period radios** (Decision 093, amended by Decision 094; `docs/RADIOS-DESIGN.md` is binding for what they do)
   (owner, 2026-11-28: *"I'd like to upgrade the now playing screen to allow for an optional view that gives you a set fully anachronistic and realistic looking old radios that function with skeuomorphic features ... but only if you enable them."*) (owner, 2026-11-29: *"The modern buttons and features should fade away when you have turned on the Radio mode ... It should be full screen for whatever screen you are using ... The controls are extremely crowded on this view."*) Off by default. A `radio` icon button in the
   Now Playing dialog's header opens the Radio menu (`np-radio`: Off, Match the air date, the radios); Library's foot
-  carries the same row after Voices. When on, Now Playing is **radio mode** (RADIOS-DESIGN §4.2): the dialog fills the
+  carries the same row after Voices; the header's other button is the transcript (an icon link, when the episode has
+  one), which left the options row with Radio. When on, Now Playing is **radio mode** (RADIOS-DESIGN §4.2): the dialog fills the
   viewport and calls `requestFullscreen()` (with the `webkit` fallback) where the browser has it (desktop, Android
   Chrome, iPad Safari; never iPhone Safari, where the dialog already fills the viewport); the radio's rendered sprites
   (RADIOS-DESIGN §2.9) are stacked whole and centered on a dark surround; the header, title, scrubber, transport and
@@ -1914,7 +1917,11 @@ web app follows today.
     only while running), Level volume, Listen together, Cast, each the
     row's width over five and at least 44 px tall, icons and those two
     values only, each with its accessible name; Radio is a header button
-    (§5.11). Five slots at 320 px are 57 px each, so nothing wraps.
+    (§5.11). Five slots at 320 px are 57 px each, so nothing wraps. Speed is
+    a native `<select>` showing its value; Sleep and Level volume open
+    Popover API menus; Listen together opens its sheet; Cast or AirPlay
+    opens the browser's picker. A slot the browser cannot offer (no speaker
+    target, a TV) is absent and the rest stay a fifth wide, centered.
     *Replaced*: "On a phone the options row is speed beside the sleep
     timer, every other verb on its own row, so no pair wraps apart (320 to
     430 px)."

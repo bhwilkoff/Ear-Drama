@@ -484,7 +484,7 @@ texture taken from a photograph of a radio.
 | One radio's entry (minified JSON) | ≤ 20 KB | `tools/test_radios_data.mjs` |
 | Texture tiles, together | ≤ 160 KB (raised from 120 KB in R3b: the figure and crazing tiles and a larger grain tile, so no repeat shows) | same |
 | `design-radios.json` + tiles, all seven radios | ≤ 300 KB | same |
-| Web code (`js/radio-core.js` + `js/radio.js`) | ≤ 58 KB unminified (raised from 40 KB in R3b: crisp bevels, crescents, texture and sheen lists; from 48 KB in R7b: sprite stacking and the dial's printing, with the vector path kept until R7c retires it) | same |
+| Web code (`js/radio-core.js` + `js/radio.js` + `js/radio-mode.js`) | ≤ 62 KB unminified (raised from 40 KB in R3b: crisp bevels, crescents, texture and sheen lists; from 48 KB in R7b: sprite stacking and the dial's printing, with the vector path kept until the six other renders land; from 58 KB in R7c: radio mode's chrome fade, its holds and the wake lock, 3.6 KB in `js/radio-mode.js`) | same |
 
 **(taken; the owner may revise)** Bundled in the Apple and Android apps
 (well inside B33's small-download rule, Decision 090). On the web nothing
@@ -732,7 +732,10 @@ you are using."*
    (4 s, stretched on Android to `getRecommendedTimeoutMillis` with
    `FLAG_CONTENT_CONTROLS`; a new number in `design-radios.json`, so R7c
    adds it to the golden on three stacks with `radioSpec` returning
-   `chromeHides` per state and assistive flag) without input, and are shown on entry so the
+   `chromeHides` per state and assistive flag; **R7c note, 2026-11-29:** the
+   web reads `numbers.chromeIdleS` and uses 4 s while the data file has
+   none, because `design-radios.json` was being re-rendered in parallel that
+   tick; the number and `chromeHides` join the golden with R7d) without input, and are shown on entry so the
    person sees them go. They return on a tap that is not on a radio control,
    any pointer move, a key that is not a focused radio control's own, and
    on TVs any press focus would spend (Menu or Back hides them first; a
@@ -744,7 +747,11 @@ you are using."*
    a menu is open, while loading, in error or offline, or for a Listen
    Together guest. Then it stays, laid over the lower part of the screen,
    and the radio fits above it. Reduce Motion: the fade stays (a dissolve
-   is the endorsed substitute); nothing slides or scales.
+   is the endorsed substitute); nothing slides or scales. On the web the
+   stylesheet's one Reduce Motion rule cuts every transition, so there the
+   chrome hides at once, without the dissolve (R7c, 2026-11-29). The web
+   cannot see a screen reader; it holds the chrome while keyboard focus
+   (`:focus-visible`) is inside it, and `?a11y=1` holds it for tests.
 4. **The chrome when shown** is a top strip (Close, the Radio menu,
    AirPlay or Cast) and a bottom panel on a scrim: title and event line,
    the scrubber with times, back 15, Play, forward 30, and the five-slot
@@ -1258,7 +1265,7 @@ did not cover. Frames are read by the agent before the tick is reported.
 | **R7a Research and redesign** (done 2026-11-29) | R7 research; §2.6, §2.9, §4.2, §8.1, §9, §10, this table; Decision 094; the platform docs; the spike `tools/radio_render/render_cabinet.py` and `.github/workflows/radio-render.yml` | The spike's frames read beside CC0 museum photographs (R7 §5) |
 | **R7b Pipeline and one radio, web** (built 2026-11-29; the museum frame does not yet pass §2.9's bar: a believable cathedral at a glance, still a clean render on inspection, wear too even; frames in build/qa/radios-r7b) | The cathedral modeled whole (cabinet, fretwork cut into the front, escutcheon, three knobs, dial ground lit and unlit, glass, glow); every layer of §2.9 at three widths; `layout.json`; the release publish step; `tools/test_radio_art.py`; `tools/test_radio_scale_fit.mjs`; League Gothic and Jost subset into `fonts/`; `js/radio.js` stacking sprites with the scale printed per §2.6 | The museum frame beside the CC0 Philco cathedral record, read and judged in writing; the web Now Playing at 375 and 1440, lit and unlit, playing and paused (headless Chrome, muted, iframe at 375); the art test's controls seen to fail; sizes against the budget |
 | **R7b2 The cathedral's realism pass** (done 2026-11-29; `radios-art-v2`; clearly closer, not yet a photograph under inspection, §2.9) | The rig's one-sided key and reflection cards; world-space noise; the lacquer finish; wear that is not mirrored; a stamped escutcheon; the aged dial ground; knob sprites unshaded by fixed parts | Four museum passes read in writing beside the Philco record and the R7b frame (`build/qa/radios-r7b2/side-by-side.jpg`); the stack lit and unlit; the art test against the release; the web at 375 and 1440 |
-| **R7c The seven and radio mode, web** | The other six radios through the same pipeline; radio mode (§4.2) with the chrome rules, Fullscreen API, Wake Lock and exits; Radio in the header and the five-slot options row (§8.1, WEB-DESIGN §6.4 as amended) | Each museum frame beside its form's reference; `web_fit_nowplaying.py --radios` as amended at every size including 844 x 390; the chrome fade and return recorded; real iPhone Safari through `SafariKokoroUITests` with radio mode |
+| **R7c The seven and radio mode, web** (radio mode, the header Radio menu and the five-slot row built 2026-11-29, branch `r7c-radio-mode-web`; the six renders are a separate agent's) | The other six radios through the same pipeline; radio mode (§4.2) with the chrome rules, Fullscreen API, Wake Lock and exits; Radio in the header and the five-slot options row (§8.1, WEB-DESIGN §6.4 as amended) | Each museum frame beside its form's reference; `web_fit_nowplaying.py --radios` as amended at every size including 844 x 390; the chrome fade and return recorded; real iPhone Safari through `SafariKokoroUITests` with radio mode |
 | **R7d Apple** | Sprite stacking in `RadioArt` (iOS, iPadOS, macOS, tvOS); radio mode as a full-screen cover with hidden bars, idle timer, VoiceOver and Switch Control holding the chrome; the toolbar Radio menu and five-slot options row (iOS-DESIGN §5.3 as amended); Mac full screen; tvOS chrome fade; one build-heavy job at a time | Frames on the open and closed Duo (portrait and landscape), iPhone 12, iPad, the Mac window and full screen, Ben Bedroom; VoiceOver run showing the chrome stays; Release builds clean |
 | **R7e Android** | Sprite stacking in `RadioArt.kt`; immersive radio mode with `keepScreenOn`, `getRecommendedTimeoutMillis`, TalkBack holding the chrome; the top-row Radio button and five-slot row (ANDROID-DESIGN §5.3 as amended); Android TV chrome fade | Pixel 8a portrait and landscape, a tablet or Robolectric 840 dp render, both TVs; TalkBack run; `lintRelease` clean |
 | **R7f Device pass and ship** | Every platform on its device, light and dark, each radio at least once; owner-eye review sheet with each museum frame beside its reference | Frames read; PARITY cells honest; ship per the release rules |
