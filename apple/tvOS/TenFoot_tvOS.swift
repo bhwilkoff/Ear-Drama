@@ -10,6 +10,8 @@ enum TV {
     static let wideCard = CGSize(width: 640, height: 236)
     static let dateCard = CGSize(width: 420, height: 236)
     static let heroPicture: CGFloat = 460
+    /// The period radio in Now Playing's art area (RADIOS-DESIGN §10.3).
+    static let radioHeight: CGFloat = 560
     /// A tab root's hero starts under the tab bar's pill.
     static let rootClearance: CGFloat = 76
 
@@ -90,6 +92,8 @@ struct TVHero<Actions: View>: View {
     var clearance: CGFloat = 0
     /// What the window's label draws when there is no picture: the show's run and network, the evening's year ticked.
     var label: LabelItem? = nil
+    /// Drawn in the picture's place, at its own frame (Now Playing's period radio, RADIOS-DESIGN §10.3).
+    var replacement: AnyView? = nil
     @ViewBuilder let actions: () -> Actions
     @State private var failed = false
 
@@ -113,6 +117,10 @@ struct TVHero<Actions: View>: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .contain)
+            if let replacement {
+                replacement
+                    .frame(width: plateWidth, height: TV.radioHeight, alignment: .trailing)
+            } else {
             Group {
                 if let shown, let picture {
                     TVHeroPicture(art: shown, size: picture) { failed = true }
@@ -122,6 +130,7 @@ struct TVHero<Actions: View>: View {
             }
             .frame(width: window.width, height: window.height, alignment: .trailing)
             .onChange(of: art?.url) { failed = false }
+            }
         }
         .padding(.top, clearance)
         .padding(.bottom, 56)

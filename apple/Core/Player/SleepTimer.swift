@@ -46,13 +46,15 @@ nonisolated struct SleepTimer: Equatable, Sendable {
 
     var fadeSeconds: TimeInterval = PlayerNumbers.sleepFadeSeconds
     private(set) var mode: Mode = .off
+    /// The minutes chosen for a running countdown (the clock radio's sleep knob detent).
+    private(set) var minutes: Int?
 
     var isActive: Bool { mode != .off && mode != .fired }
 
     mutating func set(_ option: Option, now: Date) {
         switch option {
-        case .endOfEpisode: mode = .endOfEpisode
-        case let .minutes(m): mode = .until(now.addingTimeInterval(TimeInterval(m * 60)))
+        case .endOfEpisode: mode = .endOfEpisode; minutes = nil
+        case let .minutes(m): mode = .until(now.addingTimeInterval(TimeInterval(m * 60))); minutes = m
         }
     }
 
@@ -100,6 +102,16 @@ nonisolated struct SleepTimer: Equatable, Sendable {
         case .endOfEpisode: return "End of episode"
         case let .until(deadline):
             return EpisodeRow.clock(max(0, deadline.timeIntervalSince(now)))
+        }
+    }
+
+    /// The fade's gain now, without advancing the timer (the radio's lamp dims with it).
+    func gain(now: Date, remainingInEpisode: TimeInterval?) -> Float {
+        switch mode {
+        case .off: 1
+        case .fired: 0
+        case .endOfEpisode: remainingInEpisode.map(fade) ?? 1
+        case let .until(deadline): fade(deadline.timeIntervalSince(now))
         }
     }
 

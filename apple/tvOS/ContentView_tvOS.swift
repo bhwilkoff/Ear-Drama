@@ -1145,6 +1145,8 @@ private struct LibraryScreen_tvOS: View {
                             SectionHead(title: "Account and preferences") { EmptyView() }
                             AccountRow()
                                 .frame(maxWidth: 640, alignment: .leading)
+                            RadioFootRow()
+                                .frame(maxWidth: 640, alignment: .leading)
                             NavigationLink { ReadPairHost() } label: {
                                 Label("Show a Reading", systemImage: "tv")
                             }
@@ -1198,6 +1200,15 @@ private struct NowPlaying_tvOS: View {
     @Environment(AppStore.self) private var store
     @State private var transcriptOpen = false
     @FocusState private var pauseFocused: Bool
+    @State private var radioPrefs = RadioPrefs.shared
+
+    /// RADIOS-DESIGN §10.3: the radio at ten feet in the art's place, one focus stop above the transport; Down past
+    /// its last control returns to Pause.
+    private var radio: some View {
+        NowPlayingRadio(bound: CGSize(width: 760, height: TV.radioHeight), tenFoot: true,
+                        onExitDown: { pauseFocused = true }) { EmptyView() }
+            .focusSection()
+    }
 
     var body: some View {
         ScrollView(.vertical) {
@@ -1230,7 +1241,8 @@ private struct NowPlaying_tvOS: View {
                 TVHero(kicker: item.episode.seriesName, title: item.episode.displayTitle,
                        facts: [AirDate.display(item.episode.airDate), item.episode.network],
                        genre: item.episode.seriesGenre, art: NowPlayingArt.art(item.episode, item.face),
-                       pictureName: item.episode.seriesName) { EmptyView() }
+                       pictureName: item.episode.seriesName,
+                       replacement: radioPrefs.prefs.on ? AnyView(radio) : nil) { EmptyView() }
             }
             Spacer(minLength: 0)
             VStack(alignment: .leading, spacing: Spacing.s2) {
@@ -1253,6 +1265,7 @@ private struct NowPlaying_tvOS: View {
                     SpeedMenu()
                     SleepButton()
                     LevelToggle()
+                    RadioMenu()
                     if let item = player.item {
                         PlayerQueueButton(episodeID: item.episode.id)
                     }

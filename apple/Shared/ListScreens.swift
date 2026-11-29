@@ -1595,11 +1595,12 @@ struct LibraryScreen: View {
     // MARK: The foot
 
     /// Under either side, in this order everywhere: Account, Voices (disclosed in place, no Settings page, owner
-    /// 2026-11-22), Export, About.
+    /// 2026-11-22), Radio (RADIOS-DESIGN §8.2), Export, About.
     @ViewBuilder private var foot: some View {
         Section("Account and preferences") {
             AccountRow()
             VoicesFootRow(open: $voicesOpen)
+            RadioFootRow()
         }
         if voicesOpen { VoicesSection() }
         Section {
