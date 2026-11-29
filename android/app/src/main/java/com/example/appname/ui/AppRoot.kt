@@ -94,6 +94,7 @@ fun AppRoot(
     var browseDramas by remember { mutableStateOf(false) }
     var browseVoices by remember { mutableStateOf(false) }
     var studioDoor by remember { mutableStateOf<InboxRequest.Read?>(null) }
+    var autoplayDoor by remember { mutableStateOf<String?>(null) }
     var roomSheet by rememberSaveable { mutableStateOf(false) }
     var roomCode by rememberSaveable { mutableStateOf("") }
     val haptics = rememberHaptics()
@@ -121,6 +122,14 @@ fun AppRoot(
         studioDoor = null
     }
 
+    // DEBUG `appname_autoplay`: the episode the item door opened starts and Now Playing opens (frames of the player).
+    LaunchedEffect(autoplayDoor) {
+        val id = autoplayDoor ?: return@LaunchedEffect
+        container.catalog.awaitDb()?.episodeDetail(id)?.let { container.playback.play(it.episode) }
+        playerOpen = true
+        autoplayDoor = null
+    }
+
     // The ONE place the inbox is drained: deep links and test doors alike.
     LaunchedEffect(inbox.size) {
         while (inbox.isNotEmpty()) {
@@ -134,7 +143,10 @@ fun AppRoot(
                     // A TV records nothing: its Record door opens nothing.
                     else -> Tab.named(request.tab)?.takeUnless { it == Tab.Record && container.isTelevision }?.let { selected = it }
                 }
-                is InboxRequest.Item -> stacks.getValue(selected).navigateTo(if ('|' in request.id) Route.Episode(request.id) else Route.Series(request.id))
+                is InboxRequest.Item -> {
+                    stacks.getValue(selected).navigateTo(if ('|' in request.id) Route.Episode(request.id) else Route.Series(request.id))
+                    if (request.autoplay) autoplayDoor = request.id
+                }
                 is InboxRequest.ReadRoom -> stacks.getValue(selected).navigateTo(Route.ReadRoom(request.code, request.screen || container.isTelevision, request.seat))
                 is InboxRequest.ReadPair -> stacks.getValue(selected).navigateTo(Route.ReadPair)
                 is InboxRequest.Parts -> if (!container.isTelevision) stacks.getValue(selected).navigateTo(Route.Parts)

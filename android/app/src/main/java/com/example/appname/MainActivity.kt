@@ -42,6 +42,8 @@ class MainActivity : ComponentActivity() {
     private val inbox = mutableStateListOf<InboxRequest>()
     private var playerMuted by mutableStateOf(false)
     private var forceOffline by mutableStateOf(false)
+    /** DEBUG `appname_appearance`: light or dark for this run, null for the device's own. */
+    private var appearance by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Splash Screen API — call BEFORE super.onCreate(). Android 12+
@@ -61,7 +63,7 @@ class MainActivity : ComponentActivity() {
 
         val television = isTelevision()
         setContent {
-            AppTheme {
+            AppTheme(darkTheme = appearance?.let { it == "dark" } ?: androidx.compose.foundation.isSystemInDarkTheme()) {
                 CompositionLocalProvider(LocalIsTelevision provides television) {
                     // Every key down tells a pending focus claim the listener has started moving (§9.2).
                     androidx.compose.foundation.layout.Box(
@@ -100,6 +102,8 @@ class MainActivity : ComponentActivity() {
         if (doors.studioStub) com.example.appname.navigation.StudioDoor.stub = true
         doors.studioPhase?.let { com.example.appname.navigation.StudioDoor.phase = it }
         if (doors.emptyLibrary) com.example.appname.navigation.LibraryDoor.empty = true
+        doors.radio?.let { com.example.appname.data.RadioPrefs.door = it }
+        doors.appearance?.let { appearance = it }
         if (doors.skipOnboard) com.example.appname.navigation.VoicesStepDoor.skip = true
         com.example.appname.navigation.FindDoor.query = doors.playQuery
         com.example.appname.navigation.FindDoor.picks = doors.playPicks

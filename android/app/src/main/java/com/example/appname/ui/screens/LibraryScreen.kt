@@ -221,6 +221,8 @@ fun LibraryScreen(
                     n++
                     if (voicesOpen) voicesItems(voices.first, voices.second, header = false)
                 }
+                // RADIOS-DESIGN §8.2: after Voices (after Account on a TV, which has no Voices row).
+                item(key = "radio") { com.example.appname.ui.RadioFootRow() }
                 if (!tv) {
                     item(key = "together") { ListenTogetherRow(onListenTogether) }
                     item(key = "export") { ExportRow() }
