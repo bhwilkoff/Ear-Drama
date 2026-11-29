@@ -338,8 +338,8 @@ def wear_masks(nt, seed=0.0):
     noise = nt.nodes.new("ShaderNodeTexNoise")
     noise.inputs["Scale"].default_value = 90.0
     noise.inputs["Detail"].default_value = 8.0
-    noise.inputs["W"].default_value = seed
     noise.noise_dimensions = "4D"
+    noise.inputs["W"].default_value = seed
     edge_raw = math_node(nt, "SUBTRACT", 1.0, ao_in.outputs["AO"])
     edge_n = math_node(nt, "MULTIPLY", edge_raw, noise.outputs["Fac"])
     edge = ramp(nt, edge_n, [(0.18, gray(0)), (0.34, gray(1))])
@@ -353,8 +353,8 @@ def wear_masks(nt, seed=0.0):
     sm = nt.nodes.new("ShaderNodeTexNoise")
     sm.inputs["Scale"].default_value = 7.0
     sm.inputs["Detail"].default_value = 3.0
-    sm.inputs["W"].default_value = seed + 3.1
     sm.noise_dimensions = "4D"
+    sm.inputs["W"].default_value = seed + 3.1
     smudge = ramp(nt, sm.outputs["Fac"], [(0.45, gray(0)), (0.7, gray(1))])
     return edge, cavity, smudge
 
