@@ -3143,7 +3143,8 @@
     return p;
   }
   function keepRadio(key, value) { if (radioDoor) return; try { localStorage.setItem(`ed.radio.${key}`, value); } catch { /* this page only */ } }
-  const RADIO_NAMES = { off: 'Off', match: 'Match the air date', cathedral: 'Cathedral', tombstone: 'Tombstone', console: 'Console', clock: 'Clock radio' };
+  const RADIO_NAMES = { off: 'Off', match: 'Match the air date', boxset: 'Battery set', cathedral: 'Cathedral', tombstone: 'Tombstone', console: 'Console',
+    tabletop: 'Tabletop', clock: 'Clock radio', transistor: 'Transistor' };
   function radioChoice() { const p = radioPrefs(); return !p.on ? 'off' : p.pin && RADIO_NAMES[p.pin] ? p.pin : 'match'; }
   function paintRadioPickers() {
     const c = radioChoice();

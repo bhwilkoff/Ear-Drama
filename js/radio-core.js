@@ -121,7 +121,7 @@ const RadioCore = (() => {
     for (const c of R.controls) {
       const out = { deg: 0, detent: null, role: 'control', value: null, valueText: null, label: null };
       if (c.verb === 'power-volume' || c.verb === 'power') {
-        const settable = !!caps.volumeSettable && !caps.remote;
+        const settable = c.verb === 'power-volume' && !!caps.volumeSettable && !caps.remote;
         out.label = settable ? 'Power and volume' : 'Power';
         if (dead) { out.deg = detentDeg(c, 'off'); out.detent = 'off'; out.value = 0; out.valueText = 'Off'; }
         else {

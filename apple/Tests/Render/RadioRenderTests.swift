@@ -50,5 +50,32 @@ nonisolated final class RadioRenderTests: XCTestCase {
                 }
             }
         }
+        // Increase Contrast (§7.2) drawn straight through the painter, since the environment's contrast cannot be set
+        // here: the scale's ink is black, or white on a dark face (the battery set's phenolic, the transistor's ring).
+        for id in data.set {
+            let spec = try XCTUnwrap(RadioSpec.radioSpec(data, radio: id, state: state))
+            let radio = try XCTUnwrap(data.radios[id])
+            let width = 345.0
+            let view = Canvas { ctx, size in
+                var c = ctx
+                c.scaleBy(x: size.width / radio.viewBox[0], y: size.height / radio.viewBox[1])
+                let painter = RadioPainter(data: data, radio: radio, look: RadioLook(dark: false, plain: true))
+                for l in radio.layers { painter.layer(c, l) }
+                if let sc = radio.scale { painter.scale(c, sc, marks: spec.scale.marks, needle: spec.needle) }
+                for ctl in radio.controls {
+                    painter.control(c, ctl, deg: spec.controls[ctl.id]?.deg ?? 0, down: spec.buttons[ctl.id]?.down ?? false,
+                                    eye: spec.eye, hands: spec.clockHands)
+                }
+            }
+            .frame(width: width, height: width / radio.aspect)
+            .padding(15)
+            .background(Color.white)
+            let renderer = ImageRenderer(content: view)
+            renderer.scale = 2
+            let image = try XCTUnwrap(renderer.nsImage)
+            let tiff = try XCTUnwrap(image.tiffRepresentation)
+            let png = try XCTUnwrap(NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]))
+            try png.write(to: out.appending(path: "radio-\(id)-contrast-playing.png"))
+        }
     }
 }

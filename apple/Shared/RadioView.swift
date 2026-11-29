@@ -382,7 +382,6 @@ struct RadioPanel: View {
             shape.fill(Color.clear)
                 .contentShape(shape)
                 .frame(width: w, height: h)
-                .position(x: c.at[0] * k, y: c.at[1] * k)
                 .modifier(RadioControlAccess(c: c, spec: spec, state: state, step: { step(c, $0, big: false) },
                                              press: { tap(c) }))
                 .gesture(role == .control ? dragGesture(c, k: k) : nil)
@@ -390,11 +389,13 @@ struct RadioPanel: View {
                 .onHover { lifted = $0 && role == .control ? c.id : (lifted == c.id ? nil : lifted) }
                 #endif
                 #if os(iOS) || os(macOS)
+                // Focusable before it is positioned, so the focus ring hugs the control rather than landing off it.
                 .focusable(role == .control)
                 .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow, .pageUp, .pageDown, .home, .end, .space, .return]) { press in
                     key(c, press.key) ? .handled : .ignored
                 }
                 #endif
+                .position(x: c.at[0] * k, y: c.at[1] * k)
         }
     }
     #endif
@@ -466,7 +467,8 @@ struct RadioPanel: View {
                 if !d.moved {
                     d.moved = true
                     let far = hypot(v.location.x - cx, v.location.y - cy) > c.r * k * 0.3
-                    d.rotary = far && abs(dx) > abs(dy) * 0.6
+                    // A thumbwheel or a toggle moves by vertical drag only (§5).
+                    d.rotary = c.kind == "knob" && far && abs(dx) > abs(dy) * 0.6
                     d.angle = ang
                     d.base = d.deg
                 }

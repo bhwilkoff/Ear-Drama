@@ -25,7 +25,9 @@ import org.junit.Test
  * Negative controls: a pairing row moved (1934 to 1935), eyeFullS changed and a comparator that must see a difference run
  * on every pass below. The guest rule is a source mutant, seen to fail by hand on 2026-11-28: deleting the
  * `if (caps.guest) out = out.copy(role = Role.Readout)` line of the power branch in RadioSpec.kt failed the four
- * "guest" cases (`cathedral: guest $.controls.power.role: "control", wanted "readout"`), and the file was put back.
+ * "guest" cases (`cathedral: guest $.controls.power.role: "control", wanted "readout"`), and the file was put back. So
+ * was the R6a `power` label rule on 2026-11-29 (R6c): without `c.verb == "power-volume"` in `settable`, 36 cases failed
+ * (`boxset: idle $.controls.power.label: "Power and volume", wanted "Power"`).
  */
 class RadioSpecTest {
     private val golden = Json.parseToJsonElement(File("../../catalog/tests/golden/radio_spec.json").readText()) as JsonObject
@@ -161,7 +163,16 @@ class RadioSpecTest {
     @Test fun theFilesAreThere() {
         assertTrue("radio_spec.json was not read from the repo", pairing.size >= 20 && cases.size >= 100)
         assertNotNull("design-radios.json did not parse", data)
-        assertEquals(listOf("cathedral", "tombstone", "console", "clock"), data!!.set)
+        assertEquals(listOf("boxset", "cathedral", "tombstone", "console", "tabletop", "clock", "transistor"), data!!.set)
+        assertEquals("tabletop", data.fallback)
+        assertEquals("${pairing.size} pairing, ${cases.size} spec cases", 34 to 267, pairing.size to cases.size)
+    }
+
+    /** R6a: the battery set's toggle carries `power` alone, so it is "Power" even where volume can be set. */
+    @Test fun aPowerToggleIsNeverPowerAndVolume() {
+        val s = RadioSpec.State(phase = RadioSpec.Phase.Playing, volume = 0.5, caps = RadioSpec.Caps(volumeSettable = true))
+        assertEquals("Power", RadioSpec.radioSpec(data!!, "boxset", s)?.controls?.get("power")?.label)
+        assertEquals("Power and volume", RadioSpec.radioSpec(data, "transistor", s)?.controls?.get("power")?.label)
     }
 
     @Test fun everyGoldenCasePasses() {
@@ -201,12 +212,18 @@ class RadioSpecTest {
 
     @Test fun theMenuAndTheKeys() {
         val d = data!!
-        assertEquals(listOf("Off", "Match the air date", "Cathedral", "Tombstone", "Console", "Clock radio"), RadioSpec.menu(d).map { it.second })
-        assertEquals(listOf("off", "match", "cathedral", "tombstone", "console", "clock"), RadioSpec.menu(d).map { it.first })
+        assertEquals(
+            listOf("Off", "Match the air date", "Battery set", "Cathedral", "Tombstone", "Console", "Tabletop", "Clock radio", "Transistor"),
+            RadioSpec.menu(d).map { it.second },
+        )
+        assertEquals(
+            listOf("off", "match", "boxset", "cathedral", "tombstone", "console", "tabletop", "clock", "transistor"),
+            RadioSpec.menu(d).map { it.first },
+        )
         assertEquals("off", RadioSpec.choice(RadioSpec.Prefs(on = false, pin = "clock"), d))
         assertEquals("match", RadioSpec.choice(RadioSpec.Prefs(on = true, pin = ""), d))
         assertEquals("tombstone", RadioSpec.choice(RadioSpec.Prefs(on = true, pin = "tombstone"), d))
-        assertEquals("match", RadioSpec.choice(RadioSpec.Prefs(on = true, pin = "boxset"), d))
+        assertEquals("match", RadioSpec.choice(RadioSpec.Prefs(on = true, pin = "crystal"), d))
         assertEquals(listOf("ed.radio.on", "ed.radio.pin", "ed.radio.last"), listOf(RadioSpec.KEY_ON, RadioSpec.KEY_PIN, RadioSpec.KEY_LAST))
     }
 

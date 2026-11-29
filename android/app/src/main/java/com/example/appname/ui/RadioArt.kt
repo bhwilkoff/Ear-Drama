@@ -169,7 +169,7 @@ class RadioPainter(
 ) {
     /** Every surface layer by id, for `clip`, `spill` and `halo.clip` (§2.4). */
     private val shapes: Map<String, RadioData.Layer> =
-        radio.layers.filter { it.kind !in setOf("shadow", "group", "glass", "fretwork", "lamp", "scale") }.associateBy { it.id }
+        radio.layers.filter { it.kind !in setOf("shadow", "group", "glass", "fretwork", "lamp", "scale", "part") }.associateBy { it.id }
     private val controls: Map<String, RadioData.Control> = radio.controls.associateBy { it.id }
 
     // Colors
@@ -270,6 +270,9 @@ class RadioPainter(
         val pt = paint()
         if (m == null) { pt.color = android.graphics.Color.BLACK; pt.alpha = (alpha * 255).roundToInt(); cv.drawPath(p, pt); return }
         val g = m.gradient
+        // A light overlay (every stop translucent, as light-falloff) is lighting, not a surface: Increase Contrast drops it,
+        // where its flat base would paint the cabinet black (§7.2; found on Apple and the web in R6b).
+        if (look.plain && g != null && g.stops.all { rgba(it.second)[3] < 1f }) return
         if (look.plain || g == null) {
             pt.color = hexColor(m.base, aging(m))
             pt.alpha = (pt.alpha * alpha).roundToInt()
@@ -460,6 +463,8 @@ class RadioPainter(
                 }
                 surface(cv, l)
             }
+            // Trim (§2.4): a shared part set once at `deg`, never moved, with no hit area, focus or label.
+            "part" -> cv.withTranslation(l.at[0].toFloat(), l.at[1].toFloat()) { part(this, l.part, l.r / 100, l.r / 100, l.deg) }
             "lamp", "scale" -> Unit
             else -> surface(cv, l)
         }
@@ -508,7 +513,10 @@ class RadioPainter(
 
     private fun scaleBody(cv: Canvas, l: RadioData.Layer, marks: List<RadioSpec.Mark>, needle: Double) {
         val inkHex = data.materials[l.ink]?.base ?: "#000000"
-        val ink = if (look.plain) android.graphics.Color.BLACK else hexColor(inkHex)
+        // High contrast (§7.2): black ink, or white on a dark face (the web's channel sum under 383).
+        val face = rgba(data.materials[l.face]?.base ?: "#ffffff")
+        val plainInk = if ((face[0] + face[1] + face[2]) * 255 < 383) android.graphics.Color.WHITE else android.graphics.Color.BLACK
+        val ink = if (look.plain) plainInk else hexColor(inkHex)
         val text = paint().apply {
             color = ink
             textSize = l.size.toFloat()
@@ -532,7 +540,7 @@ class RadioPainter(
         }
         val nd = l.needle
         if (nd != null) {
-            val ncol = paint().apply { color = if (look.plain) android.graphics.Color.BLACK else hexColor(nd.material?.let { data.materials[it]?.base } ?: inkHex) }
+            val ncol = paint().apply { color = if (look.plain) plainInk else hexColor(nd.material?.let { data.materials[it]?.base } ?: inkHex) }
             val w = nd.width.toFloat()
             val len = nd.len.toFloat()
             cv.withSave {
@@ -567,7 +575,9 @@ class RadioPainter(
         cv.save()
         cv.translate(ctl.at[0].toFloat(), ctl.at[1].toFloat())
         when (ctl.kind) {
-            "knob", "thumbwheel" -> part(cv, ctl.part, ctl.r / 100, ctl.r / 100, deg)
+            // A knob's part by r/100; a thumbwheel's or toggle's in a 200-unit box by w/200 and h/200 (§5).
+            "knob", "thumbwheel", "toggle" ->
+                if (ctl.r > 0) part(cv, ctl.part, ctl.r / 100, ctl.r / 100, deg) else part(cv, ctl.part, ctl.w / 200, ctl.h / 200, deg)
             "button" -> {
                 if (down) cv.translate(0f, 7f)
                 part(cv, ctl.part, ctl.w / 100, ctl.h / 100, 0.0)
@@ -630,7 +640,11 @@ class RadioPainter(
         cv.restore()
         if (lifted) {
             // Ten-foot focus and a keyboard's focus: the control lifts a shade (RADIOS-DESIGN §10.3).
-            val r = if (ctl.kind == "button") max(ctl.w, ctl.h) / 2 + 8 else ctl.r * 1.12
+            val r = when {
+                ctl.kind == "button" -> max(ctl.w, ctl.h) / 2 + 8
+                ctl.r > 0 -> ctl.r * 1.12
+                else -> max(ctl.w, ctl.h) / 2 * 1.06
+            }
             val pt = paint().apply { color = hexColor("#ffffff", alpha = 0.22f); blendMode = BlendMode.SCREEN }
             cv.drawCircle(ctl.at[0].toFloat(), ctl.at[1].toFloat(), r.toFloat(), pt)
         }
