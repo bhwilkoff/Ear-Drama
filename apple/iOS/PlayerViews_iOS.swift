@@ -118,6 +118,12 @@ struct PlayerSheet_iOS: View {
                     if let url = player.item?.episode.transcriptURL { TranscriptSheet_iOS(url: url) }
                 }
         }
+        // RADIOS-DESIGN §4.2, §10.1: with Radio on, the player is the radio, full screen at every width; Off returns
+        // to this player, Close leaves Now Playing.
+        .fullScreenCover(isPresented: Binding(get: { radioPrefs.prefs.on && player.item != nil },
+                                              set: { if !$0, radioPrefs.prefs.on { store.isPlayerPresented = false } })) {
+            RadioMode_iOS()
+        }
     }
 
     /// Two panes: the player and what plays next, split by the system (side by side in landscape, stacked in
@@ -198,6 +204,12 @@ struct PlayerSheet_iOS: View {
                 }
             }
         }
+        // RADIOS-DESIGN §8.1: Radio changes the whole screen, so it is a top-bar control, never one of the player's verbs.
+        if player.item != nil {
+            ToolbarItem(placement: .primaryAction) {
+                RadioMenu()
+            }
+        }
     }
 
     /// The first screen: the picture, the title, the controls. The sections sit below it.
@@ -209,26 +221,13 @@ struct PlayerSheet_iOS: View {
                     // A cap, not a fixed size: on the iPad's form sheet a fixed 44 % pushed the speed,
                     // sleep, and AirPlay row below the sheet's edge (iPad Pro 12.9, 2026-10-30), so the
                     // art takes what the controls leave, up to the cap.
-                    if radioPrefs.prefs.on {
-                        // RADIOS-DESIGN §4.2: the period radio in the picture's window, inside the same 44% bound;
-                        // under 240 pt tall the picture returns.
-                        let bound = CGSize(width: max(0, sheetSize.width - 2 * Spacing.s6), height: sheetSize.height * 0.44)
-                        NowPlayingRadio(bound: bound) {
-                            NowPlayingArt(episode: item.episode, face: item.face)
-                                .frame(maxWidth: bound.width, maxHeight: bound.height)
-                                .accessibilityIdentifier("now-playing-art")
-                        }
-                        .frame(maxWidth: .infinity)
+                    NowPlayingArt(episode: item.episode, face: item.face)
+                        .frame(maxWidth: max(0, sheetSize.width - 2 * Spacing.s4), maxHeight: sheetSize.height * 0.44)
                         .layoutPriority(1)
-                    } else {
-                        NowPlayingArt(episode: item.episode, face: item.face)
-                            .frame(maxWidth: max(0, sheetSize.width - 2 * Spacing.s4), maxHeight: sheetSize.height * 0.44)
-                            .layoutPriority(1)
-                            .accessibilityIdentifier("now-playing-art")
-                        // Shown larger than a page's head, so a credited portrait carries its credit (Decision 069).
-                        if let art = NowPlayingArt.art(item.episode, item.face), let credit = art.credit {
-                            ArtCredit(credit: credit, evidence: art.evidence)
-                        }
+                        .accessibilityIdentifier("now-playing-art")
+                    // Shown larger than a page's head, so a credited portrait carries its credit (Decision 069).
+                    if let art = NowPlayingArt.art(item.episode, item.face), let credit = art.credit {
+                        ArtCredit(credit: credit, evidence: art.evidence)
                     }
                     VStack(alignment: .leading, spacing: Spacing.s2) {
                         Text(item.episode.displayTitle)
@@ -262,29 +261,7 @@ struct PlayerSheet_iOS: View {
                 }
                 TransportControls(large: true)
 
-                HStack {
-                    SpeedMenu()
-                    Spacer()
-                    SleepButton()
-                    Spacer()
-                    RadioMenu()
-                        .labelStyle(.iconOnly)
-                        .frame(minWidth: 44, minHeight: 44)
-                    Spacer()
-                    LevelToggle()
-                        .labelStyle(.iconOnly)
-                        .frame(minWidth: 44, minHeight: 44)
-                    Spacer()
-                    ListenTogetherButton()
-                        .labelStyle(.iconOnly)
-                        .frame(width: 44, height: 44)
-                    Spacer()
-                    RoutePicker_iOS()
-                        .frame(width: 44, height: 44)
-                        .accessibilityLabel("AirPlay")
-                        .accessibilityIdentifier("RoutePicker")
-                }
-                .font(TypeRamp.body)
+                PlayerOptionsRow_iOS()
 
                 FollowingHostNotice()
                 if let message = player.errorMessage {
@@ -310,6 +287,42 @@ struct PlayerSheet_iOS: View {
                     .font(TypeRamp.body)
             }
             .padding(Spacing.s6)
+    }
+}
+
+/// The options row (iOS-DESIGN §5.3, RADIOS-DESIGN §8.1; owner: "The controls are extremely crowded on this view"):
+/// at most five equal slots, icons and two values only (Speed's `1×`, the sleep minutes while running), each with its
+/// accessibility label. `onMenu` tells radio mode a menu opened, which holds its chrome (§4.2 rule 3).
+struct PlayerOptionsRow_iOS: View {
+    var onMenu: () -> Void = {}
+    @Environment(AudioPlayer.self) private var player
+
+    var body: some View {
+        HStack(spacing: 0) {
+            RadioOptionSlot { SpeedMenu().labelStyle(.titleOnly).simultaneousGesture(TapGesture().onEnded(onMenu)) }
+            RadioOptionSlot { SleepButton().labelStyle(OptionLabelStyle(showsTitle: player.sleep.isActive)) }
+            RadioOptionSlot { LevelToggle().labelStyle(.iconOnly) }
+            RadioOptionSlot { ListenTogetherButton().labelStyle(.iconOnly) }
+            RadioOptionSlot {
+                RoutePicker_iOS()
+                    .frame(width: 44, height: 44)
+                    .accessibilityLabel("AirPlay")
+                    .accessibilityIdentifier("RoutePicker")
+            }
+        }
+        .font(TypeRamp.body)
+        .lineLimit(1)
+    }
+}
+
+/// An icon, and its title only when the title carries a value (the sleep timer's minutes while it runs).
+struct OptionLabelStyle: LabelStyle {
+    let showsTitle: Bool
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: Spacing.s1) {
+            configuration.icon
+            if showsTitle { configuration.title.monospacedDigit() }
+        }
     }
 }
 

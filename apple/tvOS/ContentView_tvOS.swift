@@ -1201,6 +1201,9 @@ private struct NowPlaying_tvOS: View {
     @State private var transcriptOpen = false
     @FocusState private var pauseFocused: Bool
     @State private var radioPrefs = RadioPrefs.shared
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.accessibilitySwitchControlEnabled) private var switchControl
+    @State private var fader = RadioChrome.Fader(idle: RadioData.bundled?.numbers.chromeIdleS ?? 4)
 
     /// RADIOS-DESIGN §10.3: the radio at ten feet in the art's place, one focus stop above the transport; Down past
     /// its last control returns to Pause.
@@ -1211,6 +1214,92 @@ private struct NowPlaying_tvOS: View {
     }
 
     var body: some View {
+        if radioPrefs.prefs.on, player.item != nil {
+            radioMode
+        } else {
+            standard
+        }
+    }
+
+    /// Radio mode at ten feet (RADIOS-DESIGN §4.2, §10.3; tvOS-DESIGN §5.6; R7d): the whole TV is the radio inside the
+    /// safe area; the hero text, progress and transport row fade after the idle and return on any press focus would
+    /// spend; Menu hides them first and a second Menu leaves. While they are hidden they cannot take focus, so focus
+    /// stays on the radio's controls; Down past the radio's last control brings them back on Pause. Stacked always:
+    /// the transport is one focus row that needs the screen's width (§4.2 rule 4, "when the band's contents do not
+    /// fit"). Focus in the chrome does not hold it here, or it would never fade (focus opens on Pause). The
+    /// screensaver is the person's setting, never blocked (§10.3).
+    private var radioMode: some View {
+        RadioModeStage(chromeShown: !fader.hidden, bandAllowed: false) { size in
+            NowPlayingRadio(bound: size, tenFoot: true, onExitDown: {
+                fader.wake(.remote, at: Date())
+                pauseFocused = true
+            }) { EmptyView() }
+                .focusSection()
+        } top: {
+            EmptyView()
+        } panel: {
+            VStack(alignment: .leading, spacing: Spacing.s4) {
+                if let item = player.item {
+                    VStack(alignment: .leading, spacing: Spacing.s1) {
+                        Text(item.episode.displayTitle)
+                            .font(TypeRamp.sectionHeader)
+                            .foregroundStyle(Color.radioInk)
+                            .lineLimit(1)
+                        EventLine(facts: [item.episode.seriesName, AirDate.display(item.episode.airDate), item.episode.network])
+                    }
+                }
+                ProgressView(value: min(player.elapsed, player.duration ?? 1), total: max(player.duration ?? 1, 1))
+                    .tint(Color.radioInk)
+                    .accessibilityLabel("Position")
+                transportRow
+            }
+            .padding(.top, Spacing.s4)
+            // A press that moves focus within the chrome keeps it up; the radio's own presses never wake it.
+            .onMoveCommand { _ in fader.wake(.remote, at: Date()) }
+        }
+        .padding(.horizontal, 90)
+        .padding(.vertical, 60)
+        .background(Color.radioSurround.ignoresSafeArea())
+        .ignoresSafeArea()
+        .defaultFocus($pauseFocused, true)
+        .onPlayPauseCommand {
+            fader.wake(.remote, at: Date())
+            player.togglePlayPause()
+        }
+        .onExitCommand {
+            if fader.hidden || RadioChrome.holds(tvFacts) { store.isPlayerPresented = false } else { fader.forceHide() }
+        }
+        .onChange(of: pauseFocused) { fader.wake(.remote, at: Date()) }
+        .onAppear { fader.start(at: Date()) }
+        .onDisappear { fader.stop() }
+        .task(id: fader.deadline) {
+            guard let due = fader.deadline else { return }
+            try? await Task.sleep(for: .seconds(max(0, due.timeIntervalSinceNow)))
+            guard !Task.isCancelled else { return }
+            fader.tick(at: Date(), held: RadioChrome.holds(tvFacts))
+        }
+        .onChange(of: RadioChrome.holds(tvFacts)) { _, held in if held { fader.tick(at: Date(), held: true) } }
+        .fullScreenCover(isPresented: $transcriptOpen) {
+            if let item = player.item, let url = item.episode.transcriptURL {
+                TranscriptScreen_tvOS(title: item.episode.displayTitle, url: url)
+            }
+        }
+    }
+
+    private var tvFacts: RadioChrome.Facts {
+        var f = RadioChrome.Facts()
+        f.voiceOver = voiceOver
+        f.switchControl = switchControl
+        f.guest = player.isFollowing
+        if player.errorMessage != nil { f.phase = .error }
+        else if !player.isPlaying { f.phase = .paused }
+        else if player.isBuffering { f.phase = .buffering }
+        f.online = catalog.isOnline || player.isLocal
+        f.sheetOpen = transcriptOpen || store.isSleepMenuPresented
+        return f
+    }
+
+    private var standard: some View {
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: Spacing.s8) {
                 controlsPage
@@ -1251,6 +1340,21 @@ private struct NowPlaying_tvOS: View {
                     .accessibilityLabel("Position")
                 TimeLabels()
             }
+            transportRow
+            FollowingHostNotice()
+            if let message = player.errorMessage {
+                Label(message, systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(Color.semanticError)
+            } else if !catalog.isOnline {
+                OfflineNotice()
+            }
+            Spacer(minLength: 0)
+        }
+        .disabled(player.item == nil)
+    }
+
+    /// The transport and its options: one focus row.
+    private var transportRow: some View {
             HStack(spacing: Spacing.s4) {
                 transport("gobackward.15", label: "Back 15 seconds") { player.skip(by: -AudioPlayer.Skip.back) }
                     .disabled(player.isFollowing)
@@ -1286,16 +1390,6 @@ private struct NowPlaying_tvOS: View {
             }
             .lineLimit(1)
             .focusSection()
-            FollowingHostNotice()
-            if let message = player.errorMessage {
-                Label(message, systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(Color.semanticError)
-            } else if !catalog.isOnline {
-                OfflineNotice()
-            }
-            Spacer(minLength: 0)
-        }
-        .disabled(player.item == nil)
     }
 
     /// One size for all three (§5.2a): the circle is the system's, the glyph sits in one frame.

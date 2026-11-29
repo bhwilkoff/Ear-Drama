@@ -11,7 +11,10 @@ and toggle) at each width in WebP and PNG, its
 WebP set at 1440 inside 450 KB and all radios at all widths inside 12 MB, each live layer centered on its control's
 `at` within 1 unit, every box inside the viewBox; every file's bytes and SHA-256 match the copy on disk when one is
 there (tools/fetch_radio_art.py) and the release with --release; the render scripts name only scans listed in
-tools/radio_render/materials.json, and each listed scan is CC0 (fonts OFL).
+tools/radio_render/materials.json, and each listed scan is CC0 (fonts OFL). The Apple apps' bundled copy
+(apple/Resources/RadioArt, R7d) holds exactly the index's WebP files at APPLE_WIDTHS, byte for byte, so a new release
+in the index fails here until `tools/fetch_radio_art.py apple/Resources/RadioArt --widths 2160` is run again.
+    python3 tools/test_radio_art.py --control apple-stale   # a bundled sprite that differs from the index must fail
 """
 import glob
 import hashlib
@@ -26,6 +29,9 @@ LAYERS = ["body", "dial-unlit", "dial-lit"]
 LIVE_KINDS = {"knob", "thumbwheel", "toggle"}
 BUDGET_1440 = 450_000
 BUDGET_ALL = 12_000_000
+APPLE_DIR = "apple/Resources/RadioArt"
+APPLE_WIDTHS = ["2160"]
+APPLE_BUDGET = 2_500_000
 
 
 def main():
@@ -45,6 +51,8 @@ def main():
                 L["pivot"][0] += 2
     elif control == "non-cc0":
         mats["textures"]["walnut"]["license"] = "CC-BY-4.0"
+    elif control == "apple-stale":
+        pass
     elif control:
         sys.exit(f"unknown control {control}")
 
@@ -125,6 +133,29 @@ def main():
             checked += 1
             if len(blob) != f["bytes"] or hashlib.sha256(blob).hexdigest() != f["sha256"]:
                 fails.append(f"{p}: the copy on disk differs from the index")
+    # the Apple bundle's copy (R7d): exactly the index's WebP at APPLE_WIDTHS, nothing else, inside its budget
+    apple_root = os.path.join(ROOT, APPLE_DIR)
+    if idx.get("radios"):
+        want = {p: f for p, f in files.items() if p.endswith(".webp") and p.split("/")[1] in APPLE_WIDTHS}
+        have = sorted(os.path.relpath(x, apple_root) for x in glob.glob(os.path.join(apple_root, "**", "*.*"), recursive=True))
+        for p in have:
+            if p not in want:
+                fails.append(f"{APPLE_DIR}/{p}: not in the index at {APPLE_WIDTHS}")
+        apple_bytes = 0
+        for p, f in sorted(want.items()):
+            local = os.path.join(apple_root, p)
+            if not os.path.exists(local):
+                fails.append(f"{APPLE_DIR}/{p}: missing (run tools/fetch_radio_art.py {APPLE_DIR} --widths {','.join(APPLE_WIDTHS)})")
+                continue
+            blob = open(local, "rb").read()
+            if control == "apple-stale" and p == sorted(want)[0]:
+                blob = blob + b"\0"
+            apple_bytes += len(blob)
+            if len(blob) != f["bytes"] or hashlib.sha256(blob).hexdigest() != f["sha256"]:
+                fails.append(f"{APPLE_DIR}/{p}: differs from the index")
+        if apple_bytes > APPLE_BUDGET:
+            fails.append(f"{APPLE_DIR}: {apple_bytes} bytes, over {APPLE_BUDGET}")
+        print(f"  Apple bundle: {len(have)} files, {apple_bytes} bytes at {APPLE_WIDTHS}")
     if "--release" in args and idx.get("release"):
         r = subprocess.run(["gh", "api", f"repos/bhwilkoff/Ear-Drama/releases/tags/{idx['release']}"], capture_output=True, text=True)
         assets = {a["name"]: a for a in json.loads(r.stdout).get("assets", [])} if r.returncode == 0 else {}

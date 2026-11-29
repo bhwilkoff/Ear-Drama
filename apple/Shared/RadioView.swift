@@ -64,6 +64,12 @@ final class RadioStations {
     }
 }
 
+/// The set's width over its height, reported by `NowPlayingRadio` so radio mode can place it (§4.2 rule 4).
+nonisolated struct RadioAspectKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
 // MARK: - The switch (§8)
 
 /// Now Playing's Radio control: Off, Match the air date, the radios. Choosing anything but Off turns the radio on.
@@ -137,6 +143,8 @@ struct NowPlayingRadio<Picture: View>: View {
     let bound: CGSize
     var tenFoot = false
     var onExitDown: (() -> Void)? = nil
+    /// Radio mode (§4.2 rule 2): a tap on the set that is not on a control or the scale reveals the chrome.
+    var onWake: (() -> Void)? = nil
     @ViewBuilder var picture: () -> Picture
 
     @Environment(AudioPlayer.self) private var player
@@ -222,7 +230,7 @@ struct NowPlayingRadio<Picture: View>: View {
                     let s = state(data, radio: radio, year: pairing.year)
                     if let spec = RadioSpec.radioSpec(data, radio: pairing.radio, state: s) {
                         RadioPanel(data: data, radioID: pairing.radio, spec: spec, state: s, tenFoot: tenFoot,
-                                   onExitDown: onExitDown) { act($0) }
+                                   onExitDown: onExitDown, onWake: onWake) { act($0) }
                             .frame(width: height * radio.aspect, height: height)
                             .id(pairing.radio)
                             .transition(.opacity)
@@ -230,6 +238,7 @@ struct NowPlayingRadio<Picture: View>: View {
                             .accessibilityElement(children: .contain)
                             .accessibilityLabel(spec.label)
                             .accessibilityIdentifier("radio-\(pairing.radio)")
+                            .preference(key: RadioAspectKey.self, value: CGFloat(radio.aspect))
                             .onAppear { output.start() }
                             .onDisappear { output.stop() }
                             .task { await stations.load() }
@@ -310,6 +319,7 @@ struct RadioPanel: View {
     let state: RadioSpec.State
     var tenFoot = false
     var onExitDown: (() -> Void)? = nil
+    var onWake: (() -> Void)? = nil
     let act: (RadioAction) -> Void
 
     private struct Drag {
@@ -347,7 +357,7 @@ struct RadioPanel: View {
                          lifted: tenFoot ? (tvFocused ? interactive[safe: selected]?.id : nil) : lifted)
                     .accessibilityHidden(true)
                     #if !os(tvOS)
-                    .gesture(SpatialTapGesture().onEnded { tapScale(at: $0.location, k: k) })
+                    .gesture(SpatialTapGesture().onEnded { if !tapScale(at: $0.location, k: k) { onWake?() } })
                     #endif
                 #if os(tvOS)
                 tvFocus
@@ -618,9 +628,10 @@ struct RadioPanel: View {
     }
 
     /// A tap on the dial's scale moves the needle there (§5.1).
-    private func tapScale(at p: CGPoint, k: CGFloat) {
+    /// Whether the tap tuned; a tap that did not is the screen's (radio mode wakes its chrome).
+    @discardableResult private func tapScale(at p: CGPoint, k: CGFloat) -> Bool {
         guard let sc = radio?.scale, let tc = radio?.controls.first(where: { $0.verb == "tune" }),
-              spec.controls[tc.id]?.role == .control else { return }
+              spec.controls[tc.id]?.role == .control else { return false }
         let x = p.x / k, y = p.y / k
         var t: Double?
         if sc.shape == "line" {
@@ -629,9 +640,10 @@ struct RadioPanel: View {
             let a = atan2(x - sc.c[0], -(y - sc.c[1])) * 180 / .pi
             if a >= sc.fromDeg - 8, a <= sc.toDeg + 8 { t = (a - sc.fromDeg) / (sc.toDeg - sc.fromDeg) }
         }
-        guard let t else { return }
+        guard let t else { return false }
         tune(to: max(0, min(1, t)), commit: true, slow: true)
         needle = nil
+        return true
     }
 }
 
