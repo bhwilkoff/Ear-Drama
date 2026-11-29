@@ -106,6 +106,7 @@ ROUTES = [('stations', '?view=radio&mute=1', r'Stations', '.station.g-row', 1),
            '.station.g-row .station-go[aria-label^="Replay"]', 1),
           ('surprise', '?view=surprise&mute=1', r'Surprise', '.pick .g-head', 2),
           ('search', '?view=search&q=welles&mute=1', r'People', '#search-body .g-row .g-window', 2),
+          ('search-filtered', '?view=search&q=welles&genre=drama&mute=1', r'Episodes', '#search-body .ep-list .g-row', 2),
           ('episode-air', '?item=xminusone%7C1956-04-24&mute=1', r'On the air', '.g-face .g-window[data-fill="block"]', 1),
           ('person-portrait', '?person=otrr:6237&mute=1', r'Webb', '.g-head .g-window img', 1),
           ('person-monogram', '?person=otrr:6267&mute=1', r'Welles', '.g-head .g-window[data-fill="block"]', 1)]
@@ -141,6 +142,8 @@ JS = r"""(async () => {
     if (t.getAttribute('text-anchor') !== 'middle') bad.push('round monogram is not anchored in the middle: ' + t.textContent);
   });
   if (!view.querySelector(%r)) bad.push('nothing drew for %s');
+  // Decision 092: a filter hides the sections it cannot describe (People, Plays, Characters, Lines, Your scripts).
+  if (new URLSearchParams(location.search).get('genre') && [...view.querySelectorAll('#search-body h2')].some(h => /^(People|Plays|Characters|Lines|Your scripts)$/.test(h.textContent))) bad.push('a section a filter cannot describe is shown');
   // V7 (WEB-DESIGN 6.4g): an item page's head art is never a blank box, and its h1 never raw upload text.
   const hero = view.querySelector('.g-head-hero');
   if (hero) {

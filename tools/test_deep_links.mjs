@@ -66,6 +66,7 @@ const cases = [
   ['/episode/sus%7C1943', '', '', '/?item=sus%7C1943'],
   ['/person/agnes-moorehead', '', '', '/?person=agnes-moorehead'],
   ['/search', '?q=sorry', '', '/?view=search&q=sorry'],
+  ['/browse', '?genre=Western&sort=name', '', '/?view=search&genre=Western&sort=name'],
   ['/library', '', '', '/?view=library'],
   ['/library/', '', '', '/?view=library'],
   ['/parts', '', '', '/?read-room=parts'],

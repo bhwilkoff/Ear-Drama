@@ -427,6 +427,45 @@ const API = (() => {
   /** A show is a series of at least this many episodes (owner, 2026-10-29); the rest are single recordings, counted. */
   const SHOW_MIN = 5;
   const isShow = (episodes) => (episodes || 0) >= SHOW_MIN;
+
+  /* ---- Search's filters (Decision 092, WEB-DESIGN §4.3, §4.6): one rule for the empty field and for a query ---- */
+
+  const decadeOf = (s) => (s.first ? `${s.first.slice(0, 3)}0` : null);
+  const networksOf = (s) => (s.networks ? s.networks.split(', ') : []);
+  /** Is any of the four narrowing filters set? (Sort and singles do not narrow what a query finds.) */
+  const filterActive = (f) => !!(f.script || f.genre || f.decade || f.network);
+  /** The rows a filter set keeps; `skips` leaves one facet out, so its own counts ignore its own choice
+      (no offered choice yields zero rows). `f.singles` null skips the shows/singles split, as a query does. A
+      play's record carries no genre, decade or network, so those narrow to series. */
+  function browseFilter(rows, f, ...skips) {
+    const on = (k) => !skips.includes(k);
+    return rows.filter(s => (on('kind') ? !f.kind || s.kind === f.kind : true)
+      && (s.kind === 'plays' || f.singles == null || !!f.singles === !isShow(s.episodes))
+      && (on('script') ? !f.script || s.hasScript : true)
+      && (on('genre') ? !f.genre || s.genre === f.genre : true)
+      && (on('decade') ? !f.decade || decadeOf(s) === f.decade : true)
+      && (on('network') ? !f.network || networksOf(s).includes(f.network) : true));
+  }
+  /** Does a matched episode survive the filters? Its series answers genre, network and script; its own air
+      date answers the decade. With no filter every episode stays. `series` is the index row (null when unknown). */
+  function episodeKept(series, ep, f) {
+    if (!filterActive(f)) return true;
+    if (!series) return false;
+    if (!browseFilter([series], { ...f, decade: '', singles: null }).length) return false;
+    return !f.decade || (ep.date ? `${ep.date.slice(0, 3)}0` === f.decade : false);
+  }
+  /** The Sort choices over series rows (the popular order is the published downloads, contract §3.3). */
+  function sortSeries(list, sort) {
+    const key = s => s.sortName || s.name;
+    const byName = (a, b) => key(a).localeCompare(key(b), 'en', { sensitivity: 'base' });
+    const sorters = {
+      popular: byDownloads(byName),
+      name: byName,
+      count: (a, b) => b.episodes - a.episodes || byName(a, b),
+      first: (a, b) => (a.first || '9999').localeCompare(b.first || '9999') || byName(a, b),
+    };
+    return list.sort(sorters[sort] || sorters.popular);
+  }
   /** The genre order of every stacked mark and legend. A series with no genre stacks last, in no hue. */
   const genreOrder = ['drama', 'mystery', 'comedy', 'serial', 'western', 'scifi', 'documentary', 'news'];
   /** One day's broadcasts by year: [{ year, total, genres: {genre: n} }] oldest first, the year with the
@@ -1922,7 +1961,7 @@ const API = (() => {
   return {
     rooms, read, plays, isOffline, offlineLine,
     DataError, dataBase, getJSON, fnv1a, shardOf, tokens, termFile, rowsOf, byDownloads, artOf, artURL, ART_STEPS, wideAspect, artAspect, artShape, cropRect, cropBlobURL,
-    monogram, blockSize, nameStep, headNameStep, windowFill, eventParts, RUN_AXIS, runSpan, runBars, undatedBare, azLetter, azLetters, gradeOf, SHOW_MIN, isShow, genreOrder, dayYears, nightShows, decadeField, fieldSide, pathQuery, shareLink,
+    monogram, blockSize, nameStep, headNameStep, windowFill, eventParts, RUN_AXIS, runSpan, runBars, undatedBare, azLetter, azLetters, gradeOf, SHOW_MIN, isShow, decadeOf, networksOf, filterActive, browseFilter, episodeKept, sortSeries, genreOrder, dayYears, nightShows, decadeField, fieldSide, pathQuery, shareLink,
     manifest, seriesIndex, leadPicture, artRow, galleryOf, seriesLead, playLead, onAirOf, episodeFacts, mediumDate, titleDates, looksLikeIdentifier, recordingLabel, recordingNamed, safeLink, aboutParagraphs, aboutLink, showFacts, recordingFacts, listen, thisDay, onThisDay, episodesByIds, sameDay, listenShelves, homeShelves, homeShows, uploadTagged, placeholderTitle, LENGTH_BANDS, seriesPage, episodeDetail, arcOf,
     forwarding, forwardingOf,
     searchSeries, searchEpisodeNumbers, searchDocs, rightsLine,
