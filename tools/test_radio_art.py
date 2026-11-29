@@ -5,13 +5,13 @@
     python3 tools/test_radio_art.py --release        # also every file's digest on the release, via gh
     python3 tools/test_radio_art.py --control missing-knob|offset|non-cc0   # each must fail
 
-Proves: every radio the index names is in design-radios.json's `set` and has every layer §2.9 names (body, dial
-ground unlit and lit, glass, glow, and a sprite for every knob, wheel and toggle) at each width in WebP and PNG, its
+Proves: every radio in design-radios.json's `set` is rendered, and has every layer §2.9 names (body, dial ground
+unlit and lit, a glass where the set has one, a glow where it has a pilot lamp, and a sprite for every knob, wheel
+and toggle) at each width in WebP and PNG, its
 WebP set at 1440 inside 450 KB and all radios at all widths inside 12 MB, each live layer centered on its control's
 `at` within 1 unit, every box inside the viewBox; every file's bytes and SHA-256 match the copy on disk when one is
 there (tools/fetch_radio_art.py) and the release with --release; the render scripts name only scans listed in
-tools/radio_render/materials.json, and each listed scan is CC0 (fonts OFL). R7b names the cathedral; R7c makes it
-every radio in `set`.
+tools/radio_render/materials.json, and each listed scan is CC0 (fonts OFL).
 """
 import glob
 import hashlib
@@ -22,8 +22,7 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-REQUIRED_RADIOS = ["cathedral"]
-LAYERS = ["body", "dial-unlit", "dial-lit", "glass", "glow"]
+LAYERS = ["body", "dial-unlit", "dial-lit"]
 LIVE_KINDS = {"knob", "thumbwheel", "toggle"}
 BUDGET_1440 = 450_000
 BUDGET_ALL = 12_000_000
@@ -74,7 +73,7 @@ def main():
     # the published layer set
     files = {f["path"]: f for f in idx.get("files", [])}
     total_all = 0
-    for rid in REQUIRED_RADIOS:
+    for rid in data["set"]:
         if rid not in idx.get("radios", {}):
             fails.append(f"{rid}: no published renders in art/radios/render/index.json")
     for rid, lay in idx.get("radios", {}).items():
@@ -85,6 +84,10 @@ def main():
         W, H = R["viewBox"]
         by = {L["id"]: L for L in lay["layers"]}
         want = LAYERS + [f"knob-{c['id']}" for c in R["controls"] if c["kind"] in LIVE_KINDS]
+        if any(l["kind"] == "lamp" for l in R["layers"]):
+            want.append("glow")
+        if any(l["kind"] == "glass" and l["id"] in ("glass", "ring-glass") for l in R["layers"]):
+            want.append("glass")
         for lid in want:
             if lid not in by:
                 fails.append(f"{rid}: no {lid} layer")

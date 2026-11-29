@@ -605,6 +605,58 @@ off the Mac, published once as layered sprites.**
     ideal (true arcs, an even inlay, straight unchipped silhouettes), the
     veneer scan is soft at 2160, and the knobs' fluting is too regular.
     Frames in `build/qa/radios-r7b2`.
+- **The six after the cathedral (R7c, 2026-11-29; `radios-art-v3`).** What
+  building them added to the rules above:
+  - *The front is read, not copied.* `radio_kit.Spec` takes each radio's
+    outlines, controls and scale from `design-radios.json`, so a sprite
+    registers by construction. `tools/radio_render/check_models.py` builds
+    every model against a stand-in for Blender and checks that each live
+    part projects onto its control before a render is spent on it; all six
+    rendered on their first CI run.
+  - *A molded case is a height field* (clock radio, tabletop, transistor):
+    `radio_kit.relief` builds the whole front from signed distances (the
+    roundover, wells, louvers, ribs, bosses, a slow warp), and draws the
+    points just outside the outline back onto it so the silhouette is a
+    clean curve. It cannot undercut: an opening is a deep groove shaded
+    dark (`deep_y`).
+  - *A crystal casts no shadow* (`radio_kit.clear`). Path-traced glass left
+    the dial under it dark and grey. Once the key reaches it, celluloid
+    must be painted darker than seems right, and the pilot lamp kept
+    gentle: under AgX a strong lamp washes the ground to white and the
+    scale printed over it loses its ground.
+  - *Plastic needs a skin as lacquer does*: `plastic(coat=...)`, a coat
+    whose roughness carries the scuffs and grease. Without it a flat molded
+    front seen straight on has no sheen at all (the rig rule above).
+  - *A set with no lamp or no glass* (the battery set, the transistor)
+    publishes no `glow`; its `dial-lit` is a copy of `dial-unlit`, so every
+    client stacks all seven the same way and prints the scale after it.
+    The battery set has no `glass` either: its dial ground is a patch of
+    the phenolic panel, cropped clear of the rheostat and the switch.
+    `tools/test_radio_art.py` asks for `glow` only where the radio has a
+    `lamp` layer and for `glass` only where it has one.
+  - *What does not move is in `body`*: the clock's face, batons and
+    crystal; the tuning eye's rim and dark well; the console's six buttons
+    (up); the switch's washer and nut (only its bat is a sprite). A client
+    stacking sprites draws over them only what moves: the clock's hands,
+    the eye's green, a pressed button. Sprites for a button down and for
+    the eye's sectors are not rendered yet.
+  - *Six at once.* The workflow's concurrency group is per ref and cancels
+    a run in progress, so each radio is dispatched on its own ref
+    (`r7c-art-<radio>`, the same commit). A `parts` run re-renders the live
+    layers alone; `package_art.py` then runs over that artifact merged with
+    the earlier `museum` and `body` ones.
+  - *Cost* at 2160 px (96 to 128 samples), runner minutes for museum, body
+    and parts: clock radio 15, 41, 36; tabletop 8, 21, 32; transistor 11,
+    22, 7; tombstone 13, 33, 15; console 11, 28, 33; battery set 10, 18, 3.
+    A 1000 px museum preview at 64 samples is 3 to 5.
+  - *Where they stand*, read stacked at 1440 and at phone width
+    (`build/qa/radios-r7c/<radio>/`): at phone size all six pass for
+    photographs. At full size the transistor and the battery set hold up
+    best; the tabletop and the clock radio are close (the Bakelite's
+    marbling repeats in character, the clock radio's three knobs are
+    identical and too clean); the tombstone and the console read, like the
+    cathedral, as kept antiques in a studio (reeds and rods too true, the
+    veneer scan soft, the console's buttons and paper tabs unmarked).
 
 ---
 
@@ -1281,7 +1333,8 @@ did not cover. Frames are read by the agent before the tick is reported.
 | **R7a Research and redesign** (done 2026-11-29) | R7 research; §2.6, §2.9, §4.2, §8.1, §9, §10, this table; Decision 094; the platform docs; the spike `tools/radio_render/render_cabinet.py` and `.github/workflows/radio-render.yml` | The spike's frames read beside CC0 museum photographs (R7 §5) |
 | **R7b Pipeline and one radio, web** (built 2026-11-29; the museum frame does not yet pass §2.9's bar: a believable cathedral at a glance, still a clean render on inspection, wear too even; frames in build/qa/radios-r7b) | The cathedral modeled whole (cabinet, fretwork cut into the front, escutcheon, three knobs, dial ground lit and unlit, glass, glow); every layer of §2.9 at three widths; `layout.json`; the release publish step; `tools/test_radio_art.py`; `tools/test_radio_scale_fit.mjs`; League Gothic and Jost subset into `fonts/`; `js/radio.js` stacking sprites with the scale printed per §2.6 | The museum frame beside the CC0 Philco cathedral record, read and judged in writing; the web Now Playing at 375 and 1440, lit and unlit, playing and paused (headless Chrome, muted, iframe at 375); the art test's controls seen to fail; sizes against the budget |
 | **R7b2 The cathedral's realism pass** (done 2026-11-29; `radios-art-v2`; clearly closer, not yet a photograph under inspection, §2.9) | The rig's one-sided key and reflection cards; world-space noise; the lacquer finish; wear that is not mirrored; a stamped escutcheon; the aged dial ground; knob sprites unshaded by fixed parts | Four museum passes read in writing beside the Philco record and the R7b frame (`build/qa/radios-r7b2/side-by-side.jpg`); the stack lit and unlit; the art test against the release; the web at 375 and 1440 |
-| **R7c The seven and radio mode, web** (radio mode, the header Radio menu and the five-slot row built 2026-11-29, branch `r7c-radio-mode-web`; the six renders are a separate agent's) | The other six radios through the same pipeline; radio mode (§4.2) with the chrome rules, Fullscreen API, Wake Lock and exits; Radio in the header and the five-slot options row (§8.1, WEB-DESIGN §6.4 as amended) | Each museum frame beside its form's reference; `web_fit_nowplaying.py --radios` as amended at every size including 844 x 390; the chrome fade and return recorded; real iPhone Safari through `SafariKokoroUITests` with radio mode |
+| **R7c-art The other six, rendered** (done 2026-11-29; `radios-art-v3`; phone size passes, full size per §2.9) | Clock radio, tombstone, tabletop, console, battery set and transistor modeled from `design-radios.json` (`radio_kit.py` and one script each), two or three museum passes each, every layer at three widths, the cathedral carried over | Each stack lit and unlit, each knob sprite read for foreign shading, each museum frame beside a reference photograph where one exists (`build/qa/radios-r7c/<radio>/`); the art test against the release |
+| **R7c The seven and radio mode, web** (radio mode, the header Radio menu and the five-slot row built 2026-11-29, branch `r7c-radio-mode-web`, stacking `radios-art-v3`) | The other six radios stacked from `radios-art-v3` (clients draw only what moves over `body`, §2.9); radio mode (§4.2) with the chrome rules, Fullscreen API, Wake Lock and exits; Radio in the header and the five-slot options row (§8.1, WEB-DESIGN §6.4 as amended) | Each museum frame beside its form's reference; `web_fit_nowplaying.py --radios` as amended at every size including 844 x 390; the chrome fade and return recorded; real iPhone Safari through `SafariKokoroUITests` with radio mode |
 | **R7d Apple** | Sprite stacking in `RadioArt` (iOS, iPadOS, macOS, tvOS); radio mode as a full-screen cover with hidden bars, idle timer, VoiceOver and Switch Control holding the chrome; the toolbar Radio menu and five-slot options row (iOS-DESIGN §5.3 as amended); Mac full screen; tvOS chrome fade; one build-heavy job at a time | Frames on the open and closed Duo (portrait and landscape), iPhone 12, iPad, the Mac window and full screen, Ben Bedroom; VoiceOver run showing the chrome stays; Release builds clean |
 | **R7e Android** | Sprite stacking in `RadioArt.kt`; immersive radio mode with `keepScreenOn`, `getRecommendedTimeoutMillis`, TalkBack holding the chrome; the top-row Radio button and five-slot row (ANDROID-DESIGN §5.3 as amended); Android TV chrome fade | Pixel 8a portrait and landscape, a tablet or Robolectric 840 dp render, both TVs; TalkBack run; `lintRelease` clean |
 | **R7f Device pass and ship** | Every platform on its device, light and dark, each radio at least once; owner-eye review sheet with each museum frame beside its reference | Frames read; PARITY cells honest; ship per the release rules |
