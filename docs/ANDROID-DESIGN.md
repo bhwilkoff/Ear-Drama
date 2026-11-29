@@ -1110,8 +1110,16 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   opens the player.
 - **§5.3 The player is a `ModalBottomSheet`, two panes at 860 dp**: series, title (a link to
   Detail), date, any problem, the position slider with elapsed and
-  remaining, back 15, a 72 dp Play, forward 30, then speed, the
-  transcript, and the sleep timer as `DropdownMenu`s, and "Up next".
+  remaining, back 15, a 72 dp Play, forward 30, then **one options row
+  of at most five equal slots** (amended 2026-11-29, Decision 094; owner:
+  *"The controls are extremely crowded on this view."*): speed (its
+  value, `1×`) and the sleep timer (an icon; minutes left only while
+  running) as `DropdownMenu`s, Level volume, Listen together, Cast, each
+  `Modifier.weight(1f)` and at least 48 dp tall, icons and those two
+  values only, each with its `contentDescription`; the transcript and
+  Radio move to the sheet's top row beside Share; then "Up next".
+  *Replaced*: "then speed, the transcript, and the sleep timer as
+  `DropdownMenu`s".
   *Amended* (B21; Decision 080, owner 2026-11-16, Q2: *"Two panes"*; the
   twin of iOS-DESIGN §5.3 and §5.9): when the window is 860 dp wide or more
   (a tablet, an open foldable; `ReaderMath.SPREAD_MIN`, the reader's and
@@ -1133,13 +1141,20 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   the web. A finished episode starts over. `PlayerNumbersTest` checks the
   web player carries the same numbers.
 
-- **§5.5 Period radios** (Decision 093; `docs/RADIOS-DESIGN.md` is binding for what they do)
-  (owner, 2026-11-28: *"I'd like to upgrade the now playing screen to allow for an optional view that gives you a set fully anachronistic and realistic looking old radios that function with skeuomorphic features ... but only if you enable them."*). Off by default. A Radio `DropdownMenu` beside Speed and Sleep (Off, Match the air date, the radios) and the
-  same choice as a foot row after Voices in Library. When on, `RadioArt` (Compose `Canvas`, `RadioSpec.kt`) replaces
-  only the picture window on the sheet and in the 860 dp player pane (§5.3), inside the same 44% bound; under 240 dp
-  tall the picture returns. Plain gradients on every API level (no AGSL), so API 29 and 34 look the same. Each knob
+- **§5.5 Period radios** (Decision 093, amended by Decision 094; `docs/RADIOS-DESIGN.md` is binding for what they do)
+  (owner, 2026-11-28: *"I'd like to upgrade the now playing screen to allow for an optional view that gives you a set fully anachronistic and realistic looking old radios that function with skeuomorphic features ... but only if you enable them."*). Off by default. A Radio `IconButton` in the sheet's top row opening a `DropdownMenu` (Off, Match the air date,
+  the radios) and the same choice as a foot row after Voices in Library. **Radio mode** (RADIOS-DESIGN §4.2, R7a
+  2026-11-29): the sheet goes full screen and immersive (`WindowInsetsControllerCompat.hide(systemBars())`,
+  `BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE`), the radio's rendered layers (RADIOS-DESIGN §2.9) stacked whole on a dark
+  surround in portrait and landscape; the top row, title, slider, transport and options fade after
+  `getRecommendedTimeoutMillis(4000, FLAG_CONTENT_CONTROLS)` and return on a tap off the set; never while TalkBack
+  (touch exploration) or Switch Access runs, a menu is open or focus is inside them; `keepScreenOn` only while it
+  shows and plays; Back leaves. At 860 dp the queue pane steps aside while the radio shows. *Replaced* (R7a): "A
+  Radio `DropdownMenu` beside Speed and Sleep ... replaces only the picture window ... inside the same 44% bound;
+  under 240 dp tall the picture returns." Plain gradients on every API level (no AGSL), so API 29 and 34 look the same. Each knob
   carries `progressBarRangeInfo` and `setProgress` semantics; the volume knob sets `STREAM_MUSIC`. Android TV: the
-  radio at ten feet as tvOS-DESIGN §5.6 (focus section above the transport, D-pad turns, focus opens on Pause). The
+  radio at ten feet as tvOS-DESIGN §5.6 (focus section above the transport, D-pad turns, focus opens on Pause; the
+  chrome fades and returns as there, Back hiding it first). The
   notification, the lock screen and Android Auto keep the episode's picture (§5.1).
 
 ## §6 Theme

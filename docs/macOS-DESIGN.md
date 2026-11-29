@@ -417,13 +417,19 @@ only here:
   Decision 062's, named once in `PlayerNumbers` (`docs/iOS-DESIGN.md`
   §5.7).
 
-- **§5.9 Period radios** (Decision 093; `docs/RADIOS-DESIGN.md` is binding for what they do)
+- **§5.9 Period radios** (Decision 093, amended by Decision 094; `docs/RADIOS-DESIGN.md` is binding for what they do)
   (owner, 2026-11-28: *"I'd like to upgrade the now playing screen to allow for an optional view that gives you a set fully anachronistic and realistic looking old radios that function with skeuomorphic features ... but only if you enable them."*). Off by default. The Mac has no Now Playing sheet, so the radio is its own window, `Window("Radio")`
   (RADIOS-DESIGN §10.2): opened by a Radio submenu in the Controls menu (Off, Match the air date, the radios), a
   `radio` button in the transport bar, or ⌥⌘R; closing it sets Off. It keeps the radio's aspect when resized (240 pt
   tall at least) and remembers its frame. Knobs turn by drag, the scroll wheel and the arrow keys under Full Keyboard
   Access, each also an `accessibilityRepresentation { Slider }`; the volume knob sets the player's own volume. The
   same choice is a foot row after Voices in Library. The system Now Playing item keeps the episode's picture.
+  **Full screen (R7a, 2026-11-29):** the Radio window takes the system's full screen (`.fullScreenPrimary`, ⌃⌘F, the
+  green button; never entered by the app on its own); there the radio's rendered layers (RADIOS-DESIGN §2.9) fill
+  the screen on a dark surround, a transport strip is the chrome and fades after 4 s without pointer or key input
+  (never while Full Keyboard Access or VoiceOver is on or focus is in it), the pointer hides until it moves
+  (`NSCursor.setHiddenUntilMouseMoves`), Esc leaves full screen. In a window nothing fades: the radio is an object on
+  the desk.
 
 ## §6 Look
 

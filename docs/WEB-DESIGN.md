@@ -1752,16 +1752,24 @@ web app follows today.
   The receiver fetches the element's own src, the archive.org copy. No
   Cast SDK and no receiver of our own. Listen Together is a separate verb.
 
-- **§5.11 Period radios** (Decision 093; `docs/RADIOS-DESIGN.md` is binding for what they do)
-  (owner, 2026-11-28: *"I'd like to upgrade the now playing screen to allow for an optional view that gives you a set fully anachronistic and realistic looking old radios that function with skeuomorphic features ... but only if you enable them."*). Off by default. One `<select id="np-radio">` named Radio in Now Playing's options (Off, Match the air date,
-  the radios), on its own line on a phone, and the same choice as a row after Voices in Library's foot. When on,
-  the radio replaces only the picture window (§6.4), inside its `min(100%, 44dvh)` bound and 480 px wide at most, so
-  Play stays on a phone's first screen; under 240 px tall the picture returns. Every drawn control is a real element
-  over an `aria-hidden` SVG (`role="slider"`, a radiogroup, `aria-pressed`), does one verb the player already has
-  (RADIOS-DESIGN §4.3), and is trim where it cannot act (the tone knob on iPhone and iPad, where Level volume does
-  not exist; the volume knob follows read-only there). Nothing is added to the audio. The Media Session artwork stays
-  the episode's (§5.6). `js/radio-core.js`, `js/radio.js` and `design-radios.json` load only once Radio is first
-  turned on and are not in the shell's precache. Forced colors show the picture.
+- **§5.11 Period radios** (Decision 093, amended by Decision 094; `docs/RADIOS-DESIGN.md` is binding for what they do)
+  (owner, 2026-11-28: *"I'd like to upgrade the now playing screen to allow for an optional view that gives you a set fully anachronistic and realistic looking old radios that function with skeuomorphic features ... but only if you enable them."*) (owner, 2026-11-29: *"The modern buttons and features should fade away when you have turned on the Radio mode ... It should be full screen for whatever screen you are using ... The controls are extremely crowded on this view."*) Off by default. A `radio` icon button in the
+  Now Playing dialog's header opens the Radio menu (`np-radio`: Off, Match the air date, the radios); Library's foot
+  carries the same row after Voices. When on, Now Playing is **radio mode** (RADIOS-DESIGN §4.2): the dialog fills the
+  viewport and calls `requestFullscreen()` (with the `webkit` fallback) where the browser has it (desktop, Android
+  Chrome, iPad Safari; never iPhone Safari, where the dialog already fills the viewport); the radio's rendered sprites
+  (RADIOS-DESIGN §2.9) are stacked whole and centered on a dark surround; the header, title, scrubber, transport and
+  options fade after 4 s idle and return on a tap off the set, a pointer move or a key; Esc leaves full screen. The
+  chrome never fades while focus is inside it, a menu is open, or the page cannot know a screen reader is absent
+  enough to be sure (`?a11y=1` holds it for tests). Wake Lock is held while radio mode shows and audio plays and
+  re-requested on `visibilitychange`. Every drawn control is a real element over an `aria-hidden` drawing
+  (`role="slider"`, a radiogroup, `aria-pressed`) and does one verb the player already has (RADIOS-DESIGN §4.3). The
+  dial's words are printed in League Gothic or Jost from `fonts/` (RADIOS-DESIGN §2.6). Nothing is added to the
+  audio. The Media Session artwork stays the episode's (§5.6). The radio scripts, `design-radios.json` and the sprite
+  set load only once Radio is first turned on and are not in the shell's precache. Forced colors show the picture.
+  *Replaced* (R7a): "When on, the radio replaces only the picture window (§6.4), inside its `min(100%, 44dvh)` bound
+  and 480 px wide at most, so Play stays on a phone's first screen; under 240 px tall the picture returns", and the
+  `<select>` "on its own line on a phone".
 
 ## §6 Look
 
@@ -1900,8 +1908,16 @@ web app follows today.
     network; the show name links to its page) come next. §5.6 sends the
     same picture to the lock screen. The mini player is the grammar's row
     in small: a 40 px window, the title, the event line (show, date).
-    On a phone the options row is speed beside the sleep timer, every
-    other verb on its own row, so no pair wraps apart (320 to 430 px).
+    **The options row is one line of at most five equal slots** (amended
+    2026-11-29, Decision 094; owner: *"The controls are extremely crowded
+    on this view."*): speed (its value, `1×`), sleep (a moon; minutes left
+    only while running), Level volume, Listen together, Cast, each the
+    row's width over five and at least 44 px tall, icons and those two
+    values only, each with its accessible name; Radio is a header button
+    (§5.11). Five slots at 320 px are 57 px each, so nothing wraps.
+    *Replaced*: "On a phone the options row is speed beside the sleep
+    timer, every other verb on its own row, so no pair wraps apart (320 to
+    430 px)."
   - **Small crops center on the published face** (amended 2026-10-28,
     V4; `artwork-presentation-design` rules 4 and 5: a crop only in small
     repeated slots, at a focal point computed once in the pipeline). Only

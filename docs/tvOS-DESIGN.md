@@ -404,7 +404,7 @@ The only shapes; a new one needs a new rule.
   stay theirs, a hold that catches up on play, Decision 067), with "The
   host has the controls." under them.
 
-- **§5.6 Period radios** (Decision 093; `docs/RADIOS-DESIGN.md` is binding for what they do)
+- **§5.6 Period radios** (Decision 093, amended by Decision 094; `docs/RADIOS-DESIGN.md` is binding for what they do)
   (owner, 2026-11-28: *"I'd like to upgrade the now playing screen to allow for an optional view that gives you a set fully anachronistic and realistic looking old radios that function with skeuomorphic features ... but only if you enable them."*). Off by default and never the TV's default view. A Radio option in the transport row's options opens a `Menu`
   (Off, Match the air date, the radios); Library's foot carries the same row after Account. When on, the radio is
   §5.2a's art at 560 pt tall; its controls are one focus section above the transport row, reached by moving up,
@@ -412,6 +412,12 @@ The only shapes; a new one needs a new rule.
   step (30 s on seek), Select toggles power or presses a button, Play/Pause on the remote works from anywhere. No
   volume control (the TV owns it). Printed scale text is 29 pt at least, so the scale prints at most five marks.
   Top Shelf and the system Now Playing keep the episode's picture.
+  **Amended R7a (2026-11-29), radio mode:** the radio's rendered layers (RADIOS-DESIGN §2.9) fill the 90 x 60 safe
+  area instead of the 560 pt art area; the hero text, progress and transport row fade after 4 s without a press and
+  return on any press focus would spend (Menu hides them first; a second Menu leaves Now Playing); focus stays in the
+  radio's section while they are hidden; never hidden while VoiceOver or Switch Control runs. The screensaver is the
+  person's setting ("Show During Music and Podcasts"), never blocked. *Replaced*: "the radio is §5.2a's art at 560 pt
+  tall".
 
 ## §6 Focus contract
 
