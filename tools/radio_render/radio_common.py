@@ -15,7 +15,7 @@ import radio_geom as G
 
 S = 0.00046          # metres per viewBox unit: the cathedral's 880-unit body is 40.5 cm wide
 D = 2.4              # camera distance from the mapping plane (m); lens follows, so the plane maps 1:1
-SHEEN = (5.0, 5.0)   # watts of the two reflection cards behind the camera (studio)
+SHEEN = (6.0, 5.0)   # watts of the two reflection cards behind the camera (studio)
 
 
 class Frame:

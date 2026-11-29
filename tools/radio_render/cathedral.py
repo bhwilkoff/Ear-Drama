@@ -190,7 +190,7 @@ def front_uv(m, F):
 
 
 def lacquered(name, F, tex, prefix, mask, tint, darken=1.0, book=False, grain="v", off=(0.0, 0.0), sat=0.78,
-              seed=0.0, coat_tint=(0.96, 0.89, 0.78), figure=1.0, toner=None, tscale=1.35, age=1.0):
+              seed=0.0, coat_tint=(0.96, 0.89, 0.78), figure=1.0, toner=None, tscale=1.35, age=1.0, patchy=0.0):
     """Stained wood under ninety-year-old nitrocellulose lacquer.
 
     The scan gives the figure (a metre square; tscale draws it a little finer, as a small cabinet's veneer reads); the
@@ -248,6 +248,9 @@ def lacquered(name, F, tex, prefix, mask, tint, darken=1.0, book=False, grain="v
     stained = m.mix(stained, (darken, darken, darken), 1.0, "MULTIPLY")
     blot = m.smooth(m.noise(5.0, 3.0, 0.5, seed + 1.7), 0.38, 0.72)
     stained = m.mix(stained, m.mix(stained, (0.74, 0.72, 0.70), 1.0, "MULTIPLY"), blot)
+    if patchy:      # an inlaid line dulls in stretches as dirt and toner build over it
+        dull = m.smooth(m.noise(22.0, 3.0, 0.6, seed + 11.0), 0.36, 0.66)
+        stained = m.mix(stained, m.mix(stained, (0.50, 0.46, 0.42), 1.0, "MULTIPLY"), m.math("MULTIPLY", dull, patchy))
     amber = m.smooth(m.noise(3.4, 2.0, 0.5, seed + 12.0), 0.35, 0.7)
     stained = m.mix(stained, m.mix(stained, (1.0, 0.90, 0.74), 1.0, "MULTIPLY"), m.math("MULTIPLY", amber, 0.7))
     top_z = (F.ground_v - 40) * S
@@ -268,7 +271,10 @@ def lacquered(name, F, tex, prefix, mask, tint, darken=1.0, book=False, grain="v
     pore = m.smooth(m.noise(1.0, 2.0, 0.5, seed + 20.0, coord=m.comb(m.math("MULTIPLY", along, 230.0),
                                                                      m.math("MULTIPLY", across, 1900.0), 0.0)), 0.60, 0.70)
     stained = m.mix(stained, m.mix(stained, (0.46, 0.41, 0.36), 1.0, "MULTIPLY"), m.math("MULTIPLY", pore, 0.75))
-    worn = m.mix(raw, (0.55, 0.43, 0.31), 1.0, "MULTIPLY")
+    bare = m.node("ShaderNodeHueSaturation")      # bare walnut is a dry grey-tan, never orange
+    bare.inputs["Saturation"].default_value = 0.42
+    m.link(diff.outputs["Color"], bare.inputs["Color"])
+    worn = m.mix(bare.outputs["Color"], (0.66, 0.56, 0.45), 1.0, "MULTIPLY")
     col = m.mix(stained, worn, m.math("MULTIPLY", rub, 0.8))
     ao = m.node("ShaderNodeAmbientOcclusion", samples=2, only_local=True)
     ao.inputs["Distance"].default_value = 0.010
@@ -281,14 +287,14 @@ def lacquered(name, F, tex, prefix, mask, tint, darken=1.0, book=False, grain="v
     cc = m.comb(m.math("MULTIPLY", f_across, 300.0), m.math("MULTIPLY", f_along, 26.0), 0.0)
     seg = m.smooth(m.noise(1.0, 1.0, 0.5, seed + 4.4, coord=m.comb(m.math("MULTIPLY", f_across, 120.0),
                                                                    m.math("MULTIPLY", f_along, 15.0), 0.0)), 0.44, 0.60)
-    c1 = m.mul(m.lines(cc, 0.045, seed + 4.2), seg, m.math("ADD", 0.35, m.math("MULTIPLY", field, 0.65)))
-    net = m.cracks(m.comb(m.math("MULTIPLY", f_across, 420.0), m.math("MULTIPLY", f_along, 190.0), 0.0), 0.085)
-    c2 = m.mul(net, field, m.smooth(fz, 0.25, 0.9), 0.55)
+    c1 = m.mul(m.lines(cc, 0.075, seed + 4.2), seg, m.math("ADD", 0.35, m.math("MULTIPLY", field, 0.65)))
+    net = m.cracks(m.comb(m.math("MULTIPLY", f_across, 420.0), m.math("MULTIPLY", f_along, 190.0), 0.0), 0.12)
+    c2 = m.mul(net, field, m.smooth(fz, 0.2, 0.85), 0.75)
     crk = m.mul(m.math("MAXIMUM", c1, c2), lac, age)
-    col = m.mix(col, m.mix(col, (0.48, 0.47, 0.46), 1.0, "MULTIPLY"), m.math("MULTIPLY", crk, 0.7))
+    col = m.mix(col, m.mix(col, (0.36, 0.35, 0.34), 1.0, "MULTIPLY"), m.math("MULTIPLY", crk, 0.85))
     # blush: the milky bloom old lacquer takes where damp sat on it
     hz = m.mul(m.smooth(m.noise(6.0, 3.0, 0.6, seed + 15.0), 0.50, 0.78), lac, age)
-    col = m.mix(col, (0.36, 0.33, 0.28), m.math("MULTIPLY", hz, 0.06))
+    col = m.mix(col, (0.36, 0.33, 0.28), m.math("MULTIPLY", hz, 0.08))
     col = m.mix(col, (0.50, 0.43, 0.34), m.math("MULTIPLY", scr_m, 0.6))
     col = m.mix(col, m.mix(col, (0.42, 0.40, 0.38), 1.0, "MULTIPLY"), m.math("MULTIPLY", ding_m, 0.65))
     up = m.smooth(nz, 0.55, 0.95)
@@ -320,7 +326,7 @@ def lacquered(name, F, tex, prefix, mask, tint, darken=1.0, book=False, grain="v
                             coord=m.comb(m.math("MULTIPLY", x, 26.0), m.math("MULTIPLY", zr, 2800.0), 0.0)), 0.68, 0.76)
     m.link(m.math("SUBTRACT", 1.0, m.math("MINIMUM", m.math("ADD", m.math("MULTIPLY", rub, 0.92),
                                                          m.math("MULTIPLY", ding_m, 0.5)), 1.0)), m.bs.inputs["Coat Weight"])
-    cr = m.add(0.09, m.math("MULTIPLY", smudge, 0.20), m.math("MULTIPLY", slow, 0.12), m.math("MULTIPLY", hz, 0.22),
+    cr = m.add(0.09, m.math("MULTIPLY", smudge, 0.26), m.math("MULTIPLY", slow, 0.12), m.math("MULTIPLY", hz, 0.22),
                m.math("MULTIPLY", grime_m, 0.25), m.math("MULTIPLY", scr_m, 0.35), m.math("MULTIPLY", crk, 0.32),
                m.math("MULTIPLY", hair, 0.12), m.math("MULTIPLY", rub, 0.3), clamp=True)
     m.link(cr, m.bs.inputs["Coat Roughness"])
@@ -523,7 +529,7 @@ def build(F, tex, fonts, work):
     m_base = straight("base", (0.40, 0.33, 0.30), 0.32, 3.0, "h", (0.55, 0.4))
     m_plinth = straight("plinth", (0.42, 0.35, 0.32), 0.36, 3.5, "h", (0.71, 0.1))
     m_face = lacquered("face", F, tex, "figured", mask, (0.44, 0.41, 0.37), 0.46, True, "v", (0.06, 0.18), seed=4.0, figure=1.5, toner=toner)
-    m_inlay = lacquered("inlay", F, tex, "walnut", mask, (1.0, 0.84, 0.58), 1.15, False, "v", (0.3, 0.6), sat=0.3, seed=5.0, age=0.6)
+    m_inlay = lacquered("inlay", F, tex, "walnut", mask, (1.0, 0.84, 0.58), 1.15, False, "v", (0.3, 0.6), sat=0.3, seed=5.0, age=0.6, patchy=0.85)
 
     # the cabinet: a front slab with the grille's recess through it, on a solid back
     front = R.slab("front", F, f["body"], [G.offset(f["grille"], 4)], YF + 0.007, 0.007, 0.0068, 5)
