@@ -6,7 +6,7 @@ import Foundation
 /// (HOOK_START_TAB, HOOK_START_ITEM, HOOK_AUTOPLAY, HOOK_MUTE,
 /// HOOK_DOOR_SECONDS, HOOK_SLEEP_MENU).
 ///
-/// - APP_START_TAB: home | browse | record | search | library (Decision 075); stations and
+/// - APP_START_TAB: home | search | record | library (Decision 092); browse opens Search; stations and
 ///   surprise open Home and then push that screen; the older listen | series | radio | plays
 ///   still open (plays is Record). The TV has no Record: it opens Home.
 /// - APP_START_ITEM: a series key or an episode id, pushed on that tab
@@ -75,7 +75,7 @@ import Foundation
 ///
 /// - APP_PLAY_QUERY=<words> (iOS and macOS): Record's search field holds those words (B31 §3.3);
 ///   APP_PLAY_PICKS=form=comedy,voices=1-2 chooses those facet values (B31 §3.1)
-/// - APP_BROWSE_SCOPE=plays (tvOS): Browse opens on that scope (B31 §3.7)
+/// - APP_BROWSE_SCOPE=plays (tvOS): Search opens on that scope (B31 §3.7)
 ///
 /// DEBUG-only: in a Release build `current` is always empty, so every door is a
 /// no-op in production. Doors never touch the router directly; they are posted

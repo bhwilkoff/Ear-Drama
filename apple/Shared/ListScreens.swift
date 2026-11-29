@@ -239,23 +239,28 @@ extension View {
     }
 }
 
-// MARK: - Browse (iOS-DESIGN §4.2; was Series)
+// MARK: - Search (iOS-DESIGN §4.2, Decision 092: the field over Browse's scope and filters)
 
-struct SeriesBrowseScreen: View {
+/// One page for finding: with the field empty it is Browse (every show, faceted, Popular first); with words in it the
+/// search results, which the same filters narrow (`SearchNarrowing`). The Voices and Ear dramas scopes narrow to the
+/// names the words begin.
+struct SearchScreen: View {
     @Environment(CatalogStore.self) private var catalog
     @Environment(PlaysLibrary.self) private var plays
     @Environment(AppStore.self) private var store
+    @State private var query = ""
+    @State private var filters = SearchFilters()
+    /// The typed query's facet counts (nil until it has answered, and with the field empty).
+    @State private var counts: SearchFacetCounts?
     @State private var series: [SeriesRow]?
     /// The same list with the genre and decade filters off: the field counts over it (R11c).
     @State private var fieldBase: [SeriesRow] = []
     @State private var facets: (genres: [String], networks: [String], decades: [Int]) = ([], [], [])
-    @State private var hasScript = false
     /// Series key -> the castable script ids its episodes link (contract §3.1).
     @State private var scripted: [String: [String]] = [:]
-    @State private var genre: String?
-    @State private var network: String?
-    @State private var decade: Int?
-    @State private var sort: SeriesSort = .popular
+    #if os(macOS)
+    @FocusState private var fieldFocused: Bool
+    #endif
     @State private var singles = false
     @State private var shown = BrowseScreenPage.size
     @State private var columnWidth: CGFloat = 0
@@ -265,6 +270,17 @@ struct SeriesBrowseScreen: View {
     #if os(iOS)
     @Environment(\.verticalSizeClass) private var heightClass
     #endif
+
+    private var genre: String? { get { filters.genre } nonmutating set { filters.genre = newValue } }
+    private var network: String? { get { filters.network } nonmutating set { filters.network = newValue } }
+    private var decade: Int? { get { filters.decade } nonmutating set { filters.decade = newValue } }
+    private var sort: SeriesSort { filters.sort }
+    private var hasScript: Bool { filters.hasScript }
+    private var searching: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
+    /// The series "Has a script" keeps: one whose linked script this device's bundle holds.
+    private var scriptedKeys: Set<String> {
+        Set(scripted.compactMap { key, ids in ids.contains { plays.has($0) } ? key : nil })
+    }
 
     private struct Filter: Hashable {
         let genre: String?, network: String?, decade: Int?, sort: SeriesSort, generation: Int
@@ -295,11 +311,58 @@ struct SeriesBrowseScreen: View {
         }
     }
 
-    /// One List for every state, as Home and Library: swapping scroll views
-    /// under the bar lost the large title (seen on an iPhone 12, 2026-10-24).
+    /// Browse's list is one List for every state, as Home and Library: swapping scroll views under the bar lost the
+    /// large title (seen on an iPhone 12, 2026-10-24). Typed words on the Shows scope swap it for the results.
     var body: some View {
-        ScrollViewReader { proxy in
-            browseList(proxy)
+        Group {
+            if searching && scope == .shows {
+                SearchResultsList(query: query, filters: filters, scripted: scriptedKeys, onClear: { clear() }) { counts = $0 }
+            } else {
+                ScrollViewReader { proxy in
+                    browseList(proxy)
+                }
+            }
+        }
+        .modifier(TopBar { if !controlsInList { controls } })
+        .navigationTitle("Search")
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.large)
+        .searchable(text: $query, prompt: "Titles, people, spoken words")
+        #else
+        .searchable(text: $query, placement: .toolbar, prompt: "Titles, people, spoken words")
+        .searchFocused($fieldFocused)
+        .onChange(of: store.wantsSearchFocus, initial: true) { _, wants in
+            guard wants else { return }
+            fieldFocused = true
+            store.wantsSearchFocus = false
+        }
+        #endif
+        .onChange(of: store.pendingSearch, initial: true) { _, q in
+            guard let q else { return }
+            query = q
+            store.pendingSearch = nil
+        }
+        .onChange(of: store.pendingFilters, initial: true) { _, f in
+            guard let f else { return }
+            filters = f
+            scope = .shows
+            store.pendingFilters = nil
+        }
+        .onChange(of: searching) { if !searching { counts = nil } }
+        .task(id: catalog.loadKey) {
+            facets = await catalog.browseFacets()
+            scripted = await catalog.scriptedSeries()
+        }
+        .task { await plays.load() }
+        .onChange(of: store.pendingBrowseDramas, initial: true) { _, asked in
+            guard asked else { return }
+            scope = .dramas
+            store.pendingBrowseDramas = false
+        }
+        .onChange(of: store.pendingBrowseVoices, initial: true) { _, asked in
+            guard asked else { return }
+            scope = .voices
+            store.pendingBrowseVoices = false
         }
     }
 
@@ -307,7 +370,7 @@ struct SeriesBrowseScreen: View {
         List {
             // A short window (a phone on its side) has no room for a pinned bar: the controls scroll with the tiles
             // (iOS-DESIGN §4.2).
-            if controlsScroll {
+            if controlsInList {
                 Section {
                     controls
                         .listRowInsets(EdgeInsets())
@@ -319,10 +382,10 @@ struct SeriesBrowseScreen: View {
                 #endif
             }
             if scope == .dramas {
-                FinishedBrowse()
+                FinishedBrowse(matching: query)
                     .gridRow()
             } else if scope == .voices {
-                VoicesBrowse()
+                VoicesBrowse(matching: query)
                     .gridRow()
             } else if catalog.state == .unavailable {
                 CatalogUnavailableView()
@@ -356,31 +419,6 @@ struct SeriesBrowseScreen: View {
             }
         }
         #endif
-        .modifier(TopBar { if !controlsScroll { controls } })
-        .navigationTitle("Browse")
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.large)
-        #endif
-        .task(id: catalog.loadKey) {
-            facets = await catalog.browseFacets()
-            scripted = await catalog.scriptedSeries()
-        }
-        .task { await plays.load() }
-        .onChange(of: store.pendingBrowseGenre, initial: true) { _, g in
-            guard let g else { return }
-            clear(); genre = g; scope = .shows
-            store.pendingBrowseGenre = nil
-        }
-        .onChange(of: store.pendingBrowseDramas, initial: true) { _, asked in
-            guard asked else { return }
-            scope = .dramas
-            store.pendingBrowseDramas = false
-        }
-        .onChange(of: store.pendingBrowseVoices, initial: true) { _, asked in
-            guard asked else { return }
-            scope = .voices
-            store.pendingBrowseVoices = false
-        }
         .task(id: Filter(genre: genre, network: network, decade: decade, sort: sort, generation: catalog.loadKey)) {
             guard catalog.state == .ready else { return }
             series = await catalog.seriesBrowse(genre: genre, network: network, decade: decade, sort: sort)
@@ -401,16 +439,19 @@ struct SeriesBrowseScreen: View {
         #endif
     }
 
+    /// The controls are the browse list's first row only in a short window; over results they stay a bar.
+    private var controlsInList: Bool { controlsScroll && !(searching && scope == .shows) }
+
     /// The scope and the filter chips: pinned under the title, or the list's first row in a short window.
     private var controls: some View {
         VStack(spacing: 0) {
-            Picker("Browse", selection: $scope) {
+            Picker("Search", selection: $scope) {
                 ForEach(BrowseScope.offered, id: \.self) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
             .labelsHidden()
             // In the list the row already stands on the box edge (§3.6b); the chips start on the words edge.
-            .modifier(WidthPadding(compact: controlsScroll ? 0 : Spacing.s4, regular: controlsScroll ? 0 : Spacing.s6))
+            .modifier(WidthPadding(compact: controlsInList ? 0 : Spacing.s4, regular: controlsInList ? 0 : Spacing.s6))
             .padding(.vertical, Spacing.s2)
             .accessibilityIdentifier("browse-scope")
             if scope == .shows { chips }
@@ -564,7 +605,19 @@ struct SeriesBrowseScreen: View {
         }
     }
 
-    private func clear() { hasScript = false; genre = nil; network = nil; decade = nil }
+    private func clear() { filters = SearchFilters(sort: filters.sort) }
+
+    /// A facet's choices: every one with the field empty; with words in it, only those the query's matches and the
+    /// other filters leave (Decision 092), each with its count, the chosen one always.
+    private func choices<T: Hashable>(_ all: [T], _ count: [T: Int]?, chosen: T?) -> [(value: T, count: Int?)] {
+        guard searching, let count else { return all.map { ($0, nil) } }
+        return all.compactMap { v in
+            let n = count[v] ?? 0
+            return n > 0 || v == chosen ? (v, n) : nil
+        }
+    }
+
+    private func counted(_ name: String, _ n: Int?) -> String { n.map { "\(name) (\($0.formatted()))" } ?? name }
 
     /// Archive Watch's iOS-DESIGN §4.2a: the filters are chips you can see,
     /// each a native Menu naming its value; Clear leads once anything is set.
@@ -577,30 +630,38 @@ struct SeriesBrowseScreen: View {
                         .accessibilityLabel("Clear filters")
                 }
                 chip(genre.map(GenreDisplay.name) ?? "Genre", on: genre != nil) {
-                    Picker("Genre", selection: $genre) {
+                    Picker("Genre", selection: $filters.genre) {
                         Text("Any genre").tag(String?.none)
-                        ForEach(facets.genres, id: \.self) { Text(GenreDisplay.name($0)).tag(String?.some($0)) }
+                        ForEach(choices(facets.genres, counts?.genres, chosen: genre), id: \.value) {
+                            Text(verbatim: counted(GenreDisplay.name($0.value), $0.count)).tag(String?.some($0.value))
+                        }
                     }
                 }
                 chip(decade.map { "\($0)s" } ?? "Decade", on: decade != nil) {
-                    Picker("Decade", selection: $decade) {
+                    Picker("Decade", selection: $filters.decade) {
                         Text("Any decade").tag(Int?.none)
-                        ForEach(facets.decades, id: \.self) { Text(verbatim: "\($0)s").tag(Int?.some($0)) }
+                        ForEach(choices(facets.decades, counts?.decades, chosen: decade), id: \.value) {
+                            Text(verbatim: counted("\($0.value)s", $0.count)).tag(Int?.some($0.value))
+                        }
                     }
                 }
                 chip(network ?? "Network", on: network != nil) {
-                    Picker("Network", selection: $network) {
+                    Picker("Network", selection: $filters.network) {
                         Text("Any network").tag(String?.none)
-                        ForEach(facets.networks, id: \.self) { Text($0).tag(String?.some($0)) }
+                        ForEach(choices(facets.networks, counts?.networks, chosen: network), id: \.value) {
+                            Text(verbatim: counted($0.value, $0.count)).tag(String?.some($0.value))
+                        }
                     }
                 }
-                Button { hasScript.toggle() } label: { chipLabel("Has a script", on: hasScript) }
-                    .buttonStyle(.plain)
-                    .fixedSize()
-                    .accessibilityAddTraits(hasScript ? .isSelected : [])
+                if !searching || hasScript || (counts?.script ?? 1) > 0 {
+                    Button { filters.hasScript.toggle() } label: { chipLabel("Has a script", on: hasScript) }
+                        .buttonStyle(.plain)
+                        .fixedSize()
+                        .accessibilityAddTraits(hasScript ? .isSelected : [])
+                }
                 // An order, not a filter: never filled, never cleared (Archive Watch §4.2a).
                 chip("Sort: \(sort.title)", on: false) {
-                    Picker("Sort", selection: $sort) {
+                    Picker("Sort", selection: $filters.sort) {
                         ForEach(SeriesSort.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
                 }
@@ -1240,11 +1301,20 @@ struct VersionLabel: View {
 
 struct SearchResultsList: View {
     let query: String
+    /// Search's filters (Decision 092): they narrow Series and the episodes, and while any is set the sections they
+    /// cannot describe (Your Scripts, People, the plays) leave.
+    var filters = SearchFilters()
+    var scripted: Set<String> = []
+    var onClear: (() -> Void)? = nil
+    var onCounts: (SearchFacetCounts?) -> Void = { _ in }
     @Environment(CatalogStore.self) private var catalog
     @Environment(PlaysLibrary.self) private var plays
     @Environment(AppStore.self) private var app
     @State private var results: SearchResults?
-    @State private var searchedFor = ""
+    @State private var searchedFor: Key?
+
+    private struct Key: Hashable { let query: String; let filters: SearchFilters; let scripted: Set<String> }
+    private var key: Key { Key(query: query, filters: filters, scripted: scripted) }
     /// Plays by title, character and spoken line (B31 §3.3), searched beside the catalog.
     @State private var playSearch = PlaySearchModel()
 
@@ -1252,11 +1322,17 @@ struct SearchResultsList: View {
         Group {
             if query.trimmingCharacters(in: .whitespaces).isEmpty {
                 EmptyState("Search titles, people, and spoken words", systemImage: "magnifyingglass")
-            } else if let results, searchedFor == query {
+            } else if let results, searchedFor == key {
+                let filtered = filters.isSet
                 // Until the play search has answered for this query, it may still find something.
-                let foundPlays = playSearch.query != query || playSearch.phase != .done || playSearch.foundAny || playSearch.reading
-                let mine = Self.own(plays.own.rows, matching: query)
-                if results.isEmpty && !foundPlays && mine.isEmpty {
+                let foundPlays = !filtered && (playSearch.query != query || playSearch.phase != .done || playSearch.foundAny
+                                               || playSearch.reading)
+                let mine = filtered ? [] : Self.own(plays.own.rows, matching: query)
+                let people = filtered ? [] : results.people
+                if filtered && results.isEmpty(ignoringPeople: true) {
+                    EmptyState("No matches for “\(query)”", systemImage: "line.3.horizontal.decrease.circle",
+                               action: onClear.map { clear in EmptyState.Action(title: "Clear Filters") { clear() } })
+                } else if results.isEmpty && !foundPlays && mine.isEmpty {
                     EmptyState("No matches for “\(query)”", systemImage: "magnifyingglass",
                                action: .init(title: "Add a Script") { app.wantsAddScript = true })
                 } else {
@@ -1272,15 +1348,15 @@ struct SearchResultsList: View {
                                 }
                             }
                         }
-                        if !results.people.isEmpty {
+                        if !people.isEmpty {
                             PageRows("People") {
-                                ForEach(results.people) { row in
+                                ForEach(people) { row in
                                     NavigationLink(value: Route.person(row.id)) { PersonRowLabel(row: row) }
                                         .pageRow()
                                 }
                             }
                         }
-                        PlaySearchSections(query: query, search: playSearch)
+                        if !filtered { PlaySearchSections(query: query, search: playSearch) }
                         if let aired = results.aired, !aired.episodes.isEmpty {
                             PageRows(aired.title) {
                                 ForEach(aired.episodes) { episode in
@@ -1306,7 +1382,7 @@ struct SearchResultsList: View {
                             }
                         }
                         // A search that found no play: the person may have the words themselves.
-                        if !foundPlays && mine.isEmpty {
+                        if !filtered && !foundPlays && mine.isEmpty {
                             PageSection {
                                 Button { app.wantsAddScript = true } label: { Label("Add a Script", systemImage: "plus") }
                                     .gridRow(.words)
@@ -1331,13 +1407,18 @@ struct SearchResultsList: View {
             }
         }
         .task { await plays.load() }
-        .task(id: query) {
-            let q = query
+        .task(id: key) {
+            let asked = key
+            let q = asked.query
             guard !q.trimmingCharacters(in: .whitespaces).isEmpty else { return }
             // Debounce typing; a newer query cancels this task.
             guard (try? await Task.sleep(for: .milliseconds(250))) != nil else { return }
-            results = await catalog.search(q)
-            searchedFor = q
+            let found = await catalog.search(q, filters: asked.filters, scripted: asked.scripted)
+            guard !Task.isCancelled else { return }
+            results = found.results
+            searchedFor = asked
+            onCounts(found.counts)
+            guard !asked.filters.isSet else { return }
             await plays.load()
             await playSearch.run(q, plays: plays)
         }
@@ -1464,7 +1545,7 @@ struct LibraryScreen: View {
         if upNext.isEmpty && shows.isEmpty && finished == 0 && held == 0 {
             Section {
                 EmptyState("Nothing played yet", systemImage: "books.vertical",
-                           action: .init(title: "Browse") { app.selectedTab = .browse })
+                           action: .init(title: "Search") { app.selectedTab = .search })
                     .frame(maxWidth: .infinity)
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)

@@ -30,9 +30,8 @@ struct ContentView_macOS: View {
                 Group {
                     switch store.selectedTab {
                     case .home: ListenScreen()
-                    case .browse: SeriesBrowseScreen()
+                    case .search: SearchScreen()
                     case .record: RecordScreen()
-                    case .search: SearchScreen_macOS()
                     case .library: LibraryScreen()
                     }
                 }
@@ -79,29 +78,6 @@ struct ContentView_macOS: View {
         #if DEBUG
         .task { await DoorFile_macOS.watch(store) }
         #endif
-    }
-}
-
-private struct SearchScreen_macOS: View {
-    @Environment(AppStore.self) private var store
-    @State private var query = ""
-    @FocusState private var fieldFocused: Bool
-
-    var body: some View {
-        SearchResultsList(query: query)
-            .navigationTitle("Search")
-            .searchable(text: $query, placement: .toolbar, prompt: "Titles, people, spoken words")
-            .searchFocused($fieldFocused)
-            .onChange(of: store.wantsSearchFocus, initial: true) { _, wants in
-                guard wants else { return }
-                fieldFocused = true
-                store.wantsSearchFocus = false
-            }
-            .onChange(of: store.pendingSearch, initial: true) { _, q in
-                guard let q else { return }
-                query = q
-                store.pendingSearch = nil
-            }
     }
 }
 

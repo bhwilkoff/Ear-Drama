@@ -53,6 +53,42 @@ struct DeepLinkTests {
         #expect(parse("https://eardrama.org/parts") == .parts)
     }
 
+    /// Decision 092: Search's address carries its filters, and a `browse` link opens the same page with the same ones.
+    @Test func searchAndBrowseLinksCarryTheFilters() {
+        let both = SearchFilters(genre: "comedy", network: "NBC Blue", decade: 1940, hasScript: true, sort: .name)
+        #expect(parse("eardrama://search?q=fibber&genre=comedy&network=NBC+Blue&decade=1940&script=1&sort=name")
+                == .search("fibber", filters: both))
+        #expect(parse("https://eardrama.org/browse?genre=comedy&network=NBC%20Blue&decade=1940s&script=1&sort=az")
+                == .search("", filters: both))
+        #expect(parse("eardrama://browse") == .search(""))
+        #expect(parse("eardrama://browse?decade=1943&sort=first") == .search("", filters: SearchFilters(decade: 1940, sort: .firstAired)))
+        #expect(parse("eardrama://search?q=x&sort=nonsense&decade=old&script=yes") == .search("x"))
+
+        let store = AppStore()
+        store.selectedTab = .home
+        store.post(.search("", filters: both))
+        _ = store.drainInbox()
+        #expect(store.selectedTab == .search)
+        #expect(store.pendingSearch == "")
+        #expect(store.pendingFilters == both)
+        store.post(.tab("browse"))
+        _ = store.drainInbox()
+        #expect(store.selectedTab == .search)
+    }
+
+    /// A series page's genre opens Search at its root with the field empty and only that genre set.
+    @Test func aGenreLinkOpensSearchWithTheGenre() {
+        let store = AppStore()
+        store.selectedTab = .search
+        store.push(Route.series("x"))
+        store.selectedTab = .home
+        store.openSearch(genre: "mystery")
+        #expect(store.selectedTab == .search)
+        #expect(store.paths[.search]?.count == 0)
+        #expect(store.pendingSearch == "")
+        #expect(store.pendingFilters == SearchFilters(genre: "mystery"))
+    }
+
     @Test func otherHostsUnknownPathsAndCallbacksOpenNothing() {
         for s in ["appname://episode/x", "https://example.com/episode/x", "https://eardrama.org/credits/",
                   "eardrama://oauth/callback?code=1", "eardrama://episode/", "https://eardrama.org/series/",

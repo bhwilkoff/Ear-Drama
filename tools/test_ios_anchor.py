@@ -13,7 +13,8 @@ import app_config  # noqa: E402
 
 PLAYER = ("5:41 SOS • X Minus One The Sense of Wonder 1956-04-24 • NBC 12:58 -14:57 "
           "15 30 1x C Sleep")
-TABS = "5:49 SOS Edit Library Queue Home Browse Record Library Search"
+# Decision 092 dropped Browse from this real 2026-10-27 frame: the bar reads Home, Record, Library and the search icon.
+TABS = "5:49 SOS Edit Library Queue Home Record Library Search"
 SPRINGBOARD = ("5:52 Weather Stocks Find My Podcasts Books Fitness Contacts Files Preview "
                "Translate Freeform Journal Tidbits Archive Watch Ear Drama Search SOS "
                "Home Watch Utilities Tips")

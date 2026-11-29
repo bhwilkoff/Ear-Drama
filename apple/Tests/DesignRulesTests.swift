@@ -78,24 +78,26 @@ struct SiteLinksTests {
 struct AppStoreNavigationTests {
     @Test func backPopsOneScreenAndStopsAtTheRoot() {
         let store = AppStore()
-        store.selectedTab = .browse
+        store.selectedTab = .search
         #expect(!store.canGoBack)
         store.push(Route.series("a"))
         store.push(Route.episode("a|1"))
         store.goBack()
-        #expect(store.paths[.browse]?.count == 1)
+        #expect(store.paths[.search]?.count == 1)
         store.goBack()
         #expect(!store.canGoBack)
         store.goBack()
-        #expect(store.paths[.browse]?.count == 0)
+        #expect(store.paths[.search]?.count == 0)
     }
 
-    /// Decision 075: five sections, Record among them; a door or link that names a section by an older name
-    /// still opens the right one, and Stations and Surprise open Home and then push their screen.
+    /// Decision 092 (over 075's five): four sections, Search holding Browse; a door or link that names a section by an
+    /// older name still opens the right one, and Stations and Surprise open Home and then push their screen.
     @Test func sectionsAreActionsAndOldNamesStillOpen() {
-        #expect(AppTab.allCases.map(\.title) == ["Home", "Browse", "Record", "Search", "Library"])
+        #expect(AppTab.allCases.map(\.title) == ["Home", "Search", "Record", "Library"])
         #expect(AppTab(door: "listen") == .home)
-        #expect(AppTab(door: "series") == .browse)
+        #expect(AppTab(door: "series") == .search)
+        #expect(AppTab(door: "browse") == .search)
+        #expect(AppTab(door: "Browse") == .search)
         #expect(AppTab(door: "radio") == .home)
         #expect(AppTab(door: "stations") == .home)
         #expect(AppTab(door: "plays") == .record)

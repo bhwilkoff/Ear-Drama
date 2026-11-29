@@ -4,7 +4,8 @@ import Foundation
 /// Link continuation post the answer to the inbox and never route themselves.
 nonisolated enum DeepLink {
     /// Every `eardrama://` link and its `https://eardrama.org` twin share a path:
-    /// `series/{key}`, `episode/{id}`, `person/{id}`, `drama/{pid}`, `search?q=`, `library`, `parts`,
+    /// `series/{key}`, `episode/{id}`, `person/{id}`, `drama/{pid}`, `search?q=&genre=&decade=&network=&script=1&sort=`
+    /// (and `browse` with the same parameters, Decision 092), `library`, `parts`,
     /// `read/{CODE}` (`?screen` for the shared screen), `invite#{token}`. Anything else (another host, the OAuth callback, an
     /// unknown path) opens nothing, so the app stays where it was.
     static func parse(_ url: URL) -> AppStore.InboxRequest? {
@@ -16,12 +17,13 @@ nonisolated enum DeepLink {
         case "episode": return value.map { .episode($0) }
         case "person": return value.map { .person($0) }
         case "drama": return value.map { .drama($0) }
-        case "search":
+        case "search", "browse":
             // `+` is a space, as the web's URLSearchParams reads it.
-            let raw = URLComponents(url: url, resolvingAgainstBaseURL: false)?
-                .percentEncodedQueryItems?.first(where: { $0.name == "q" })?.value ?? ""
-            let q = raw.replacingOccurrences(of: "+", with: " ")
-            return .search(q.removingPercentEncoding ?? q)
+            let items = (URLComponents(url: url, resolvingAgainstBaseURL: false)?.percentEncodedQueryItems ?? []).map {
+                let plain = $0.value?.replacingOccurrences(of: "+", with: " ")
+                return URLQueryItem(name: $0.name, value: plain.map { $0.removingPercentEncoding ?? $0 })
+            }
+            return .search(items.first(where: { $0.name == "q" })?.value ?? "", filters: SearchFilters(queryItems: items))
         case "library": return .tab("library")
         case "parts": return .parts
         case "read":

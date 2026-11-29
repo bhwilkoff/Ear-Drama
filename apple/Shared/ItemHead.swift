@@ -194,11 +194,11 @@ private struct ItemGenreKicker: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            Button { store.openBrowse(genre: key) } label: {
+            Button { store.openSearch(genre: key) } label: {
                 Text(verbatim: GenreDisplay.name(key).uppercased()).underline()
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Browse \(GenreDisplay.name(key))")
+            .accessibilityLabel("Search \(GenreDisplay.name(key))")
             if let rest, !rest.isEmpty { Text(verbatim: " \u{00B7} " + rest.uppercased()) }
         }
     }

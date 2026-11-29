@@ -49,10 +49,14 @@ struct VoiceLink: View {
     }
 }
 
-/// Browse's Voices scope: the count, then the faces, most heard first.
+/// Search's Voices scope: the count, then the faces, most heard first. Words in Search's field keep the names they
+/// begin (Decision 092).
 struct VoicesBrowse: View {
+    var matching = ""
     @Environment(CatalogStore.self) private var catalog
-    @State private var voices: [PersonRow]?
+    @State private var loaded: [PersonRow]?
+
+    private var voices: [PersonRow]? { loaded?.filter { SearchNarrowing.nameMatches($0.person.name, matching) } }
 
     #if os(tvOS)
     private let side: CGFloat = 190
@@ -64,7 +68,8 @@ struct VoicesBrowse: View {
         VStack(alignment: .leading, spacing: Spacing.s4) {
             if let voices {
                 if voices.isEmpty {
-                    EmptyState("No voices listed yet", systemImage: "person.wave.2")
+                    EmptyState(loaded?.isEmpty == false ? "No matches for “\(matching)”" : "No voices listed yet",
+                               systemImage: "person.wave.2")
                 } else {
                     Text(verbatim: countText(voices.count, "voice", "voices"))
                         .font(TypeRamp.bodyStrong)
@@ -90,7 +95,7 @@ struct VoicesBrowse: View {
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .task(id: catalog.loadKey) {
             guard catalog.state == .ready else { return }
-            voices = await catalog.voices()
+            loaded = await catalog.voices()
         }
     }
 }

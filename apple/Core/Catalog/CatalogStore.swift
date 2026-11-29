@@ -147,6 +147,10 @@ final class CatalogStore {
         await run { $0.search(query) } ?? SearchResults()
     }
 
+    func search(_ query: String, filters: SearchFilters, scripted: Set<String>) async -> FilteredSearch {
+        await run { $0.search(query, filters: filters, scripted: scripted) } ?? FilteredSearch()
+    }
+
     func episodes(_ ids: [String]) async -> [EpisodeRow] {
         await run { $0.episodes(ids: ids) } ?? []
     }

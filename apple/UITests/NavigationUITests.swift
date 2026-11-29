@@ -51,7 +51,7 @@ final class NavigationUITests: DeviceTestCase {
     }
 
     func testTilesOpenTheirOwnShowAfterScrolling() throws {
-        let app = launch(["APP_START_TAB": "browse", "APP_DOOR_SECONDS": "600"])
+        let app = launch(["APP_START_TAB": "search", "APP_DOOR_SECONDS": "600"])
         XCTAssertTrue(tiles(app).firstMatch.waitForExistence(timeout: 30), "tiles")
         sleep(3)
         var wrong: [String] = []
@@ -62,18 +62,18 @@ final class NavigationUITests: DeviceTestCase {
             let tile = visible[round % visible.count]
             let show = name(tile)
             tile.tap()
-            settle(app, from: "Browse")
+            settle(app, from: "Search")
             let got = title(app)
             if !matches(show, got) { wrong.append("\(show) -> \(got)") }
-            if got == "Browse" { continue }
+            if got == "Search" { continue }
             back(app)
-            XCTAssertTrue(app.navigationBars["Browse"].waitForExistence(timeout: 10), "Back reaches Browse")
+            XCTAssertTrue(app.navigationBars["Search"].waitForExistence(timeout: 10), "Back reaches Search")
         }
         XCTAssertTrue(wrong.isEmpty, "wrong destinations: \(wrong)")
     }
 
     func testSupermanTileOpensSuperman() throws {
-        let app = launch(["APP_START_TAB": "browse", "APP_DOOR_SECONDS": "600"])
+        let app = launch(["APP_START_TAB": "search", "APP_DOOR_SECONDS": "600"])
         XCTAssertTrue(tiles(app).firstMatch.waitForExistence(timeout: 30), "tiles")
         let tile = tiles(app).matching(NSPredicate(format: "label BEGINSWITH 'The Adventures of Superman'")).firstMatch
         for _ in 0..<40 where !(tile.exists && tile.isHittable) { app.scrollUp() }
@@ -83,13 +83,13 @@ final class NavigationUITests: DeviceTestCase {
     }
 
     func testBackReturnsToTheShowThenTheStart() throws {
-        let app = launch(["APP_START_TAB": "browse", "APP_DOOR_SECONDS": "600"])
+        let app = launch(["APP_START_TAB": "search", "APP_DOOR_SECONDS": "600"])
         XCTAssertTrue(tiles(app).firstMatch.waitForExistence(timeout: 30), "tiles")
         app.scrollUp(); app.scrollUp()
         guard let tile = firstHittable(app) else { return XCTFail("no tile") }
         let show = name(tile)
         tile.tap()
-        settle(app, from: "Browse")
+        settle(app, from: "Search")
         let showTitle = title(app)
         XCTAssertTrue(matches(show, showTitle), "opened \(showTitle) for \(show)")
         sleep(3)
@@ -105,7 +105,7 @@ final class NavigationUITests: DeviceTestCase {
         sleep(1)
         XCTAssertEqual(title(app), showTitle, "Back from the episode lands on the show")
         back(app)
-        XCTAssertTrue(app.navigationBars["Browse"].waitForExistence(timeout: 10), "Back again reaches Browse")
+        XCTAssertTrue(app.navigationBars["Search"].waitForExistence(timeout: 10), "Back again reaches Search")
     }
 
     func testHomeThenBrowseKeepsEachTabsStack() throws {
@@ -127,17 +127,17 @@ final class NavigationUITests: DeviceTestCase {
         settle(app, from: "Ear Drama")
         let aTitle = title(app)
         XCTAssertNotEqual(aTitle, "Ear Drama", "Home's tile opened a page (\(aName))")
-        openTab(app, "Browse")
+        openTab(app, "Search")
         XCTAssertTrue(tiles(app).firstMatch.waitForExistence(timeout: 30), "browse tiles")
         app.scrollUp(); app.scrollUp()
         guard let b = firstHittable(app) else { return XCTFail("no browse tile") }
         let bName = name(b)
         b.tap()
-        settle(app, from: "Browse")
+        settle(app, from: "Search")
         let bTitle = title(app)
-        XCTAssertTrue(matches(bName, bTitle), "Browse opened \(bTitle) for \(bName)")
+        XCTAssertTrue(matches(bName, bTitle), "Search opened \(bTitle) for \(bName)")
         back(app)
-        XCTAssertTrue(app.navigationBars["Browse"].waitForExistence(timeout: 10), "Back lands on Browse")
+        XCTAssertTrue(app.navigationBars["Search"].waitForExistence(timeout: 10), "Back lands on Search")
         openTab(app, "Home")
         sleep(1)
         XCTAssertEqual(title(app), aTitle, "Home still on its own show")
