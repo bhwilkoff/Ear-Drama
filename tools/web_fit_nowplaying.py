@@ -13,7 +13,7 @@ and paused (the media element is a stub that reports playing or paused; nothing 
   - a control's hit box under 44 px, or two push buttons whose centers are under 44 px apart;
   - any text in the drawing other than the dial scale's marks (no maker, model or call letters can be drawn);
   - the standard transport, options row and seek bar missing under the radio;
-  - the lamp lit while paused, or dark while playing.
+  - the lamp lit while paused, or dark while playing; on a set with no lamp, its power control disagreeing.
 --shots DIR writes a PNG per radio, width, scheme and state (the 375 px frames through a 375 px iframe: headless
 Chrome lays a page out wider than about 500 px otherwise). The tool also prints the keyboard focus order of the
 radio's controls and presses its power knob to see the stub toggle.
@@ -138,8 +138,12 @@ RADIO_JS = r"""((w) => {
   const lamp = view.querySelector('.rx-lamp');
   const lit = lamp ? parseFloat(getComputedStyle(lamp).opacity) : 0;
   const playing = !document.getElementById('audio').paused;
-  if (playing && lit < 0.9) bad.push(`the lamp is ${lit} while playing`);
-  if (!playing && lit > 0.05) bad.push(`the lamp is ${lit} while paused`);
+  if (lamp && playing && lit < 0.9) bad.push(`the lamp is ${lit} while playing`);
+  if (lamp && !playing && lit > 0.05) bad.push(`the lamp is ${lit} while paused`);
+  // A set with no dial lamp (the battery set, the transistor) shows power by its switch or wheel.
+  const pw = view.querySelector('.rx-ctl[data-id=power]');
+  const on = pw && (pw.getAttribute('aria-pressed') === 'true' || /^On/.test(pw.getAttribute('aria-valuetext') || ''));
+  if (!lamp && pw && on !== playing) bad.push(`the power control reads ${on ? 'on' : 'off'} while ${playing ? 'playing' : 'paused'}`);
   const order = ctls.map(n => `${n.dataset.id}:${n.getAttribute('role')}:${n.getAttribute('aria-label')}${n.getAttribute('aria-valuetext') ? ' (' + n.getAttribute('aria-valuetext') + ')' : ''}`);
   return JSON.stringify({ bad, shown: true, h: Math.round(r.height), w: Math.round(r.width), order, marks: words.map(t => t.textContent) });
 })"""
@@ -236,7 +240,8 @@ def radios(b, port, work, shots):
                     out = json.loads(b.js(f"(() => {{ const W = {inner}; return W.eval({json.dumps(RADIO_JS)})({w}); }})()"))
                     bad = out['bad']
                     if not out['shown']:
-                        if w >= 375 or rid != 'clock':
+                        vb = data['radios'][rid]['viewBox']
+                        if w >= 375 or (w - 32) * vb[1] / vb[0] >= 240:  # a wide set may give the picture back at 320
                             bad = bad + ['the radio is not shown']
                         note = 'picture shown (radio would be under 240 px)'
                     else:
