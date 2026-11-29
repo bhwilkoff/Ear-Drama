@@ -317,7 +317,7 @@ class NT:
             out = self.math("MULTIPLY", out, t)
         return out
 
-    def cracks(self, coord, width, randomness=0.9):
+    def cracks(self, coord, width, randomness=1.0):
         """1 on the edges of a 2D Voronoi cell pattern over coord (already scaled: one cell per unit), 0 inside."""
         v = self.node("ShaderNodeTexVoronoi", feature="DISTANCE_TO_EDGE", voronoi_dimensions="2D")
         v.inputs["Scale"].default_value = 1.0

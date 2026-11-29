@@ -269,7 +269,7 @@ def lacquered(name, F, tex, prefix, mask, tint, darken=1.0, book=False, grain="v
         stained = m.mix(stained, shade, m.mul(tn.outputs["Color"], front, uneven))
     # open pores: short dark dashes along the grain, half filled by the finish
     pore = m.smooth(m.noise(1.0, 2.0, 0.5, seed + 20.0, coord=m.comb(m.math("MULTIPLY", along, 230.0),
-                                                                     m.math("MULTIPLY", across, 1900.0), 0.0)), 0.60, 0.70)
+                                                                     m.math("MULTIPLY", across, 1900.0), 0.0)), 0.57, 0.68)
     stained = m.mix(stained, m.mix(stained, (0.46, 0.41, 0.36), 1.0, "MULTIPLY"), m.math("MULTIPLY", pore, 0.75))
     bare = m.node("ShaderNodeHueSaturation")      # bare walnut is a dry grey-tan, never orange
     bare.inputs["Saturation"].default_value = 0.42
@@ -289,7 +289,7 @@ def lacquered(name, F, tex, prefix, mask, tint, darken=1.0, book=False, grain="v
                                                                    m.math("MULTIPLY", f_along, 15.0), 0.0)), 0.44, 0.60)
     c1 = m.mul(m.lines(cc, 0.075, seed + 4.2), seg, m.math("ADD", 0.35, m.math("MULTIPLY", field, 0.65)))
     net = m.cracks(m.comb(m.math("MULTIPLY", f_across, 420.0), m.math("MULTIPLY", f_along, 190.0), 0.0), 0.12)
-    c2 = m.mul(net, field, m.smooth(fz, 0.2, 0.85), 0.75)
+    c2 = m.mul(net, field, m.smooth(fz, 0.2, 0.85), 0.62)
     crk = m.mul(m.math("MAXIMUM", c1, c2), lac, age)
     col = m.mix(col, m.mix(col, (0.36, 0.35, 0.34), 1.0, "MULTIPLY"), m.math("MULTIPLY", crk, 0.85))
     # blush: the milky bloom old lacquer takes where damp sat on it
