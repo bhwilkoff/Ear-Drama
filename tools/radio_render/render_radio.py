@@ -38,7 +38,10 @@ os.makedirs(A.out, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 model = importlib.import_module(A.radio)
-design = importlib.import_module(f"{A.radio}_design")
+try:
+    design = importlib.import_module(f"{A.radio}_design")
+except ModuleNotFoundError:
+    design = model   # the six after the cathedral read their fronts from design-radios.json (radio_kit.Spec)
 
 F = R.Frame(design.VIEW, design.GROUND_V, model.YM)
 # the museum frame is for reading beside a photograph, never shipped: 1400 px is plenty
@@ -49,7 +52,7 @@ cam = R.camera(F, W, H)
 work = os.path.join(A.out, "_work")
 os.makedirs(work, exist_ok=True)
 M = model.build(F, A.tex, A.fonts, work)
-sweep = R.studio(F, os.path.join(A.tex, "studio.hdr"), (design.GROUND_V - 560) * R.S)
+sweep = R.studio(F, os.path.join(A.tex, "studio.hdr"), (design.GROUND_V - getattr(model, "AIM_V", 560)) * R.S)
 px = W / F.W   # pixels per viewBox unit
 
 
@@ -123,11 +126,12 @@ else:
     sc.render.film_transparent = True
     sweep.is_shadow_catcher = False
     sweep.visible_camera = False
-    show(M["esc"])
-    shoot("esc", M["boxes"]["esc"])
+    if M.get("esc"):
+        show(M["esc"])
+        shoot("esc", M["boxes"]["esc"])
     for kid, k in M["knobs"].items():
         u, v = F.uv(k["center"])
-        r = k["r"] + 8
+        r = k["r"] + k.get("pad", 8)
         show(k["objects"])
         # a knob's sprite turns, so nothing fixed may shade it: the escutcheon's rim over the tuning knob's skirt
         # printed a black band that would have turned with the knob
@@ -139,30 +143,41 @@ else:
             o.visible_shadow = True
     show([M["dial"]])
     unlit, lit = M["dial_mats"]
-    shoot("dial-unlit", M["boxes"]["dial"])
-    M["dial"].data.materials[0] = lit
-    shoot("dial-lit", M["boxes"]["dial"])
-    M["dial"].data.materials[0] = unlit
+    lamp = M.get("lamp", True)
+    dx = {"shape": M["dial_shape"]} if M.get("dial_shape") else None
+    shoot("dial-unlit", M["boxes"]["dial"], dx)
+    if lamp:
+        M["dial"].data.materials[0] = lit
+        shoot("dial-lit", M["boxes"]["dial"], dx)
+        M["dial"].data.materials[0] = unlit
+    else:
+        # a set with no pilot lamp (the battery set, the transistor): the lit ground is the unlit one, so every
+        # client stacks all seven the same way
+        import shutil
+        shutil.copy(os.path.join(A.out, "dial-unlit.png"), os.path.join(A.out, "dial-lit.png"))
+        layout["layers"].append(dict(layout["layers"][-1], id="dial-lit"))
     sc.cycles.film_transparent_glass = True
     sc.cycles.film_transparent_roughness = 0.12
     # the glass alone in the scene, so its transmission sees the backdrop (transparent) and only its reflections
     # and dust remain; a camera-invisible dial would still show through it
-    keep = {M["glass"]}
-    hidden = [o for o in renderables() if o not in keep and not o.hide_render]
-    for o in hidden:
-        o.hide_render = True
-    M["glass"].visible_camera = True
-    shoot("glass", M["boxes"]["glass"])
-    for o in hidden:
-        o.hide_render = False
+    if M.get("glass"):
+        keep = {M["glass"]}
+        hidden = [o for o in renderables() if o not in keep and not o.hide_render]
+        for o in hidden:
+            o.hide_render = True
+        M["glass"].visible_camera = True
+        shoot("glass", M["boxes"]["glass"])
+        for o in hidden:
+            o.hide_render = False
     sc.cycles.film_transparent_glass = False
     # the glow: the lit dial's light on the escutcheon and the face, as the difference of two frames
-    sc.render.film_transparent = False
-    show(M["fixed"] + M["esc"])
-    shoot("glow-off", M["boxes"]["glow"])
-    M["dial"].data.materials[0] = lit
-    shoot("glow-on", M["boxes"]["glow"])
-    M["dial"].data.materials[0] = unlit
+    if lamp:
+        sc.render.film_transparent = False
+        show(M["fixed"] + M.get("esc", []))
+        shoot("glow-off", M["boxes"]["glow"])
+        M["dial"].data.materials[0] = lit
+        shoot("glow-on", M["boxes"]["glow"])
+        M["dial"].data.materials[0] = unlit
 
 with open(os.path.join(A.out, f"layout-{A.pass_}.json"), "w") as f:
     json.dump(layout, f, indent=1)
