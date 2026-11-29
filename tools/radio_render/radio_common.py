@@ -177,7 +177,7 @@ def knob(name, r_units, depth=0.020, flutes=16, teeth=72, pointer=True):
             a = 2 * math.pi * k / N
             m = 1.0
             if kind == "knurl":
-                m = 1 - 0.028 * abs(math.sin(a * teeth / 2)) ** 0.7
+                m = 1 - 0.016 * abs(math.sin(a * teeth / 2)) ** 0.7
             elif kind == "flute":
                 m = 1 - 0.075 * (0.5 + 0.5 * math.cos(a * flutes)) ** 5
             row.append(bm.verts.new((r * f * m * math.cos(a), y, r * f * m * math.sin(a))))

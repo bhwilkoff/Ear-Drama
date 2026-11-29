@@ -431,10 +431,12 @@ def build(F, tex, fonts, work):
         inl = R.strip(f"inlay{k}", F, [a[i] for i in run], [b[i] for i in run], PF - 0.00012, 0.0003)
         inl.data.materials.append(m_inlay)
         ob_fixed.append(inl)
+    # two inlaid lines down the center, stopping under the escutcheon (they never cross the dial's window)
     for u0 in (487.5, 509.5):
-        s = R.prism(f"stripe{u0}", F, [(u0, 662), (u0 + 3, 662), (u0 + 3, 984), (u0, 984)], PF - 0.00012, 0.0003)
-        s.data.materials.append(m_inlay)
-        ob_fixed.append(s)
+        for k, (v0, v1) in enumerate(((662, 722), (848, 984))):
+            s = R.prism(f"stripe{u0}_{k}", F, [(u0, v0), (u0 + 3, v0), (u0 + 3, v1), (u0, v1)], PF - 0.00012, 0.0003)
+            s.data.materials.append(m_inlay)
+            ob_fixed.append(s)
 
     base = R.prism("base", F, G.rounded_rect(36, 990, 964, 1044, 5), YF - 0.010, DEPTH + 0.02)
     R.bevel(base, 0.0055, 6, 40)
