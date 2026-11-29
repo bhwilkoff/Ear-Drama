@@ -576,6 +576,35 @@ off the Mac, published once as layered sprites.**
   `art/radios/render/<radio>/<width>/`, each checked against the index and
   the release, or the site build stops. The web picks the smallest width
   that covers the set's drawn size times the device pixel ratio.
+- **The realism pass (R7b2, 2026-11-29; `radios-art-v2`).** Rules every
+  radio's render now follows, each learned on the cathedral:
+  - *The rig.* The key is close and to the upper left (the light falls off
+    across the front and down to the base). Two dim round cards sit behind
+    the camera, up and to the left (`radio_common.SHEEN`): a flat front seen
+    straight on mirrors only what is beside the lens, so without them a
+    lacquered face shows no sheen, and no smudge, check or rubbed patch can
+    read.
+  - *Procedural noise is in world space* (`NT.noise`), never a part's own
+    bounding box, which stretched it along the base and changed its scale
+    from part to part. A scan is tiled by its real size (`materials.json`
+    scans are a metre square; the cloth 267 mm).
+  - *The finish* (`lacquered`): open pores, toner, blush, checking as
+    hairlines along the grain with a net only where the finish is oldest
+    (color and sheen, never relief), dusting hairlines, dust, and a coat
+    whose roughness varies with handling.
+  - *Wear is never mirrored.* The painted mask says who used the set: one
+    hand, the control it reached most, the shoulder it was lifted by, the
+    edge that met the shelf. Bare wood is a dry grey-tan, never orange.
+  - *Nothing fixed shades a turning sprite*: a knob's pass renders with
+    every other part's shadow off.
+  - *Cost.* Fine detail defeats adaptive sampling; keep checks and pores
+    out of bump chains. The cathedral's body at 2160 px and 128 samples is
+    about 55 runner minutes; a 1000 px museum preview at 96 is 6.
+  - *Where it stands.* Beside the reference it reads as a kept antique in a
+    studio, not yet as a photograph under inspection: the geometry is
+    ideal (true arcs, an even inlay, straight unchipped silhouettes), the
+    veneer scan is soft at 2160, and the knobs' fluting is too regular.
+    Frames in `build/qa/radios-r7b2`.
 
 ---
 
@@ -1228,6 +1257,7 @@ did not cover. Frames are read by the agent before the tick is reported.
 | **R6a The set of seven, web** (done 2026-11-29) | `boxset`, `tabletop`, `transistor` in `design-radios.json`; the `part` layer, the scale's `face`, the toggle and the thumbwheel drawn on the web; the perforation tile; the seven-row table and the tabletop fallback; the golden regenerated | Frames at 1440 dark and 375 light beside Wikimedia Commons photos of surviving sets, three critique passes each; `web_fit_nowplaying.py --radios` over all seven (build/qa/radios-r6a) |
 | **R7a Research and redesign** (done 2026-11-29) | R7 research; §2.6, §2.9, §4.2, §8.1, §9, §10, this table; Decision 094; the platform docs; the spike `tools/radio_render/render_cabinet.py` and `.github/workflows/radio-render.yml` | The spike's frames read beside CC0 museum photographs (R7 §5) |
 | **R7b Pipeline and one radio, web** (built 2026-11-29; the museum frame does not yet pass §2.9's bar: a believable cathedral at a glance, still a clean render on inspection, wear too even; frames in build/qa/radios-r7b) | The cathedral modeled whole (cabinet, fretwork cut into the front, escutcheon, three knobs, dial ground lit and unlit, glass, glow); every layer of §2.9 at three widths; `layout.json`; the release publish step; `tools/test_radio_art.py`; `tools/test_radio_scale_fit.mjs`; League Gothic and Jost subset into `fonts/`; `js/radio.js` stacking sprites with the scale printed per §2.6 | The museum frame beside the CC0 Philco cathedral record, read and judged in writing; the web Now Playing at 375 and 1440, lit and unlit, playing and paused (headless Chrome, muted, iframe at 375); the art test's controls seen to fail; sizes against the budget |
+| **R7b2 The cathedral's realism pass** (done 2026-11-29; `radios-art-v2`; clearly closer, not yet a photograph under inspection, §2.9) | The rig's one-sided key and reflection cards; world-space noise; the lacquer finish; wear that is not mirrored; a stamped escutcheon; the aged dial ground; knob sprites unshaded by fixed parts | Four museum passes read in writing beside the Philco record and the R7b frame (`build/qa/radios-r7b2/side-by-side.jpg`); the stack lit and unlit; the art test against the release; the web at 375 and 1440 |
 | **R7c The seven and radio mode, web** | The other six radios through the same pipeline; radio mode (§4.2) with the chrome rules, Fullscreen API, Wake Lock and exits; Radio in the header and the five-slot options row (§8.1, WEB-DESIGN §6.4 as amended) | Each museum frame beside its form's reference; `web_fit_nowplaying.py --radios` as amended at every size including 844 x 390; the chrome fade and return recorded; real iPhone Safari through `SafariKokoroUITests` with radio mode |
 | **R7d Apple** | Sprite stacking in `RadioArt` (iOS, iPadOS, macOS, tvOS); radio mode as a full-screen cover with hidden bars, idle timer, VoiceOver and Switch Control holding the chrome; the toolbar Radio menu and five-slot options row (iOS-DESIGN §5.3 as amended); Mac full screen; tvOS chrome fade; one build-heavy job at a time | Frames on the open and closed Duo (portrait and landscape), iPhone 12, iPad, the Mac window and full screen, Ben Bedroom; VoiceOver run showing the chrome stays; Release builds clean |
 | **R7e Android** | Sprite stacking in `RadioArt.kt`; immersive radio mode with `keepScreenOn`, `getRecommendedTimeoutMillis`, TalkBack holding the chrome; the top-row Radio button and five-slot row (ANDROID-DESIGN §5.3 as amended); Android TV chrome fade | Pixel 8a portrait and landscape, a tablet or Robolectric 840 dp render, both TVs; TalkBack run; `lintRelease` clean |

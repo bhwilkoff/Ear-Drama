@@ -129,7 +129,14 @@ else:
         u, v = F.uv(k["center"])
         r = k["r"] + 8
         show(k["objects"])
+        # a knob's sprite turns, so nothing fixed may shade it: the escutcheon's rim over the tuning knob's skirt
+        # printed a black band that would have turned with the knob
+        others = [o for o in renderables() if o not in k["objects"]]
+        for o in others:
+            o.visible_shadow = False
         shoot(f"knob-{kid}", (u - r, v - r, u + r, v + r), {"control": kid, "pivot": [round(u, 3), round(v, 3)]})
+        for o in others:
+            o.visible_shadow = True
     show([M["dial"]])
     unlit, lit = M["dial_mats"]
     shoot("dial-unlit", M["boxes"]["dial"])
