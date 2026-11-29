@@ -2,6 +2,7 @@
 """Place the rendered radios' sprites (RADIOS-DESIGN §2.9) under the site, from the release art/radios/render/index.json names.
 
     python3 tools/fetch_radio_art.py DEST [--formats webp]     # tools/assemble_site.sh: DEST = <site>/art/radios/render
+    python3 tools/fetch_radio_art.py apple/Resources/RadioArt --widths 2160   # the Apple bundle's copy (R7d, §2.9)
 
 Downloads each file of the named formats from the index's `release` and writes it at DEST/<radio>/<width>/<layer>.<ext>.
 Each download must match the index's bytes and SHA-256 and the digest GitHub reports for the asset; any mismatch
@@ -45,9 +46,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("dest")
     ap.add_argument("--formats", default="webp")
+    ap.add_argument("--widths", default="", help="comma-separated widths to place; every width when empty")
     A = ap.parse_args()
     idx = json.load(open(INDEX))
-    want = [f for f in idx.get("files", []) if f["path"].rsplit(".", 1)[-1] in A.formats.split(",")]
+    widths = [w for w in A.widths.split(",") if w]
+    want = [f for f in idx.get("files", []) if f["path"].rsplit(".", 1)[-1] in A.formats.split(",")
+            and (not widths or f["path"].split("/")[1] in widths)]
     if not idx.get("radios") or not want:
         print("no rendered radios to place")
         return

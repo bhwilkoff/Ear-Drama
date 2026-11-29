@@ -1394,7 +1394,13 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   fade (`.opacity`, 0.3 s) after 4 s idle and return on a tap off the set; never while
   `UIAccessibility.isVoiceOverRunning`, `isSwitchControlRunning` or Full Keyboard Access is on, a menu is open or
   focus is inside them; `isIdleTimerDisabled` only while it shows and plays; swipe down or Close leaves. At regular
-  width the queue pane steps aside while the radio shows. *Replaced* (R7a): "A `Menu("Radio")` beside Speed and
+  width the queue pane steps aside while the radio shows. **As built (R7d, 2026-11-29):** `RadioMode_iOS`, a
+  `fullScreenCover` over the sheet or the regular-width cover (Off dismisses it onto the player; Close and a swipe
+  down on the room leave Now Playing), on `RadioModeStage`: a top strip (Close, Radio) and a panel (title and event
+  line, scrubber and times, transport, the five-slot `PlayerOptionsRow_iOS`); the set stands above the panel in
+  portrait and beside a right band in landscape when that draws it larger (RADIOS-DESIGN §4.2 rule 4), moving with
+  the fade. An attached keyboard holds the chrome (iOS has no Full Keyboard Access signal), a menu tapped holds it
+  until the next choice or tap, the sleep dialog holds it. The set is stacked from the bundled sprites (§2.9). *Replaced* (R7a): "A `Menu("Radio")` beside Speed and
   Sleep ... replaces only the `PictureWindow` ... inside the same 44% bound ... under 240 pt tall the picture
   returns." Each knob is one accessibility
   element with `.accessibilityAdjustableAction`; the volume knob only follows `AVAudioSession.outputVolume` (the app

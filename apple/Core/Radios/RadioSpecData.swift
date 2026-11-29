@@ -21,6 +21,8 @@ nonisolated struct RadioData: Sendable {
         var lampFadeOffMs = 1000.0, lampFadeOnMs = 300.0, swapMs = 250.0, needleHz = 1.0, darkGlow = 1.4
         var slowDragPtS = 40.0, charEm = 0.56, labelGapEm = 0.6, volumeStep = 0.05
         var sleepMinutes: [Int] = [15, 30, 45, 60]
+        /// Radio mode's idle before the chrome fades (§4.2 rule 2); 4 s while the data file has none, as on the web.
+        var chromeIdleS = 4.0
     }
 
     struct Texture: Sendable { let w: Double, h: Double }
@@ -160,6 +162,7 @@ nonisolated extension RadioData {
         numbers.swapMs = num(n["swapMs"]) ?? numbers.swapMs
         numbers.needleHz = num(n["needleHz"]) ?? numbers.needleHz
         numbers.darkGlow = num(n["darkGlow"]) ?? numbers.darkGlow
+        numbers.chromeIdleS = num(n["chromeIdleS"]) ?? numbers.chromeIdleS
         numbers.slowDragPtS = num(n["slowDragPtS"]) ?? numbers.slowDragPtS
         numbers.charEm = num(n["charEm"]) ?? numbers.charEm
         numbers.labelGapEm = num(n["labelGapEm"]) ?? numbers.labelGapEm

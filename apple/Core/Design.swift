@@ -141,6 +141,13 @@ extension Color {
         }
     }
 
+    // Radio mode's room (RADIOS-DESIGN 4.2): the surround, the pool of light and the chrome's ink over them.
+    nonisolated static let radioSurround = Color.tokenPair(light: 0x120E0B, dark: 0x120E0B)
+    nonisolated static let radioPool = Color.tokenPair(light: 0x2E241B, dark: 0x2E241B)
+    nonisolated static let radioInk = Color.tokenPair(light: 0xF2EDE6, dark: 0xF2EDE6)
+    nonisolated static let radioInkMuted = Color.tokenPair(light: 0xC9BFB2, dark: 0xC9BFB2)
+    nonisolated static let radioRaised = Color.tokenPair(light: 0x2A221B, dark: 0x2A221B)
+
     // The print mount: the ground a contained picture sits on, and the hairline edge around every window.
     nonisolated static let printGround = Color.tokenPair(light: 0xEDEDED, dark: 0x2A2A2E)
     nonisolated static let printEdge = Color.tokenPair(light: 0x131316, dark: 0xF2F2F4, lightAlpha: 0.18, darkAlpha: 0.16)

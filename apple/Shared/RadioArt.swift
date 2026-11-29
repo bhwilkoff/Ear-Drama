@@ -404,8 +404,10 @@ nonisolated struct RadioLook: Equatable, Sendable {
     }
 
     /// One control as drawn for its state: a knob at its angle, a button up or latched, the eye, the clock.
+    /// `onBody`: over a rendered body (§2.9) whose fixed parts are already in the render, only what moves is drawn:
+    /// a button its press, the eye its green sector, the clock its hands.
     func control(_ ctx: GraphicsContext, _ ctl: RadioData.Control, deg: Double, down: Bool, eye: RadioSpec.Eye?,
-                 hands: RadioSpec.Hands?) {
+                 hands: RadioSpec.Hands?, onBody: Bool = false) {
         var c = ctx
         c.translateBy(x: ctl.at[0], y: ctl.at[1])
         switch ctl.kind {
@@ -414,8 +416,8 @@ nonisolated struct RadioLook: Equatable, Sendable {
             if ctl.r > 0 { part(c, ctl.part, sx: ctl.r / 100, sy: ctl.r / 100, deg: deg) }
             else { part(c, ctl.part, sx: ctl.w / 200, sy: ctl.h / 200, deg: deg) }
         case "button":
-            if down { c.translateBy(x: 0, y: 7) }
-            part(c, ctl.part, sx: ctl.w / 100, sy: ctl.h / 100, deg: 0)
+            if down && !onBody { c.translateBy(x: 0, y: 7) }
+            if !onBody { part(c, ctl.part, sx: ctl.w / 100, sy: ctl.h / 100, deg: 0) }
             if down {
                 var shade = c
                 shade.opacity *= 0.16
@@ -423,7 +425,7 @@ nonisolated struct RadioLook: Equatable, Sendable {
             }
         case "eye":
             let s = ctl.r / 100
-            part(c, ctl.part, sx: s, sy: s, deg: 0)
+            if !onBody { part(c, ctl.part, sx: s, sy: s, deg: 0) }
             var f = c
             f.scaleBy(x: s, y: s)
             let disc = Path(ellipseIn: CGRect(x: -72, y: -72, width: 144, height: 144))
@@ -439,12 +441,12 @@ nonisolated struct RadioLook: Equatable, Sendable {
             wedge.closeSubpath()
             f.fill(wedge, with: .color(Self.color("#03160a")))
             f.fill(Path(ellipseIn: CGRect(x: -24, y: -24, width: 48, height: 48)), with: .color(Self.color("#0b0a08")))
-            if !look.plain {
+            if !look.plain && !onBody {
                 fillInBox(f, disc, FillStyle(), box: disc.boundingRect, opacity: 0.25, radial([0.35, 0.3], 0.4, [(0, "#ffffff"), (1, "#ffffff00")]))
             }
         case "clock":
             let s = ctl.r / 100
-            part(c, ctl.part, sx: s, sy: s, deg: 0)
+            if !onBody { part(c, ctl.part, sx: s, sy: s, deg: 0) }
             guard let hour = ctl.hour, let minute = ctl.minute else { return }
             let col = look.plain ? Color.black : Self.color(ctl.handMaterial.flatMap { data.materials[$0]?.base } ?? "#000000")
             func hand(_ g: GraphicsContext, _ h: RadioData.Hand, _ deg: Double, _ color: Color) {
@@ -461,7 +463,7 @@ nonisolated struct RadioLook: Equatable, Sendable {
             hand(c, hour, hands?.hourDeg ?? 0, col)
             hand(c, minute, hands?.minuteDeg ?? 0, col)
             c.fill(Path(ellipseIn: CGRect(x: -10, y: -10, width: 20, height: 20)), with: .color(col))
-            if !look.plain {
+            if !look.plain && !onBody {
                 let rr = 90 * s
                 let disc = Path(ellipseIn: CGRect(x: -rr, y: -rr, width: 2 * rr, height: 2 * rr))
                 fillInBox(c, disc, FillStyle(), box: disc.boundingRect, opacity: 0.45, radial([0.32, 0.26], 0.45, [(0, "#ffffff"), (1, "#ffffff00")]))
@@ -567,10 +569,11 @@ struct RadioControlCanvas: View, Equatable {
     let eye: RadioSpec.Eye?
     let hands: RadioSpec.Hands?
     let lifted: Bool
+    var onBody = false
 
     nonisolated static func == (a: Self, b: Self) -> Bool {
         a.radioID == b.radioID && a.controlID == b.controlID && a.look == b.look && a.deg == b.deg && a.down == b.down
-            && a.eye == b.eye && a.hands == b.hands && a.lifted == b.lifted
+            && a.eye == b.eye && a.hands == b.hands && a.lifted == b.lifted && a.onBody == b.onBody
     }
 
     var body: some View {
@@ -579,7 +582,7 @@ struct RadioControlCanvas: View, Equatable {
             var c = ctx
             c.scaleBy(x: size.width / radio.viewBox[0], y: size.height / radio.viewBox[1])
             let painter = RadioPainter(data: data, radio: radio, look: look)
-            painter.control(c, ctl, deg: deg, down: down, eye: eye, hands: hands)
+            painter.control(c, ctl, deg: deg, down: down, eye: eye, hands: hands, onBody: onBody)
             if lifted {
                 // Hover and ten-foot focus: the control lifts a shade (RADIOS-DESIGN §10.2, §10.3).
                 let r = ctl.kind == "button" ? max(ctl.w, ctl.h) / 2 + 8 : ctl.r > 0 ? ctl.r * 1.12 : max(ctl.w, ctl.h) / 2 * 1.06
@@ -606,6 +609,17 @@ struct RadioArt: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        // §2.9: a radio the render index names, with its sprites in the bundle, is stacked from them.
+        if let layout = RadioSprites.layout(radioID) {
+            RadioSpriteStack(data: data, radioID: radioID, layout: layout, spec: spec, overrides: overrides, needle: needle,
+                             lifted: lifted)
+        } else {
+            drawn
+        }
+    }
+
+    /// The drawn path, for a radio with no render.
+    @ViewBuilder private var drawn: some View {
         let look = RadioLook(dark: scheme == .dark, plain: contrast == .increased)
         let layers = data.radios[radioID]?.layers ?? []
         let lampAt = layers.firstIndex { $0.kind == "lamp" } ?? layers.count

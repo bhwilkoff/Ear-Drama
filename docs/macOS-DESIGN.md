@@ -429,7 +429,12 @@ only here:
   the screen on a dark surround, a transport strip is the chrome and fades after 4 s without pointer or key input
   (never while Full Keyboard Access or VoiceOver is on or focus is in it), the pointer hides until it moves
   (`NSCursor.setHiddenUntilMouseMoves`), Esc leaves full screen. In a window nothing fades: the radio is an object on
-  the desk.
+  the desk. **As built (R7d, 2026-11-29):** `RadioFullScreen_macOS` on `RadioModeStage` (the Radio menu at the top,
+  a panel of title, scrubber, transport and the five slots), shown when the window reports
+  `willEnterFullScreen` (the aspect lock is lifted there and restored on exit); open menus
+  (`NSMenu.didBeginTracking`), VoiceOver, Switch Control and Full Keyboard Access hold the chrome; the display is kept
+  awake (`ProcessInfo.beginActivity(.idleDisplaySleepDisabled)`) only while it plays. The set is stacked from the
+  bundled sprites (RADIOS-DESIGN §2.9) in the window too.
 
 ## §6 Look
 

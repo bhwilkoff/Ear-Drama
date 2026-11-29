@@ -66,6 +66,8 @@ targets:
           - "Resources/EarDrama-tvOS.entitlements"
           # The Top Shelf extension is its own target (EarDramaTopShelf, below).
           - "TopShelf/**"
+          # The radios' sprites ship as one folder (below), never as loose files in the bundle's root.
+          - "Resources/RadioArt/**"
       # The privacy manifest (App Store requirement): named here so it is
       # always a bundle resource, never left to file-type inference.
       - path: apple/Resources/PrivacyInfo.xcprivacy
@@ -79,6 +81,11 @@ targets:
       - path: design-radios.json
         buildPhase: resources
       - path: art/radios
+        type: folder
+        buildPhase: resources
+      # The rendered radios (RADIOS-DESIGN §2.9, R7d): the release's 2160 px WebP sprites, byte for byte
+      # (tools/fetch_radio_art.py; tools/test_radio_art.py holds the copy to the index), decoded by ImageIO.
+      - path: apple/Resources/RadioArt
         type: folder
         buildPhase: resources
     dependencies:

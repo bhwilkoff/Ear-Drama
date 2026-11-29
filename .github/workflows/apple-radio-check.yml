@@ -1,0 +1,70 @@
+name: Apple radio check
+
+# The period radios' Swift tests and frames on a cloud runner (RADIOS-DESIGN §9, §11 R7d), so nothing builds on the
+# owner's Mac (owner 2026-11-29: "Are we using the Mac to make the builds!?"). Runs RadioSpecTests (the golden),
+# RadioChromeTests (radio mode's fade, holds and placement) and the radio render tests, and uploads the frames
+# (each set stacked from its sprites, and radio mode's stage shown and faded) as an artifact to read.
+
+on:
+  push:
+    paths: ['apple/Core/Radios/**', 'apple/Shared/Radio*', 'apple/Tests/Radio*', 'apple/Tests/Render/Radio*',
+            'apple/Resources/RadioArt/**', 'design-radios.json', 'art/radios/**', 'catalog/tests/golden/radio_spec.json',
+            '.github/workflows/apple-radio-check.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: apple-radio-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - name: Select a released Xcode
+        run: |
+          XC="$(ls -d /Applications/Xcode_27.*.app 2>/dev/null | grep -iv beta | sort -V | tail -1)"
+          [ -n "$XC" ] || XC="$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -iv beta | sort -V | tail -1)"
+          sudo xcode-select -s "$XC"
+          echo "DEVELOPER_DIR=$XC/Contents/Developer" >> "$GITHUB_ENV"
+      - name: Generate the project
+        run: |
+          command -v xcodegen >/dev/null || brew install xcodegen
+          xcodegen generate
+      - name: Radio tests and frames (macOS)
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/frames"
+          TEST_RUNNER_GRAMMAR_RENDER_DIR="$RUNNER_TEMP/frames" \
+          xcodebuild test -project EarDrama.xcodeproj -scheme EarDrama -destination 'platform=macOS' \
+            -only-testing:EarDramaTests/RadioSpecTests -only-testing:EarDramaTests/RadioChromeTests \
+            -only-testing:EarDramaRenderTests/RadioRenderTests -only-testing:EarDramaRenderTests/RadioModeRenderTests \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log \
+            | grep -E "error:|Test (Suite|Case|run)|✔|✘|passed|failed|TEST (SUCCEEDED|FAILED)" | tail -120
+      # A test is not a test until seen to fail: VoiceOver no longer holding the chrome, and a knob turn waking
+      # it, must each fail RadioChromeTests. The mutants are applied to the checkout only and never committed.
+      - name: Negative controls (each mutant must fail)
+        run: |
+          set -o pipefail
+          F=apple/Core/Radios/RadioChrome.swift
+          for M in 's/if f.voiceOver || f.switchControl/if f.switchControl/' 's/guard on, input != .radioControl else/guard on else/'; do
+            cp "$F" "$RUNNER_TEMP/keep.swift"
+            sed -i '' "$M" "$F"
+            if cmp -s "$F" "$RUNNER_TEMP/keep.swift"; then echo "::error::mutant $M did not apply"; exit 1; fi
+            xcodebuild test -project EarDrama.xcodeproj -scheme EarDrama -destination 'platform=macOS' \
+              -only-testing:EarDramaTests/RadioChromeTests CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/mutant.log" 2>&1 || true
+            if grep -E "✘ Test .*issue" "$RUNNER_TEMP/mutant.log" | head -5 | grep .; then
+              echo "mutant $M: failed as it must"
+            else
+              echo "::error::mutant $M passed RadioChromeTests"; exit 1
+            fi
+            cp "$RUNNER_TEMP/keep.swift" "$F"
+          done
+      - name: Upload frames
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: radio-frames
+          path: ${{ runner.temp }}/frames
+          if-no-files-found: warn

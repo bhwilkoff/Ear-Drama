@@ -86,7 +86,7 @@ export function onBoards(t) { return group(t, 'onBoard'); }
 export function marks(t) { return group(t, 'mark'); }
 
 // Radio mode's room (RADIOS-DESIGN 4.2): the surround, the pool of light and the
-// chrome's ink over them. Web only until R7d and R7e emit it natively.
+// chrome's ink over them. Web and Apple (R7d); Android when R7e emits it.
 export function radioRoom(t) { return group(t, 'radio'); }
 
 // The print mount (D2c-3): the ground a contained picture sits on and the hairline
@@ -410,6 +410,12 @@ function appleDesign(t) {
   lookup('board', boards(t), 'A genre\'s board, the block a tile or head stands on; the neutral surfaceAlt for a show with no genre.', 'brandSurfaceAlt');
   lookup('onBoard', onBoards(t), 'The one color everything on a board takes; the page text on the neutral board.', 'brandText');
   lookup('mark', marks(t), 'A highlight\'s tint in the script reader (PLAYS-DESIGN 2.10); yellow for a hue the palette does not name.', marks(t).length ? `mark${pascal(marks(t)[0].name)}` : 'brandSurfaceAlt');
+  const room = radioRoom(t);
+  if (room.length) {
+    L.push('');
+    L.push('    // Radio mode\'s room (RADIOS-DESIGN 4.2): the surround, the pool of light and the chrome\'s ink over them.');
+    for (const g of room) L.push(`    nonisolated static let radio${pascal(g.name)} = Color.tokenPair(light: 0x${hex6(g.light)}, dark: 0x${hex6(g.dark)})`);
+  }
   const pm = printMount(t);
   if (pm) {
     L.push('');
