@@ -371,7 +371,57 @@ See §5.
 
 ## 5. Spike: one cathedral cabinet, rendered in CI
 
-SPIKE_RESULT
+`tools/radio_render/render_cabinet.py` (Blender 4.2.9 LTS, `bpy`) builds an
+original cathedral: an arched cabinet with rounded edges on a plinth, a
+raised grille panel with six lancet slots cut by booleans over linen grille
+cloth, a bead molding along the arch, two inlay stripes, an arched brass
+escutcheon over a celluloid dial ground and glass, and three fluted
+Bakelite knobs with pointer notches. Materials: Poly Haven
+`black_walnut_veneer_01` and `american_walnut_veneer` (2k diffuse, normal,
+roughness) under an amber lacquer coat; `rough_linen` desaturated and tinted
+gold; `studio_small_09` for reflections. Wear: inside-AO edge mask broken by
+noise (lacquer rubbed through to lighter wood), AO grime, Voronoi crazing,
+smudged coat roughness, sun fade at the top, tarnished brass, dust on the
+glass. `.github/workflows/radio-render.yml` installs Blender from a release
+mirror on `ubuntu-24.04`, fetches the scans, renders with Cycles on CPU (96
+samples, OpenImageDenoise) and uploads `museum.png` (880 x 1000),
+`sprite_body.png` (transparent, knobs out, contact shadow kept) and
+`sprite_knob.png` (one knob alone). The whole job takes about 10 minutes
+of runner time; nothing ran on the Mac.
+
+Four runs (2026-11-29, Mountain time 06:35 to 07:25): a script error (a
+noise node's `W` input exists only in 4D), an overexposed frame (area
+lights about five times too strong), a correctly exposed frame, and one
+with amber lacquer, stronger wear, finer cloth, knob pointers and inlay.
+Frames: `build/qa/radios-r7a/render2/` and `render3/` (gitignored), beside
+the CC0 references in `build/qa/radios-r7a/reference/`.
+
+**Honest judgment.** The layer cut works: the body sprite has no knobs and
+keeps its contact shadow in alpha, and the knob sprite stands alone, so the
+pipeline produces live parts by construction. The light is right (soft key,
+real contact shadow, specular on the lacquer and the brass, cloth seen
+through the slots in shadow). **But it does not yet read as a photograph of
+a real, well-worn radio.** Beside the Philco cathedral and tombstone
+records it reads as a clean product render: the veneer is straight-grained
+and even where the real sets show figured, book-matched walnut with deep
+amber-red lacquer; the wear is authored but too faint to see at this size
+(no rubbed patches around the knobs, no edge chips, no stains); the grille
+is an applied flat plate where real fronts are cut and carved with
+pilasters and moldings; the knobs are plain discs without knurled skirts;
+the proportions are a little toy-like. None of this is a limit of the
+method; it is modeling and art direction that a light spike did not do.
+
+**What closes the gap (R7b's brief):** model the front as real cabinetry
+(the grille cut into the front, carved pilasters, a shaped base molding,
+screws and escutcheon fixings); use figured and book-matched veneer scans
+with the lacquer's color measured from the reference photographs; paint
+per-radio wear masks (hand-placed rubs around the knobs and the top edge, a
+few chips, water rings) at 4k and drive the shaders with them; knurled
+knob skirts and domed caps; a slightly lower-key light and a touch of lens
+falloff; then a side-by-side frame with the reference that a stranger
+would take for two photographs. If two more iterations do not get there,
+the fallback is the same pipeline with a hand-modeled cabinet (a modeler's
+`.blend` checked in) instead of a scripted one.
 
 ---
 

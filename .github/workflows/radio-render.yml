@@ -4,11 +4,6 @@ name: Radio render
 # Dispatch only. The PNGs come back as an artifact; publishing them is a later tick's job.
 
 on:
-  # TEMPORARY (R7a spike): GitHub cannot dispatch a workflow that is not on main yet,
-  # so the spike branch runs it on push. Removed before review; main keeps dispatch only.
-  push:
-    branches: [r7a-radios-fullscreen-photoreal]
-    paths: [tools/radio_render/**, .github/workflows/radio-render.yml]
   workflow_dispatch:
     inputs:
       samples:
@@ -59,7 +54,7 @@ jobs:
           blender -b --factory-startup -noaudio --python-exit-code 1 \
             --python tools/radio_render/render_cabinet.py -- \
             --tex build/radio-render/tex --out build/radio-render/out \
-            --samples "${{ inputs.samples || 96 }}" --w "${{ inputs.width || 880 }}" --h "${{ inputs.height || 1000 }}"
+            --samples "${{ inputs.samples }}" --w "${{ inputs.width }}" --h "${{ inputs.height }}"
           ls -la build/radio-render/out
           for f in museum.png sprite_body.png sprite_knob.png; do test -s "build/radio-render/out/$f"; done
 
