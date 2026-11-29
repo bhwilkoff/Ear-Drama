@@ -1,14 +1,10 @@
 /**
- * The period radios' rules (Decision 093, docs/RADIOS-DESIGN.md §3 and §6), pure: no DOM, no clock, no chance.
- * js/radio.js draws what these decide; js/radio.test.js runs this file as shipped against
- * catalog/tests/golden/radio_spec.json, which Swift and Kotlin read too. `data` is design-radios.json, parsed.
- *
- * pairRadio(data, item, prefs) -> { radio, year }
- *   item  { year?, date?, held? }   year: an evening's or slot's year; date: 'YYYY[-MM[-DD]]'; held: { radio, year }
- *                                   while a live session holds its set (§3.3)
- *   prefs { on, pin, last }         pin wins; then a held live set; then the air year's row; then last; then fallback
- *   year is null whenever the set was not chosen by the table, so no era is claimed (§3.2).
- *
+ * The period radios' rules (Decision 093, RADIOS-DESIGN §3, §6), pure: no DOM, clock or chance. js/radio.js draws
+ * what they decide; catalog/tests/golden/radio_spec.json holds JS, Swift and Kotlin to them. `data` is
+ * design-radios.json, parsed.
+ * pairRadio(data, item { year?, date?, held? { radio, year } }, prefs { on, pin, last }) -> { radio, year }: the pin,
+ *   else a live session's held set, else the air year's row, else last, else the fallback; year is null unless the
+ *   table chose, so no era is claimed.
  * radioSpec(data, radioId, state) -> what the drawing needs (§6.1), or null for a radio not in `set`.
  */
 const RadioCore = (() => {

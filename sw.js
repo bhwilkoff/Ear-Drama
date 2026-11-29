@@ -98,6 +98,8 @@ const SHELL = [
 ];
 
 const BYPASS = ['/pulse/', '/cast/', '/auth/'];
+// The period radios (Decision 093) load only once Radio is turned on: never precached, kept after first use.
+const ON_USE = ['js/radio-core.js', 'js/radio.js', 'art/radios/'];
 const DATA_TIMEOUT_MS = 4000;
 
 self.addEventListener('install', (event) => {
@@ -169,6 +171,7 @@ self.addEventListener('fetch', (event) => {
   if (sameOrigin && BYPASS.some((p) => url.pathname.startsWith(p))) return;
   if (isData(request, url)) { event.respondWith(data(request)); return; }
   if (!sameOrigin) return;
+  if (ON_USE.some((p) => url.pathname.startsWith(new URL(p, self.registration.scope).pathname))) { event.respondWith(data(request)); return; }
   if (request.mode === 'navigate' || SHELL.some((p) => new URL(p, self.registration.scope).pathname === url.pathname)) {
     event.respondWith(shell(request));
   }

@@ -277,6 +277,7 @@ const Player = (() => {
   let ctx = null;
   let graph = null;           // { source, comp, out }
   let fade = 1;               // the sleep timer's fade, 0..1
+  let level = 1;              // the person's own volume (a period radio's knob, Decision 093), 0..1; never stored
   let corsReady = false;      // the loaded copy was fetched with CORS, so the graph can hear it
   let plainRetry = false;     // a copy refused with CORS was loaded again without it
 
@@ -334,11 +335,22 @@ const Player = (() => {
   function setOutput(f) {
     fade = f;
     if (graph) {
-      graph.out.gain.value = audio.muted ? 0 : f;
+      graph.out.gain.value = audio.muted ? 0 : f * level;
       audio.volume = 1;
     } else {
-      audio.volume = f;
+      audio.volume = f * level;
     }
+  }
+  /** The app's own output level, where a page can set one: not iPhone or iPad (Safari ignores it) or a TV. */
+  function canSetVolume() {
+    const tv = typeof document !== 'undefined' && document.documentElement && document.documentElement.classList.contains('tv');
+    return !appleTouch && !tv;
+  }
+  function setVolume(v) {
+    if (!canSetVolume()) return;
+    level = Math.max(0, Math.min(1, Number(v) || 0));
+    setOutput(fade);
+    emit('volume');
   }
 
   if (typeof document !== 'undefined' && document.addEventListener) {
@@ -525,7 +537,9 @@ const Player = (() => {
     setArcSource(fn) { arcSource = fn; },
     play: personPlay, pause: personPause, toggle: personToggle, seek: person(seek),
     back: person(back), forward: person(forward), setRate: person(setRate),
-    hold: holdPage, release, setFollowing, follow, setGuestHold, setLeveling, wake,
+    hold: holdPage, release, setFollowing, follow, setGuestHold, setLeveling, wake, setVolume,
+    get volume() { return level; },
+    get canSetVolume() { return canSetVolume(); },
     get leveling() { return leveling(); },
     get canLevel() { return canLevel(); },
     get leveled() { return !!graph && levelOn(); },

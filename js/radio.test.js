@@ -107,6 +107,18 @@ test('the menu: Off, Match the air date, then the radios by name in set order (�
   ok(C.KEYS.on === 'ed.radio.on' && C.KEYS.pin === 'ed.radio.pin' && C.KEYS.last === 'ed.radio.last', 'the stored keys of §8.3');
 });
 
+test('index.html offers the same choices: the np-radio menu and Library\'s Radio row (§8.1, §8.2)', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const sel = /<select id="np-radio">([\s\S]*?)<\/select>/.exec(html);
+  ok(sel, 'no select#np-radio');
+  const opts = [...sel[1].matchAll(/<option value="([^"]+)">([^<]+)<\/option>/g)].map(m => `${m[1]}=${m[2]}`);
+  const want = C.menu(DATA).map(x => `${x.value}=${x.text}`);
+  ok(JSON.stringify(opts) === JSON.stringify(want), `menu ${opts.join(', ')}`);
+  const lib = [...html.matchAll(/name="radio-choice" value="([^"]+)"(?: checked)?> ([^<]+)<\/label>/g)].map(m => `${m[1]}=${m[2].trim()}`);
+  ok(JSON.stringify(lib) === JSON.stringify(want), `Library row ${lib.join(', ')}`);
+  ok(/value="off" checked/.test(html), 'Off is the default (§4.2 item 5)');
+});
+
 test('labels name a year only when the table chose the set (§3.2, honesty item 6)', () => {
   for (const c of golden.cases) {
     const y = c.state.year;

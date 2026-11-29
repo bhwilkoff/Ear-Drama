@@ -1289,6 +1289,20 @@ const API = (() => {
   }
 
   /**
+   * The period radios' art (Decision 093, RADIOS-DESIGN §2): design-radios.json at the site's root, beside the
+   * shell, fetched only once Radio is first turned on and kept by the service worker after that.
+   */
+  let radiosOnce = null;
+  function radios() {
+    if (!radiosOnce) {
+      radiosOnce = fetch(new URL('design-radios.json', document.baseURI), { signal: AbortSignal.timeout(15000) })
+        .then(r => { if (!r.ok) throw new DataError('error', `${r.status} design-radios.json`); return r.json(); })
+        .catch(e => { radiosOnce = null; throw e; });
+    }
+    return radiosOnce;
+  }
+
+  /**
    * The castable plays (PLAYS-DESIGN §3): catalog/plays/castable-scripts.json,
    * served at data/plays/. Only scripts the rights test calls castable and
    * whose parse is clean are in it; the client adds no filter of its own.
@@ -1978,7 +1992,7 @@ const API = (() => {
     personPage, lifeYears, personGroups, searchPeople, voices,
     sounds, transcript, transcriptCues, cuesURL, transcriptLines, transcriptLabel, transcriptSnippet, saidWords, searchSaidNumbers,
     dateQuery, dateLabel, searchAired,
-    localDate, tonight, tonightFile, onAir, stations, onNow, ahead, castableScripts, playLibrary, playIndex, playCollections, playCharacters, playSaid, playLines, playScriptOnce, playScript, playWindowPicture, account,
+    localDate, tonight, tonightFile, onAir, stations, onNow, ahead, castableScripts, radios, playLibrary, playIndex, playCollections, playCharacters, playSaid, playLines, playScriptOnce, playScript, playWindowPicture, account,
   };
 })();
 
