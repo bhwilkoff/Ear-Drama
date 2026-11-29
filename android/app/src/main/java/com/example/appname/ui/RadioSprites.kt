@@ -89,7 +89,9 @@ object RadioSprites {
         val key = "$radio/$file@$step"
         cache.get(key)?.let { return it }
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        open(context, path(radio, file))?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: return null
+        // A bounds-only decode returns null by design; the sizes land in `bounds`.
+        val opened = open(context, path(radio, file))?.use { BitmapFactory.decodeStream(it, null, bounds); true } ?: false
+        if (!opened || bounds.outWidth <= 0) return null
         var sample = 1
         while (bounds.outWidth / (sample * 2) >= step) sample *= 2
         val opts = BitmapFactory.Options().apply { inSampleSize = sample; inPreferredConfig = Bitmap.Config.ARGB_8888 }
