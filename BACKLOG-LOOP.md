@@ -238,7 +238,7 @@ into the now playing view, but only if you enable them. Please make use of an au
 - [x] **R6a The set of seven, web** (2026-11-29; frames build/qa/radios-r6a): battery set with horn, streamline
   tabletop, transistor portable in design-radios.json; tabletop the undated fallback; new `part` trim layer, scale
   `face`, toggle and thumbwheel drawing, perforation tile; golden regenerated (34 + 267). **Ports must rerun the golden**:
-- [ ] **R6b Apple** and **R6c Android**: the three radios on each stack; RadioSpec's `power` label rule (a toggle is
+- [x] **R6b Apple** and **R6c Android**: the three radios on each stack; RadioSpec's `power` label rule (a toggle is
   "Power"); draw the `part` layer, `face` (white high-contrast ink on a dark face), toggle (bat -180/0) and thumbwheel
   (vertical drag; parts in a 200-unit box), the perforation tile; no glow where there is no lamp layer; rerun
   RadioSpecTests / RadioSpecTest against the regenerated golden; menu and Library rows in `set` order.
@@ -471,3 +471,4 @@ GRW request sent or not.
 - 2026-11-28 23:16: R4 merged (Apple radios: Canvas renderer, Radio menu, Mac radio window, tvOS focus stop; 3 Release builds 0 warnings; 795 Core tests; golden 26+153 cases). Seen on the open Duo and a Mac window; not on the iPhone 12 or the Apple TV (Ear Drama running on both). Fixed the radio window's empty state (design rule). R5 Android running.
 - 2026-11-29 00:15: R5 merged (Android radios: Canvas painter, Radio menu, TV focus stop; 923 unit tests, lint clean; golden 26+153; Pixel 8a and Google TV frames read). 1.2.2 (184) dispatched to TestFlight and Play internal. R6a (the three remaining radios on the web) running.
 - 2026-11-29 00:52: 1.2.2 (184) on TestFlight and Play internal; site live. R6a done on branch worktree-agent-a87d22a5c01571b68 (battery set, tabletop, transistor on the web; golden 34+267); held off main until the Apple and Android ports land on top (the native goldens and parsers would break). R6b Apple running on that branch.
+- 2026-11-29 02:20: R6a-c merged: the set of seven on web, Apple and Android (golden 34+267 on all three; Increase Contrast black-cabinet bug fixed on all three; Mac focus ring fixed). Frames build/qa/radios-r6a/b/c. Android CI green on main (ReadRenderTest failures were local only). 1.2.3 (185) to TestFlight and Play internal. Left for R6 polish: iPhone 12, iPad and Apple TV frames (owner's Ear Drama was running each time), VoiceOver/TalkBack tap-tier runs, Reduce Motion frames, radio keys in Export my data, colorways (owner).
