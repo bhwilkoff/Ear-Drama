@@ -235,6 +235,13 @@ into the now playing view, but only if you enable them. Please make use of an au
 - [x] **R3b Realism pass (web)** (merged 2026-11-28; frames build/qa/radios-r3b): console cropped at 1440; wood depth, crisp bevels, plastic gloss, glass, knobs, eye, tracery, wear. Art settled before ports.
 - [x] **R4 Apple** (merged 2026-11-28; Duo and Mac frames in build/qa/radios-r4; iPhone 12 and Ben Bedroom skipped: the owner's Ear Drama was running) (iOS, iPad, Duo, macOS; tvOS ten-foot variant). Frames on the iPhone 12 and the Duo.
 - [ ] **R5 Android** (phone, tablet; TV variant). Frames on the Pixel 8a and Google TV.
+- [x] **R6a The set of seven, web** (2026-11-29; frames build/qa/radios-r6a): battery set with horn, streamline
+  tabletop, transistor portable in design-radios.json; tabletop the undated fallback; new `part` trim layer, scale
+  `face`, toggle and thumbwheel drawing, perforation tile; golden regenerated (34 + 267). **Ports must rerun the golden**:
+- [ ] **R6b Apple** and **R6c Android**: the three radios on each stack; RadioSpec's `power` label rule (a toggle is
+  "Power"); draw the `part` layer, `face` (white high-contrast ink on a dark face), toggle (bat -180/0) and thumbwheel
+  (vertical drag; parts in a 200-unit box), the perforation tile; no glow where there is no lamp layer; rerun
+  RadioSpecTests / RadioSpecTest against the regenerated golden; menu and Library rows in `set` order.
 - [ ] **R6 Polish pass**: owner-eye review of every radio on every platform against the research photos; reduce
   motion; VoiceOver/TalkBack; a sound test only with the owner's yes.
 

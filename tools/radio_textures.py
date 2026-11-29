@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""The period radios' texture tiles (Decision 093, RADIOS-DESIGN §2.7): straight grain, figure, crazing, cloth and
-fine noise, made here from fixed seeds so no
+"""The period radios' texture tiles (Decision 093, RADIOS-DESIGN §2.7): straight grain, figure, crazing, cloth,
+fine noise and a punched grille, made here from fixed seeds so no
 license question arises and every platform ships the same bitmaps. Stdlib only: integer-hash lattice noise and a
 small PNG writer. The seeds and sizes are `textures` in design-radios.json; the tiles go to art/radios/*.png.
 
@@ -194,7 +194,40 @@ def noise(w, h, seed):
     return rows
 
 
-MAKERS = {'wood-grain': wood, 'wood-figure': figure, 'crazing': crazing, 'cloth-weave': cloth, 'fine-noise': noise}
+def perforation(w, h, seed):
+    """A punched metal grille: round holes on a staggered grid, 4 rows of 4 across the tile (alternate rows moved half
+    a pitch, so the stagger repeats). Each hole is dark where the cloth behind shows, darkest under its upper-left
+    edge (the plate's thickness shades it) and lighter along its lower-right rim, antialiased by 4 x 4 samples."""
+    n = 4
+    p = w / n
+    rad = 0.3 * p
+    rows = []
+    for y in range(h):
+        row = bytearray(w)
+        for x in range(w):
+            acc = 0.0
+            for sy in range(4):
+                for sx in range(4):
+                    px, py = x + (sx + 0.5) / 4, y + (sy + 0.5) / 4
+                    j = int(py // p)
+                    off = (p / 2) if j % 2 else 0.0
+                    k = math.floor((px - off) / p)
+                    dx, dy = px - ((k + 0.5) * p + off), py - (j + 0.5) * p
+                    d = math.hypot(dx, dy)
+                    if d > rad:
+                        acc += 255
+                        continue
+                    depth = 54 + 14 * hash2(k % n, j % n, seed)
+                    lit = (dx + dy) / (rad * 1.414)
+                    rim = max(0.0, (d / rad - 0.72) / 0.28)
+                    acc += depth + max(0.0, lit) * rim * 120 - max(0.0, -lit) * 24 * (1 - rim)
+            row[x] = max(0, min(255, int(round(acc / 16 / 3)) * 3))
+        rows.append(row)
+    return rows
+
+
+MAKERS = {'wood-grain': wood, 'wood-figure': figure, 'crazing': crazing, 'cloth-weave': cloth, 'fine-noise': noise,
+          'perforation': perforation}
 
 
 def paeth(a, b, c):
