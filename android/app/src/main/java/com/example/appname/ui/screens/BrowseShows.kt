@@ -94,62 +94,25 @@ import java.util.Locale
 private const val PAGE = 200
 
 /**
- * Browse (§4.2; was Series): radio series by "Has a script", network, decade, and genre,
- * in one of the web's orders (§5 `seriesBrowse`; the listener drives it, so no
- * `recommendAnd`). The plays moved to Record (Decision 075). Every
- * series facet comes from the data, each counted against the others'
- * selection; "Has a script" keeps the series with a
- * linked episode (§3.1). R11c: the results are show tiles
- * (the show line), with the decade by genre field above them, or beside them
- * at expanded widths.
+ * Search's field-empty body, Browse as it was (§4.2, Decision 092): radio series by "Has a script", network, decade, and
+ * genre, in one of the web's orders (§5 `seriesBrowse`; the listener drives it, so no `recommendAnd`). Every series facet
+ * comes from the data, each counted against the others' selection; "Has a script" keeps the series with a linked episode
+ * (§3.1). R11c: the results are show tiles (the show line), with the decade by genre field above them, or beside them at
+ * expanded widths.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SeriesBrowseScreen(
+fun BrowseShows(
+    state: SearchFilterState,
     onOpenSeries: (String) -> Unit,
-    /** A genre the series page asked Browse to filter to; [onGenreRequestHandled] clears it. */
-    genreRequest: String? = null,
-    onGenreRequestHandled: () -> Unit = {},
-    /** Home's "All" asked for the Ear dramas scope; [onDramasRequestHandled] clears it. */
-    dramasRequest: Boolean = false,
-    onDramasRequestHandled: () -> Unit = {},
-    /** Home's "All" asked for the Voices scope; [onVoicesRequestHandled] clears it. */
-    voicesRequest: Boolean = false,
-    onVoicesRequestHandled: () -> Unit = {},
-    onOpenDrama: (String) -> Unit = {},
-    onOpenPerson: (String) -> Unit = {},
-    onOpenScript: (String) -> Unit = {},
+    modifier: Modifier = Modifier,
 ) {
-    var scopeKey by rememberSaveable { mutableStateOf(com.example.appname.navigation.FindDoor.scope?.takeIf { it in setOf("shows", "voices", "dramas", "plays") } ?: "shows") }
-    val dramas = scopeKey == "dramas"
-    LaunchedEffect(dramasRequest) {
-        if (dramasRequest) {
-            scopeKey = "dramas"
-            onDramasRequestHandled()
-        }
-    }
-    LaunchedEffect(voicesRequest) {
-        if (voicesRequest) {
-            scopeKey = "voices"
-            onVoicesRequestHandled()
-        }
-    }
-    var hasScript by rememberSaveable { mutableStateOf(false) }
     val allPlays = rememberCastableRows()
-    var genre by rememberSaveable { mutableStateOf<String?>(null) }
-    var decade by rememberSaveable { mutableStateOf<Int?>(null) }
-    var network by rememberSaveable { mutableStateOf<String?>(null) }
-    var sort by rememberSaveable { mutableStateOf(SeriesSort.Popular) }
-    var singles by rememberSaveable { mutableStateOf(false) }
+    val genre = state.genre
+    val decade = state.decade
+    val network = state.network
+    val sort = state.sort
+    val singles = state.singles
     var pages by rememberSaveable(genre, decade, network, sort, singles) { mutableIntStateOf(1) }
-    LaunchedEffect(genreRequest) {
-        if (genreRequest != null) {
-            hasScript = false; decade = null; network = null; singles = false
-            genre = genreRequest
-            scopeKey = "shows"
-            onGenreRequestHandled()
-        }
-    }
     val scope = rememberCoroutineScope()
     val isTv = LocalContext.current.isTelevision()
     var headerItems by remember { mutableIntStateOf(1) }
@@ -176,28 +139,8 @@ fun SeriesBrowseScreen(
         SeriesSort.Episodes -> "Most episodes"
         SeriesSort.FirstAired -> "Oldest first"
     }
-    val bar = TopAppBarDefaults.enterAlwaysScrollBehavior()
-    Scaffold(modifier = Modifier.nestedScroll(bar.nestedScrollConnection), topBar = { TopAppBar(title = { Text("Browse") }, scrollBehavior = bar) }) { padding ->
-      Column(Modifier.padding(padding)) {
-        // Plays is the TV's scope (B31 §3.7, ANDROID-DESIGN §9.2): on a phone and a tablet the plays are Record's.
-        val scopes = if (isTv) listOf("shows" to "Shows", "plays" to "Plays") else listOf("shows" to "Shows", "voices" to "Voices", "dramas" to "Ear dramas")
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp)) {
-            scopes.forEachIndexed { i, (key, label) ->
-                SegmentedButton(
-                    selected = scopeKey == key,
-                    onClick = { if (scopeKey != key) { scopeKey = key; haptics(Haptic.Selection) } },
-                    shape = SegmentedButtonDefaults.itemShape(i, scopes.size),
-                    modifier = Modifier.tvFocusMark(),
-                ) { Text(label) }
-            }
-        }
-        if (scopeKey == "plays" && isTv) {
-            PlaysScopeTv(onOpenScript, Modifier.weight(1f))
-        } else if (scopeKey == "voices" && !isTv) {
-            VoicesScope(onOpenPerson, Modifier.weight(1f))
-        } else if (dramas && !isTv) {
-            EarDramasScope(onOpenDrama, Modifier.weight(1f))
-        } else LoadableContent(series, Modifier.weight(1f)) { rows ->
+    run {
+        LoadableContent(series, modifier) { rows ->
             val gridState = rememberLazyGridState()
             val nearEnd by remember {
                 derivedStateOf {
@@ -208,14 +151,11 @@ fun SeriesBrowseScreen(
             LaunchedEffect(nearEnd, rows.size) {
                 if (nearEnd && rows.size >= PAGE * pages) pages += 1
             }
-            // On a TV the D-pad starts on the first filter chip (§9.2).
-            val chips = remember { FocusRequester() }
-            ClaimTvFocus(chips, Unit)
             // "Has a script" keeps the series with an episode linked to a script this bundle holds (§4.2).
             val bundled = allPlays.mapTo(HashSet()) { it.id }
             val linked = (scripted as? Loadable.Ready)?.value.orEmpty()
             val seriesRows = when {
-                hasScript -> rows.filter { r -> linked[r.key].orEmpty().any { it in bundled } }
+                state.hasScript -> rows.filter { r -> linked[r.key].orEmpty().any { it in bundled } }
                 else -> rows
             }
             val tiles = seriesRows.map { row ->
@@ -232,70 +172,15 @@ fun SeriesBrowseScreen(
                 }
             }
             val filters: @Composable () -> Unit = {
-                LazyRow(
-                    modifier = Modifier.focusRequester(chips),
-                    contentPadding = PaddingValues(horizontal = Spacing.S4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp),
-                ) {
-                    if (allPlays.isNotEmpty()) {
-                        item(key = "script") {
-                            FilterChip(
-                                selected = hasScript,
-                                onClick = { hasScript = !hasScript; haptics(Haptic.Selection) },
-                                label = { Text("Has a script") },
-                                modifier = Modifier.tvFocusMark(),
-                            )
-                        }
-                    }
-                    item(key = "sort") {
-                        MenuChip(
-                            label = sort.label,
-                            selected = sort != SeriesSort.Popular,
-                            choices = SeriesSort.entries.map { it to it.label },
-                            onChoose = { if (it != sort) { sort = it; haptics(Haptic.Selection) } },
-                        )
-                    }
-                    item(key = "network") {
-                        val facet = (networks as? Loadable.Ready)?.value.orEmpty()
-                        val number = NumberFormat.getIntegerInstance(Locale.US)
-                        MenuChip(
-                            label = network ?: "Network",
-                            selected = network != null,
-                            choices = listOf<Pair<String?, String>>(null to "All networks") +
-                                facet.map { it.value to "${it.value} (${number.format(it.series)})" },
-                            onChoose = { if (it != network) { network = it; haptics(Haptic.Selection) } },
-                        )
-                    }
-                    if (isTv && letters.size > 1) {
-                        items(letters, key = { "az$it" }) { l ->
-                            FilterChip(
-                                selected = false,
-                                onClick = { jumpTo(l); haptics(Haptic.Selection) },
-                                label = { Text(l) },
-                                modifier = Modifier.tvFocusMark(),
-                            )
-                        }
-                    }
-                    val decadeList = (decades as? Loadable.Ready)?.value.orEmpty()
-                    items(decadeList, key = { "d$it" }) { d ->
-                        FilterChip(
-                            selected = decade == d,
-                            onClick = { decade = if (decade == d) null else d; haptics(Haptic.Selection) },
-                            label = { Text("${d}s") },
-                            modifier = Modifier.tvFocusMark(),
-                        )
-                    }
-                    val genreList = (genres as? Loadable.Ready)?.value.orEmpty()
-                        .mapNotNull { g -> DisplayVocabulary.genreName(g)?.let { g to it } }
-                    items(genreList, key = { "g${it.first}" }) { (g, name) ->
-                        FilterChip(
-                            selected = genre == g,
-                            onClick = { genre = if (genre == g) null else g; haptics(Haptic.Selection) },
-                            label = { Text(name) },
-                            modifier = Modifier.tvFocusMark(),
-                        )
-                    }
-                }
+                SearchFilterRow(
+                    state,
+                    scriptAvailable = allPlays.isNotEmpty(),
+                    networks = (networks as? Loadable.Ready)?.value.orEmpty().map { it.value to it.series },
+                    decades = (decades as? Loadable.Ready)?.value.orEmpty(),
+                    genres = (genres as? Loadable.Ready)?.value.orEmpty(),
+                    letters = if (isTv && letters.size > 1) letters else emptyList(),
+                    onJump = jumpTo,
+                )
             }
             val countLine: @Composable () -> Unit = {
                 Row(
@@ -305,10 +190,10 @@ fun SeriesBrowseScreen(
                 ) {
                     if (singles) {
                         Text("${formatCount(singleCount)} single recordings", style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                        TextLink("${formatCount(showCount)} shows", onClick = { singles = false; haptics(Haptic.Selection) })
+                        TextLink("${formatCount(showCount)} shows", onClick = { state.singles = false; haptics(Haptic.Selection) })
                     } else {
                         Text("${formatCount(showCount)} shows", style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                        TextLink("${formatCount(singleCount)} single recordings", onClick = { singles = true; haptics(Haptic.Selection) })
+                        TextLink("${formatCount(singleCount)} single recordings", onClick = { state.singles = true; haptics(Haptic.Selection) })
                     }
                 }
             }
@@ -327,7 +212,7 @@ fun SeriesBrowseScreen(
                         }
                         DecadeFieldView(
                             field, genre, decade,
-                            onCell = { g, d -> genre = g; decade = d; haptics(Haptic.Selection) },
+                            onCell = { g, d -> state.genre = g; state.decade = d; haptics(Haptic.Selection) },
                             modifier = Modifier.padding(horizontal = Spacing.S4.dp),
                         )
                     }
@@ -364,8 +249,7 @@ fun SeriesBrowseScreen(
                                 EmptyMessage(
                                     "Nothing matches these filters.",
                                     action = EmptyAction("Clear filters") {
-                                        hasScript = false; genre = null; decade = null; network = null
-                                        singles = false
+                                        state.clear()
                                         haptics(Haptic.Selection)
                                     },
                                     claimTvFocus = false,
@@ -419,7 +303,6 @@ fun SeriesBrowseScreen(
                 }
             }
         }
-      }
     }
 }
 

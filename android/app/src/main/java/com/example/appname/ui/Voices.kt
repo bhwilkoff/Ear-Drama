@@ -82,13 +82,14 @@ fun VoicesShelf(voices: List<PersonRow>, onOpenPerson: (String) -> Unit, modifie
     }
 }
 
-/** Browse's Voices scope: the count, then the faces, most heard first. */
+/** Search's Voices scope: the faces, most heard first; with words in the field, the names those words begin (Decision 092). */
 @Composable
-fun VoicesScope(onOpenPerson: (String) -> Unit, modifier: Modifier = Modifier) {
+fun VoicesScope(onOpenPerson: (String) -> Unit, modifier: Modifier = Modifier, query: String = "") {
     val voices by rememberCatalogQuery { db -> db.voices() }
-    LoadableContent(voices, modifier) { rows ->
+    LoadableContent(voices, modifier) { all ->
+        val rows = all.filter { com.example.appname.data.SearchNarrowing.nameMatches(it.person.name, query) }
         if (rows.isEmpty()) {
-            EmptyMessage("No voices listed yet.")
+            EmptyMessage(if (all.isEmpty()) "No voices listed yet." else "No matches for “$query”.")
             return@LoadableContent
         }
         LazyVerticalGrid(

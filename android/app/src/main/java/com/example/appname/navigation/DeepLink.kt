@@ -1,12 +1,13 @@
 package com.example.appname.navigation
 
+import com.example.appname.data.SearchFilters
 import com.example.appname.plays.PlaysShare
 import com.example.appname.plays.ReadCore
 
 /**
  * DEEP_LINKS.md's URL shapes, parsed into inbox requests. Every
  * `eardrama://` link has its `https://eardrama.org` twin with the same path:
- * `series/{key}`, `episode/{percent-encoded id}`, `person/{id}`, `search?q=`,
+ * `series/{key}`, `episode/{percent-encoded id}`, `person/{id}`, `search?q=&genre=&decade=&network=&script=1&sort=` (`browse` and a bare `series` are the same page),
  * `library`, `parts`, `drama/{id}`, `invite#{token}`. Anything else (the OAuth callback, an unknown
  * path) yields nothing, so the app opens where it was. Pure Kotlin, tested
  * without a device.
@@ -34,10 +35,11 @@ object DeepLink {
             return queryParam(query, "room")?.trim()?.takeIf { it.isNotEmpty() && it.length <= 32 }?.let(InboxRequest::Room)
         }
         return when (segments.firstOrNull()) {
-            "series" -> segments.getOrNull(1)?.let(InboxRequest::Series)
+            "series" -> segments.getOrNull(1)?.let(InboxRequest::Series) ?: searchOf(query, "")
+            "browse" -> searchOf(query, "")
             "episode" -> segments.getOrNull(1)?.let(InboxRequest::Item)
             "person" -> segments.getOrNull(1)?.let(InboxRequest::Person)
-            "search" -> InboxRequest.Search(queryParam(query, "q").orEmpty())
+            "search" -> searchOf(query, queryParam(query, "q").orEmpty())
             "drama" -> segments.getOrNull(1)?.let(InboxRequest::Drama)
             "library" -> InboxRequest.Tab(Tab.Library.name)
             "parts" -> InboxRequest.Parts
@@ -48,6 +50,10 @@ object DeepLink {
             else -> null
         }
     }
+
+    /** Search's address: `q` and Browse's filters (`genre`, `decade`, `network`, `script=1`, `sort`; Decision 092). */
+    private fun searchOf(query: String, q: String) =
+        InboxRequest.Search(q, SearchFilters.fromParams { queryParam(query, it) })
 
     private fun queryParam(query: String, name: String): String? =
         query.split('&').firstOrNull { it.substringBefore('=') == name }

@@ -243,23 +243,34 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
 
 ## §3 Navigation shell
 
-- **§3.1 Five sections, Record among them** (Decision 075, owner
+- **§3.1 Four sections, Record among them** (Decision 075, owner
   2026-11-14: *"It is entirely unclear what the app is or how to use it
   easily"*; *"The ability/functionality for recording new Ear Dramas is
-  significantly buried"*). **Five tabs, hard set: Home, Browse, Record,
-  Search, Library** (`Tab`, `navigation/Routes.kt`), with Material icons
-  Home, Explore, Mic, Search, and Bookmarks. **Stations** is pushed from
+  significantly buried"*; Decision 092, owner 2026-11-28: *"Can we combine
+  the search and browse functionalities? ... I don't know that we need two
+  different surfaces/pages at all."*). **Four tabs, hard set: Home, Search,
+  Record, Library** (`Tab`, `navigation/Routes.kt`), with Material icons
+  Home, Search, Mic, and Bookmarks. Browse is not a tab: it is Search's
+  body (§4.2, §4.5), and the doors and links named `browse` and `series`
+  open Search. **Stations** is pushed from
   Home (`Route.Radio`, from On the air's "All stations") and **Surprise** is the Home top bar's one action (Shuffle),
   pushing `Route.Surprise`; neither is a tab. `NavigationSuiteScaffold`
-  draws a bar, a rail, or a drawer by window size; five items is inside
+  draws a bar, a rail, or a drawer by window size; four items is inside
   Material's three to five. Each tab owns one verb: Home what is on now
-  and where to start, Browse every show by facet, Record making an ear
-  drama (your productions, then the plays), Search find, Library yours.
+  and where to start, Search find (by word or by facet), Record making an
+  ear drama (your productions, then the plays), Library yours.
   "Record this" sits beside Play on any page with a castable script.
   **On a TV** (Android TV, Fire TV) there is no Record tab: a TV records
-  nothing (PLAYS-DESIGN §2), so the rail shows Home, Browse, Search,
+  nothing (PLAYS-DESIGN §2), so the rail shows Home, Search,
   Library, Home has no Record a play row, and the plays, the
   Surprise play, and Ear dramas are not shown.
+  - *Replaced* (2026-11-28, Decision 092): "**Five tabs, hard set: Home,
+    Browse, Record, Search, Library** ... with Material icons Home,
+    Explore, Mic, Search, and Bookmarks ... five items is inside
+    Material's three to five. Each tab owns one verb: Home what is on now
+    and where to start, Browse every show by facet, Record making an ear
+    drama (your productions, then the plays), Search find, Library yours
+    ... so the rail shows Home, Browse, Search, Library".
   - *Replaced* (2026-11-14, Decision 075): "**Five tabs, hard set: Home,
     Browse, Stations, Search, Library** ... No tab is named for a content
     type: plays sit in Browse and Search beside the series".
@@ -359,6 +370,11 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   of S-tier labels. On Google TV
   the hero and the dial follow tvOS-DESIGN §4.1r (focus does the work; the label never adds focus
   chrome a picture would not). Built in Round 3 V6.
+- **§4.2 Browse is Search's body** (Decision 092, 2026-11-28; was a tab). With the field empty, Search is the page below,
+  unchanged, under its field and scope bar (`BrowseShows`); with words in the field it is §4.5's results narrowed by the same
+  filter chips (`SearchFilterRow`, one row for both), each facet counted over the query's matches with the other facets applied
+  (`SearchNarrowing.counts`). *Replaced*: "**§4.2 Browse** (was Series) lists radio series" as a page of its own, with its own
+  "Browse" top bar. The rest of this entry describes the empty-field page.
 - **§4.2 Browse** (was Series) lists radio series; the plays moved to
   Record (§4.9a, Decision 075), so the Kind chip and every clause below
   about plays in Browse are replaced. A Kind chip (Any kind, Series, Plays) and a "Has a script"
@@ -419,6 +435,14 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   the sponsor shows only where the catalog carries the contract's
   `sponsor` column (probed, as Apple does; the pipeline computes it). Share is the top bar's action
   (§4.12).
+- **§4.5a Search's filters** (Decision 092). The `DockedSearchBar` is always drawn, then the scope bar (Shows | Voices | Ear
+  dramas; a TV's is Shows | Plays, §9.2b), then the filter chips. Typed, Series narrow by the series' genre, network, decade (its
+  run overlaps it, as Browse) and script, in the Sort's order; episodes by their series' genre, network and script and by their
+  own air date's decade (`SearchNarrowing`, a pure function with `SearchFiltersTest`, mirroring Apple's). People, Plays,
+  Characters, Lines, Your scripts and Add a script leave while any filter is set and return when it is cleared; a filtered search
+  with nothing left offers "Clear filters". With words in the field the Voices and Ear dramas scopes keep the names and titles
+  the words begin. Typing on a TV leaves the Plays scope for Shows. The address is `search?q=&genre=&decade=&network=&script=1&sort=`
+  (`DeepLink`, `InboxRequest.Search`); a series page's genre opens Search with that genre set. Android Auto keeps its car tabs.
 - **§4.5 Search** is a `DockedSearchBar` ("Titles, series, people"),
   debounced, with Clear, series first, then People (§4.15), then plays (title and author,
   word-prefix; *replaced* 2026-11-26 by B31 §3.3, WEB-DESIGN §4.6's plays rule, `PlaySearchSections`: **Plays**, word
@@ -773,7 +797,7 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   script keeps its opening drawn as a page.
 
   **Debug doors** (DEBUG builds only): `appname_play_query`, `appname_play_picks` (`voices=1-2,form=comedy`) and
-  `appname_browse_scope` (`plays`) open Record and Browse in a known state.
+  `appname_browse_scope` (`plays`) open Record and Search in a known state; `appname_start_tab` takes `search` (and the old `browse` and `series`).
 
 - **§4.14 Surprise** (`ui/screens/SurpriseScreen.kt`; Archive Watch
   PARITY §5) is a `LazyColumn` of three picks drawn when it opens, and a
@@ -1185,10 +1209,10 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   person cannot discover by looking." `EmptyMessage(text, action =
   EmptyAction(label) { })` (`ui/Components.kt`) is every empty state: the
   sentence and, when one helps, one tonal button. It never replaces
-  navigation: an empty Library side shows "Nothing played yet." with Browse
-  (it selects the Browse tab, with the `selection` haptic) under the side
+  navigation: an empty Library side shows "Nothing played yet." with Search
+  (it selects the Search tab, with the `selection` haptic) under the side
   control, and the foot (Account and preferences) below, signed
-  in or out. Browse with nothing matching offers "Clear filters". No
+  in or out. Search with nothing matching its filters offers "Clear filters". No
   results echo the query, "No matches for “{query}”.". On a TV the
   action takes the D-pad focus (`ClaimTvFocus`), except Browse's, which
   leaves the focus on the chip just pressed (`claimTvFocus = false`).
@@ -1229,9 +1253,9 @@ file (`StandInNeverStoredTest`). No analytics.
   (`ui/Television.kt`, `isTelevision()`), never a flavor. On a TV the
   focused card wears a ring and a 1.06 scale (`tvFocusMark`), never
   color alone, and each tab's screen claims focus on entry
-  (`ClaimTvFocus`): Home its first card, Browse its first filter chip,
+  (`ClaimTvFocus`): Home its first card,
   Stations its Listen live button during the evening (else its first slot),
-  Search its field, Library its first row. The pushed screens and the
+  Search its field (Browse's filters sit under it, Decision 092), Library its first row. The pushed screens and the
   player sheet claim it too: Detail its Play (tvOS-DESIGN §6.2), a series
   page its first episode (Follow and the seasons are above it), the
   transcript its first sentence (each sentence a stop, since a remote has
@@ -1246,7 +1270,7 @@ file (`StandInNeverStoredTest`). No analytics.
   and a remote is no way to type an Apple ID. The account row is absent on
   a TV signed out; an account signed in on that device still syncs, as
   `android-tv`, with Sync now, Sign out, and Delete account (§4.11).
-- **§9.2b Browse's Plays scope on a TV** (B31 §3.7; tvOS-DESIGN §4.2a is the Apple twin): the TV's Browse gains a segmented row
+- **§9.2b Search's Plays scope on a TV** (was Browse's; Decision 092) (B31 §3.7; tvOS-DESIGN §4.2a is the Apple twin): the TV's Browse gains a segmented row
   Shows | Plays; Plays is the data collections (and the editor's) as focus shelves, each a heading with its rule and count over a
   row of 200 dp tiles (`PlaysScopeTv`, `PlayShelvesTv`), the authors' collections left out; no search, no facets, no scenes, no
   Read and no record door (a TV records nothing); a tile opens the play's page. Loading, "This did not load." with Try again,
@@ -1298,7 +1322,7 @@ file (`StandInNeverStoredTest`). No analytics.
   animation.
 - **§11.4 The media session stays on on a TV**, the inverse of Archive
   Watch, a video app that turns its session off there.
-- **§11.5 Search is the fourth tab**, before Library, as the web's order;
+- **§11.5 Search is the second tab** (Decision 092; was the fourth, after Browse), before Record and Library;
   Apple's `role: .search` lets the system place it.
 - **§11.6 Listen live on a TV starts in place**, as Play does (§11.1);
   tvOS opens Now Playing full screen (tvOS-DESIGN §4.8). Android TV's

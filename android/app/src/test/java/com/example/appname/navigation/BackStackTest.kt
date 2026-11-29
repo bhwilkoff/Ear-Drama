@@ -9,16 +9,16 @@ class BackStackTest {
     private fun stack(vararg routes: Route): MutableList<NavKey> = mutableListOf<NavKey>(*routes)
 
     @Test fun `Detail's series link returns to the series page it came from`() {
-        val s = stack(Route.SeriesBrowse, Route.Series("suspense"), Route.Episode("sus|1"))
+        val s = stack(Route.Search, Route.Series("suspense"), Route.Episode("sus|1"))
         s.navigateTo(Route.Series("suspense"))
-        assertEquals(listOf(Route.SeriesBrowse, Route.Series("suspense")), s)
+        assertEquals(listOf(Route.Search, Route.Series("suspense")), s)
     }
 
     @Test fun `the transcript is pushed once, and a second replaces it`() {
-        val s = stack(Route.SeriesBrowse, Route.Series("suspense"), Route.Episode("sus|1"))
+        val s = stack(Route.Search, Route.Series("suspense"), Route.Episode("sus|1"))
         s.navigateTo(Route.Transcript("sus|1"))
         s.navigateTo(Route.Transcript("sus|1"))
-        assertEquals(listOf(Route.SeriesBrowse, Route.Series("suspense"), Route.Episode("sus|1"), Route.Transcript("sus|1")), s)
+        assertEquals(listOf(Route.Search, Route.Series("suspense"), Route.Episode("sus|1"), Route.Transcript("sus|1")), s)
         s.navigateTo(Route.Transcript("sus|2"))
         assertEquals(Route.Transcript("sus|2"), s.last())
         assertEquals(4, s.size)

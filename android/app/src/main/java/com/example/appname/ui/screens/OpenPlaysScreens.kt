@@ -520,18 +520,22 @@ fun NewEarDramas(onOpen: (String) -> Unit, onAll: () -> Unit) {
     TileGrid(plays.take(3).map { p -> p.tile { onOpen(p.id) } })
 }
 
-/** Browse's Ear dramas scope: newest first, all four states. */
+/** Search's Ear dramas scope: newest first, all four states; with words in the field, the titles those words begin (Decision 092). */
 @Composable
-fun EarDramasScope(onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
+fun EarDramasScope(onOpen: (String) -> Unit, modifier: Modifier = Modifier, query: String = "") {
     val finished = LocalAppContainer.current.finished
     var attempt by remember { mutableIntStateOf(0) }
     LaunchedEffect(attempt) { finished.load() }
     val state by finished.state.collectAsState()
-    EarDramasList(state, onOpen, onRetry = { attempt++ }, modifier)
+    val current = state
+    val shown = if (current is FinishedList.State.Ready && query.isNotBlank()) {
+        current.copy(plays = current.plays.filter { com.example.appname.data.SearchNarrowing.nameMatches(it.title, query) })
+    } else current
+    EarDramasList(shown, onOpen, onRetry = { attempt++ }, modifier, emptyLine = if (shown !== current) "No matches for “$query”." else null)
 }
 
 @Composable
-fun EarDramasList(state: FinishedList.State, onOpen: (String) -> Unit, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+fun EarDramasList(state: FinishedList.State, onOpen: (String) -> Unit, onRetry: () -> Unit, modifier: Modifier = Modifier, emptyLine: String? = null) {
     when (state) {
         FinishedList.State.Loading -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator(Modifier.semantics { contentDescription = "Loading" })
@@ -543,7 +547,7 @@ fun EarDramasList(state: FinishedList.State, onOpen: (String) -> Unit, onRetry: 
         )
         is FinishedList.State.Ready ->
             if (state.plays.isEmpty()) {
-                EmptyMessage("No ear dramas are finished yet.", modifier)
+                EmptyMessage(emptyLine ?: "No ear dramas are finished yet.", modifier)
             } else {
                 Column(modifier.verticalScroll(rememberScrollState())) {
                     Row(
