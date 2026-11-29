@@ -53,7 +53,7 @@ nonisolated struct RadioLook: Equatable, Sendable {
         self.radio = radio
         self.look = look
         var shapes: [String: RadioData.Layer] = [:]
-        for l in radio.layers where !["shadow", "group", "glass", "fretwork", "lamp", "scale"].contains(l.kind) { shapes[l.id] = l }
+        for l in radio.layers where !["shadow", "group", "glass", "fretwork", "lamp", "scale", "part"].contains(l.kind) { shapes[l.id] = l }
         self.shapes = shapes
         self.controls = Dictionary(radio.controls.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
     }
@@ -131,6 +131,9 @@ nonisolated struct RadioLook: Equatable, Sendable {
     /// A material's base: its gradient, or its flat color when plain or when it has none.
     func fill(_ ctx: GraphicsContext, _ p: Path, _ fs: FillStyle, material m: RadioData.Material?) {
         guard let m else { ctx.fill(p, with: .color(.black), style: fs); return }
+        // A light overlay (every stop translucent, as light-falloff) is lighting, not a surface: Increase Contrast drops
+        // it, where its flat base would paint the cabinet black (§7.2).
+        if look.plain, let g = m.gradient, g.stops.allSatisfy({ Self.rgba($0.1).3 < 1 }) { return }
         guard !look.plain, let g = m.gradient else {
             ctx.fill(p, with: .color(Self.color(m.base, aging: aging(m))), style: fs)
             return
@@ -299,6 +302,11 @@ nonisolated struct RadioLook: Equatable, Sendable {
                 sc.fill(RadioShapes.path(d), with: .color(.black), style: FillStyle(eoFill: true))
             }
             surface(c, l)
+        case "part":
+            // Trim (§2.4): a shared part set once at `deg`, never moved, with no hit area, focus or label.
+            var pc = c
+            pc.translateBy(x: l.at[0], y: l.at[1])
+            part(pc, l.part, sx: l.r / 100, sy: l.r / 100, deg: l.deg)
         case "lamp", "scale":
             break
         default:
@@ -342,7 +350,10 @@ nonisolated struct RadioLook: Equatable, Sendable {
         var c = ctx
         if let clip = l.clip, let s = shapes[clip] { c.clip(to: path(s), style: FillStyle(eoFill: true)) }
         let inkHex = data.materials[l.ink]?.base ?? "#000000"
-        let ink: Color = look.plain ? .black : Self.color(inkHex)
+        // High contrast (§7.2): black ink, or white on a dark face (the web's channel sum under 383).
+        let face = Self.rgba(data.materials[l.face]?.base ?? "#ffffff")
+        let plainInk: Color = (face.0 + face.1 + face.2) * 255 < 383 ? .white : .black
+        let ink: Color = look.plain ? plainInk : Self.color(inkHex)
         let font: Font = l.font == "display" ? .custom(TypeRamp.displayFontName, fixedSize: l.size) : .system(size: l.size, weight: .semibold)
         for m in marks {
             if l.shape == "line" {
@@ -362,7 +373,7 @@ nonisolated struct RadioLook: Equatable, Sendable {
             }
         }
         guard let nd = l.needle else { return }
-        let ncol: Color = look.plain ? .black : Self.color(nd.material.flatMap { data.materials[$0]?.base } ?? inkHex)
+        let ncol: Color = look.plain ? plainInk : Self.color(nd.material.flatMap { data.materials[$0]?.base } ?? inkHex)
         var n = c
         if l.shape == "arc" {
             n.translateBy(x: nd.pivot[0], y: nd.pivot[1])
@@ -398,8 +409,10 @@ nonisolated struct RadioLook: Equatable, Sendable {
         var c = ctx
         c.translateBy(x: ctl.at[0], y: ctl.at[1])
         switch ctl.kind {
-        case "knob", "thumbwheel":
-            part(c, ctl.part, sx: ctl.r / 100, sy: ctl.r / 100, deg: deg)
+        case "knob", "thumbwheel", "toggle":
+            // A knob's part by r/100; a thumbwheel's or toggle's in a 200-unit box by w/200 and h/200 (§5).
+            if ctl.r > 0 { part(c, ctl.part, sx: ctl.r / 100, sy: ctl.r / 100, deg: deg) }
+            else { part(c, ctl.part, sx: ctl.w / 200, sy: ctl.h / 200, deg: deg) }
         case "button":
             if down { c.translateBy(x: 0, y: 7) }
             part(c, ctl.part, sx: ctl.w / 100, sy: ctl.h / 100, deg: 0)
@@ -569,7 +582,7 @@ struct RadioControlCanvas: View, Equatable {
             painter.control(c, ctl, deg: deg, down: down, eye: eye, hands: hands)
             if lifted {
                 // Hover and ten-foot focus: the control lifts a shade (RADIOS-DESIGN §10.2, §10.3).
-                let r = ctl.kind == "button" ? max(ctl.w, ctl.h) / 2 + 8 : ctl.r * 1.12
+                let r = ctl.kind == "button" ? max(ctl.w, ctl.h) / 2 + 8 : ctl.r > 0 ? ctl.r * 1.12 : max(ctl.w, ctl.h) / 2 * 1.06
                 var lit = c
                 lit.blendMode = .screen
                 lit.opacity = 0.22

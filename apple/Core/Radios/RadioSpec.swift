@@ -259,7 +259,7 @@ nonisolated enum RadioSpec {
             var out = ControlOut(deg: 0)
             switch (c.kind, c.verb) {
             case (_, "power-volume"?), (_, "power"?):
-                let settable = caps.volumeSettable && !caps.remote
+                let settable = c.verb == "power-volume" && caps.volumeSettable && !caps.remote
                 out.label = settable ? "Power and volume" : "Power"
                 if dead {
                     out.deg = c.detentDeg("off"); out.detent = "off"; out.value = .number(0); out.valueText = "Off"

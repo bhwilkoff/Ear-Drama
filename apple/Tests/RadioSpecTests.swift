@@ -9,7 +9,9 @@ import Testing
 /// Negative controls: a pairing row moved (1934 to 1935), eyeFullS changed and a comparator that must see a
 /// difference run on every pass below. The guest rule is a source mutant, seen to fail by hand on 2026-11-28:
 /// deleting the four `if caps.guest { out.role = .readout }` lines in RadioSpec.swift failed the four "guest" cases
-/// (`cathedral: guest $.controls.power.role: control, wanted readout`), and the file was put back.
+/// (`cathedral: guest $.controls.power.role: control, wanted readout`), and the file was put back. So was the R6a
+/// `power` label rule on 2026-11-29: without `c.verb == "power-volume"` in `settable`, 36 cases failed
+/// (`boxset: idle $.controls.power.label: Power and volume, wanted Power`).
 struct RadioSpecTests {
     private static let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         .deletingLastPathComponent()
@@ -119,7 +121,9 @@ struct RadioSpecTests {
     @Test func theFilesAreThere() throws {
         #expect(Self.pairing.count >= 20 && Self.cases.count >= 100, "radio_spec.json was not read from the repo")
         let data = try #require(Self.data, "design-radios.json did not parse")
-        #expect(data.set == ["cathedral", "tombstone", "console", "clock"])
+        #expect(data.set == ["boxset", "cathedral", "tombstone", "console", "tabletop", "clock", "transistor"])
+        #expect(data.fallback == "tabletop")
+        #expect(Self.pairing.count == 34 && Self.cases.count == 267, "\(Self.pairing.count) pairing, \(Self.cases.count) spec cases")
     }
 
     @Test func everyGoldenCasePasses() throws {
@@ -133,6 +137,17 @@ struct RadioSpecTests {
         let i = try #require(data.rows.firstIndex { $0.to == 1934 })
         data.rows[i].to = 1935
         #expect(!Self.failures(data).isEmpty, "a moved row passed every golden")
+    }
+
+    /// R6a: the battery set's toggle carries `power` alone, so it is "Power" even where volume can be set.
+    @Test func aPowerToggleIsNeverPowerAndVolume() throws {
+        let data = try #require(Self.data)
+        var s = RadioSpec.State()
+        s.phase = .playing
+        s.volume = 0.5
+        s.caps.volumeSettable = true
+        #expect(RadioSpec.radioSpec(data, radio: "boxset", state: s)?.controls["power"]?.label == "Power")
+        #expect(RadioSpec.radioSpec(data, radio: "transistor", state: s)?.controls["power"]?.label == "Power and volume")
     }
 
     @Test func aChangedEyeFullSFailsTheGoldens() throws {
@@ -162,12 +177,14 @@ struct RadioSpecTests {
 
     @Test func theMenuAndTheKeys() throws {
         let data = try #require(Self.data)
-        #expect(RadioSpec.menu(data).map(\.text) == ["Off", "Match the air date", "Cathedral", "Tombstone", "Console", "Clock radio"])
-        #expect(RadioSpec.menu(data).map(\.value) == ["off", "match", "cathedral", "tombstone", "console", "clock"])
+        #expect(RadioSpec.menu(data).map(\.text) == ["Off", "Match the air date", "Battery set", "Cathedral", "Tombstone", "Console",
+                                                     "Tabletop", "Clock radio", "Transistor"])
+        #expect(RadioSpec.menu(data).map(\.value) == ["off", "match", "boxset", "cathedral", "tombstone", "console", "tabletop", "clock",
+                                                      "transistor"])
         #expect(RadioSpec.choice(.init(on: false, pin: "clock"), data: data) == "off")
         #expect(RadioSpec.choice(.init(on: true, pin: ""), data: data) == "match")
         #expect(RadioSpec.choice(.init(on: true, pin: "tombstone"), data: data) == "tombstone")
-        #expect(RadioSpec.choice(.init(on: true, pin: "boxset"), data: data) == "match")
+        #expect(RadioSpec.choice(.init(on: true, pin: "crystal"), data: data) == "match")
         #expect(RadioSpec.keys.on == "ed.radio.on" && RadioSpec.keys.pin == "ed.radio.pin" && RadioSpec.keys.last == "ed.radio.last")
     }
 

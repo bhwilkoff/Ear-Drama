@@ -47,6 +47,8 @@ const Radio = (() => {
     const radial = (c, r, list, aging) => def(E('radialGradient', { cx: c[0], cy: c[1], r }, ...stops(list, aging)));
     function fillOf(m) {
       if (!m) return '#000';
+      // A light overlay (every stop translucent, as light-falloff) is lighting, not a surface: Increase Contrast drops it.
+      if (plain && m.gradient && m.gradient.stops.every(([, c]) => alpha(c) < 1)) return 'none';
       const g = plain ? null : m.gradient;
       if (!g) return rgb(tint(m.base, m.aging));
       return g.kind === 'radial' ? radial(g.center, g.r, g.stops, m.aging) : lin(g.angleDeg, g.stops, m.aging);
