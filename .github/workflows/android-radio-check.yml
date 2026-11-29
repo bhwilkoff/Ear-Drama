@@ -38,11 +38,28 @@ jobs:
           cache-read-only: true
       - name: The fade and hold rules match on the web, Apple and Android (controls must be caught)
         run: python3 ../tools/test_radio_chrome_parity.py --control
+      # Robolectric's native graphics decode PNG but not WebP, so the render tests read PNG copies of the bundled
+      # sprites; the app itself decodes the WebP on the device.
+      - name: PNG copies of the sprites for the render tests
+        run: |
+          python3 -c "import PIL" 2>/dev/null || pip3 install --quiet pillow
+          python3 - "$RUNNER_TEMP/radio-png" <<'PY'
+          import pathlib, sys
+          from PIL import Image
+          out = pathlib.Path(sys.argv[1])
+          n = 0
+          for f in sorted(pathlib.Path('../apple/Resources/RadioArt').glob('*/2160/*.webp')):
+              d = out / f.relative_to('../apple/Resources/RadioArt').with_suffix('.png')
+              d.parent.mkdir(parents=True, exist_ok=True)
+              Image.open(f).save(d)
+              n += 1
+          print(n, 'sprites as PNG')
+          PY
       - name: Radio tests and frames
         run: |
           set -o pipefail
           mkdir -p "$RUNNER_TEMP/frames"
-          GRAMMAR_RENDER_DIR="$RUNNER_TEMP/frames" ./gradlew :app:testDebugUnitTest --no-daemon \
+          RADIO_SPRITE_PNG_DIR="$RUNNER_TEMP/radio-png" GRAMMAR_RENDER_DIR="$RUNNER_TEMP/frames" ./gradlew :app:testDebugUnitTest --no-daemon \
             --tests '*RadioChromeTest' --tests '*RadioSpecTest' --tests '*RadioModeRenderTest' --tests '*RadioRenderTest' 2>&1 | tee "$RUNNER_TEMP/test.log" \
             | grep -E "RadioChromeTest|RadioSpecTest|Radio.*RenderTest|BUILD|FAILED|tests completed" | tail -80
           ls "$RUNNER_TEMP/frames"/radio-mode | head -40

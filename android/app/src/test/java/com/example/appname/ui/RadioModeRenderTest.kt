@@ -77,7 +77,10 @@ class RadioModeRenderTest {
     @Before fun sprites() {
         RadioSprites.reset()
         RadioSprites.open = { _, path ->
+            // Robolectric's native BitmapFactory has no WebP decoder; the cloud job hands it PNG copies of the same sprites.
+            val png = System.getenv("RADIO_SPRITE_PNG_DIR")?.takeIf { it.isNotBlank() }
             val f = if (path == "radios/render/index.json") File("../../art/radios/render/index.json")
+            else if (png != null) File(png, path.removePrefix("radios/render/").removeSuffix(".webp") + ".png")
             else File("../../apple/Resources/RadioArt/" + path.removePrefix("radios/render/"))
             f.takeIf { it.isFile }?.inputStream()
         }
