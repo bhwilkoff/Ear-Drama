@@ -40,24 +40,19 @@ on:
       - '.github/workflows/android-build.yml'
   push:
     # Every branch that touches Android builds here, so agents verify in the cloud, not on the owner's Mac
-    # (owner 2026-11-29). Tag pushes ignore the path filter.
+    # (owner 2026-11-29). Tag pushes ignore the path filter. One paths key: a second one made the file invalid YAML
+    # (a duplicate key), and every run failed at 0 s with no job (2026-11-29).
     branches: ['**']
-    paths:
-      - 'android/**'
-      - 'assets/**'
-      - 'design-radios.json'
-      - 'design-tokens.json'
-      - 'art/radios/**'
-      - 'AppVersion.xcconfig'
-      - 'tools/test_version_contract.py'
-      - 'tools/set_app_identity.py'
-      - '.github/workflows/android-build.yml'
     tags:
       - 'v*-android'
       - 'v*-share'
     paths:
       - 'android/**'
       - 'assets/**'
+      - 'design-radios.json'
+      - 'design-tokens.json'
+      - 'art/radios/**'
+      - 'apple/Resources/RadioArt/**'
       - 'AppVersion.xcconfig'
       - 'tools/test_version_contract.py'
       - 'tools/set_app_identity.py'
