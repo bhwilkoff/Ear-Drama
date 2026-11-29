@@ -745,6 +745,30 @@ a.g-face:hover .g-face-name { text-decoration: underline; }
 .np-credit { display: block; margin-top: var(--space-1); text-align: center; }
 .np-art { margin-bottom: var(--space-3); }
 .np-art .np-window { width: min(100%, 36vh); width: min(100%, 36dvh); margin: 0 auto; border-radius: var(--radius-card); }
+
+/* Period radios (Decision 093, WEB-DESIGN §5.11, RADIOS-DESIGN §4.2): the radio takes the picture window's place,
+   inside min(100%, 44dvh) tall and 480 px wide at most, narrowed to the radio's own aspect; js/app.js sets --rh
+   (its height in px) and drops it, showing the picture, when that would be under 240 px. */
+.np-art.has-radio { display: none; }
+.np-radio-set:not([hidden]) { display: flex; justify-content: center; margin-bottom: var(--space-3); }
+.radio-set { position: relative; container-type: inline-size; aspect-ratio: var(--ar); height: var(--rh, 300px); touch-action: none;
+  -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.radio-art { display: block; width: 100%; height: 100%; overflow: visible; isolation: isolate; }
+.radio-controls { position: absolute; inset: 0; }
+.rx-ctl { position: absolute; left: var(--x); top: var(--y); width: max(44px, var(--w)); height: max(44px, var(--h)); transform: translate(-50%, -50%);
+  margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: grab; }
+.rx-ctl:active { cursor: grabbing; }
+button.rx-ctl { border-radius: 10px; cursor: pointer; }
+.rx-eye, .rx-clock { cursor: default; }
+.rx-ctl:focus-visible, .rx-ctl:has(:focus-visible) { outline: 3px solid var(--color-link); outline-offset: 2px; }
+.rx-t { font-family: var(--font-body); font-weight: 600; letter-spacing: 0.02em; }
+.rx-display { font-family: var(--font-display); }
+@media (prefers-reduced-motion: no-preference) { .radio-set { animation: rx-in 250ms ease-out; } }
+@keyframes rx-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-contrast: more) { .rx-ctl:focus-visible, .rx-ctl:has(:focus-visible) { outline-width: 6px; } }
+@media (forced-colors: active) { .np-art.has-radio { display: block; } .np-radio-set:not([hidden]) { display: none; } }
+.lib-radio-choices { display: grid; gap: var(--space-1); margin: 0 0 var(--space-3); padding: 0 0 0 calc(20px + var(--space-2)); border: 0; }
+.lib-radio-choices label { display: flex; align-items: center; gap: var(--space-2); min-height: var(--tap); }
 .np-meta { margin: 0; text-align: left; }
 .np-series { color: var(--color-link); text-decoration: none; }
 .mini-window { flex: none; width: 40px; height: 40px; margin-right: var(--space-2); }
@@ -1281,7 +1305,7 @@ html.tv .np-together { display: none; }
    full row, so no pair wraps apart (D3-4). */
 @media (max-width: 599px) {
   .np-options { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr); align-items: end; }
-  .np-options .np-together, .np-options #np-transcript, .np-options .np-remote { grid-column: 1 / -1; justify-self: start; }
+  .np-options .np-together, .np-options #np-transcript, .np-options .np-remote, .np-options .np-radio-pick { grid-column: 1 / -1; justify-self: start; }
   .np-options .sleep-btn { min-width: 0; }
   .np-options .sleep-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }

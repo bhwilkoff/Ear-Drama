@@ -173,6 +173,17 @@
                 <summary><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1a7 7 0 0 0 6-6.9z"/></svg><span class="lib-label">Voices</span><span id="voices-state" class="caption lib-value tabular"></span></summary>
                 <section id="voices" class="vs-voices"></section>
               </details>
+              <details id="radio-more" class="lib-row lib-more lib-radio">
+                <summary><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2zm1.6-2.2L16.4 2l.7 1.9L8.6 7H5.6zM8 11a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8 1v2h3v-2zm0 4v2h3v-2z"/></svg><span class="lib-label">Radio</span><span id="radio-state" class="caption lib-value">Off</span></summary>
+                <fieldset class="lib-radio-choices"><legend class="sr-only">Radio</legend>
+                  <label><input type="radio" name="radio-choice" value="off" checked> Off</label>
+                  <label><input type="radio" name="radio-choice" value="match"> Match the air date</label>
+                  <label><input type="radio" name="radio-choice" value="cathedral"> Cathedral</label>
+                  <label><input type="radio" name="radio-choice" value="tombstone"> Tombstone</label>
+                  <label><input type="radio" name="radio-choice" value="console"> Console</label>
+                  <label><input type="radio" name="radio-choice" value="clock"> Clock radio</label>
+                </fieldset>
+              </details>
               <div id="together-row" class="account-row lib-row" role="group" aria-label="Listen together"></div>
               <div id="export-row" class="account-row lib-row" role="group" aria-label="Export your data"></div>
               <details class="lib-row lib-more lib-about">
@@ -250,6 +261,7 @@
         </button>
       </div>
       <div id="np-art" class="np-art"></div>
+      <div id="np-radio-set" class="np-radio-set" hidden></div>
       <h2 id="np-title" class="view-heading"></h2>
       <p id="np-meta" class="np-meta"></p>
       <label for="np-seek" class="sr-only">Position</label>
@@ -288,6 +300,12 @@
             Level volume</button>
           <span id="np-level-note" class="caption" hidden>Not in this browser</span>
         </span>
+        <label class="filter np-radio-pick"><span class="caption">Radio</span>
+          <select id="np-radio">
+            <option value="off">Off</option><option value="match">Match the air date</option>
+            <option value="cathedral">Cathedral</option><option value="tombstone">Tombstone</option>
+            <option value="console">Console</option><option value="clock">Clock radio</option>
+          </select></label>
         <a class="btn btn-ghost" id="np-transcript" href="#" hidden>
           <svg aria-hidden="true" viewBox="0 0 24 24" class="i-inline"><path d="M6 17h3l2-4V7H5v6h3zm8 0h3l2-4V7h-6v6h3z"/></svg>
           Automatic transcript</a>

@@ -222,6 +222,14 @@ Each radio's `layers` is an ordered array, drawn first to last. A layer:
   draw time.
 - `dark.ambient` multiplies the layer's lightness in dark mode (§7.3).
   Default 1. Materials are never inverted.
+- `bevel` (`w`, `hi`, `lo`, optional `inset`) lights the inside of a
+  layer's outline from the upper left and shades it at the lower right
+  (swapped when `inset`, for a recess such as a dial window); `clip`
+  names an earlier layer whose shape bounds this one (a needle inside its
+  window, slots that run off the console's frame). A lamp's `halo.clip`
+  keeps the glow on the cabinet. Added in R3, 2026-11-28, for realism.
+- A part's layer marked `fixed: true` does not turn with the control (its
+  shadow and its specular highlight stay where the light is).
 - **No literal text in any layer.** The only text a radio draws comes from
   a `scale` layer's data source (§2.6) or the clock; there is no field
   for a string, so no maker, model, call letters or frequency can be
@@ -282,6 +290,10 @@ data:
   **Stations** band, the stations' names from `stations.json` in its order
   (Tonight first), in our type. Never kilocycles, call letters or invented
   frequencies (R5 §3.2).
+- An arc scale also carries `tick` (tick length) and `textR` (the radius
+  its words sit on); a line scale carries `tick` and `textDy`. The needle
+  has `len`, `width`, an optional `hub`, a `material`, and on a line
+  scale its `y`.
 - `font`: `text` (Public Sans) or `display` (Big Shoulders), at `size`
   units, from the shipped fonts; no period typeface is added.
 - A label that would not fit between its neighbors at the drawn size is
@@ -558,7 +570,7 @@ where unknown):
 |---|---|---|
 | `phase` | `idle` `loading` `playing` `buffering` `paused` `error` | The player's state (offline is `buffering` or `error` with `online: false`) |
 | `online` | bool | The network as the app already reports it |
-| `position`, `duration` | seconds, seconds or null | Duration null when unknown or live |
+| `position`, `duration` | seconds, seconds or null | Duration null when unknown; while live, the slot's recording length (the Episode band shows its minutes read-only) |
 | `ahead` | seconds or null | Buffered seconds ahead of the playhead |
 | `band` | `episode` `stations` | The switch's position (sets without one pass `episode`) |
 | `live` | bool | A live slot is playing |
@@ -636,6 +648,10 @@ stacks' outputs at once and the golden the same day.
 | `needleHz` | 1 | The needle moves at most once a second while playing |
 | `darkGlow` | 1.4 | The lamp's halo in dark mode (§7.3) |
 | `slowDragPtS` | 40 | Under this drag speed a seek moves by the second (§5.1) |
+| `charEm` | 0.56 | The average advance of a scale word, in ems, for dropping words that would crowd (§2.6) |
+| `labelGapEm` | 0.6 | The least space between two scale words, in ems |
+| `volumeStep` | 0.05 | One key or wheel step of the volume knob (§5.1) |
+| `sleepMinutes` | 15, 30, 45, 60 | The sleep timer's minute choices, each a detent of the sleep knob |
 
 ---
 

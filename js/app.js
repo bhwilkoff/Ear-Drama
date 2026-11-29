@@ -2860,6 +2860,7 @@
     TogetherUI.paintRow($('together-row'));
     paintExportRow($('export-row'));
     $('voices-state').textContent = VoiceSettings.summary();
+    paintRadioPickers();
     const ask = r.p.get('section') === 'voices';
     if (ask || (voicesMore.open && !arriving)) {
       voicesMore.open = true;
@@ -3035,6 +3036,7 @@
     $('np-story').hidden = !story || guest;
     if (story) $('np-story').setAttribute('aria-label', `Next story: ${epTitle(story)}`);
     if (kind === 'sleep-fired') announce('Sleep timer ended.');
+    if (kind === 'load') radioResolve(); else radioPaint(kind);
   }
   Player.onChange(paintPlayer);
 
@@ -3125,6 +3127,168 @@
     }).catch(() => {});
   }
 
+  /* Period radios (Decision 093, WEB-DESIGN §5.11, docs/RADIOS-DESIGN.md). Off by default; one choice kept on the
+     device (ed.radio.on, .pin, .last), shown as the np-radio menu and Library's Radio row. When on, the radio takes
+     the picture window's place; js/radio-core.js, js/radio.js and design-radios.json load only then. Every knob does
+     a verb this player already has (actOnRadio); the picture still goes to the lock screen (§5.6). ?radio=match or
+     ?radio=<id> turns it on for this page without storing anything (frames). */
+  const radioSet = { data: null, loading: null, view: null, id: null, year: null, band: 'episode', entries: null,
+                     held: null, heldFor: null, lastTick: 0, clockTimer: null };
+  const radioDoor = new URLSearchParams(location.search).get('radio');
+  function radioPrefs() {
+    let p;
+    try { p = { on: localStorage.getItem('ed.radio.on') === 'true', pin: localStorage.getItem('ed.radio.pin') || '', last: localStorage.getItem('ed.radio.last') || '' }; }
+    catch { p = { on: false, pin: '', last: '' }; }
+    if (radioDoor) p = { ...p, on: radioDoor !== 'off', pin: radioDoor === 'match' || radioDoor === 'off' ? '' : radioDoor };
+    return p;
+  }
+  function keepRadio(key, value) { if (radioDoor) return; try { localStorage.setItem(`ed.radio.${key}`, value); } catch { /* this page only */ } }
+  const RADIO_NAMES = { off: 'Off', match: 'Match the air date', cathedral: 'Cathedral', tombstone: 'Tombstone', console: 'Console', clock: 'Clock radio' };
+  function radioChoice() { const p = radioPrefs(); return !p.on ? 'off' : p.pin && RADIO_NAMES[p.pin] ? p.pin : 'match'; }
+  function paintRadioPickers() {
+    const c = radioChoice();
+    $('np-radio').value = c;
+    $('radio-state').textContent = RADIO_NAMES[c];
+    document.querySelectorAll('input[name="radio-choice"]').forEach(i => { i.checked = i.value === c; });
+  }
+  function chooseRadio(c) {
+    if (radioDoor) return;
+    keepRadio('on', String(c !== 'off'));
+    keepRadio('pin', c === 'off' || c === 'match' ? '' : c);
+    paintRadioPickers();
+    announce(`Radio: ${RADIO_NAMES[c]}`);
+    radioResolve();
+  }
+  $('np-radio').addEventListener('change', (e) => chooseRadio(e.target.value));
+  $('radio-more').addEventListener('change', (e) => { if (e.target.name === 'radio-choice') chooseRadio(e.target.value); });
+  paintRadioPickers();
+
+  const loadScript = (src) => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.append(sc); });
+  function loadRadios() {
+    if (!radioSet.loading) {
+      radioSet.loading = Promise.all([loadScript('js/radio-core.js'), loadScript('js/radio.js'), API.radios(), radioEntries()])
+        .then(([, , d]) => { radioSet.data = d; return d; })
+        .catch((e) => { console.error('radios', e); radioSet.loading = null; return null; });
+    }
+    return radioSet.loading;
+  }
+  /** The Stations band and the push buttons: Tonight first, then the genre stations, as stations.json orders them. */
+  async function radioEntries() {
+    const [day, stations] = await Promise.all([API.tonight(API.localDate(new Date(clockNow()))).catch(() => null),
+      API.stations().catch(() => [])]);
+    radioSet.entries = [...(day ? [{ name: `Tonight in ${day.evening.slice(0, 4)}`, day }] : []), ...stations.map(st => ({ name: st.name, station: st }))];
+  }
+  /** Which radio: decided when an item starts and when the menu changes, held for a live session (§3.3). */
+  async function radioResolve() {
+    const p = radioPrefs();
+    const cur = Player.current;
+    if (!p.on || !cur) { radioUnmount(); return; }
+    const d = await loadRadios();
+    if (!d || d.v !== 1) { radioUnmount(); return; }
+    if (!radioPrefs().on || Player.current !== cur) return;
+    const item = { date: cur.date || null };
+    if (live && radioSet.heldFor === live && radioSet.held) item.held = radioSet.held;
+    const got = RadioCore.pairRadio(d, item, p);
+    if (live && radioSet.heldFor !== live) { radioSet.heldFor = live; radioSet.held = got; }
+    keepRadio('last', got.radio);
+    radioSet.year = got.year;
+    if (radioSet.id !== got.radio || !radioSet.view) radioMount(got.radio);
+    radioPaint('state');
+  }
+  const prefersMedia = (q) => typeof matchMedia === 'function' && matchMedia(q).matches;
+  function radioMount(id) {
+    radioUnmount();
+    const theme = document.documentElement.dataset.theme;
+    radioSet.view = Radio.view(radioSet.data, id, {
+      tiles: 'art/radios/', reduce: prefersMedia('(prefers-reduced-motion: reduce)'), contrast: prefersMedia('(prefers-contrast: more)'),
+      dark: theme === 'dark' || (theme !== 'light' && prefersMedia('(prefers-color-scheme: dark)')),
+      act: actOnRadio,
+      preview: (sec) => { if (sec === null) radioPaint('state'); else $('np-pos').textContent = fmtClock(sec); },
+    });
+    radioSet.id = id;
+    $('np-radio-set').replaceChildren(radioSet.view.el);
+    radioFit();
+  }
+  function radioUnmount() {
+    if (radioSet.view) radioSet.view.destroy();
+    radioSet.view = null;
+    radioSet.id = null;
+    $('np-radio-set').replaceChildren();
+    $('np-radio-set').hidden = true;
+    $('np-art').classList.remove('has-radio');
+    clearInterval(radioSet.clockTimer);
+  }
+  /** The window's bound (min(100%, 44dvh), 480 px wide at most) narrowed to the radio's aspect; under 240 px tall the picture returns (§4.2). */
+  function radioFit() {
+    if (!radioSet.view) return;
+    const [w, h] = radioSet.data.radios[radioSet.id].viewBox;
+    const room = Math.min(480, $('np-radio-set').parentElement.clientWidth - 2 * (parseFloat(getComputedStyle($('np-radio-set').parentElement).paddingLeft) || 0));
+    const tall = Math.min(window.innerHeight * 0.44, room * (h / w));
+    const fits = tall >= 240;
+    radioSet.view.el.style.setProperty('--rh', `${Math.floor(tall)}px`);
+    $('np-radio-set').hidden = !fits;
+    $('np-art').classList.toggle('has-radio', fits);
+  }
+  window.addEventListener('resize', radioFit);
+  for (const q of ['(prefers-color-scheme: dark)', '(prefers-contrast: more)', '(prefers-reduced-motion: reduce)']) {
+    if (typeof matchMedia === 'function') matchMedia(q).addEventListener('change', () => { if (radioSet.view) { radioMount(radioSet.id); radioPaint('state'); } });
+  }
+  function radioNow() {
+    const a = Player.audio;
+    const cur = Player.current;
+    const t = a.currentTime || 0;
+    let ahead = null;
+    for (let i = 0; i < a.buffered.length; i++) if (a.buffered.start(i) <= t + 0.5 && a.buffered.end(i) >= t) ahead = Math.max(0, a.buffered.end(i) - t);
+    const phase = !cur ? 'idle' : Player.error ? 'error' : a.paused ? 'paused'
+      : (a.readyState < 3 || a.seeking) ? (a.played.length && t > 0.5 ? 'buffering' : 'loading') : 'playing';
+    const entries = radioSet.entries || [];
+    const isLive = Boolean(live && live.id && cur && live.id === cur.id);
+    const station = isLive ? entries.findIndex(e => (live.day ? e.day === live.day : e.station && e.station.genre === live.station)) : -1;
+    const sl = Player.sleep;
+    const left = Player.sleepRemaining();
+    const now = new Date(clockNow());
+    let remote = false;
+    try { remote = !!(a.remote && a.remote.state === 'connected'); } catch { /* no Remote Playback API */ }
+    const fade = left !== null && left < Player.FADE_S ? left / Player.FADE_S : 1;
+    return {
+      phase, online: !API.isOffline(), position: t, duration: isFinite(a.duration) && a.duration > 0 ? a.duration : (cur && cur.length) || null,
+      ahead, band: radioSet.band, live: isLive, stations: entries.length ? entries.map(e => e.name) : null, station: station >= 0 ? station : null,
+      volume: Player.canSetVolume ? Player.volume : null,
+      caps: { volumeSettable: Player.canSetVolume, levelAvailable: Player.canLevel, remote, guest: Player.following },
+      level: Player.canLevel ? Player.leveling : null,
+      sleep: !sl ? { choice: 'off', remaining: null, fade: 1 } : { choice: sl.kind === 'end' ? 'end' : sl.minutes, remaining: left, fade },
+      clock: { h: now.getHours(), m: now.getMinutes() }, year: radioSet.year,
+    };
+  }
+  /** On change only; the needle at most once a second, nothing while Now Playing is closed or the page hidden (§7.4). */
+  function radioPaint(kind) {
+    if (!radioSet.view || !np.open || document.hidden) return;
+    if (kind === 'time') { const n = Date.now(); if (n - radioSet.lastTick < 1000 / radioSet.data.numbers.needleHz) return; radioSet.lastTick = n; }
+    const st = radioNow();
+    radioSet.view.update(RadioCore.radioSpec(radioSet.data, radioSet.id, st), st);
+    clearInterval(radioSet.clockTimer);
+    if (radioSet.id === 'clock') radioSet.clockTimer = setInterval(() => radioPaint('clock'), 15000);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) radioPaint('state'); else clearInterval(radioSet.clockTimer); });
+  np.addEventListener('close', () => clearInterval(radioSet.clockTimer));
+  async function joinRadioStation(i) {
+    const e = (radioSet.entries || [])[i];
+    if (!e) return;
+    try {
+      if (e.day) tuneIn(e.day, await eveningDetails(e.day)); else await tuneInStation(e.station);
+    } catch (err) { console.error(err); announce('This did not load.'); }
+  }
+  function actOnRadio({ verb, value }) {
+    if (verb === 'toggle') togglePressed();
+    else if (verb === 'volume') Player.setVolume(value);
+    else if (verb === 'seek') Player.seek(value);
+    else if (verb === 'station') joinRadioStation(value);
+    else if (verb === 'preset') { if (value === 0) { radioSet.band = 'episode'; radioPaint('state'); } else joinRadioStation(value - 1); }
+    else if (verb === 'band') { radioSet.band = value; radioPaint('state'); announce(value === 'stations' ? 'Stations' : 'Episode'); }
+    else if (verb === 'level') { Player.setLeveling(value); announce(value ? 'Volume leveling on' : 'Volume leveling off'); }
+    else if (verb === 'sleep') { Player.setSleep(value); announce(value === 'off' ? 'Sleep timer off' : value === 'end' ? 'Sleep timer: End of this episode' : `Sleep timer: ${value} minutes`); }
+  }
+
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');
     if (!b) return;
@@ -3134,7 +3298,7 @@
     else if (act === 'fwd') Player.forward();
     else if (act === 'sleep') { if (!np.open) np.showModal(); $('sleep-menu').showPopover(); }
   });
-  $('mini-open').addEventListener('click', () => np.showModal());
+  $('mini-open').addEventListener('click', () => { np.showModal(); radioFit(); radioPaint('state'); });
   $('np-close').addEventListener('click', () => np.close());
   seekEl.addEventListener('input', () => { seeking = true; $('np-pos').textContent = fmtClock(Number(seekEl.value)); });
   seekEl.addEventListener('change', () => { seeking = false; Player.seek(Number(seekEl.value)); });
