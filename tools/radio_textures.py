@@ -57,26 +57,30 @@ def fbm(u, v, cx, cy, seed, octaves=4):
 
 
 def wood(w, h, seed):
-    """Vertical grain: long, gently wandering lines of earlywood and latewood, fine pores, and a slow figure."""
-    rows = []
+    """Vertical grain as figured walnut shows it: rings bent into slow flames, each its own darkness, broad light and
+    dark of the board, fine hairlines and pore flecks. Stretched over 120 to 255."""
+    vals = []
     for y in range(h):
         v = y / h
-        row = bytearray(w)
         for x in range(w):
             u = x / w
-            warp = 0.38 * (fbm(u, v, 3, 2, seed, 4) - 0.5) + 0.06 * (fbm(u, v, 8, 12, seed + 7, 3) - 0.5)
-            pos = u * 14 + warp * 3.0
+            bend = 0.9 * (fbm(u, v, 2, 2, seed, 4) - 0.5) + 0.25 * (fbm(u, v, 4, 6, seed + 7, 3) - 0.5)
+            pos = u * 17 + bend * 5.0
             ring = pos % 1.0
-            depth = 0.45 + 0.55 * hash2(int(pos) % 14, 0, seed + 3)        # each ring its own darkness
-            late = depth * max(0.0, 1 - abs(ring - 0.66) / (0.08 + 0.1 * depth)) ** 1.4
-            fine = (u * 47 + warp * 5.0 + 0.25 * (fbm(u, v, 12, 4, seed + 13, 2) - 0.5)) % 1.0
-            hair = max(0.0, 1 - abs(fine - 0.5) / 0.07) ** 2               # thin hairlines between the rings
-            pores = fbm(u, v, 96, 6, seed + 29, 2)
-            pores = max(0.0, pores - 0.6) * 2.8                            # short dark flecks along the grain
-            streak = fbm(u, v, 24, 1, seed + 37, 3)                        # long tone streaks down the board
-            figure = fbm(u, v, 2, 3, seed + 41, 3)                         # broad light and dark of the board
-            val = 240 - 84 * late - 22 * hair - 30 * pores - 40 * (streak - 0.5) - 30 * (figure - 0.5)
-            row[x] = max(0, min(255, int(round(val / 3)) * 3))             # steps of 3 keep the tile small
+            depth = 0.35 + 0.65 * hash2(int(pos) % 17, 0, seed + 3)
+            late = depth * max(0.0, 1 - abs(ring - 0.7) / (0.13 + 0.16 * depth)) ** 1.6
+            fine = (u * 37 + bend * 9.0) % 1.0
+            hair = max(0.0, 1 - abs(fine - 0.5) / 0.08) ** 2
+            pores = max(0.0, fbm(u, v, 96, 6, seed + 29, 2) - 0.6) * 2.8
+            tone = fbm(u, v, 2, 2, seed + 41, 3) + 0.6 * fbm(u, v, 6, 2, seed + 53, 3)
+            vals.append(-0.7 * late - 0.07 * hair - 0.22 * pores + 1.25 * tone)
+    lo, hi = min(vals), max(vals)
+    rows = []
+    for y in range(h):
+        row = bytearray(w)
+        for x in range(w):
+            t = (vals[y * w + x] - lo) / (hi - lo)
+            row[x] = int(round((120 + 135 * t) / 3)) * 3
         rows.append(row)
     return rows
 

@@ -21,7 +21,7 @@ radio's controls and presses its power knob to see the stub toggle.
 
 Negative controls: set `.np-verbs` to `flex-wrap: wrap` and `.np-verbs .btn` to `flex: 1 0 70%` in css/styles.css;
 the two verbs drop a line apart and this fails. For the radios: change 0.44 to 0.6 in js/app.js radioFit (the
-window bound above 44dvh); Play leaves the first screen at 320 px and this fails. Or add a `text` element to a
+window bound above 44dvh); Play leaves the first screen at 1440 px and this fails (seen 2026-11-28: 4 problems for the tombstone). Or add a `text` element to a
 radio's drawing; "text in the drawing" fails.
 """
 import base64, json, os, subprocess, sys, tempfile, time

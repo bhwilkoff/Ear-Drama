@@ -37,7 +37,7 @@ const RadioCore = (() => {
   const detentDeg = (c, value) => { const d = (c.detents || []).find(x => x.value === value); return d ? d.deg : null; };
   const minutes = (n) => `${n} ${n === 1 ? 'minute' : 'minutes'}`;
 
-  /** The arc length (or straight length) between two points of a scale, in viewBox units. */
+  /** Units along a scale between two points (arc or line). */
   function scaleSpan(sc, a, b) {
     if (sc.shape === 'line') return Math.hypot(sc.to[0] - sc.from[0], sc.to[1] - sc.from[1]) * Math.abs(b - a);
     return sc.r * Math.abs(b - a) * Math.abs(sc.toDeg - sc.fromDeg) * Math.PI / 180;
@@ -85,7 +85,7 @@ const RadioCore = (() => {
     const stationsOK = Array.isArray(s.stations) && s.stations.length > 0;
     const sc = R.layers.find(l => l.kind === 'scale');
 
-    // Which scale the dial shows: live is the Stations band's business (§4.3), unless a set with a switch has it on Episode.
+    // Live shows Stations (§4.3) unless a set with a switch is on Episode.
     let band = 'episode';
     if (stationsOK && (s.live ? !(hasBand && s.band === 'episode') : (hasBand && s.band === 'stations'))) band = 'stations';
     const marks = band === 'stations' ? stationMarks(s.stations) : episodeMarks(sc, s.duration, N);
@@ -94,7 +94,7 @@ const RadioCore = (() => {
     if (band === 'stations') needle = s.live && Number.isInteger(s.station) && fitted[s.station] ? fitted[s.station].at : 0;
     else if (s.duration > 0) needle = r2(clamp01((s.position || 0) / s.duration));
 
-    // The lamp follows the real load and the sleep fade; a paused set shows no glow (§6.2).
+    // The lamp follows the real load and the sleep fade (§6.2).
     let lamp = 0;
     let fadeMs = N.lampFadeOffMs;
     if (s.phase === 'loading') { lamp = 0.15 + 0.85 * Math.min(1, (s.ahead || 0) / N.lampReadyS); fadeMs = N.lampFadeOnMs; }
@@ -214,7 +214,7 @@ const RadioCore = (() => {
     };
   }
 
-  /** The Radio menu's choices in order (§8.1), and what the three stored keys mean for it (§8.3). */
+  /** The menu (§8.1) and the stored keys' reading (§8.3). */
   function menu(data) {
     return [{ value: 'off', text: 'Off' }, { value: 'match', text: 'Match the air date' },
       ...data.set.map(id => ({ value: id, text: data.radios[id].name }))];

@@ -123,6 +123,10 @@ const Radio = (() => {
 
     const ctlById = Object.fromEntries(R.controls.map(c => [c.id, c]));
     function layer(l, i, parent, ctx) {
+      const el = layer0(l, i, parent, ctx);
+      return l.clip && shapes[l.clip] ? E('g', { 'clip-path': clipOf(shapes[l.clip], `c-${l.clip}`) }, el) : el;
+    }
+    function layer0(l, i, parent, ctx) {
       const key = `${parent}-${l.id}-${i}`;
       if (l.kind === 'shadow') {
         const [dx, dy] = l.offset || [0, 0];
@@ -160,10 +164,11 @@ const Radio = (() => {
         const [x, y, w, h] = bbox(spill);
         const cx = (l.at[0] - x) / w, cy = (l.at[1] - y) / h;
         g.append(shape(spill, { fill: def(E('radialGradient', { cx, cy, r: Math.max(0.6, (l.r * 2.4) / Math.max(w, h)) },
-          ...stops([[0, '#fff3cf'], [0.35, '#ffd680'], [1, m.base + '30']], null))), opacity: 0.92 }));
+          ...stops([[0, '#fff0c0'], [0.4, '#ffcf6a'], [1, m.base + '50']]))), opacity: 0.92 }));
       }
       if (!plain) {
-        const halo = E('circle', { cx: l.at[0], cy: l.at[1], r: l.halo.r, opacity: Math.min(1, 0.32 * glow),
+        const hc = shapes[l.halo.clip];
+        const halo = E('circle', { cx: l.at[0], cy: l.at[1], r: l.halo.r, opacity: Math.min(1, 0.5 * glow), 'clip-path': hc ? clipOf(hc, 'halo') : null,
           fill: radial([0.5, 0.5], 0.5, [[0, m.base], [0.35, m.base + '66'], [1, m.base + '00']]) });
         halo.style.mixBlendMode = 'screen';
         g.append(halo);
@@ -173,7 +178,7 @@ const Radio = (() => {
     }
 
     function scale(l) {
-      const g = E('g', { class: 'rx-scale', 'clip-path': l.clip && shapes[l.clip] ? clipOf(shapes[l.clip], `clip-${l.clip}`) : null });
+      const g = E('g', { class: 'rx-scale' });
       live.scaleL = l;
       live.marks = E('g');
       const ink = plain ? '#000' : rgb(hex(data.materials[l.ink].base));
@@ -187,12 +192,10 @@ const Radio = (() => {
         needle = E('g', { class: 'rx-needle' },
           E('rect', { x: nd.pivot[0] - nd.width / 2, y: nd.pivot[1] - nd.len, width: nd.width, height: nd.len, rx: nd.width / 2, fill: ncol }),
           nd.hub ? E('circle', { cx: nd.pivot[0], cy: nd.pivot[1], r: nd.hub, fill: ncol }) : null);
-        needle.style.transformOrigin = `${nd.pivot[0]}px ${nd.pivot[1]}px`;
       } else {
         needle = E('g', { class: 'rx-needle' },
           E('rect', { x: l.from[0] - nd.width / 2, y: nd.y - nd.len / 2, width: nd.width, height: nd.len, rx: nd.width / 2, fill: ncol }));
       }
-      needle.style.transformBox = 'view-box';
       live.needle = needle;
       g.append(needle);
       return g;
@@ -291,21 +294,15 @@ const Radio = (() => {
     for (const c of R.controls) {
       const n = H(c.kind === 'button' ? 'button' : 'div', { class: `rx-ctl rx-${c.kind}`, 'data-id': c.id });
       if (c.kind === 'button') n.type = 'button';
-      const hw = c.kind === 'button' ? c.w : 2 * (c.hitR || c.r);
-      const hh = c.kind === 'button' ? c.h : hw;
-      n.style.setProperty('--x', `${(c.at[0] / W) * 100}%`);
-      n.style.setProperty('--y', `${(c.at[1] / Hh) * 100}%`);
-      n.style.setProperty('--w', `${(hw / W) * 100}cqw`);
-      n.style.setProperty('--h', `${(hh / W) * 100}cqw`);
+      const hw = c.w || 2 * (c.hitR || c.r);
+      for (const [k, v] of [['x', c.at[0] / W * 100 + '%'], ['y', c.at[1] / Hh * 100 + '%'], ['w', hw / W * 100 + 'cqw'], ['h', (c.h || hw) / W * 100 + 'cqw']]) n.style.setProperty(`--${k}`, v);
       overlay.append(n);
       els[c.id] = n;
     }
 
     function setRole(c, o) {
       const n = els[c.id];
-      const trim = o.role === 'trim';
-      n.hidden = trim;
-      if (trim) return;
+      if ((n.hidden = o.role === 'trim')) return;
       const volSlider = c.verb === 'power-volume' && o.label === 'Power and volume' && o.role === 'control';
       if (c.kind === 'eye' || c.kind === 'clock' || o.role === 'readout') {
         n.setAttribute('role', 'img');
@@ -320,20 +317,16 @@ const Radio = (() => {
       n.setAttribute('aria-label', o.label);
       if (c.verb === 'power-volume' && !volSlider) {
         n.setAttribute('role', 'button');
-        n.setAttribute('aria-pressed', o.detent === 'on' ? 'true' : 'false');
+        n.setAttribute('aria-pressed', String(o.detent === 'on'));
         n.removeAttribute('aria-valuetext');
         return;
       }
       if (c.verb === 'band' || c.verb === 'tone') {
         n.setAttribute('role', 'radiogroup');
-        const vals = c.detents.map(d => d.value);
-        if (!n.firstChild) {
-          for (const v of vals) {
-            const r = H('span', { role: 'radio', class: 'sr-only' });
-            r.textContent = { episode: 'Episode', stations: 'Stations', on: 'On', off: 'Off' }[v];
-            r.dataset.value = v;
-            n.append(r);
-          }
+        if (!n.firstChild) for (const d of c.detents) {
+          const r = H('span', { role: 'radio', class: 'sr-only', 'data-value': d.value });
+          r.textContent = d.value[0].toUpperCase() + d.value.slice(1);
+          n.append(r);
         }
         n.removeAttribute('tabindex');
         [...n.children].forEach(r => { const on = r.dataset.value === o.detent; r.setAttribute('aria-checked', String(on)); r.tabIndex = on ? 0 : -1; });
@@ -583,7 +576,7 @@ const Radio = (() => {
       step(c, ev.deltaY < 0 ? 1 : -1);
     }, { passive: false });
 
-    return { el: box, update, destroy() { box.remove(); } };
+    return { el: box, update, destroy: () => box.remove() };
   }
 
   return { view };
