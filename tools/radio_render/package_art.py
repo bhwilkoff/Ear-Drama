@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""Package one radio's rendered layers for publishing (RADIOS-DESIGN §2.9). Runs in CI after the render jobs.
+
+    python3 tools/radio_render/package_art.py RENDER_DIR OUT_DIR --radio cathedral
+
+RENDER_DIR holds render_radio.py's PNGs at the render width (2160) and its layout-*.json. Writes:
+
+  OUT_DIR/<radio>/<width>/<layer>.webp|png   every layer at 2160, 1440 and 720 px (PNG is Apple's fallback)
+  OUT_DIR/<radio>/layout.json                 each layer's box in viewBox units, its role, draw order and blend
+  OUT_DIR/manifest-<radio>.json               every file's release asset name, bytes and SHA-256, and the budget
+  OUT_DIR/qa/museum.png                       the museum frame (read beside the reference; never published)
+
+The glow is the lit frame less the unlit one, so it adds only the lamp's light. WebP quality steps down from 86
+until the 1440 set is inside the 450 KB budget; the run fails if quality 60 still is not.
+"""
+import argparse
+import hashlib
+import io
+import json
+import os
+import shutil
+
+import numpy as np
+from PIL import Image
+
+WIDTHS = (2160, 1440, 720)
+BUDGET_1440 = 450_000
+ORDER = ["body", "dial-unlit", "dial-lit", "glass", "esc", "glow", "knob-*"]
+
+
+def role(lid):
+    return "knob" if lid.startswith("knob-") else lid
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("render")
+    ap.add_argument("out")
+    ap.add_argument("--radio", required=True)
+    A = ap.parse_args()
+    lay = {}
+    for name in sorted(os.listdir(A.render)):
+        if name.startswith("layout-") and name.endswith(".json"):
+            part = json.load(open(os.path.join(A.render, name)))
+            lay.setdefault("meta", part)
+            for e in part["layers"]:
+                lay[e["id"]] = e
+    meta = lay.pop("meta")
+    W = meta["width"]
+    assert W == WIDTHS[0], f"render width {W}, wanted {WIDTHS[0]}"
+    os.makedirs(os.path.join(A.out, "qa"), exist_ok=True)
+    if "museum" in lay:
+        shutil.copy(os.path.join(A.render, "museum.png"), os.path.join(A.out, "qa", "museum.png"))
+        lay.pop("museum")
+
+    imgs = {}
+    for lid, e in lay.items():
+        if lid in ("glow-off", "glow-on"):
+            continue
+        imgs[lid] = Image.open(os.path.join(A.render, lid + ".png")).convert("RGBA")
+    off = np.asarray(Image.open(os.path.join(A.render, "glow-off.png")).convert("RGB")).astype(np.float32)
+    on = np.asarray(Image.open(os.path.join(A.render, "glow-on.png")).convert("RGB")).astype(np.float32)
+    g = np.clip(on - off, 0, 255)
+    g[g < 2.5] = 0
+    imgs["glow"] = Image.fromarray(g.astype(np.uint8), "RGB").convert("RGBA")
+    lay["glow"] = dict(lay["glow-on"], id="glow")
+    for k in ("glow-off", "glow-on"):
+        lay.pop(k)
+
+    def order_key(lid):
+        r = role(lid)
+        return (ORDER.index("knob-*") if r == "knob" else ORDER.index(lid), lid)
+
+    ids = sorted(imgs, key=order_key)
+    layers = []
+    for lid in ids:
+        e = lay[lid]
+        x, y, w, h = e["px"]
+        L = {"id": lid, "role": role(lid), "file": lid, "box": e["box"],
+             "px": {str(wd): [round(w * wd / W), round(h * wd / W)] for wd in WIDTHS}}
+        if lid == "glow":
+            L["blend"] = "screen"
+        if role(lid) == "knob":
+            L["control"] = e["control"]
+            L["pivot"] = e["pivot"]
+        layers.append(L)
+
+    def resized(im, wd):
+        if wd == W:
+            return im
+        size = (round(im.width * wd / W), round(im.height * wd / W))
+        return im.convert("RGBa").resize(size, Image.LANCZOS).convert("RGBA")
+
+    def encode(q):
+        out = {}
+        for wd in WIDTHS:
+            for lid in ids:
+                im = resized(imgs[lid], wd)
+                b = io.BytesIO()
+                if lid == "glow":
+                    im.convert("RGB").save(b, "WEBP", quality=q, method=6)
+                else:
+                    im.save(b, "WEBP", quality=q, alpha_quality=90, method=6, exact=False)
+                out[(wd, lid, "webp")] = b.getvalue()
+        return out
+
+    q = 86
+    while True:
+        webp = encode(q)
+        total = sum(len(v) for (wd, _, _), v in webp.items() if wd == 1440)
+        print(f"webp q{q}: 1440 set {total} bytes")
+        if total <= BUDGET_1440 or q <= 60:
+            break
+        q -= 4
+    if total > BUDGET_1440:
+        raise SystemExit(f"1440 set {total} bytes over the {BUDGET_1440} budget even at q{q}")
+
+    files = []
+    rdir = os.path.join(A.out, A.radio)
+    for wd in WIDTHS:
+        os.makedirs(os.path.join(rdir, str(wd)), exist_ok=True)
+        for lid in ids:
+            blobs = {"webp": webp[(wd, lid, "webp")]}
+            b = io.BytesIO()
+            im = resized(imgs[lid], wd)
+            (im.convert("RGB") if lid == "glow" else im).save(b, "PNG", optimize=True)
+            blobs["png"] = b.getvalue()
+            for ext, blob in blobs.items():
+                rel = f"{A.radio}/{wd}/{lid}.{ext}"
+                with open(os.path.join(A.out, rel), "wb") as f:
+                    f.write(blob)
+                files.append({"path": rel, "asset": rel.replace("/", "-"), "bytes": len(blob),
+                              "sha256": hashlib.sha256(blob).hexdigest()})
+    layout = {"v": 1, "radio": A.radio, "view": meta["view"], "widths": list(WIDTHS), "formats": ["webp", "png"],
+              "layers": layers}
+    with open(os.path.join(rdir, "layout.json"), "w") as f:
+        json.dump(layout, f, indent=1)
+    sums = {f"{ext}@{wd}": sum(x["bytes"] for x in files if x["path"].endswith(ext) and f"/{wd}/" in x["path"])
+            for wd in WIDTHS for ext in ("webp", "png")}
+    manifest = {"v": 1, "radio": A.radio, "webpQuality": q, "budget": {"webp@1440": BUDGET_1440}, "totals": sums,
+                "files": files}
+    with open(os.path.join(A.out, f"manifest-{A.radio}.json"), "w") as f:
+        json.dump(manifest, f, indent=1)
+    print(json.dumps(sums, indent=1))
+
+
+if __name__ == "__main__":
+    main()

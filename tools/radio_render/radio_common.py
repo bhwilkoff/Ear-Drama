@@ -127,6 +127,7 @@ def cut(ob, cutters_coll):
     for o in cutters_coll.objects:
         o.hide_render = True
         o.hide_viewport = True
+        o["cutter"] = True
     return b
 
 
@@ -425,10 +426,10 @@ def studio(F, hdri, target_z):
     sweep.materials.append(sm)
 
     t = (0, F.ym, target_z)
-    area_light("key", (-1.15, F.ym - 1.35, 1.25), 120, 1.3, (1.0, 0.95, 0.88), t)
-    area_light("fill", (1.4, F.ym - 1.25, 0.45), 16, 1.8, (0.90, 0.94, 1.0), t)
-    area_light("top", (0.15, F.ym + 0.25, 1.7), 42, 1.0, (1, 1, 1), t)
-    area_light("rim", (0.9, F.ym + 0.9, 0.9), 26, 0.6, (1.0, 0.97, 0.92), t)
+    area_light("key", (-1.15, F.ym - 1.35, 1.25), 95, 1.3, (1.0, 0.95, 0.88), t)
+    area_light("fill", (1.4, F.ym - 1.25, 0.45), 10, 1.8, (0.90, 0.94, 1.0), t)
+    area_light("top", (0.15, F.ym + 0.25, 1.7), 30, 1.0, (1, 1, 1), t)
+    area_light("rim", (0.9, F.ym + 0.9, 0.9), 20, 0.6, (1.0, 0.97, 0.92), t)
 
     world = bpy.data.worlds.new("w")
     bpy.context.scene.world = world
@@ -483,3 +484,24 @@ def render_settings(samples):
     sc.render.image_settings.file_format = "PNG"
     sc.render.image_settings.color_mode = "RGBA"
     sc.render.image_settings.color_depth = "16"
+
+
+def strip(name, F, outer, inner, y_front, depth):
+    """An open band between two equal-length polylines (an inlaid line that stops at the base)."""
+    me = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    wo, wi = [F.xz(u, v) for u, v in outer], [F.xz(u, v) for u, v in inner]
+    n = len(wo)
+    fo = [bm.verts.new((x, y_front, z)) for x, z in wo]
+    fi = [bm.verts.new((x, y_front, z)) for x, z in wi]
+    bo = [bm.verts.new((x, y_front + depth, z)) for x, z in wo]
+    bi = [bm.verts.new((x, y_front + depth, z)) for x, z in wi]
+    for i in range(n - 1):
+        j = i + 1
+        bm.faces.new([fo[i], fo[j], fi[j], fi[i]])
+        bm.faces.new([fo[j], fo[i], bo[i], bo[j]])
+        bm.faces.new([fi[i], fi[j], bi[j], bi[i]])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    bm.to_mesh(me)
+    bm.free()
+    return link(bpy.data.objects.new(name, me))

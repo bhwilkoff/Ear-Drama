@@ -66,14 +66,14 @@ def wear_mask(path):
     grime *= np.clip(1.5 * R.fbm((MH, MW), 30, rng, 4) - 0.25, 0, 1)
 
     scratch = np.zeros_like(rub)
-    for _ in range(18):
+    for _ in range(9):
         cu, cv = rng.uniform(170, 830), rng.uniform(700, 990)
         if abs(cu - 500) < 120 and cv < 870:
             continue
-        L = rng.uniform(14, 70)
+        L = rng.uniform(8, 34)
         a = math.radians(rng.normal(0, 28) + (180 if rng.random() < 0.5 else 0))
-        w = rng.uniform(0.35, 0.8)
-        s = rng.uniform(0.45, 1.0)
+        w = rng.uniform(0.25, 0.5)
+        s = rng.uniform(0.25, 0.55)
         x0, y0 = cu - math.cos(a) * L / 2, cv - math.sin(a) * L / 2
         x1, y1 = cu + math.cos(a) * L / 2, cv + math.sin(a) * L / 2
         i0, i1 = int(max(0, (min(y0, y1) - 3) * 2)), int(min(MH, (max(y0, y1) + 3) * 2))
@@ -212,15 +212,15 @@ def lacquered(name, F, tex, prefix, mask, tint, darken=1.0, book=False, grain="v
     return m.mat
 
 
-def bakelite(name, base=(0.034, 0.021, 0.014), seed=0.0):
+def bakelite(name, base=(0.022, 0.014, 0.010), seed=0.0):
     m = R.NT(name)
     mot = m.noise(220.0, 6.0, 0.6, seed)
     col = m.ramp(mot, [(0.35, tuple(c * 0.75 for c in base)), (0.7, tuple(c * 1.35 for c in base))])
     ao = m.node("ShaderNodeAmbientOcclusion", samples=8, only_local=True)
     ao.inputs["Distance"].default_value = 0.0025
     cav = m.math("SUBTRACT", 1.0, ao.outputs["AO"])
-    dust = m.math("MULTIPLY", m.smooth(cav, 0.08, 0.5), m.smooth(m.noise(400.0, 4.0, 0.6, seed + 1), 0.3, 0.6))
-    col = m.mix(col, (0.20, 0.19, 0.17), m.math("MULTIPLY", dust, 0.75))
+    dust = m.math("MULTIPLY", m.smooth(cav, 0.15, 0.6), m.smooth(m.noise(400.0, 4.0, 0.6, seed + 1), 0.4, 0.7))
+    col = m.mix(col, (0.16, 0.15, 0.135), m.math("MULTIPLY", dust, 0.4))
     m.link(col, m.bs.inputs["Base Color"])
     g = m.geo()
     nx, ny, nz = m.sep(g.outputs["Normal"])
@@ -254,13 +254,13 @@ def brass(name, seed=0.0):
     g = m.geo()
     nx, ny, nz = m.sep(g.outputs["Normal"])
     hi = m.smooth(m.math("SUBTRACT", 1.0, m.math("ABSOLUTE", m.math("ADD", m.math("MULTIPLY", m.math("ABSOLUTE", ny), 2.0), -1.0))), 0.4, 0.9)
-    base = m.mix((0.50, 0.36, 0.17), (0.40, 0.30, 0.15), m.smooth(m.noise(30.0, 4.0, 0.6, seed), 0.3, 0.7))
+    base = m.mix((0.36, 0.25, 0.12), (0.27, 0.20, 0.10), m.smooth(m.noise(30.0, 4.0, 0.6, seed), 0.3, 0.7))
     col = m.mix(base, (0.14, 0.11, 0.06), m.math("MULTIPLY", cav, 0.85))
-    col = m.mix(col, (0.72, 0.55, 0.30), m.math("MULTIPLY", hi, m.smooth(m.noise(90.0, 4.0, 0.6, seed + 1), 0.35, 0.6)))
+    col = m.mix(col, (0.58, 0.44, 0.24), m.math("MULTIPLY", hi, m.smooth(m.noise(90.0, 4.0, 0.6, seed + 1), 0.35, 0.6)))
     spots = m.smooth(m.noise(260.0, 3.0, 0.5, seed + 4), 0.68, 0.76)
     col = m.mix(col, (0.18, 0.16, 0.09), m.math("MULTIPLY", spots, 0.6))
     m.link(col, m.bs.inputs["Base Color"])
-    r = m.math("ADD", 0.30, m.math("MULTIPLY", m.smooth(m.noise(12.0, 4.0, 0.6, seed + 2), 0.4, 0.75), 0.22))
+    r = m.math("ADD", 0.36, m.math("MULTIPLY", m.smooth(m.noise(12.0, 4.0, 0.6, seed + 2), 0.4, 0.75), 0.22))
     r = m.math("ADD", r, m.math("MULTIPLY", cav, 0.25), clamp=True)
     m.link(r, m.bs.inputs["Roughness"])
     return m.mat
@@ -350,11 +350,11 @@ def build(F, tex, fonts, work):
     mask = wear_mask(os.path.join(work, "cathedral_wear.png"))
 
     straight = lambda n, tint, dk, seed, grain="v", off=(0, 0): lacquered(n, F, tex, "walnut", mask, tint, dk, False, grain, off, seed=seed)
-    m_body = straight("body", (0.44, 0.38, 0.36), 0.95, 1.0, "v", (0.13, 0.0))
-    m_dark = straight("molding", (0.34, 0.29, 0.27), 0.8, 2.0, "v", (0.37, 0.21))
-    m_base = straight("base", (0.36, 0.30, 0.28), 0.8, 3.0, "h", (0.55, 0.4))
-    m_plinth = straight("plinth", (0.40, 0.34, 0.31), 0.85, 3.5, "h", (0.71, 0.1))
-    m_face = lacquered("face", F, tex, "figured", mask, (0.46, 0.40, 0.38), 0.95, True, "v", (0.06, 0.18), seed=4.0, figure=1.2)
+    m_body = straight("body", (0.44, 0.38, 0.36), 0.42, 1.0, "v", (0.13, 0.0))
+    m_dark = straight("molding", (0.40, 0.33, 0.30), 0.30, 2.0, "v", (0.37, 0.21))
+    m_base = straight("base", (0.40, 0.33, 0.30), 0.32, 3.0, "h", (0.55, 0.4))
+    m_plinth = straight("plinth", (0.42, 0.35, 0.32), 0.36, 3.5, "h", (0.71, 0.1))
+    m_face = lacquered("face", F, tex, "figured", mask, (0.48, 0.41, 0.38), 0.44, True, "v", (0.06, 0.18), seed=4.0, figure=1.8)
     m_inlay = lacquered("inlay", F, tex, "walnut", mask, (1.0, 0.86, 0.62), 1.4, False, "v", (0.3, 0.6), sat=0.3, seed=5.0)
 
     cut_body = R.cutters("cut_body")
@@ -397,9 +397,13 @@ def build(F, tex, fonts, work):
             blk.data.materials.append(m_dark)
             ob_fixed.append(blk)
 
-    inl = R.ring("inlay", F, f["inlay_outer"], f["inlay_inner"], YM - 0.00012, 0.0003)
-    inl.data.materials.append(m_inlay)
-    ob_fixed.append(inl)
+    for k, (a, b) in enumerate(((f["inlay_outer"], f["inlay_inner"]),)):
+        idx = [i for i in range(len(a)) if a[i][1] <= 968]
+        start = next(i for i in idx if (i - 1) % len(a) not in idx)
+        run = [(start + j) % len(a) for j in range(len(idx))]
+        inl = R.strip(f"inlay{k}", F, [a[i] for i in run], [b[i] for i in run], YM - 0.00012, 0.0003)
+        inl.data.materials.append(m_inlay)
+        ob_fixed.append(inl)
     for u0 in (487.5, 509.5):
         s = R.prism(f"stripe{u0}", F, [(u0, 662), (u0 + 3, 662), (u0 + 3, 984), (u0, 984)], YM - 0.00012, 0.0003)
         s.data.materials.append(m_inlay)

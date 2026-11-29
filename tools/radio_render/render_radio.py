@@ -53,7 +53,7 @@ px = W / F.W   # pixels per viewBox unit
 
 
 def renderables():
-    return [o for o in sc.objects if o.type in ("MESH", "CURVE", "FONT") and o is not sweep]
+    return [o for o in sc.objects if o.type in ("MESH", "CURVE", "FONT") and o is not sweep and not o.get("cutter")]
 
 
 def show(visible, prints=False):
