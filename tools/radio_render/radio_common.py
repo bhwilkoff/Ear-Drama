@@ -15,7 +15,7 @@ import radio_geom as G
 
 S = 0.00046          # metres per viewBox unit: the cathedral's 880-unit body is 40.5 cm wide
 D = 2.4              # camera distance from the mapping plane (m); lens follows, so the plane maps 1:1
-SHEEN = (5.0, 9.0)   # watts of the two reflection cards behind the camera (studio)
+SHEEN = (5.0, 5.0)   # watts of the two reflection cards behind the camera (studio)
 
 
 class Frame:
@@ -287,16 +287,22 @@ class NT:
         m.inputs["From Max"].default_value = hi
         return m.outputs["Result"]
 
-    def noise(self, scale, detail=4.0, rough=0.55, w=0.0, coord=None, distortion=0.0):
-        n = self.node("ShaderNodeTexNoise", noise_dimensions="4D")
+    def noise(self, scale, detail=2.0, rough=0.55, w=0.0, coord=None, distortion=0.0):
+        """3D noise, in world space unless coord is given. w is a seed: it moves the field by a hashed offset of a
+        metre or two (4D noise costs twice as much, and the finish asks for dozens of these)."""
+        n = self.node("ShaderNodeTexNoise", noise_dimensions="3D")
         n.inputs["Scale"].default_value = scale
         n.inputs["Detail"].default_value = detail
         n.inputs["Roughness"].default_value = rough
-        n.inputs["W"].default_value = w
         n.inputs["Distortion"].default_value = distortion
         # world space by default: an unlinked noise would use each object's own bounding box, which stretches it
         # along a long thin part (the base's streaks in R7b) and changes its scale from part to part
-        self.link(coord if coord is not None else self.obj(), n.inputs["Vector"])
+        src = coord if coord is not None else self.obj()
+        h = lambda k: (math.sin((w + 1.0) * k) * 43758.5453) % 1.0 * 4.0 - 2.0
+        sh = self.node("ShaderNodeVectorMath", operation="ADD")
+        self.link(src, sh.inputs[0])
+        sh.inputs[1].default_value = (h(12.9898), h(78.233), h(37.719))
+        self.link(sh.outputs[0], n.inputs["Vector"])
         return n.outputs["Fac"]
 
     def add(self, *terms, clamp=False):
@@ -312,12 +318,17 @@ class NT:
         return out
 
     def cracks(self, coord, width, randomness=0.9):
-        """1 on the edges of a Voronoi cell pattern over coord (already scaled: one cell per unit), 0 inside."""
-        v = self.node("ShaderNodeTexVoronoi", feature="DISTANCE_TO_EDGE")
+        """1 on the edges of a 2D Voronoi cell pattern over coord (already scaled: one cell per unit), 0 inside."""
+        v = self.node("ShaderNodeTexVoronoi", feature="DISTANCE_TO_EDGE", voronoi_dimensions="2D")
         v.inputs["Scale"].default_value = 1.0
         v.inputs["Randomness"].default_value = randomness
         self.link(coord, v.inputs["Vector"])
         return self.math("SUBTRACT", 1.0, self.smooth(v.outputs["Distance"], 0.0, width))
+
+    def lines(self, coord, width, w=0.0):
+        """Hairlines along the long axis of a stretched coord: the mid contour of a two-octave noise."""
+        n = self.noise(1.0, 1.0, 0.4, w, coord=coord)
+        return self.math("SUBTRACT", 1.0, self.smooth(self.math("ABSOLUTE", self.math("SUBTRACT", n, 0.5)), 0.0, width))
 
     def geo(self):
         if not hasattr(self, "_geo"):
@@ -449,7 +460,7 @@ def studio(F, hdri, target_z):
 
     t = (0, F.ym, target_z)
     # one soft key, close and to the upper left, so the light falls off across the front and down to the base
-    area_light("key", (-1.0, F.ym - 0.8, 1.05), 46, 0.75, (1.0, 0.95, 0.88), t)
+    area_light("key", (-1.0, F.ym - 0.8, 1.05), 54, 0.75, (1.0, 0.95, 0.88), t)
     area_light("fill", (1.4, F.ym - 1.25, 0.45), 2.0, 1.8, (0.90, 0.94, 1.0), t)
     area_light("top", (0.15, F.ym + 0.25, 1.7), 26, 1.0, (1, 1, 1), t)
     area_light("rim", (0.9, F.ym + 0.9, 0.9), 20, 0.6, (1.0, 0.97, 0.92), t)

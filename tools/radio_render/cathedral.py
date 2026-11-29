@@ -77,8 +77,7 @@ def wear_mask(path):
     rub = np.maximum(rub, palm * 0.75)
     rub *= breakup
     # chips through the finish on the edges that meet the world: small, bare, not broken up
-    chips = [(rng.uniform(40, 960), v + rng.normal(0, 1.5), rng.uniform(1.2, 4.5)) for v in (992, 992, 992, 1040, 1040, 1040, 1040, 1082, 1082)
-             for _ in range(2)]
+    chips = [(rng.uniform(40, 960), v + rng.normal(0, 1.5), rng.uniform(1.2, 4.5)) for v in (992, 992, 992, 1040, 1040, 1040, 1040, 1082, 1082)]
     chips += [(40 + rng.uniform(0, 14), rng.uniform(994, 1040), rng.uniform(2, 5)), (960 - rng.uniform(0, 14), rng.uniform(994, 1040), rng.uniform(2, 6)),
               (22 + rng.uniform(0, 10), rng.uniform(1040, 1084), rng.uniform(2.5, 6)), (978 - rng.uniform(0, 10), rng.uniform(1040, 1084), rng.uniform(2, 5))]
     outline = C.front()["body"]
@@ -91,8 +90,8 @@ def wear_mask(path):
         j0, j1 = int(max(0, (cu - 3 * r - 2) * 2)), int(min(MW, (cu + 3 * r + 2) * 2))
         if i1 <= i0 or j1 <= j0:
             continue
-        sq = rng.uniform(1.2, 2.8)   # chips on a horizontal edge run along it
-        dd = np.hypot((UU[i0:i1, j0:j1] - cu) / sq, VV[i0:i1, j0:j1] - cv) + 1.2 * (n2[i0:i1, j0:j1] - 0.5) * r
+        sq = rng.uniform(1.0, 4.5)   # chips on a horizontal edge run along it
+        dd = np.hypot((UU[i0:i1, j0:j1] - cu) / sq, VV[i0:i1, j0:j1] - cv) + 2.4 * (n2[i0:i1, j0:j1] - 0.5) * r
         rub[i0:i1, j0:j1] = np.maximum(rub[i0:i1, j0:j1], 1 - R.smoothstep(r * 0.55, r, dd))
     grime = np.maximum(grime, R.smoothstep(930, 985, VV) * (VV < 990) * 0.45)
     # the lower corners of the face and the feet of the pilasters, where a cloth never reaches
@@ -190,7 +189,7 @@ def front_uv(m, F):
     return m.comb(u, v, 0.0)
 
 
-def lacquered(name, F, tex, prefix, mask, tint, darken=1.0, book=False, grain="v", off=(0.0, 0.0), sat=0.62,
+def lacquered(name, F, tex, prefix, mask, tint, darken=1.0, book=False, grain="v", off=(0.0, 0.0), sat=0.78,
               seed=0.0, coat_tint=(0.96, 0.89, 0.78), figure=1.0, toner=None, tscale=1.35, age=1.0):
     """Stained wood under ninety-year-old nitrocellulose lacquer.
 
@@ -232,7 +231,7 @@ def lacquered(name, F, tex, prefix, mask, tint, darken=1.0, book=False, grain="v
     # rubbed edges: where the shading normal turns from the front to the side; bare in stretches, intact in others
     aNy = m.math("ABSOLUTE", ny)
     e = m.math("SUBTRACT", 1.0, m.math("ABSOLUTE", m.math("SUBTRACT", m.math("MULTIPLY", aNy, 2.0), 1.0)))
-    brk = m.smooth(m.noise(380.0, 6.0, 0.6, seed + 0.3), 0.42, 0.62)
+    brk = m.smooth(m.noise(380.0, 3.0, 0.6, seed + 0.3), 0.42, 0.62)
     stretch = m.smooth(m.noise(9.0, 3.0, 0.55, seed + 0.9), 0.40, 0.68)
     edge = m.mul(m.smooth(e, 0.3, 0.85), brk, m.math("ADD", 0.10, m.math("MULTIPLY", stretch, 0.9)))
     rub = m.math("MINIMUM", m.math("ADD", rub_m, m.math("MULTIPLY", edge, 0.9)), 1.0)
@@ -254,8 +253,8 @@ def lacquered(name, F, tex, prefix, mask, tint, darken=1.0, book=False, grain="v
     top_z = (F.ground_v - 40) * S
     fz = m.smooth(z, top_z * 0.45, top_z)
     faded = m.node("ShaderNodeHueSaturation")
-    faded.inputs["Saturation"].default_value = 0.72
-    faded.inputs["Value"].default_value = 1.28
+    faded.inputs["Saturation"].default_value = 0.85
+    faded.inputs["Value"].default_value = 1.18
     m.link(stained, faded.inputs["Color"])
     stained = m.mix(stained, faded.outputs["Color"], m.math("MULTIPLY", fz, 0.55))
     if toner is not None:
@@ -267,34 +266,37 @@ def lacquered(name, F, tex, prefix, mask, tint, darken=1.0, book=False, grain="v
         stained = m.mix(stained, shade, m.mul(tn.outputs["Color"], front, uneven))
     # open pores: short dark dashes along the grain, half filled by the finish
     pore = m.smooth(m.noise(1.0, 2.0, 0.5, seed + 20.0, coord=m.comb(m.math("MULTIPLY", along, 230.0),
-                                                                     m.math("MULTIPLY", across, 2500.0), 0.0)), 0.60, 0.71)
-    stained = m.mix(stained, m.mix(stained, (0.52, 0.47, 0.42), 1.0, "MULTIPLY"), m.math("MULTIPLY", pore, 0.65))
+                                                                     m.math("MULTIPLY", across, 1900.0), 0.0)), 0.60, 0.70)
+    stained = m.mix(stained, m.mix(stained, (0.46, 0.41, 0.36), 1.0, "MULTIPLY"), m.math("MULTIPLY", pore, 0.75))
     worn = m.mix(raw, (0.55, 0.43, 0.31), 1.0, "MULTIPLY")
     col = m.mix(stained, worn, m.math("MULTIPLY", rub, 0.8))
-    ao = m.node("ShaderNodeAmbientOcclusion", samples=4, only_local=True)
+    ao = m.node("ShaderNodeAmbientOcclusion", samples=2, only_local=True)
     ao.inputs["Distance"].default_value = 0.010
     col = m.mix(col, m.ramp(ao.outputs["AO"], [(0.25, 0.42), (0.9, 1.0)]), 1.0, "MULTIPLY")
     col = m.mix(col, m.mix(col, (0.58, 0.56, 0.53), 1.0, "MULTIPLY"), grime_m)
-    # checking: the lacquer shrank across the grain, so the checks run along it, in fields, worst toward the top
-    field = m.smooth(m.noise(9.0, 3.0, 0.5, seed + 4.1), 0.42, 0.62)
-    c1 = m.cracks(m.comb(m.math("MULTIPLY", f_across, 300.0), m.math("MULTIPLY", f_along, 150.0), seed), 0.07)
-    c1 = m.mul(c1, field, m.math("ADD", 0.30, m.math("MULTIPLY", fz, 0.70)))
-    field2 = m.smooth(m.noise(5.0, 2.0, 0.5, seed + 4.7), 0.50, 0.66)
-    c2 = m.cracks(m.comb(m.math("MULTIPLY", f_across, 110.0), m.math("MULTIPLY", f_along, 42.0), seed + 3.0), 0.03)
-    c2 = m.mul(c2, field2, 0.8)
+    # checking: the lacquer shrank across the grain, so the checks are hairlines along it, in fields, worst
+    # toward the top; a finer net of cross breaks joins them where it is oldest. Color and sheen only: at a
+    # pixel wide they have no relief to see, and relief made them read as tiles
+    field = m.smooth(m.noise(9.0, 3.0, 0.5, seed + 4.1), 0.40, 0.62)
+    cc = m.comb(m.math("MULTIPLY", f_across, 300.0), m.math("MULTIPLY", f_along, 26.0), 0.0)
+    seg = m.smooth(m.noise(1.0, 1.0, 0.5, seed + 4.4, coord=m.comb(m.math("MULTIPLY", f_across, 120.0),
+                                                                   m.math("MULTIPLY", f_along, 15.0), 0.0)), 0.44, 0.60)
+    c1 = m.mul(m.lines(cc, 0.045, seed + 4.2), seg, m.math("ADD", 0.35, m.math("MULTIPLY", field, 0.65)))
+    net = m.cracks(m.comb(m.math("MULTIPLY", f_across, 420.0), m.math("MULTIPLY", f_along, 190.0), 0.0), 0.085)
+    c2 = m.mul(net, field, m.smooth(fz, 0.25, 0.9), 0.55)
     crk = m.mul(m.math("MAXIMUM", c1, c2), lac, age)
-    col = m.mix(col, m.mix(col, (0.42, 0.42, 0.42), 1.0, "MULTIPLY"), m.math("MULTIPLY", crk, 0.8))
+    col = m.mix(col, m.mix(col, (0.48, 0.47, 0.46), 1.0, "MULTIPLY"), m.math("MULTIPLY", crk, 0.7))
     # blush: the milky bloom old lacquer takes where damp sat on it
-    hz = m.mul(m.smooth(m.noise(6.0, 4.0, 0.6, seed + 15.0), 0.50, 0.78), lac, age)
-    col = m.mix(col, (0.36, 0.33, 0.28), m.math("MULTIPLY", hz, 0.10))
+    hz = m.mul(m.smooth(m.noise(6.0, 3.0, 0.6, seed + 15.0), 0.50, 0.78), lac, age)
+    col = m.mix(col, (0.36, 0.33, 0.28), m.math("MULTIPLY", hz, 0.06))
     col = m.mix(col, (0.50, 0.43, 0.34), m.math("MULTIPLY", scr_m, 0.6))
-    col = m.mix(col, m.mix(col, (0.42, 0.40, 0.38), 1.0, "MULTIPLY"), m.math("MULTIPLY", ding_m, 0.85))
+    col = m.mix(col, m.mix(col, (0.42, 0.40, 0.38), 1.0, "MULTIPLY"), m.math("MULTIPLY", ding_m, 0.65))
     up = m.smooth(nz, 0.55, 0.95)
     dust = m.math("ADD", m.math("MULTIPLY", m.math("SUBTRACT", 1.0, ao.outputs["AO"]), 0.55), m.math("MULTIPLY", up, 0.6))
-    dust = m.math("MULTIPLY", dust, m.smooth(m.noise(130.0, 5.0, 0.6, seed + 6.0), 0.35, 0.7))
+    dust = m.math("MULTIPLY", dust, m.smooth(m.noise(130.0, 3.0, 0.6, seed + 6.0), 0.35, 0.7))
     col = m.mix(col, (0.33, 0.31, 0.28), m.math("MULTIPLY", dust, 0.45))
-    speck = m.smooth(m.noise(2600.0, 2.0, 0.5, seed + 6.6), 0.74, 0.80)
-    col = m.mix(col, (0.46, 0.44, 0.40), m.mul(speck, m.math("ADD", 0.22, m.math("MULTIPLY", up, 0.6))))
+    speck = m.smooth(m.noise(2000.0, 1.0, 0.5, seed + 6.6), 0.76, 0.82)
+    col = m.mix(col, (0.46, 0.44, 0.40), m.mul(speck, m.math("ADD", 0.14, m.math("MULTIPLY", up, 0.6))))
     m.link(col, m.bs.inputs["Base Color"])
     m.bs.inputs["Roughness"].default_value = 0.6
 
@@ -306,30 +308,28 @@ def lacquered(name, F, tex, prefix, mask, tint, darken=1.0, book=False, grain="v
     bump = m.node("ShaderNodeBump")
     bump.inputs["Strength"].default_value = 1.0
     bump.inputs["Distance"].default_value = 0.0006
-    height = m.add(m.math("MULTIPLY", warp, 0.5), m.math("MULTIPLY", ding_m, -1.0), m.math("MULTIPLY", crk, -0.06),
-                   m.math("MULTIPLY", pore, -0.03))
+    height = m.add(m.math("MULTIPLY", warp, 0.5), m.math("MULTIPLY", ding_m, -1.0))
     m.link(height, bump.inputs["Height"])
     m.link(nm.outputs["Normal"], bump.inputs["Normal"])
     m.link(bump.outputs["Normal"], m.bs.inputs["Normal"])
 
     # the coat: gone where rubbed through, dull where handled, blushed or checked, glossier where nothing touches it
-    smudge = m.smooth(m.noise(14.0, 4.0, 0.55, seed + 2.2), 0.45, 0.78)
+    smudge = m.smooth(m.noise(14.0, 3.0, 0.55, seed + 2.2), 0.45, 0.78)
     slow = m.smooth(m.noise(4.0, 2.0, 0.5, seed + 2.9), 0.3, 0.75)
     hair = m.smooth(m.noise(1.0, 2.0, 0.5, seed + 40.0, distortion=0.5,
                             coord=m.comb(m.math("MULTIPLY", x, 26.0), m.math("MULTIPLY", zr, 2800.0), 0.0)), 0.68, 0.76)
     m.link(m.math("SUBTRACT", 1.0, m.math("MINIMUM", m.math("ADD", m.math("MULTIPLY", rub, 0.92),
                                                          m.math("MULTIPLY", ding_m, 0.5)), 1.0)), m.bs.inputs["Coat Weight"])
     cr = m.add(0.09, m.math("MULTIPLY", smudge, 0.20), m.math("MULTIPLY", slow, 0.12), m.math("MULTIPLY", hz, 0.22),
-               m.math("MULTIPLY", grime_m, 0.25), m.math("MULTIPLY", scr_m, 0.35), m.math("MULTIPLY", crk, 0.25),
+               m.math("MULTIPLY", grime_m, 0.25), m.math("MULTIPLY", scr_m, 0.35), m.math("MULTIPLY", crk, 0.32),
                m.math("MULTIPLY", hair, 0.12), m.math("MULTIPLY", rub, 0.3), clamp=True)
     m.link(cr, m.bs.inputs["Coat Roughness"])
     m.link(m.mix(coat_tint, (1, 1, 1), rub), m.bs.inputs["Coat Tint"])
     peel = m.node("ShaderNodeBump")
     peel.inputs["Strength"].default_value = 1.0
     peel.inputs["Distance"].default_value = 0.0006
-    ch = m.add(m.math("MULTIPLY", warp, 0.5), m.math("MULTIPLY", m.noise(1500.0, 2.0, 0.5, seed + 8.0), 0.012),
-               m.math("MULTIPLY", ding_m, -1.0), m.math("MULTIPLY", crk, -0.10), m.math("MULTIPLY", hair, -0.015),
-               m.math("MULTIPLY", scr_m, -0.08))
+    ch = m.add(m.math("MULTIPLY", warp, 0.5), m.math("MULTIPLY", m.noise(1500.0, 1.0, 0.5, seed + 8.0), 0.012),
+               m.math("MULTIPLY", ding_m, -1.0), m.math("MULTIPLY", scr_m, -0.08))
     m.link(ch, peel.inputs["Height"])
     m.link(peel.outputs["Normal"], m.bs.inputs["Coat Normal"])
     return m.mat
@@ -343,7 +343,7 @@ def bakelite(name, base=(0.022, 0.013, 0.009), seed=0.0):
     col = m.ramp(mot, [(0.35, tuple(c * 0.75 for c in base)), (0.7, tuple(c * 1.35 for c in base))])
     brown = m.smooth(m.noise(90.0, 3.0, 0.55, seed + 7.0), 0.4, 0.75)
     col = m.mix(col, (0.050, 0.030, 0.017), m.math("MULTIPLY", brown, 0.55))
-    ao = m.node("ShaderNodeAmbientOcclusion", samples=4, only_local=True)
+    ao = m.node("ShaderNodeAmbientOcclusion", samples=2, only_local=True)
     ao.inputs["Distance"].default_value = 0.0025
     cav = m.math("SUBTRACT", 1.0, ao.outputs["AO"])
     dust = m.math("MULTIPLY", m.smooth(cav, 0.12, 0.55), m.smooth(m.noise(2200.0, 4.0, 0.6, seed + 1), 0.36, 0.66))
@@ -382,7 +382,7 @@ def brass(name, seed=0.0):
     a polishing cloth reach the raised rim, a fine stipple in the stamping, a few green-black spots."""
     m = R.NT(name)
     m.bs.inputs["Metallic"].default_value = 1.0
-    ao = m.node("ShaderNodeAmbientOcclusion", samples=4, only_local=True)
+    ao = m.node("ShaderNodeAmbientOcclusion", samples=2, only_local=True)
     ao.inputs["Distance"].default_value = 0.003
     cav = m.smooth(m.math("SUBTRACT", 1.0, ao.outputs["AO"]), 0.05, 0.45)
     g = m.geo()
@@ -428,16 +428,16 @@ def cloth(name, tex):
     nor = m.image(os.path.join(tex, "cloth_nor_gl.jpg"), vec, noncolor=True, ext="REPEAT")
     hsv = m.node("ShaderNodeHueSaturation")
     hsv.inputs["Saturation"].default_value = 0.0
-    hsv.inputs["Value"].default_value = 1.15
+    hsv.inputs["Value"].default_value = 1.5
     m.link(diff.outputs["Color"], hsv.inputs["Color"])
-    col = m.mix(hsv.outputs["Color"], (0.64, 0.44, 0.17), 1.0, "MULTIPLY")
+    col = m.mix(hsv.outputs["Color"], (0.86, 0.60, 0.24), 1.0, "MULTIPLY")
     stain = m.smooth(m.noise(60.0, 4.0, 0.6, 3.0), 0.52, 0.8)
     col = m.mix(col, m.mix(col, (0.50, 0.45, 0.40), 1.0, "MULTIPLY"), stain)
     fade = m.smooth(m.noise(14.0, 2.0, 0.5, 7.0), 0.4, 0.7)
     col = m.mix(col, m.mix(col, (1.0, 0.94, 0.84), 1.0, "MULTIPLY"), m.math("MULTIPLY", fade, 0.5))
     # dust settles from the top of each opening; a water mark runs down one side
     top = m.smooth(z, (C.GROUND_V - 640) * S, (C.GROUND_V - 240) * S)
-    col = m.mix(col, m.mix(col, (0.62, 0.60, 0.58), 1.0, "MULTIPLY"), m.math("MULTIPLY", top, 0.6))
+    col = m.mix(col, m.mix(col, (0.70, 0.68, 0.66), 1.0, "MULTIPLY"), m.math("MULTIPLY", top, 0.45))
     run = m.smooth(m.noise(1.0, 3.0, 0.6, 5.0, coord=m.comb(m.math("MULTIPLY", x, 55.0), m.math("MULTIPLY", z, 5.0), 0.0)), 0.58, 0.72)
     col = m.mix(col, m.mix(col, (0.60, 0.52, 0.42), 1.0, "MULTIPLY"), m.mul(run, m.smooth(x, 0.01, 0.12)))
     m.link(col, m.bs.inputs["Base Color"])
@@ -466,8 +466,8 @@ def dial_ground(name, lit):
     col = m.mix((0.66, 0.54, 0.33), (0.40, 0.28, 0.14), m.math("MULTIPLY", edge, 0.85))
     col = m.mix(col, (0.36, 0.25, 0.12), m.math("MULTIPLY", corner, 0.6))
     col = m.mix(col, (0.47, 0.36, 0.21), m.math("MULTIPLY", stain, 0.5))
-    tide = m.smooth(m.math("ABSOLUTE", m.math("SUBTRACT", m.add(d, m.math("MULTIPLY", wob, 1.4), m.math("MULTIPLY", dx, 0.25)), 0.86)), 0.0, 0.035)
-    col = m.mix(col, m.mix(col, (0.74, 0.70, 0.64), 1.0, "MULTIPLY"), m.math("SUBTRACT", 1.0, tide))
+    tide = m.smooth(m.math("ABSOLUTE", m.math("SUBTRACT", m.add(d, m.math("MULTIPLY", wob, 1.4), m.math("MULTIPLY", dx, 0.25)), 0.86)), 0.0, 0.11)
+    col = m.mix(col, m.mix(col, (0.84, 0.80, 0.74), 1.0, "MULTIPLY"), m.math("SUBTRACT", 1.0, tide))
     fox = m.smooth(m.noise(1500.0, 2.0, 0.5, 13.0), 0.70, 0.76)
     col = m.mix(col, (0.24, 0.15, 0.07), m.math("MULTIPLY", fox, 0.55))
     grain = m.noise(9000.0, 2.0, 0.5, 3.0)
@@ -597,7 +597,7 @@ def build(F, tex, fonts, work):
     esc = R.slab("escutcheon", F, f["esc"], [f["window"]], YM - 0.0022, 0.0024, 0.0020, 5)
     esc.data.materials.append(m_brass)
     # stamped, not cast: a raised rim round the plate and a raised lip round the window, the field between them sunk
-    rim = R.slab("esc_rim", F, f["esc"], [G.offset(f["esc"], -6)], YM - 0.0050, 0.0010, 0.0008, 4)
+    rim = R.slab("esc_rim", F, f["esc"], [G.resample(G.offset(f["esc"], -6, miter=1.0), 120)], YM - 0.0050, 0.0010, 0.0008, 4)
     lip = R.slab("esc_lip", F, G.offset(f["window"], 5), [f["window"]], YM - 0.0050, 0.0010, 0.0008, 4)
     for o in (rim, lip):
         o.data.materials.append(m_brass)
