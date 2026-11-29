@@ -12,9 +12,10 @@ const DataExport = (() => {
    * `store` is Store; `productions` is the plays store's productions (records only, never audio);
    * `marks` is MarksCore.exportRows(localStorage), every play's marks on this device; `scripts` is
    * OwnScripts.exportRows(), the scripts the person added (PLAYS-DESIGN §13); `ownSounds` is
-   * SoundStore.exportRows(), the sounds the person recorded or brought (B32 §3.4), each with its audio.
+   * SoundStore.exportRows(), the sounds the person recorded or brought (B32 §3.4), each with its audio;
+   * `radio` is the three stored radio keys {on, pin, last} (RADIOS-DESIGN §8.3), read raw, never the page's ?radio= door.
    */
-  function build(store, productions = [], now = Date.now(), marks = [], scripts = [], ownSounds = []) {
+  function build(store, productions = [], now = Date.now(), marks = [], scripts = [], ownSounds = [], radio = null) {
     const positions = (id) => store.position(id) || {};
     return {
       app: 'Ear Drama',
@@ -37,6 +38,7 @@ const DataExport = (() => {
       marks: marks.map(m => ({ ...m })),
       scripts: scripts.map(s => ({ ...s })),
       ownSounds: ownSounds.map(s => ({ ...s })),
+      radio: { on: radio ? radio.on === true : false, pin: (radio && radio.pin) || '', last: (radio && radio.last) || '' },
     };
   }
 

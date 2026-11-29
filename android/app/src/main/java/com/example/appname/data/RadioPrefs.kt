@@ -43,6 +43,16 @@ object RadioPrefs {
         }
     }
 
+    /** The three keys as stored, never the door's run-only choice (the export, §8.3). */
+    fun stored(context: Context): RadioSpec.Prefs {
+        val prefs = context.applicationContext.getSharedPreferences("radio", Context.MODE_PRIVATE)
+        return RadioSpec.Prefs(
+            on = prefs.getBoolean(RadioSpec.KEY_ON, false),
+            pin = prefs.getString(RadioSpec.KEY_PIN, "") ?: "",
+            last = prefs.getString(RadioSpec.KEY_LAST, "") ?: "",
+        )
+    }
+
     private fun applyDoor(d: String) {
         writes = false
         _state.value = if (d == "off") RadioSpec.Prefs() else RadioSpec.Prefs(on = true, pin = if (d == "match") "" else d)

@@ -92,12 +92,13 @@ struct RadioMenu: View {
 struct RadioFootRow: View {
     @State private var prefs = RadioPrefs.shared
     @State private var open = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         if let data = RadioData.bundled {
             let menu = RadioSpec.menu(data)
             let choice = prefs.choice(data)
-            Button { withAnimation { open.toggle() } } label: {
+            Button { withAnimation(reduceMotion ? nil : .default) { open.toggle() } } label: {
                 HStack {
                     Label("Radio", systemImage: "radio").foregroundStyle(Color.brandText)
                     Spacer(minLength: Spacing.s3)
@@ -225,7 +226,7 @@ struct NowPlayingRadio<Picture: View>: View {
                             .frame(width: height * radio.aspect, height: height)
                             .id(pairing.radio)
                             .transition(.opacity)
-                            .animation(reduceMotion ? nil : .easeInOut(duration: data.numbers.swapMs / 1000), value: pairing.radio)
+                            .animation(RadioSpec.motionSeconds(ms: data.numbers.swapMs, reduceMotion: reduceMotion).map { Animation.easeInOut(duration: $0) }, value: pairing.radio)
                             .accessibilityElement(children: .contain)
                             .accessibilityLabel(spec.label)
                             .accessibilityIdentifier("radio-\(pairing.radio)")

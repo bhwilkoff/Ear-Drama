@@ -60,6 +60,15 @@ class DataExportTest {
         assertEquals(0, Json.parseToJsonElement(sample.json()).jsonObject["scripts"]!!.jsonArray.size)
     }
 
+    @Test fun `the json carries the three radio keys`() {
+        val radio = Json.parseToJsonElement(sample.copy(radio = RadioSpec.Prefs(on = true, pin = "console", last = "cathedral")).json()).jsonObject["radio"]!!.jsonObject
+        assertTrue(radio["on"]!!.jsonPrimitive.boolean)
+        assertEquals("console", radio["pin"]!!.jsonPrimitive.content)
+        assertEquals("cathedral", radio["last"]!!.jsonPrimitive.content)
+        val off = Json.parseToJsonElement(sample.json()).jsonObject["radio"]!!.jsonObject
+        assertEquals(false, off["on"]!!.jsonPrimitive.boolean)
+    }
+
     @Test fun `the csv quotes commas and quotes and leaves gaps empty`() {
         val lines = sample.historyCsv().split("\r\n")
         assertEquals(DataExport.HISTORY_COLUMNS.joinToString(","), lines[0])

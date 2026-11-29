@@ -611,7 +611,7 @@ struct RadioArt: View {
         let lampAt = layers.firstIndex { $0.kind == "lamp" } ?? layers.count
         let scaleAt = layers.firstIndex { $0.kind == "scale" } ?? layers.count
         let first = min(lampAt, scaleAt), second = max(lampAt, scaleAt)
-        let fade = reduceMotion ? nil : Animation.easeOut(duration: spec.lamp.fadeMs / 1000)
+        let fade = RadioSpec.motionSeconds(ms: spec.lamp.fadeMs, reduceMotion: reduceMotion).map { Animation.easeOut(duration: $0) }
         ZStack {
             RadioBodyCanvas(data: data, radioID: radioID, range: 0..<first, look: look).equatable()
             ForEach([first, second], id: \.self) { at in

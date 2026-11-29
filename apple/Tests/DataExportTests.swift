@@ -30,6 +30,18 @@ struct DataExportTests {
         #expect((production["takes"] as? [[String: Any]])?.first?["chosen"] as? Bool == true)
     }
 
+    @Test func jsonCarriesTheThreeRadioKeys() throws {
+        var withRadio = sample
+        withRadio.radio = .init(on: true, pin: "console", last: "cathedral")
+        let object = try #require(try JSONSerialization.jsonObject(with: withRadio.json()) as? [String: Any])
+        let radio = try #require(object["radio"] as? [String: Any])
+        #expect(radio["on"] as? Bool == true)
+        #expect(radio["pin"] as? String == "console")
+        #expect(radio["last"] as? String == "cathedral")
+        let off = try #require(try JSONSerialization.jsonObject(with: sample.json()) as? [String: Any])
+        #expect((off["radio"] as? [String: Any])?["on"] as? Bool == false)
+    }
+
     @Test func csvQuotesCommasAndQuotesAndLeavesGapsEmpty() {
         let lines = sample.historyCSV().components(separatedBy: "\r\n")
         #expect(lines[0] == DataExport.historyColumns.joined(separator: ","))
