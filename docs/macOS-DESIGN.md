@@ -398,7 +398,7 @@ only here:
   field; and Back ⌘[, which pops the section's stack and is disabled at
   its root (`AppStore.goBack`).
 - **§5.6 The Help menu** (`HelpCommands_macOS`) replaces the system
-  placeholder with the website's own pages: Ear Drama Website, Credits,
+  placeholder with the website's own pages: Ear Drama Website, Acknowledgments,
   Privacy, and Take-Down Requests (`SiteLinks`,
   `apple/Core/Store/SiteLinks.swift`).
 - **§5.7 Share** is in Detail's toolbar: the system share sheet with the

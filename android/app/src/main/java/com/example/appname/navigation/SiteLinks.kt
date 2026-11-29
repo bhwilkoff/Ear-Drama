@@ -11,7 +11,7 @@ object SiteLinks {
     const val PRIVACY = ROOT + "privacy/"
     const val TAKEDOWN = ROOT + "takedown/"
 
-    val PAGES = listOf("Credits" to CREDITS, "Privacy" to PRIVACY, "Take-down requests" to TAKEDOWN)
+    val PAGES = listOf("Acknowledgments" to CREDITS, "Privacy" to PRIVACY, "Take-down requests" to TAKEDOWN)
 
     fun episode(id: String): String = ROOT + "episode/" + component(id)
 

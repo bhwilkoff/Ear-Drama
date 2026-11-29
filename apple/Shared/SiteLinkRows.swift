@@ -6,7 +6,7 @@ import SwiftUI
 struct SiteLinkRows: View {
     var body: some View {
         #if os(tvOS)
-        ForEach([("Credits", "eardrama.org/credits"), ("Privacy", "eardrama.org/privacy"),
+        ForEach([("Acknowledgments", "eardrama.org/credits"), ("Privacy", "eardrama.org/privacy"),
                  ("Take-down requests", "eardrama.org/takedown")], id: \.0) { name, address in
             VStack(alignment: .leading, spacing: 2) {
                 Text(name).foregroundStyle(Color.brandText)
@@ -16,7 +16,7 @@ struct SiteLinkRows: View {
             .fixedSize()
         }
         #else
-        Link("Credits", destination: SiteLinks.credits)
+        Link("Acknowledgments", destination: SiteLinks.credits)
         Link("Privacy", destination: SiteLinks.privacy)
         Link("Take-down requests", destination: SiteLinks.takedown)
         #endif

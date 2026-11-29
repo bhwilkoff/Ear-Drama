@@ -24,7 +24,7 @@ class SiteLinksTest {
 
     @Test fun `site pages are the web's three`() {
         assertEquals(
-            listOf("Credits" to "https://eardrama.org/credits/", "Privacy" to "https://eardrama.org/privacy/",
+            listOf("Acknowledgments" to "https://eardrama.org/credits/", "Privacy" to "https://eardrama.org/privacy/",
                 "Take-down requests" to "https://eardrama.org/takedown/"),
             SiteLinks.PAGES,
         )
