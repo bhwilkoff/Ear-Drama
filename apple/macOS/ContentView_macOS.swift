@@ -48,6 +48,7 @@ struct ContentView_macOS: View {
         }
         .navigationTitle(player.item?.episode.displayTitle ?? "Ear Drama")
         .frame(minWidth: 920, minHeight: 560)
+        .modifier(RadioWindowSync())
         // A launch door asks for a script; the Mac reads in its own window.
         .onChange(of: store.reading, initial: true) { _, target in
             guard let target else { return }
@@ -133,6 +134,8 @@ struct TransportBar_macOS: View {
                 ListenTogetherButton()
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)
+                    .fixedSize()
+                RadioTransportButton_macOS()
                     .fixedSize()
                 RoutePicker_macOS(player: player.routedPlayer)
                     .frame(width: 24, height: 24)
@@ -314,6 +317,8 @@ struct PlaybackCommands_macOS: Commands {
             }
             .keyboardShortcut("t", modifiers: [.command, .option])
             .disabled(player.item?.episode.transcriptURL == nil)
+            Divider()
+            RadioCommands_macOS()
         }
     }
 }

@@ -75,6 +75,27 @@ final class AudioPlayer {
     }
     static let levelingKey = "player.leveling"
 
+    /// The app's own level under the system's (macOS: the period radio's volume knob, RADIOS-DESIGN §4.3). 1 on
+    /// iOS and tvOS, where the system owns the volume.
+    var appVolume: Float = 1 {
+        didSet { player.volume = sleep.mode == .off ? appVolume : player.volume / max(oldValue, 0.001) * appVolume }
+    }
+
+    /// Seconds buffered ahead of the playhead, nil with nothing loaded (the radio's magic eye, RADIOS-DESIGN §6.2).
+    var bufferedAhead: Double? {
+        guard let current = player.currentItem else { return nil }
+        let now = player.currentTime().seconds
+        guard now.isFinite else { return nil }
+        let ahead = current.loadedTimeRanges.map(\.timeRangeValue).compactMap { r -> Double? in
+            let start = r.start.seconds, end = (r.start + r.duration).seconds
+            return start <= now + 0.5 && end >= now ? end - now : nil
+        }.max()
+        return ahead ?? (isLocal ? (duration.map { max(0, $0 - now) }) : 0)
+    }
+
+    /// AirPlay has the sound: the local buffer says nothing about the receiver.
+    var isExternalPlayback: Bool { player.isExternalPlaybackActive }
+
     /// Resolves an episode id to its detail (the catalog lives in the app's
     /// CatalogStore; the player never opens the database itself).
     @ObservationIgnored var resolveDetail: (String) async -> EpisodeDetail? = { _ in nil }
@@ -318,7 +339,7 @@ final class AudioPlayer {
         if timingCheck != nil { readFrames(source.url, item: ObjectIdentifier(playerItem)) }
         player.replaceCurrentItem(with: playerItem)
         player.isMuted = isMuted
-        player.volume = 1
+        player.volume = appVolume
         level(playerItem)
         if let start {
             elapsed = start
@@ -472,7 +493,7 @@ final class AudioPlayer {
         guard let current = item else { return }
         // A listener pressing Play after the timer stopped them is awake.
         if sleep.mode == .fired { sleep.cancel() }
-        player.volume = 1
+        player.volume = appVolume
         activateSession()
         wantsPlay = true
         if timingCheck != nil {
@@ -612,7 +633,7 @@ final class AudioPlayer {
 
     func cancelSleep() {
         sleep.cancel()
-        player.volume = 1
+        player.volume = appVolume
     }
 
     // MARK: - Ticks
@@ -632,7 +653,7 @@ final class AudioPlayer {
             clock = now
             let remaining = duration.map { max(0, $0 - elapsed) / Double(max(speed, 0.01)) }
             let output = sleep.tick(now: now, remainingInEpisode: remaining)
-            player.volume = output.volume
+            player.volume = output.volume * appVolume
             if output.shouldPause {
                 wantsPlay = false
                 player.pause()

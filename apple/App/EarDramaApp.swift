@@ -97,6 +97,7 @@ struct EarDramaApp: App {
     var body: some Scene {
         WindowGroup(id: "main") {
             RootView()
+                .preferredColorScheme(LaunchDoors.current.appearance.map { $0 == "dark" ? ColorScheme.dark : .light })
                 .environment(store)
                 .environment(catalog)
                 .environment(history)
@@ -194,6 +195,16 @@ struct EarDramaApp: App {
             }
         }
         .defaultSize(width: 1280, height: 820)
+        // The period radio's own window (RADIOS-DESIGN §10.2).
+        Window("Radio", id: RadioWindowID.id) {
+            RadioWindow_macOS()
+                .environment(store)
+                .environment(catalog)
+                .environment(player)
+                .environment(live)
+                .tint(Color.brandSecondary)
+        }
+        .defaultSize(width: 420, height: 520)
         #endif
     }
 

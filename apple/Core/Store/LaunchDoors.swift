@@ -76,6 +76,10 @@ import Foundation
 /// - APP_PLAY_QUERY=<words> (iOS and macOS): Record's search field holds those words (B31 §3.3);
 ///   APP_PLAY_PICKS=form=comedy,voices=1-2 chooses those facet values (B31 §3.1)
 /// - APP_BROWSE_SCOPE=plays (tvOS): Search opens on that scope (B31 §3.7)
+/// - APP_RADIO=<radio id> | match | off: the period radio's choice for this run (RADIOS-DESIGN §8), never written
+///   to the device's own setting; with APP_START_ITEM + APP_AUTOPLAY it opens Now Playing on that radio (frames)
+/// - APP_APPEARANCE=light | dark: the whole app in that appearance, for light and dark frames on a device whose
+///   own setting is not changed
 ///
 /// DEBUG-only: in a Release build `current` is always empty, so every door is a
 /// no-op in production. Doors never touch the router directly; they are posted
@@ -118,6 +122,8 @@ struct LaunchDoors: Sendable, Equatable {
     var playQuery: String?
     var playPicks: [String: String] = [:]
     var browseScope: String?
+    var radio: String?
+    var appearance: String?
 
     var isEmpty: Bool { self == LaunchDoors() }
 
@@ -177,7 +183,9 @@ struct LaunchDoors: Sendable, Equatable {
             voicesStep: environment["APP_VOICES_STEP"] == "1",
             playQuery: environment["APP_PLAY_QUERY"].flatMap { $0.isEmpty ? nil : $0 },
             playPicks: Self.picks(environment["APP_PLAY_PICKS"]),
-            browseScope: environment["APP_BROWSE_SCOPE"].flatMap { $0.isEmpty ? nil : $0 }
+            browseScope: environment["APP_BROWSE_SCOPE"].flatMap { $0.isEmpty ? nil : $0 },
+            radio: environment["APP_RADIO"].flatMap { $0.isEmpty ? nil : $0 },
+            appearance: environment["APP_APPEARANCE"].flatMap { ["light", "dark"].contains($0) ? $0 : nil }
         )
     }
 
