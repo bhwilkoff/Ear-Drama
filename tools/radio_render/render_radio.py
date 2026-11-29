@@ -135,7 +135,7 @@ else:
         show(k["objects"])
         # a knob's sprite turns, so nothing fixed may shade it: the escutcheon's rim over the tuning knob's skirt
         # printed a black band that would have turned with the knob
-        others = [o for o in renderables() if o not in k["objects"]]
+        others = [o for o in renderables() if o not in k["objects"] and o.visible_shadow]
         for o in others:
             o.visible_shadow = False
         shoot(f"knob-{kid}", (u - r, v - r, u + r, v + r), {"control": kid, "pivot": [round(u, 3), round(v, 3)]})

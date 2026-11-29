@@ -23,7 +23,8 @@ class Spec:
     """One radio's entry in design-radios.json: outlines in viewBox units, controls by id."""
 
     def __init__(self, rid):
-        d = json.load(open(os.path.join(ROOT, "design-radios.json")))
+        with open(os.path.join(ROOT, "design-radios.json")) as f:
+            d = json.load(f)
         self.r = d["radios"][rid]
         self.view = tuple(self.r["viewBox"])
         self.layers = {L["id"]: L for L in self.r["layers"]}
@@ -566,7 +567,7 @@ def dial_ground(name, F, lit, cu, cv, ru, rv, lamp=None, base=(0.70, 0.60, 0.40)
     stain = m.smooth(m.noise(260.0, 5.0, 0.6, 9.0 + seed), 0.48, 0.75)
     col = m.mix(base, edge_col, m.math("MULTIPLY", edge, 0.85))
     col = m.mix(col, tuple(c * 0.88 for c in edge_col), m.math("MULTIPLY", corner, 0.55))
-    col = m.mix(col, tuple((a + b) / 2 for a, b in zip(base, edge_col)), m.math("MULTIPLY", stain, 0.5))
+    col = m.mix(col, tuple((a + b) / 2 for a, b in zip(base, edge_col)), m.math("MULTIPLY", stain, 0.3))
     tide = m.smooth(m.math("ABSOLUTE", m.math("SUBTRACT", m.add(d, m.math("MULTIPLY", wob, 1.4), m.math("MULTIPLY", dx, 0.25)), 0.80)), 0.0, 0.09)
     col = m.mix(col, m.mix(col, (0.86, 0.82, 0.76), 1.0, "MULTIPLY"), m.math("SUBTRACT", 1.0, tide))
     fox = m.smooth(m.noise(1500.0, 2.0, 0.5, 13.0 + seed), 0.70, 0.76)
@@ -586,6 +587,12 @@ def dial_ground(name, F, lit, cu, cv, ru, rv, lamp=None, base=(0.70, 0.60, 0.40)
         m.link(through, m.bs.inputs["Emission Color"])
         m.link(m.math("MULTIPLY", m.math("ADD", 0.40, m.math("MULTIPLY", bulb, 1.5)), glow), m.bs.inputs["Emission Strength"])
     return m.mat
+
+
+def clear(ob):
+    """A crystal lets the key through: path-traced refraction would leave the dial under it in the dark."""
+    ob.visible_shadow = False
+    return ob
 
 
 def glass(name, z_low0, z_low1, seed=0.0):
@@ -672,3 +679,82 @@ def print_scale(F, sc, y, font_path, mat, marks=7, at=0.38, needle_mat=None, hub
         w, yy, ln = nd["width"] / 2, nd["y"], nd["len"] / 2
         quad("needle", [(u - w, yy - ln), (u + w, yy - ln), (u + w, yy + ln), (u - w, yy + ln)], y - 0.0003, nm_)
     return out
+
+
+def perforated(name, F, col, box, pitch=9.0, hole=0.34, seed=0.0, tarnish=(0.16, 0.11, 0.05)):
+    """Punched sheet metal: staggered round holes inside box (u0, v0, u1, v1), a plain border outside it; lint in the
+    holes, a dulled field, pits."""
+    m = R.NT(name)
+    m.bs.inputs["Metallic"].default_value = 1.0
+    x, y, z = m.sep(m.obj())
+    p = pitch * S
+    row = m.math("DIVIDE", z, p * 0.866)
+    odd = m.math("MODULO", m.math("FLOOR", row), 2.0)
+    fx = m.math("SUBTRACT", m.math("FRACT", m.add(m.math("DIVIDE", x, p), m.math("MULTIPLY", odd, 0.5), 200.0)), 0.5)
+    fz = m.math("MULTIPLY", m.math("SUBTRACT", m.math("FRACT", row), 0.5), 0.866)
+    d = m.math("SQRT", m.math("ADD", m.math("POWER", fx, 2.0), m.math("POWER", fz, 2.0)))
+    (x0, z1), (x1, z0) = F.xz(box[0], box[1]), F.xz(box[2], box[3])
+    e = 2 * S
+    inb = m.mul(m.smooth(x, x0, x0 + e), m.math("SUBTRACT", 1.0, m.smooth(x, x1 - e, x1)),
+                m.smooth(z, z0, z0 + e), m.math("SUBTRACT", 1.0, m.smooth(z, z1 - e, z1)))
+    holes = m.math("MULTIPLY", m.math("SUBTRACT", 1.0, m.smooth(d, hole * 0.82, hole)), inb)
+    cloud = m.smooth(m.noise(55.0, 4.0, 0.6, seed), 0.34, 0.74)
+    c = m.mix(col, tarnish, m.math("MULTIPLY", cloud, 0.6))
+    pits = m.smooth(m.noise(1700.0, 2.0, 0.5, seed + 4.0), 0.70, 0.78)
+    c = m.mix(c, (0.06, 0.04, 0.02), m.math("MULTIPLY", pits, 0.7))
+    lint = m.smooth(m.noise(900.0, 3.0, 0.6, seed + 5.0), 0.45, 0.75)
+    c = m.mix(c, m.mix((0.008, 0.007, 0.006), (0.10, 0.09, 0.075), m.math("MULTIPLY", lint, 0.6)), holes)
+    m.link(c, m.bs.inputs["Base Color"])
+    m.link(m.math("SUBTRACT", 1.0, holes), m.bs.inputs["Metallic"])
+    m.link(m.add(0.24, m.math("MULTIPLY", cloud, 0.2), m.math("MULTIPLY", pits, 0.3), m.math("MULTIPLY", holes, 0.6), clamp=True),
+           m.bs.inputs["Roughness"])
+    bump = m.node("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 1.0
+    bump.inputs["Distance"].default_value = 0.0006
+    dent = m.noise(26.0, 2.0, 0.5, seed + 9.0)
+    m.link(m.add(m.math("MULTIPLY", m.smooth(d, hole * 0.7, hole * 1.25), 1.0), m.math("MULTIPLY", dent, 0.5), m.math("MULTIPLY", pits, -0.1)),
+           bump.inputs["Height"])
+    m.link(bump.outputs["Normal"], m.bs.inputs["Normal"])
+    return m.mat
+
+
+def leather(name, col=(0.11, 0.05, 0.025), seed=0.0):
+    """A leather handle: pebbled grain, darkened and polished where a hand carried it, pale and dry at the edges."""
+    m = R.NT(name)
+    x, y, z = m.sep(m.obj())
+    grain = m.noise(1500.0, 3.0, 0.6, seed)
+    vor = m.node("ShaderNodeTexVoronoi", feature="DISTANCE_TO_EDGE")
+    vor.inputs["Scale"].default_value = 900.0
+    m.link(m.obj(), vor.inputs["Vector"])
+    crease = m.math("SUBTRACT", 1.0, m.smooth(vor.outputs["Distance"], 0.0, 0.12))
+    nx, ny, nz = m.sep(m.geo().outputs["Normal"])
+    edge = m.smooth(m.math("SUBTRACT", 1.0, m.math("ABSOLUTE", m.math("ADD", m.math("MULTIPLY", m.math("ABSOLUTE", ny), 2.0), -1.0))), 0.35, 0.9)
+    hand = m.math("SUBTRACT", 1.0, m.smooth(m.math("ABSOLUTE", m.math("ADD", x, 0.02)), 0.03, 0.11))
+    c = m.mix(tuple(v * 0.7 for v in col), col, grain)
+    c = m.mix(c, tuple(v * 0.45 for v in col), m.math("MULTIPLY", hand, 0.7))
+    c = m.mix(c, (0.30, 0.19, 0.11), m.mul(edge, m.smooth(m.noise(300.0, 3.0, 0.6, seed + 2.0), 0.35, 0.65), 0.8))
+    c = m.mix(c, tuple(v * 0.5 for v in col), m.math("MULTIPLY", crease, 0.6))
+    m.link(c, m.bs.inputs["Base Color"])
+    m.link(m.add(0.62, m.math("MULTIPLY", hand, -0.3), m.math("MULTIPLY", edge, 0.2), clamp=True), m.bs.inputs["Roughness"])
+    bump = m.node("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.7
+    bump.inputs["Distance"].default_value = 0.0003
+    m.link(m.add(m.math("MULTIPLY", crease, -1.0), m.math("MULTIPLY", grain, 0.4), m.math("MULTIPLY", m.noise(40.0, 2.0, 0.5, seed + 3.0), 1.5)),
+           bump.inputs["Height"])
+    m.link(bump.outputs["Normal"], m.bs.inputs["Normal"])
+    return m.mat
+
+
+def wheel(name, r_units, thick=0.007, teeth=60, rings=(0.34, 0.5, 0.66)):
+    """A thumbwheel facing the camera: a knurled rim, a face turned with shallow rings, a raised cap. Front at y = 0.
+    Returns (rim, face, cap): three objects so each takes its own metal."""
+    r = r_units * S
+    rim = lathe(name + "_rim", [(r * 0.80, thick), (r, thick), (r, 0.0012), (r * 0.985, 0.0004), (r * 0.86, 0.0002), (r * 0.80, 0.0007)], teeth * 4, closed=True,
+                mod=lambda i, a: (1 - 0.022 * abs(math.sin(a * teeth / 2)) ** 0.7) if i in (1, 2, 3) else 1.0)
+    prof = [(0.0, 0.0006)]
+    for t in rings:
+        prof += [(r * (t - 0.03), 0.0006), (r * (t - 0.012), 0.0011), (r * (t + 0.012), 0.0011), (r * (t + 0.03), 0.0006)]
+    prof += [(r * 0.81, 0.0006), (r * 0.81, thick), (0.0, thick)]
+    face = child(lathe(name + "_face", prof, 128), rim)
+    cap = child(lathe(name + "_cap", [(0.0, -0.0012), (r * 0.10, -0.0011), (r * 0.17, -0.0006), (r * 0.20, 0.0002), (r * 0.20, 0.0008), (0.0, 0.0008)], 48), rim)
+    return rim, face, cap

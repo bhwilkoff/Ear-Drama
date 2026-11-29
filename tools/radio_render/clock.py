@@ -59,9 +59,9 @@ def build(F, tex, fonts, work):
         drags=[(120, 640, 470, 652, 0.5, 0.5, 3), (640, 90, 930, 104, 0.45, 0.45, -2), (905, 520, 950, 640, 0.4, 0.5, 8)],
         n_scratch=34, n_ding=14, low_v=520, bounds=(40, 56, 960, 690))
 
-    ivory, aged = (0.74, 0.67, 0.50), (0.90, 0.76, 0.50)
-    m_shell = K.plastic("ivory", F, mask, ivory, aged, seed=1.0, rough=0.2, sss=0.08, sun=(0.5, 0.4), deep_y=YM + 0.0058)
-    m_knob = K.plastic("ivory_knob", F, None, ivory, (0.86, 0.70, 0.44), seed=4.0, rough=0.24, sss=0.08, yellow=1.0)
+    ivory, aged = (0.78, 0.72, 0.57), (0.86, 0.68, 0.40)
+    m_shell = K.plastic("ivory", F, mask, ivory, aged, seed=1.0, rough=0.13, sss=0.08, sun=(0.5, 0.4), deep_y=YM + 0.0058)
+    m_knob = K.plastic("ivory_knob", F, None, ivory, (0.86, 0.70, 0.44), seed=4.0, rough=0.16, sss=0.08, yellow=1.0)
     m_gold = K.metal("gold", (0.80, 0.60, 0.28), seed=2.0, rough=0.2, tarnish=(0.22, 0.15, 0.07), amount=0.5)
     m_gold2 = K.metal("gold_strip", (0.78, 0.60, 0.30), seed=7.0, rough=0.26, tarnish=(0.20, 0.14, 0.07), amount=0.7)
     fixed = []
@@ -107,7 +107,7 @@ def build(F, tex, fonts, work):
     cb = K.bezel("clock_bezel", F, cu, cv, 158, 138, YM + 0.0035, 0.0075)
     cb.data.materials.append(m_gold)
     zl = lambda v: (GROUND_V - v) * S
-    crystal = K.disc("clock_crystal", F, cu, cv, 139, YM + 0.0003, 0.0012, dome=0.004)
+    crystal = K.clear(K.disc("clock_crystal", F, cu, cv, 144, YM + 0.0003, 0.0012, dome=0.004))
     crystal.data.materials.append(K.glass("crystal", zl(cv + 140), zl(cv + 100), seed=2.0))
     fixed += [pin, cb, crystal]
 
@@ -119,7 +119,7 @@ def build(F, tex, fonts, work):
     m_unlit = K.dial_ground("dial_unlit", F, False, du, dv, 146, 146)
     m_lit = K.dial_ground("dial_lit", F, True, du, dv, 146, 146, lamp=lamp)
     dial.data.materials.append(m_unlit)
-    gl = K.disc("glass", F, du, dv, 139, YM + 0.0003, 0.0012, dome=0.004)
+    gl = K.clear(K.disc("glass", F, du, dv, 144, YM + 0.0003, 0.0012, dome=0.004))
     gl.data.materials.append(K.glass("glass", zl(dv + 140), zl(dv + 100)))
     db = K.bezel("dial_bezel", F, du, dv, 158, 138, YM + 0.0035, 0.0075)
     db.data.materials.append(K.metal("gold_dial", (0.80, 0.60, 0.28), seed=5.0, rough=0.2, tarnish=(0.22, 0.15, 0.07), amount=0.6))
