@@ -245,6 +245,27 @@ into the now playing view, but only if you enable them. Please make use of an au
 - [ ] **R6 Polish pass**: owner-eye review of every radio on every platform against the research photos; reduce
   motion; VoiceOver/TalkBack; a sound test only with the owner's yes.
 
+## Round 6 batches (2026-11-29; owner: the radios full screen, integrated, uncrowded, real)
+
+Owner, 2026-11-29, from a Duo screenshot of the clock radio: "I think we need to do a few more rounds on these radios.
+1. The modern buttons and features should fade away when you have turned on the Radio mode. The goal of the mode is
+that it is just you putting the radio up and watching/listening to it as if you were gathered around the radio to listen
+like in the 19030s. It should be full screen for whatever screen you are using. 2. Text on top of an old radio doesn't
+make sense if it isn't integrated into the design. 3. The controls are extremely crowded on this view. It needs to be
+redesigned to better ensure everything fits and is easy to use. 4. The radios themselves still really look like a
+vector drawing of those radios rather than a real representation. I'd like these to look like perfect replicas,
+onto-realistic and well-worn works of art."
+
+- [ ] **R7a Research and redesign** (Opus): full-screen radio mode per platform (chrome fades, comes back on touch,
+  pointer or remote; system bars; VoiceOver/TalkBack keep every control); dial lettering as the period printed it;
+  the crowded options row; the photoreal pipeline (photographs vs path-traced renders vs both) with a spike that
+  shows one radio. Amends RADIOS-DESIGN, Decision 093 and the platform docs before any build.
+- [ ] **R7b Pipeline and one radio, web**: the chosen art pipeline end to end for one radio, frames read against
+  museum photographs.
+- [ ] **R7c The seven, web; full-screen mode, web.**
+- [ ] **R7d Apple**, **R7e Android** (one build-heavy job at a time).
+- [ ] **R7f Device pass**: the Duo, iPhone 12, iPad, Pixel, both TVs, Mac, web; ship.
+
 ## Waiting on the owner (never blocks the loop)
 
 **B19**: the Workshop's answer (request drafted to Larry Groebe, owner sends). Kokoro re-export for Android and web word marks; a read-only Cloudflare analytics token for a usage
