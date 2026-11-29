@@ -67,6 +67,23 @@ def main():
     for k in ("glow-off", "glow-on"):
         lay.pop(k)
 
+    # The body's shadow catcher also darkens the whole floor around the set (a broad haze up to ~40% that would print
+    # as a grey band under the radio). Keep only the contact shadow: under the set's foot, inside its width, feathered
+    # out over 40 px at 2160, and lift the haze floor out of it.
+    if "body" in imgs:
+        a = np.asarray(imgs["body"]).copy()
+        al = a[..., 3].astype(np.float32)
+        solid = al >= 250
+        cols = np.nonzero(solid.any(0))[0]
+        foot = int(np.nonzero(solid[:, (cols[0] + cols[-1]) // 2])[0].max()) + 1
+        rows = np.arange(al.shape[0], dtype=np.float32)[:, None]
+        xs = np.arange(al.shape[1], dtype=np.float32)[None, :]
+        below = np.clip(1 - (rows - foot) / 40.0, 0, 1) * (rows >= foot - 2)
+        inside = np.clip(1 - np.maximum(cols[0] - xs, xs - cols[-1]) / 20.0, 0, 1)
+        shadow = np.clip((al - 45) / (230 - 45), 0, 1) * below * inside * 210
+        a[..., 3] = np.where(solid, al, np.minimum(al, shadow)).astype(np.uint8)
+        imgs["body"] = Image.fromarray(a, "RGBA")
+
     # every layer but a knob is cut to what it paints (alpha, or light for the glow), on the 3-pixel grid that keeps
     # 1440 and 720 whole, so no transparent margin reaches the radio's window (RADIOS-DESIGN §1.1, drawn whole)
     for lid in list(imgs):
