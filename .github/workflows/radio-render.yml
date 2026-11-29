@@ -1,18 +1,28 @@
 name: Radio render
 
-# Path-traces the period radios' layered art off the owner's Mac (RADIOS-DESIGN §2.9).
-# Dispatch only. The PNGs come back as an artifact; publishing them is a later tick's job.
+# Path-traces a period radio's museum frame and layered sprites off the owner's Mac (RADIOS-DESIGN §2.9).
+# Dispatch only. `museum` renders the museum frame alone (a critique pass); `all` renders the museum frame,
+# the body and the parts in parallel, then packages every layer at 2160, 1440 and 720 px as WebP and PNG
+# with layout.json and a manifest (tools/radio_render/package_art.py). Publishing the package to the
+# radios-art-vN release is tools/publish_radio_art.py's job, run after the frames are read.
 
 on:
   workflow_dispatch:
     inputs:
+      radio:
+        description: Radio id in design-radios.json
+        default: cathedral
+      mode:
+        description: museum (one frame, a critique pass) or all (every layer, packaged)
+        default: museum
+        type: choice
+        options: [museum, all]
       samples:
         description: Cycles samples per pixel
-        default: "96"
+        default: "128"
       width:
-        default: "880"
-      height:
-        default: "1000"
+        description: Render width in px (2160 for the published set)
+        default: "2160"
 
 permissions:
   contents: read
@@ -24,7 +34,11 @@ concurrency:
 jobs:
   render:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 90
+    strategy:
+      fail-fast: true
+      matrix:
+        pass: ${{ fromJSON(inputs.mode == 'all' && '["museum","body","parts"]' || '["museum"]') }}
     env:
       BLENDER_VERSION: 4.2.9
     steps:
@@ -47,19 +61,46 @@ jobs:
       - name: Fetch CC0 scans
         run: python3 tools/radio_render/fetch_materials.py build/radio-render/tex
 
-      - name: Render
+      - name: Render ${{ matrix.pass }}
         run: |
           set -euo pipefail
           blender --version | head -1
+          start=$(date +%s)
           blender -b --factory-startup -noaudio --python-exit-code 1 \
-            --python tools/radio_render/render_cabinet.py -- \
-            --tex build/radio-render/tex --out build/radio-render/out \
-            --samples "${{ inputs.samples }}" --w "${{ inputs.width }}" --h "${{ inputs.height }}"
+            --python tools/radio_render/render_radio.py -- \
+            --radio "${{ inputs.radio }}" --tex build/radio-render/tex --fonts tools/radio_render/fonts \
+            --out build/radio-render/out --pass "${{ matrix.pass }}" \
+            --samples "${{ inputs.samples }}" --w "${{ inputs.width }}"
+          echo "render took $(( $(date +%s) - start )) s"
+          rm -rf build/radio-render/out/_work
           ls -la build/radio-render/out
-          for f in museum.png sprite_body.png sprite_knob.png; do test -s "build/radio-render/out/$f"; done
+          test -s "build/radio-render/out/layout-${{ matrix.pass }}.json"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: radio-render
-          path: build/radio-render/out/*.png
+          name: radio-render-${{ matrix.pass }}
+          path: build/radio-render/out/
           retention-days: 14
+
+  package:
+    if: inputs.mode == 'all'
+    needs: render
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: radio-render-*
+          path: build/radio-render/out
+          merge-multiple: true
+      - name: Package layers at 2160, 1440 and 720
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet pillow==11.0.0 numpy
+          python3 tools/radio_render/package_art.py build/radio-render/out build/radio-art --radio "${{ inputs.radio }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: radios-art-${{ inputs.radio }}
+          path: build/radio-art/
+          retention-days: 30
