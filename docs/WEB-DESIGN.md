@@ -681,15 +681,18 @@ web app follows today.
   `finished`, `finishedOne` (no account); gate `tools/web_fit_invite.py`.
   - **The invitation** (`?view=invite`, under Home): the production's
     skeleton. The head board (kicker "Ear drama · in progress", the title,
-    "Directed by" and "N of M parts taken"), Listen through, the parts as the
-    cast sheet draws them (face, lines, presence, who holds it), and a play
-    control on every held part that plays its chosen takes. Signed out it is
-    all there. **Take part** is the only thing that asks for an account: it
+    "Directed by" and "N of M parts taken") and the parts as the cast sheet
+    draws them (face, lines, presence, who holds it). No Listen through and no
+    play control: takes pass through to the director's device and are never
+    served to anyone else (Decision 082, 2026-11-19). Signed out it is all there.
+    *Replaced* (2026-11-28, the page changed 2026-11-19 and this rule did not):
+    "Listen through, ... and a play control on every held part that plays its
+    chosen takes" **Take part** is the only thing that asks for an account: it
     says "Taking a part needs an account." and opens the sign-in sheet at that
     tap. Signed in, a name field ("Recording as") sits above the parts and
     Take part joins. Never a wall, never a dialog before the page. A revoked
     or expired link says "This invitation has ended."
-  - **Finished ear dramas** are Browse's second scope beside Shows (a
+  - **Finished ear dramas** are Search's third scope after Shows and Voices (Decision 092; was Browse's) (a
     segmented control; the filters belong to Shows and hide), and Home's
     **New ear dramas** shelf after Most downloaded (absent when there are
     none). Newest first, the Worker's stated order. A tile is the show tile:

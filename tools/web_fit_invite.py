@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
 """Fit gate and frames for the invitation, the finished ear dramas and a finished drama's page (WEB-DESIGN 4.10c):
 signed out and signed in, light and dark, at 320, 375, 390 and 430 px. Button rows stay on one line, the page never
-scrolls sideways, no tile name overflows, a signed-out invitation shows every part, the play control of each held part
-and Take part, and nothing sits in front of the page. The Worker is a stub inside the page (fetch is answered with
+scrolls sideways, no tile name overflows, a signed-out invitation shows every part and Take part and no play control
+(takes pass through to the director's device and are never served, Decision 082), and nothing sits in front of the page. The Worker is a stub inside the page (fetch is answered with
 fixtures); the catalog reads are live. Muted; never presses Play.
 
     python3 tools/web_fit_invite.py              # exit 1 on any problem
     python3 tools/web_fit_invite.py --shots DIR  # also write a PNG per frame
 
-Negative control: `--break` removes the Take part button's account check and the first held part's play control from
-the fixture; the signed-out checks fail.
+Negative control: `--break` leaves three parts in the fixture; the parts and Take part checks fail.
 """
 import json, os, subprocess, sys, tempfile, time
 
@@ -83,12 +82,11 @@ CHECK = r"""(() => {
   if (kind === 'invite') {
     if (!vis('view-invite')) bad.push('invitation not shown');
     if (q('#invite-body .pl-part') !== 8) bad.push('parts drawn: ' + q('#invite-body .pl-part'));
-    if (q('#invite-body .pl-play-dot') !== 3) bad.push('play controls: ' + q('#invite-body .pl-play-dot'));
+    if (q('#invite-body .pl-play-dot')) bad.push('a play control: takes pass through to the director (Decision 082)');
     const take = [...document.querySelectorAll('#invite-body .pl-part-acts .btn')].filter(b => b.textContent.trim() === 'Take part').length;
     if (take !== 5) bad.push('Take part buttons: ' + take);
     if (q('dialog[open]')) bad.push('a dialog sits in front of the page');
     if (!document.querySelector('#invite-body .g-head-name')) bad.push('no head board');
-    if (out && !document.querySelector('#invite-body .pl-part-acts .pl-play-dot')) bad.push('signed out lost the takes');
     if (!out && !document.getElementById('pl-performer')) bad.push('signed in has no name field');
   }
   if (kind === 'preparing' && document.querySelector('#drama-body .drama-listen .btn')) bad.push('a Play button with no file');
@@ -114,7 +112,7 @@ FRAMES = [  # name, path, kind, ready, signed
     ('invite-out', '/?view=invite&mute=1', 'invite', r'Take part', False),
     ('invite-in', '/?view=invite&mute=1', 'invite', r'Take part', True),
     ('invite-gone', '/?view=invite&mute=1', 'gone', r'has ended', False),
-    ('dramas', '/?view=search&scope=dramas&mute=1', 'dramas', r'ear dramas', False),
+    ('dramas', '/?view=search&scope=dramas&mute=1', 'dramas', r'Newest first', False),
     ('drama', '/?drama=d0&mute=1', 'drama', r'Play', False),
     ('drama-wait', '/?drama=d1&mute=1', 'preparing', r'still being prepared', False),
     ('home', '/?mute=1', 'home', r'New ear dramas', False),

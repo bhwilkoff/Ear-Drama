@@ -1549,7 +1549,7 @@ const PlaysUI = (() => {
     const lead = C.madeHereLeads(page.rows.length, !!page.next);
     return h.el('section', { class: 'shelf', dataset: lead ? { lead: '1' } : {} },
       h.el('div', { class: 'block-head' }, h.el('h2', { class: 'section-header', id: 'dramas-h' }, 'Made here'),
-        h.el('a', { class: 'caption', href: '?view=browse&scope=dramas' }, 'All')), ul);
+        h.el('a', { class: 'caption', href: '?view=search&scope=dramas' }, 'All')), ul);
   }
 
   /** Browse's third scope. */
