@@ -261,6 +261,1439 @@
      ]
     }
    ]
+  },
+  "boxset": {
+   "v": 1,
+   "radio": "boxset",
+   "view": [
+    1000,
+    920
+   ],
+   "widths": [
+    2160,
+    1440,
+    720
+   ],
+   "formats": [
+    "webp",
+    "png"
+   ],
+   "layers": [
+    {
+     "id": "body",
+     "role": "body",
+     "file": "body",
+     "box": [
+      5.556,
+      26.389,
+      988.889,
+      870.833
+     ],
+     "px": {
+      "2160": [
+       2136,
+       1881
+      ],
+      "1440": [
+       1424,
+       1254
+      ],
+      "720": [
+       712,
+       627
+      ]
+     }
+    },
+    {
+     "id": "dial-unlit",
+     "role": "dial-unlit",
+     "file": "dial-unlit",
+     "box": [
+      345.833,
+      491.667,
+      308.333,
+      220.833
+     ],
+     "px": {
+      "2160": [
+       666,
+       477
+      ],
+      "1440": [
+       444,
+       318
+      ],
+      "720": [
+       222,
+       159
+      ]
+     }
+    },
+    {
+     "id": "dial-lit",
+     "role": "dial-lit",
+     "file": "dial-lit",
+     "box": [
+      345.833,
+      491.667,
+      308.333,
+      220.833
+     ],
+     "px": {
+      "2160": [
+       666,
+       477
+      ],
+      "1440": [
+       444,
+       318
+      ],
+      "720": [
+       222,
+       159
+      ]
+     }
+    },
+    {
+     "id": "knob-power",
+     "role": "knob",
+     "file": "knob-power",
+     "box": [
+      580.556,
+      698.611,
+      105.556,
+      105.556
+     ],
+     "px": {
+      "2160": [
+       228,
+       228
+      ],
+      "1440": [
+       152,
+       152
+      ],
+      "720": [
+       76,
+       76
+      ]
+     },
+     "control": "power",
+     "pivot": [
+      633.0,
+      752.0
+     ]
+    },
+    {
+     "id": "knob-tune",
+     "role": "knob",
+     "file": "knob-tune",
+     "box": [
+      395.833,
+      534.722,
+      208.333,
+      209.722
+     ],
+     "px": {
+      "2160": [
+       450,
+       453
+      ],
+      "1440": [
+       300,
+       302
+      ],
+      "720": [
+       150,
+       151
+      ]
+     },
+     "control": "tune",
+     "pivot": [
+      500.0,
+      640.0
+     ]
+    }
+   ]
+  },
+  "transistor": {
+   "v": 1,
+   "radio": "transistor",
+   "view": [
+    1000,
+    800
+   ],
+   "widths": [
+    2160,
+    1440,
+    720
+   ],
+   "formats": [
+    "webp",
+    "png"
+   ],
+   "layers": [
+    {
+     "id": "body",
+     "role": "body",
+     "file": "body",
+     "box": [
+      20.833,
+      76.389,
+      958.333,
+      700.0
+     ],
+     "px": {
+      "2160": [
+       2070,
+       1512
+      ],
+      "1440": [
+       1380,
+       1008
+      ],
+      "720": [
+       690,
+       504
+      ]
+     }
+    },
+    {
+     "id": "dial-unlit",
+     "role": "dial-unlit",
+     "file": "dial-unlit",
+     "box": [
+      629.167,
+      259.722,
+      320.833,
+      320.833
+     ],
+     "px": {
+      "2160": [
+       693,
+       693
+      ],
+      "1440": [
+       462,
+       462
+      ],
+      "720": [
+       231,
+       231
+      ]
+     }
+    },
+    {
+     "id": "dial-lit",
+     "role": "dial-lit",
+     "file": "dial-lit",
+     "box": [
+      629.167,
+      259.722,
+      320.833,
+      320.833
+     ],
+     "px": {
+      "2160": [
+       693,
+       693
+      ],
+      "1440": [
+       462,
+       462
+      ],
+      "720": [
+       231,
+       231
+      ]
+     }
+    },
+    {
+     "id": "glass",
+     "role": "glass",
+     "file": "glass",
+     "box": [
+      643.056,
+      265.278,
+      300.0,
+      309.722
+     ],
+     "px": {
+      "2160": [
+       648,
+       669
+      ],
+      "1440": [
+       432,
+       446
+      ],
+      "720": [
+       216,
+       223
+      ]
+     },
+     "blend": "screen"
+    },
+    {
+     "id": "esc",
+     "role": "esc",
+     "file": "esc",
+     "box": [
+      623.611,
+      254.167,
+      331.944,
+      331.944
+     ],
+     "px": {
+      "2160": [
+       717,
+       717
+      ],
+      "1440": [
+       478,
+       478
+      ],
+      "720": [
+       239,
+       239
+      ]
+     }
+    },
+    {
+     "id": "knob-power",
+     "role": "knob",
+     "file": "knob-power",
+     "box": [
+      726.389,
+      591.667,
+      127.778,
+      125.926
+     ],
+     "px": {
+      "2160": [
+       276,
+       272
+      ],
+      "1440": [
+       184,
+       181
+      ],
+      "720": [
+       92,
+       91
+      ]
+     },
+     "control": "power",
+     "pivot": [
+      790.0,
+      655.0
+     ]
+    },
+    {
+     "id": "knob-tune",
+     "role": "knob",
+     "file": "knob-tune",
+     "box": [
+      681.944,
+      311.111,
+      216.667,
+      218.056
+     ],
+     "px": {
+      "2160": [
+       468,
+       471
+      ],
+      "1440": [
+       312,
+       314
+      ],
+      "720": [
+       156,
+       157
+      ]
+     },
+     "control": "tune",
+     "pivot": [
+      790.0,
+      420.0
+     ]
+    }
+   ]
+  },
+  "tombstone": {
+   "v": 1,
+   "radio": "tombstone",
+   "view": [
+    1000,
+    1180
+   ],
+   "widths": [
+    2160,
+    1440,
+    720
+   ],
+   "formats": [
+    "webp",
+    "png"
+   ],
+   "layers": [
+    {
+     "id": "body",
+     "role": "body",
+     "file": "body",
+     "box": [
+      12.5,
+      37.5,
+      975.0,
+      1119.444
+     ],
+     "px": {
+      "2160": [
+       2106,
+       2418
+      ],
+      "1440": [
+       1404,
+       1612
+      ],
+      "720": [
+       702,
+       806
+      ]
+     }
+    },
+    {
+     "id": "dial-unlit",
+     "role": "dial-unlit",
+     "file": "dial-unlit",
+     "box": [
+      350.0,
+      675.0,
+      300.0,
+      301.389
+     ],
+     "px": {
+      "2160": [
+       648,
+       651
+      ],
+      "1440": [
+       432,
+       434
+      ],
+      "720": [
+       216,
+       217
+      ]
+     }
+    },
+    {
+     "id": "dial-lit",
+     "role": "dial-lit",
+     "file": "dial-lit",
+     "box": [
+      350.0,
+      675.0,
+      300.0,
+      301.389
+     ],
+     "px": {
+      "2160": [
+       648,
+       651
+      ],
+      "1440": [
+       432,
+       434
+      ],
+      "720": [
+       216,
+       217
+      ]
+     }
+    },
+    {
+     "id": "glass",
+     "role": "glass",
+     "file": "glass",
+     "box": [
+      365.278,
+      679.167,
+      275.0,
+      293.056
+     ],
+     "px": {
+      "2160": [
+       594,
+       633
+      ],
+      "1440": [
+       396,
+       422
+      ],
+      "720": [
+       198,
+       211
+      ]
+     },
+     "blend": "screen"
+    },
+    {
+     "id": "esc",
+     "role": "esc",
+     "file": "esc",
+     "box": [
+      337.5,
+      663.889,
+      325.0,
+      325.0
+     ],
+     "px": {
+      "2160": [
+       702,
+       702
+      ],
+      "1440": [
+       468,
+       468
+      ],
+      "720": [
+       234,
+       234
+      ]
+     }
+    },
+    {
+     "id": "glow",
+     "role": "glow",
+     "file": "glow",
+     "box": [
+      279.167,
+      619.444,
+      441.667,
+      391.667
+     ],
+     "px": {
+      "2160": [
+       954,
+       846
+      ],
+      "1440": [
+       636,
+       564
+      ],
+      "720": [
+       318,
+       282
+      ]
+     },
+     "blend": "screen"
+    },
+    {
+     "id": "knob-band",
+     "role": "knob",
+     "file": "knob-band",
+     "box": [
+      241.667,
+      983.333,
+      97.222,
+      97.222
+     ],
+     "px": {
+      "2160": [
+       210,
+       210
+      ],
+      "1440": [
+       140,
+       140
+      ],
+      "720": [
+       70,
+       70
+      ]
+     },
+     "control": "band",
+     "pivot": [
+      290.0,
+      1032.0
+     ]
+    },
+    {
+     "id": "knob-power",
+     "role": "knob",
+     "file": "knob-power",
+     "box": [
+      520.833,
+      983.333,
+      97.222,
+      97.222
+     ],
+     "px": {
+      "2160": [
+       210,
+       210
+      ],
+      "1440": [
+       140,
+       140
+      ],
+      "720": [
+       70,
+       70
+      ]
+     },
+     "control": "power",
+     "pivot": [
+      570.0,
+      1032.0
+     ]
+    },
+    {
+     "id": "knob-tone",
+     "role": "knob",
+     "file": "knob-tone",
+     "box": [
+      661.111,
+      983.333,
+      97.222,
+      97.222
+     ],
+     "px": {
+      "2160": [
+       210,
+       210
+      ],
+      "1440": [
+       140,
+       140
+      ],
+      "720": [
+       70,
+       70
+      ]
+     },
+     "control": "tone",
+     "pivot": [
+      710.0,
+      1032.0
+     ]
+    },
+    {
+     "id": "knob-tune",
+     "role": "knob",
+     "file": "knob-tune",
+     "box": [
+      375.0,
+      977.778,
+      109.722,
+      108.333
+     ],
+     "px": {
+      "2160": [
+       237,
+       234
+      ],
+      "1440": [
+       158,
+       156
+      ],
+      "720": [
+       79,
+       78
+      ]
+     },
+     "control": "tune",
+     "pivot": [
+      430.0,
+      1032.0
+     ]
+    }
+   ]
+  },
+  "clock": {
+   "v": 1,
+   "radio": "clock",
+   "view": [
+    1000,
+    760
+   ],
+   "widths": [
+    2160,
+    1440,
+    720
+   ],
+   "formats": [
+    "webp",
+    "png"
+   ],
+   "layers": [
+    {
+     "id": "body",
+     "role": "body",
+     "file": "body",
+     "box": [
+      9.722,
+      37.5,
+      980.556,
+      688.889
+     ],
+     "px": {
+      "2160": [
+       2118,
+       1488
+      ],
+      "1440": [
+       1412,
+       992
+      ],
+      "720": [
+       706,
+       496
+      ]
+     }
+    },
+    {
+     "id": "dial-unlit",
+     "role": "dial-unlit",
+     "file": "dial-unlit",
+     "box": [
+      620.833,
+      180.556,
+      298.611,
+      298.611
+     ],
+     "px": {
+      "2160": [
+       645,
+       645
+      ],
+      "1440": [
+       430,
+       430
+      ],
+      "720": [
+       215,
+       215
+      ]
+     }
+    },
+    {
+     "id": "dial-lit",
+     "role": "dial-lit",
+     "file": "dial-lit",
+     "box": [
+      619.444,
+      180.556,
+      300.0,
+      298.611
+     ],
+     "px": {
+      "2160": [
+       648,
+       645
+      ],
+      "1440": [
+       432,
+       430
+      ],
+      "720": [
+       216,
+       215
+      ]
+     }
+    },
+    {
+     "id": "glass",
+     "role": "glass",
+     "file": "glass",
+     "box": [
+      631.944,
+      183.333,
+      279.167,
+      293.056
+     ],
+     "px": {
+      "2160": [
+       603,
+       633
+      ],
+      "1440": [
+       402,
+       422
+      ],
+      "720": [
+       201,
+       211
+      ]
+     },
+     "blend": "screen"
+    },
+    {
+     "id": "esc",
+     "role": "esc",
+     "file": "esc",
+     "box": [
+      608.333,
+      168.056,
+      323.611,
+      323.611
+     ],
+     "px": {
+      "2160": [
+       699,
+       699
+      ],
+      "1440": [
+       466,
+       466
+      ],
+      "720": [
+       233,
+       233
+      ]
+     }
+    },
+    {
+     "id": "glow",
+     "role": "glow",
+     "file": "glow",
+     "box": [
+      538.889,
+      109.722,
+      443.056,
+      451.852
+     ],
+     "px": {
+      "2160": [
+       957,
+       976
+      ],
+      "1440": [
+       638,
+       651
+      ],
+      "720": [
+       319,
+       325
+      ]
+     },
+     "blend": "screen"
+    },
+    {
+     "id": "knob-power",
+     "role": "knob",
+     "file": "knob-power",
+     "box": [
+      631.944,
+      541.667,
+      97.222,
+      97.222
+     ],
+     "px": {
+      "2160": [
+       210,
+       210
+      ],
+      "1440": [
+       140,
+       140
+      ],
+      "720": [
+       70,
+       70
+      ]
+     },
+     "control": "power",
+     "pivot": [
+      680.0,
+      590.0
+     ]
+    },
+    {
+     "id": "knob-sleep",
+     "role": "knob",
+     "file": "knob-sleep",
+     "box": [
+      181.944,
+      541.667,
+      97.222,
+      97.222
+     ],
+     "px": {
+      "2160": [
+       210,
+       210
+      ],
+      "1440": [
+       140,
+       140
+      ],
+      "720": [
+       70,
+       70
+      ]
+     },
+     "control": "sleep",
+     "pivot": [
+      230.0,
+      590.0
+     ]
+    },
+    {
+     "id": "knob-tune",
+     "role": "knob",
+     "file": "knob-tune",
+     "box": [
+      811.111,
+      541.667,
+      97.222,
+      97.222
+     ],
+     "px": {
+      "2160": [
+       210,
+       210
+      ],
+      "1440": [
+       140,
+       140
+      ],
+      "720": [
+       70,
+       70
+      ]
+     },
+     "control": "tune",
+     "pivot": [
+      860.0,
+      590.0
+     ]
+    }
+   ]
+  },
+  "tabletop": {
+   "v": 1,
+   "radio": "tabletop",
+   "view": [
+    1000,
+    720
+   ],
+   "widths": [
+    2160,
+    1440,
+    720
+   ],
+   "formats": [
+    "webp",
+    "png"
+   ],
+   "layers": [
+    {
+     "id": "body",
+     "role": "body",
+     "file": "body",
+     "box": [
+      20.833,
+      58.333,
+      958.333,
+      625.0
+     ],
+     "px": {
+      "2160": [
+       2070,
+       1350
+      ],
+      "1440": [
+       1380,
+       900
+      ],
+      "720": [
+       690,
+       450
+      ]
+     }
+    },
+    {
+     "id": "dial-unlit",
+     "role": "dial-unlit",
+     "file": "dial-unlit",
+     "box": [
+      144.444,
+      175.0,
+      370.833,
+      370.833
+     ],
+     "px": {
+      "2160": [
+       801,
+       801
+      ],
+      "1440": [
+       534,
+       534
+      ],
+      "720": [
+       267,
+       267
+      ]
+     }
+    },
+    {
+     "id": "dial-lit",
+     "role": "dial-lit",
+     "file": "dial-lit",
+     "box": [
+      144.444,
+      175.0,
+      370.833,
+      370.833
+     ],
+     "px": {
+      "2160": [
+       801,
+       801
+      ],
+      "1440": [
+       534,
+       534
+      ],
+      "720": [
+       267,
+       267
+      ]
+     }
+    },
+    {
+     "id": "glass",
+     "role": "glass",
+     "file": "glass",
+     "box": [
+      150.0,
+      177.778,
+      354.167,
+      365.278
+     ],
+     "px": {
+      "2160": [
+       765,
+       789
+      ],
+      "1440": [
+       510,
+       526
+      ],
+      "720": [
+       255,
+       263
+      ]
+     },
+     "blend": "screen"
+    },
+    {
+     "id": "esc",
+     "role": "esc",
+     "file": "esc",
+     "box": [
+      134.722,
+      163.889,
+      390.278,
+      391.667
+     ],
+     "px": {
+      "2160": [
+       843,
+       846
+      ],
+      "1440": [
+       562,
+       564
+      ],
+      "720": [
+       281,
+       282
+      ]
+     }
+    },
+    {
+     "id": "glow",
+     "role": "glow",
+     "file": "glow",
+     "box": [
+      59.722,
+      88.889,
+      540.278,
+      541.667
+     ],
+     "px": {
+      "2160": [
+       1167,
+       1170
+      ],
+      "1440": [
+       778,
+       780
+      ],
+      "720": [
+       389,
+       390
+      ]
+     },
+     "blend": "screen"
+    },
+    {
+     "id": "knob-power",
+     "role": "knob",
+     "file": "knob-power",
+     "box": [
+      604.167,
+      550.0,
+      101.389,
+      100.0
+     ],
+     "px": {
+      "2160": [
+       219,
+       216
+      ],
+      "1440": [
+       146,
+       144
+      ],
+      "720": [
+       73,
+       72
+      ]
+     },
+     "control": "power",
+     "pivot": [
+      655.0,
+      600.0
+     ]
+    },
+    {
+     "id": "knob-tune",
+     "role": "knob",
+     "file": "knob-tune",
+     "box": [
+      818.056,
+      550.0,
+      101.389,
+      100.0
+     ],
+     "px": {
+      "2160": [
+       219,
+       216
+      ],
+      "1440": [
+       146,
+       144
+      ],
+      "720": [
+       73,
+       72
+      ]
+     },
+     "control": "tune",
+     "pivot": [
+      869.0,
+      600.0
+     ]
+    }
+   ]
+  },
+  "console": {
+   "v": 1,
+   "radio": "console",
+   "view": [
+    1000,
+    980
+   ],
+   "widths": [
+    2160,
+    1440,
+    720
+   ],
+   "formats": [
+    "webp",
+    "png"
+   ],
+   "layers": [
+    {
+     "id": "body",
+     "role": "body",
+     "file": "body",
+     "box": [
+      0.0,
+      11.111,
+      1000.0,
+      959.722
+     ],
+     "px": {
+      "2160": [
+       2160,
+       2073
+      ],
+      "1440": [
+       1440,
+       1382
+      ],
+      "720": [
+       720,
+       691
+      ]
+     }
+    },
+    {
+     "id": "dial-unlit",
+     "role": "dial-unlit",
+     "file": "dial-unlit",
+     "box": [
+      111.111,
+      120.833,
+      777.778,
+      179.167
+     ],
+     "px": {
+      "2160": [
+       1680,
+       387
+      ],
+      "1440": [
+       1120,
+       258
+      ],
+      "720": [
+       560,
+       129
+      ]
+     }
+    },
+    {
+     "id": "dial-lit",
+     "role": "dial-lit",
+     "file": "dial-lit",
+     "box": [
+      111.111,
+      120.833,
+      777.778,
+      179.167
+     ],
+     "px": {
+      "2160": [
+       1680,
+       387
+      ],
+      "1440": [
+       1120,
+       258
+      ],
+      "720": [
+       560,
+       129
+      ]
+     }
+    },
+    {
+     "id": "glass",
+     "role": "glass",
+     "file": "glass",
+     "box": [
+      115.278,
+      125.0,
+      769.444,
+      169.444
+     ],
+     "px": {
+      "2160": [
+       1662,
+       366
+      ],
+      "1440": [
+       1108,
+       244
+      ],
+      "720": [
+       554,
+       122
+      ]
+     },
+     "blend": "screen"
+    },
+    {
+     "id": "esc",
+     "role": "esc",
+     "file": "esc",
+     "box": [
+      95.833,
+      106.944,
+      808.333,
+      204.167
+     ],
+     "px": {
+      "2160": [
+       1746,
+       441
+      ],
+      "1440": [
+       1164,
+       294
+      ],
+      "720": [
+       582,
+       147
+      ]
+     }
+    },
+    {
+     "id": "glow",
+     "role": "glow",
+     "file": "glow",
+     "box": [
+      59.722,
+      69.444,
+      880.556,
+      401.389
+     ],
+     "px": {
+      "2160": [
+       1902,
+       867
+      ],
+      "1440": [
+       1268,
+       578
+      ],
+      "720": [
+       634,
+       289
+      ]
+     },
+     "blend": "screen"
+    },
+    {
+     "id": "knob-band",
+     "role": "knob",
+     "file": "knob-band",
+     "box": [
+      281.944,
+      495.833,
+      97.222,
+      97.222
+     ],
+     "px": {
+      "2160": [
+       210,
+       210
+      ],
+      "1440": [
+       140,
+       140
+      ],
+      "720": [
+       70,
+       70
+      ]
+     },
+     "control": "band",
+     "pivot": [
+      330.0,
+      545.0
+     ]
+    },
+    {
+     "id": "knob-power",
+     "role": "knob",
+     "file": "knob-power",
+     "box": [
+      791.667,
+      495.833,
+      97.222,
+      97.222
+     ],
+     "px": {
+      "2160": [
+       210,
+       210
+      ],
+      "1440": [
+       140,
+       140
+      ],
+      "720": [
+       70,
+       70
+      ]
+     },
+     "control": "power",
+     "pivot": [
+      840.0,
+      545.0
+     ]
+    },
+    {
+     "id": "knob-tone",
+     "role": "knob",
+     "file": "knob-tone",
+     "box": [
+      111.111,
+      495.833,
+      97.222,
+      97.222
+     ],
+     "px": {
+      "2160": [
+       210,
+       210
+      ],
+      "1440": [
+       140,
+       140
+      ],
+      "720": [
+       70,
+       70
+      ]
+     },
+     "control": "tone",
+     "pivot": [
+      160.0,
+      545.0
+     ]
+    },
+    {
+     "id": "knob-tune",
+     "role": "knob",
+     "file": "knob-tune",
+     "box": [
+      609.722,
+      484.722,
+      120.833,
+      120.833
+     ],
+     "px": {
+      "2160": [
+       261,
+       261
+      ],
+      "1440": [
+       174,
+       174
+      ],
+      "720": [
+       87,
+       87
+      ]
+     },
+     "control": "tune",
+     "pivot": [
+      670.0,
+      545.0
+     ]
+    }
+   ]
   }
  },
  "files": [
@@ -587,9 +2020,1773 @@
    "asset": "cathedral-720-knob-tune.png",
    "bytes": 12528,
    "sha256": "e16929f84232de9d2cd70b06e0a6f46abff1c6b57764fae42e4d0d129c802e70"
+  },
+  {
+   "path": "boxset/2160/body.webp",
+   "asset": "boxset-2160-body.webp",
+   "bytes": 96578,
+   "sha256": "4281c99ba7bd237993175a4b8c2f5cad66f1b5ea009007fe002c4c1db3b96962"
+  },
+  {
+   "path": "boxset/2160/body.png",
+   "asset": "boxset-2160-body.png",
+   "bytes": 1837778,
+   "sha256": "5e474adf9f343a24ab54aaeadcf616b659ff5d0183c52612a0c90eb7c09d494c"
+  },
+  {
+   "path": "boxset/2160/dial-unlit.webp",
+   "asset": "boxset-2160-dial-unlit.webp",
+   "bytes": 2914,
+   "sha256": "4e45a98d1ea588e1c2ca7b59a3729c4ac4a36419a9db2137c3477cddae6d8adb"
+  },
+  {
+   "path": "boxset/2160/dial-unlit.png",
+   "asset": "boxset-2160-dial-unlit.png",
+   "bytes": 129855,
+   "sha256": "fa059020f5e0b9b74b36c4ad3e1d355dd5faadb4b53735ce23d55beea99cf82f"
+  },
+  {
+   "path": "boxset/2160/dial-lit.webp",
+   "asset": "boxset-2160-dial-lit.webp",
+   "bytes": 2914,
+   "sha256": "4e45a98d1ea588e1c2ca7b59a3729c4ac4a36419a9db2137c3477cddae6d8adb"
+  },
+  {
+   "path": "boxset/2160/dial-lit.png",
+   "asset": "boxset-2160-dial-lit.png",
+   "bytes": 129855,
+   "sha256": "fa059020f5e0b9b74b36c4ad3e1d355dd5faadb4b53735ce23d55beea99cf82f"
+  },
+  {
+   "path": "boxset/2160/knob-power.webp",
+   "asset": "boxset-2160-knob-power.webp",
+   "bytes": 1664,
+   "sha256": "4a2e951482bc2602b00e349df7dd550a1ac049639209e4a9905b46f5ffc57caf"
+  },
+  {
+   "path": "boxset/2160/knob-power.png",
+   "asset": "boxset-2160-knob-power.png",
+   "bytes": 7221,
+   "sha256": "ce7bbdeeea2807cdadb71c0b615110d263cd8dd410070041adc2e9e92df439bc"
+  },
+  {
+   "path": "boxset/2160/knob-tune.webp",
+   "asset": "boxset-2160-knob-tune.webp",
+   "bytes": 15380,
+   "sha256": "98616a6316382346d9b9cde66bf367ed81d010f9bf715579dfbec6dcda1d975f"
+  },
+  {
+   "path": "boxset/2160/knob-tune.png",
+   "asset": "boxset-2160-knob-tune.png",
+   "bytes": 167648,
+   "sha256": "c8b8e08937203368282e07c08edc28d3c1ee22f9ccfabc6e169be303194fe65b"
+  },
+  {
+   "path": "boxset/1440/body.webp",
+   "asset": "boxset-1440-body.webp",
+   "bytes": 70030,
+   "sha256": "47a055ae555104ff7e77c7a05f181e45d3af69d0d55cd1244ecff09b75fd8261"
+  },
+  {
+   "path": "boxset/1440/body.png",
+   "asset": "boxset-1440-body.png",
+   "bytes": 959426,
+   "sha256": "49f7a3d41c281cb4c88eebc6603a1d602c06662bef95e3d483088cce4c1ba958"
+  },
+  {
+   "path": "boxset/1440/dial-unlit.webp",
+   "asset": "boxset-1440-dial-unlit.webp",
+   "bytes": 1578,
+   "sha256": "264161207ef8f3ca62722d780e2e4660793ce0bb55963f1ed30def07755ae16c"
+  },
+  {
+   "path": "boxset/1440/dial-unlit.png",
+   "asset": "boxset-1440-dial-unlit.png",
+   "bytes": 65544,
+   "sha256": "fff0df45be7bb1f9760fcf0a56c247bb32540e1279bf8227826dcd4d46e374b4"
+  },
+  {
+   "path": "boxset/1440/dial-lit.webp",
+   "asset": "boxset-1440-dial-lit.webp",
+   "bytes": 1578,
+   "sha256": "264161207ef8f3ca62722d780e2e4660793ce0bb55963f1ed30def07755ae16c"
+  },
+  {
+   "path": "boxset/1440/dial-lit.png",
+   "asset": "boxset-1440-dial-lit.png",
+   "bytes": 65544,
+   "sha256": "fff0df45be7bb1f9760fcf0a56c247bb32540e1279bf8227826dcd4d46e374b4"
+  },
+  {
+   "path": "boxset/1440/knob-power.webp",
+   "asset": "boxset-1440-knob-power.webp",
+   "bytes": 1560,
+   "sha256": "8d12aa1d078d3238fdd5ab6606f48cd138e9e091e1eab2ffbefb947ded4ee695"
+  },
+  {
+   "path": "boxset/1440/knob-power.png",
+   "asset": "boxset-1440-knob-power.png",
+   "bytes": 3974,
+   "sha256": "34ed3d70ef67d1c08ae23a95e598c37d8ee0595aed6d63735d257d3ecca09e49"
+  },
+  {
+   "path": "boxset/1440/knob-tune.webp",
+   "asset": "boxset-1440-knob-tune.webp",
+   "bytes": 11532,
+   "sha256": "d3c1919da1ebb9333e533784a4fffb357ce51688022dc85eb3b898b2fe69f1cc"
+  },
+  {
+   "path": "boxset/1440/knob-tune.png",
+   "asset": "boxset-1440-knob-tune.png",
+   "bytes": 88940,
+   "sha256": "c3ad30f687e9f7314dd47463712cc829b7b39b9a0f4fd29be72890c7da57a209"
+  },
+  {
+   "path": "boxset/720/body.webp",
+   "asset": "boxset-720-body.webp",
+   "bytes": 29634,
+   "sha256": "79dff7e6ae014a6d974be60621ca5c514884339fb7a4a74af4e34fb7805de2b4"
+  },
+  {
+   "path": "boxset/720/body.png",
+   "asset": "boxset-720-body.png",
+   "bytes": 285022,
+   "sha256": "453552512f720e8c130d3d0450eaf5e0cdf1bffcacb0751b9f939a05cb099632"
+  },
+  {
+   "path": "boxset/720/dial-unlit.webp",
+   "asset": "boxset-720-dial-unlit.webp",
+   "bytes": 684,
+   "sha256": "cb09096924fc90663e53d1176405007ab3331ff10f6ed16c042dbc2c2745a634"
+  },
+  {
+   "path": "boxset/720/dial-unlit.png",
+   "asset": "boxset-720-dial-unlit.png",
+   "bytes": 18168,
+   "sha256": "244fe0b2660d121ea09721aef904e20bd82afdb7715f02fb606135699e979b25"
+  },
+  {
+   "path": "boxset/720/dial-lit.webp",
+   "asset": "boxset-720-dial-lit.webp",
+   "bytes": 684,
+   "sha256": "cb09096924fc90663e53d1176405007ab3331ff10f6ed16c042dbc2c2745a634"
+  },
+  {
+   "path": "boxset/720/dial-lit.png",
+   "asset": "boxset-720-dial-lit.png",
+   "bytes": 18168,
+   "sha256": "244fe0b2660d121ea09721aef904e20bd82afdb7715f02fb606135699e979b25"
+  },
+  {
+   "path": "boxset/720/knob-power.webp",
+   "asset": "boxset-720-knob-power.webp",
+   "bytes": 872,
+   "sha256": "7d47d12e94c85c6396d0b0e7855aefb8cd864445095b2efc0f619e99bf377f88"
+  },
+  {
+   "path": "boxset/720/knob-power.png",
+   "asset": "boxset-720-knob-power.png",
+   "bytes": 1506,
+   "sha256": "46bfa18aa37473603cdc55ab9f98d2329b15a182a16de755348e0143c19aee60"
+  },
+  {
+   "path": "boxset/720/knob-tune.webp",
+   "asset": "boxset-720-knob-tune.webp",
+   "bytes": 5292,
+   "sha256": "d26ca8d28f0a1ddc2400a04af0a3fc7900316fd474d4d87a00f8f72c898759ea"
+  },
+  {
+   "path": "boxset/720/knob-tune.png",
+   "asset": "boxset-720-knob-tune.png",
+   "bytes": 28519,
+   "sha256": "32eed18028491f713c8fc75cfdd73b87415991fbba83c8a03d79187f8a4e8dea"
+  },
+  {
+   "path": "transistor/2160/body.webp",
+   "asset": "transistor-2160-body.webp",
+   "bytes": 399886,
+   "sha256": "eb8f1c60a67c75ecf5432da32f15ae23e52f4c24d9314f40eac85999bd790342"
+  },
+  {
+   "path": "transistor/2160/body.png",
+   "asset": "transistor-2160-body.png",
+   "bytes": 3658006,
+   "sha256": "8ad5e2f9963627808159190733b3282264c3037463d5da4191776726d33fcab1"
+  },
+  {
+   "path": "transistor/2160/dial-unlit.webp",
+   "asset": "transistor-2160-dial-unlit.webp",
+   "bytes": 11866,
+   "sha256": "0afe33478ecad9e0c0b5ab7854c2beb6f5fb28a71144427e373d3f997c8b5632"
+  },
+  {
+   "path": "transistor/2160/dial-unlit.png",
+   "asset": "transistor-2160-dial-unlit.png",
+   "bytes": 159751,
+   "sha256": "ae01ed174e309d30a08455de8519f2d68b08e1a654505ab84327f2180c339c93"
+  },
+  {
+   "path": "transistor/2160/dial-lit.webp",
+   "asset": "transistor-2160-dial-lit.webp",
+   "bytes": 11866,
+   "sha256": "0afe33478ecad9e0c0b5ab7854c2beb6f5fb28a71144427e373d3f997c8b5632"
+  },
+  {
+   "path": "transistor/2160/dial-lit.png",
+   "asset": "transistor-2160-dial-lit.png",
+   "bytes": 159751,
+   "sha256": "ae01ed174e309d30a08455de8519f2d68b08e1a654505ab84327f2180c339c93"
+  },
+  {
+   "path": "transistor/2160/glass.webp",
+   "asset": "transistor-2160-glass.webp",
+   "bytes": 13394,
+   "sha256": "1e15d30956ad5cf8ce1e18cfda8ab50bb1137a50774292aef631ec1e63ec68ab"
+  },
+  {
+   "path": "transistor/2160/glass.png",
+   "asset": "transistor-2160-glass.png",
+   "bytes": 144310,
+   "sha256": "57125ba058c5bb8a2177105d119d5870cabb3c771316869921ee05d2d25b0b57"
+  },
+  {
+   "path": "transistor/2160/esc.webp",
+   "asset": "transistor-2160-esc.webp",
+   "bytes": 31574,
+   "sha256": "2e6645466efc86a36d4c45cf98926f8267617458a976c44df440e5e15293fa8e"
+  },
+  {
+   "path": "transistor/2160/esc.png",
+   "asset": "transistor-2160-esc.png",
+   "bytes": 150193,
+   "sha256": "27f8f59f0fc01063e0ea67d64626873805432312342cd26eed2e1eace193994d"
+  },
+  {
+   "path": "transistor/2160/knob-power.webp",
+   "asset": "transistor-2160-knob-power.webp",
+   "bytes": 12442,
+   "sha256": "2aad07f5bd7ec2461c222d9fd872578c0c9cf76f2398b47c91cb65e20b7ea0cd"
+  },
+  {
+   "path": "transistor/2160/knob-power.png",
+   "asset": "transistor-2160-knob-power.png",
+   "bytes": 88524,
+   "sha256": "e1819ca15a2a27ede0ea3d1349ad32f5b75ec39b6f9a78657b7dcdacc8f9b565"
+  },
+  {
+   "path": "transistor/2160/knob-tune.webp",
+   "asset": "transistor-2160-knob-tune.webp",
+   "bytes": 24570,
+   "sha256": "3e71a00eb576b975ea70f175df51b236942d5fdfea8e8a759126517057d88465"
+  },
+  {
+   "path": "transistor/2160/knob-tune.png",
+   "asset": "transistor-2160-knob-tune.png",
+   "bytes": 237226,
+   "sha256": "85a938616dc4bf83e9403fb6fe6f08d6c88383cd572b64518063c47d4a3e5b57"
+  },
+  {
+   "path": "transistor/1440/body.webp",
+   "asset": "transistor-1440-body.webp",
+   "bytes": 241334,
+   "sha256": "56eb4e0018edd91e7cd53bec2f48081d1b988169177e252ebbd640a6e797dba5"
+  },
+  {
+   "path": "transistor/1440/body.png",
+   "asset": "transistor-1440-body.png",
+   "bytes": 1849381,
+   "sha256": "37bd57621513d7afcf3e21cf38648ab296c7923da293497c424e2932b8cf35a1"
+  },
+  {
+   "path": "transistor/1440/dial-unlit.webp",
+   "asset": "transistor-1440-dial-unlit.webp",
+   "bytes": 9006,
+   "sha256": "1927865ed0b9cd47716ae21f3ab7dcdd67aed17afda1faeef462b7e6e14f8eb6"
+  },
+  {
+   "path": "transistor/1440/dial-unlit.png",
+   "asset": "transistor-1440-dial-unlit.png",
+   "bytes": 87120,
+   "sha256": "cee0c511b9d57187d76bfa48b39968ed8a7c42b407f3226cd9454700d8eed76a"
+  },
+  {
+   "path": "transistor/1440/dial-lit.webp",
+   "asset": "transistor-1440-dial-lit.webp",
+   "bytes": 9006,
+   "sha256": "1927865ed0b9cd47716ae21f3ab7dcdd67aed17afda1faeef462b7e6e14f8eb6"
+  },
+  {
+   "path": "transistor/1440/dial-lit.png",
+   "asset": "transistor-1440-dial-lit.png",
+   "bytes": 87120,
+   "sha256": "cee0c511b9d57187d76bfa48b39968ed8a7c42b407f3226cd9454700d8eed76a"
+  },
+  {
+   "path": "transistor/1440/glass.webp",
+   "asset": "transistor-1440-glass.webp",
+   "bytes": 7660,
+   "sha256": "a745dd7801a83081ffc3ac3a5d067f1970577235e5cd3ea1c6b3c63c86de107a"
+  },
+  {
+   "path": "transistor/1440/glass.png",
+   "asset": "transistor-1440-glass.png",
+   "bytes": 79701,
+   "sha256": "20cd25f639178f3d618d5db0c1464467f77a32a2ae3c8074e451771383d55bcd"
+  },
+  {
+   "path": "transistor/1440/esc.webp",
+   "asset": "transistor-1440-esc.webp",
+   "bytes": 24972,
+   "sha256": "32e8ed365ec25b3046eae70ad9e6e6b6eaa1a1144832f29be85be9973a846d4b"
+  },
+  {
+   "path": "transistor/1440/esc.png",
+   "asset": "transistor-1440-esc.png",
+   "bytes": 81961,
+   "sha256": "c3b084503c2378898f321fdc6470b738666c6fcac208b0f4ec117a4695b90bb8"
+  },
+  {
+   "path": "transistor/1440/knob-power.webp",
+   "asset": "transistor-1440-knob-power.webp",
+   "bytes": 9260,
+   "sha256": "d91dae78d3d7ca57e262108d5322f1ed6fa02c4e5113332e3598c8e2ee471b6a"
+  },
+  {
+   "path": "transistor/1440/knob-power.png",
+   "asset": "transistor-1440-knob-power.png",
+   "bytes": 48014,
+   "sha256": "91d01768edc72778ca8659f6518d04680ef66ef4057fe1612ebe25f586ef3a64"
+  },
+  {
+   "path": "transistor/1440/knob-tune.webp",
+   "asset": "transistor-1440-knob-tune.webp",
+   "bytes": 18018,
+   "sha256": "bef1eb1d2c0c56689e9d0f1d56ae5b6bd67b07a98e0044af72a163d412c80b72"
+  },
+  {
+   "path": "transistor/1440/knob-tune.png",
+   "asset": "transistor-1440-knob-tune.png",
+   "bytes": 126227,
+   "sha256": "8fd75b2dd455371af24a407f95274eac5636e528ee88e0582179ab135189adcd"
+  },
+  {
+   "path": "transistor/720/body.webp",
+   "asset": "transistor-720-body.webp",
+   "bytes": 81710,
+   "sha256": "add1bbcc978a2f1e191150668e75d650eb82c8afe11daa104625d96c98d9c04d"
+  },
+  {
+   "path": "transistor/720/body.png",
+   "asset": "transistor-720-body.png",
+   "bytes": 527188,
+   "sha256": "5cbea0465a8009d240eb65d470fd6d2c5d1f5280f47c3cdaafeb2e80895da78e"
+  },
+  {
+   "path": "transistor/720/dial-unlit.webp",
+   "asset": "transistor-720-dial-unlit.webp",
+   "bytes": 4388,
+   "sha256": "6315aebd1c148a9ad9fb36b7f692a8be69c7a77abc4d88adf71d0c05bbe782cd"
+  },
+  {
+   "path": "transistor/720/dial-unlit.png",
+   "asset": "transistor-720-dial-unlit.png",
+   "bytes": 28247,
+   "sha256": "af838a67b720082a67270f0cc8bdf6a472c6d75581e5682b2c6ab96820568567"
+  },
+  {
+   "path": "transistor/720/dial-lit.webp",
+   "asset": "transistor-720-dial-lit.webp",
+   "bytes": 4388,
+   "sha256": "6315aebd1c148a9ad9fb36b7f692a8be69c7a77abc4d88adf71d0c05bbe782cd"
+  },
+  {
+   "path": "transistor/720/dial-lit.png",
+   "asset": "transistor-720-dial-lit.png",
+   "bytes": 28247,
+   "sha256": "af838a67b720082a67270f0cc8bdf6a472c6d75581e5682b2c6ab96820568567"
+  },
+  {
+   "path": "transistor/720/glass.webp",
+   "asset": "transistor-720-glass.webp",
+   "bytes": 2836,
+   "sha256": "18a1afcafd95056612d455d71f8b0c62325e6e3ecb5116ff9b0edb932505810c"
+  },
+  {
+   "path": "transistor/720/glass.png",
+   "asset": "transistor-720-glass.png",
+   "bytes": 25919,
+   "sha256": "a72b6ec5926d23f111fa3775fa0099c44934d60b8d768355526b43794348cb34"
+  },
+  {
+   "path": "transistor/720/esc.webp",
+   "asset": "transistor-720-esc.webp",
+   "bytes": 11178,
+   "sha256": "4b58e1a41c44b41528bcb1f39c51b459f3b70ba5ee6271e98eff945174cc4701"
+  },
+  {
+   "path": "transistor/720/esc.png",
+   "asset": "transistor-720-esc.png",
+   "bytes": 28116,
+   "sha256": "f63c867d1169b9c16b7e2bf580d14acad8d1e3a93a8684c003049b58b27783db"
+  },
+  {
+   "path": "transistor/720/knob-power.webp",
+   "asset": "transistor-720-knob-power.webp",
+   "bytes": 4224,
+   "sha256": "be0353c47b571890f8cdce1d8ed845e52fa34b40622f3d9f3649a7bce8c68725"
+  },
+  {
+   "path": "transistor/720/knob-power.png",
+   "asset": "transistor-720-knob-power.png",
+   "bytes": 15842,
+   "sha256": "3cdfb762a6af71767eca9564dc29e5ed21630de5e6ab33b982c34351b48d8684"
+  },
+  {
+   "path": "transistor/720/knob-tune.webp",
+   "asset": "transistor-720-knob-tune.webp",
+   "bytes": 8050,
+   "sha256": "de6098db48fab100dc970ebe4b4914e169e9039a3bc775341897906c5fb491e6"
+  },
+  {
+   "path": "transistor/720/knob-tune.png",
+   "asset": "transistor-720-knob-tune.png",
+   "bytes": 40822,
+   "sha256": "15b42e1ef985e403dea304b93d1237344605f95db45dd4fb60afe602eb782a20"
+  },
+  {
+   "path": "tombstone/2160/body.webp",
+   "asset": "tombstone-2160-body.webp",
+   "bytes": 264154,
+   "sha256": "992249c6478937c03e6208893ac4144d1bbe9e92955033fa9018dc1d75994beb"
+  },
+  {
+   "path": "tombstone/2160/body.png",
+   "asset": "tombstone-2160-body.png",
+   "bytes": 4187633,
+   "sha256": "e6edc207b39c516c06bfa7eb7a334c38cb93648ceed8004e5021e2ca9f921bc9"
+  },
+  {
+   "path": "tombstone/2160/dial-unlit.webp",
+   "asset": "tombstone-2160-dial-unlit.webp",
+   "bytes": 14040,
+   "sha256": "d42f9f4411151fb3487ac398be2d8152e5bf9ef68b05f2f0b1a759c57e98a0ca"
+  },
+  {
+   "path": "tombstone/2160/dial-unlit.png",
+   "asset": "tombstone-2160-dial-unlit.png",
+   "bytes": 177716,
+   "sha256": "ba106136618a621095935b8f0b61b7450ae2b278865cc660cc4c950e236b36e9"
+  },
+  {
+   "path": "tombstone/2160/dial-lit.webp",
+   "asset": "tombstone-2160-dial-lit.webp",
+   "bytes": 15424,
+   "sha256": "dab8aa488385e6c459750e0ce5aec265672f4a603d5de2726111f42271c222b5"
+  },
+  {
+   "path": "tombstone/2160/dial-lit.png",
+   "asset": "tombstone-2160-dial-lit.png",
+   "bytes": 170479,
+   "sha256": "0c6bf70ffd6067913c90b074daa01430449c645ccf3528b1b25e86545929333e"
+  },
+  {
+   "path": "tombstone/2160/glass.webp",
+   "asset": "tombstone-2160-glass.webp",
+   "bytes": 11478,
+   "sha256": "516b06b398ec71b76512e822173a323a75f3bea5bd15cc90109e5f6512f85bea"
+  },
+  {
+   "path": "tombstone/2160/glass.png",
+   "asset": "tombstone-2160-glass.png",
+   "bytes": 136260,
+   "sha256": "7372e0153984ee2bc03734f1fc5b5a031151b26ed7311b6a009a08159139f5be"
+  },
+  {
+   "path": "tombstone/2160/esc.webp",
+   "asset": "tombstone-2160-esc.webp",
+   "bytes": 26494,
+   "sha256": "ad34bfee60c5f5ba2c671b82d00b3ede468f3530fdb58d21eef69824fcf36ef8"
+  },
+  {
+   "path": "tombstone/2160/esc.png",
+   "asset": "tombstone-2160-esc.png",
+   "bytes": 167453,
+   "sha256": "14c5315052c933af87ed6046f4b6068ed779ca0eca571e3badf5a50e6cb46e79"
+  },
+  {
+   "path": "tombstone/2160/glow.webp",
+   "asset": "tombstone-2160-glow.webp",
+   "bytes": 1614,
+   "sha256": "eecb467170f519a346c8c259611de9f51a4e65caf7807db169731ad339ccbfd5"
+  },
+  {
+   "path": "tombstone/2160/glow.png",
+   "asset": "tombstone-2160-glow.png",
+   "bytes": 13494,
+   "sha256": "4859ce5e550f971aedcd9e2630ad1aff5ee338ea90033c90fe60aceb62e09dd0"
+  },
+  {
+   "path": "tombstone/2160/knob-band.webp",
+   "asset": "tombstone-2160-knob-band.webp",
+   "bytes": 5108,
+   "sha256": "87ebca336163701bcc139488b140f165ddc6291636bf214259ff61211cbcdcf7"
+  },
+  {
+   "path": "tombstone/2160/knob-band.png",
+   "asset": "tombstone-2160-knob-band.png",
+   "bytes": 40475,
+   "sha256": "6baba93e4784ed5b48f17fc1d0792c478501c08d7aa98adb58b91f7c406391b9"
+  },
+  {
+   "path": "tombstone/2160/knob-power.webp",
+   "asset": "tombstone-2160-knob-power.webp",
+   "bytes": 5068,
+   "sha256": "767c94c6fa88d1b2c01299d0858e9704883ea6824d4bbc34d2c80eeca9c35a1e"
+  },
+  {
+   "path": "tombstone/2160/knob-power.png",
+   "asset": "tombstone-2160-knob-power.png",
+   "bytes": 39277,
+   "sha256": "a9113962b7b82644a231c29070a33a0f38aa7ec9311ef3ba3ce5a320da21f32b"
+  },
+  {
+   "path": "tombstone/2160/knob-tone.webp",
+   "asset": "tombstone-2160-knob-tone.webp",
+   "bytes": 4892,
+   "sha256": "13fddb9081e395248b52301f458b75741ebe12a52ba471f330d67b76759f073a"
+  },
+  {
+   "path": "tombstone/2160/knob-tone.png",
+   "asset": "tombstone-2160-knob-tone.png",
+   "bytes": 39634,
+   "sha256": "6d4d7aa22654bce344ad1d40b2e996914911f9a30c07bc0507bfc47c6e4aff63"
+  },
+  {
+   "path": "tombstone/2160/knob-tune.webp",
+   "asset": "tombstone-2160-knob-tune.webp",
+   "bytes": 6076,
+   "sha256": "51d66300cc69f44bae56b64543c36e21ab0461149f7a9e3d509c34287c258080"
+  },
+  {
+   "path": "tombstone/2160/knob-tune.png",
+   "asset": "tombstone-2160-knob-tune.png",
+   "bytes": 51034,
+   "sha256": "3ccdd6764ce5a4c51b4727b8460d2f0b41b995ac1b6e29528130f4f306cc671b"
+  },
+  {
+   "path": "tombstone/1440/body.webp",
+   "asset": "tombstone-1440-body.webp",
+   "bytes": 154192,
+   "sha256": "a57e658fb064d1b83e7406be7b13e1ff5e67b02640298547022c514a3186ff53"
+  },
+  {
+   "path": "tombstone/1440/body.png",
+   "asset": "tombstone-1440-body.png",
+   "bytes": 2140820,
+   "sha256": "e0b3438a264805ec0502a1e423d8506022b468460f5ae8794feea2f9538031bd"
+  },
+  {
+   "path": "tombstone/1440/dial-unlit.webp",
+   "asset": "tombstone-1440-dial-unlit.webp",
+   "bytes": 11190,
+   "sha256": "ac7e4674f7f6c258fffc7203baa1ca19ee6e3ee87bb4a6831c48bfc7559e6ea4"
+  },
+  {
+   "path": "tombstone/1440/dial-unlit.png",
+   "asset": "tombstone-1440-dial-unlit.png",
+   "bytes": 104892,
+   "sha256": "76353a335ab123fbe0322916d9778961c81b063d647db5c252bb2c49d5ae7d1e"
+  },
+  {
+   "path": "tombstone/1440/dial-lit.webp",
+   "asset": "tombstone-1440-dial-lit.webp",
+   "bytes": 13940,
+   "sha256": "1b471e91a527eda7f2e548d749d253a73db84eebd22461d428d21c290fe82625"
+  },
+  {
+   "path": "tombstone/1440/dial-lit.png",
+   "asset": "tombstone-1440-dial-lit.png",
+   "bytes": 101177,
+   "sha256": "b681e248ccc7b9086c8876733c0197d784443c04a79a17929f14e6a6fdf70599"
+  },
+  {
+   "path": "tombstone/1440/glass.webp",
+   "asset": "tombstone-1440-glass.webp",
+   "bytes": 6628,
+   "sha256": "9cff6bf295ed20ec603d448aa4fda912b12be1b974e4e3720611b7127586d4d9"
+  },
+  {
+   "path": "tombstone/1440/glass.png",
+   "asset": "tombstone-1440-glass.png",
+   "bytes": 75766,
+   "sha256": "9ce1f1ae3864f382478090e2c23fc6e0110ebd6def046024ac1f1e78275d965d"
+  },
+  {
+   "path": "tombstone/1440/esc.webp",
+   "asset": "tombstone-1440-esc.webp",
+   "bytes": 22770,
+   "sha256": "fb660c9dfd8b562ed74e3567f8e05cf9668d014b50e8445f684b3dc2bbd4bd5b"
+  },
+  {
+   "path": "tombstone/1440/esc.png",
+   "asset": "tombstone-1440-esc.png",
+   "bytes": 93812,
+   "sha256": "e5744c9154c1f9d4185a33f2c8d1c877994d75e5df19c517df2739518da0dc04"
+  },
+  {
+   "path": "tombstone/1440/glow.webp",
+   "asset": "tombstone-1440-glow.webp",
+   "bytes": 728,
+   "sha256": "4c9c90a1c6ebadbaea43a619a1303e4e353ef857252152871e2ff64de0d4fe73"
+  },
+  {
+   "path": "tombstone/1440/glow.png",
+   "asset": "tombstone-1440-glow.png",
+   "bytes": 11197,
+   "sha256": "d81371124f0ccfa62ed4099e04fedd1cfe3104f77a5712915704985b4970426e"
+  },
+  {
+   "path": "tombstone/1440/knob-band.webp",
+   "asset": "tombstone-1440-knob-band.webp",
+   "bytes": 4184,
+   "sha256": "4e1a8357c34951fae22656fbc8acee86362fd791f60cb867c60f1b550ef5150c"
+  },
+  {
+   "path": "tombstone/1440/knob-band.png",
+   "asset": "tombstone-1440-knob-band.png",
+   "bytes": 21547,
+   "sha256": "fd81f22ce84788dea37f4af256cec333c2f4a4b7ee548ad2c26442196b94edcd"
+  },
+  {
+   "path": "tombstone/1440/knob-power.webp",
+   "asset": "tombstone-1440-knob-power.webp",
+   "bytes": 4224,
+   "sha256": "d15163ba366ed84e061ddae94f65828c58d14e70ba8c70a9681c063a544dd0aa"
+  },
+  {
+   "path": "tombstone/1440/knob-power.png",
+   "asset": "tombstone-1440-knob-power.png",
+   "bytes": 21099,
+   "sha256": "4c5bd9992b8c56fb820c4e17aa15d8b97f191b1cb69ebfc3114a49e0d4d4ca13"
+  },
+  {
+   "path": "tombstone/1440/knob-tone.webp",
+   "asset": "tombstone-1440-knob-tone.webp",
+   "bytes": 4090,
+   "sha256": "8785b164359ef5f45fc8ec71d2b087f28316e24ca784ff1316e7097e9d821f3b"
+  },
+  {
+   "path": "tombstone/1440/knob-tone.png",
+   "asset": "tombstone-1440-knob-tone.png",
+   "bytes": 21287,
+   "sha256": "2d0db36869a74f8f416430ef8e4904c9f616c378d0616dc1dd98bae73c11d9e1"
+  },
+  {
+   "path": "tombstone/1440/knob-tune.webp",
+   "asset": "tombstone-1440-knob-tune.webp",
+   "bytes": 4984,
+   "sha256": "e88da9d2874fba30e2b2e6a14e6b6ea016752b79c0701c354b4fadf62b9a9751"
+  },
+  {
+   "path": "tombstone/1440/knob-tune.png",
+   "asset": "tombstone-1440-knob-tune.png",
+   "bytes": 27116,
+   "sha256": "9c6e060a03d190ef92dd37b6ce02a4734959774607ae3ea0129c2d0df52bdae4"
+  },
+  {
+   "path": "tombstone/720/body.webp",
+   "asset": "tombstone-720-body.webp",
+   "bytes": 53344,
+   "sha256": "04827bc2448bf9fc2a71afa7ddd4e8f7330745fee05417bd21c77fac3aa27d29"
+  },
+  {
+   "path": "tombstone/720/body.png",
+   "asset": "tombstone-720-body.png",
+   "bytes": 603420,
+   "sha256": "0ac73d61d7a9fb14ac740bfdeafb03742decc352a43d75d34e7ef45c23b9eb46"
+  },
+  {
+   "path": "tombstone/720/dial-unlit.webp",
+   "asset": "tombstone-720-dial-unlit.webp",
+   "bytes": 5474,
+   "sha256": "613b34e10aa2826e430d365d9e4ad1649b03fa4972cf165f9ff3ef594c5ddc16"
+  },
+  {
+   "path": "tombstone/720/dial-unlit.png",
+   "asset": "tombstone-720-dial-unlit.png",
+   "bytes": 36404,
+   "sha256": "6866a07e89bb699ffda86b4986b1f4d590de0cc5f72981332130dd4241876eb6"
+  },
+  {
+   "path": "tombstone/720/dial-lit.webp",
+   "asset": "tombstone-720-dial-lit.webp",
+   "bytes": 6652,
+   "sha256": "ddd4c85077d65962b9aa0eef30ee4dbab2adb4561eb9e09e44809475603079fa"
+  },
+  {
+   "path": "tombstone/720/dial-lit.png",
+   "asset": "tombstone-720-dial-lit.png",
+   "bytes": 35723,
+   "sha256": "f3d9a6176ca77e13442ba17d0180760ff1a4c6b323b9e2b1f2839722ccf8b27a"
+  },
+  {
+   "path": "tombstone/720/glass.webp",
+   "asset": "tombstone-720-glass.webp",
+   "bytes": 2562,
+   "sha256": "ba74bfd36388d301551673ae443d4c687b2e01378b18c032a6fd1f77aa74be1e"
+  },
+  {
+   "path": "tombstone/720/glass.png",
+   "asset": "tombstone-720-glass.png",
+   "bytes": 25732,
+   "sha256": "8c2bc0a66bf2d2d13173f6983c31df931aa6a56a441d670b39306e27b8e4f5e9"
+  },
+  {
+   "path": "tombstone/720/esc.webp",
+   "asset": "tombstone-720-esc.webp",
+   "bytes": 10808,
+   "sha256": "58e04c80865bfa8307f654c2bd305e631618b7c5714ee8eb9fb28402a17b2eff"
+  },
+  {
+   "path": "tombstone/720/esc.png",
+   "asset": "tombstone-720-esc.png",
+   "bytes": 32297,
+   "sha256": "18f383704f835b8d0eb02c995b6612bf6ae96b319369b73a2cc20034f8568fa2"
+  },
+  {
+   "path": "tombstone/720/glow.webp",
+   "asset": "tombstone-720-glow.webp",
+   "bytes": 226,
+   "sha256": "78770e42ca28bf376d6061b7e55a3b60d4ee97ce4d640d4fb2a2cf97979d6c32"
+  },
+  {
+   "path": "tombstone/720/glow.png",
+   "asset": "tombstone-720-glow.png",
+   "bytes": 3116,
+   "sha256": "5521aedc84a806f81a4fe6b9318297384e43470329507b97dd8d1e0e827d74ed"
+  },
+  {
+   "path": "tombstone/720/knob-band.webp",
+   "asset": "tombstone-720-knob-band.webp",
+   "bytes": 1996,
+   "sha256": "afaeae1c1deced281d13b6c732692b4a39976210de8607e765f1b0defc2cf9d4"
+  },
+  {
+   "path": "tombstone/720/knob-band.png",
+   "asset": "tombstone-720-knob-band.png",
+   "bytes": 7003,
+   "sha256": "3cf6b5edb303394229fcc5805c5bfd1dd577574dbf037836f2b6e5cd0ee1f9f9"
+  },
+  {
+   "path": "tombstone/720/knob-power.webp",
+   "asset": "tombstone-720-knob-power.webp",
+   "bytes": 1932,
+   "sha256": "1db18c1316782ed445fe1ce812d6a312f0a5b6a34b47dd4eba26dfa9e7f4ff62"
+  },
+  {
+   "path": "tombstone/720/knob-power.png",
+   "asset": "tombstone-720-knob-power.png",
+   "bytes": 6940,
+   "sha256": "68b4a7d55180fb75642c21c6a9a631a325a37b59e2b8af6cf0ffefed02255430"
+  },
+  {
+   "path": "tombstone/720/knob-tone.webp",
+   "asset": "tombstone-720-knob-tone.webp",
+   "bytes": 1942,
+   "sha256": "9401b38620c401e4e3bbbdbc113ec816caf3dc46246cbbea14d9cc5cdcde9f73"
+  },
+  {
+   "path": "tombstone/720/knob-tone.png",
+   "asset": "tombstone-720-knob-tone.png",
+   "bytes": 6935,
+   "sha256": "b90945d4c3e975326df41f9ac662fd2050c85f8ef3f8a7463c3dc4e925691b5c"
+  },
+  {
+   "path": "tombstone/720/knob-tune.webp",
+   "asset": "tombstone-720-knob-tune.webp",
+   "bytes": 2300,
+   "sha256": "26f6f5ba9cddb237e6e2442e22c28bdbc247c82a0dd7ce036336ce2ae613c85d"
+  },
+  {
+   "path": "tombstone/720/knob-tune.png",
+   "asset": "tombstone-720-knob-tune.png",
+   "bytes": 8760,
+   "sha256": "8695f7b539e7c362ef70ac627ee79fd82845fd5143379a44f623513c5e768efa"
+  },
+  {
+   "path": "clock/2160/body.webp",
+   "asset": "clock-2160-body.webp",
+   "bytes": 90760,
+   "sha256": "cca9263b0aa756c6700ba10af7e8741f360699c362832079f77b913fb94ffa23"
+  },
+  {
+   "path": "clock/2160/body.png",
+   "asset": "clock-2160-body.png",
+   "bytes": 2249336,
+   "sha256": "e7e3b142d5484a794fbb7a284377cd68e3e084cddb41439116e59c0665ebe658"
+  },
+  {
+   "path": "clock/2160/dial-unlit.webp",
+   "asset": "clock-2160-dial-unlit.webp",
+   "bytes": 13296,
+   "sha256": "633bd4d9c6ac37de16a59dc3337f537edffb223ed043fa231c13756de93abee5"
+  },
+  {
+   "path": "clock/2160/dial-unlit.png",
+   "asset": "clock-2160-dial-unlit.png",
+   "bytes": 165793,
+   "sha256": "1ba69de4f5551f5777754c280834fd9d8cfa6f6dbbc4c0494c4a475b0d4e8407"
+  },
+  {
+   "path": "clock/2160/dial-lit.webp",
+   "asset": "clock-2160-dial-lit.webp",
+   "bytes": 16446,
+   "sha256": "a61d763f182d7bb62f293ee1f4a80bd336b1d6b915e55d8849b4a444dfd399a8"
+  },
+  {
+   "path": "clock/2160/dial-lit.png",
+   "asset": "clock-2160-dial-lit.png",
+   "bytes": 176133,
+   "sha256": "d6db251d74df5b815f5056eef142640da462cdef161984f47a9bb20393618e10"
+  },
+  {
+   "path": "clock/2160/glass.webp",
+   "asset": "clock-2160-glass.webp",
+   "bytes": 11744,
+   "sha256": "e380ab99b1662946d4be0ddf3b3e45cbe6fdfa5bc254972efb24250ffc398033"
+  },
+  {
+   "path": "clock/2160/glass.png",
+   "asset": "clock-2160-glass.png",
+   "bytes": 137743,
+   "sha256": "d99547992b88b0e125ffac1bfc1fcc19642e804e2ab98f5680073a0216f498b9"
+  },
+  {
+   "path": "clock/2160/esc.webp",
+   "asset": "clock-2160-esc.webp",
+   "bytes": 32280,
+   "sha256": "c2e9fa6ae763843e0da1ec0fbb5b620d89e081799c105d5a79f85fbccec0958d"
+  },
+  {
+   "path": "clock/2160/esc.png",
+   "asset": "clock-2160-esc.png",
+   "bytes": 196361,
+   "sha256": "4c80cd26279b6d8595eb1b5ed2d5685b8c3e8b8955bbe20324df9a53f145a96f"
+  },
+  {
+   "path": "clock/2160/glow.webp",
+   "asset": "clock-2160-glow.webp",
+   "bytes": 2978,
+   "sha256": "99dc32947b762506bcb98f7195c60f1436779b82ce3404c1744dd86aa28382c2"
+  },
+  {
+   "path": "clock/2160/glow.png",
+   "asset": "clock-2160-glow.png",
+   "bytes": 55192,
+   "sha256": "07999dc95a1dfa995388d7569d3bc86bd0c8af66c4fb19a6871f9e06dea9b491"
+  },
+  {
+   "path": "clock/2160/knob-power.webp",
+   "asset": "clock-2160-knob-power.webp",
+   "bytes": 4564,
+   "sha256": "8de21b496cb08ccc6554aba5353db262506928088fde4a88869d8c6edadc4a05"
+  },
+  {
+   "path": "clock/2160/knob-power.png",
+   "asset": "clock-2160-knob-power.png",
+   "bytes": 35271,
+   "sha256": "9221b961ce58ee2502780858fff0f1fc781e3568cddb846dac1701f95a216be7"
+  },
+  {
+   "path": "clock/2160/knob-sleep.webp",
+   "asset": "clock-2160-knob-sleep.webp",
+   "bytes": 4486,
+   "sha256": "865a5e43a9a6df4a16d60ee8ceb306df9615fd4d3309c2b8dc69b74c09bdc2d9"
+  },
+  {
+   "path": "clock/2160/knob-sleep.png",
+   "asset": "clock-2160-knob-sleep.png",
+   "bytes": 35024,
+   "sha256": "a4209a1f4a00afacb6af5cb1f624c3ac60c76a1549eab7bd3661b665826cc9d1"
+  },
+  {
+   "path": "clock/2160/knob-tune.webp",
+   "asset": "clock-2160-knob-tune.webp",
+   "bytes": 4714,
+   "sha256": "72ca580e4501a8fb13972b0e6c1b64ec2ecd6bb74b06efdf2759031fbccbdf4b"
+  },
+  {
+   "path": "clock/2160/knob-tune.png",
+   "asset": "clock-2160-knob-tune.png",
+   "bytes": 36559,
+   "sha256": "bada0a82e7069470f4268b8a5b34d555e49ebeae00d32fd2ecc05b4387b6ecdb"
+  },
+  {
+   "path": "clock/1440/body.webp",
+   "asset": "clock-1440-body.webp",
+   "bytes": 59884,
+   "sha256": "fbed1342f5ed2a4786eb5a9615b91cd2cc3d2b892bb94bd549c3d30c6a18e675"
+  },
+  {
+   "path": "clock/1440/body.png",
+   "asset": "clock-1440-body.png",
+   "bytes": 1160044,
+   "sha256": "6c1d60be2c7cfdbb60112f8f2b961bf0f78210eecbeea923622ea80ff7bd1a48"
+  },
+  {
+   "path": "clock/1440/dial-unlit.webp",
+   "asset": "clock-1440-dial-unlit.webp",
+   "bytes": 9966,
+   "sha256": "1b7fd1235ae1711b771ed6037b1965f45f4693e8c565abd89863137cc0c587dc"
+  },
+  {
+   "path": "clock/1440/dial-unlit.png",
+   "asset": "clock-1440-dial-unlit.png",
+   "bytes": 95138,
+   "sha256": "95a85cafa7c3e245dd1807459cb60a8e4e13d10f3679315d956a4c4af3712c6a"
+  },
+  {
+   "path": "clock/1440/dial-lit.webp",
+   "asset": "clock-1440-dial-lit.webp",
+   "bytes": 14594,
+   "sha256": "227b95969bd15678491d809849304a46b346768088c98c0895a38805af39ae62"
+  },
+  {
+   "path": "clock/1440/dial-lit.png",
+   "asset": "clock-1440-dial-lit.png",
+   "bytes": 102826,
+   "sha256": "a89e0960573ca90808436cfedecdec531466bf387451c7b7b4097e261c56e0be"
+  },
+  {
+   "path": "clock/1440/glass.webp",
+   "asset": "clock-1440-glass.webp",
+   "bytes": 6594,
+   "sha256": "8680a381a6073c945db67c017bee20887e0f18cad7cd8469dcbcb0f388386b64"
+  },
+  {
+   "path": "clock/1440/glass.png",
+   "asset": "clock-1440-glass.png",
+   "bytes": 75825,
+   "sha256": "1f1e04f7f481c569b10e04c47c22baa66ec658a0fc75a08e2af53c8ce03f4c31"
+  },
+  {
+   "path": "clock/1440/esc.webp",
+   "asset": "clock-1440-esc.webp",
+   "bytes": 28000,
+   "sha256": "3d2e896ac9f9b76b3dbf28bc61eb5174098c9266f580165015831305257394e1"
+  },
+  {
+   "path": "clock/1440/esc.png",
+   "asset": "clock-1440-esc.png",
+   "bytes": 107208,
+   "sha256": "f19d329e975991e4fef905c95fb544685b5df907457696876352b9d6f54d166c"
+  },
+  {
+   "path": "clock/1440/glow.webp",
+   "asset": "clock-1440-glow.webp",
+   "bytes": 1198,
+   "sha256": "8d97eff718be43c29bd021599dcd0ea1bd6c955bf437f76e1d127a9d1084b4c0"
+  },
+  {
+   "path": "clock/1440/glow.png",
+   "asset": "clock-1440-glow.png",
+   "bytes": 39914,
+   "sha256": "0ccbe54387ea8ad5402931ff1d8085c7792ab6883f4c9d16755a6311e22e9222"
+  },
+  {
+   "path": "clock/1440/knob-power.webp",
+   "asset": "clock-1440-knob-power.webp",
+   "bytes": 4132,
+   "sha256": "e4cd6934fc2169cfc2f2cf7fffcd5bdc51b4834ffe3e170ec2ca545be23f1fb3"
+  },
+  {
+   "path": "clock/1440/knob-power.png",
+   "asset": "clock-1440-knob-power.png",
+   "bytes": 20530,
+   "sha256": "c456470a22e44bc79fe9bbd684c50d4606a46c1f8050ff5ee1862c2c0cd47e96"
+  },
+  {
+   "path": "clock/1440/knob-sleep.webp",
+   "asset": "clock-1440-knob-sleep.webp",
+   "bytes": 4116,
+   "sha256": "bc7767c1de804c375fc9c9f42dbb3f542606390ffbcc063c4d10ad3fdeda4f5c"
+  },
+  {
+   "path": "clock/1440/knob-sleep.png",
+   "asset": "clock-1440-knob-sleep.png",
+   "bytes": 20336,
+   "sha256": "bd81a60fb140ab6ba0bb4e9a85e1639748a8f10bbd28650bd59e767a18f173c9"
+  },
+  {
+   "path": "clock/1440/knob-tune.webp",
+   "asset": "clock-1440-knob-tune.webp",
+   "bytes": 4208,
+   "sha256": "923f917f8f6a52c41afbd00b436cd080af44990841b7332272580221ef2fa454"
+  },
+  {
+   "path": "clock/1440/knob-tune.png",
+   "asset": "clock-1440-knob-tune.png",
+   "bytes": 20862,
+   "sha256": "c59521bb59afdb0f7122a74f3e4fef19834d561fd4ba0bf1aa1c948e13279d75"
+  },
+  {
+   "path": "clock/720/body.webp",
+   "asset": "clock-720-body.webp",
+   "bytes": 24666,
+   "sha256": "f84db0b70e53127151c3a616d6728f30a57c46c53b370d184d8635d68cd3707a"
+  },
+  {
+   "path": "clock/720/body.png",
+   "asset": "clock-720-body.png",
+   "bytes": 330020,
+   "sha256": "c66b8a963830758e55479bffae2d733782a8bd48bcbf9262ab75f49b74a9fc4c"
+  },
+  {
+   "path": "clock/720/dial-unlit.webp",
+   "asset": "clock-720-dial-unlit.webp",
+   "bytes": 4898,
+   "sha256": "dcec81781ae4a2ca1bfb85f25d0cb386ec8a8be6a93af09daa515e8af5875d7a"
+  },
+  {
+   "path": "clock/720/dial-unlit.png",
+   "asset": "clock-720-dial-unlit.png",
+   "bytes": 33885,
+   "sha256": "13e60feb99c45c55aeb0833164caed4b9c6efe63b469af5018daa50b7a42f3d9"
+  },
+  {
+   "path": "clock/720/dial-lit.webp",
+   "asset": "clock-720-dial-lit.webp",
+   "bytes": 7054,
+   "sha256": "ecdcca62fb6533d95ea2ddb96ec9bb27feb48cae030002ae5a92c2ddb2c5cc75"
+  },
+  {
+   "path": "clock/720/dial-lit.png",
+   "asset": "clock-720-dial-lit.png",
+   "bytes": 36861,
+   "sha256": "cb43373a472b6d4ea6cd29796139fa4a4191a2fcb799b928ff9ffcd0801a4177"
+  },
+  {
+   "path": "clock/720/glass.webp",
+   "asset": "clock-720-glass.webp",
+   "bytes": 2530,
+   "sha256": "6c4cf2c044955d58a7874b9fb541eafcc64c8209c37b61dbf69fd578fe403f55"
+  },
+  {
+   "path": "clock/720/glass.png",
+   "asset": "clock-720-glass.png",
+   "bytes": 25312,
+   "sha256": "4d028f72e6f5771c62e277dab172cd21a4ac8388422b6ab88d691617736559fa"
+  },
+  {
+   "path": "clock/720/esc.webp",
+   "asset": "clock-720-esc.webp",
+   "bytes": 12534,
+   "sha256": "022fcf151155b952a0a028245115e96cdb5d073a2998e820cfbe98d59ac453e1"
+  },
+  {
+   "path": "clock/720/esc.png",
+   "asset": "clock-720-esc.png",
+   "bytes": 36129,
+   "sha256": "ee0949f6b779916c1454635bb9e5d4f743d12f92f39065856ff528ca5a611c01"
+  },
+  {
+   "path": "clock/720/glow.webp",
+   "asset": "clock-720-glow.webp",
+   "bytes": 298,
+   "sha256": "d03ca25fcb87a8040054df6be1d1a3433f275499eeba3eebb1ebf32bb3ce29b5"
+  },
+  {
+   "path": "clock/720/glow.png",
+   "asset": "clock-720-glow.png",
+   "bytes": 11578,
+   "sha256": "8919cdfe5b3a2696f2b08c4e3d3efd1031fc7d718b360bc7e818a1587757dc54"
+  },
+  {
+   "path": "clock/720/knob-power.webp",
+   "asset": "clock-720-knob-power.webp",
+   "bytes": 2158,
+   "sha256": "29defa488b545f0d562c644a953be98dc91b87a911be9d8746a5c03a1f447110"
+  },
+  {
+   "path": "clock/720/knob-power.png",
+   "asset": "clock-720-knob-power.png",
+   "bytes": 7209,
+   "sha256": "98b2ed71ba86758a58d4722e644c131dce2273b66856bca37ae79d78805b9f55"
+  },
+  {
+   "path": "clock/720/knob-sleep.webp",
+   "asset": "clock-720-knob-sleep.webp",
+   "bytes": 2094,
+   "sha256": "699354b83d89179224264f6a584e6a52d3fde949e17f04ae11c2328b92b92fab"
+  },
+  {
+   "path": "clock/720/knob-sleep.png",
+   "asset": "clock-720-knob-sleep.png",
+   "bytes": 7199,
+   "sha256": "9b4abc90b512b1926407bb8f7ca66cd55fa8ad97e8dc4007cde68e5c0e3c1cd8"
+  },
+  {
+   "path": "clock/720/knob-tune.webp",
+   "asset": "clock-720-knob-tune.webp",
+   "bytes": 2230,
+   "sha256": "6568f2d6618562fb0252933c408085f573f42b3f99ae24da35c2f70c8f46f22f"
+  },
+  {
+   "path": "clock/720/knob-tune.png",
+   "asset": "clock-720-knob-tune.png",
+   "bytes": 7381,
+   "sha256": "c72dd992ccacb712acdc693d47f3e65314211844115946cddd461b3dc66ac2d7"
+  },
+  {
+   "path": "tabletop/2160/body.webp",
+   "asset": "tabletop-2160-body.webp",
+   "bytes": 82124,
+   "sha256": "2c6cc8fc9e956bfa48e5f109ce2392322bbc27036d9767f87bf5cc611f0ed21b"
+  },
+  {
+   "path": "tabletop/2160/body.png",
+   "asset": "tabletop-2160-body.png",
+   "bytes": 1702871,
+   "sha256": "cc0df35b6fa387e432c187858ec946046457fd65e58ebf93059db2ea61f70731"
+  },
+  {
+   "path": "tabletop/2160/dial-unlit.webp",
+   "asset": "tabletop-2160-dial-unlit.webp",
+   "bytes": 17538,
+   "sha256": "863ac572ec5a39db69d4820dee9addf8443f73125fac5a699c8eb20d7619f87d"
+  },
+  {
+   "path": "tabletop/2160/dial-unlit.png",
+   "asset": "tabletop-2160-dial-unlit.png",
+   "bytes": 245817,
+   "sha256": "03cc8bc433f426b41737ea211fa8a302202e1cda43e41dc5994630f44163f428"
+  },
+  {
+   "path": "tabletop/2160/dial-lit.webp",
+   "asset": "tabletop-2160-dial-lit.webp",
+   "bytes": 21468,
+   "sha256": "286905a4a7d3d1447cd7b6fb8e9399eb96d644da0ec729caedeebc12d6ab67dd"
+  },
+  {
+   "path": "tabletop/2160/dial-lit.png",
+   "asset": "tabletop-2160-dial-lit.png",
+   "bytes": 253154,
+   "sha256": "361e50b45dcecf4fe0ef7aeb10577a7a07fb8ebd623085805886756c6f679919"
+  },
+  {
+   "path": "tabletop/2160/glass.webp",
+   "asset": "tabletop-2160-glass.webp",
+   "bytes": 17884,
+   "sha256": "33ba539d8451dab608a4dd4976a9af155412a151dd54fdd59aef7cdc490795ca"
+  },
+  {
+   "path": "tabletop/2160/glass.png",
+   "asset": "tabletop-2160-glass.png",
+   "bytes": 216708,
+   "sha256": "dc4c3882de9539c4ff6ef9502c8ae40168c8ec785095f8cceaef5782a96e4cdd"
+  },
+  {
+   "path": "tabletop/2160/esc.webp",
+   "asset": "tabletop-2160-esc.webp",
+   "bytes": 36358,
+   "sha256": "9eac9b8b81c76639ceb049cdfcaf3be7bba86124eb056b636f94e1dcf731eb2f"
+  },
+  {
+   "path": "tabletop/2160/esc.png",
+   "asset": "tabletop-2160-esc.png",
+   "bytes": 227911,
+   "sha256": "b8c426da480484757dce8f4eb7374fd21a539ee1d46ac116ba19df6265d982d4"
+  },
+  {
+   "path": "tabletop/2160/glow.webp",
+   "asset": "tabletop-2160-glow.webp",
+   "bytes": 3816,
+   "sha256": "dce652d0a668f04b0829ee9a48ad691a3030971041fef1051b5952949a210fc5"
+  },
+  {
+   "path": "tabletop/2160/glow.png",
+   "asset": "tabletop-2160-glow.png",
+   "bytes": 48730,
+   "sha256": "bc5b67aae8d14b8c45d7e33cc294b24b7fe8d975f9539a800bb85e312022355a"
+  },
+  {
+   "path": "tabletop/2160/knob-power.webp",
+   "asset": "tabletop-2160-knob-power.webp",
+   "bytes": 5466,
+   "sha256": "163f4a372dde81fb1fb96612075b4230c5212936a039ec1a3c6924d010a11ce9"
+  },
+  {
+   "path": "tabletop/2160/knob-power.png",
+   "asset": "tabletop-2160-knob-power.png",
+   "bytes": 41385,
+   "sha256": "636b8bfcee8b6b23ba83f19171baea42db3fae4dddc5198c4ddab2fbaead911d"
+  },
+  {
+   "path": "tabletop/2160/knob-tune.webp",
+   "asset": "tabletop-2160-knob-tune.webp",
+   "bytes": 5384,
+   "sha256": "46622258535066454cc91a5562d1708dc8ad5085c0b8d3739d0a4e71ad8c6bcc"
+  },
+  {
+   "path": "tabletop/2160/knob-tune.png",
+   "asset": "tabletop-2160-knob-tune.png",
+   "bytes": 39565,
+   "sha256": "63c0568ff4838ad176023d676f84fe3d985210c913800e9cae77db21face3590"
+  },
+  {
+   "path": "tabletop/1440/body.webp",
+   "asset": "tabletop-1440-body.webp",
+   "bytes": 59120,
+   "sha256": "80c1d661e74931ee4911c978f29dd3f4982e35f1ee989468f7efd0fad7985388"
+  },
+  {
+   "path": "tabletop/1440/body.png",
+   "asset": "tabletop-1440-body.png",
+   "bytes": 896650,
+   "sha256": "58ddcf7b6ef23aa19dc4fd2babffe5b626c4e66efda8a10d919588fa0229b337"
+  },
+  {
+   "path": "tabletop/1440/dial-unlit.webp",
+   "asset": "tabletop-1440-dial-unlit.webp",
+   "bytes": 12824,
+   "sha256": "f7bc8e4a0fc52f0c839ed7cf365ed3124c4223b899e851e650e9b511afa384c4"
+  },
+  {
+   "path": "tabletop/1440/dial-unlit.png",
+   "asset": "tabletop-1440-dial-unlit.png",
+   "bytes": 139383,
+   "sha256": "e547c99c94a68db44f7e6281b821e9dd311cefec2e2b63d3bc9a7ef140d33b94"
+  },
+  {
+   "path": "tabletop/1440/dial-lit.webp",
+   "asset": "tabletop-1440-dial-lit.webp",
+   "bytes": 18844,
+   "sha256": "1c8ce6225355b654a1c5cc1a2f794ea250b2008a42f92f50f75033c39052319e"
+  },
+  {
+   "path": "tabletop/1440/dial-lit.png",
+   "asset": "tabletop-1440-dial-lit.png",
+   "bytes": 145698,
+   "sha256": "b4c47dcf985d8533d69ab25fbfae44a82ed338b11e068b4764b3f5bdd9560a8b"
+  },
+  {
+   "path": "tabletop/1440/glass.webp",
+   "asset": "tabletop-1440-glass.webp",
+   "bytes": 10266,
+   "sha256": "edfc86bf770c4f492a6841eec0228553f32a40e2127deaf45b569215265a140d"
+  },
+  {
+   "path": "tabletop/1440/glass.png",
+   "asset": "tabletop-1440-glass.png",
+   "bytes": 119125,
+   "sha256": "979da74eb96365a46f590cc309da5e24a9ac854355e1ada275544c3fcb0b4d25"
+  },
+  {
+   "path": "tabletop/1440/esc.webp",
+   "asset": "tabletop-1440-esc.webp",
+   "bytes": 28848,
+   "sha256": "85a4ba0925d287e404c9823ba7beda8c82dd5d5941fb12dce37e9f1d233f0dd7"
+  },
+  {
+   "path": "tabletop/1440/esc.png",
+   "asset": "tabletop-1440-esc.png",
+   "bytes": 122128,
+   "sha256": "75359db94f62bb7825bf06da08f77fa939aa76450beb38607c2feacd79d565e4"
+  },
+  {
+   "path": "tabletop/1440/glow.webp",
+   "asset": "tabletop-1440-glow.webp",
+   "bytes": 1572,
+   "sha256": "56dcadbe29e5afb8a4b0075df55eea2016d010a7300b86e0cc8cd6aeac92775a"
+  },
+  {
+   "path": "tabletop/1440/glow.png",
+   "asset": "tabletop-1440-glow.png",
+   "bytes": 38372,
+   "sha256": "e2738be93a9a7ef477343e0fd9cb03969d034afdf4c0ebdc8888762bc088a5b2"
+  },
+  {
+   "path": "tabletop/1440/knob-power.webp",
+   "asset": "tabletop-1440-knob-power.webp",
+   "bytes": 4760,
+   "sha256": "310c5c2b41280281f59c5b686ab00bd1e3f887c0f30cb54f7855b4823046d0cb"
+  },
+  {
+   "path": "tabletop/1440/knob-power.png",
+   "asset": "tabletop-1440-knob-power.png",
+   "bytes": 23223,
+   "sha256": "f07722ec978ba538a30e31bcdb11a6c168e4daeeffbf919face49ba8be15fe74"
+  },
+  {
+   "path": "tabletop/1440/knob-tune.webp",
+   "asset": "tabletop-1440-knob-tune.webp",
+   "bytes": 4846,
+   "sha256": "5e7cae9ed1cd59470ef3329e51fc9650fd5f018565f2b99ab36a4d3167624764"
+  },
+  {
+   "path": "tabletop/1440/knob-tune.png",
+   "asset": "tabletop-1440-knob-tune.png",
+   "bytes": 22644,
+   "sha256": "8b6dea9b1bc249ee56d84671101f7230e4b139ae4d69903f3d03bcd4ac96ba81"
+  },
+  {
+   "path": "tabletop/720/body.webp",
+   "asset": "tabletop-720-body.webp",
+   "bytes": 25170,
+   "sha256": "be3c21f3c6149815b9ccf2a543f521bb0cd51f77c5ae90f93c67bb0952c84c82"
+  },
+  {
+   "path": "tabletop/720/body.png",
+   "asset": "tabletop-720-body.png",
+   "bytes": 266165,
+   "sha256": "ffb23c3e3fb310483391eb885aa28a14c720e74018752e407483ca31857e7340"
+  },
+  {
+   "path": "tabletop/720/dial-unlit.webp",
+   "asset": "tabletop-720-dial-unlit.webp",
+   "bytes": 6272,
+   "sha256": "9b7ea974eb7e8d5bf660131255be488270669cf3922cd90d09e3b83c589f63ce"
+  },
+  {
+   "path": "tabletop/720/dial-unlit.png",
+   "asset": "tabletop-720-dial-unlit.png",
+   "bytes": 48528,
+   "sha256": "ffa1a91794ee917d628212ea2b919bb9d6edf178142b9874659cd01606890727"
+  },
+  {
+   "path": "tabletop/720/dial-lit.webp",
+   "asset": "tabletop-720-dial-lit.webp",
+   "bytes": 8692,
+   "sha256": "83f8be308683fba3d28d61765ec7c8a1399a60b577974a6f2773af6726c235f0"
+  },
+  {
+   "path": "tabletop/720/dial-lit.png",
+   "asset": "tabletop-720-dial-lit.png",
+   "bytes": 51780,
+   "sha256": "abdc064f77feeaad80168a9ac199510bc82943ff0062831416aeb2289dfafefd"
+  },
+  {
+   "path": "tabletop/720/glass.webp",
+   "asset": "tabletop-720-glass.webp",
+   "bytes": 3982,
+   "sha256": "16a3abc25456c7847d7f39a675f852c2859120dbb955750fb9aa70a444c6f6a4"
+  },
+  {
+   "path": "tabletop/720/glass.png",
+   "asset": "tabletop-720-glass.png",
+   "bytes": 39694,
+   "sha256": "d9283a24dbc0200b373d366cfbf9ee68bf259b7fa10877a5a7a1e5743fe9024d"
+  },
+  {
+   "path": "tabletop/720/esc.webp",
+   "asset": "tabletop-720-esc.webp",
+   "bytes": 13896,
+   "sha256": "a43ae05a0ec41828ee7fd9185d189626996f6d64b71f0adbe479fb1b3ac71e7b"
+  },
+  {
+   "path": "tabletop/720/esc.png",
+   "asset": "tabletop-720-esc.png",
+   "bytes": 40831,
+   "sha256": "22c6669284db9d606af5196c88be045532f84704e43c2b663915152fbbe07491"
+  },
+  {
+   "path": "tabletop/720/glow.webp",
+   "asset": "tabletop-720-glow.webp",
+   "bytes": 374,
+   "sha256": "1167e3dd0bb754440e1d4b0ae07fa155fd7e544bc3c904217fd9770f97cf6901"
+  },
+  {
+   "path": "tabletop/720/glow.png",
+   "asset": "tabletop-720-glow.png",
+   "bytes": 11032,
+   "sha256": "7b374e9f0d3c7a8ba8f498b1e0ecd01664577d39f43176162fae9a4da873bbc9"
+  },
+  {
+   "path": "tabletop/720/knob-power.webp",
+   "asset": "tabletop-720-knob-power.webp",
+   "bytes": 2314,
+   "sha256": "fd09963e3e397543e68278fe7eb388156c2503786083db903211d1b36f8d2991"
+  },
+  {
+   "path": "tabletop/720/knob-power.png",
+   "asset": "tabletop-720-knob-power.png",
+   "bytes": 7929,
+   "sha256": "34dcc09f87b45a6096d5f0df3314a871faf21695606142304f70ceee37a1845c"
+  },
+  {
+   "path": "tabletop/720/knob-tune.webp",
+   "asset": "tabletop-720-knob-tune.webp",
+   "bytes": 2348,
+   "sha256": "04a0a3f42d41542ecd9b84cafe159a3f4417b9d84bd425326c85328266206686"
+  },
+  {
+   "path": "tabletop/720/knob-tune.png",
+   "asset": "tabletop-720-knob-tune.png",
+   "bytes": 7801,
+   "sha256": "068e3b1b1c522de9e4db5678cb5912d697b9199a869263e5c7b5ebf813372e01"
+  },
+  {
+   "path": "console/2160/body.webp",
+   "asset": "console-2160-body.webp",
+   "bytes": 203080,
+   "sha256": "575dc47393f777b7ef908318fad1e8d91ef158f1abc56601f7020fc6f17cf34e"
+  },
+  {
+   "path": "console/2160/body.png",
+   "asset": "console-2160-body.png",
+   "bytes": 3476113,
+   "sha256": "ed25e2bdef561b58cb4a6d5db5af2774d4e8135f91de0924ea53c66ee1484692"
+  },
+  {
+   "path": "console/2160/dial-unlit.webp",
+   "asset": "console-2160-dial-unlit.webp",
+   "bytes": 12328,
+   "sha256": "47a3f7b3d64e74ddec9ab7c3589bbf3bd1733d2e9341c95eb3baf4c006654351"
+  },
+  {
+   "path": "console/2160/dial-unlit.png",
+   "asset": "console-2160-dial-unlit.png",
+   "bytes": 266254,
+   "sha256": "82280ae12416ccefaa68da8cc715cc3c23d36f196025aced85ac2895a58e6027"
+  },
+  {
+   "path": "console/2160/dial-lit.webp",
+   "asset": "console-2160-dial-lit.webp",
+   "bytes": 16148,
+   "sha256": "495739aaf3d27f0a73df44b375af18ea6419f978284d5a07164fc39226b0cdf5"
+  },
+  {
+   "path": "console/2160/dial-lit.png",
+   "asset": "console-2160-dial-lit.png",
+   "bytes": 290476,
+   "sha256": "16a0c6db2a4b7dfbb16d9847d064f4938f8a4ab25c94f783e1abf41e657be88d"
+  },
+  {
+   "path": "console/2160/glass.webp",
+   "asset": "console-2160-glass.webp",
+   "bytes": 2796,
+   "sha256": "b2cad2109f10514aab7dbe7464a9bcd20ae53cd3d6bbb7676dfd24bd7e5eab4a"
+  },
+  {
+   "path": "console/2160/glass.png",
+   "asset": "console-2160-glass.png",
+   "bytes": 79026,
+   "sha256": "7b16b0d952d6c16f1866b8b9fb41ef5094ce70f6e513a1505f94ca677c7b3445"
+  },
+  {
+   "path": "console/2160/esc.webp",
+   "asset": "console-2160-esc.webp",
+   "bytes": 28310,
+   "sha256": "c9ba247580e7b9a6da6b4acba9096b665f968f1b9470c5ea7952068ae2d7b986"
+  },
+  {
+   "path": "console/2160/esc.png",
+   "asset": "console-2160-esc.png",
+   "bytes": 226885,
+   "sha256": "d74172ba45381142469f80ac964ab8cc61547102a145cd26d68d64493146d053"
+  },
+  {
+   "path": "console/2160/glow.webp",
+   "asset": "console-2160-glow.webp",
+   "bytes": 3536,
+   "sha256": "11b7375b052f2027f06de77d0a1fb0ec8d09c0d159e5282012fa6bf4d0f4f9d7"
+  },
+  {
+   "path": "console/2160/glow.png",
+   "asset": "console-2160-glow.png",
+   "bytes": 46643,
+   "sha256": "7ac72dc7c72ca0ec18db35164562d18a9aa6ecaa922cca808840dbc662464f5e"
+  },
+  {
+   "path": "console/2160/knob-band.webp",
+   "asset": "console-2160-knob-band.webp",
+   "bytes": 5150,
+   "sha256": "0224e6cea910a803e5e5d5dcf9d6503b7b897dc98167614b9e38cb4e72756439"
+  },
+  {
+   "path": "console/2160/knob-band.png",
+   "asset": "console-2160-knob-band.png",
+   "bytes": 40900,
+   "sha256": "46ec85ab32826e1f90eba3c2a56820d29793ae4c7317309259749c0fa8011500"
+  },
+  {
+   "path": "console/2160/knob-power.webp",
+   "asset": "console-2160-knob-power.webp",
+   "bytes": 5138,
+   "sha256": "01bf74903ac06691a87fd9f68616eec096272207dae2bc401d082a6d746944d0"
+  },
+  {
+   "path": "console/2160/knob-power.png",
+   "asset": "console-2160-knob-power.png",
+   "bytes": 40054,
+   "sha256": "9836de47abd7d9012cd5d9b723f5265f565e2f833892e5ece436a0169549079c"
+  },
+  {
+   "path": "console/2160/knob-tone.webp",
+   "asset": "console-2160-knob-tone.webp",
+   "bytes": 5296,
+   "sha256": "916729864aee10f6d53e7583a5dfde9073eddca1a47e3e4470db7f45e4620396"
+  },
+  {
+   "path": "console/2160/knob-tone.png",
+   "asset": "console-2160-knob-tone.png",
+   "bytes": 42354,
+   "sha256": "d27e310e21f7d9d101e52a8faf2fac926f38afc6096e61fff31ebde8487afb53"
+  },
+  {
+   "path": "console/2160/knob-tune.webp",
+   "asset": "console-2160-knob-tune.webp",
+   "bytes": 7060,
+   "sha256": "a411e5929c0a180acf31c836e000ce95a66f92b9161aaa2333e3feadbb187bef"
+  },
+  {
+   "path": "console/2160/knob-tune.png",
+   "asset": "console-2160-knob-tune.png",
+   "bytes": 62453,
+   "sha256": "70eeb83f5d5e92bb7ba732b1d5a7f876e6b8dd420245c625614ae6ac4b4e6fa0"
+  },
+  {
+   "path": "console/1440/body.webp",
+   "asset": "console-1440-body.webp",
+   "bytes": 126384,
+   "sha256": "7639bad63cfcc560012611fe257abb572d273ad67a34f35ca11bec46397da716"
+  },
+  {
+   "path": "console/1440/body.png",
+   "asset": "console-1440-body.png",
+   "bytes": 1815372,
+   "sha256": "84c0a448c4396db64c51fb067cfbd1e3ec69926dc4fa0c95f5a809d45b2c822b"
+  },
+  {
+   "path": "console/1440/dial-unlit.webp",
+   "asset": "console-1440-dial-unlit.webp",
+   "bytes": 7846,
+   "sha256": "d397d8f8bebc018bb6ff10bdb046faaba44092a4d065627627529d5484aa8c97"
+  },
+  {
+   "path": "console/1440/dial-unlit.png",
+   "asset": "console-1440-dial-unlit.png",
+   "bytes": 144775,
+   "sha256": "244ac8216926fb2f2263583675ab7de119ea39c3a91f56218f862a1f8252b2cd"
+  },
+  {
+   "path": "console/1440/dial-lit.webp",
+   "asset": "console-1440-dial-lit.webp",
+   "bytes": 11852,
+   "sha256": "528d23079c3ea61bc7d82f7750096da9925167744193f892101f08508fe3119e"
+  },
+  {
+   "path": "console/1440/dial-lit.png",
+   "asset": "console-1440-dial-lit.png",
+   "bytes": 158950,
+   "sha256": "c1917bed45e1497fa06cad91b47329513e3796fc0d30cccce2c3d24ad346ff12"
+  },
+  {
+   "path": "console/1440/glass.webp",
+   "asset": "console-1440-glass.webp",
+   "bytes": 1404,
+   "sha256": "d26d601a9327a08ed1b482d3cf876ca9a1bbe7bc7842d8037976730a1f20e62e"
+  },
+  {
+   "path": "console/1440/glass.png",
+   "asset": "console-1440-glass.png",
+   "bytes": 43803,
+   "sha256": "7ccc85dfcc4230609deff2a80b0f29ef10629c6e7b8c8ec698b76865b8bc982b"
+  },
+  {
+   "path": "console/1440/esc.webp",
+   "asset": "console-1440-esc.webp",
+   "bytes": 22534,
+   "sha256": "46911ce5c55466b4edf8d5beb1b5db4ee6900bdc87c373516a3261dd6ae9ac4b"
+  },
+  {
+   "path": "console/1440/esc.png",
+   "asset": "console-1440-esc.png",
+   "bytes": 118490,
+   "sha256": "2583f37bbd41b2fc306b4966c82121e96e7c185b37729c3ceeafd9d9e01967fc"
+  },
+  {
+   "path": "console/1440/glow.webp",
+   "asset": "console-1440-glow.webp",
+   "bytes": 1488,
+   "sha256": "36e96a73b7601d8d890334673bad204739ba4a0b940c431a5f3365c111009e8e"
+  },
+  {
+   "path": "console/1440/glow.png",
+   "asset": "console-1440-glow.png",
+   "bytes": 38024,
+   "sha256": "4c0a8af674d2489e7f2c698d1aab95a4ce5f687d20699e874db65b081e3423c2"
+  },
+  {
+   "path": "console/1440/knob-band.webp",
+   "asset": "console-1440-knob-band.webp",
+   "bytes": 4208,
+   "sha256": "dac13f8e5081380597096c6514d8464994e5b36715eb731cc9cae7d809059047"
+  },
+  {
+   "path": "console/1440/knob-band.png",
+   "asset": "console-1440-knob-band.png",
+   "bytes": 21767,
+   "sha256": "92f8e4a539c2a1dd9ca61d4dfbf4208b7bedab5edb8b02d193458934768239c6"
+  },
+  {
+   "path": "console/1440/knob-power.webp",
+   "asset": "console-1440-knob-power.webp",
+   "bytes": 4266,
+   "sha256": "df9d07d41adee08f9876d9e29cc8c74b29de941b7cb53344e16364b2535b5156"
+  },
+  {
+   "path": "console/1440/knob-power.png",
+   "asset": "console-1440-knob-power.png",
+   "bytes": 21525,
+   "sha256": "91db4e78462d45ed35e8c6b4f0f9dbef4efeb9641afd522849c879e905052e0c"
+  },
+  {
+   "path": "console/1440/knob-tone.webp",
+   "asset": "console-1440-knob-tone.webp",
+   "bytes": 4332,
+   "sha256": "0fcdcdff5ac98dddcc8468bbf4269e0926eeb3070cb8ad45995cbdc34cbdf691"
+  },
+  {
+   "path": "console/1440/knob-tone.png",
+   "asset": "console-1440-knob-tone.png",
+   "bytes": 22267,
+   "sha256": "1b85fb7ba728e361e3362047f829e4b0e250b869718499011b50be7a0c45225f"
+  },
+  {
+   "path": "console/1440/knob-tune.webp",
+   "asset": "console-1440-knob-tune.webp",
+   "bytes": 5600,
+   "sha256": "93aaee9881d4c16eba7157698da2b3b510ca2b40fb7465919dbe25e56c2804ab"
+  },
+  {
+   "path": "console/1440/knob-tune.png",
+   "asset": "console-1440-knob-tune.png",
+   "bytes": 33210,
+   "sha256": "613b0bb249ba073c14e5c98c64c8dd400cf3213da77d57e3e1db7424e08804cc"
+  },
+  {
+   "path": "console/720/body.webp",
+   "asset": "console-720-body.webp",
+   "bytes": 45798,
+   "sha256": "9cc51457e553b9767beac2507e5cd5688bf430c7202618c23121892c73eac21a"
+  },
+  {
+   "path": "console/720/body.png",
+   "asset": "console-720-body.png",
+   "bytes": 518995,
+   "sha256": "4e7328cdee9efcc410fe5cf055ff3b73271410c44c0db596f04556ee500c34fa"
+  },
+  {
+   "path": "console/720/dial-unlit.webp",
+   "asset": "console-720-dial-unlit.webp",
+   "bytes": 3240,
+   "sha256": "2d92c82a2f127d5bd72ec154fcd639faaebcf67d69a22d5a01ad4e14a4d1ec53"
+  },
+  {
+   "path": "console/720/dial-unlit.png",
+   "asset": "console-720-dial-unlit.png",
+   "bytes": 45954,
+   "sha256": "81ecd78aab731a3b8773dc87e189a023458147350cc3c120084f1f93ce3ddf07"
+  },
+  {
+   "path": "console/720/dial-lit.webp",
+   "asset": "console-720-dial-lit.webp",
+   "bytes": 3988,
+   "sha256": "7f1b28b3144afb5860d1870fc5daa32efab8ce18a666b88c18371536daf75af4"
+  },
+  {
+   "path": "console/720/dial-lit.png",
+   "asset": "console-720-dial-lit.png",
+   "bytes": 51108,
+   "sha256": "0641b759d30672bfa88b55cc56ecac6f5ebe9566c4dd6137664865d4dddfd96d"
+  },
+  {
+   "path": "console/720/glass.webp",
+   "asset": "console-720-glass.webp",
+   "bytes": 484,
+   "sha256": "c2dda89357c9a8a2e93d156f27d9191e32bf6b2b728037648d87b02bfdc8eecc"
+  },
+  {
+   "path": "console/720/glass.png",
+   "asset": "console-720-glass.png",
+   "bytes": 14567,
+   "sha256": "c16f10ec4aff1bff12e9e38823152b07a8f1967ec97512a647b3a639811b4e79"
+  },
+  {
+   "path": "console/720/esc.webp",
+   "asset": "console-720-esc.webp",
+   "bytes": 9940,
+   "sha256": "451bf7945b0aa6f1f74041793b0a147095db4884b4b9556c0b8a4543b8b948a6"
+  },
+  {
+   "path": "console/720/esc.png",
+   "asset": "console-720-esc.png",
+   "bytes": 37134,
+   "sha256": "e2a40adc35264e08870534550d04af339c25f4ce15727d9a824b8ef88895369d"
+  },
+  {
+   "path": "console/720/glow.webp",
+   "asset": "console-720-glow.webp",
+   "bytes": 408,
+   "sha256": "e847a5a66c46cda538fbad7231628912c229b9cb7c811c1bf22c55d3dc4054dd"
+  },
+  {
+   "path": "console/720/glow.png",
+   "asset": "console-720-glow.png",
+   "bytes": 10611,
+   "sha256": "d2e6cb9dd63e50e8c3dabbf7a479ca30b95ed750d06b764104a4d5433ebdbfbb"
+  },
+  {
+   "path": "console/720/knob-band.webp",
+   "asset": "console-720-knob-band.webp",
+   "bytes": 1972,
+   "sha256": "48ba3c33bb7dafbff4c3397a479c29d30e56beb4544e082256274f5dc023ac46"
+  },
+  {
+   "path": "console/720/knob-band.png",
+   "asset": "console-720-knob-band.png",
+   "bytes": 7116,
+   "sha256": "d956478ee4059939371b10d8e57269f5d529e2a996c2d372643d4b86385df555"
+  },
+  {
+   "path": "console/720/knob-power.webp",
+   "asset": "console-720-knob-power.webp",
+   "bytes": 1950,
+   "sha256": "9a8c1476c8c696aa1d17911ce5e8936a877017b3bfba9d35beb3e736265e2ac0"
+  },
+  {
+   "path": "console/720/knob-power.png",
+   "asset": "console-720-knob-power.png",
+   "bytes": 7031,
+   "sha256": "cb7f25389536e2d006cefd32cab07f00e3a791490dbd7cc9cbcbdccfb6b7831a"
+  },
+  {
+   "path": "console/720/knob-tone.webp",
+   "asset": "console-720-knob-tone.webp",
+   "bytes": 2064,
+   "sha256": "e3ba2d169629e203138dc3039d1c2400ce8b0def824578d2d608b13a02458005"
+  },
+  {
+   "path": "console/720/knob-tone.png",
+   "asset": "console-720-knob-tone.png",
+   "bytes": 7230,
+   "sha256": "bf7e43a076b52b3b7e3c20431beb0d37cfea3f5a10f3749a25b386e28e791881"
+  },
+  {
+   "path": "console/720/knob-tune.webp",
+   "asset": "console-720-knob-tune.webp",
+   "bytes": 2624,
+   "sha256": "cbffeac1dd94c15281cfb80a07fb89dd297d01d3e2ea4f8016cfb964209eb72e"
+  },
+  {
+   "path": "console/720/knob-tune.png",
+   "asset": "console-720-knob-tune.png",
+   "bytes": 10747,
+   "sha256": "44442657e000b349a26055efca72116b4ba09d21cacf0c14e32bc8a116058882"
   }
  ],
- "release": "radios-art-v2",
+ "release": "radios-art-v3",
  "totals": {
   "cathedral": {
    "webp@2160": 255670,
@@ -598,6 +3795,54 @@
    "png@1440": 2102112,
    "webp@720": 63998,
    "png@720": 598909
+  },
+  "boxset": {
+   "webp@2160": 119450,
+   "png@2160": 2272357,
+   "webp@1440": 86278,
+   "png@1440": 1183428,
+   "webp@720": 37166,
+   "png@720": 351383
+  },
+  "transistor": {
+   "webp@2160": 505598,
+   "png@2160": 4597761,
+   "webp@1440": 319256,
+   "png@1440": 2359524,
+   "webp@720": 116774,
+   "png@720": 694381
+  },
+  "tombstone": {
+   "webp@2160": 354348,
+   "png@2160": 5023455,
+   "webp@1440": 226930,
+   "png@1440": 2618713,
+   "webp@720": 87236,
+   "png@720": 766330
+  },
+  "clock": {
+   "webp@2160": 181268,
+   "png@2160": 3087412,
+   "webp@1440": 132692,
+   "png@1440": 1642683,
+   "webp@720": 58462,
+   "png@720": 495574
+  },
+  "tabletop": {
+   "webp@2160": 190038,
+   "png@2160": 2776141,
+   "webp@1440": 141080,
+   "png@1440": 1507223,
+   "webp@720": 63048,
+   "png@720": 473760
+  },
+  "console": {
+   "webp@2160": 288842,
+   "png@2160": 4571158,
+   "webp@1440": 189914,
+   "png@1440": 2418183,
+   "webp@720": 72468,
+   "png@720": 710493
   }
  }
 }
