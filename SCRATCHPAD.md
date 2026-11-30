@@ -98,6 +98,10 @@ the entry retire when circumstances change).
 
 ## Session log
 
+### 2026-11-30 — Workers deploy with the Keychain's Cloudflare token
+
+Found wrangler's login expired. Added `tools/cf.sh`, which hands wrangler the owner's shared Cloudflare API token from the Keychain (`cloudflare:CLOUDFLARE_API_TOKEN`); checked with `tools/cf.sh wrangler whoami` (signed in, read-only, nothing deployed). Deploy with `tools/cf.sh wrangler deploy`. Why and how: DECISIONS 095. Left: nothing for the owner to do.
+
 <!-- Append-only. Format: state found -> work done -> state left. Keep the
      two newest here; roll older ones word for word into docs/SESSION-LOG.md. -->
 
