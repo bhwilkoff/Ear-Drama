@@ -17,6 +17,7 @@ nonisolated final class RadioRenderTests: XCTestCase {
             .deletingLastPathComponent().deletingLastPathComponent()
         let data = try XCTUnwrap(RadioData.parse(Data(contentsOf: repo.appending(path: "design-radios.json"))))
         RadioTiles.root = repo.appending(path: "art/radios")
+        RadioModeRenderTests.registerDialFonts(repo)
 
         var state = RadioSpec.State()
         state.phase = .playing

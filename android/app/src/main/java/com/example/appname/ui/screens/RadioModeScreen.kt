@@ -302,12 +302,13 @@ private fun RadioModeContent(
                         Text(
                             episodeTitle(episode),
                             style = MaterialTheme.typography.titleMedium,
-                            maxLines = 2,
+                            maxLines = if (tv) 1 else 2,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.tvFocusMark().clickable(onClickLabel = "Open episode") { onOpenEpisode(episode.id) },
                         )
-                        EventLine(listOf(episode.seriesName, formatAirDate(episode.airDate), episode.network))
+                        EventLine(listOf(episode.seriesName, formatAirDate(episode.airDate), episode.network), maxLines = if (tv) 1 else 2)
                     },
+                    compact = tv,
                     scrubber = { PositionSlider(now, engine, enabled = !guest, tint = RadioInk) },
                     transport = {
                         Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {

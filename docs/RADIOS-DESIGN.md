@@ -454,6 +454,21 @@ data:
   data's `font` is now `dial` or `dial-geo` (the clock radio and the
   transistor); the native drawers fall back to their text face until R7d
   and R7e load the fonts.
+- **Native printing (amended 2026-11-29, 1.2.8).** Apple and Android print
+  the dial as the web does: `RadioDial.swift` and `RadioDial.kt` are ports
+  of `dialName` and `dialLabels` (with `labelQuads`, `bezelOf`, `tickOf`),
+  held to the web by `catalog/tests/golden/radio_dial.json`
+  (`node tools/radio_dial_golden.mjs`; 112 cases, both bands, the drawn
+  size and a ten-foot size, and real station names from `stations.json`).
+  `RadioDialTests` and `RadioDialTest` also measure the web's no-crossing
+  rule natively (separating axes), with a numeral set on its own tick as
+  the control. The faces ship as the OFL subsets: `LeagueGothicDial.ttf`
+  and `JostDial.ttf` in `apple/Resources/Fonts` (UIAppFonts; the Mac reads
+  `ATSApplicationFontsPath`) and `league_gothic_dial.ttf` and
+  `jost_dial.ttf` in Android `res/font`. Each label is drawn as
+  `js/radio.js` draws it: the word straight, turned to its tangent at its
+  center (the web uses a rotated `text`, not a `textPath`), the baseline
+  half the cap height below the center, tracked by its em value.
 
 ### §2.7 Textures
 
@@ -522,6 +537,18 @@ off the Mac, published once as layered sprites.**
   the lamp's level), the eye's sectors, the clock's hands, and a
   `layout.json` placing each in the radio's `viewBox` units so `controls`,
   hit areas and the goldens do not change.
+- **Screen sprites carry their light as alpha (amended 2026-11-29, 1.2.8).**
+  `glass` and `glow` are rendered opaque on black and laid on with screen.
+  Inside an isolated group (Apple's stack is a compositing group; an
+  Android crossfade draws offscreen) a screen blend over a transparent
+  backdrop paints the source as it is, so the sprite's black box covered
+  the surround past the body (the owner's tabletop frame, Apple 1.2.6).
+  Both apps decode a screen sprite with alpha set to its brightest channel
+  and the premultiplied color unchanged, which is exactly screen over an
+  opaque backdrop and only adds light over a transparent one. *Check: the
+  screen-check frames of `RadioModeRenderTests` and `RadioModeRenderTest`
+  (no point off the body darker than the surround; with the sprites
+  decoded as they are, the check must fail).*
 - **Sizes and formats.** Widths 720, 1440 and 2160 px; WebP everywhere
   (amended R7d, 2026-11-29: Apple decodes the release's WebP with ImageIO,
   native since iOS 14, tvOS 14 and macOS 11, so it ships the published bytes
@@ -859,7 +886,15 @@ you are using."*
    set's box at any width; control seen to fail); Apple:
    `RadioChromeTests` over `RadioChrome.place`.* On a TV the transport is
    one focus row that needs the screen's width, so it is always stacked
-   (R7d). A band narrower than 320 pt cannot hold the transport and the five
+   (R7d). **On a TV the chrome is compact (amended 2026-11-29):** the title
+   line (title and event line on one line), then one row of the transport
+   and the options; no scrubber row, since the needle on the dial is the
+   position and the tuning knob seeks. The set takes the rest of the height
+   and stays the dominant thing on screen. (Seen on Android TV: the full
+   phone panel, stacked, left the set about a quarter of the screen.)
+   tvOS: `ContentView_tvOS.radioMode`; Android TV:
+   `RadioModePanel(compact = true)`. *Check: the TV frames of
+   `RadioModeRenderTests` and `RadioModeRenderTest`.* A band narrower than 320 pt cannot hold the transport and the five
    slots, so it never counts as fitting (R7d, seen on the iPhone 12: a
    156 pt portrait band wrapped the title and cut off the transport). *Replaced* (R7c): "and
    a bottom panel on a scrim ... The radio does not move when it

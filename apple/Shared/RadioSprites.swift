@@ -13,6 +13,8 @@ import SwiftUI
     static var render: RadioRender? = RadioRender.bundled
     static let width = 2160
     private static var cache: [String: CGImage] = [:]
+    /// Screen sprites carry their light as alpha (see `unscreened`). Off only in the frame test's negative control.
+    static var unscreen = true
 
     /// A layout whose every file is in the bundle; nil sends the radio down the drawn path.
     static func layout(_ radio: String) -> RadioRender.Layout? {
@@ -26,11 +28,12 @@ import SwiftUI
 
     /// The sprite decoded at `pixels` wide (a power-of-two step down from the bundled size, so a resize does not
     /// decode again for every point), or the full size when that is larger.
-    static func image(_ radio: String, _ file: String, pixels: CGFloat) -> CGImage? {
+    static func image(_ radio: String, _ file: String, pixels: CGFloat, screen: Bool = false) -> CGImage? {
         guard let url = root?.appendingPathComponent("\(radio)/\(width)/\(file).webp") else { return nil }
         let bucket = Int(max(64, pixels).rounded(.up))
         let step = 1 << Int(ceil(log2(Double(bucket))))
-        let key = "\(radio)/\(file)@\(step)"
+        let lit = screen && unscreen
+        let key = "\(radio)/\(file)@\(step)\(lit ? "+a" : "")"
         if let hit = cache[key] { return hit }
         guard let src = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
         let opts: [CFString: Any] = [
@@ -39,9 +42,31 @@ import SwiftUI
             kCGImageSourceShouldCacheImmediately: true,
             kCGImageSourceThumbnailMaxPixelSize: step,
         ]
-        guard let img = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) else { return nil }
+        guard let decoded = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) else { return nil }
+        let img = lit ? unscreened(decoded) ?? decoded : decoded
         cache[key] = img
         return img
+    }
+
+    static func clearCache() { cache.removeAll() }
+
+    /// A screen sprite (§2.9: the glass and the glow) is rendered opaque on black, black meaning "no light". The stack
+    /// is a compositing group, and inside it a screen blend over a transparent backdrop paints the source as it is, so
+    /// the sprite's black box covered the surround past the body's edge (the owner's tabletop frame, 1.2.6). Carrying
+    /// the light as alpha (alpha = the brightest channel, the premultiplied color unchanged) is exactly screen over an
+    /// opaque backdrop and adds only light over a transparent one.
+    nonisolated static func unscreened(_ img: CGImage) -> CGImage? {
+        let w = img.width, h = img.height
+        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                  space: CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),
+              let base = ctx.data else { return nil }
+        ctx.draw(img, in: CGRect(x: 0, y: 0, width: w, height: h))
+        let px = base.bindMemory(to: UInt8.self, capacity: w * h * 4)
+        for i in stride(from: 0, to: w * h * 4, by: 4) {
+            px[i + 3] = max(px[i], px[i + 1], px[i + 2])
+        }
+        return ctx.makeImage()
     }
 }
 
@@ -121,7 +146,7 @@ struct RadioSpriteStack: View {
 
     @ViewBuilder private func sprite(_ l: RadioRender.Layer, k: CGFloat) -> some View {
         let w = l.box[2] * k, h = l.box[3] * k
-        if let img = RadioSprites.image(radioID, l.file, pixels: w * displayScale) {
+        if let img = RadioSprites.image(radioID, l.file, pixels: w * displayScale, screen: l.blend == "screen" || l.id == "glow") {
             Image(decorative: img, scale: 1)
                 .resizable()
                 .interpolation(.high)

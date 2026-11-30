@@ -35,6 +35,8 @@
 	<key>UIAppFonts</key>
 	<array>
 		<string>BigShoulders-Bold.ttf</string>
+		<string>LeagueGothicDial.ttf</string>
+		<string>JostDial.ttf</string>
 	</array>
 	<key>UIBackgroundModes</key>
 	<array>

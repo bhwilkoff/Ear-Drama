@@ -118,6 +118,10 @@ fi
 if ! python3 tools/test_radio_art.py; then
   fail=1; failed+=("radio art")
 fi
+# The dial's printing golden (RADIOS-DESIGN §2.6) that the Swift and Kotlin ports are held to: current with radio-core.js.
+if ! node tools/radio_dial_golden.mjs --check; then
+  fail=1; failed+=("radio dial golden")
+fi
 
 if [ "$fail" -ne 0 ]; then
   echo "FAIL: ${#failed[@]} failing (${failed[*]}); $n suites run, then the parse and brace checks"

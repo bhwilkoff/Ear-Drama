@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.IntSize
+import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withRotation
 import androidx.core.graphics.withScale
 import com.example.appname.data.RadioData
@@ -85,8 +86,9 @@ object RadioSprites {
 
 
     /** The sprite decoded at least [step] wide (or whole when it is smaller), cached. */
-    fun image(context: Context, radio: String, file: String, step: Int): Bitmap? {
-        val key = "$radio/$file@$step"
+    fun image(context: Context, radio: String, file: String, step: Int, screen: Boolean = false): Bitmap? {
+        val lit = screen && unscreen
+        val key = "$radio/$file@$step${if (lit) "+a" else ""}"
         cache.get(key)?.let { return it }
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         // A bounds-only decode returns null by design; the sizes land in `bounds`.
@@ -95,9 +97,38 @@ object RadioSprites {
         var sample = 1
         while (bounds.outWidth / (sample * 2) >= step) sample *= 2
         val opts = BitmapFactory.Options().apply { inSampleSize = sample; inPreferredConfig = Bitmap.Config.ARGB_8888 }
-        val bmp = open(context, path(radio, file))?.use { BitmapFactory.decodeStream(it, null, opts) } ?: return null
+        val decoded = open(context, path(radio, file))?.use { BitmapFactory.decodeStream(it, null, opts) } ?: return null
+        val bmp = if (lit) unscreened(decoded) else decoded
         cache.put(key, bmp)
         return bmp
+    }
+
+    /** Screen sprites carry their light as alpha (see [unscreened]). Off only in the frame test's negative control. */
+    @Volatile var unscreen = true
+
+    /**
+     * A screen sprite (§2.9: the glass and the glow) is rendered opaque on black, black meaning "no light". Drawn into an
+     * offscreen layer (a crossfade's alpha, a graphics layer), a screen blend over a transparent backdrop paints the
+     * source as it is, and the sprite's black box covers the surround past the body (seen on Apple 1.2.6). Carrying the
+     * light as alpha (alpha = the brightest channel, the premultiplied color unchanged) is exactly screen over an
+     * opaque backdrop and adds only light over a transparent one.
+     */
+    fun unscreened(src: Bitmap): Bitmap {
+        val w = src.width
+        val h = src.height
+        val px = IntArray(w * h)
+        src.getPixels(px, 0, w, 0, 0, w, h)
+        for (i in px.indices) {
+            val c = px[i]
+            // getPixels is unpremultiplied; first the premultiplied color (the sprite over black), then its new alpha.
+            val a0 = c ushr 24
+            val r = ((c shr 16) and 0xff) * a0 / 255
+            val g = ((c shr 8) and 0xff) * a0 / 255
+            val b = (c and 0xff) * a0 / 255
+            val a = max(r, max(g, b))
+            px[i] = if (a == 0) 0 else (a shl 24) or ((r * 255 / a) shl 16) or ((g * 255 / a) shl 8) or (b * 255 / a)
+        }
+        return createBitmap(w, h).apply { setPixels(px, 0, w, 0, 0, w, h) }
     }
 }
 
@@ -128,7 +159,7 @@ internal fun RadioSpriteStack(
     val bitmaps by produceState<Map<String, Bitmap>?>(null, radio.id, steps) {
         if (k <= 0f) return@produceState
         value = withContext(RadioSprites.dispatcher) {
-            layout.layers.mapNotNull { l -> RadioSprites.image(context, radio.id, l.file, steps.getValue(l.file))?.let { l.file to it } }.toMap()
+            layout.layers.mapNotNull { l -> RadioSprites.image(context, radio.id, l.file, steps.getValue(l.file), screen = l.blend == "screen" || l.id == "glow")?.let { l.file to it } }.toMap()
         }
     }
     val painter = remember(radio.id, look, k) { RadioPainter(data, radio, look, null, RadioAssets.type(context), max(k, 0.01f)) }

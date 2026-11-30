@@ -176,6 +176,8 @@ object RadioAssets {
     fun type(context: Context): RadioType = faces ?: RadioType(
         Typeface.create(Typeface.SANS_SERIF, 600, false),
         runCatching { ResourcesCompat.getFont(context, R.font.big_shoulders_bold) }.getOrNull() ?: Typeface.DEFAULT_BOLD,
+        runCatching { ResourcesCompat.getFont(context, R.font.league_gothic_dial) }.getOrNull() ?: Typeface.create(Typeface.SANS_SERIF, 600, false),
+        runCatching { ResourcesCompat.getFont(context, R.font.jost_dial) }.getOrNull() ?: Typeface.create(Typeface.SANS_SERIF, 500, false),
     ).also { faces = it }
 }
 
