@@ -48,6 +48,7 @@ import com.example.appname.data.RadioRender
 import com.example.appname.ui.theme.RadioPool
 import com.example.appname.ui.theme.RadioSurround
 import kotlin.math.max
+import kotlin.math.roundToInt
 
 // Radio mode's stage (RADIOS-DESIGN §4.2, Decision 094; R7e), the twin of RadioModeStage.swift: the set whole on the dark
 // room, the chrome (a top strip and a panel) fading after the idle, and the set moving and shrinking into the room the
@@ -137,7 +138,7 @@ internal fun RadioModeStage(
                 )
             }
             Box(
-                Modifier.offset(x.dp, y.dp).size(sw.dp, sh.dp)
+                Modifier.offset { androidx.compose.ui.unit.IntOffset((x * density.density).roundToInt(), (y * density.density).roundToInt()) }.size(sw.dp, sh.dp)
                     // Under the floor with the chrome shown, the set steps out until it fades (rule 4).
                     .alpha(if (chromeShown && p.shown == null) 0f else 1f),
             ) { set(DpSize(sw.dp, sh.dp)) }
@@ -145,7 +146,9 @@ internal fun RadioModeStage(
                 Fade(chromeShown, reduce) { top() }
             }
             val panelModifier = if (p.side) {
-                Modifier.offset(p.panel.x.dp, max(topH, (h - bandH) / 2).dp).width(p.panel.w.dp)
+                Modifier.offset {
+                    androidx.compose.ui.unit.IntOffset((p.panel.x * density.density).roundToInt(), (max(topH, (h - bandH) / 2) * density.density).roundToInt())
+                }.width(p.panel.w.dp)
                     .onSizeChanged { if (it.height > 0) bandH = it.height / density.density }
             } else {
                 Modifier.align(Alignment.BottomStart).fillMaxWidth()
