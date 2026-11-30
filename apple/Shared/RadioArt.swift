@@ -354,23 +354,32 @@ nonisolated struct RadioLook: Equatable, Sendable {
         let face = Self.rgba(data.materials[l.face]?.base ?? "#ffffff")
         let plainInk: Color = (face.0 + face.1 + face.2) * 255 < 383 ? .white : .black
         let ink: Color = look.plain ? plainInk : Self.color(inkHex)
-        let font: Font = l.font == "display" ? .custom(TypeRamp.displayFontName, fixedSize: l.size) : .system(size: l.size, weight: .semibold)
         for m in marks {
             if l.shape == "line" {
                 let p = Self.scalePoint(l, m.at, 0)
                 c.fill(Path(CGRect(x: p.x - 1.5, y: p.y - l.tick, width: 3, height: l.tick)), with: .color(ink))
-                if let text = m.text {
-                    c.draw(Text(verbatim: text).font(font).foregroundStyle(ink), at: CGPoint(x: p.x, y: p.y + l.textDy - l.size * 0.36), anchor: .center)
-                }
             } else {
                 var tick = Path()
                 tick.move(to: Self.scalePoint(l, m.at, l.r))
                 tick.addLine(to: Self.scalePoint(l, m.at, l.r + l.tick))
                 c.stroke(tick, with: .color(ink), style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                if let text = m.text {
-                    c.draw(Text(verbatim: text).font(font).foregroundStyle(ink), at: Self.scalePoint(l, m.at, l.textR), anchor: .center)
-                }
             }
+        }
+        // §2.6: the labels RadioDial places (the web's dialLabels): numerals upright on their ticks, dial names turned to
+        // the arc's tangent, tracked wide, in League Gothic or Jost, sized in the radio's units; the baseline half the cap
+        // height below the label's center, as js/radio.js sets it.
+        var scaleLayer = radio
+        if scaleLayer.scale?.size != l.size { scaleLayer.layers = scaleLayer.layers.map { $0.kind == "scale" ? l : $0 } }
+        for lb in RadioDial.labels(scaleLayer, marks: marks) {
+            var t = c
+            t.translateBy(x: lb.x, y: lb.y)
+            if lb.rot != 0 { t.rotate(by: .degrees(lb.rot)) }
+            let track = lb.tracking * l.size
+            let text = t.resolve(Text(verbatim: lb.text).font(.custom(RadioDial.postScriptName(lb.font), fixedSize: l.size))
+                .tracking(track).foregroundStyle(ink))
+            let sz = text.measure(in: CGSize(width: 10_000, height: 10_000))
+            let base = text.firstBaseline(in: sz)
+            t.draw(text, in: CGRect(x: -sz.width / 2 + track / 2, y: lb.h / 2 - base, width: sz.width, height: sz.height))
         }
         guard let nd = l.needle else { return }
         let ncol: Color = look.plain ? plainInk : Self.color(nd.material.flatMap { data.materials[$0]?.base } ?? inkHex)

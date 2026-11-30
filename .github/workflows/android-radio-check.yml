@@ -11,7 +11,8 @@ on:
     paths: ['android/app/src/main/java/com/example/appname/data/Radio*', 'android/app/src/main/java/com/example/appname/ui/Radio*',
             'android/app/src/main/java/com/example/appname/ui/screens/RadioModeScreen.kt', 'android/app/src/main/java/com/example/appname/ui/screens/Player.kt',
             'android/app/src/test/java/com/example/appname/data/Radio*', 'android/app/src/test/java/com/example/appname/ui/Radio*',
-            'android/app/build.gradle.kts', 'apple/Resources/RadioArt/**', 'design-radios.json', 'art/radios/**',
+            'android/app/build.gradle.kts', 'android/app/src/main/res/font/**', 'apple/Resources/RadioArt/**', 'design-radios.json', 'art/radios/**',
+            'catalog/tests/golden/radio_dial.json', 'catalog/tests/golden/radio_spec.json',
             'js/radio-mode.js', 'apple/Core/Radios/RadioChrome.swift', 'tools/test_radio_chrome_parity.py',
             '.github/workflows/android-radio-check.yml']
   workflow_dispatch:
@@ -60,8 +61,8 @@ jobs:
           set -o pipefail
           mkdir -p "$RUNNER_TEMP/frames"
           RADIO_SPRITE_PNG_DIR="$RUNNER_TEMP/radio-png" GRAMMAR_RENDER_DIR="$RUNNER_TEMP/frames" ./gradlew :app:testDebugUnitTest --no-daemon \
-            --tests '*RadioChromeTest' --tests '*RadioSpecTest' --tests '*RadioModeRenderTest' --tests '*RadioRenderTest' 2>&1 | tee "$RUNNER_TEMP/test.log" \
-            | grep -E "RadioChromeTest|RadioSpecTest|Radio.*RenderTest|BUILD|FAILED|tests completed" | tail -80
+            --tests '*RadioChromeTest' --tests '*RadioSpecTest' --tests '*RadioDialTest' --tests '*RadioModeRenderTest' --tests '*RadioRenderTest' 2>&1 | tee "$RUNNER_TEMP/test.log" \
+            | grep -E "RadioChromeTest|RadioSpecTest|RadioDialTest|Radio.*RenderTest|BUILD|FAILED|tests completed" | tail -80
           ls "$RUNNER_TEMP/frames"/radio-mode | head -40
       - name: Why a radio test failed
         if: failure()
@@ -85,6 +86,25 @@ jobs:
               echo "::error::mutant $M passed RadioChromeTest"; exit 1
             fi
             cp "$RUNNER_TEMP/keep.kt" "$F"
+          done
+      # The dial's port must be seen failing its golden: the naming rule dropped (the whole name, not the first word),
+      # and the slide toward the center reversed. Applied to the checkout only, never committed.
+      - name: Dial negative controls (each mutant must fail RadioDialTest)
+        run: |
+          F=app/src/main/java/com/example/appname/data/RadioDial.kt
+          for M in 's/val first = t.split(Regex("\\\\s+")).firstOrNull() ?: ""/val first = t/' \
+                   's/(if (m.at < 0.5) 1 else -1)/(if (m.at < 0.5) -1 else 1)/'; do
+            cp "$F" "$RUNNER_TEMP/keep-dial.kt"
+            sed -i "$M" "$F"
+            if cmp -s "$F" "$RUNNER_TEMP/keep-dial.kt"; then echo "::error::mutant $M did not apply"; exit 1; fi
+            ./gradlew :app:testDebugUnitTest --no-daemon --tests '*RadioDialTest' > "$RUNNER_TEMP/mutant-dial.log" 2>&1 || true
+            if grep -E "RadioDialTest > .* FAILED" "$RUNNER_TEMP/mutant-dial.log" | head -5 | grep .; then
+              echo "mutant $M: failed as it must"
+            else
+              tail -40 "$RUNNER_TEMP/mutant-dial.log"
+              echo "::error::mutant $M passed RadioDialTest"; exit 1
+            fi
+            cp "$RUNNER_TEMP/keep-dial.kt" "$F"
           done
       - name: Upload frames
         if: always()

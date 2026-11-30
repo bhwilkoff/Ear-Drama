@@ -51,21 +51,60 @@ def check(src, data, html):
     return bad
 
 
+DIAL = {
+    'web': 'js/radio-core.js',
+    'apple': 'apple/Core/Radios/RadioDial.swift',
+    'android': 'android/app/src/main/java/com/example/appname/data/RadioDial.kt',
+}
+
+
+def dial_numbers(stack, text):
+    """The dial's printing constants (§2.6) as one stack states them: glyphs, advance widths, cap heights, tracking."""
+    out = {}
+    g = re.search(r"GLYPHS = '((?:[^'\\]|\\.)*)'", text) or re.search(r'Array\("([^"]*)"\)', text) or re.search(r'GLYPHS = "([^"]*)"', text)
+    out['glyphs'] = g.group(1).replace("\\'", "'") if g else None
+    for face in ('dial', 'dial-geo'):
+        key = re.escape(face)
+        m = re.search(rf"(?:'{key}'|\"{key}\"|\b{key}\b)\s*(?::|to doubleArrayOf\()\s*\[?([\d.,\s]+)", text)
+        out[face] = [float(v) for v in re.findall(r'\d+(?:\.\d+)?', m.group(1))] if m else None
+    caps = re.search(r"CAP\s*=\s*(?:mapOf\()?\{?([^}\n)]*)", text) or re.search(r"cap: \[String: Double\] = \[([^\]]*)\]", text)
+    out['cap'] = sorted(float(v) for v in re.findall(r'0\.\d+', caps.group(1))) if caps else None
+    t = re.search(r"isNumeral\((?:t|text)\)\s*\)?\s*(?:\?|else)?[^\n]*?0\.06[^\n]*?0\.12", text)
+    out['tracking'] = bool(t)
+    return out
+
+
+def check_dial(src):
+    nums = {k: dial_numbers(k, v) for k, v in src.items()}
+    bad = []
+    for stack in ('apple', 'android'):
+        for k, v in nums['web'].items():
+            if nums[stack].get(k) != v:
+                bad.append(f'{stack} dial {k} is {nums[stack].get(k)!r}, the web says {v!r}')
+    return bad
+
+
 def main():
     src = {k: read(p) for k, p in FILES.items()}
     data = json.loads(read('design-radios.json'))
     html = read('index.html')
     bad = check(src, data, html)
+    dial = {k: read(p) for k, p in DIAL.items()}
+    if any(v is None or v is False for v in dial_numbers('web', dial['web']).values()):
+        bad.append(f"the web's dial constants did not parse: {dial_numbers('web', dial['web'])}")
+    bad += check_dial(dial)
     if '--control' in sys.argv:
         planted = dict(src, android=src['android'].replace('"ed.radio.pin"', '"ed.radio.pinned"'))
         a = check(planted, data, html)
         d2 = json.loads(json.dumps(data))
         d2['radios'][d2['set'][1]]['name'] += ' set'
         b = check(src, d2, html)
-        if not a or not b:
-            print('FAIL: the control was not caught', a, b)
+        c = check_dial(dict(dial, apple=dial['apple'].replace('354, 240, 363', '354, 241, 363')))
+        e = check_dial(dict(dial, android=dial['android'].replace('"dial-geo" to 0.7', '"dial-geo" to 0.72')))
+        if not a or not b or not c or not e:
+            print('FAIL: the control was not caught', a, b, c, e)
             return 1
-        print('control caught:', a[0], '|', b[0])
+        print('control caught:', a[0], '|', b[0], '|', c[0], '|', e[0])
     for line in bad:
         print('FAIL', line)
     print('FAIL' if bad else 'PASS', f'{len(bad)} problems')

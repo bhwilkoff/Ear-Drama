@@ -179,7 +179,11 @@ internal fun RadioOptionSlots(slots: List<@Composable () -> Unit>, modifier: Mod
     }
 }
 
-/** The panel's order (§4.2 rule 4): title and event line, the scrubber with times, the transport, the options row. */
+/**
+ * The panel's order (§4.2 rule 4): title and event line, the scrubber with times, the transport, the options row. On a TV
+ * ([compact], amended 2026-11-29) the title line, then one row of the transport and the options, so the set keeps the
+ * screen: the needle on the dial is the position there, and the tuning knob seeks.
+ */
 @Composable
 internal fun RadioModePanel(
     heading: @Composable () -> Unit,
@@ -188,7 +192,19 @@ internal fun RadioModePanel(
     options: @Composable () -> Unit,
     notice: @Composable () -> Unit = {},
     gutter: Dp = 16.dp,
+    compact: Boolean = false,
 ) {
+    if (compact) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = gutter, vertical = 4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)) { heading() }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                transport()
+                Box(Modifier.weight(1f).padding(start = 24.dp)) { options() }
+            }
+            notice()
+        }
+        return
+    }
     Column(Modifier.fillMaxWidth().padding(horizontal = gutter, vertical = 8.dp)) {
         heading()
         scrubber()

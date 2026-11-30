@@ -1238,22 +1238,23 @@ private struct NowPlaying_tvOS: View {
         } top: {
             EmptyView()
         } panel: {
-            VStack(alignment: .leading, spacing: Spacing.s4) {
+            // §4.2 rule 4 (amended 2026-11-29): on a TV the chrome is compact, the title line over one row of transport
+            // and options, so the set keeps the screen; the needle on the dial is the position and the tuning knob seeks.
+            VStack(alignment: .leading, spacing: Spacing.s3) {
                 if let item = player.item {
-                    VStack(alignment: .leading, spacing: Spacing.s1) {
+                    HStack(alignment: .firstTextBaseline, spacing: Spacing.s4) {
                         Text(item.episode.displayTitle)
                             .font(TypeRamp.sectionHeader)
                             .foregroundStyle(Color.radioInk)
                             .lineLimit(1)
+                            .layoutPriority(1)
                         EventLine(facts: [item.episode.seriesName, AirDate.display(item.episode.airDate), item.episode.network])
+                            .lineLimit(1)
                     }
                 }
-                ProgressView(value: min(player.elapsed, player.duration ?? 1), total: max(player.duration ?? 1, 1))
-                    .tint(Color.radioInk)
-                    .accessibilityLabel("Position")
                 transportRow
             }
-            .padding(.top, Spacing.s4)
+            .padding(.top, Spacing.s3)
             // A press that moves focus within the chrome keeps it up; the radio's own presses never wake it.
             .onMoveCommand { _ in fader.wake(.remote, at: Date()) }
         }

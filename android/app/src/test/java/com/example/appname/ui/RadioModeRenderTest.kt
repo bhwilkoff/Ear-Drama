@@ -26,10 +26,15 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.DpSize
@@ -46,6 +51,7 @@ import java.io.File
 import kotlinx.coroutines.Dispatchers
 import org.junit.After
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
@@ -134,9 +140,10 @@ class RadioModeRenderTest {
                         panel = {
                             RadioModePanel(
                                 heading = {
-                                    Text("The Hitch-Hiker", style = MaterialTheme.typography.titleMedium, maxLines = 2)
-                                    EventLine(listOf("Suspense", "Sep 2, 1942", "CBS"))
+                                    Text("The Hitch-Hiker", style = MaterialTheme.typography.titleMedium, maxLines = if (tv) 1 else 2)
+                                    EventLine(listOf("Suspense", "Sep 2, 1942", "CBS"), maxLines = if (tv) 1 else 2)
                                 },
+                                compact = tv,
                                 scrubber = {
                                     Slider(value = 751f, onValueChange = {}, valueRange = 0f..1740f, colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = RadioInk, activeTrackColor = RadioInk))
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -193,8 +200,101 @@ class RadioModeRenderTest {
     @Test fun tablet() = render("tablet", tv = false)
 
     @Config(qualifiers = "w960dp-h540dp-xhdpi")
-    @Test fun tv() = render("tv", tv = true)
+    @Test fun tv() = render("tv", tv = true, radios = listOf("cathedral", "console"))
 
     @Config(qualifiers = "w411dp-h891dp-xxhdpi")
     @Test fun everyRadioFadedOnAPhone() = render("phone-portrait", tv = false, radios = data.set, shownToo = false)
+
+    /**
+     * A screen sprite never darkens what is behind it (§2.9; the owner's tabletop frame on Apple 1.2.6 showed the glow's
+     * black box past the body). The set is drawn lit into an offscreen layer (as a crossfade's alpha draws it) on the
+     * surround, and every pixel inside the screen layers' boxes but outside every other sprite must be at least the
+     * surround. Control: with screen sprites decoded as they are (opaque black), the same check must fail.
+     */
+    @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    @Test fun screenSpritesNeverDarkenTheSurround() {
+        val dir = out()
+        assumeTrue("GRAMMAR_RENDER_DIR not set", dir != null)
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        var cur by mutableStateOf("tabletop" to true)
+        val wDp = 360f
+        val pad = 24f
+        compose.setContent {
+            val (id, unscreen) = cur
+            key(id, unscreen) {
+                RadioSprites.unscreen = unscreen
+                val r = data.radios.getValue(id)
+                val layout = RadioSprites.layout(context, id)!!
+                val spec = RadioSpec.radioSpec(data, id, state(id).copy(band = "episode", live = false))!!
+                Box(Modifier.background(RadioSurround).padding(pad.dp)) {
+                    Box(Modifier.size(wDp.dp, (wDp / r.aspect.toFloat()).dp).graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)) {
+                        RadioSpriteStack(data, r, layout, spec, RadioLook(dark = true), 1f, emptyMap(), null, null)
+                    }
+                }
+            }
+        }
+        try {
+            for (id in listOf("tabletop", "cathedral")) {
+                val counts = listOf(true, false).map { unscreen ->
+                    RadioSprites.reset()
+                    cur = id to unscreen
+                    compose.waitForIdle()
+                    val shot = compose.onRoot().captureToImage().asAndroidBitmap()
+                    File(dir, "screen-check-$id-${if (unscreen) "fixed" else "control"}.png").outputStream().use {
+                        shot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+                    }
+                    darkened(context, id, shot, context.resources.displayMetrics.density, pad, wDp)
+                }
+                assertTrue("$id: ${counts[0].size} pixels outside the body darker than the surround, e.g. ${counts[0].take(3)}", counts[0].isEmpty())
+                assertTrue("$id control: opaque screen sprites were not seen darkening the surround", counts[1].isNotEmpty())
+                println("[RadioModeRenderTest] $id screen check: 0 darkened, control ${counts[1].size}")
+            }
+        } finally {
+            RadioSprites.unscreen = true
+        }
+    }
+
+    /** Points inside the screen sprites' boxes, off every other sprite, where the frame is darker than the surround. */
+    private fun darkened(context: android.content.Context, id: String, shot: android.graphics.Bitmap, k: Float, pad: Float, wDp: Float): List<String> {
+        val r = data.radios.getValue(id)
+        val layout = RadioSprites.layout(context, id)!!
+        val base = shot.getPixel(2, 2)
+        val opaque = layout.layers.filter { it.blend != "screen" && it.id != "glow" }
+            .mapNotNull { l -> RadioSprites.image(context, id, l.file, RadioRender.step(512f))?.let { l to it } }
+        val screens = layout.layers.filter { it.blend == "screen" || it.id == "glow" }
+        // covered where any other sprite has alpha within 3 of its pixels, so an antialiased edge counts as covered
+        fun covered(u: Double, v: Double): Boolean = opaque.any { (l, bm) ->
+            val fx = (u - l.box[0]) / l.box[2]
+            val fy = (v - l.box[1]) / l.box[3]
+            if (fx < -0.02 || fy < -0.02 || fx > 1.02 || fy > 1.02) return@any false
+            (-3..3).any { dx ->
+                (-3..3).any { dy ->
+                    val x = (fx * bm.width).toInt() + dx
+                    val y = (fy * bm.height).toInt() + dy
+                    x in 0 until bm.width && y in 0 until bm.height && (bm.getPixel(x, y) ushr 24) > 0
+                }
+            }
+        }
+        val unit = wDp / r.viewBox[0]
+        val bad = mutableListOf<String>()
+        for (l in screens) {
+            var v = l.box[1]
+            while (v < l.box[1] + l.box[3]) {
+                var u = l.box[0]
+                while (u < l.box[0] + l.box[2]) {
+                    val px = ((pad + u * unit) * k).toInt()
+                    val py = ((pad + v * unit) * k).toInt()
+                    if (px in 0 until shot.width && py in 0 until shot.height && !covered(u, v)) {
+                        val c = shot.getPixel(px, py)
+                        if (listOf(16, 8, 0).any { s -> ((c shr s) and 0xff) + 2 < ((base shr s) and 0xff) }) {
+                            bad += "(${u.toInt()},${v.toInt()}) #${Integer.toHexString(c)} under #${Integer.toHexString(base)}"
+                        }
+                    }
+                    u += 6.0
+                }
+                v += 6.0
+            }
+        }
+        return bad
+    }
 }

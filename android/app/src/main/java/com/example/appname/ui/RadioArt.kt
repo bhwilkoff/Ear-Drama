@@ -24,6 +24,7 @@ import androidx.core.graphics.withScale
 import androidx.core.graphics.withSave
 import androidx.core.graphics.withTranslation
 import com.example.appname.data.RadioData
+import com.example.appname.data.RadioDial
 import com.example.appname.data.RadioPathCommand
 import com.example.appname.data.RadioPathGrammar
 import com.example.appname.data.RadioSpec
@@ -44,8 +45,11 @@ import kotlin.math.sqrt
 /** How a radio is lit: the dim of a dark room (§7.3) and the plain form of Increase Contrast (§7.2). */
 data class RadioLook(val dark: Boolean = false, val plain: Boolean = false)
 
-/** The two faces a scale prints in (§2.6): `text` (the body face, semibold) and `display` (Big Shoulders). */
-class RadioType(val text: Typeface, val display: Typeface)
+/**
+ * The faces a radio prints in: `text` (the body face, semibold) and `display` (Big Shoulders) for its controls' words,
+ * and the dial's period type (§2.6): `dial` (League Gothic) and `dialGeo` (Jost), the OFL subsets in res/font.
+ */
+class RadioType(val text: Typeface, val display: Typeface, val dial: Typeface = text, val dialGeo: Typeface = text)
 
 /**
  * The bitmaps the materials tile (§2.7), from the bundled assets' `radios` folder, decoded once and resampled once per
@@ -517,25 +521,35 @@ class RadioPainter(
         val face = rgba(data.materials[l.face]?.base ?: "#ffffff")
         val plainInk = if ((face[0] + face[1] + face[2]) * 255 < 383) android.graphics.Color.WHITE else android.graphics.Color.BLACK
         val ink = if (look.plain) plainInk else hexColor(inkHex)
-        val text = paint().apply {
-            color = ink
-            textSize = l.size.toFloat()
-            textAlign = Paint.Align.CENTER
-            typeface = if (l.font == "display") type?.display else type?.text
-            letterSpacing = if (l.font == "display") 0f else 0.02f
-        }
         val tick = paint().apply { color = ink; style = Paint.Style.STROKE; strokeWidth = 3f; strokeCap = Paint.Cap.ROUND }
         val solid = paint().apply { color = ink }
         for (m in marks) {
             if (l.shape == "line") {
                 val p = scalePoint(l, m.at, 0.0)
                 cv.drawRect(p[0] - 1.5f, p[1] - l.tick.toFloat(), p[0] + 1.5f, p[1], solid)
-                m.text?.let { cv.drawText(it, p[0], p[1] + l.textDy.toFloat(), text) }
             } else {
                 val a = scalePoint(l, m.at, l.r)
                 val b = scalePoint(l, m.at, l.r + l.tick)
                 cv.drawLine(a[0], a[1], b[0], b[1], tick)
-                m.text?.let { val p = scalePoint(l, m.at, l.textR); cv.drawText(it, p[0], p[1] + l.size.toFloat() * 0.36f, text) }
+            }
+        }
+        // §2.6: the labels RadioDial places (the web's dialLabels): numerals upright on their ticks, dial names turned to
+        // the arc's tangent, tracked wide, in League Gothic or Jost, sized in the radio's units; the baseline half the cap
+        // height below the label's center, as js/radio.js sets it. Android spaces letters half before and half after each
+        // glyph, so a centered label needs no shift.
+        val text = paint().apply {
+            color = ink
+            textSize = l.size.toFloat()
+            textAlign = Paint.Align.CENTER
+        }
+        val withScale = if (radio.scale?.size == l.size) radio else radio.copy(layers = radio.layers.map { if (it.kind == "scale") l else it })
+        for (lb in RadioDial.labels(withScale, marks)) {
+            text.typeface = if (lb.font == "dial-geo") type?.dialGeo else type?.dial
+            text.letterSpacing = lb.tracking.toFloat()
+            cv.withSave {
+                translate(lb.x.toFloat(), lb.y.toFloat())
+                if (lb.rot != 0.0) rotate(lb.rot.toFloat())
+                drawText(lb.text, 0f, (lb.h / 2).toFloat(), text)
             }
         }
         val nd = l.needle

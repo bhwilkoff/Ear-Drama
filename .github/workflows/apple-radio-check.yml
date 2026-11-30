@@ -8,7 +8,8 @@ name: Apple radio check
 on:
   push:
     paths: ['apple/Core/Radios/**', 'apple/Shared/Radio*', 'apple/Tests/Radio*', 'apple/Tests/Render/Radio*',
-            'apple/Resources/RadioArt/**', 'design-radios.json', 'art/radios/**', 'catalog/tests/golden/radio_spec.json',
+            'apple/Resources/RadioArt/**', 'apple/Resources/Fonts/**', 'apple/Resources/EarDrama*-Info.plist', 'apple/tvOS/ContentView_tvOS.swift',
+            'design-radios.json', 'art/radios/**', 'catalog/tests/golden/radio_spec.json', 'catalog/tests/golden/radio_dial.json',
             '.github/workflows/apple-radio-check.yml']
   workflow_dispatch:
 
@@ -38,7 +39,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/frames"
           TEST_RUNNER_GRAMMAR_RENDER_DIR="$RUNNER_TEMP/frames" \
           xcodebuild test -project EarDrama.xcodeproj -scheme EarDrama -destination 'platform=macOS' \
-            -only-testing:EarDramaTests/RadioSpecTests -only-testing:EarDramaTests/RadioChromeTests \
+            -only-testing:EarDramaTests/RadioSpecTests -only-testing:EarDramaTests/RadioChromeTests -only-testing:EarDramaTests/RadioDialTests \
             -only-testing:EarDramaRenderTests/RadioRenderTests -only-testing:EarDramaRenderTests/RadioModeRenderTests \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log \
             | grep -E "error:|Test (Suite|Case|run)|✔|✘|passed|failed|TEST (SUCCEEDED|FAILED)" | tail -120
@@ -60,6 +61,26 @@ jobs:
               echo "::error::mutant $M passed RadioChromeTests"; exit 1
             fi
             cp "$RUNNER_TEMP/keep.swift" "$F"
+          done
+      # The dial's port must be seen failing its golden: the naming rule dropped (the whole name, not the first word),
+      # and the slide toward the center reversed. Applied to the checkout only, never committed.
+      - name: Dial negative controls (each mutant must fail RadioDialTests)
+        run: |
+          F=apple/Core/Radios/RadioDial.swift
+          for M in 's/let first = t.split(whereSeparator: { $0.isWhitespace }).first.map(String.init) ?? ""/let first = t/' \
+                   's/(m.at < 0.5 ? 1 : -1)/(m.at < 0.5 ? -1 : 1)/'; do
+            cp "$F" "$RUNNER_TEMP/keep-dial.swift"
+            sed -i '' "$M" "$F"
+            if cmp -s "$F" "$RUNNER_TEMP/keep-dial.swift"; then echo "::error::mutant $M did not apply"; exit 1; fi
+            xcodebuild test -project EarDrama.xcodeproj -scheme EarDrama -destination 'platform=macOS' \
+              -only-testing:EarDramaTests/RadioDialTests CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/mutant-dial.log" 2>&1 || true
+            if grep -E "✘ Test .*issue" "$RUNNER_TEMP/mutant-dial.log" | head -5 | grep .; then
+              echo "mutant $M: failed as it must"
+            else
+              tail -30 "$RUNNER_TEMP/mutant-dial.log"
+              echo "::error::mutant $M passed RadioDialTests"; exit 1
+            fi
+            cp "$RUNNER_TEMP/keep-dial.swift" "$F"
           done
       - name: Upload frames
         if: always()
