@@ -681,8 +681,8 @@ private fun RadioPanel(
     act: (RadioAction) -> Unit,
     haptics: (Haptic) -> Unit,
     cut: Boolean,
-    onWake: () -> Unit = {},
     modifier: Modifier = Modifier,
+    onWake: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val currentWake by rememberUpdatedState(onWake)

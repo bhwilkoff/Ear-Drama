@@ -464,7 +464,8 @@ private fun speedLabel(speed: Float): String =
 @Composable
 internal fun SpeedMenu(speed: Float, engine: PlaybackEngine, enabled: Boolean, onOpenChange: (Boolean) -> Unit = {}) {
     var open by remember { mutableStateOf(false) }
-    LaunchedEffect(open) { onOpenChange(open) }
+    val currentOnOpen by androidx.compose.runtime.rememberUpdatedState(onOpenChange)
+    LaunchedEffect(open) { currentOnOpen(open) }
     // A room's drift nudge (0.97, 1.03) is not a speed anyone chose; the label shows the chosen one.
     val shown = PlaybackEngine.SPEEDS.minBy { kotlin.math.abs(it - speed) }
     Box {
@@ -492,7 +493,8 @@ private fun sleepLabel(mode: SleepMode): String = when (mode) {
 @Composable
 internal fun SleepMenu(now: NowPlaying, engine: PlaybackEngine, onOpenChange: (Boolean) -> Unit = {}) {
     var open by remember { mutableStateOf(false) }
-    LaunchedEffect(open) { onOpenChange(open) }
+    val currentOnOpen by androidx.compose.runtime.rememberUpdatedState(onOpenChange)
+    LaunchedEffect(open) { currentOnOpen(open) }
     val armed = now.sleep as? SleepState.Armed
     // RADIOS-DESIGN §8.1: a moon, and the minutes left only while they run; the label says the rest.
     val status = if (armed != null && armed.mode != SleepMode.EndOfEpisode) now.sleepRemainingMs?.let { formatClock(it) } ?: "" else ""
