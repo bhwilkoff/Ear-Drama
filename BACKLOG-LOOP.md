@@ -27,6 +27,7 @@ Mechanics:
   last 30 minutes, skip that item this tick (it may still be working).
 - Worktrees and branches: remove only ones this loop created, or ones merged into main, not locked,
   and not modified in the last 24 hours. Never delete `.claude/worktrees/*` another session may hold.
+- Deploy the Worker with `tools/cf.sh wrangler deploy` (the Keychain's Cloudflare token; never `wrangler login`).
 - Never `wrangler deploy` while another session has a Worker commit less than 30 minutes old; deploy
   only from a clean `worker/` at `origin/main` with the full suite green.
 
