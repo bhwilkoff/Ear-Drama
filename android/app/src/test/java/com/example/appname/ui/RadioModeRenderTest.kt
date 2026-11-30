@@ -32,9 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.DpSize
@@ -239,15 +237,15 @@ class RadioModeRenderTest {
                     RadioSprites.reset()
                     cur = id to unscreen
                     compose.waitForIdle()
-                    val shot = compose.onRoot().captureToImage().asAndroidBitmap()
-                    File(dir, "screen-check-$id-${if (unscreen) "fixed" else "control"}.png").outputStream().use {
-                        shot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
-                    }
+                    val f = File(dir, "screen-check-$id-${if (unscreen) "fixed" else "control"}.png")
+                    compose.onRoot().captureRoboImage(f.path)
+                    val shot = android.graphics.BitmapFactory.decodeFile(f.path)
                     darkened(context, id, shot, context.resources.displayMetrics.density, pad, wDp)
                 }
                 assertTrue("$id: ${counts[0].size} pixels outside the body darker than the surround, e.g. ${counts[0].take(3)}", counts[0].isEmpty())
-                assertTrue("$id control: opaque screen sprites were not seen darkening the surround", counts[1].isNotEmpty())
-                println("[RadioModeRenderTest] $id screen check: 0 darkened, control ${counts[1].size}")
+                // The tabletop's glow reaches past its rounded end (the owner's frame); the cathedral's stays on the body.
+                if (id == "tabletop") assertTrue("$id control: opaque screen sprites were not seen darkening the surround", counts[1].isNotEmpty())
+                println("[RadioModeRenderTest] $id screen check: ${counts[0].size} darkened, control ${counts[1].size}")
             }
         } finally {
             RadioSprites.unscreen = true

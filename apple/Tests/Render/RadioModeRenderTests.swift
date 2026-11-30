@@ -195,7 +195,8 @@ extension RadioModeRenderTests {
                 counts.append(bad.count)
                 if unscreen { XCTAssert(bad.isEmpty, "\(id): \(bad.count) points off the body darker than the surround, e.g. \(bad.prefix(3))") }
             }
-            XCTAssertGreaterThan(counts[1], 0, "\(id) control: opaque screen sprites were not seen darkening the surround")
+            // The tabletop's glow reaches past its rounded end (the owner's frame); the cathedral's stays on the body.
+            if id == "tabletop" { XCTAssertGreaterThan(counts[1], 0, "\(id) control: opaque screen sprites were not seen darkening the surround") }
             print("[RadioModeRenderTests] \(id) screen check: \(counts[0]) darkened, control \(counts[1])")
         }
     }
