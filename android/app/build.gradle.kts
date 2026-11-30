@@ -241,6 +241,9 @@ android {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
             it.systemProperty("earDramaSeed", catalogSeedPath)
+            // Gradle's default test heap is 512 MB; 950 Robolectric tests in one worker ran out of it (R7e,
+            // SettingsRenderTest OutOfMemoryError on the runner, 2026-11-29).
+            it.maxHeapSize = "2g"
             it.dependsOn(stageRobolectricJars)
             it.systemProperty("robolectric.offline", "true")
             it.systemProperty("robolectric.dependency.dir", robolectricJarDir.get().asFile.absolutePath)
