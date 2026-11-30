@@ -89,6 +89,8 @@ object RadioChrome {
     )
 
     const val FLOOR = 240f
+    /** A TV's floor: tvOS's 240 pt on its 1080 pt screen is 120 dp on Android TV's 540 dp one (R7e). */
+    const val TV_FLOOR = 120f
     const val BAND_MAX = 400f
     /** The narrowest band the transport and the five 48 dp slots fit across; narrower never counts as fitting (R7d). */
     const val BAND_MIN = 320f
@@ -105,6 +107,7 @@ object RadioChrome {
     fun place(
         w: Float, h: Float, aspect: Float, maxHeight: Float = Float.POSITIVE_INFINITY, top: Float, stackHeight: Float,
         bandFits: Boolean = true,
+        floor: Float = FLOOR,
     ): Placement {
         val g = gutter(w, h)
         fun tall(ww: Float, hh: Float) = max(0f, floor(min(min(hh, ww / aspect), maxHeight)))
@@ -117,10 +120,10 @@ object RadioChrome {
             val rest = w - band
             val y = top + g + (h - top - 2 * g - sideH) / 2
             val shown = Frame((rest - sideH * aspect) / 2, y, sideH * aspect, sideH)
-            return Placement(faded, if (sideH >= FLOOR) shown else null, true, Frame(rest, top, band, h - top))
+            return Placement(faded, if (sideH >= floor) shown else null, true, Frame(rest, top, band, h - top))
         }
         val shown = Frame((w - stackedH * aspect) / 2, top, stackedH * aspect, stackedH)
-        return Placement(faded, if (stackedH >= FLOOR) shown else null, false, Frame(0f, h - stackHeight, w, stackHeight))
+        return Placement(faded, if (stackedH >= floor) shown else null, false, Frame(0f, h - stackHeight, w, stackHeight))
     }
 
     /** The screen is kept on only while radio mode shows and audio plays (rule 5). */

@@ -121,6 +121,7 @@ class RadioModeRenderTest {
                         reduce = true,
                         aspect = r.aspect.toFloat(),
                         bandAllowed = !tv,
+                        floor = if (tv) com.example.appname.data.RadioChrome.TV_FLOOR else com.example.appname.data.RadioChrome.FLOOR,
                         margin = if (tv) DpSize(TvSafeHorizontal, TvSafeVertical) else DpSize(0.dp, 0.dp),
                         set = { RadioSpriteStack(data, r, layout, spec, RadioLook(dark = true), spec.lamp.level.toFloat(), emptyMap(), null, null) },
                         top = {
@@ -137,7 +138,7 @@ class RadioModeRenderTest {
                                     EventLine(listOf("Suspense", "Sep 2, 1942", "CBS"))
                                 },
                                 scrubber = {
-                                    Slider(value = 751f, onValueChange = {}, valueRange = 0f..1740f)
+                                    Slider(value = 751f, onValueChange = {}, valueRange = 0f..1740f, colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = RadioInk, activeTrackColor = RadioInk))
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                         Text("12:31", style = MaterialTheme.typography.bodySmall)
                                         Text("-16:29", style = MaterialTheme.typography.bodySmall)

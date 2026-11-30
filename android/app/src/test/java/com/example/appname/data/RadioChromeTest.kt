@@ -137,6 +137,14 @@ class RadioChromeTest {
         assertTrue(p.faded.h >= RadioChrome.FLOOR)
     }
 
+    @Test fun aTvKeepsTheSetAboveTheStackedChromeAtItsOwnFloor() {
+        // 960 x 540 dp less the 48 x 27 dp safe area, the transport and five slots stacked under it.
+        val p = RadioChrome.place(864f, 486f, 1000f / 1120f, top = 0f, stackHeight = 300f, bandFits = false, floor = RadioChrome.TV_FLOOR)
+        val shown = assertNotNullAnd(p.shown)
+        assertTrue(shown.bottom <= p.panel.y)
+        assertNull(RadioChrome.place(864f, 486f, 1000f / 1120f, top = 0f, stackHeight = 300f, bandFits = false).shown)
+    }
+
     @Test fun neverUpscaledPastTheSprites() {
         val p = RadioChrome.place(3000f, 3000f, 1f, maxHeight = 1000f, top = 0f, stackHeight = 0f)
         assertEquals(1000f, p.faded.h)

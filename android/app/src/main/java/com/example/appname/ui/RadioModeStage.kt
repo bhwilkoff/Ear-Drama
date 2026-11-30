@@ -77,6 +77,8 @@ internal fun RadioModeStage(
     bandAllowed: Boolean = true,
     /** The room's inset beyond the system's safe area (a TV's overscan margin). */
     margin: DpSize = DpSize(0.dp, 0.dp),
+    /** The smallest the set is drawn with the chrome shown (§4.2 rule 7); a TV's is RadioChrome.TV_FLOOR. */
+    floor: Float = RadioChrome.FLOOR,
     /** A tap on the room, off the set's controls and the chrome. */
     onRoomTap: () -> Unit = {},
     /** A mouse moving over the screen (a real move: a layout change under a resting pointer is not one). */
@@ -116,7 +118,7 @@ internal fun RadioModeStage(
             val a = if (aspect > 0f) aspect else 1f
             // Never upscaled past the largest sprite (rule 1).
             val maxH = RadioRender.WIDTH / max(density.density, 1f) / a
-            val p = RadioChrome.place(w, h, a, maxH, topH, stackH, bandFits = bandAllowed && bandH <= h - topH)
+            val p = RadioChrome.place(w, h, a, maxH, topH, stackH, bandFits = bandAllowed && bandH <= h - topH, floor = floor)
             val target = if (chromeShown) p.shown ?: p.faded else p.faded
             val x by animateFloatAsState(target.x, spec, label = "set-x")
             val y by animateFloatAsState(target.y, spec, label = "set-y")

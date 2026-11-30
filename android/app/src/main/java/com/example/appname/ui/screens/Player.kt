@@ -430,7 +430,7 @@ internal fun LevelToggle(engine: PlaybackEngine) {
 }
 
 @Composable
-internal fun PositionSlider(now: NowPlaying, engine: PlaybackEngine, enabled: Boolean) {
+internal fun PositionSlider(now: NowPlaying, engine: PlaybackEngine, enabled: Boolean, tint: androidx.compose.ui.graphics.Color = OnAir.colors.play) {
     var dragging by remember { mutableStateOf(false) }
     var dragValue by remember { mutableFloatStateOf(0f) }
     val duration = now.durationMs.coerceAtLeast(1)
@@ -442,7 +442,7 @@ internal fun PositionSlider(now: NowPlaying, engine: PlaybackEngine, enabled: Bo
             onValueChangeFinished = { engine.seekTo(dragValue.toLong()); dragging = false },
             valueRange = 0f..duration.toFloat(),
             enabled = enabled && now.durationMs > 0,
-            colors = SliderDefaults.colors(thumbColor = OnAir.colors.play, activeTrackColor = OnAir.colors.play),
+            colors = SliderDefaults.colors(thumbColor = tint, activeTrackColor = tint),
             modifier = Modifier.semantics {
                 contentDescription = "Position"
                 stateDescription = "${formatClock(shown.toLong())} of ${formatClock(now.durationMs)}"

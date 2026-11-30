@@ -247,6 +247,7 @@ private fun RadioModeContent(
         reduce = reduce,
         aspect = aspect,
         bandAllowed = !tv,
+        floor = if (tv) RadioChrome.TV_FLOOR else RadioChrome.FLOOR,
         margin = if (tv) DpSize(TvSafeHorizontal, TvSafeVertical) else DpSize(0.dp, 0.dp),
         onRoomTap = { wake(RadioChrome.Input.Tap) },
         onPointerMove = { wake(RadioChrome.Input.Pointer) },
@@ -307,7 +308,7 @@ private fun RadioModeContent(
                         )
                         EventLine(listOf(episode.seriesName, formatAirDate(episode.airDate), episode.network))
                     },
-                    scrubber = { PositionSlider(now, engine, enabled = !guest) },
+                    scrubber = { PositionSlider(now, engine, enabled = !guest, tint = RadioInk) },
                     transport = {
                         Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
                             IconButton(onClick = engine::skipBack, enabled = !guest, modifier = Modifier.size(56.dp).tvFocusMark()) {
