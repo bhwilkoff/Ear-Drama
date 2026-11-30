@@ -570,8 +570,15 @@ class RadioPainter(
         }
     }
 
-    /** One control as drawn for its state: a knob at its angle, a button up or latched, the eye, the clock. */
-    fun control(cv: Canvas, ctl: RadioData.Control, deg: Double, down: Boolean, eye: RadioSpec.Eye?, hands: RadioSpec.Hands?, lifted: Boolean) {
+    /**
+     * One control as drawn for its state: a knob at its angle, a button up or latched, the eye, the clock. [onBody]: over a
+     * rendered body (§2.9) whose fixed parts are already in the render, only what moves is drawn: a button its press, the
+     * eye its green sector, the clock its hands.
+     */
+    fun control(
+        cv: Canvas, ctl: RadioData.Control, deg: Double, down: Boolean, eye: RadioSpec.Eye?, hands: RadioSpec.Hands?, lifted: Boolean,
+        onBody: Boolean = false,
+    ) {
         cv.save()
         cv.translate(ctl.at[0].toFloat(), ctl.at[1].toFloat())
         when (ctl.kind) {
@@ -579,8 +586,8 @@ class RadioPainter(
             "knob", "thumbwheel", "toggle" ->
                 if (ctl.r > 0) part(cv, ctl.part, ctl.r / 100, ctl.r / 100, deg) else part(cv, ctl.part, ctl.w / 200, ctl.h / 200, deg)
             "button" -> {
-                if (down) cv.translate(0f, 7f)
-                part(cv, ctl.part, ctl.w / 100, ctl.h / 100, 0.0)
+                if (down && !onBody) cv.translate(0f, 7f)
+                if (!onBody) part(cv, ctl.part, ctl.w / 100, ctl.h / 100, 0.0)
                 if (down) {
                     val shade = paint().apply { color = hexColor("#000000", alpha = 0.16f) }
                     cv.drawRoundRect((-ctl.w / 2).toFloat(), (-ctl.h / 2).toFloat(), (ctl.w / 2).toFloat(), (ctl.h / 2).toFloat(), 8f, 8f, shade)
@@ -588,7 +595,7 @@ class RadioPainter(
             }
             "eye" -> {
                 val s = ctl.r / 100
-                part(cv, ctl.part, s, s, 0.0)
+                if (!onBody) part(cv, ctl.part, s, s, 0.0)
                 cv.save()
                 cv.scale(s.toFloat(), s.toFloat())
                 val disc = circle(0.0, 0.0, 72.0)
@@ -606,12 +613,12 @@ class RadioPainter(
                 wedge.close()
                 cv.drawPath(wedge, paint().apply { color = hexColor("#03160a") })
                 cv.drawCircle(0f, 0f, 24f, paint().apply { color = hexColor("#0b0a08") })
-                if (!look.plain) fillInBox(cv, disc, discBox, 0.25f, radial(listOf(0.35, 0.3), 0.4, listOf(0.0 to "#ffffff", 1.0 to "#ffffff00")))
+                if (!look.plain && !onBody) fillInBox(cv, disc, discBox, 0.25f, radial(listOf(0.35, 0.3), 0.4, listOf(0.0 to "#ffffff", 1.0 to "#ffffff00")))
                 cv.restore()
             }
             "clock" -> {
                 val s = ctl.r / 100
-                part(cv, ctl.part, s, s, 0.0)
+                if (!onBody) part(cv, ctl.part, s, s, 0.0)
                 val hour = ctl.hour
                 val minute = ctl.minute
                 if (hour != null && minute != null) {
@@ -630,7 +637,7 @@ class RadioPainter(
                     hand(hour, hands?.hourDeg ?: 0.0, 1f)
                     hand(minute, hands?.minuteDeg ?: 0.0, 1f)
                     cv.drawCircle(0f, 0f, 10f, paint().apply { color = col })
-                    if (!look.plain) {
+                    if (!look.plain && !onBody) {
                         val rr = 90 * s
                         fillInBox(cv, circle(0.0, 0.0, rr), circleBox(0.0, 0.0, rr), 0.45f, radial(listOf(0.32, 0.26), 0.45, listOf(0.0 to "#ffffff", 1.0 to "#ffffff00")))
                     }

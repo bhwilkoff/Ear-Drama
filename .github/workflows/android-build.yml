@@ -40,7 +40,8 @@ on:
       - '.github/workflows/android-build.yml'
   push:
     # Every branch that touches Android builds here, so agents verify in the cloud, not on the owner's Mac
-    # (owner 2026-11-29). Tag pushes ignore the path filter.
+    # (owner 2026-11-29). Tag pushes ignore the path filter. One paths key: a second one made the file invalid YAML
+    # (a duplicate key), and every run failed at 0 s with no job (2026-11-29).
     branches: ['**']
     tags:
       - 'v*-android'
@@ -51,6 +52,7 @@ on:
       - 'design-radios.json'
       - 'design-tokens.json'
       - 'art/radios/**'
+      - 'apple/Resources/RadioArt/**'
       - 'AppVersion.xcconfig'
       - 'tools/test_version_contract.py'
       - 'tools/set_app_identity.py'
@@ -110,6 +112,10 @@ jobs:
       - name: Lint the release build (warnings are errors; app/lint.xml holds the reasons)
         if: github.event_name != 'push' || !startsWith(github.ref, 'refs/tags/')
         run: ./gradlew :app:lintRelease --no-daemon
+
+      - name: Every lint finding (Gradle prints only the first)
+        if: failure()
+        run: cat app/build/intermediates/lint_intermediate_text_report/release/lintReportRelease/lint-results-release.txt || true
 
       - name: No voice model in the app, and the APK's size (Decision 090)
         if: github.event_name != 'push' || !startsWith(github.ref, 'refs/tags/')

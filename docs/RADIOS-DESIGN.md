@@ -547,7 +547,14 @@ off the Mac, published once as layered sprites.**
   `apple-stale`), and decodes each sprite with ImageIO's thumbnail path at
   the drawn size (a power-of-two step) so a phone never holds a 2160 px
   bitmap. One width, not 1440 and 2160: the 1440 set would add 1.3 MB to
-  save a decode that happens once per size.
+  save a decode that happens once per size. **Android (R7e, 2026-11-29)**
+  ships the same 58 files with no second copy in git: Gradle's `copyRadios`
+  copies `apple/Resources/RadioArt/<radio>/2160/*.webp` and
+  `art/radios/render/index.json` into the generated assets
+  (`radios/render/...`), so the Apple copy's byte-for-byte check covers both
+  apps; `RadioSprites` decodes each with `BitmapFactory` at a power-of-two
+  `inSampleSize` at or above the drawn width (the same buckets as ImageIO's
+  thumbnail path), off the main thread, in a 64 MB LRU.
 - **Drawing.** Each client stacks the sprites natively (`<img>`/CSS
   transforms or a canvas on the web, SwiftUI `Image` layers, Compose
   `Image`/`drawImage`), turning knob sprites about their centers, cross-fading
@@ -800,7 +807,9 @@ you are using."*
    web reads `numbers.chromeIdleS` and uses 4 s while the data file has
    none, because `design-radios.json` was being re-rendered in parallel that
    tick; the number and `chromeHides` join the golden with R7d) without input, and are shown on entry so the
-   person sees them go. They return on a tap that is not on a radio control,
+   person sees them go. (R7e, Android: `getRecommendedTimeoutMillis(4000,
+   FLAG_CONTENT_CONTROLS | FLAG_CONTENT_ICONS)`, which is 4 s unless the
+   person set a longer accessibility timeout.) They return on a tap that is not on a radio control,
    any pointer move, a key that is not a focused radio control's own, and
    on TVs any press focus would spend (Menu or Back hides them first; a
    second leaves). A tap on a knob turns the knob and does not reveal the
@@ -822,6 +831,13 @@ you are using."*
    chrome hides at once, without the dissolve (R7c, 2026-11-29). The web
    cannot see a screen reader; it holds the chrome while keyboard focus
    (`:focus-visible`) is inside it, and `?a11y=1` holds it for tests.
+   Android reads TalkBack as touch exploration and Switch Access as an
+   enabled accessibility service of that id, both followed live (R7e).
+   The rule now lives in three languages (`js/radio-mode.js`,
+   `RadioChrome.swift`, `RadioChrome.kt`); *check:
+   `tools/test_radio_chrome_parity.py --control`* holds their holds, the
+   knob-turn exemption, the hold that reveals, the 4 s idle and the
+   placement numbers to one rule (five planted drifts each caught).
 4. **The chrome when shown** is a top strip (Close, the Radio menu,
    AirPlay or Cast) and a panel: title and event line, the scrubber with
    times, back 15, Play, forward 30, and the five-slot options row of
@@ -863,7 +879,10 @@ you are using."*
 7. **The floor.** A radio is never drawn smaller than 240 pt tall (web 240
    CSS px, Android 240 dp); with the chrome held up (rule 3) on a phone in
    landscape, the set may fall under it, and then the picture shows until
-   there is room. No caption explains it.
+   there is room. No caption explains it. Android TV's floor is 120 dp
+   (R7e): tvOS's 240 pt is a fifth of its 1080 pt screen, and an Android
+   TV is 540 dp tall, where 240 dp put the set out of sight whenever the
+   stacked chrome showed (seen in the R7e frames).
 8. **Nowhere else.** Not the mini player, rows, tiles, Detail, Home,
    Library, the lock screen or the car (§4.1 item 7).
 9. **Off by default** on every platform and every new install.
@@ -1360,7 +1379,7 @@ did not cover. Frames are read by the agent before the tick is reported.
 | **R7c-art The other six, rendered** (done 2026-11-29; `radios-art-v3`; phone size passes, full size per §2.9) | Clock radio, tombstone, tabletop, console, battery set and transistor modeled from `design-radios.json` (`radio_kit.py` and one script each), two or three museum passes each, every layer at three widths, the cathedral carried over | Each stack lit and unlit, each knob sprite read for foreign shading, each museum frame beside a reference photograph where one exists (`build/qa/radios-r7c/<radio>/`); the art test against the release |
 | **R7c The seven and radio mode, web** (radio mode, the header Radio menu and the five-slot row built 2026-11-29, branch `r7c-radio-mode-web`, stacking `radios-art-v3`) | The other six radios stacked from `radios-art-v3` (clients draw only what moves over `body`, §2.9); radio mode (§4.2) with the chrome rules, Fullscreen API, Wake Lock and exits; Radio in the header and the five-slot options row (§8.1, WEB-DESIGN §6.4 as amended) | Each museum frame beside its form's reference; `web_fit_nowplaying.py --radios` as amended at every size including 844 x 390; the chrome fade and return recorded; real iPhone Safari through `SafariKokoroUITests` with radio mode |
 | **R7d Apple** (built 2026-11-29, branch `r7d-radios-apple`: sprites bundled at 2160 and stacked by `RadioSpriteStack`; `RadioChrome` in Core with `RadioChromeTests`; `RadioModeStage` shared by iOS, Mac full screen and tvOS; compiled and tested in the cloud, `.github/workflows/apple-build.yml` and `apple-radio-check.yml`, frames from the render tests; device frames per PARITY) | Sprite stacking in `RadioArt` (iOS, iPadOS, macOS, tvOS); radio mode as a full-screen cover with hidden bars, idle timer, VoiceOver and Switch Control holding the chrome; the toolbar Radio menu and five-slot options row (iOS-DESIGN §5.3 as amended); Mac full screen; tvOS chrome fade; one build-heavy job at a time | Frames on the open and closed Duo (portrait and landscape), iPhone 12, iPad, the Mac window and full screen, Ben Bedroom; VoiceOver run showing the chrome stays; Release builds clean |
-| **R7e Android** | Sprite stacking in `RadioArt.kt`; immersive radio mode with `keepScreenOn`, `getRecommendedTimeoutMillis`, TalkBack holding the chrome; the top-row Radio button and five-slot row (ANDROID-DESIGN §5.3 as amended); Android TV chrome fade | Pixel 8a portrait and landscape, a tablet or Robolectric 840 dp render, both TVs; TalkBack run; `lintRelease` clean |
+| **R7e Android** (built 2026-11-29, branch `r7e-radios-android`: sprites from the Apple bundle stacked by `RadioSpriteStack`; `RadioChrome.kt` with `RadioChromeTest` and three runner-seen mutants; `RadioModeScreen` and `RadioModeStage`; `tools/test_radio_chrome_parity.py` across the three stacks; compiled, tested and framed in the cloud, `android-build.yml` and `android-radio-check.yml`; device frames per PARITY) | Sprite stacking in `RadioArt.kt`; immersive radio mode with `keepScreenOn`, `getRecommendedTimeoutMillis`, TalkBack holding the chrome; the top-row Radio button and five-slot row (ANDROID-DESIGN §5.3 as amended); Android TV chrome fade | Pixel 8a portrait and landscape, a tablet or Robolectric 840 dp render, both TVs; TalkBack run; `lintRelease` clean |
 | **R7f Device pass and ship** | Every platform on its device, light and dark, each radio at least once; owner-eye review sheet with each museum frame beside its reference | Frames read; PARITY cells honest; ship per the release rules |
 | **R6 Polish and the set of seven** | `boxset`, `tabletop`, `transistor`; the seven-row pairing table and `fallback: "tabletop"`; goldens regenerated on three stacks the same day; an owner-eye review sheet (each radio beside the museum records R5 cites, linked, not copied) for the owner to judge; smart-TV web; PARITY to its new cells | The review sheet published for the owner; every radio framed on web, iPhone 12, Duo, Mac, Ben Bedroom, Pixel 8a and Google TV; Reduce Motion and VoiceOver/TalkBack passes on one radio per platform; a sound test only with the owner's yes |
 

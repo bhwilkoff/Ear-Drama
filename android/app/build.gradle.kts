@@ -68,13 +68,24 @@ val copyCastableScripts = tasks.register<CopyCastableScripts>("copyCastableScrip
 }
 
 // The period radios (docs/RADIOS-DESIGN.md §2.8): `design-radios.json` and the tiles in `art/radios/`, bundled as
-// assets the same way, read as shipped.
+// assets the same way, read as shipped. With them the rendered sprites (§2.9, R7e): `art/radios/render/index.json` and
+// the 2160 px WebP files it lists, taken from the Apple bundle's copy (`apple/Resources/RadioArt`, held byte for byte to
+// the index by tools/test_radio_art.py), so one set of bytes is in git and both apps ship it.
 abstract class CopyRadios : DefaultTask() {
     @get:InputFiles
     abstract val spec: ConfigurableFileCollection
 
     @get:InputFiles
     abstract val tiles: ConfigurableFileCollection
+
+    @get:InputFiles
+    abstract val renderIndex: ConfigurableFileCollection
+
+    @get:InputFiles
+    abstract val sprites: ConfigurableFileCollection
+
+    @get:Internal
+    abstract val spriteRoot: DirectoryProperty
 
     @get:OutputDirectory
     abstract val outDir: DirectoryProperty
@@ -86,12 +97,20 @@ abstract class CopyRadios : DefaultTask() {
         File(dir, "radios").mkdirs()
         spec.files.firstOrNull { it.isFile }?.copyTo(File(dir, "design-radios.json"), overwrite = true)
         tiles.files.filter { it.isFile && it.extension == "png" }.forEach { it.copyTo(File(dir, "radios/${it.name}"), overwrite = true) }
+        renderIndex.files.firstOrNull { it.isFile }?.copyTo(File(dir, "radios/render/index.json"), overwrite = true)
+        val root = spriteRoot.get().asFile
+        sprites.files.filter { it.isFile && it.extension == "webp" }.forEach {
+            it.copyTo(File(dir, "radios/render/${it.relativeTo(root).invariantSeparatorsPath}"), overwrite = true)
+        }
     }
 }
 
 val copyRadios = tasks.register<CopyRadios>("copyRadios") {
     spec.from(listOf(rootProject.file("../design-radios.json")).filter { it.isFile })
     tiles.from(rootProject.fileTree("../art/radios") { include("*.png") })
+    renderIndex.from(listOf(rootProject.file("../art/radios/render/index.json")).filter { it.isFile })
+    sprites.from(rootProject.fileTree("../apple/Resources/RadioArt") { include("*/2160/*.webp") })
+    spriteRoot.set(rootProject.file("../apple/Resources/RadioArt"))
 }
 
 androidComponents {
@@ -222,6 +241,9 @@ android {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
             it.systemProperty("earDramaSeed", catalogSeedPath)
+            // Gradle's default test heap is 512 MB; 950 Robolectric tests in one worker ran out of it (R7e,
+            // SettingsRenderTest OutOfMemoryError on the runner, 2026-11-29).
+            it.maxHeapSize = "2g"
             it.dependsOn(stageRobolectricJars)
             it.systemProperty("robolectric.offline", "true")
             it.systemProperty("robolectric.dependency.dir", robolectricJarDir.get().asFile.absolutePath)
