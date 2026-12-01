@@ -4,10 +4,12 @@ name: Apple radio check
 # owner's Mac (owner 2026-11-29: "Are we using the Mac to make the builds!?"). Runs RadioSpecTests (the golden),
 # RadioChromeTests (radio mode's fade, holds and placement) and the radio render tests, and uploads the frames
 # (each set stacked from its sprites, and radio mode's stage shown and faded) as an artifact to read.
+# Also runs DownloadRightsTests (Decision 071, 2026-12-01: Apple downloads clean episodes only) with its mutant.
 
 on:
   push:
-    paths: ['apple/Core/Radios/**', 'apple/Shared/Radio*', 'apple/Tests/Radio*', 'apple/Tests/Render/Radio*',
+    paths: ['apple/Core/Radios/**', 'apple/Core/Downloads/**', 'apple/Shared/Downloads.swift', 'apple/Tests/Download*',
+            'apple/Shared/Radio*', 'apple/Tests/Radio*', 'apple/Tests/Render/Radio*',
             'apple/Resources/RadioArt/**', 'apple/Resources/Fonts/**', 'apple/Resources/EarDrama*-Info.plist', 'apple/tvOS/ContentView_tvOS.swift',
             'design-radios.json', 'art/radios/**', 'catalog/tests/golden/radio_spec.json', 'catalog/tests/golden/radio_dial.json',
             '.github/workflows/apple-radio-check.yml']
@@ -40,6 +42,7 @@ jobs:
           TEST_RUNNER_GRAMMAR_RENDER_DIR="$RUNNER_TEMP/frames" \
           xcodebuild test -project EarDrama.xcodeproj -scheme EarDrama -destination 'platform=macOS' \
             -only-testing:EarDramaTests/RadioSpecTests -only-testing:EarDramaTests/RadioChromeTests -only-testing:EarDramaTests/RadioDialTests \
+            -only-testing:EarDramaTests/DownloadRightsTests -only-testing:EarDramaTests/DownloadStoreTests -only-testing:EarDramaTests/DownloadRunTests \
             -only-testing:EarDramaRenderTests/RadioRenderTests -only-testing:EarDramaRenderTests/RadioModeRenderTests \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log \
             | grep -E "error:|Test (Suite|Case|run)|✔|✘|passed|failed|TEST (SUCCEEDED|FAILED)" | tail -120
@@ -82,6 +85,23 @@ jobs:
             fi
             cp "$RUNNER_TEMP/keep-dial.swift" "$F"
           done
+      # The clean-only rule must be seen failing its test: every rights state allowed (the 5.2.3 rejection's build).
+      - name: Download rights negative control (the mutant must fail DownloadRightsTests)
+        run: |
+          F=apple/Core/Downloads/DownloadStore.swift
+          M='s|static func allows(_ rights: String) -> Bool { rights == "clean" }|static func allows(_ rights: String) -> Bool { true }|'
+          cp "$F" "$RUNNER_TEMP/keep-dl.swift"
+          sed -i '' "$M" "$F"
+          if cmp -s "$F" "$RUNNER_TEMP/keep-dl.swift"; then echo "::error::mutant did not apply"; exit 1; fi
+          xcodebuild test -project EarDrama.xcodeproj -scheme EarDrama -destination 'platform=macOS' \
+            -only-testing:EarDramaTests/DownloadRightsTests CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/mutant-dl.log" 2>&1 || true
+          if grep -E "✘ Test .*issue" "$RUNNER_TEMP/mutant-dl.log" | head -5 | grep .; then
+            echo "download rights mutant: failed as it must"
+          else
+            tail -30 "$RUNNER_TEMP/mutant-dl.log"
+            echo "::error::download rights mutant passed DownloadRightsTests"; exit 1
+          fi
+          cp "$RUNNER_TEMP/keep-dl.swift" "$F"
       - name: Upload frames
         if: always()
         uses: actions/upload-artifact@v4

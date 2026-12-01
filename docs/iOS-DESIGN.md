@@ -518,6 +518,10 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   52 episodes?", "About 640 MB."); an item whose episodes are all
   downloaded or downloading is disabled. Removing a series' downloads
   asks first (R17, the car and bedtime: a whole run before the trip).
+  Only clean episodes download (Decision 071, amended 2026-12-01, Guideline
+  5.2.3; owner: "Clean episodes only"): the run and each season count and
+  size their clean episodes only, a season with none has no item, and a
+  series with none and nothing downloaded has no Download menu.
 - **§4.4 Episode detail** is a `List`: the series (the head board with its
   picture and name, a link whose name ends in a chevron so it reads as one; owner
   2026-11-09: episodes felt "totally disconnected from any recurring show"), the title,
@@ -590,6 +594,9 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   (`.backgroundTask(.urlSession)`), at most four transfers to a host at
   once, following archive.org's redirect to its storage node. A
   downloaded file is played, never exported: no Share or Files action.
+  An episode offers Download only when its rights are clean; an unclaimed
+  one streams, with no download control and no caption (Decision 071,
+  2026-12-01). Earlier downloads stay listed.
   The Downloads place (`DownloadsScreen`) groups downloads by series,
   by name, each in the order it was asked for; a row swipes or
   long-presses to Remove Download (Cancel Download while it runs), a
