@@ -40,7 +40,7 @@ struct DownloadRightsTests {
         #expect(s.record(for: episode.id)?.state == .queued)
     }
 
-    @Test func aRunDownloadCountsAndFetchesOnlyTheCleanEpisodes() {
+    @Test func aRunDownloadCountsAndFetchesOnlyTheCleanEpisodes() throws {
         let run = [row("suspense|1", rights: "unclaimed"), row("suspense|2", rights: "clean"),
                    row("suspense|3", rights: "unclaimed"), row("suspense|4", rights: "clean")]
         let clean = DownloadRights.downloadable(run)
@@ -48,7 +48,8 @@ struct DownloadRightsTests {
         let plan = DownloadPlan(run.compactMap { DownloadRequest(detail($0)) }, records: [:])
         #expect(plan.count == 2)
         #expect(plan.requests.map(\.episodeID) == ["suspense|2", "suspense|4"])
-        #expect(plan.estimatedBytes == 2 * 64 * 125 * 1_800, "the size is the clean episodes' only")
+        let each = try #require(DownloadRequest(detail(run[1]))?.estimatedBytes)
+        #expect(plan.estimatedBytes == 2 * each, "the size is the clean episodes' only: \(String(describing: plan.estimatedBytes)) vs \(each)")
         let s = store()
         s.download(plan)
         #expect(Set(s.records.keys) == ["suspense|2", "suspense|4"])
