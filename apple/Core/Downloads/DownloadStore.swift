@@ -66,6 +66,18 @@ extension DownloadRecord {
     }
 }
 
+/// Apple offers a download only for an episode with documented rights (Decision 071, amended
+/// 2026-12-01 after a Guideline 5.2.3 rejection): "clean" saves, "unclaimed" streams only.
+/// Android keeps every download; existing downloads stay.
+nonisolated enum DownloadRights {
+    static func allows(_ rights: String) -> Bool { rights == "clean" }
+    static func downloadable(_ episodes: [EpisodeRow]) -> [EpisodeRow] { episodes.filter(\.isDownloadable) }
+}
+
+extension EpisodeRow {
+    nonisolated var isDownloadable: Bool { DownloadRights.allows(rights) }
+}
+
 /// One episode's default recording, ready to download.
 nonisolated struct DownloadRequest: Hashable, Sendable {
     let episodeID: String
@@ -87,7 +99,7 @@ nonisolated struct DownloadRequest: Hashable, Sendable {
     }
 
     init?(_ detail: EpisodeDetail) {
-        guard let recording = detail.defaultRecording else { return nil }
+        guard detail.episode.isDownloadable, let recording = detail.defaultRecording else { return nil }
         let seconds = recording.lengthSeconds ?? detail.episode.lengthSeconds
         var estimate: Int64?
         if let kbps = recording.kbps, kbps > 0, let seconds, seconds > 0 {
@@ -238,7 +250,7 @@ final class DownloadStore {
     /// Downloads the episode's default recording. A queued, running, or
     /// finished download is left alone; a failed one starts over.
     func download(_ detail: EpisodeDetail) {
-        guard let recording = detail.defaultRecording else { return }
+        guard detail.episode.isDownloadable, let recording = detail.defaultRecording else { return }
         download(episodeID: detail.episode.id, title: detail.episode.displayTitle,
                  seriesName: detail.episode.seriesName, seriesKey: detail.episode.seriesKey, url: recording.url)
     }

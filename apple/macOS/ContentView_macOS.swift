@@ -283,7 +283,8 @@ struct PlaybackCommands_macOS: Commands {
             // Acts on the episode now playing, as the other commands do.
             if let item = player.item, downloads.records[item.episode.id] != nil {
                 Button("Remove Download") { downloads.remove(item.episode.id) }
-            } else {
+            } else if player.item?.episode.isDownloadable ?? true {
+                // Only clean episodes download (Decision 071, 2026-12-01).
                 Button("Download Episode") {
                     guard let item = player.item else { return }
                     downloads.download(episodeID: item.episode.id, title: item.episode.displayTitle,

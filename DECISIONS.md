@@ -394,6 +394,25 @@ offered (WEB-DESIGN §7.2a, and §5.8's standing "audio is never cached").
 - Not verified on a device: no real run was downloaded by the agent (tests use
   fixtures), and nothing was heard.
 
+**Amended 2026-12-01: on Apple, clean episodes only.** App Review rejected the
+Mac 1.2.8 build under Guideline 5.2.3 for downloading audio "without
+authorization from the relevant third-party sources". The owner asked "Why
+would we allow it on Archive Watch and not on Ear Drama?" and chose "Clean
+episodes only": Archive Watch's approved downloads are works with documented
+rights, and Ear Drama now holds the same line. On iPhone, iPad, and Mac an
+episode offers Download only when its catalog rights are `clean` (public
+domain, a PD dedication such as LibriVox, a US government work, or
+corroborated CC; catalog/DECISIONS.md 001). An `unclaimed` broadcast streams
+but shows no download control and no caption (only essential words on
+screen). A season or whole-run download counts, sizes, and fetches only the
+clean episodes, and a run with none offers no run download. Downloads made
+before this stay and the Downloads place still lists them; a failed unclaimed
+download offers no Try Again. The macOS menu bar's Download Episode follows
+the same rule. Android keeps every download. The rule lives in one place,
+`DownloadRights` in `apple/Core/Downloads/DownloadStore.swift`, which
+`DownloadRequest` and `DownloadStore.download(_:)` both enforce;
+`DownloadRightsTests` holds it, and apple-radio-check's mutant must fail it.
+
 
 ---
 

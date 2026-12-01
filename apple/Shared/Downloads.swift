@@ -3,7 +3,8 @@ import SwiftUI
 
 // Downloads on iPhone, iPad, and Mac. The TV has no durable storage for media
 // and shows none of this. A downloaded file is played, never exported: there
-// is no share or Files action anywhere (research 04 §11).
+// is no share or Files action anywhere (research 04 §11). Only clean episodes
+// offer a download (Decision 071, 2026-12-01, Guideline 5.2.3).
 
 extension Int64 {
     var byteText: String { formatted(.byteCount(style: .file)) }
@@ -19,11 +20,13 @@ struct DownloadControl: View {
         let id = detail.episode.id
         switch downloads.record(for: id)?.state {
         case nil:
-            Button { downloads.download(detail) } label: {
-                ActionLabel(title: "Download", systemImage: "arrow.down.circle")
+            if detail.episode.isDownloadable {
+                Button { downloads.download(detail) } label: {
+                    ActionLabel(title: "Download", systemImage: "arrow.down.circle")
+                }
+                .pageAction()
+                .disabled(detail.defaultRecording == nil)
             }
-            .pageAction()
-            .disabled(detail.defaultRecording == nil)
         case .queued, .downloading:
             HStack(spacing: Spacing.s3) {
                 progress(downloads.record(for: id))
@@ -59,10 +62,12 @@ struct DownloadControl: View {
                 Label("Download failed", systemImage: "exclamationmark.triangle")
                     .foregroundStyle(Color.semanticError)
                 Spacer(minLength: 0)
-                Button { downloads.download(detail) } label: {
-                    Label("Try Again", systemImage: "arrow.clockwise")
+                if detail.episode.isDownloadable {
+                    Button { downloads.download(detail) } label: {
+                        Label("Try Again", systemImage: "arrow.clockwise")
+                    }
+                    .fixedSize()
                 }
-                .fixedSize()
             }
         }
     }
@@ -179,14 +184,27 @@ struct SeriesDownloadMenu: View {
 
     var body: some View {
         let key = page.series.key
+        // Only clean episodes download on Apple (Decision 071, 2026-12-01); a run with none offers no run download.
+        let clean = DownloadRights.downloadable(page.episodes)
+        if !clean.isEmpty || downloads.hasDownloads(inSeries: key) {
+            menu(key: key, clean: clean)
+        }
+    }
+
+    private func menu(key: String, clean: [EpisodeRow]) -> some View {
         Menu {
-            Button("Download All Episodes") { prepare(page.episodes) }
-                .disabled(downloads.missing(page.episodes.map(\.id)).isEmpty)
+            if !clean.isEmpty {
+                Button("Download All Episodes") { prepare(clean) }
+                    .disabled(downloads.missing(clean.map(\.id)).isEmpty)
+            }
             if page.seasons.count > 1 {
                 Section {
                     ForEach(page.seasons) { season in
-                        Button("Download \(season.season ?? "Undated")") { prepare(season.episodes) }
-                            .disabled(downloads.missing(season.episodes.map(\.id)).isEmpty)
+                        let seasonClean = DownloadRights.downloadable(season.episodes)
+                        if !seasonClean.isEmpty {
+                            Button("Download \(season.season ?? "Undated")") { prepare(seasonClean) }
+                                .disabled(downloads.missing(seasonClean.map(\.id)).isEmpty)
+                        }
                     }
                 }
             }
@@ -216,7 +234,7 @@ struct SeriesDownloadMenu: View {
     }
 
     private func prepare(_ episodes: [EpisodeRow]) {
-        let ids = downloads.missing(episodes.map(\.id))
+        let ids = downloads.missing(DownloadRights.downloadable(episodes).map(\.id))
         Task {
             let next = DownloadPlan(await catalog.downloadRequests(ids), records: downloads.records)
             if next.count > 0 { plan = next }
