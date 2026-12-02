@@ -303,6 +303,12 @@ macOS-DESIGN §4.7, ANDROID-DESIGN §4.17; tvOS-DESIGN §4.13 is a read-along pa
    - **The sound lane**: a sound piece, or an aside beginning "sound of", "noise of" or "music",
      is its own row inside the speech: a speaker glyph and the cue in L5 capitals on a quiet
      block; the words continue after it without repeating the name.
+   - **A part's full name** (owner 2026-11-27, B37): where the print abbreviates a speech label ("DEM" for Demea) the
+     catalog publishes the role's `display` ("DEMEA", catalog DECISIONS 051), and the **cast sheet, the part's page,
+     the voice picker, the Read together seats and takes, a class review and the invitation** show it. **The reader's
+     speaker over speech and the transport's speaker keep the label as printed**: this page prints the play, and a
+     label is what the print says there. The part id is always the label (takes, saved productions and the cast key on
+     it); a library without the field shows every label.
    - **A speech run into another** (a printed `\nNAME` then `. ` the parser missed) is drawn as
      the second speaker's speech, its printed name as the name, the label's period not drawn.
    - **"NAME (cont'd)"** heads a page that opens inside a speech (L5, the name in its hue).

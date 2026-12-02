@@ -180,8 +180,8 @@ const PartsUI = (() => {
         } }, 'Record');
         return h.el('div', { class: 'parts-part' },
           h.el('div', { class: 'cast-row' },
-            h.el('span', { class: 'body-strong' }, `${C.partTitle(part)} · ${lines.length} ${plural(lines.length, 'line', 'lines')}`), record),
-          h.el('ul', { class: 'cast-list', 'aria-label': `${C.partTitle(part)}: your takes` }, rows));
+            h.el('span', { class: 'body-strong' }, `${C.partTitle(part, script)} · ${lines.length} ${plural(lines.length, 'line', 'lines')}`), record),
+          h.el('ul', { class: 'cast-list', 'aria-label': `${C.partTitle(part, script)}: your takes` }, rows));
       });
       sec.replaceChildren(h.el('h3', { class: 'body-strong' }, prod.title), ...lists);
     };

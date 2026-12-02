@@ -1849,3 +1849,52 @@ label ("DEMEA", not "DEM"): another role it begins, else the one capitalized wor
 (`play_facets.full_names`). **Why:** the scene cards read "Dem and Mic", "Ana and Tri". 373 of 1,226 cards (101 plays)
 change; a label with two candidates or none keeps the label. **How to apply:** `parts` is display text only; a role's
 `name` stays the id of its part and its takes.
+
+## 051 — A role shows the name the play prints, not its abbreviated label; the id stays the label (B37)
+
+*Date: 2026-11-27*
+
+**Rule**: a script's `roles[].display` carries the full name of a role whose speech label abbreviates it ("DEMEA" for
+"DEM", "ÆSCHINUS" for "ÆSCH"), made by `play_facets.display_names` from the play's own print and nowhere else: the word
+its list of persons prints for the part (`play_voices.aliases`), else the one capitalized word of a stage direction it
+begins (`full_names`, 050). Found twice and different, or not found, there is no `display`: the label shows as printed,
+never a guess. `display` appears only where it differs from the label and begins with it. The role's `name` is still the
+part id, so a saved production, a take and a cast keep their keys; `revision` is lines only and does not move. The scene
+cards' `parts` read the same names. A client shows `display ?? name` on the cast sheet, the part's page, the voice picker,
+the Read together seats and takes, a class review and the invitation (`PlaysCore.partTitle(part, script)`,
+`PlayScript.title(of:)`, `PlayScript.titleOf`), and keeps the printed label on the reader's speaker lines (PLAYS-DESIGN
+§2.7). A library built before has no field and shows the labels, as before.
+
+**Why**: the cast sheet read "DEM" for Terence's Demea because a role's name is its part id; the owner, 2026-11-27, asked
+for the full names. The reader is the page that prints the play, and PLAYS-DESIGN says its speaker name is "uppercase as
+printed", so abbreviations stay there and everywhere a person chooses or is told who reads, the name is whole. A second
+field, not a rewrite of `name`, because every take and production on a device keys on the label.
+
+**How to apply**: a new way to find a name is a case in `tests/test_play_facets.py` and in the golden
+`tests/golden/role_display.json` (read by `js/plays.test.js`, `RoleDisplayTests.swift`, `RoleDisplayTest.kt`, each with a
+control); read 20 changed roles by hand before keeping it. `check_play_library` refuses a `display` that is not longer than,
+and does not begin with, its label.
+
+## 052 — The public cache holds no third-party prose: plots, logs, synopses and reviews stay on the machine that harvested them (B40)
+
+*Date: 2026-11-27*
+
+**Rule**: `tools/cache_denylist.txt` names, besides paths and tables, JSON `field` rules and database `column` rules, and
+`tools/check_cache_release.py` opens the JSON members and refuses a non-empty value there. Today: RadioGOLDINdex plots
+(`goldin/records.json.gz` `PLOT`, the `goldin_records.plot` column, `goldin/pages`, `goldin/records`), Haendiges pages
+(`haendiges/logs`, its index page), OTRRpedia notes and synopses (`infos`, `synopses`), and archive.org review bodies
+(`meta/*.json.gz` `reviews.texts`; the count and stars stay). `tools/stage_public_cache.py <cache> <db> <out>` is the one
+way a public cache is packed: it only reads the working cache and database, leaves the denied paths out, strips the denied
+fields, drops denied tables, empties denied columns, VACUUMs, writes `SHA256SUMS` and runs the check, so a harvester keeps
+what its pipeline needs and the Release never carries it. Transcripts ship by their own Release and are not on the list.
+No existing Release asset is deleted by this decision (the owner's, per the inventory's section 5).
+
+**Why**: the inventory of 2026-11-24 found four more sources whose prose a harvester cached for its own use and a hand-run
+`tar` recipe packed into every dated Release. 045 closed that door for the Generic Radio Workshop only; nothing made the
+next cut safe. The check that refuses a path now also refuses the words under a field, and the pack step is a program, not
+a recipe.
+
+**How to apply**: a new harvester whose source's words may not be republished adds its path, field or column to the
+denylist, and a row to `docs/research/data/public-cache-inventory.md`, in the same change. Cut a cache only from
+`stage_public_cache.py`'s folder. `tests/test_cut_catalog_release.py` plants each case (and was seen to fail with the field
+and column checks removed: 6 failures). A text moved to another key is not caught: the check compares names and keys.

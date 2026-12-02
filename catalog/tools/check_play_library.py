@@ -65,6 +65,11 @@ def check_library(root, min_plays=1, min_phoneme_share=0.0, min_picture_share=0.
         # in the order of `cast` (largest first). A library built before 2026-11-26 has neither, and still deploys.
         assert all(r.get("register", "high") in ("high", "low") for r in s["roles"]), (p["id"], "a register is high or low")
         assert p["cast"] == sorted((r["lines"] for r in s["roles"]), reverse=True), (p["id"], "cast is each role's speeches")
+        # A role's display name (catalog DECISIONS 051): present only where the print names the part in full, longer than
+        # its label and beginning with it; a library built before has none, and still deploys.
+        assert all("display" not in r or (isinstance(r["display"], str) and len(r["display"]) > len(r["name"])
+                                          and r["display"].upper().startswith(r["name"].upper().strip(". ")))
+                   for r in s["roles"]), (p["id"], "a display name is the label's printed full name")
         if "registers" in p or any("register" in r for r in s["roles"]):
             order = sorted(s["roles"], key=lambda r: -r["lines"])
             assert p.get("registers") == "".join({"high": "h", "low": "l"}.get(r.get("register"), "-") for r in order), \

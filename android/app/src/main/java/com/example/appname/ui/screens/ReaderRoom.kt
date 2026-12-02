@@ -118,7 +118,7 @@ private fun msg(vararg pairs: Pair<String, Any>): JsonObject = buildJsonObject {
 private fun count(n: Int, noun: String) = if (n == 1) "1 $noun" else "$n ${noun}s"
 
 /** The line a room shows above its buttons: the one fact (who is reading, when mine is next, who is awaited). */
-internal fun roomFact(snap: ReadSnapshot, ended: String?): String {
+internal fun roomFact(snap: ReadSnapshot, ended: String?, titleOf: (PartID) -> String = { it.title }): String {
     ended?.let { return ReadCore.refusal(it) }
     val leads = snap.you?.leads == true
     if (snap.waitingForLeader && !leads) {
@@ -135,7 +135,7 @@ internal fun roomFact(snap: ReadSnapshot, ended: String?): String {
     if (reads == null) return ""
     val seat = if (snap.kind == "class") reads.seat?.let { id -> snap.seats.firstOrNull { it.id == id }?.label } else null
     val open = if (snap.kind == "class") reads.seat == null else reads.holder == null
-    return listOfNotNull(PartID(reads.part).title, seat, if (open) "Open" else null).joinToString(" · ")
+    return listOfNotNull(titleOf(PartID(reads.part)), seat, if (open) "Open" else null).joinToString(" · ")
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -210,7 +210,7 @@ internal fun RoomBar(
     Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.S4.dp, vertical = Spacing.S1.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S1.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                roomFact(snap, ended), Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+                roomFact(snap, ended) { script.titleOf(it) }, Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
             val removable = remember(snap) { ReadCore.removable(snap) }
@@ -494,7 +494,7 @@ internal fun TakesContent(
                 Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(PartID(r.part).title, style = MaterialTheme.typography.titleMedium)
+                            Text(script.titleOf(PartID(r.part)), style = MaterialTheme.typography.titleMedium)
                             Text(words, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                         Text(state, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -67,7 +67,7 @@ const CastUI = (() => {
         ...(d.r.read ? [d.r.rate !== 1 ? speedText(d.r.rate) : null, d.r.pitch !== 1 ? `pitch ${pitchText(d.r.pitch)}` : null] : [])].filter(Boolean).join(', ');
       b.replaceChildren(...[d.warn ? svg('warn', 'vc-warn') : null, el('span', { class: 'vc-chip-name' }, d.text),
         tune ? el('span', { class: 'vc-chip-tune' }, tune) : null, svg('more', 'vc-more')].filter(Boolean));
-      b.setAttribute('aria-label', `Voice for ${C.partTitle(part)}: ${d.label}${tune ? `, ${tune}` : ''}`);
+      b.setAttribute('aria-label', `Voice for ${C.partTitle(part, script)}: ${d.label}${tune ? `, ${tune}` : ''}`);
       b.dataset.state = d.r.none ? 'none' : !d.r.read ? 'off' : d.warn ? 'missing' : 'on';
     };
     b.addEventListener('click', () => picker({ script, cast, voice, part, onChange: () => { b.paint(); onChange(); } }));
@@ -97,7 +97,7 @@ const CastUI = (() => {
 
   /** The voice picker for one part (a dialog, the reader's sheet). Every choice is kept at once. */
   function picker({ script, cast, voice, part, onChange = () => {} }) {
-    const title = C.partTitle(part);
+    const title = C.partTitle(part, script);
     const speaking = C.isSpeaking(part);
     const text = firstLine(script, part);
     const warn = el('p', { class: 'pl-warn vc-missing', role: 'alert', hidden: true });

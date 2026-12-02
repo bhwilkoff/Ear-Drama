@@ -66,7 +66,9 @@ folder from the newest dated Release, never from a working `.cache/`, which drif
     COPYFILE_DISABLE=1 tar -c -n --no-xattrs --no-mac-metadata --uid 0 --gid 0 --uname root --gname root \
       -f - -C cache -T order.txt | xz -9 -T0 > staged/harvest-cache.tar.xz
 
-**The Releases are public.** Nothing on `tools/cache_denylist.txt` goes in: today the
+**Pack with `tools/stage_public_cache.py <cache-dir> <radio-catalog.sqlite> <staged>`** (Decision 052): it leaves
+out and strips what the list names, from a copy, and runs the check. The recipe above is how the bytes are meant to
+be made; the program is how a working cache becomes a public one. **The Releases are public.** Nothing on `tools/cache_denylist.txt` goes in: today the
 Generic Radio Workshop's script texts (`grw/text`; `grw/text_ids.json` stands for them) and
 any `script_cues` table (DECISIONS 045). The cut opens both `.xz` files and refuses them, and
 refuses a database with free pages, where a dropped table's words stay: make one with

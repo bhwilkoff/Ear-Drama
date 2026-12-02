@@ -1270,6 +1270,25 @@ test('a scene\'s range: each mutant of the core breaks the golden', () => {
   }
 });
 
+/* ---- A role's display name on the cast sheet (catalog DECISIONS 051; golden on every stack) ---- */
+
+const DISPLAY_GOLDEN = JSON.parse(fs.readFileSync(path.join(ROOT, 'catalog', 'tests', 'golden', 'role_display.json'), 'utf8'));
+function displayCase(c) {
+  const script = { id: 'x', roles: c.roles, lines: c.lines.map(([id, kind, who]) => (kind === 'speech'
+    ? { id, kind, role: who, parts: [{ say: 'x' }] } : { id, kind, source: 'x' })) };
+  const got = C.castParts(script).map(p => [p.id, p.title]);
+  return JSON.stringify(got) === JSON.stringify(c.titles) ? [] : [`want ${JSON.stringify(c.titles)}, got ${JSON.stringify(got)}`];
+}
+test('golden: role_display (every stack), its control is found wrong, and the id never changes', () => {
+  for (const c of DISPLAY_GOLDEN.cases) eq(displayCase(c), [], c.name);
+  ok(displayCase(DISPLAY_GOLDEN.control).length > 0, 'the control is wrong on purpose and is found wrong');
+  const c = DISPLAY_GOLDEN.cases[0];
+  const script = { id: 'x', roles: c.roles, lines: [{ id: 'L1', kind: 'speech', role: 'DEM', parts: [{ say: 'x' }] }] };
+  eq(C.partTitle(C.role('DEM'), script), 'DEMEA', 'the display shows when the script is given');
+  eq(C.partTitle(C.role('DEM')), 'DEM', 'without a script the id reads as before');
+  eq(C.castParts(script)[0].id, 'role:DEM', 'the part id is the label');
+});
+
 (async () => {
   for (const [name, fn] of results) {
     const before = failures;

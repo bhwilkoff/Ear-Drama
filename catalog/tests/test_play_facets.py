@@ -221,6 +221,55 @@ with tempfile.TemporaryDirectory() as d:
     json.dump({"word": [3, 1, 0]}, open(os.path.join(d, "search", "lines", "wo.json"), "w"))
     raises("planted: a lines play number past the index fails the check", lambda: C.check_finding(d, lib), AssertionError)
 
+# --- a role's display name (catalog DECISIONS 051, B37) ----------------------------------------------------
+DISPLAY_TEXT = """THE BROTHERS
+
+PERSONS OF THE PLAY.
+
+MICIO, an old gentleman.
+DEMEA, his brother.
+SYRUS, a slave.
+CLERIMONT, a young lover.
+
+ACT I
+
+MIC. Come here.
+DEM. I will.
+"""
+
+
+def _role(n):
+    return {"name": n, "lines": 1, "words": 2}
+
+
+def _display_entry(roles, directions=()):
+    lines = [{"id": f"L{i}", "kind": "direction", "source": d} for i, d in enumerate(directions, 1)]
+    lines.append({"id": "L9", "kind": "speech", "role": roles[0], "parts": [{"say": "Come here."}]})
+    return {"id": "gut-1", "title": "T", "roles": [_role(r) for r in roles], "lines": lines}
+
+
+check("display: the list of persons names a part in full, and a name already whole needs none",
+      PF.display_names(_display_entry(["MIC", "DEM", "SYRUS"]), DISPLAY_TEXT), {"MIC": "MICIO", "DEM": "DEMEA"})
+check("display: with no list, a stage direction's one capitalized word names it",
+      PF.display_names(_display_entry(["CLER"], ["_Enter CLERIMONT._"]), "no list here\n\nCLER. Hello."), {"CLER": "CLERIMONT"})
+check("display: a list and a direction that disagree leave the label",
+      PF.display_names(_display_entry(["CLER"], ["_Enter CLERIDES._"]), DISPLAY_TEXT), {})
+check("display: a plural of the label is another word (SOLDIER is not SOLDIERS)",
+      PF.display_names(_display_entry(["SOLDIER"], ["_Enter SOLDIERS._"]), "x\n\nSOLDIER. Hi."), {})
+check("display: two labels for one name are one part split by the print, and show as neither",
+      PF.display_names(_display_entry(["CLER", "CLERI"], ["_Enter CLERIMONT._"]), "x\n\nCLER. Hi.\nCLERI. Ho."), {})
+check("display: no evidence, no display", PF.display_names(_display_entry(["ZZZ"]), DISPLAY_TEXT), {})
+check("display: an English function word is never a name",
+      PF.display_names(_display_entry(["THE"], ["_Enter THEATRE._"]), "x\n\nTHE. Hi."), {})
+_e = _display_entry(["MIC", "DEM"])
+_a = PF.annotate_display(_e, DISPLAY_TEXT)
+check("display: a role gets it only where it differs, and no line moves",
+      ([r.get("display") for r in _a["roles"]], _a["lines"] == _e["lines"], "display" in _e["roles"][0]), (["MICIO", "DEMEA"], True, False))
+check("display: a scene card names the part as the cast sheet does",
+      PF.scenes_of(dict(_a, sections=[{"line": "L9", "source": "ACT I"}], lines=[
+          {"id": "L9", "kind": "speech", "role": "MIC", "parts": [{"say": "word " * 300}]},
+          {"id": "L10", "kind": "speech", "role": "DEM", "parts": [{"say": "word " * 300}]}]))[0]["parts"], ["DEMEA", "MICIO"])
+
 # --- the real library, when built ------------------------------------------------------------------------
 REAL = os.path.join(HERE, "..", "out", "plays-library", "index.json")
 if os.path.exists(REAL):

@@ -10,3 +10,22 @@
 # only (Decisions 067 and 088, catalog/tools/harvest_grw.py; found public 2026-11-24, R4-9a).
 path grw/text
 table script_cues*
+
+# Third-party text a source has not let us republish (Decision 052, B40; inventory
+# docs/research/data/public-cache-inventory.md). Transcripts are not here: they ship by their own Release.
+#   field <member glob> <dotted.path>   a non-empty value there in a JSON member (gz or plain); [] walks a list
+#   column <table.column>               a database column that holds any value
+# RadioGOLDINdex: plots need permission to display (research 03 1.1).
+path goldin/pages
+path goldin/records
+field goldin/records.json.gz [].PLOT
+column goldin_records.plot
+# Haendiges: whole log pages, (c) 1996-2020, no license. witnesses.json.gz (facts) stays.
+path haendiges/logs
+path haendiges/index.html.gz
+# OTRRpedia: contributors' notes and synopses; the rest of each record is facts.
+field otrrpedia/programs/*.json.gz infos
+field otrrpedia/programs/*.json.gz synopses
+field otrrpedia/people/*.json.gz infos
+# archive.org: users' review bodies (the count and stars stay).
+field meta/*.json.gz reviews.texts

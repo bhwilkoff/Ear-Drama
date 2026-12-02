@@ -186,7 +186,9 @@ data class PlayScript(
     @Serializable data class Rights(val bucket: String, val evidence: List<Evidence> = emptyList())
     /** [register]: "high" or "low", the register of the part's stand-in voice where the play's own print settles it
      *  (catalog DECISIONS 049). Auto-cast reads it; nothing on screen shows it. */
-    @Serializable data class Role(val name: String, val lines: Int, val words: Int, val register: String? = null)
+    /** [display]: the name the play prints in full for a role whose speech label abbreviates it ("DEMEA" for "DEM"; catalog
+     *  DECISIONS 051). Shown on the cast sheet and the seats; the part id stays the label, so takes key on it. */
+    @Serializable data class Role(val name: String, val lines: Int, val words: Int, val register: String? = null, val display: String? = null)
 
     override val authorLine: String get() = authors.mapNotNull { it.shown }.joinToString(", ")
 
@@ -240,7 +242,8 @@ data class PlayScript(
             .sortedWith(compareByDescending<PartID> { counts.getValue(it) }.thenBy { first.getValue(it) })
         counts[PartID.SOUND] = cueRows.size
         val others = listOf(PartID.SOUND, PartID.DIRECTIONS).filter { it in counts }
-        (speaking + others).map { CastPart(it, counts.getValue(it)) }
+        val shown = displayNames
+        (speaking + others).map { CastPart(it, counts.getValue(it), it.roleName?.let { n -> shown[n] }) }
     }
 
     /**
@@ -263,6 +266,13 @@ data class PlayScript(
     }
 
     val speechLineIDs: List<String> get() = lines.filter { it.kind == ScriptLine.Kind.Speech }.map { it.id }
+
+    /** Display names by role label: a non-empty one that is not the label itself. */
+    val displayNames: Map<String, String> get() =
+        roles.mapNotNull { r -> r.display?.takeIf { it.isNotBlank() && it != r.name }?.let { r.name to it } }.toMap()
+
+    /** A part's title: its role's display name where the catalog publishes one, else the id's own title. */
+    fun titleOf(part: PartID): String = part.roleName?.let { displayNames[it] } ?: part.title
 
     /** Each role's published stand-in register by part (catalog DECISIONS 049), only "high" or "low". */
     val registers: Map<PartID, String> get() =
@@ -386,8 +396,8 @@ data class Band(val key: String, val lo: Int, val hi: Int)
 /** A place a person may put a sound: a line (and the piece of it, null for the whole line) and the cue's own words. */
 data class CueRow(val line: String, val piece: Int?, val text: String)
 
-data class CastPart(val id: PartID, val lineCount: Int) {
-    val title: String get() = id.title
+data class CastPart(val id: PartID, val lineCount: Int, val display: String? = null) {
+    val title: String get() = display ?: id.title
 }
 
 /** The bundled castable scripts (phase 1 bundles the file; PLAYS-DESIGN §3). */

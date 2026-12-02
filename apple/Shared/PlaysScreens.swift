@@ -802,7 +802,7 @@ struct PartDetail: View {
                         .modifier(ReportTakeMenu(production: production, script: script, lineID: line.id))
                 }
             }
-            .navigationTitle(part.title)
+            .navigationTitle(script.title(of: part))
         } else {
             EmptyState("Choose a part", systemImage: "theatermasks")
         }

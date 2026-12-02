@@ -152,6 +152,9 @@ nonisolated struct PlayScript: Codable, Identifiable, Sendable {
         /// "high" or "low": the register of the part's stand-in voice, where the play's own print settles it
         /// (catalog DECISIONS 049). Auto-cast reads it; nothing on screen shows it.
         var register: String? = nil
+        /// The name the play prints in full for a role whose speech label abbreviates it ("DEMEA" for "DEM"; catalog
+        /// DECISIONS 051). Shown on the cast sheet and the seats; the part id stays the label, so takes key on it.
+        var display: String? = nil
     }
 
     let id: String
@@ -249,7 +252,8 @@ nonisolated struct PlayScript: Codable, Identifiable, Sendable {
         }
         counts[.sound] = cueRows.count
         let others = [PartID.sound, .directions].filter { counts[$0] != nil }
-        return (speaking + others).map { CastPart(id: $0, lineCount: counts[$0]!) }
+        let shown = displayNames
+        return (speaking + others).map { CastPart(id: $0, lineCount: counts[$0]!, display: $0.roleName.flatMap { shown[$0] }) }
     }
 
     var speechLineIDs: [String] { lines.filter { $0.kind == .speech }.map(\.id) }
@@ -279,6 +283,20 @@ nonisolated struct PlayScript: Codable, Identifiable, Sendable {
                 }
             }
         }
+        return out
+    }
+
+    /// A part's title: its role's display name where the catalog publishes one (non-empty and not the label itself), else the
+    /// id's own title, as before.
+    func title(of part: PartID) -> String {
+        guard let name = part.roleName, let shown = displayNames[name] else { return part.title }
+        return shown
+    }
+
+    /// Display names by role label.
+    var displayNames: [String: String] {
+        var out: [String: String] = [:]
+        for r in roles { if let d = r.display, !d.trimmingCharacters(in: .whitespaces).isEmpty, d != r.name { out[r.name] = d } }
         return out
     }
 
@@ -337,7 +355,7 @@ nonisolated extension PlayScript {
         }
         var out = self
         out.lines = cut
-        out.roles = roles.compactMap { r in said[r.name].map { Role(name: r.name, lines: $0.lines, words: $0.words, register: r.register) } }
+        out.roles = roles.compactMap { r in said[r.name].map { Role(name: r.name, lines: $0.lines, words: $0.words, register: r.register, display: r.display) } }
         out.sections = sections?.filter { ids.contains($0.line) }
         out.scope = range
         out.wholeBox = WholeScript(self)
@@ -402,7 +420,8 @@ nonisolated struct CastShare: Equatable, Sendable {
 nonisolated struct CastPart: Identifiable, Hashable, Sendable {
     let id: PartID
     let lineCount: Int
-    var title: String { id.title }
+    var display: String? = nil
+    var title: String { display ?? id.title }
     /// "12 lines", or for Sound its cue rows: "34 cues", "Add sounds" with none (B32 §3.1 item 1).
     var lengthText: String {
         if id == .sound { return SoundBoard.cuesLength(lineCount) }

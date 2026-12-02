@@ -901,7 +901,7 @@ offline floor.
   first line). The first such change was the run-in speech fix of 2026-11-14 (R2-play-typography §4).
 - `scripts/<id>.json`: `{format: 1, scripts: [<one entry>]}`, the shape of
   `castable-scripts.json`, so one decoder reads both. Each of its `roles` is `{name, lines, words}` and, since
-  2026-11-26, `register`: `"high"` or `"low"`, the register of the part's stand-in voice where the play's own print
+  2026-11-26, `display` (since 2026-11-27, catalog DECISIONS 051: the name the play prints in full for a role whose speech label abbreviates it, "DEMEA" for "DEM"; present only where it differs from `name` and begins with it, absent when the print does not say; `name` stays the part id and `revision` does not move; clients show `display ?? name` on the cast sheet and the seats, and the printed label in the reader; an older library has none), and `register`: `"high"` or `"low"`, the register of the part's stand-in voice where the play's own print
   settles it (a title or word in the role's name, the list of persons, the stage directions, the play calling the
   name with a title; an actor's title or a census given name only when nothing else speaks), absent when it does
   not or when the evidence disagrees, and always absent for a crowd or a pair (`ALL`, `BOTH`, `A VOICE`,

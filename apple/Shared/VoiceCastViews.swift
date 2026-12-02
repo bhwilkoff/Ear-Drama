@@ -212,7 +212,7 @@ struct VoicePickerForm: View {
             }
         }
         .formStyle(.grouped)
-        .navigationTitle(part.title)
+        .navigationTitle(script.title(of: part))
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         .sensoryFeedback(Haptic.selection.feedback, trigger: r.entry.voice)

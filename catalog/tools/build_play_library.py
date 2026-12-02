@@ -716,7 +716,8 @@ def refined(entry):
     settled on the readings as they were; a play nothing is mended in keeps its lines byte for byte. Last, each role the
     play's own print settles takes the register of its stand-in voice (play_voices, catalog DECISIONS 049): no line moves."""
     read, args = entry.pop("_read")
-    return PV.annotate(PN.mend(PE.mend(PM.mend(PC.apply(B.refined_entry(entry, read(*args, refine=True)))))), args[0])
+    import play_facets as PF
+    return PF.annotate_display(PV.annotate(PN.mend(PE.mend(PM.mend(PC.apply(B.refined_entry(entry, read(*args, refine=True)))))), args[0]), args[0])
 
 
 def same_title_words(a, b):

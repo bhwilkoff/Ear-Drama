@@ -346,7 +346,7 @@ struct ClassPageScreen: View {
                 Section("Review") {
                     ForEach(waiting) { item in
                         let line = reviewScripts[scriptID(of: item)]?.lines.first { $0.id == item.take.lineID }
-                        ClassReviewRow(item: item, seatLabel: seatLabel(item), partTitle: PartID(rawValue: item.take.part).title,
+                        ClassReviewRow(item: item, seatLabel: seatLabel(item), partTitle: reviewScripts[scriptID(of: item)]?.title(of: PartID(rawValue: item.take.part)) ?? PartID(rawValue: item.take.part).title,
                                        words: line?.spokenText ?? "", canPlay: localTake(item) != nil,
                                        play: { play(item) }, decide: { state, note in decide(item, state, note) })
                     }
@@ -617,7 +617,7 @@ struct CastingBoardScreen: View {
         VStack(alignment: .leading, spacing: Spacing.s2) {
             HStack {
                 VStack(alignment: .leading) {
-                    Text(verbatim: PartID(rawValue: f.part).title).font(TypeRamp.bodyStrong)
+                    Text(verbatim: script?.title(of: PartID(rawValue: f.part)) ?? PartID(rawValue: f.part).title).font(TypeRamp.bodyStrong)
                     Text("\(Self.n(f.lines, "line")), \(Self.n(f.words, "word")), \(Self.n(f.scenes, "scene")), longest \(f.longest)").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
                 }
                 Spacer()

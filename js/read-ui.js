@@ -402,7 +402,7 @@ const ReadUI = (() => {
         const mineNow = s.next_mine && s.next_mine.in === 0;
         const named = s.mode === 'record' && !mineNow ? R.readerName(s, reads) : null;
         fact.textContent = named ? [`${named} is reading`, n].filter(Boolean).join(' · ')
-          : n || (reads ? [C.partTitle(reads.part), who, open ? 'Open' : null].filter(Boolean).join(' · ') : '');
+          : n || (reads ? [C.partTitle(reads.part, script), who, open ? 'Open' : null].filter(Boolean).join(' · ') : '');
       }
       paintRec(s);
       skip.hidden = !away;
@@ -518,7 +518,7 @@ const ReadUI = (() => {
           acts.push(el('button', { type: 'button', class: 'btn btn-ghost', onclick: again }, 'Again'));
         }
         return el('li', { class: 'rr-take-row', dataset: { state: r.state, line: r.line } },
-          el('div', { class: 'cast-main' }, el('span', { class: 'body-strong' }, C.partTitle(r.part)), el('span', { class: 'caption rr-take-words' }, words)),
+          el('div', { class: 'cast-main' }, el('span', { class: 'body-strong' }, C.partTitle(r.part, script)), el('span', { class: 'caption rr-take-words' }, words)),
           el('span', { class: 'caption rr-take-state' }, state), el('div', { class: 'rr-take-acts' }, ...acts));
       }));
       paintFoot(s, p);

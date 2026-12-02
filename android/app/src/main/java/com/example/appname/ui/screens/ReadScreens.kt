@@ -734,7 +734,7 @@ fun ClassPageScreen(id: String, onBack: () -> Unit, onCasting: (String, String) 
                     val take = local?.take(item.take.id)
                     com.example.appname.ui.screens.ClassReviewRow(
                         item = item, seatLabel = detail?.seats.orEmpty().firstOrNull { it.id == item.take.seat }?.label ?: "A seat",
-                        partTitle = com.example.appname.plays.PartID(item.take.part).title, words = line?.spokenText.orEmpty(), canPlay = take != null,
+                        partTitle = com.example.appname.plays.PartID(item.take.part).let { p -> reviewScripts[recordScripts[item.pid]]?.titleOf(p) ?: p.title }, words = line?.spokenText.orEmpty(), canPlay = take != null,
                         onPlay = { if (local != null && take != null) scope.launch { runCatching { heard.stop(); heard.load(container.plays.store.takeFile(local, take)); heard.toggle() } } },
                         onDecide = { state, note ->
                             scope.launch {
@@ -847,6 +847,7 @@ fun CastingBoardScreen(classId: String, productionId: String, onBack: () -> Unit
     val scope = rememberCoroutineScope()
     var detail by remember { mutableStateOf<ReadClassDetail?>(null) }
     var facts by remember { mutableStateOf<ReadClass.Facts?>(null) }
+    var castScript by remember { mutableStateOf<PlayScript?>(null) }
     var assignments by remember { mutableStateOf<List<ReadCore.Assignment>>(emptyList()) }
     var dirty by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
@@ -863,6 +864,7 @@ fun CastingBoardScreen(classId: String, productionId: String, onBack: () -> Unit
             } else {
                 container.plays.script(info.scriptID, info.scriptRevision)
             }
+            castScript = s
             if (s != null) facts = ReadClass.Facts(s) else failure = ReadCore.refusal("revision_mismatch")
         } catch (e: CancellationException) { throw e } catch (e: Exception) { failure = say(e) }
     }
@@ -870,6 +872,7 @@ fun CastingBoardScreen(classId: String, productionId: String, onBack: () -> Unit
     fun set(next: List<ReadCore.Assignment>) { assignments = next; dirty = true }
     CastingBoardContent(
         facts = facts, seats = seats, assignments = assignments, failure = failure, dirty = dirty, onBack = onBack,
+        titleOf = { p -> castScript?.titleOf(p) ?: p.title },
         onWhole = { part, seat -> set(assignments.filter { it.part != part } + if (seat.isEmpty()) emptyList() else listOf(ReadCore.Assignment(part, seat))) },
         onRange = { part, r, seat ->
             set(assignments.filter { !(it.part == part && it.from == null) && !(it.part == part && it.from == r.from) } + ReadCore.Assignment(part, seat, r.from, r.to))
@@ -898,6 +901,7 @@ fun CastingBoardContent(
     onFill: () -> Unit,
     onClear: () -> Unit,
     onSave: () -> Unit,
+    titleOf: (com.example.appname.plays.PartID) -> String = { it.title },
 ) {
     Scaffold(topBar = { BackBar(onBack, "Casting") }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(Spacing.S4.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
@@ -915,7 +919,7 @@ fun CastingBoardContent(
                     ListItem(headlineContent = { Text(s.label) }, supportingContent = { Text("${n(t.lines, "line")}, ${n(t.words, "word")}") })
                 }
                 SectionHeader("Parts")
-                facts.facts.forEach { f -> PartRow(f, facts, seats, assignments, onWhole, onRange) }
+                facts.facts.forEach { f -> PartRow(f, facts, seats, assignments, onWhole, onRange, titleOf = titleOf) }
             }
         }
     }
@@ -925,6 +929,7 @@ fun CastingBoardContent(
 private fun PartRow(
     f: ReadCore.PartFacts, facts: ReadClass.Facts, seats: List<ReadCore.Seat>, assignments: List<ReadCore.Assignment>,
     onWhole: (String, String) -> Unit, onRange: (String, ReadCore.SceneRange, String) -> Unit,
+    titleOf: (com.example.appname.plays.PartID) -> String = { it.title },
 ) {
     val whole = assignments.firstOrNull { it.part == f.part && it.from == null && it.to == null }
     val ranges = ReadCore.sceneRanges(facts.cast, f.part, facts.starts)
@@ -932,7 +937,7 @@ private fun PartRow(
     var split by remember { mutableStateOf<ReadCore.SceneRange?>(null) }
     Column(Modifier.fillMaxWidth()) {
         ListItem(
-            headlineContent = { Text(com.example.appname.plays.PartID(f.part).title, style = MaterialTheme.typography.titleMedium) },
+            headlineContent = { Text(titleOf(com.example.appname.plays.PartID(f.part)), style = MaterialTheme.typography.titleMedium) },
             supportingContent = { Text("${n(f.lines, "line")}, ${n(f.words, "word")}, ${n(f.scenes, "scene")}, longest ${f.longest}") },
             trailingContent = {
                 Box {

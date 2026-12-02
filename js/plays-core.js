@@ -35,9 +35,21 @@ const PlaysCore = (() => {
   const role = (name) => `role:${name}`;
   const roleName = (part) => (part.startsWith('role:') ? part.slice(5) : null);
   const isSpeaking = (part) => roleName(part) !== null;
-  function partTitle(part) {
+  const displayMaps = new WeakMap();
+  /** The name a script's catalog gives a role whose label abbreviates it ("DEMEA" for "DEM", catalog DECISIONS 051); the id never changes. */
+  function displayOf(script, name) {
+    if (!script || !Array.isArray(script.roles)) return null;
+    let m = displayMaps.get(script.roles);
+    if (!m) {
+      m = new Map(script.roles.filter(r => r && typeof r.display === 'string' && r.display.trim() && r.display !== r.name).map(r => [r.name, r.display]));
+      displayMaps.set(script.roles, m);
+    }
+    return m.get(name) || null;
+  }
+  /** A part's title: the role's display name when `script` is given and publishes one, else the id as before. */
+  function partTitle(part, script) {
     const name = roleName(part);
-    if (name !== null) return name;
+    if (name !== null) return displayOf(script, name) || name;
     return part === DIRECTIONS ? 'Stage directions' : 'Sound';
   }
 
@@ -242,7 +254,7 @@ const PlaysCore = (() => {
     const others = [SOUND, DIRECTIONS].filter(p => counts.has(p));
     // The register the catalog publishes for a role's stand-in voice (catalog DECISIONS 049): auto-cast only, never shown.
     const reg = new Map((script.roles || []).filter(r => r && (r.register === 'high' || r.register === 'low')).map(r => [role(r.name), r.register]));
-    return [...speaking, ...others].map(id => ({ id, lineCount: counts.get(id), title: partTitle(id), ...(reg.has(id) ? { register: reg.get(id) } : {}) }));
+    return [...speaking, ...others].map(id => ({ id, lineCount: counts.get(id), title: partTitle(id, script), ...(reg.has(id) ? { register: reg.get(id) } : {}) }));
   }
 
   /* ---- A scene's range (B31 §3.4; PLAYS-DESIGN §2.12) ----

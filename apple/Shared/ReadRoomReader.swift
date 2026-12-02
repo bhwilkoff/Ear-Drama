@@ -467,7 +467,7 @@ struct ReadTakesContent<Foot: View>: View {
         return VStack(alignment: .leading, spacing: Spacing.s1) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: PartID(rawValue: row.part).title).font(TypeRamp.bodyStrong)
+                    Text(verbatim: room.script.title(of: PartID(rawValue: row.part))).font(TypeRamp.bodyStrong)
                     Text(verbatim: words).font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted).lineLimit(1)
                 }
                 Spacer(minLength: Spacing.s2)

@@ -82,6 +82,21 @@ def tar_bytes(*names, dirs=()):
     return buf.getvalue()
 
 
+def tar_files(files):
+    """A tar of members with the given bytes; a dict is gzipped JSON."""
+    import gzip
+    import json
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w") as t:
+        for n, body in files.items():
+            if isinstance(body, (dict, list)):
+                body = gzip.compress(json.dumps(body).encode(), mtime=0)
+            ti = tarfile.TarInfo(n)
+            ti.size = len(body)
+            t.addfile(ti, io.BytesIO(body))
+    return buf.getvalue()
+
+
 def db_bytes(*sql):
     with tempfile.TemporaryDirectory() as tmp:
         p = os.path.join(tmp, "x.sqlite")
@@ -224,6 +239,25 @@ PLANTED = [
     ("a cache that is not a tar is refused: nothing could check it", {"tar": b"not a tar"}, "harvest-cache.tar.xz"),
     ("a database that is not SQLite is refused", {"db": b"not a database"}, "radio-catalog.sqlite.xz"),
 ]
+PLOTS = "CREATE TABLE goldin_records (id, plot)"
+PLANTED += [
+    ("a tar holding goldin/pages is refused (B40)", {"tar": tar_files({"goldin/pages/0001.json.gz": b"x"})}, "goldin/pages"),
+    ("a tar holding goldin/records is refused", {"tar": tar_files({"goldin/records/1.json": b"x"})}, "goldin/records"),
+    ("a tar holding haendiges/logs is refused", {"tar": tar_files({"haendiges/logs/a.html": b"x"})}, "haendiges/logs"),
+    ("a tar holding the haendiges index page is refused", {"tar": tar_files({"haendiges/index.html.gz": b"x"})},
+     "haendiges/index.html.gz"),
+    ("goldin records that carry a plot are refused",
+     {"tar": tar_files({"goldin/records.json.gz": [{"PROGNAME": "A", "PLOT": "The detective finds"}]})}, "PLOT"),
+    ("an OTRRpedia program with a synopsis is refused",
+     {"tar": tar_files({"otrrpedia/programs/1.json.gz": {"titles": [], "synopses": [{"synopsis": "A plot."}]}})}, "synopses"),
+    ("an OTRRpedia person with an info is refused",
+     {"tar": tar_files({"otrrpedia/people/1.json.gz": {"infos": [{"info": "Born in"}]}})}, "infos"),
+    ("an archive.org item with a review body is refused",
+     {"tar": tar_files({"meta/a.json.gz": {"item": {}, "reviews": {"count": 1, "texts": [{"body": "Loved it"}]}}})},
+      "reviews.texts"),
+    ("a database whose goldin plots are filled is refused", {"db": db_bytes(PLOTS, "INSERT INTO goldin_records VALUES (1, 'A plot')")},
+     "goldin_records.plot"),
+]
 for name, kw, word in PLANTED:
     _, b, st, d = setup(**kw)
     rc, out, calls = run(b, st, d, TAG)
@@ -239,6 +273,67 @@ with open(os.path.join(ROOT, "tools", "cache_denylist.txt")) as f:
     rows = [ln.split("#")[0].split() for ln in f if ln.split("#")[0].strip()]
 check("the list names the Workshop's text and the cues made of it",
       ["path", "grw/text"] in rows and ["table", "script_cues*"] in rows, rows)
+
+# 10b. What stays, and the stager (tools/stage_public_cache.py) that leaves the rest out of a copy (B40).
+_, b, st, d = setup(tar=tar_files({"goldin/records.json.gz": [{"PROGNAME": "A"}], "otrrpedia/programs/1.json.gz": {"titles": []},
+                                   "meta/a.json.gz": {"item": {}, "reviews": {"count": 3, "avg_stars": 4.0, "texts": []}},
+                                   "haendiges/witnesses.json.gz": {"a": 1}}),
+                    db=db_bytes(PLOTS, "INSERT INTO goldin_records VALUES (1, NULL)"))
+rc, out, calls = run(b, st, "--dry-run", d, TAG)
+check("facts of the same sources stay: counts, stars, witnesses, empty plots", rc == 0, out[-300:])
+
+import gzip
+import json
+with tempfile.TemporaryDirectory() as tmp:
+    cache = os.path.join(tmp, "cache")
+    for n, body in {"goldin/records.json.gz": [{"PROGNAME": "A", "PLOT": "Secret plot"}, {"PROGNAME": "B", "PLOT": ""}],
+                    "goldin/pages/1.json.gz": b"pg", "haendiges/logs/a.html": b"<p>log</p>",
+                    "haendiges/witnesses.json.gz": {"w": 1}, "grw/text/A.txt": b"script", "grw/scripts.json": {"s": 1},
+                    "otrrpedia/programs/1.json.gz": {"titles": [{"title": "T"}], "infos": [{"info": "x"}], "synopses": [{"synopsis": "y"}]},
+                    "otrrpedia/people/1.json.gz": {"links": [1], "infos": [{"info": "z"}]},
+                    "meta/a.json.gz": {"item": {"description": "uploader"}, "reviews": {"count": 2, "avg_stars": 5, "texts": [{"body": "b"}]}}}.items():
+        os.makedirs(os.path.dirname(os.path.join(cache, n)), exist_ok=True)
+        with open(os.path.join(cache, n), "wb") as f:
+            f.write(body if isinstance(body, bytes) else gzip.compress(json.dumps(body).encode()))
+    dbp = os.path.join(tmp, "work.sqlite")
+    c = sqlite3.connect(dbp)
+    c.execute("CREATE TABLE goldin_records (id, plot)")
+    c.execute("INSERT INTO goldin_records VALUES (1, 'Secret plot'), (2, NULL)")
+    c.execute("CREATE TABLE script_cues (id, text)")
+    c.execute("INSERT INTO script_cues VALUES (1, 'words')")
+    c.execute("CREATE TABLE episodes (id)")
+    c.commit()
+    c.close()
+    out_dir = os.path.join(tmp, "staged")
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "stage_public_cache.py"), cache, dbp, out_dir],
+                       capture_output=True, text=True)
+    check("the stager packs a private cache into a folder the check passes", r.returncode == 0, r.stdout + r.stderr)
+    if r.returncode == 0:
+        with tarfile.open(os.path.join(out_dir, "harvest-cache.tar.xz")) as t:
+            names = [m.name for m in t]
+            got = {m.name: json.loads(gzip.decompress(t.extractfile(m).read())) for m in t
+                   if m.name.endswith(".json.gz")}
+        check("the stager leaves out the denied paths and keeps the facts",
+              names == sorted(names) and "goldin/pages/1.json.gz" not in names and "grw/text/A.txt" not in names
+              and "haendiges/logs/a.html" not in names and "haendiges/witnesses.json.gz" in names
+              and "grw/scripts.json" in names, names)
+        check("the stager strips the plot, notes, synopses and review bodies but keeps counts and titles",
+              all("PLOT" not in x for x in got["goldin/records.json.gz"]) and got["goldin/records.json.gz"][0]["PROGNAME"] == "A"
+              and got["otrrpedia/programs/1.json.gz"] == {"titles": [{"title": "T"}]}
+              and got["otrrpedia/people/1.json.gz"] == {"links": [1]}
+              and got["meta/a.json.gz"]["reviews"] == {"count": 2, "avg_stars": 5}
+              and got["meta/a.json.gz"]["item"]["description"] == "uploader", got)
+        with lzma.open(os.path.join(out_dir, "radio-catalog.sqlite.xz")) as f, open(os.path.join(tmp, "o.sqlite"), "wb") as g:
+            g.write(f.read())
+        o = sqlite3.connect(os.path.join(tmp, "o.sqlite"))
+        tabs = [x[0] for x in o.execute("SELECT name FROM sqlite_master WHERE type='table'")]
+        check("the stager drops script_cues and empties the plots in the copy",
+              "script_cues" not in tabs and o.execute("SELECT count(plot) FROM goldin_records").fetchone()[0] == 0, tabs)
+        o.close()
+    check("the working cache and database are left as they were",
+          os.path.exists(os.path.join(cache, "goldin/pages/1.json.gz"))
+          and b"Secret plot" in gzip.decompress(open(os.path.join(cache, "goldin/records.json.gz"), "rb").read())
+          and sqlite3.connect(dbp).execute("SELECT plot FROM goldin_records WHERE id=1").fetchone()[0] == "Secret plot")
 
 # 11. Static: no line of the script uploads with --clobber.
 with open(SCRIPT) as f:

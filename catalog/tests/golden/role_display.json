@@ -1,0 +1,25 @@
+{
+ "about": "A role's display name on the cast sheet (catalog DECISIONS 051, BACKLOG B37). Run by js/plays-core.test.js, apple/Tests/RoleDisplayTests.swift and android RoleDisplayTest.kt: one rule, the same answers. A script's `roles` may carry `display` (a role whose speech label abbreviates the part's printed name: 'DEM' shows 'DEMEA'); the part id stays role:<label> for takes, saved productions and the cast. A part's title is its role's display when it is a non-empty string different from the label, else the label as before; Sound and Stage directions never change; a script whose roles carry none (an older library, a bundled play, an own script) shows every label. `lines` is [id, kind, role] with kind 'speech' or 'direction'; `titles` are the cast sheet's [part id, title] in order (speaking parts largest first, then Sound, then Stage directions where there are directions). `control` is wrong on purpose: a test that does not find it wrong tests nothing.",
+ "cases": [
+  {"name": "a role with a display shows it; the others keep their label",
+   "roles": [{"name": "DEM", "lines": 3, "words": 9, "display": "DEMEA"}, {"name": "MIC", "lines": 1, "words": 3}],
+   "lines": [["L1", "speech", "DEM"], ["L2", "speech", "DEM"], ["L3", "speech", "MIC"], ["L4", "speech", "DEM"]],
+   "titles": [["role:DEM", "DEMEA"], ["role:MIC", "MIC"], ["sound", "Sound"]]},
+  {"name": "an older library has no display: every label as before",
+   "roles": [{"name": "DEM", "lines": 2, "words": 6}, {"name": "ÆSCH", "lines": 1, "words": 3}],
+   "lines": [["L1", "speech", "DEM"], ["L2", "speech", "ÆSCH"], ["L3", "speech", "DEM"]],
+   "titles": [["role:DEM", "DEM"], ["role:ÆSCH", "ÆSCH"], ["sound", "Sound"]]},
+  {"name": "a display that is empty or the label itself is ignored",
+   "roles": [{"name": "A", "lines": 3, "words": 3, "display": ""}, {"name": "B", "lines": 2, "words": 2, "display": "B"}],
+   "lines": [["L1", "speech", "A"], ["L2", "speech", "A"], ["L3", "speech", "A"], ["L4", "speech", "B"], ["L5", "speech", "B"]],
+   "titles": [["role:A", "A"], ["role:B", "B"], ["sound", "Sound"]]},
+  {"name": "Sound and Stage directions never change, and a display keeps its accents and case",
+   "roles": [{"name": "ÆSCH", "lines": 2, "words": 6, "display": "ÆSCHINUS"}, {"name": "Cle", "lines": 1, "words": 2, "display": "Cleomenes"}],
+   "lines": [["L1", "direction", ""], ["L2", "speech", "ÆSCH"], ["L3", "speech", "Cle"], ["L4", "speech", "ÆSCH"]],
+   "titles": [["role:ÆSCH", "ÆSCHINUS"], ["role:Cle", "Cleomenes"], ["sound", "Sound"], ["directions", "Stage directions"]]}
+ ],
+ "control": {"name": "wrong on purpose: the display is not shown",
+   "roles": [{"name": "DEM", "lines": 1, "words": 3, "display": "DEMEA"}],
+   "lines": [["L1", "speech", "DEM"]],
+   "titles": [["role:DEM", "DEM"], ["sound", "Sound"]]}
+}

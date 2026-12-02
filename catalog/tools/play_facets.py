@@ -160,6 +160,42 @@ def full_names(entry):
     return out
 
 
+def display_names(entry, text):
+    """{role: the name the play prints in full} for the roles whose speech label is an abbreviation (B37, catalog DECISIONS
+    051): the word the play's list of persons prints for the part (`play_voices.aliases`), else `full_names` (the print's own
+    stage directions). Both found and different, or neither, leaves the label: a name is never guessed. Cased as the label."""
+    import play_layouts as PL
+    import play_roles as R
+    import play_voices as PV
+    skip = PL.NEVER | R.NOT_NAMES
+    names = [r["name"] for r in entry.get("roles") or []]
+    rows, _ = PV.setting(entry, text)
+    listed = PV.aliases(names, rows)
+    directions = full_names(entry)
+    out = {}
+    for n in names:
+        if " " in n or len(n) < 2 or n.lower() in skip:
+            continue
+        found = {w.upper() if n.isupper() else w for w in listed.get(n, []) if w.lower() not in skip and w not in names}
+        if n in directions:
+            found.add(directions[n])
+        if len(found) == 1:
+            out[n] = next(iter(found))
+    # A plural or a possessive of the label is another word ("SOLDIERS" for "SOLDIER", "DAMER'S"), and two labels with one
+    # name are one part split by the print: neither is shown as that name.
+    out = {n: d for n, d in out.items() if "'" not in d and "’" not in d and d.upper() not in (n.upper() + "S", n.upper() + "ES")}
+    taken = collections.Counter(out.values())
+    return {n: d for n, d in out.items() if taken[d] == 1}
+
+
+def annotate_display(entry, text):
+    """The entry with each such role's `display`; absent where it would only repeat the label. No line, id or revision moves."""
+    shown = display_names(entry, text)
+    roles = [{**{k: v for k, v in r.items() if k != "display"}, **({"display": shown[r["name"]]} if r["name"] in shown else {})}
+             for r in entry["roles"]]
+    return {**entry, "roles": roles}
+
+
 def scenes_of(entry, wpm=WORDS_PER_MINUTE):
     """Each printed section with 2 to 4 speaking parts and 1 to 12 minutes, in text order, at most six:
     {line, to, heading, voices, minutes, parts}, `to` the last line before the next section (a production's range,
@@ -168,7 +204,7 @@ def scenes_of(entry, wpm=WORDS_PER_MINUTE):
     lines = entry.get("lines") or []
     pos = {l["id"]: i for i, l in enumerate(lines)}
     secs = [s for s in entry.get("sections") or [] if s.get("line") in pos]
-    named = full_names(entry)
+    named = {r["name"]: r["display"] for r in entry.get("roles") or [] if r.get("display")} or full_names(entry)
     out = []
     for i, s in enumerate(secs):
         a = pos[s["line"]]

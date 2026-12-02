@@ -141,3 +141,14 @@ Then, and only then (a deleted asset cannot be brought back), these eleven:
 Keep a local copy of `catalog-2026-11-21`'s cache: after this, the texts exist only on the machine that harvested them.
 The five older databases hold no Workshop words. The root `README.md` and `docs/research/10-repository-move.md` name
 `catalog-2026-10-21`; the first should point at the Releases page once its cache is gone.
+
+## 6. The four marked Yes: what changed in the next cut (2026-11-27, B40; catalog DECISIONS 052)
+
+`tools/cache_denylist.txt` now carries `field` and `column` rules beside paths and tables: `goldin/records.json.gz` `[].PLOT`
+and the `goldin_records.plot` column, `goldin/pages`, `goldin/records`, `haendiges/logs`, `haendiges/index.html.gz`,
+`otrrpedia/programs` `infos` and `synopses`, `otrrpedia/people` `infos`, and `meta/*.json.gz` `reviews.texts`.
+`tools/check_cache_release.py` opens the JSON members and refuses a non-empty value there, and `tools/stage_public_cache.py`
+is the one way a public cache is packed: it only reads the working cache, so the pipeline keeps what it harvested and the
+Release carries none of it. Nothing here deletes an existing Release asset: the eleven in section 5 remain the owner's,
+and every older dated Release still holds these four sources' words until the owner says otherwise. Archive.org
+descriptions and notes stay (section 1: they are the rights evidence, public on the item page).

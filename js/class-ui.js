@@ -400,7 +400,7 @@ const ClassUI = (() => {
       ok.addEventListener('click', decide('approved', ok));
       again.addEventListener('click', decide('again', again));
       const li = h.el('li', { class: 'cl-review-row' },
-        h.el('p', { class: 'caption' }, `${label(t.seat)} · ${C.partTitle(t.part)} · ${p.title}`),
+        h.el('p', { class: 'caption' }, `${label(t.seat)} · ${C.partTitle(t.part, script)} · ${p.title}`),
         h.el('p', { class: 'body cl-review-line' }, ln ? C.spokenText(ln) : ''),
         h.el('div', { class: 'actions cl-review-acts' }, play, ok, again), note, status);
       ul.append(li);

@@ -1411,7 +1411,7 @@ const PlaysUI = (() => {
     if (!got) return;
     const { p, script } = got;
     if (!p || !script || !C.castParts(script).some(x => x.id === part)) { notOnDevice(body); return; }
-    const title = C.partTitle(part);
+    const title = C.partTitle(part, script);
     h.setTitle(title, p.title);
     $('plays-h').textContent = title;
     const back = h.el('a', { class: 'eyebrow-link section-header', href: `?production=${encodeURIComponent(id)}` }, p.title);
@@ -1598,7 +1598,7 @@ const PlaysUI = (() => {
       const who = pt.name || null;
       return h.el('li', { class: 'cast-row' },
         script ? face(script, pt.part, { who, size: 'sm' }) : null,
-        h.el('div', { class: 'cast-main' }, h.el('span', { class: 'body-strong' }, C.partTitle(pt.part)),
+        h.el('div', { class: 'cast-main' }, h.el('span', { class: 'body-strong' }, C.partTitle(pt.part, script)),
           who ? h.el('span', { class: 'caption' }, who) : null),
         play ? play(pt) : null);
     }));
