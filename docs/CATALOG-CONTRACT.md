@@ -993,6 +993,20 @@ offline floor.
     `{"collections": []}`; the owner is the editor, no agent writes an entry): `{id, title, by, note?, plays,
     added, season?, count}`, `by` shown as the credit, `note` only in the editor's words; one with fewer than three
     plays is not published, and a play id that does not resolve stops the build.
+  - `tv.json` (B36, 2026-11-27): what a TV needs to draw Browse > Plays and nothing else, about 30 KB where the index is
+    1.8 MB (a Google TV spent 4.4 s decoding the index on a release build, 10 s on a debug one, before one shelf drew; owner
+    2026-11-27: "13 seconds is too long to wait for anything on a TV"). `{format: 1, count, editor, data, plays}`: `editor` and
+    `data` are shelves in `collections.json`'s shape (`id, title, kind?, by?, note?, count, plays`) as a TV draws them, never an
+    author's collection, in the order `play_facets.tv_ids` gives (`ten-minutes`, `two-voices`, `star-part`, `one-act`, then the
+    other data collections in the file's order), each with `count` its whole collection's and `plays` the first
+    `TV_PER` (16) ids no shelf above holds (a shelf left with none is absent); `plays` is one slim row for each of those ids
+    (`id, title, kind, voices, cast, minutes, hue, era, life`, the first author in `authors`, and `picture` only when it
+    is of the play itself), the tile's own fields. A client runs the same rail code over `plays` and the shelves
+    (`FindCore.rails` with `tvIds`) and meets the shelves it would over the index. A page for a play, a search or a facet needs
+    the index and loads it then, not before; the copy kept on the device answers first, as for the index. Optional in
+    a library built before it, which a client reads through the index. `check_play_library.check_tv` holds it: at most
+    100 KB, every shelf id has a row and every row is in the index with the same title, voices, minutes and cast, no
+    field a tile does not draw, and the whole file equal to `play_facets.tv_doc` over the index and `collections.json`.
   - `characters.json`: `{format: 1, names: {NAME: [[play number, lines], ...]}}`, every speaking part's printed
     name in capitals, whitespace folded. A play number is the play's place in this index's `plays`, so the file is
     read only with the index it was built with (one archive, one deploy).
@@ -1031,7 +1045,7 @@ uploaded as `plays-library-YYYY-MM-DD.tar.xz` (`-2`, `-3` for a same-day rebuild
 overwritten) to the rolling `plays-library` Release by `tools/refresh_play_library.sh` (rsync harvest,
 build with phonemes, tests, pack, upload, read the Release's size and sha256 back). The archive holds
 `index.json`, `phonemes-report.json`, `scripts/<id>.json`, `phonemes/<id>.json` and, since B31 C3,
-`collections.json`, `characters.json` and `search/said/<p>.json`, nothing else. `tools/assemble_site.sh` uses
+`collections.json`, `tv.json` (B36), `characters.json` and `search/said/<p>.json`, nothing else. `tools/assemble_site.sh` uses
 `catalog/out/plays-library` when a run built it and otherwise runs `tools/fetch_play_library.py`, which
 downloads the newest asset, checks size and sha256 against the Release, unpacks it, and runs
 `catalog/tools/check_play_library.py` (shape, cross-file consistency, at least 100 plays). Any failure

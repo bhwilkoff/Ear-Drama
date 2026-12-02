@@ -221,10 +221,59 @@ with tempfile.TemporaryDirectory() as d:
     json.dump({"word": [3, 1, 0]}, open(os.path.join(d, "search", "lines", "wo.json"), "w"))
     raises("planted: a lines play number past the index fails the check", lambda: C.check_finding(d, lib), AssertionError)
 
+# --- B36: tv.json, the TV's shelves, small, and exactly what the index and collections make -------------------
+def tv_row(n, **more):
+    return dict(ROW, id=f"gut-{n}", title=f"Play {n}", voices=2 + n % 3, minutes=5 + n, cast=[3, 2], authors=["A", "B"], hue="comedy",
+                forbidden="never on a tile", **more)
+
+tv_rows = [tv_row(n) for n in range(1, 41)]
+tv_rows[0]["picture"] = {"url": "u", "kind": "work"}
+tv_rows[1]["picture"] = {"url": "t", "kind": "titlePage"}
+tv_coll = {"format": 1, "editor": [{"id": "ed", "title": "Ed", "by": "Me", "added": "2026-01-01", "count": 3, "plays": ["gut-3", "gut-4", "gut-5"]}],
+           "data": [{"id": "ten-minutes", "title": "Ten", "rule": "r", "count": 30, "plays": [f"gut-{n}" for n in range(1, 31)]},
+                    {"id": "two-voices", "title": "Two", "rule": "r", "count": 12, "plays": ["gut-3", "gut-4"] + [f"gut-{n}" for n in range(31, 41)]},
+                    {"id": "author-x", "title": "By X", "rule": "r", "kind": "author", "count": 2, "plays": ["gut-1", "gut-2"]},
+                    {"id": "christmas", "title": "Christmas", "rule": "r", "count": 2, "plays": ["gut-1", "gut-2"]}]}
+tv = PF.tv_doc(tv_rows, tv_coll)
+check("tv: the editor's shelf leads with the whole collection's count", [(c["id"], c["count"], c["plays"]) for c in tv["editor"]], [("ed", 3, ["gut-3", "gut-4", "gut-5"])])
+check("tv: a shelf shows at most 16 and keeps the whole count", [(c["id"], c["count"], len(c["plays"])) for c in tv["data"] if c["id"] == "ten-minutes"], [("ten-minutes", 30, 16)])
+check("tv: a play is on one shelf, the first that holds it (the editor's three are not on Two voices)",
+      next(c["plays"] for c in tv["data"] if c["id"] == "two-voices")[:2], ["gut-31", "gut-32"])
+check("tv: an author's collection is no shelf", "author-x" in [c["id"] for c in tv["data"]], False)
+check("tv: the data shelves keep tv_ids order, and a shelf of plays already shown is absent", [c["id"] for c in tv["data"]], ["ten-minutes", "two-voices"])
+tv_one = next(p for p in tv["plays"] if p["id"] == "gut-1")
+check("tv: a row is the tile's fields (the fixture has no kind) and no more", sorted(tv_one), ["authors", "cast", "hue", "id", "minutes", "picture", "title", "voices"])
+check("tv: the first author only", tv_one["authors"], ["A"])
+check("tv: a picture of the play stays, a title page does not",
+      ({p["id"]: "picture" in p for p in tv["plays"]}["gut-1"], {p["id"]: "picture" in p for p in tv["plays"]}["gut-2"]), (True, False))
+check("tv: every shelved play has a row, once", sorted(p["id"] for p in tv["plays"]), sorted({i for c in tv["editor"] + tv["data"] for i in c["plays"]}))
+with tempfile.TemporaryDirectory() as d:
+    lib = {"plays": [dict(r, rights={}) for r in tv_rows]}
+    json.dump(tv_coll, open(os.path.join(d, "collections.json"), "w"))
+    json.dump(tv, open(os.path.join(d, "tv.json"), "w"))
+    C.check_tv(d, lib)
+    for label, mend in (("a play not on any shelf", lambda t: t["plays"].append(dict(t["plays"][0], id="gut-39"))),
+                        ("a field a tile does not draw", lambda t: t["plays"][0].update(rights={})),
+                        ("a title that differs from the index", lambda t: t["plays"][0].update(title="Changed")),
+                        ("a shelf too long", lambda t: t["data"][0]["plays"].extend(["gut-1"] * 20)),
+                        ("a count of another library", lambda t: t.update(count=1)),
+                        ("a bloated file", lambda t: t.update(note="x" * (C.TV_MAX_BYTES + 1))),
+                        ("a shelf that is not what the collections make", lambda t: t["data"][0].update(title="Other"))):
+        bad = json.loads(json.dumps(tv))
+        mend(bad)
+        json.dump(bad, open(os.path.join(d, "tv.json"), "w"))
+        raises(f"planted: {label} fails the check", lambda: C.check_tv(d, lib), AssertionError)
+    os.remove(os.path.join(d, "tv.json"))
+    C.check_tv(d, lib)   # a library from before tv.json
+    check("tv.json is packed and unpacked with the library", "tv.json" in __import__("play_library_archive").FINDING, True)
+
 # --- the real library, when built ------------------------------------------------------------------------
 REAL = os.path.join(HERE, "..", "out", "plays-library", "index.json")
 if os.path.exists(REAL):
     real = json.load(open(REAL, encoding="utf-8"))
+    tv_path = os.path.join(HERE, "..", "out", "plays-library", "tv.json")
+    if os.path.exists(tv_path):
+        C.check_tv(os.path.dirname(tv_path), real)
     if "facets" in real:
         check("real: no row's title is a credit line or a periodical issue",
               [p["id"] for p in real["plays"] if PT.not_a_play(p["title"])], [])

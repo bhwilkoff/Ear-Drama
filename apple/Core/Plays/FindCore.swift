@@ -47,6 +47,29 @@ nonisolated struct PlayCollections: Codable, Hashable, Sendable {
     }
 }
 
+/// `tv.json` (contract §4.1, B36): the shelves a TV draws and a slim row for each play on them, a few KB where the index is
+/// 1.8 MB. Each shelf's `count` is its whole collection's and `plays` the ids it shows, so `FindCore.rails` over `plays` and
+/// `collections` draws what it would over the index.
+nonisolated struct PlayTvDoc: Decodable, Sendable {
+    let plays: [PlayRow]
+    let collections: PlayCollections
+    /// The whole library's play count, for the heading over the shelves.
+    let count: Int
+
+    private enum CodingKeys: String, CodingKey { case plays, count }
+
+    init(plays: [PlayRow], collections: PlayCollections, count: Int? = nil) {
+        (self.plays, self.collections, self.count) = (plays, collections, count ?? plays.count)
+    }
+
+    init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        plays = try c.decode([PlayRow].self, forKey: .plays)
+        count = (try? c.decodeIfPresent(Int.self, forKey: .count)) ?? plays.count
+        collections = try PlayCollections(from: decoder)
+    }
+}
+
 /// `characters.json`: every speaking part's printed name, each with `[play number, lines]` pairs, a play number being
 /// the play's place in the index the file was built with.
 nonisolated struct PlayCharacters: Decodable, Sendable {
@@ -238,7 +261,7 @@ nonisolated enum FindCore {
         for c in C.editor {
             let plays = take(c.plays)
             if !plays.isEmpty {
-                out.append(Rail(kind: .editor, id: c.id, title: c.title, by: c.by, note: c.note, count: c.plays.filter { byID[$0] != nil }.count, plays: plays))
+                out.append(Rail(kind: .editor, id: c.id, title: c.title, by: c.by, note: c.note, count: c.count ?? c.plays.filter { byID[$0] != nil }.count, plays: plays))
             }
         }
         let scenes = withScenes ? sceneRows(rows, voices: 2) : []

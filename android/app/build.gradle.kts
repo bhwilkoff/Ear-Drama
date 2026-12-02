@@ -101,6 +101,9 @@ android {
         versionName = marketingVersion
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // True only in the `benchmark` build type: the cold-start timings (PlaysPerf, EDPERF) and the DEBUG doors in an optimized build.
+        buildConfigField("boolean", "PERF", "false")
         vectorDrawables { useSupportLibrary = true }
 
         // The Worker (docs/WORKER.md) and the sign-in client ids. None is a
@@ -164,6 +167,17 @@ android {
                 "proguard-rules.pro",
             )
             signingConfig = signingConfigs.getByName("release")
+        }
+        // Release code (R8, not debuggable) signed with the debug key so it installs without the upload key: for measuring a cold
+        // start the way a person gets it (B36). Never published; its own application id so it sits beside the debug build.
+        create("benchmark") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            applicationIdSuffix = ".bench"
+            versionNameSuffix = "-bench"
+            isDebuggable = false
+            buildConfigField("boolean", "PERF", "true")
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 
@@ -275,6 +289,9 @@ dependencies {
 
     // Episode downloads: a persisted job per download, across process death and reboot
     implementation(libs.work.runtime)
+
+    // Installs the Baseline Profile (src/main/baseline-prof.txt) at first launch, so the TV start path runs compiled (B36)
+    implementation(libs.profileinstaller)
 
     // Image loading
     implementation(libs.coil.compose)

@@ -134,6 +134,7 @@ def check_finding(root, idx):
             assert c["rule"], c["id"]
         for c in doc["editor"]:
             assert c["by"] and c["added"] and c["count"] >= 3, c["id"]
+    check_tv(root, idx)
     path = os.path.join(root, "characters.json")
     if os.path.exists(path):
         doc = json.load(open(path, encoding="utf-8"))
@@ -170,6 +171,38 @@ def check_finding(root, idx):
                         sizes[pid] = len(json.load(open(sp, encoding="utf-8"))["scripts"][0]["lines"]) if os.path.exists(sp) else 10 ** 9
                     assert sum(ds) < sizes[pid], (f, w, pid, "a line place past the script")
                     i += 2 + flat[i + 1]
+
+
+TV_MAX_BYTES = 100_000
+
+
+def check_tv(root, idx):
+    """tv.json (contract 4.1, B36): small, every shelf's plays are in it and in the index, and it is exactly what
+    play_facets.tv_doc makes of the index and collections.json, so a TV's shelves are the web's and the phones'.
+    A library built before it carries none and passes."""
+    path = os.path.join(root, "tv.json")
+    if not os.path.exists(path):
+        return
+    import play_facets as PF
+    raw = open(path, "rb").read()
+    assert len(raw) <= TV_MAX_BYTES, f"tv.json is {len(raw)} bytes, at most {TV_MAX_BYTES}: a TV reads it before anything draws"
+    doc = json.loads(raw)
+    assert doc["format"] == FORMAT and doc["count"] == len(idx["plays"]), "tv.json names another library"
+    have = {p["id"]: p for p in doc["plays"]}
+    assert len(have) == len(doc["plays"]), "a play twice in tv.json"
+    rows = {p["id"]: p for p in idx["plays"]}
+    seen = []
+    for shelf in doc["editor"] + doc["data"]:
+        assert shelf["id"] and shelf["title"] and 1 <= len(shelf["plays"]) <= min(PF.TV_PER, shelf["count"]), shelf.get("id")
+        seen += shelf["plays"]
+    assert len(seen) == len(set(seen)) and set(seen) == set(have), "tv.json shelves and plays differ, or a play is on two shelves"
+    for pid, t in have.items():
+        r = rows[pid]
+        assert (t["title"], t.get("voices"), t.get("minutes"), t.get("cast")) == (r["title"], r["voices"], r["minutes"], r["cast"]), pid
+        assert set(t) <= set(PF.TV_ROW_KEYS) | {"authors", "picture"}, (pid, "a field a TV tile does not draw")
+    collections_path = os.path.join(root, "collections.json")
+    if os.path.exists(collections_path):
+        assert doc == PF.tv_doc(idx["plays"], json.load(open(collections_path, encoding="utf-8"))), "tv.json is not what the index and collections make"
 
 
 def check_phonemes(root, idx, min_share):

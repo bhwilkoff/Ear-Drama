@@ -1,0 +1,35 @@
+# Baseline Profile (B36): the cold start into Browse > Plays on a TV, compiled ahead of time by profileinstaller at first launch.
+# Rules, not a recording: the packages and libraries that start path runs, by wildcard (profgen reads `*` and `**`), so a new
+# class on the path is covered without a regeneration. A recorded profile from a Macrobenchmark on a real device
+# (docs/platforms/tv.md "Cold start") replaces this when the :baselineprofile module exists.
+# H hot, S startup, P post-startup.
+HSPLcom/example/appname/MainActivity;->**(**)**
+HSPLcom/example/appname/app/**;->**(**)**
+HSPLcom/example/appname/navigation/**;->**(**)**
+HSPLcom/example/appname/data/**;->**(**)**
+HSPLcom/example/appname/ui/**;->**(**)**
+HSPLcom/example/appname/plays/PlayLibraryFeed**;->**(**)**
+HSPLcom/example/appname/plays/PlayRow**;->**(**)**
+HSPLcom/example/appname/plays/PlayTvDoc**;->**(**)**
+HSPLcom/example/appname/plays/PlayIndex**;->**(**)**
+HSPLcom/example/appname/plays/FindCore**;->**(**)**
+HSPLcom/example/appname/plays/Lenient**;->**(**)**
+HSPLcom/example/appname/plays/PlaysLibrary**;->**(**)**
+HSPLkotlinx/serialization/json/**;->**(**)**
+HSPLkotlinx/serialization/internal/**;->**(**)**
+HSPLkotlinx/serialization/encoding/**;->**(**)**
+HSPLkotlinx/serialization/descriptors/**;->**(**)**
+HSPLkotlinx/coroutines/**;->**(**)**
+HSPLandroidx/compose/runtime/**;->**(**)**
+HSPLandroidx/compose/ui/**;->**(**)**
+HSPLandroidx/compose/foundation/**;->**(**)**
+HSPLandroidx/compose/animation/**;->**(**)**
+HSPLandroidx/compose/material3/**;->**(**)**
+HSPLandroidx/tv/**;->**(**)**
+HSPLio/ktor/client/**;->**(**)**
+HSPLcoil3/**;->**(**)**
+Landroidx/compose/runtime/**;
+Landroidx/compose/ui/**;
+Landroidx/compose/foundation/**;
+Lcom/example/appname/**;
+Lkotlinx/serialization/**;

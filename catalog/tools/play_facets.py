@@ -345,6 +345,56 @@ def collections_doc(rows, records, editor):
     return {"format": 1, "editor": editor_collections(rows, editor), "data": data_collections(rows, records)}
 
 
+# ---------------------------------------------------------------- the TV's shelves (B36)
+
+TV_PER = 16
+TV_RAIL_IDS = ("ten-minutes", "two-voices", "star-part", "one-act")
+TV_ROW_KEYS = ("id", "title", "kind", "voices", "cast", "minutes", "hue", "era", "life")
+TV_PICTURE_KINDS = ("work", "production", "book")
+
+
+def tv_ids(collections_doc_):
+    """The data shelves a TV draws, in order: TV_RAIL_IDS, then every other collection but an author's, in the file's
+    order (FindCore.tvIds, Android and Apple)."""
+    data = collections_doc_["data"]
+    return list(TV_RAIL_IDS) + [c["id"] for c in data if c.get("kind") != "author" and c["id"] not in TV_RAIL_IDS]
+
+
+def tv_doc(rows, collections_doc_):
+    """tv.json: what a TV needs to draw Browse > Plays and nothing else, a few KB where index.json is 1.8 MB. The shelves
+    as FindCore.rails draws them with `per` TV_PER (the editor's, then the data shelves in tv_ids order, a play on
+    the screen once, a shelf left empty absent), each shelf `{id, title, kind?, by?, note?, count, plays}` with
+    `count` the whole collection's and `plays` the ids it shows; and `plays`, a slim row for each of those ids (the
+    tile's own fields, and a picture only of the play itself), so a client runs the same rail code over these two
+    lists and meets the same shelves. A play's page is read from the index when it is opened."""
+    byid = {r["id"]: r for r in rows}
+    seen = set()
+    data = {c["id"]: c for c in collections_doc_["data"]}
+    order = [("editor", c) for c in collections_doc_["editor"]] + [("data", data[i]) for i in tv_ids(collections_doc_) if i in data]
+    shelves = {"editor": [], "data": []}
+    used = []
+    for which, c in order:
+        got = []
+        for pid in c["plays"]:
+            if len(got) >= TV_PER:
+                break
+            if pid in byid and pid not in seen:
+                seen.add(pid)
+                got.append(pid)
+        if got:
+            shelves[which].append({k: c[k] for k in ("id", "title", "kind", "by", "note") if c.get(k)} | {"count": c["count"], "plays": got})
+            used += got
+    slim = []
+    for pid in used:
+        r = byid[pid]
+        row = {k: r[k] for k in TV_ROW_KEYS if k in r}
+        row["authors"] = [a for a in r.get("authors") or [] if a][:1]
+        if (r.get("picture") or {}).get("kind") in TV_PICTURE_KINDS:
+            row["picture"] = r["picture"]
+        slim.append(row)
+    return {"format": 1, "count": len(rows), "editor": shelves["editor"], "data": shelves["data"], "plays": slim}
+
+
 # ---------------------------------------------------------------- characters and the words said (design 3.3)
 
 def characters_doc(rows, entries):
@@ -440,11 +490,13 @@ def decode_lines(flat):
 
 
 def write_finding(out, rows, entries, records, editor=None):
-    """collections.json, characters.json, search/said/<p>.json and search/lines/<p>.json beside index.json."""
+    """collections.json, tv.json, characters.json, search/said/<p>.json and search/lines/<p>.json beside index.json."""
     editor = editor if editor is not None else json.load(open(EDITOR_FILE, encoding="utf-8"))
     dump = lambda path, obj: (os.makedirs(os.path.dirname(path), exist_ok=True),
                               open(path, "w", encoding="utf-8").write(json.dumps(obj, ensure_ascii=False, separators=(",", ":")) + "\n"))
-    dump(os.path.join(out, "collections.json"), collections_doc(rows, records, editor))
+    collections_ = collections_doc(rows, records, editor)
+    dump(os.path.join(out, "collections.json"), collections_)
+    dump(os.path.join(out, "tv.json"), tv_doc(rows, collections_))
     dump(os.path.join(out, "characters.json"), characters_doc(rows, entries))
     shutil.rmtree(os.path.join(out, "search"), ignore_errors=True)
     for name, words in sorted(said_shards(rows, entries).items()):

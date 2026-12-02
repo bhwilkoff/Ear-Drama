@@ -4,24 +4,27 @@ import SwiftUI
 // Browse's Plays scope on the TV (B31 §3.7, tvOS-DESIGN §4.2): the library's data shelves as focus shelves of play
 // tiles, each headed by the rule that fills it, with the count. No facets, no scenes, no search by line and no record
 // door: the TV records nothing. A tile is a focus stop with no page to open until the reader reaches the TV (B21). The
-// index and the collections come through the one APIClient and are kept only in the URL cache (Caches).
+// shelves come from the library's small `tv.json` through the one APIClient (B36), kept in Caches/PlayLibrary/; the whole
+// index is read only for a library published without it.
 
 struct PlaysBrowse_tvOS: View {
     @Environment(CatalogStore.self) private var catalog
     @State private var rows: [PlayRow]?
     @State private var collections: PlayCollections?
+    @State private var total = 0
     @State private var failed = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s4) {
             if let rows {
-                let rails = FindCore.rails(rows, collections, scenes: false, ids: FindCore.tvIDs(collections))
+                let rails = FindCore.rails(rows, collections, per: 16, scenes: false, ids: FindCore.tvIDs(collections))
                 if rows.isEmpty || rails.isEmpty {
                     EmptyState("No plays yet", systemImage: "theatermasks")
                 } else {
-                    Text(verbatim: countText(rows.count, "play", "plays"))
+                    Text(verbatim: countText(total, "play", "plays"))
                         .font(TypeRamp.bodyStrong)
                         .foregroundStyle(Color.brandText)
+                        .onAppear { drawn() }
                     ForEach(rails) { rail in
                         TVShelf(title: rail.title) {
                             Text(verbatim: rail.count.formatted()).monospacedDigit()
@@ -42,19 +45,47 @@ struct PlaysBrowse_tvOS: View {
         .task { await load() }
     }
 
+    private func drawn() {
+        #if DEBUG
+        PerfClock.sinceLaunch("tv shelves drawn")
+        #endif
+    }
+
+    private func show(_ doc: PlayTvDoc) {
+        rows = doc.plays
+        collections = doc.collections
+        total = doc.count
+    }
+
+    /// The shelves from `tv.json` (B36), the copy kept on this device first and the published file behind it; the whole
+    /// index only when the library has no `tv.json` (one published before it). The 1.8 MB index is not on this path.
     private func load() async {
         guard rows == nil else { return }
+        #if DEBUG
+        PerfClock.sinceLaunch("plays load begins")
+        #endif
+        if let kept = await Task.detached(priority: .userInitiated, operation: { PlayTvShelves.kept() }).value {
+            show(kept)
+            Task { if let fresh = try? await PlayTvShelves.fetched() { show(fresh) } }
+            return
+        }
         do {
-            guard let data = try await APIClient.shared.playsData("library/index.json") else { rows = []; return }
-            let index = try JSONDecoder().decode(PlayRowIndex.self, from: data)
-            // An older library has no collections file: the shelves are then absent, never an error.
-            if let c = try? await APIClient.shared.playsData("library/collections.json") {
-                collections = try? JSONDecoder().decode(PlayCollections.self, from: c)
-            }
-            rows = index.plays
+            if let doc = try await PlayTvShelves.fetched() { show(doc); return }
+            try await loadFromIndex()
         } catch {
             failed = true
         }
+    }
+
+    private func loadFromIndex() async throws {
+        guard let data = try await APIClient.shared.playsData("library/index.json") else { rows = []; return }
+        let index = try JSONDecoder().decode(PlayRowIndex.self, from: data)
+        // An older library has no collections file: the shelves are then absent, never an error.
+        if let c = try? await APIClient.shared.playsData("library/collections.json") {
+            collections = try? JSONDecoder().decode(PlayCollections.self, from: c)
+        }
+        total = index.plays.count
+        rows = index.plays
     }
 }
 

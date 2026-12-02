@@ -17,6 +17,7 @@ android {
     buildTypes {
         debug {}
         release {}
+        create("benchmark") { matchingFallbacks += "release" }
     }
 
     compileOptions {

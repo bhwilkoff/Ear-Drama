@@ -90,11 +90,11 @@ class MainActivity : ComponentActivity() {
      * tools/app_config.py hooks). DEBUG builds only: a no-op in release.
      */
     private fun openDoors(intent: Intent?) {
-        if (!BuildConfig.DEBUG) return
+        if (!BuildConfig.DEBUG && !BuildConfig.PERF) return
         val extras = intent?.extras ?: return
         @Suppress("DEPRECATION")
         val map = extras.keySet().associateWith { extras.get(it) }
-        val doors = LaunchDoors.from(map, debug = BuildConfig.DEBUG)
+        val doors = LaunchDoors.from(map, debug = true)
         if (doors.mute) playerMuted = true
         if (doors.forceOffline) forceOffline = true
         if (doors.studioStub) com.example.appname.navigation.StudioDoor.stub = true
@@ -104,6 +104,7 @@ class MainActivity : ComponentActivity() {
         com.example.appname.navigation.FindDoor.query = doors.playQuery
         com.example.appname.navigation.FindDoor.picks = doors.playPicks
         com.example.appname.navigation.FindDoor.scope = doors.browseScope
+        extras.getString("appname_library_root")?.let { com.example.appname.navigation.FindDoor.libraryRoot = it }
         if (doors.voicesStep) com.example.appname.navigation.VoicesStepDoor.force = true
         com.example.appname.navigation.ReadRoomDoor.part = doors.startReadPart
         com.example.appname.navigation.ReadRoomDoor.record = doors.startReadRecord

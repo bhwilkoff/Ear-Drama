@@ -204,6 +204,9 @@ object FindDoor {
     @Volatile var picks: String? = null
     @Volatile var scope: String? = null
 
+    /** `appname_library_root` (DEBUG and `benchmark` builds): where the play library is read from instead of the site, e.g. a LAN server (B36). */
+    @Volatile var libraryRoot: String? = null
+
     /** `voices=1-2,form=comedy` as picks. */
     fun picksOf(text: String?): Map<String, String> =
         text.orEmpty().split(',').mapNotNull { p -> p.split('=', limit = 2).takeIf { it.size == 2 && it[0].isNotBlank() }?.let { it[0].trim() to it[1].trim() } }.toMap()

@@ -526,6 +526,32 @@ private fun MoreLines(left: Int, onMore: () -> Unit) {
 @Composable
 fun PlaysScopeTv(onOpenScript: (String) -> Unit, modifier: Modifier = Modifier) {
     val container = LocalAppContainer.current
+    val feed = container.plays.feed
+    val tv by feed.tv.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(Unit) { feed.loadTv() }
+    when (val t = tv) {
+        PlayLibraryFeed.Tv.Loading -> Box(modifier.fillMaxSize()) { RowSpinner() }
+        is PlayLibraryFeed.Tv.Ready -> {
+            val rails = remember(t) { FindCore.rails(t.rows, t.collections, per = 16, withScenes = false, ids = FindCore.tvIds(t.collections)) }
+            // A play's page needs the whole index; reading it behind the shelves, once they are up, means it is usually there by the time a tile is opened.
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                kotlinx.coroutines.delay(WARM_INDEX_AFTER_MS)
+                container.plays.loadRows()
+            }
+            Box(modifier.fillMaxSize()) {
+                if (rails.isEmpty()) EmptyMessage("No plays yet.", claimTvFocus = false) else PlayShelvesTv(rails, onOpenScript)
+            }
+        }
+        PlayLibraryFeed.Tv.None -> PlaysScopeTvFromIndex(onOpenScript, modifier)
+    }
+}
+
+private const val WARM_INDEX_AFTER_MS = 2_500L
+
+/** The same shelves read from the whole index and `collections.json`: a library published before `tv.json`, or none reachable yet. */
+@Composable
+private fun PlaysScopeTvFromIndex(onOpenScript: (String) -> Unit, modifier: Modifier = Modifier) {
+    val container = LocalAppContainer.current
     val state = rememberPlayRows()
     val ready = state as? PlayLibraryFeed.Rows.Ready
     val collections by produceState<PlayCollections?>(null, ready?.published) { value = if (ready?.published == true) container.plays.feed.collections() else null }
@@ -549,6 +575,10 @@ fun PlaysScopeTv(onOpenScript: (String) -> Unit, modifier: Modifier = Modifier) 
 /** The TV's shelves: each its rule and count over a focus row of tiles. */
 @Composable
 fun PlayShelvesTv(rails: List<FindCore.Rail>, onOpenScript: (String) -> Unit, modifier: Modifier = Modifier) {
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        androidx.compose.runtime.withFrameNanos { }
+        com.example.appname.plays.PlaysPerf.sinceProcessStart("tv shelves drawn")
+    }
     LazyColumn(modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
         items(rails, key = { it.id }) { rail ->
             Column {

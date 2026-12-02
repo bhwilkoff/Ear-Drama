@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The `benchmark` build only (B36): plain http to a play library served on the LAN (the appname_library_root door), so a slim
+         library can be measured before it is published. Never in a release build. -->
+    <application android:usesCleartextTraffic="true" />
+</manifest>

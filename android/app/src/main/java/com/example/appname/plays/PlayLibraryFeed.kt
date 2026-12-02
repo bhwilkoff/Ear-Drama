@@ -32,7 +32,7 @@ fun interface LibraryTransport {
 class KtorLibraryTransport(private val client: HttpClient, private val root: String = DEFAULT_ROOT) : LibraryTransport {
     override suspend fun get(path: String): String? = withTimeout(TIMEOUT_MS) {
         val t0 = System.nanoTime()
-        val response = client.get(root + path)
+        val response = client.get((com.example.appname.navigation.FindDoor.libraryRoot ?: root) + path)
         when {
             response.status == HttpStatusCode.NotFound -> null
             response.status.isSuccess() -> response.bodyAsText().also { PlaysPerf.say("fetch $path", t0, "${it.length} chars") }
@@ -93,6 +93,64 @@ class PlayLibraryFeed(
     /** Waits for the refresh behind a kept copy, if one started (the tests'; the app never waits on it). */
     suspend fun refreshed() { refresh?.join() }
 
+    /** What a TV draws Browse > Plays from: `tv.json`'s shelves, or [None] when the library has no such file (read the index instead). */
+    sealed interface Tv {
+        data object Loading : Tv
+        data class Ready(val rows: List<PlayRow>, val collections: PlayCollections) : Tv
+        data object None : Tv
+    }
+
+    private val _tv = MutableStateFlow<Tv>(Tv.Loading)
+    val tv: StateFlow<Tv> = _tv
+    private val tvLock = Mutex()
+    private var tvRefresh: Job? = null
+
+    /**
+     * The TV's shelves, without the index: the copy of `tv.json` kept on this device answers at once and the published file is asked
+     * for behind it; a device with no copy waits for one small file. [Tv.None] when there is neither (an older library, offline).
+     * The 1.8 MB index and its decode are not on this path: a play's page loads them ([loadRows]).
+     */
+    suspend fun loadTv() = tvLock.withLock {
+        if (_tv.value is Tv.Ready) return@withLock
+        _tv.value = PlaysPerf.time("loadTv") {
+            val kept = withContext(Dispatchers.IO) {
+                try {
+                    cache("tv.json")?.takeIf { it.exists() }?.readText()?.let { t -> t to PlayTvDoc.decode(t) }?.takeIf { it.second.plays.isNotEmpty() }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    null
+                }
+            }
+            if (kept != null) {
+                tvRefresh = scope.launch { refreshTv(kept.first) }
+                Tv.Ready(kept.second.plays, kept.second.collections)
+            } else {
+                val got = withContext(Dispatchers.IO) { tvFetched() }
+                if (got != null) Tv.Ready(got.second.plays, got.second.collections) else Tv.None
+            }
+        }
+    }
+
+    /** Waits for the refresh behind a kept `tv.json`, if one started (the tests'). */
+    suspend fun tvRefreshed() { tvRefresh?.join() }
+
+    private suspend fun tvFetched(): Pair<String, PlayTvDoc>? = try {
+        val text = transport.get("tv.json")
+        text?.let { t -> PlaysPerf.time("decode tv", { "${t.length} chars" }) { PlayTvDoc.decode(t) }.takeIf { it.plays.isNotEmpty() }?.also {
+            runCatching { cache("tv.json")?.apply { parentFile?.mkdirs() }?.writeText(t) }
+        }?.let { t to it } }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
+    }
+
+    private suspend fun refreshTv(keptText: String) {
+        val fresh = tvFetched() ?: return
+        if (fresh.first != keptText) _tv.value = Tv.Ready(fresh.second.plays, fresh.second.collections)
+    }
+
     private suspend fun keptIndex(): Pair<String, PlayIndex>? = try {
         val text = PlaysPerf.time("read kept index") { cache("index.json")?.takeIf { it.exists() }?.let { String(it.readBytes(), Charsets.UTF_8) } }
         text?.let { t -> PlaysPerf.time("decode kept index", { "${t.length} chars" }) { PlayIndex.decode(t) }.takeIf { it.plays.isNotEmpty() }?.let { t to it } }
@@ -119,6 +177,7 @@ class PlayLibraryFeed(
     /** Forgets an unavailable answer so the next [loadRows] asks again. */
     fun retry() {
         if (_rows.value is Rows.Unavailable) _rows.value = Rows.Loading
+        if (_tv.value is Tv.None) _tv.value = Tv.Loading
     }
 
     private suspend fun read(): Rows {
@@ -208,7 +267,7 @@ class PlayLibraryFeed(
         collectionsRead?.let { return it }
         if ((_rows.value as? Rows.Ready)?.published != true) return null
         val text = try { transport.get("collections.json") } catch (e: CancellationException) { throw e } catch (e: Exception) { null } ?: return null
-        return runCatching { PlayCollections.decode(text) }.getOrNull()?.also { collectionsRead = it }
+        return runCatching { withContext(Dispatchers.Default) { PlayCollections.decode(text) } }.getOrNull()?.also { collectionsRead = it }
     }
 
     /** `characters.json`, read once; null in an older library or the bundle. Throws when the file could not be fetched. */

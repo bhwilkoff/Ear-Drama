@@ -54,6 +54,26 @@ data class PlayCollections(
     }
 }
 
+/**
+ * `tv.json` (contract §4.1, B36): the shelves a TV draws and a slim row for each play on them, a few KB where `index.json` is 1.8 MB.
+ * Read before anything draws on a TV; the full index is read only when a play's page needs it. Each shelf's `count` is its whole
+ * collection's and `plays` the ids it shows, so [FindCore.rails] over [collections] and [plays] draws what it would over the index.
+ */
+@Serializable
+data class PlayTvDoc(
+    val format: Int = 1,
+    val count: Int = 0,
+    @Serializable(with = LenientCollections::class) val editor: List<PlayCollection> = emptyList(),
+    @Serializable(with = LenientCollections::class) val data: List<PlayCollection> = emptyList(),
+    val plays: List<PlayRow> = emptyList(),
+) {
+    val collections: PlayCollections get() = PlayCollections(editor, data)
+
+    companion object {
+        fun decode(text: String): PlayTvDoc = PlayIndex.json.decodeFromString(serializer(), text)
+    }
+}
+
 /** `characters.json`: every speaking part's printed name, each with `[play number, lines]` pairs, a play number being the play's place in the index the file was built with. */
 @Serializable
 data class PlayCharacters(val names: Map<String, List<List<Int>>> = emptyMap()) {
@@ -234,7 +254,7 @@ object FindCore {
         val c = collections ?: PlayCollections()
         for (e in c.editor) {
             val plays = take(e.plays)
-            if (plays.isNotEmpty()) out += Rail(RailKind.Editor, e.id, e.title, e.plays.count { it in byId }, by = e.by, note = e.note, plays = plays)
+            if (plays.isNotEmpty()) out += Rail(RailKind.Editor, e.id, e.title, e.count ?: e.plays.count { it in byId }, by = e.by, note = e.note, plays = plays)
         }
         val all = if (withScenes) sceneRows(rows, 2) else emptyList()
         val shown = mutableListOf<SceneHit>()
