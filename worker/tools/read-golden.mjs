@@ -186,6 +186,65 @@ add("recordRefusal", [record, cast, classMembers[1], "zz"], "no such line");
 add("joinSnapshot", [{ ...adultRecord, leader: "ann" }, cast, named, "bob", T + 1000], "names travel with members, and the receiver is the leader");
 add("joinSnapshot", [{ ...record, leader: "d2" }, cast, classMembers, "teacher", T + 1000], "the teacher receives while a seat leads");
 
+// Protocol v2 (B41-read-together.md §5.2): readers turn the page, hold, cast, going around the room, the voice device.
+const v2 = { ...adultClaimed, owner_name: "Ben", cursor: "l2", cursor_gen: 0 };
+const v2Open = { ...v2, read_open: true };
+const noTv = adultMembers.filter((x) => x.id !== "tv");
+add("newRoom", [{ code: "ABC123", kind: "adult", script_id: "gut-1", script_revision: "r1" }, cast, "host", T], "v2: an adult room's readers turn the page; nothing held, no round");
+add("applyMessage", [world(v2, adultMembers), "ann", { type: "turn", line: "l2", base: 0 }, T + 1000], "v2: the line's reader turns it; the cursor goes to the next line someone holds");
+add("applyMessage", [world({ ...v2, cursor: "l4", cursor_gen: 2 }, adultMembers), "ann", { type: "turn", line: "l4", base: 2 }, T + 1000], "v2: a sound and an open part are skipped");
+add("applyMessage", [world({ ...v2, cursor: "l3", cursor_gen: 1, turned: { line: "l2", base: 0 } }, adultMembers), "ann", { type: "turn", line: "l2", base: 0 }, T + 1000], "v2: a retried turn is a repeat");
+add("applyMessage", [world({ ...v2, cursor: "l2", cursor_gen: 3 }, adultMembers), "ann", { type: "turn", line: "l2", base: 2 }, T + 1000], "v2: a turn from an old generation is stale");
+add("applyMessage", [world(v2, adultMembers), "bob", { type: "turn", line: "l2", base: 0 }, T + 1000], "v2: another reader's line is not yours to turn");
+add("applyMessage", [world({ ...v2, cursor: "l1" }, adultMembers), "host", { type: "turn", line: "l1", base: 0 }, T + 1000], "v2: the leader turns a direction nobody holds");
+add("applyMessage", [world({ ...klass, cursor: "l2" }, classMembers), "d1", { type: "turn", line: "l2", base: 0 }, T + 1000], "v2: a class's teacher turns the page unless it says otherwise");
+add("applyMessage", [world({ ...v2Open, cursor: "l6", cursor_gen: 3 }, adultMembers), "host", { type: "turn", line: "l6", base: 3 }, T + 1000], "v2: an open part the voice reads is not skipped");
+add("applyMessage", [world({ ...v2Open, cursor: "l7", cursor_gen: 4 }, adultMembers), "tv", { type: "turn", line: "l7", base: 4 }, T + 1000], "v2: the voice turns the open line when its stand-in ends");
+add("applyMessage", [world({ ...v2Open, cursor: "l8", cursor_gen: 5 }, adultMembers), "tv", { type: "turn", line: "l8", base: 5 }, T + 1000], "v2: the voice never turns a reader's line");
+add("applyMessage", [world(v2, adultMembers), "host", { type: "readers-turn", on: false }, T + 1000], "v2: the leader paces instead");
+add("applyMessage", [world({ ...v2, readers_turn: false }, adultMembers), "ann", { type: "turn", line: "l2", base: 0 }, T + 1000], "v2: with readers_turn off a reader's turn is refused");
+add("applyMessage", [world(v2, adultMembers), "host", { type: "hold", on: true }, T + 1000], "v2: the leader holds");
+add("applyMessage", [world(v2, adultMembers), "ann", { type: "hold", on: true }, T + 1000], "v2: only the leader or the owner holds");
+add("applyMessage", [world({ ...v2, held: true, held_by: "host" }, adultMembers), "ann", { type: "turn", line: "l2", base: 0 }, T + 1000], "v2: held: a turn is refused");
+add("applyMessage", [world({ ...v2, held: true, held_by: "host" }, adultMembers), "host", { type: "cursor", line: "l6", base: 0 }, T + 1000], "v2: held: the leader still moves the cursor");
+add("applyMessage", [world({ ...adultRecord, cursor: "l2", held: true, held_by: "host" }, adultMembers), "ann", { type: "line-done", line: "l2", base: 0 }, T + 1000], "v2: held: line-done is refused");
+add("applyMessage", [world({ ...v2, leader: "ann", held: true, held_by: "ann" }, adultMembers), "ann", { type: "leave" }, T + 1000], "v2: a hold ends when whoever held leaves");
+add("applyMessage", [world(v2, adultMembers), "host", { type: "cast", part: "role:LUCY", to: "bob" }, T + 1000], "v2: the leader's cast overrides a claim");
+add("applyMessage", [world(v2, adultMembers), "host", { type: "cast", part: "role:LUCY", to: null }, T + 1000], "v2: cast to null opens a part");
+add("applyMessage", [world(v2, adultMembers), "host", { type: "cast", part: "role:NURSE", to: "tv" }, T + 1000], "v2: a screen is never cast");
+add("applyMessage", [world(v2, adultMembers), "ann", { type: "cast", part: "role:NURSE", to: "bob" }, T + 1000], "v2: only the leader casts");
+add("applyMessage", [world(klass, classMembers), "teacher", { type: "cast", part: "role:NURSE", to: "d1" }, T + 1000], "v2: a class casts on its board");
+add("applyMessage", [world({ ...v2, cursor: "l1" }, adultMembers), "host", { type: "round", on: true }, T + 1000], "v2: going around: the readers present in join order, from the cursor");
+add("applyMessage", [world(v2, adultMembers), "host", { type: "round", on: true, order: ["bob", "ann"] }, T + 1000], "v2: going around in the leader's order");
+add("applyMessage", [world(v2, adultMembers), "host", { type: "round", on: true, order: ["tv"] }, T + 1000], "v2: a round of readers present only");
+add("applyMessage", [world({ ...klass, cursor: "l1" }, [...classMembers, m("aide", 600, 600)]), "teacher", { type: "round", on: true }, T + 1000], "v2: a class goes around its seated readers");
+const going = { ...v2, cursor: "l1", round: { order: ["host", "ann", "bob"], from: "l1" } };
+for (const line of ["l2", "l3", "l4", "l6", "l7", "l8"]) add("whoReads", [going, cast, adultMembers, line, T + 3000], `v2: going around, each speech: ${line}`);
+add("whoReads", [{ ...going, round: { order: ["host", "ann"], from: "l4" } }, cast, adultMembers, "l2", T + 3000], "v2: a line before the round keeps its claim");
+add("nextMine", [going, cast, adultMembers[1], "l1"], "v2: going around: my next speech");
+add("nextMine", [going, cast, adultMembers[2], "l1"], "v2: going around: whatever my part");
+add("applyMessage", [world({ ...going, cursor: "l2", cursor_gen: 1 }, adultMembers), "host", { type: "turn", line: "l2", base: 1 }, T + 1000], "v2: a turn under the round goes by the round");
+add("applyMessage", [world({ ...going, cursor: "l3", cursor_gen: 2 }, adultMembers), "ann", { type: "leave" }, T + 1000], "v2: a reader who leaves on their speech: the next reader takes it");
+add("applyMessage", [world({ ...going, cursor: "l2", cursor_gen: 1 }, adultMembers), "bob", { type: "leave" }, T + 1000], "v2: a reader who leaves on another's speech: the order closes up");
+add("settle", [{ ...going, claims: {} }, adultMembers.map((x) => (x.id === "host" ? { ...x, seen_at: T + 40 * MIN } : x)), T + 40 * MIN], "v2: a reader in the round is not forgotten while away");
+add("recordRefusal", [{ ...going, mode: "record" }, cast, adultMembers[1], "l7"], "v2: going around, a reader records their turn's line");
+// A speech is one part's lines until another part speaks; a sound between two of one part's lines does not end it.
+const speechCast = [["l1", "directions"], ["l2", "role:LUCY"], ["l3", "role:LUCY"], ["l4", "role:TOM"], ["l5", "sound"], ["l6", "role:TOM"], ["l7", "role:NURSE"], ["l8", "role:LUCY"]];
+for (const line of ["l3", "l6", "l7", "l8"]) add("whoReads", [going, speechCast, adultMembers, line, T + 3000], `v2: going around, one part's lines are one speech: ${line}`);
+add("applyMessage", [world(v2, adultMembers), "ann", { type: "round", on: true }, T + 1000], "v2: only the leader goes around");
+add("applyMessage", [world(v2, adultMembers), "host", { type: "round", on: true, order: ["ann", "bob", "ann"] }, T + 1000], "v2: a reader is in the round once");
+add("applyMessage", [world(v2, adultMembers), "ann", { type: "readers-turn", on: false }, T + 1000], "v2: only the leader switches readers_turn");
+add("applyMessage", [world(v2, adultMembers.map((x) => (x.id === "bob" ? { ...x, seen_at: T } : x))), "host", { type: "cast", part: "role:NURSE", to: "bob" }, T + 3 * MIN], "v2: a part is cast only to a reader present");
+add("voiceOf", [v2Open, adultMembers, T + 3000], "v2: the voice is the screen while Read open parts is on");
+add("voiceOf", [v2Open, noTv, T + 3000], "v2: no screen: the leader is the voice");
+add("voiceOf", [v2, adultMembers, T + 3000], "v2: Read open parts off: no voice");
+add("voiceOf", [v2Open, [...adultMembers, m("tv2", 1500, 1500, "screen")], T + 3000], "v2: two screens: the one that joined first");
+add("voiceOf", [v2Open, noTv.map((x) => ({ ...x, seen_at: T })), T + 3 * MIN], "v2: nobody present to speak");
+add("joinSnapshot", [{ ...going, read_open: true, held: true, held_by: "host" }, cast, adultMembers, "ann", T + 1000], "v2: the snapshot carries readers_turn, held, held_by, round and voice");
+add("joinSnapshot", [{ ...going, cursor: "l3" }, cast, adultMembers, "bob", T + 1000], "v2: a late joiner's next speech under the round");
+const { readers_turn: _rt, held: _h, held_by: _hb, round: _r, turned: _t, ...oldRoom } = adultClaimed;
+add("joinSnapshot", [oldRoom, cast, adultMembers, "ann", T + 1000], "v2: a room made before v2 has nothing on");
+
 const constants = {
   PROTOCOL_VERSION: P.PROTOCOL_VERSION,
   CODE_ALPHABET: P.CODE_ALPHABET,

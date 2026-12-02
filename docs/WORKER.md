@@ -34,7 +34,7 @@ Cloudflare, Apple, or Google is the owner's.
 | `worker/src/http.js` | JSON responses, CORS, `limited()`, body parsing |
 | `worker/src/room-protocol.js` | Listen Together's protocol and arbiter, pure: state, handoff, expiry, codes, clock, drift |
 | `worker/src/rooms.js` | the rooms' HTTP and D1 adapter, and the room sweep |
-| `worker/src/read-protocol.js` | read rooms' protocol and arbiter, pure: cursor, leading, parts, seats, late join, leader gone, codes, clock |
+| `worker/src/read-protocol.js` | read rooms' protocol and arbiter, pure: cursor, leading, parts, seats, late join, leader gone, codes, clock; v2: turn, hold, cast, round, the voice device |
 | `worker/src/read-rooms.js` | read rooms' transports: the `ReadRoom` Durable Object (sockets and polls) and the D1 polling fallback |
 | `worker/tools/read-golden.mjs`, `worker/test/read-golden.json` | the read protocol's golden cases, shared by every client port |
 | `worker/migrations/0006_read_rooms.sql` | the D1 schema for polled read rooms |
@@ -367,9 +367,39 @@ their place; the last reader's ends the room), `read-open { open }` (the leader'
 t0, server_time }`), `end`. Refusals: `leader_only`, `stale` (with the current
 cursor generation), `part_taken` (with the holder), `not_your_line`,
 `no_such_member`, `class_assignments_only`, `readers_only`, `screens_do_not_lead`,
-`not_a_member`, `seat_key_required`, `rate_limited`. The key never travels in a URL. The snapshot carries `leader_name` (the leader's seat label, or the room owner's own `owner_name` given when the room opens; else null) so readers see "Waiting for <name>", and `read_open`. `owner_name` passes the name filter as a joiner's name does (`422 bad_name`). A removed
+`not_a_member`, `seat_key_required`, `rate_limited`, and from v2 `held` (409), `readers_turn_off` (409), `bad_order` (422). The key never travels in a URL. The snapshot carries `leader_name` (the leader's seat label, or the room owner's own `owner_name` given when the room opens; else null) so readers see "Waiting for <name>", and `read_open`. `owner_name` passes the name filter as a joiner's name does (`422 bad_name`). A removed
 member's socket gets `not_a_member` and closes (4003), and a poll of theirs answers it; a leaver's `send` over HTTP
 answers `{ left: true }`.
+
+**Protocol v2** (B41, `docs/research/design/B41-read-together.md` §5.2; `PROTOCOL_VERSION` 2, additive, a v1
+client ignores the new fields). Messages:
+
+- `turn { line, base }`: a reader ends the line at the cursor that they hold (claim, seat, or the round), or the leader
+  any line, or the voice device an open line it speaks. The cursor moves to the next line someone holds or the voice
+  reads; directions, sounds and open parts nobody reads are skipped. Refused `readers_turn_off` when the room's
+  `readers_turn` is off, `held` while held, `not_your_line`, `stale` (with `cursor_gen`) for an old base or a line
+  that is not the cursor. A retry of the turn that just applied (same `line` and `base`) changes nothing.
+- `readers-turn { on }` (the leader): on by default in an adult room, off in a class.
+- `hold { on }` (the leader or the owner): while held, `turn` and `line-done` answer `held`; the leader's own `cursor`
+  still applies. A hold ends when whoever held leaves.
+- `cast { part, to }` (an adult room's leader): gives a part to a live reader over any claim, or opens it with
+  `to: null`; a class answers `class_assignments_only`, a screen `readers_only`.
+- `round { on, order? }` (the leader): going around the room a speech at a time from the cursor, in `order` (distinct
+  live readers, else `bad_order`) or the live readers' join order (a class's seated readers). A speech is one part's
+  lines until another part speaks. While on, the round decides who holds each line from its `from`; a reader who leaves
+  drops out at the next line, and a reader in the round is not forgotten while away.
+
+The snapshot adds `readers_turn`, `held`, `held_by` (a name, as `leader_name`), `round: { order, from }` or null, and
+`voice`: `voiceOf`, while Read open parts is on, the earliest-joined live screen, else the leader if present, else null.
+
+**Free plan, requests per reading** (estimated 2026-11-27 from the code, not yet measured on the deployed Worker).
+Durable Object requests: each forwarded HTTP call is one; incoming socket messages bill 20 to 1; outgoing are free.
+A class of 30 on sockets reading 180 lines in 30 minutes: about 61 Worker requests (open, 30 joins, 30 socket
+upgrades) and about 340 billed Durable Object requests (those 61, plus 30 hellos, 180 turns and 5,400 pings at one
+per 10 s per socket, divided by 20). The pings, not the turns, are most of it; v2 adds no message per line, since a
+reader's `turn` replaces the leader's `cursor`. Four adults reading 300 lines in an hour: about 100. So about 290
+class readings a day fit the free 100,000. A room on long polls instead costs about one request per member per change
+plus one per member per 20 s idle: about 8,000 for that class, about 12 a day.
 
 **Record in the room** (T5, PLAYS-DESIGN §12.10). A take crosses the Worker only from a reader who
 holds the line (`recordRefusal`: Record mode, a reader, an adult's claimed part or a seat's
@@ -1034,8 +1064,8 @@ until a TV client signs in and the owner decides how they should.
 ```sh
 cd worker
 npm ci
-npm test                 # 652 tests in workerd with a local D1, local Durable Objects, and a fake archive.org
-npm run test:mutations   # 491 deliberate breaks; every one must turn the suite red
+npm test                 # 759 tests in workerd with a local D1, local Durable Objects, and a fake archive.org
+npm run test:mutations   # 536 deliberate breaks; every one must turn the suite red
 node test/mutations.mjs --check              # every break still matches its source, nothing run
 node test/mutations.mjs --only "name,name"   # just those, after fixing a survivor
 node tools/castable-manifest.mjs             # after every rebuild of the BUNDLED scripts; the library's rows build with the site

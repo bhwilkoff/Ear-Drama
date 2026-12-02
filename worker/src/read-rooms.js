@@ -80,6 +80,10 @@ const STATUS = {
   no_such_pair: 404,
   pair_expired: 410,
   bad_name: 422,
+  // Protocol v2 (B41): a held room, a room the leader paces, and a round of people who are not here.
+  held: 409,
+  readers_turn_off: 409,
+  bad_order: 422,
 };
 
 const refuse = (error, detail) => problem(STATUS[error] || 400, error, detail);

@@ -18,13 +18,18 @@
  * (room-protocol.js) and are copied with their constants, so a code read
  * aloud means the same thing in both (a test checks the two agree).
  *
+ * Version 2 (B41-read-together.md §5.2) adds, without changing a v1 message:
+ * readers turning the page (`turn`, `readers-turn`), the leader's `hold`,
+ * `cast` and `round` (going around the room, a speech at a time), and the
+ * voice device (`voiceOf`). A v1 client ignores the new snapshot fields.
+ *
  * Shapes:
  *   cast    [[lineId, part], ...] in script order (plays-relay.js parseCast)
  *   member  { id, role: "reader" | "screen", seat: string | null, name: string | null, joined_at, seen_at }
  *   room    see newRoom
  */
 
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;
 
 export const CODE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 export const CODE_LENGTH = 6;
@@ -121,6 +126,43 @@ function partSet(cast) {
   return new Set(cast.map((l) => l[1]));
 }
 
+/** A part someone speaks (plays-relay.js isSpeaking), not a direction or a sound. */
+function spoken(part) {
+  return typeof part === "string" && part.startsWith("role:");
+}
+
+const speechMemo = new WeakMap();
+
+/**
+ * GOING AROUND THE ROOM, a speech at a time (owner, 2026-11-27: "each speech"). For each line from the round's
+ * `from`, the number of the speech it belongs to, counting from 0; -1 for a line before `from` or one nobody speaks.
+ * A speech is one part's lines until another part speaks: a direction or a sound between them does not end it.
+ */
+function speeches(cast, round) {
+  const hit = speechMemo.get(round);
+  if (hit && hit.cast === cast) return hit.k;
+  const k = new Array(cast.length).fill(-1);
+  const from = indexOf(cast, round.from);
+  let n = -1;
+  let last = null;
+  for (let i = Math.max(0, from); from >= 0 && i < cast.length; i++) {
+    if (!spoken(cast[i][1])) continue;
+    if (cast[i][1] !== last) n++;
+    last = cast[i][1];
+    k[i] = n;
+  }
+  speechMemo.set(round, { cast, k });
+  return k;
+}
+
+/** Whose turn line `i` is while the room goes around: a member id, or null when the round does not cover it. */
+function roundHolder(room, cast, i) {
+  const r = room.round;
+  if (!r || !r.order.length) return null;
+  const k = speeches(cast, r)[i];
+  return k >= 0 ? r.order[k % r.order.length] : null;
+}
+
 export function liveMembers(members, now) {
   return members.filter((m) => now - m.seen_at <= MEMBER_GONE_MS);
 }
@@ -215,6 +257,12 @@ export function newRoom(input, cast, creatorId, now) {
       locked: false,
       read_open: false,
       owner_name: typeof input.owner_name === "string" && input.owner_name.trim() ? input.owner_name.trim().slice(0, 40) : null,
+      // v2: readers turn the page among adults; a class's teacher turns it (owner, 2026-11-27).
+      readers_turn: kind === "adult",
+      held: false,
+      held_by: null,
+      round: null,
+      turned: null,
       claims: {},
       seats,
       assignments,
@@ -263,6 +311,12 @@ export function whoReads(room, cast, members, lineId, now) {
   const i = indexOf(cast, lineId);
   if (i < 0) return null;
   const part = cast[i][1];
+  const turn = roundHolder(room, cast, i);
+  if (turn) {
+    const who = members.find((m) => m.id === turn);
+    const ids = isLive(who, now) ? [turn] : [];
+    return room.kind === "class" ? { part, seat: (who && who.seat) || null, members: ids } : { part, seat: null, holder: turn, members: ids };
+  }
   if (room.kind === "class") {
     const a = assignmentFor(room, cast, i);
     const seat = a ? a.seat : null;
@@ -276,6 +330,8 @@ export function whoReads(room, cast, members, lineId, now) {
 
 function holds(room, cast, member, i) {
   if (!member) return false;
+  const turn = roundHolder(room, cast, i);
+  if (turn) return turn === member.id;
   if (room.kind === "class") {
     const a = assignmentFor(room, cast, i);
     return !!a && !!member.seat && a.seat === member.seat;
@@ -284,6 +340,7 @@ function holds(room, cast, member, i) {
 }
 
 function held(room, cast, i) {
+  if (roundHolder(room, cast, i)) return true;
   return room.kind === "class" ? !!assignmentFor(room, cast, i) : !!room.claims[cast[i][1]];
 }
 
@@ -376,6 +433,7 @@ export function applyCursor(room, cast, memberId, msg, now) {
  */
 function lineDone(room, cast, members, member, msg, now) {
   if (room.mode !== "record") return { error: "not_recording" };
+  if (room.held) return { error: "held" };
   const i = msg ? indexOf(cast, msg.line) : -1;
   if (i < 0) return { error: "no_such_line" };
   if (!holds(room, cast, member, i)) return { error: "not_your_line" };
@@ -438,6 +496,126 @@ function lead(room, members, memberId, msg, now) {
 }
 
 /**
+ * VERSION 2. The voice device (B41 §5.2): while Read open parts is on, the one device that speaks the parts nobody
+ * holds. The earliest-joined live screen, else the leader; never every phone (out of scope since Decision 082).
+ */
+export function voiceOf(room, members, now) {
+  if (!room.read_open) return null;
+  const live = liveMembers(members, now);
+  const screen = live.filter((m) => m.role === "screen").sort(byJoined)[0];
+  if (screen) return screen.id;
+  return live.some((m) => m.id === room.leader) ? room.leader : null;
+}
+
+/**
+ * READERS TURN THE PAGE. The reader holding the line at the cursor (by claim, seat, or round), the leader, or the
+ * voice device for an open line it speaks, ends that line, and the cursor moves to the next line someone holds or
+ * the voice reads; directions and sounds nobody holds are skipped. A retried turn is a repeat and changes nothing;
+ * any other turn from an old generation, or of a line that is not the cursor, is `stale`. The voice's turn is the
+ * one machine turn: after a person moved the play onto its line, never on a timer.
+ */
+function turn(room, cast, members, member, msg, now) {
+  if (!room.readers_turn) return { error: "readers_turn_off" };
+  if (room.held) return { error: "held" };
+  const i = typeof msg.line === "string" ? indexOf(cast, msg.line) : -1;
+  if (i < 0) return { error: "no_such_line" };
+  if (room.turned && room.turned.line === msg.line && room.turned.base === msg.base) return { room, changed: false };
+  if (msg.line !== room.cursor || msg.base !== room.cursor_gen) return { error: "stale", detail: room.cursor_gen };
+  const voice = voiceOf(room, members, now);
+  const voiceReads = (j) => voice !== null && spoken(cast[j][1]) && !held(room, cast, j);
+  const mayTurn = canLead(room, member.id) || holds(room, cast, member, i) || (member.id === voice && voiceReads(i));
+  if (!mayTurn) return { error: "not_your_line" };
+  let next = -1;
+  for (let j = i + 1; j < cast.length; j++) {
+    if (held(room, cast, j) || voiceReads(j)) {
+      next = j;
+      break;
+    }
+  }
+  if (next < 0) return { room, changed: false };
+  return {
+    room: {
+      ...room,
+      cursor: cast[next][0],
+      cursor_gen: room.cursor_gen + 1,
+      turned: { line: msg.line, base: msg.base },
+      generation: room.generation + 1,
+      touched_at: now,
+    },
+    changed: true,
+  };
+}
+
+/** HOLD: the leader or the owner stops the page turns, the microphones and the voice; the leader's own moves still apply. */
+function hold(room, memberId, msg, now) {
+  if (memberId !== room.leader && memberId !== room.owner) return { error: "leader_only" };
+  if (typeof msg.on !== "boolean") return { error: "bad_message" };
+  if (msg.on === !!room.held) return { room, changed: false };
+  return { room: { ...room, held: msg.on, held_by: msg.on ? memberId : null, generation: room.generation + 1, touched_at: now }, changed: true };
+}
+
+/** CAST: an adult room's leader gives a part to a live reader, over any claim, or opens it (`to: null`). A class casts on its board. */
+function castPart(room, cast, members, memberId, msg, now) {
+  if (!canLead(room, memberId)) return { error: "leader_only" };
+  if (room.kind !== "adult") return { error: "class_assignments_only" };
+  if (typeof msg.part !== "string" || !partSet(cast).has(msg.part)) return { error: "no_such_part" };
+  const claims = { ...room.claims };
+  if (msg.to === null) {
+    if (!(msg.part in claims)) return { room, changed: false };
+    delete claims[msg.part];
+  } else {
+    const to = members.find((m) => m.id === msg.to);
+    if (!to || !isLive(to, now)) return { error: "no_such_member" };
+    if (to.role !== "reader") return { error: "readers_only" };
+    if (claims[msg.part] === to.id) return { room, changed: false };
+    claims[msg.part] = to.id;
+  }
+  return { room: { ...room, claims, generation: room.generation + 1, touched_at: now }, changed: true };
+}
+
+/**
+ * ROUND: the leader goes around the room from the cursor, in the order given (distinct live readers) or the live
+ * readers' join order (a class's seated readers); `on: false` ends it.
+ */
+function round(room, members, memberId, msg, now) {
+  if (!canLead(room, memberId)) return { error: "leader_only" };
+  if (typeof msg.on !== "boolean") return { error: "bad_message" };
+  if (!msg.on) return room.round ? { room: { ...room, round: null, generation: room.generation + 1, touched_at: now }, changed: true } : { room, changed: false };
+  const readers = liveMembers(members, now).filter((m) => m.role === "reader");
+  let order;
+  if (msg.order === undefined) {
+    order = readers.filter((m) => room.kind !== "class" || m.seat).sort(byJoined).map((m) => m.id);
+  } else {
+    const ids = new Set(readers.map((m) => m.id));
+    if (!Array.isArray(msg.order) || new Set(msg.order).size !== msg.order.length) return { error: "bad_order" };
+    if (!msg.order.every((id) => ids.has(id))) return { error: "bad_order" };
+    order = msg.order;
+  }
+  if (!order.length) return { error: "bad_order" };
+  return { room: { ...room, round: { order, from: room.cursor }, generation: room.generation + 1, touched_at: now }, changed: true };
+}
+
+/**
+ * A reader out of the round drops out at the next line: the round starts again at the cursor (or its `from`, if
+ * later) with the order closed up, beginning with whoever reads the next speech, or with the reader after the one
+ * who left when it was theirs.
+ */
+function dropFromRound(room, cast, id) {
+  const r = room.round || null;
+  if (!r || !r.order.includes(id)) return r;
+  const order = r.order.filter((x) => x !== id);
+  if (!order.length) return null;
+  const at = Math.max(indexOf(cast, r.from), indexOf(cast, room.cursor), 0);
+  let j = at;
+  while (j < cast.length && !spoken(cast[j][1])) j++;
+  if (j >= cast.length) return { order, from: r.from };
+  const was = roundHolder(room, cast, j);
+  const first = was === id ? r.order[(r.order.indexOf(id) + 1) % r.order.length] : was;
+  const s = Math.max(0, order.indexOf(first));
+  return { order: [...order.slice(s), ...order.slice(0, s)], from: cast[at][0] };
+}
+
+/**
  * Two devices on one seat: the second is refused with `seat_in_use` unless it
  * asks to move, and then the first device leaves the seat.
  */
@@ -458,11 +636,12 @@ export function takeSeat(room, members, memberId, seat, move, now) {
  * A member out of the room: their row and so their key, and the parts they claimed, which open again. A class's
  * lead comes back to its teacher; an adult room's passes on in `settle`.
  */
-function without(room, members, id, now) {
+function without(room, cast, members, id, now) {
   const claims = Object.fromEntries(Object.entries(room.claims).filter(([, holder]) => holder !== id));
   const leader = room.kind === "class" && room.leader === id ? room.owner : room.leader;
+  const hold = room.held && room.held_by === id ? { held: false, held_by: null } : {};
   return {
-    room: { ...room, claims, leader, generation: room.generation + 1, touched_at: now },
+    room: { ...room, claims, leader, ...hold, round: dropFromRound(room, cast, id), generation: room.generation + 1, touched_at: now },
     members: members.filter((m) => m.id !== id),
     changed: true,
   };
@@ -478,18 +657,18 @@ export function canRemove(room, memberId) {
  * REMOVE (App Store guideline 1.2; PLAYS-DESIGN §12.13). The removed member's key stops working at once and joining
  * locks: the code is still on their screen, so a removal that left the door open would keep nobody out.
  */
-function remove(room, members, memberId, msg, now) {
+function remove(room, cast, members, memberId, msg, now) {
   if (!canRemove(room, memberId)) return { error: "leader_only" };
   const id = msg.member;
   if (id === memberId || id === room.owner || !members.some((m) => m.id === id)) return { error: "no_such_member" };
-  const out = without(room, members, id, now);
+  const out = without(room, cast, members, id, now);
   return { ...out, room: { ...out.room, leader: out.room.leader === id ? memberId : out.room.leader, locked: true } };
 }
 
 /** LEAVE. A class's teacher keeps their place (the room holds still for them); a room its last reader leaves is over. */
-function leave(room, members, memberId, now) {
+function leave(room, cast, members, memberId, now) {
   if (room.kind === "class" && memberId === room.owner) return { room, changed: false };
-  const out = without(room, members, memberId, now);
+  const out = without(room, cast, members, memberId, now);
   return out.members.some((m) => m.role === "reader") ? out : { ...out, room: { ...out.room, ended: true } };
 }
 
@@ -542,14 +721,27 @@ export function applyMessage(world, memberId, msg, now) {
       return out({ room: { ...room, generation: room.generation + 1, touched_at: now }, members: r.members, changed: true });
     }
     case "remove":
-      return out(remove(room, seen, memberId, msg, now));
+      return out(remove(room, cast, seen, memberId, msg, now));
     case "leave":
-      return out(leave(room, seen, memberId, now));
+      return out(leave(room, cast, seen, memberId, now));
     case "read-open":
       if (!canLead(room, memberId)) return { error: "leader_only" };
       if (typeof msg.open !== "boolean") return { error: "bad_message" };
       if (msg.open === room.read_open) return out({});
       return out({ room: { ...room, read_open: msg.open, generation: room.generation + 1, touched_at: now }, changed: true });
+    case "turn":
+      return out(turn(room, cast, seen, me, msg, now));
+    case "readers-turn":
+      if (!canLead(room, memberId)) return { error: "leader_only" };
+      if (typeof msg.on !== "boolean") return { error: "bad_message" };
+      if (msg.on === !!room.readers_turn) return out({});
+      return out({ room: { ...room, readers_turn: msg.on, generation: room.generation + 1, touched_at: now }, changed: true });
+    case "hold":
+      return out(hold(room, memberId, msg, now));
+    case "cast":
+      return out(castPart(room, cast, seen, memberId, msg, now));
+    case "round":
+      return out(round(room, seen, memberId, msg, now));
     case "end":
       if (memberId !== room.leader && memberId !== room.owner) return { error: "leader_only" };
       return out({ room: { ...room, ended: true, generation: room.generation + 1, touched_at: now }, changed: true });
@@ -566,7 +758,7 @@ export function applyMessage(world, memberId, msg, now) {
  */
 export function settle(room, members, now) {
   const g = leaderGone(room, members, now);
-  const claimed = new Set(Object.values(room.claims));
+  const claimed = new Set([...Object.values(room.claims), ...(room.round ? room.round.order : [])]);
   const keep = members.filter(
     (m) => now - m.seen_at <= MEMBER_FORGET_MS || m.id === g.leader || m.id === room.owner || claimed.has(m.id),
   );
@@ -586,11 +778,17 @@ export function roomExpired(room, now) {
  */
 /** Whoever leads, by the name the room knows: a seat's label, the owner's own name, or the name an adult gave on join; else null. */
 export function leaderName(room, members) {
-  const lead = members.find((m) => m.id === room.leader);
-  const seat = lead && lead.seat ? room.seats.find((s) => s.id === lead.seat) : null;
+  return memberName(room, members, room.leader);
+}
+
+/** A member by the name the room knows (as leaderName); for "Held by Sam". */
+function memberName(room, members, id) {
+  if (!id) return null;
+  const who = members.find((m) => m.id === id);
+  const seat = who && who.seat ? room.seats.find((s) => s.id === who.seat) : null;
   if (seat) return seat.label;
-  if (room.leader === room.owner && room.owner_name) return room.owner_name;
-  return (lead && lead.name) || null;
+  if (id === room.owner && room.owner_name) return room.owner_name;
+  return (who && who.name) || null;
 }
 
 /**
@@ -644,6 +842,11 @@ export function joinSnapshot(room, cast, members, memberId, now) {
     leader: room.leader,
     leader_name: leaderName(room, members),
     read_open: !!room.read_open,
+    readers_turn: !!room.readers_turn,
+    held: !!room.held,
+    held_by: room.held ? memberName(room, members, room.held_by) : null,
+    round: room.round ? { order: room.round.order, from: room.round.from } : null,
+    voice: voiceOf(room, members, now),
     waiting_for_leader: leaderGone(room, members, now).waiting,
     you: me
       ? { id: me.id, role: me.role, seat: me.seat, name: me.name || null, leads: canLead(room, me.id), owner: room.owner === me.id, receives: receiverOf(room) === me.id, parts: partsOf(room, me) }
