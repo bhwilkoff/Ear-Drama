@@ -137,8 +137,8 @@ const TogetherUI = (() => {
     b.disabled = !i.available;
     b.setAttribute('aria-pressed', String(i.inRoom));
     b.querySelector('.together-label').textContent = i.inRoom ? `Room ${spaced(i.code)}` : 'Listen together';
-    const note = document.getElementById('np-together-note');
-    if (note) note.hidden = i.available;
+    // The five-slot row has no room for a caption (RADIOS-DESIGN 8.1): the refusal rides on the button.
+    if (i.available) b.removeAttribute('title'); else b.title = 'Not available yet';
   }
 
   let lastSig = '';

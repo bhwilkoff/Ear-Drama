@@ -284,7 +284,7 @@ const ReadUI = (() => {
       rr = ReadRecord.make({
         api: API, store, session, script, cast,
         engine: (o) => RecordingSession.create({ ...o, audio: LiveAudio.create({ muted: muted() }), voice: StandInVoice.create({ muted: true }),
-          announce: async () => { const live = document.getElementById('live'); if (live) live.textContent = 'Your line'; } }),
+          announce: async () => { const live = document.getElementById('announcer'); if (live) live.textContent = 'Your line'; } }),
         onChange: () => paint('rec'),
         diag: (line) => { if (params().get('readdiag') === '1') console.log('[readdiag]', 'rec', line, 'at', Date.now(), 'offset', session.state().offset); },
         trace: (...words) => { if (params().get('readdiag') === '1') console.log('[readdiag]', ...words); },
