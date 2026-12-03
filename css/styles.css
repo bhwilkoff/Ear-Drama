@@ -801,9 +801,10 @@ button.rx-ctl { border-radius: 10px; cursor: pointer; }
 .radio-mode .np-radio-set:not([hidden]) { position: absolute; inset: var(--rtop, 0) var(--rright, 0) var(--rbottom, 0) 0; padding: var(--rpad, 0);
   align-items: var(--ralign, center); margin: 0; }
 .radio-mode.set-tucked .np-radio-set { visibility: hidden; }
-.radio-mode .np-top { position: absolute; top: 0; left: 0; right: 0; z-index: 1; margin: 0; padding: var(--space-2) var(--space-4); }
+.radio-mode .np-top { position: absolute; top: 0; left: 0; right: 0; z-index: 2; margin: 0; padding: var(--space-2) var(--space-4); }
 .radio-mode .np-panel { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; display: flex; flex-direction: column; gap: var(--space-1);
   padding: var(--space-2) max(var(--space-4), calc((100% - 520px) / 2)) var(--space-4); }
+/* The side band starts at the top but sits under the header strip (z-index 2), or it swallows the Radio menu's clicks (2026-12-03). */
 .radio-mode.chrome-side .np-panel { left: auto; top: 0; width: min(400px, 40%); justify-content: center; padding: var(--space-8) var(--space-6) var(--space-4) 0; }
 .radio-mode .seek { margin-top: 0; }
 .radio-mode .np-controls { margin: 0; }

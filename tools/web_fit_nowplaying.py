@@ -13,6 +13,7 @@ Fails on:
   - a radio not drawn whole: its solid art (shadows aside) meets an edge of its window (RADIOS-DESIGN §1.1);
   - the options row not one line of at most five slots, each at least 44 px tall and wide, or a sixth slot;
   - the chrome not shown on entry, or still shown 4 s later; with ?a11y=1, the chrome faded;
+  - with the chrome shown, a click on Close or the Radio menu landing on anything else (the side band covered Radio);
   - with the chrome shown, any box of it (the header strip, the bottom block or side band) meeting the set's box, or
     the set stepped out; with it faded, the set not back at full size and centered;
   - at 1440 px light: a touch on the power knob waking the faded chrome, or a touch off the set not waking it;
@@ -34,7 +35,9 @@ radio's controls and presses its power knob to see the stub toggle.
 Negative controls: set `.np-verbs` to `flex-wrap: wrap` and `.np-verbs .btn` to `flex: 1 0 70%` in css/styles.css;
 the two verbs drop a line apart and this fails. For the radios: in js/app.js radioFit change `(vw - 2 * gutter)` to `vw` (the
 gutter dropped); "leaves the screen less its gutter" fails at the phone widths. Or in js/radio-mode.js drop `if (o.held()) { arm(); return; }`; "with ?a11y=1 the chrome faded" fails. Or in css/styles.css give `.radio-mode .np-radio-set:not([hidden])` `inset: 0`
-(the set ignores the chrome's room); "the chrome ... lies over the set" fails (seen 2026-11-29). Or add a `text` element to a
+(the set ignores the chrome's room); "the chrome ... lies over the set" fails (seen 2026-11-29). Or set `.radio-mode .np-top`
+back to `z-index: 1`; at 1440 px and 844 x 390 the side band covers the header and "a click on #np-radio lands on ..." fails
+(the owner could not click Radio, 2026-12-03). Or add a `text` element to a
 radio's drawing; "text in the drawing" fails. Or restore the R3 console (git show 5c218564:design-radios.json); its
 art meets the bottom of its window and "not drawn whole" fails at every width (seen 2026-11-28: 20 problems). Reduce Motion: the global `@media (prefers-reduced-motion: reduce)` rule in css/styles.css already
 zeroes every transition and animation, so defeat both layers: delete its `transition`/`animation` lines, change the
@@ -218,6 +221,12 @@ PLACE = r"""JSON.stringify((() => {
       const c = d.querySelector(sel).getBoundingClientRect();
       if (c.left < r.right - 0.5 && r.left < c.right - 0.5 && c.top < r.bottom - 0.5 && r.top < c.bottom - 0.5)
         bad.push(`the chrome (${sel} ${[c.left, c.top, c.right, c.bottom].map(Math.round)}) lies over the set (${[r.left, r.top, r.right, r.bottom].map(Math.round)})`);
+    }
+    // The header's controls take their own clicks: nothing (the side band, the set) lies over their centers.
+    for (const id of ['np-close', 'np-radio']) {
+      const e = document.getElementById(id), b = e.getBoundingClientRect(), hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+      const own = id === 'np-radio' ? e.closest('.np-radio-pick') : e;
+      if (!hit || !own.contains(hit)) bad.push(`a click on #${id} lands on ${hit ? hit.tagName.toLowerCase() + (hit.id ? '#' + hit.id : '') + '.' + String(hit.className).split(' ')[0] : 'nothing'}`);
     }
   } else {
     const fit = Math.min(vh - 2 * g, (vw - 2 * g) * r.height / r.width, (window.__capW || Infinity) * r.height / r.width);
