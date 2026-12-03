@@ -3162,6 +3162,7 @@
     $('np-radio').value = c;
     $('np-radio').closest('.np-radio-pick').classList.toggle('is-on', c !== 'off');
     $('radio-state').textContent = RADIO_NAMES[c];
+    $('np-radio-name').textContent = c === 'off' ? '' : RADIO_NAMES[c === 'match' ? radioSet.id : c] || RADIO_NAMES[c];
     document.querySelectorAll('input[name="radio-choice"]').forEach(i => { i.checked = i.value === c; });
   }
   function chooseRadio(c) {
@@ -3173,7 +3174,7 @@
     announce(`Radio: ${RADIO_NAMES[c]}`);
     radioResolve();
   }
-  $('np-radio').addEventListener('change', (e) => chooseRadio(e.target.value));
+  $('np-radio').addEventListener('change', (e) => { chooseRadio(e.target.value); if (!e.target.matches(':focus-visible')) e.target.blur(); });
   $('radio-more').addEventListener('change', (e) => { if (e.target.name === 'radio-choice') chooseRadio(e.target.value); });
   paintRadioPickers();
 
@@ -3220,6 +3221,7 @@
       preview: (sec) => { if (sec === null) radioPaint('state'); else $('np-pos').textContent = fmtClock(sec); },
     });
     radioSet.id = id;
+    paintRadioPickers();
     $('np-radio-set').replaceChildren(radioSet.view.el);
     radioFit();
   }
@@ -3310,7 +3312,7 @@
     let menu = false;
     try { menu = !!np.querySelector(':popover-open'); } catch { /* no Popover API: no menus to hold */ }
     return RadioMode.holds({ door: a11yDoor, guest: Player.following, phase: st.phase, online: st.online,
-      focusInChrome: !!(f && f.closest && f.closest('#now-playing .np-chrome') && f.matches(':focus-visible')),
+      focusInChrome: !!(f && f.closest && f.closest('#now-playing .np-chrome') && (f.matches(':focus-visible') || f.id === 'np-radio')),
       menuOpen: menu, sheetOpen: [...document.querySelectorAll('dialog[open]')].some(d => d !== np) }, forGood === true);
   }
   function radioChrome() {

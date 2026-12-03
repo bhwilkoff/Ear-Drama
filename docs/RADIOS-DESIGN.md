@@ -1222,7 +1222,7 @@ row is the revealed bottom panel's last line (§4.2 rule 4).
 
 | Platform | Control |
 |---|---|
-| Web | A `radio` icon button in the Now Playing dialog's header, opening a native `<select>`-backed menu (the `np-radio` element keeps its id and its label "Radio") |
+| Web | A `radio` icon button in the Now Playing dialog's header, opening a native `<select>`-backed menu (the `np-radio` element keeps its id and its label "Radio"). In radio mode it is an outlined pill naming the set drawn ("Tombstone", with a down caret), so the switch reads as one; focus on it holds the chrome (owner 2026-12-03: *"It doesn't seem as though I can easily switch to the different kind of radios within the web interface while I am playing from a single radio."*) |
 | iOS, iPadOS | A `Menu` labeled "Radio" (SF Symbol `radio`) as a toolbar item beside the transcript and Share; at regular width in the player pane's toolbar |
 | macOS | Unchanged: a **Radio** submenu in the Controls menu, the transport-bar `radio` button, ⌥⌘R; the Radio window (§10.2) |
 | tvOS | Unchanged: a Radio button in the options at the transport row's right (a TV has no toolbar) |
