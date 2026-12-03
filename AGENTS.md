@@ -40,8 +40,7 @@ values stay here and platform detail lives in the docs linked below.
 `.agents/skills/` (Gemini CLI, Antigravity) holds the three skills a
 learner asks for by name and a pointer skill, `template-skills`. With no
 skill mechanism, open `.claude/skills/<name>/SKILL.md` and follow it.
-Sources: `docs/research/gemini-and-other-agents.md`. Rows follow the
-`docs/path/` stages.
+Rows follow the `docs/path/` stages.
 
 | When | Skill |
 |---|---|
@@ -86,7 +85,7 @@ Sources: `docs/research/gemini-and-other-agents.md`. Rows follow the
 | User pushback after 3+ iterations of "still broken" | `3d-feature-debug-loop` |
 | A visual / 3D feature you cannot observe directly | `3d-feature-sim-validation` |
 | **05 Shipping** | |
-| Any store submission | `store-submission-playbook` |
+| Any store submission, or a reviewer's demo video | `store-submission-playbook` + `review-demo-video` |
 | Building/signing/uploading an Apple build (default: cloud) | `cloud-appstore-submission` |
 | Submitting for App Store review (the FULL ship is CLI; never ask the owner to press Submit) | `apple-app-store-cli-submission` + `docs/APPLE-SUBMISSION-CLI.md` |
 | Publishing an Android build to Play | `play-cli-submission` |
