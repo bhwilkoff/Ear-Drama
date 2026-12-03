@@ -175,7 +175,9 @@ def _run(entry, udid, env, spec, outdir, g, a):
         except ad.LaunchFailed as e:
             g.grade("launched", False, str(e))
         if launched and a.url:
-            ok, out = ad.launch(udid, BUNDLE, env, url=a.url)
+            # Hand the link to the instance just launched: --terminate-existing killed it and relaunched, and
+            # devicectl then lost the new pid (CoreDevice 10004, 2026-12-03) though a plain launch worked.
+            ok, out = ad.launch(udid, BUNDLE, env, url=a.url, terminate_existing=False)
             if not ok:
                 g.grade("deep_link_launched", False, out[-200:])
                 launched = False
