@@ -40,8 +40,14 @@ nonisolated struct TopShelfSnapshot: Codable, Equatable, Sendable {
         return items
     }
 
+    /// The snapshot's folder: the App Group's Library/Caches. A tvOS device refuses a write at the group
+    /// container's root (EPERM, "You don't have permission to save the file", seen on Ben Bedroom 2026-12-03:
+    /// the Top Shelf never got a Continue item); the Simulator allows it, so only a device shows it.
     static func groupContainer() -> URL? {
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup)
+        guard let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) else { return nil }
+        let caches = root.appendingPathComponent("Library/Caches", isDirectory: true)
+        try? FileManager.default.createDirectory(at: caches, withIntermediateDirectories: true)
+        return caches
     }
 
     func write(to directory: URL) throws {

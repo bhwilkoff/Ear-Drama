@@ -177,6 +177,10 @@ shipped platforms; see the vendored skills for depth):
   SwiftData's default store location crashes too: build the
   ModelContainer with an explicit App Group `ModelConfiguration`
   and fall back to in-memory so the app always launches.
+  Inside an App Group, write under its `Library/Caches`, not the
+  container's root: a file at the root fails with EPERM on a device
+  (Ear Drama's Top Shelf snapshot, 2026-12-03, never written in any
+  shipped tvOS build until then).
 - **Reset a tab's `NavigationPath` when the user leaves it via the
   sidebar**; otherwise tab state pollutes the next visit.
 - **Initial-focus views (heroes, first-tab landings) claim focus
