@@ -1709,11 +1709,25 @@ private struct ReaderSearch: View {
     let model: ReaderModel
     let dismiss: () -> Void
     @State private var query = ""
+    #if os(macOS)
+    @FocusState private var fieldFocused: Bool
+    #endif
 
     var body: some View {
         let found = model.searchIndex.search(query)
         #if os(iOS)
         NavigationStack { results(found) }
+        #elseif os(macOS)
+        // `.searchable` draws its field in the window's toolbar, and a popover has none: the popover held an
+        // empty list and nowhere to type (parity audit, 2026-12-03). The field is the popover's own.
+        VStack(spacing: 0) {
+            TextField("Search the script", text: $query)
+                .textFieldStyle(.roundedBorder)
+                .focused($fieldFocused)
+                .padding(Spacing.s3)
+            results(found)
+        }
+        .onAppear { fieldFocused = true }
         #else
         results(found)
         #endif
@@ -1751,7 +1765,9 @@ private struct ReaderSearch: View {
             }
         }
         .listStyle(.plain)
+        #if !os(macOS)
         .searchable(text: $query, placement: .automatic, prompt: "Search the script")
+        #endif
         .navigationTitle("Search")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
