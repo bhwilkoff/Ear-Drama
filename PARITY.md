@@ -400,7 +400,7 @@ iOS app resized (`macos-platform-patterns`).
 |---|---|---|
 | Focus-driven layout, Play focused on Detail | 🚧 | The ten-foot constraint (`tvos-platform-patterns`) |
 | Full-screen Now Playing | 🚧 | Typographic, no artwork required |
-| Top Shelf | 🚧 | The listener's Continue items (up to ten, Home's order) from an App Group snapshot; opens `eardrama://episode/{id}`. App Group `group.app.eardrama` registered and assigned 2026-10-28; signed tvOS build carries it in the app and the extension. Not yet seen on a device. Each item wears its Detail face (credited ones too: select opens that Detail, which shows the credit), else an uncredited series face (tvOS-DESIGN §9.3) |
+| Top Shelf | 🚧 Ben Bedroom 2026-12-03 (debug 1.2.10, extension and `group.app.eardrama` on both): Ear Drama first in the top row, focused, shows the static Top Shelf image (the designed state with nothing in progress); the Continue row not yet seen (needs a saved position) | The listener's Continue items (up to ten, Home's order) from an App Group snapshot; opens `eardrama://episode/{id}`. App Group `group.app.eardrama` registered and assigned 2026-10-28; signed tvOS build carries it in the app and the extension. Not yet seen on a device. Each item wears its Detail face (credited ones too: select opens that Detail, which shows the credit), else an uncredited series face (tvOS-DESIGN §9.3) |
 | Layered parallax icon | 🚧 | Back (red), ring, microphone layers (`branding/tvos-icon-layers/`); not yet seen on a device |
 
 ---
