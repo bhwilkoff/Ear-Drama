@@ -20,6 +20,7 @@ struct RouteDestinations: ViewModifier {
             case let .invitation(token): InviteScreen(token: token)
             case let .readRoom(code): ReadRoomScreen(code: code, seat: LaunchDoors.current.readSeat)
             case let .readScreen(code): ReadScreenHost(code: code)
+            case .readPair: ReadPairHost()
             case let .classPage(id): ClassPageScreen(id: id)
             case let .classCasting(classID, pid): CastingBoardScreen(classID: classID, productionID: pid)
             case .parts: PartsScreen()

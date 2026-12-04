@@ -6,7 +6,7 @@ nonisolated enum DeepLink {
     /// Every `eardrama://` link and its `https://eardrama.org` twin share a path:
     /// `series/{key}`, `episode/{id}`, `person/{id}`, `drama/{pid}`, `search?q=&genre=&decade=&network=&script=1&sort=`
     /// (and `browse` with the same parameters, Decision 092), `library`, `parts`,
-    /// `read/{CODE}` (`?screen` for the shared screen), `invite#{token}`. Anything else (another host, the OAuth callback, an
+    /// `read/{CODE}` (`?screen` for the shared screen), `read/pair` (a screen's pairing code), `invite#{token}`. Anything else (another host, the OAuth callback, an
     /// unknown path) opens nothing, so the app stays where it was.
     static func parse(_ url: URL) -> AppStore.InboxRequest? {
         if let token = inviteToken(url) { return .invite(token) }
@@ -27,6 +27,8 @@ nonisolated enum DeepLink {
         case "library": return .tab("library")
         case "parts": return .parts
         case "read":
+            // A TV or projector with no code yet shows one (web `?read-room=pair&screen=1`, Android `ReadPair`).
+            if value?.lowercased() == "pair" { return .readPair }
             guard let value, let code = ReadCore.normalizeCode(value) else { return nil }
             let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
             return .readRoom(code, screen: items.contains { $0.name == "screen" })

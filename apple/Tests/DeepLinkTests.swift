@@ -27,6 +27,8 @@ struct DeepLinkTests {
         #expect(parse("eardrama://drama/P1abc") == .drama("P1abc"))
         #expect(parse("eardrama://read/abc-123") == .readRoom("ABC123", screen: false))
         #expect(parse("https://eardrama.org/read/ABC123?screen") == .readRoom("ABC123", screen: true))
+        #expect(parse("eardrama://read/pair?screen") == .readPair)
+        #expect(parse("https://eardrama.org/read/pair") == .readPair)
         #expect(parse("eardrama://read/ABCDEU") == nil)
         #expect(parse("https://eardrama.org/read") == nil)
         #expect(parse("https://eardrama.org/drama/P1abc") == .drama("P1abc"))

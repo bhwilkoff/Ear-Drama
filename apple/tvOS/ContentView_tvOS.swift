@@ -105,6 +105,7 @@ private struct RouteDestinations_tvOS: ViewModifier {
             case let .drama(pid): FinishedDramaScreen(id: pid)
             case .invitation: EmptyView()
             case let .readRoom(code), let .readScreen(code): ReadScreenHost(code: code)
+            case .readPair: ReadPairHost()
             case .classPage, .classCasting, .parts: EmptyView()
             }
         }

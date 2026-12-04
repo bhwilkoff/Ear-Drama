@@ -74,6 +74,8 @@ enum Route: Hashable {
     case readRoom(String)
     /// The room's shared screen: a projector window or the Apple TV (PLAYS-DESIGN §12.5).
     case readScreen(String)
+    /// A screen with no room yet, showing its pairing code (PLAYS-DESIGN §12.10 item 9; DEEP_LINKS.md `read/pair`).
+    case readPair
     /// The teacher's class page and its casting board (PLAYS-DESIGN §12.4).
     case classPage(String)
     case classCasting(String, String)
@@ -153,6 +155,8 @@ final class AppStore {
         case drama(String)
         /// A read room by code; `screen` opens it as the shared screen.
         case readRoom(String, screen: Bool)
+        /// `read/pair`: this device shows a pairing code a leader types under Add a Screen.
+        case readPair
         /// "Your parts" (DEEP_LINKS.md `parts`): never on a TV.
         case parts
         /// A text file handed to the app: Add a Script opens with it. Never on a TV.
@@ -280,6 +284,8 @@ final class AppStore {
                 push(Route.drama(pid))
             case .readRoom(let code, let screen):
                 push(screen ? Route.readScreen(code) : Route.readRoom(code))
+            case .readPair:
+                push(Route.readPair)
             case .parts:
                 #if !os(tvOS)
                 push(Route.parts)
