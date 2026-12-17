@@ -90,6 +90,7 @@ const SHELL = [
   'js/takedown.js',
   'tv.js',
   'credits/',
+  'support/',
   'privacy/',
   'schools/',
   'security/',
