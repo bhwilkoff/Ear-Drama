@@ -19,19 +19,14 @@
 - **Waiting on you** (most valuable first; numbers stay stable as items close;
   item 1, the palette, closed 2026-10-23: On Air, Decision 064):
   (Items 2, 4-9, 12, 14 and the store category answered 2026-10-23: Decision 067.)
-  3. **Play the listening apps locally** (1.0.13; built, not yet played): web
-     `ln -s catalog/out/web data && python3 -m http.server 8080`; Mac, run
-     EarDrama.xcodeproj; Android `./gradlew :app:installDebug` with the Pixel
-     awake. First check the iPhone app still opens normally (the CarPlay stub
-     changed how its scenes start). Broken would be: playback that never starts, a sleep timer that
-     starts the next episode, "public domain" anywhere.
-  10. **Setup steps still open** (LOOP-PLAN Needs Ben): Apple's answer to the CarPlay entitlement request (sent 2026-11-14).
+  10. **Setup steps still open** (LOOP-PLAN Needs Ben): Apple's answer to the CarPlay entitlement request (sent 2026-11-14). Verified: 2026-12-17, PARITY.md's CarPlay row (audit 2026-12-03) still reads "Apple's answer pending" and nothing later records a grant.
   11. **Record a play on a device** (M7's play gate): a two-role scene on the
      iPhone and on the Pixel (Android since 1.0.24), with headphones. Broken would be a
      take that never ends on silence, a cue line you cannot hear, or Listen
      Through out of order. Eleven stage plays ship; no radio play parses clean yet.
-  15. **Send the Generic Radio Workshop request** (drafted in Gmail to Larry Groebe, 2026-11-24;
-     `docs/outreach/grw-request.md`). Radio scripts (B19) wait for the answer.
+- **Closed, checked 2026-12-17**: item 3, play the listening apps locally (1.0.13): the owner has since
+  played shipping builds and sent feedback on them (2026-11-26 play-through, 2026-11-28 radios, BACKLOG-LOOP.md), and the apps are at
+  1.2.x. Item 15, send the Generic Radio Workshop request: sent, and Larry Groebe answered 2026-11-24 (BACKLOG-LOOP.md, Round 4).
 - **Status (2026-11-25, 02:50)**: 1.1.1 (173) is on TestFlight (iOS, macOS, tvOS) and Play internal. Live: 1,194 plays, all recordable,
   shareable, castable and read together; Add a script, cast by ear, and sharing your own script on web, Apple and Android; reports email
   the owner; Worker 60821385, D1 0013. Merged, not shipped: CarPlay tabs (launch on the iPhone 12 first). Loop stopped for the night:

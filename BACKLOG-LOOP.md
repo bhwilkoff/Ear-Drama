@@ -269,9 +269,14 @@ onto-realistic and well-worn works of art."
 
 ## Waiting on the owner (never blocks the loop)
 
-**B19**: the Workshop's answer (request drafted to Larry Groebe, owner sends). Kokoro re-export for Android and web word marks; a read-only Cloudflare analytics token for a usage
-check; SCHOOL_CONSENT_POLICY; OPERATOR_TOKEN; H1-H4 sessions;
-GRW request sent or not.
+Kokoro re-export for Android and web word marks; a read-only Cloudflare analytics token for a usage
+check; H1-H4 sessions.
+
+## Closed waits (checked 2026-12-17)
+
+Closed, checked 2026-12-17: **B19**'s wait for the Workshop's answer (Larry Groebe answered 2026-11-24 and B19 proceeds, Round 4 above);
+SCHOOL_CONSENT_POLICY (set; words approved 2026-11-21, docs/PLAYS-DESIGN.md P5); OPERATOR_TOKEN (no secret: the operator routes take a
+GitHub Actions OIDC token, Decision 085); the GRW request (sent).
 
 ## State
 
