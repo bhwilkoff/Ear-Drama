@@ -509,6 +509,10 @@ in a row break CI, or the backlog is empty after a fresh mine.
 The loop never blocks on these silently. It lists what each one unblocks,
 works elsewhere, and checks again.
 
+- Free API keys for NARA, NYPL, and DPLA (V6), for more photos; any time, optional. Verified: 2026-12-17, no NARA, NYPL, or DPLA key or secret is used anywhere in the repository.
+
+## Done from Needs Ben, checked 2026-12-17
+
 | What | Unblocks | By |
 |---|---|---|
 | ~~Pick a palette direction~~ DONE 2026-10-23: On Air, Decision 064 (tick 60) | M0 tokens and icon | done |
@@ -522,10 +526,9 @@ works elsewhere, and checks again.
 | ~~A Cloudflare Worker and D1 for Ear Drama~~ DONE 2026-10-23: 78e2a4d (D1, migrations 0001-0003) and 095cbb4 (eardrama-api.benwilkoff.workers.dev, in `js/config.js`) | M5 to M8 | done |
 | ~~An Ear Drama archive.org account and its S3 keys~~ DONE 2026-10-29: the owner set Worker secrets `IA_S3_ACCESS_KEY` and `IA_S3_SECRET_KEY` (listed by `wrangler secret list`); Publish opens when P14's uploader deploys | play uploads | done |
 | ~~The take-down email address~~ DONE 2026-10-29: ben@learningischange.com (owner) in `js/site.js`; the reply time is 48 hours (owner 2026-11-14) | the take-down page | before the public launch |
-| Approve the consent screen and store words | M8, M10 | as drafted |
+| Approve the consent screen and store words (consent words answered 2026-10-29, PLAYS-DESIGN P2; store words approved 2026-11-14, DESIGN-LOOP tick 9) | M8, M10 | done |
 | ~~Enable App Groups~~ DONE 2026-10-28: the owner signed in; `group.app.eardrama` registered in the portal and assigned to `app.eardrama` and `app.eardrama.TopShelf`; entitlements on | the Apple TV Top Shelf's Continue items | done |
 | ~~Cut the cache Release with portrait sizes and face boxes~~ DONE 2026-10-28 by the owner: catalog-2026-10-28, 5 assets digest-matched | sized, face-cropped portraits | done |
-| Free API keys for NARA, NYPL, and DPLA (V6) | more photos | any time; optional |
 
 ## Owner feedback
 
