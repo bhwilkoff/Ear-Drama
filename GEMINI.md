@@ -17,10 +17,9 @@ them is `docs/research/gemini-and-other-agents.md`.
 - **Trust.** Gemini CLI loads neither this file nor the skills until the
   person trusts the folder. If you were started without these
   instructions, say so and ask them to trust it.
-- **Skills** live in `.claude/skills/`. `.agents/skills/` holds links to
-  the three a learner asks for by name (`learning-orientation-design`,
-  `make-it-look-like-itself`, `human-shaped-review`) and the
-  `template-skills` pointer, which says how to load any of the others.
+- **Skills** come from Claude plugins in this app. For Gemini CLI, the
+  template repository holds every skill file; `.agents/skills/template-skills`
+  says how to find and load the right one.
 - **Memory.** The memory ratchet in `AGENTS.md` applies. A rule for the
   whole project goes in `AGENTS.md` under "Standing instructions", never
   in this file. A personal correction goes in your private project

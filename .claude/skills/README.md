@@ -1,12 +1,23 @@
 # The skills
 
-There are 147 folders in this directory. 57 of them I wrote, one lesson
-at a time, while building BOBA Playbook, Bsky Dreams, Tidbits Trivia and
-Archive Watch. The other 90 came from people who wrote good skills
-before I needed them, and they are credited below.
+Ear Drama takes its skills from plugins, not from copies in this folder.
+`.claude/settings.json` registers the `universal-app-skills` marketplace
+(seven plugins: `app-method`, `app-platforms`, `app-tv`, `app-data`,
+`app-shipping`, `app-learning`, `app-social`) and the `swift-ios-skills`
+marketplace (`all-ios-skills`, the Apple framework skills). In Claude Code
+a skill is named `plugin:skill`, such as `app-method:learning-orientation-design`.
+`PLUGIN-SKILLS.json` in this folder lists which plugin holds which skill.
 
-This page says what each one is for, when it fires, and where it came
-from.
+The catalog below describes the skills and where each came from. The
+template repository, `bhwilkoff/UniversalAppTemplate`, holds every skill
+file for people who use other tools.
+
+Folders still in this directory are the ones with text the plugin lacks:
+`catalog-experience-design`, `cloud-appstore-submission`,
+`store-metrics-pipelines`, `store-submission-playbook`, and
+`uniform-imagery-design` (this app's own paths and Keychain notes), and
+the reviewed outside copies `ui-ux-pro-max`, `frontend-design`, and
+`killer-ui`.
 
 ## What a skill is
 
@@ -22,25 +33,14 @@ carries the dozen specific things that went wrong on a real Apple TV
 let you write to) so that the next app does not learn them again the
 expensive way.
 
-## Why they live in the repository
+## Why they come from plugins
 
-Skills can be installed once, globally, in `~/.claude/skills/`. I vendor
-them here instead, inside the template, for three reasons:
-
-1. **Anyone who clones the template gets the whole method.** No setup, no
-   marketplace, no second repository to track. A student opens the
-   project and the agent already knows how this template builds.
-2. **They change with the code.** When a tool in `tools/` changes, the
-   skill that explains it changes in the same commit.
-3. **They can be read.** A skill is plain text. You can open any of these
-   and see exactly what the agent will be told. In a class about building
-   with AI, I think that matters a great deal.
-
-The cost is size, and a little drift from upstream. `tools/refresh-skills.sh`
-pulls updates for the vendored ones. It treats every skill already in this
-folder as the canonical copy, copies in only skills the template does not
-have yet, and warns you when a global copy differs, so you can decide by
-hand which is newer.
+Skills used to be copied into every repository, and the copies drifted.
+Now one repository, `universal-app-skills`, builds them into plugins every
+day from the template, and each app registers the plugins, so a cloud
+session or a new machine gets the current skills without a copy step. The
+Apple framework skills come from their author's marketplace, whose license
+does not allow redistribution.
 
 ## How the agent finds the right one
 

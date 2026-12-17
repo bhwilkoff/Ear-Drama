@@ -30,4 +30,4 @@ Ear Drama was made from the
 one data plane, native apps per platform, feature parity rather than
 design consistency. The template's own front page is kept at
 `docs/TEMPLATE-README.md`, and its method lives in `docs/path/` and the
-skills in `.claude/skills/`.
+skills in the `universal-app-skills` plugins.

@@ -31,15 +31,16 @@ people to play with, and their feedback drives the next round).
 
 ## How we build
 
-The method lives in **skills** in `.claude/skills/` (catalog:
-`.claude/skills/README.md`). Don't re-derive a pattern; invoke the skill
-when its trigger matches. This file is every agent's one source: Claude
-Code imports it in `CLAUDE.md`, Gemini CLI in `GEMINI.md`, and
-Antigravity reads it directly but cuts at 24,000 bytes, so rules and
-values stay here and platform detail lives in the docs linked below.
-`.agents/skills/` (Gemini CLI, Antigravity) holds the three skills a
-learner asks for by name and a pointer skill, `template-skills`. With no
-skill mechanism, open `.claude/skills/<name>/SKILL.md` and follow it.
+The method lives in **skills**, which Claude Code loads from plugins
+(`.claude/settings.json`), named `plugin:skill`
+(`app-method:learning-orientation-design`). Names below are bare
+(`.claude/skills/PLUGIN-SKILLS.json` maps each to its plugin; catalog:
+`.claude/skills/README.md`). Invoke the skill when its trigger
+matches. This file is every agent's one
+source: Claude Code imports it in `CLAUDE.md`, Gemini CLI in `GEMINI.md`,
+and Antigravity reads it directly but cuts at 24,000 bytes, so platform
+detail lives in the docs linked below. The template repository holds the
+skill files for other tools (`.agents/skills/template-skills`).
 Rows follow the `docs/path/` stages.
 
 | When | Skill |

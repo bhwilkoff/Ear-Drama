@@ -8,8 +8,8 @@ GEMINI.md imports it for Gemini CLI. An earlier setup listed AGENTS.md in
 .gemini/settings.json `context.fileName` instead; Gemini CLI ignores
 workspace settings until a folder is trusted (and under --skip-trust), and
 listing it there as well as importing it loads the file twice. This guards
-the construction, and checks that every skill a doc names, and every link in
-.agents/skills/, resolves to a real SKILL.md. Any .gemini/commands TOML and
+the construction, and checks that every skill a doc names is a skill the enabled plugins provide (or a
+folder here), and every folder in .agents/skills/ holds a real SKILL.md. Any .gemini/commands TOML and
 .gemini/settings.json must parse.
 
 Run: python3 tools/test_agent_files.py   (exit 0 = pass)
@@ -22,6 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SKILLS = ROOT / ".claude/skills"
+PLUGIN_SKILLS = ROOT / ".claude/skills/PLUGIN-SKILLS.json"
 fails = []
 
 
@@ -115,6 +116,17 @@ def skill_name(skill_md):
 
 
 agents_skills = ROOT / ".agents/skills"
+
+# Skills come from plugins. Each plugin in PLUGIN-SKILLS.json must be
+# enabled, and its marketplace registered, in .claude/settings.json.
+plugin_names = set()
+claude_settings = json.loads((ROOT / ".claude/settings.json").read_text())
+enabled = claude_settings.get("enabledPlugins", {})
+markets = claude_settings.get("extraKnownMarketplaces", {})
+for plugin, names in json.loads(PLUGIN_SKILLS.read_text())["plugins"].items():
+    plugin_names |= set(names)
+    check(enabled.get(plugin) is True, f"{plugin} is enabled in .claude/settings.json")
+    check(plugin.split("@")[1] in markets, f"marketplace of {plugin} is registered in .claude/settings.json")
 for entry in sorted(agents_skills.iterdir()):
     md = entry / "SKILL.md"
     check(md.is_file(), f".agents/skills/{entry.name} resolves to a SKILL.md")
@@ -140,7 +152,7 @@ for doc in [ROOT / "AGENTS.md", ROOT / "GEMINI.md", *sorted((ROOT / "docs/path")
             continue
         for m in re.finditer(r"`([a-z0-9]+(?:-[a-z0-9]+)+)`", line):
             name = m.group(1)
-            if not (SKILLS / name).is_dir() and not (agents_skills / name).is_dir():
+            if name not in plugin_names and not (SKILLS / name).is_dir() and not (agents_skills / name).is_dir():
                 missing.add((str(doc.relative_to(ROOT)), name))
 check(not missing, "every skill named in AGENTS.md, GEMINI.md, docs/path, and docs/platforms exists",
       ", ".join(f"{d}: {n}" for d, n in sorted(missing)))

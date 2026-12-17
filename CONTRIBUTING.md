@@ -46,7 +46,7 @@ version via `AppVersion.xcconfig` + `tools/stamp_msix_version.py`;
   visible in the code.
 - **No emojis in code or commits** unless explicitly requested.
 - **Default to skill invocation over re-deriving patterns.** The
-  bundled skills in `.claude/skills/` exist because the patterns
+  skills (plugins registered in `.claude/settings.json`) exist because the patterns
   came from real iteration.
 - **Prose follows `docs/maintaining/WRITING.md`.** Every page a person
   reads first (READMEs, `docs/path/`, the catalogs) uses that voice:
