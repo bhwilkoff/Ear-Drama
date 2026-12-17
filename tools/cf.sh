@@ -1,6 +1,6 @@
 #!/bin/bash
 # Deploying this repository's Cloudflare Worker without a login that runs out
-# (.claude/skills/secrets-without-bookkeeping). wrangler's own login (OAuth)
+# (the secrets-without-bookkeeping skill, in app-shipping). wrangler's own login (OAuth)
 # expires or is replaced, and then every deploy stops at "You are not
 # authenticated". One Cloudflare API token, scoped to editing Workers and kept in
 # the login Keychain as cloudflare:CLOUDFLARE_API_TOKEN, serves every repository
