@@ -1,0 +1,1 @@
+Anything in this folder is an agent's draft, never the owner's voice. Nothing here has been posted, and nothing here may be posted as written. The owner writes what goes out under his name; a draft may only be read, rewritten, or deleted. The first line of every file in this folder must say "DRAFT, not the owner's words".
