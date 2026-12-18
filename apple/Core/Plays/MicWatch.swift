@@ -55,9 +55,9 @@ final class ScreenAwake {
     static let shared = ScreenAwake(apply: ScreenAwake.system)
 
     private var holders: Set<UUID> = []
-    private let apply: (Bool) -> Void
+    private let apply: @MainActor (Bool) -> Void
 
-    init(apply: @escaping (Bool) -> Void) {
+    init(apply: @escaping @MainActor (Bool) -> Void) {
         self.apply = apply
     }
 
