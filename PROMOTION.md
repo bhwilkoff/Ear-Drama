@@ -47,5 +47,5 @@ Not announced yet: 1.2.9 (iPhone and Mac, live December 7, 2026). A line "not an
 | Screenshots committed to the repository | Missing. The live App Store listing has seven iPhone frames, but no capture is in the repository, and `docs/store/STORE-SCREENSHOTS.md` still names Tidbits |
 | A short video (15 to 30 seconds of the app working) | Missing |
 | Store listing text | Present: `docs/store/LISTING-DRAFT.md` (marked a draft awaiting approval) and what was pushed by `tools/asc_listing.py` |
-| Support page, privacy page | In pull request `fleet/public-pages`; not merged |
-| Support address | `support@eardrama.org` receives no mail until the owner sets up forwarding at the DNS host |
+| Support page, privacy page | Live at https://eardrama.org/support/ and https://eardrama.org/privacy/ since December 18, 2026 |
+| Support address | `support@eardrama.org` is set up (December 18, 2026); no test message has been sent. The App Store support URL and review contact still hold the old values until the next release |

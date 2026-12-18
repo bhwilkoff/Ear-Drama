@@ -33,7 +33,7 @@ One Search tab; classes for teachers; reading a play together in a room; recordi
 - Statements about being safe for children beyond what schools/ says (under-13 only in a teacher's class with school approval).
 
 ### Links to give
-Support https://eardrama.org/support/ and privacy https://eardrama.org/privacy/ (once the `fleet/public-pages` pull request is merged and support@eardrama.org receives mail); schools https://eardrama.org/schools/; take-down https://eardrama.org/takedown/.
+Support https://eardrama.org/support/ and privacy https://eardrama.org/privacy/; schools https://eardrama.org/schools/; take-down https://eardrama.org/takedown/.
 
 ## Checklist: where old-time radio listeners are
 
@@ -50,7 +50,7 @@ The owner reads each community's rules on the day and writes one post per place,
 Do not: ask for ratings or votes, post the same text in several places on one day, or use an agent to post.
 
 ## Before any of it
-- [ ] support@eardrama.org receives mail.
+- [ ] support@eardrama.org receives mail (set up December 18, 2026; send one test message to confirm).
 - [ ] `fleet/public-pages` merged and live.
 - [ ] The owner's one line and paragraph are written in `PROMOTION.md`.
 - [ ] A short video and real screenshots exist (neither does today).
