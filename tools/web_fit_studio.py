@@ -42,8 +42,10 @@ heard nothing."; every transport control named and titled, 44 px controls; the s
 session; a hidden page ending the take and keeping it; the unload prompt only while the microphone is open;
 a line past twice its length pulsing Stop (375 px only: it waits the line's real length); an input that ends
 mid-take keeping the take and returning to the gate with "The microphone stopped.". Negative control
-(2026-12-18): the branch's parent (81951552) fails with "a busy microphone says 'Recording did not start.'",
-"no level meter during the room tone", "the live region says ''", "a silent take was kept", among others.
+(2026-12-18): js/ and css/ as of the branch's parent (81951552) fail with "NotReadableError: the refusal says
+'Recording did not start.'", "no level meter during the room tone", "the wake lock is not held during the
+session", "a recording control is under 44 px", "the live region says '', want Your line (W15)" and "a silent
+take was kept".
 
 Negative control (2026-11-14): js/studio.js with `who.append(b)` and `badges.set(lid, b)` removed fails with
 "a line of the part has no take state: 0 badges for 81 lines". Negative control (2026-11-15): js/studio.js as of
