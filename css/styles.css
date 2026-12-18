@@ -856,7 +856,7 @@ button.rx-ctl { border-radius: 10px; cursor: pointer; }
 .station-tap .g-link { cursor: pointer; }
 .station-go { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); flex: none; width: 36px; height: 36px; min-width: 36px; padding: 0; border: 1.5px solid var(--color-text); border-radius: 999px; background: transparent; color: var(--color-text); cursor: pointer; }
 .station-go svg { width: 18px; height: 18px; fill: currentColor; }
-.station-go-on { background: var(--color-text); color: var(--color-bg); width: auto; padding: 0 var(--space-2); }
+.station-go-on { background: var(--color-text); color: var(--color-background); width: auto; padding: 0 var(--space-2); }
 .station-go-lab { display: none; font-size: var(--type-caption-size); font-weight: var(--type-body-strong-weight); white-space: nowrap; }
 .station-go-on:not(:has(.station-go-lab)) { width: 36px; }
 @media (min-width: 768px) { .station-go-on .station-go-lab { display: inline; } .station-go-on { padding: 0 var(--space-3) 0 var(--space-2); } }
@@ -1988,7 +1988,7 @@ body.reading #main-content { overflow: hidden; }
 .vc-cast-who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-muted); }
 .vc-cast-row .vc-chip { margin: 0; flex: 0 1 auto; min-width: 0; }
 /* Settings > Voices (Decision 086; WEB-DESIGN §4.11a): Kokoro's download, the Default speed, the Default order. */
-.vs-voices { margin-top: var(--space-5); }
+.vs-voices { margin-top: var(--space-5, 20px); }
 .vs-head { margin: 0 0 var(--space-2); }
 .vs-hifi { margin-bottom: var(--space-3); }
 .vs-hifi:empty { display: none; }

@@ -64,7 +64,7 @@ Apple ids here are `docs/audit/2026-12/apple-make.md`'s; Android's are `android-
   letter (F4, F5); chips 24 pt tall and row Play 36 pt (F8); filters offer zero-result choices (F9);
   three forms of the primary button and five or six filter forms per platform.
 
-## Rules to change (owner's answer needed; the doc is fixed first, then the feature)
+## Rules changed (owner, 2026-12-18: each proposal below was chosen as written; the doc is fixed first, then the feature)
 
 - **R-A Headphones.** PLAYS-DESIGN §4.3 asks for headphones before every recording session. Research
   (11, stage 5; E31): Riverside and Descript record on phones without them. Proposed: one microphone
@@ -73,9 +73,11 @@ Apple ids here are `docs/audit/2026-12/apple-make.md`'s; Android's are `android-
 - **R-B One part at a time.** PLAYS-DESIGN §2 item 3 was written about the one microphone and is built
   as a lock on the whole production. Proposed: one microphone open at a time; any part may be put down
   unfinished and picked up again; friends in different places record different parts at once.
-- **R-C The second production.** Decision 079 asks for an account at the second production. On a
-  shared tablet the limit is met by one try. Proposed: a class seat's work never counts, and the
-  refusal names both ways on (sign in, or delete the first).
+- **R-C Shared devices.** Decision 079 asks for an account at the second production; the under-13
+  answer is kept on the device for good; signing out keeps local listening that the next sign-in
+  uploads. Chosen: a class seat's work never counts and the refusal names both ways on (sign in, or
+  delete the first); the age answer lasts for the session or the signed-in account, never the device;
+  signing out asks whether to keep or clear this device's listening.
 - **R-D The finished file.** Proposed: a share-sized file (M4A or MP3) with a human name through the
   system share sheet on every platform, and a page state that says Recorded.
 
@@ -101,3 +103,21 @@ State found: main at e7be51eb (local was 8 commits behind), CI green, iOS and Ma
 live, repo 1.2.13 (195) not uploaded. Seven readers launched; the research and the web and Android
 make-flow lists are in. Frames of the web flow at 375 px read: the studio reads well; a play's page
 opens on a large blank square where its label should be (to trace). No app code changed yet.
+
+### Tick 1, 2026-12-18: the owner's four answers, and three small things (1.2.14)
+- All seven lists are in (`docs/audit/2026-12/`). The owner chose each proposed rule (above). Building:
+  Join and the honest microphone on the web; the four rules written into the binding docs with a
+  per-platform ledger.
+- Fixed and seen to pass: Stations' "Listening live" pill named a color that does not exist (WL-03);
+  a margin named a spacing step that does not exist; the Library fit gate had not been told about the
+  Radio section and failed 40 checks.
+- **G1, found on the way: the web fit gates run nowhere but by hand**, so they rot. `web_fit_library`
+  was red since the Radio section landed; `web_fit_own` fails today ("the opening cuts no opening",
+  and its search step cannot read `index/series.json`), cause not yet traced. To do: trace it, then
+  run every fit gate on a push that touches the site.
+- **Android listening** (`android-listen.md`, 40): Library's Up next and History open with their first
+  rows under the top bar (F1); Play shows no loading state (F2); "Has a script" is filtered after the
+  counts are made, so counts and menus ignore it (F3 to F5); on a TV Back re-claims the default focus,
+  and six controls take focus with no ring (F6 to F8); sheets and switches fall to Material's default
+  lavender (F9); the downloaded check mark deletes on a tap (F11); Home is rebuilt from nothing at
+  every cold start (F13); a show's page has no Play (F15).
