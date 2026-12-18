@@ -251,7 +251,7 @@ The only shapes; a new one needs a new rule.
   (`docs/iOS-DESIGN.md` §4.10), never a tab and never at first launch.
   The row pushes `AccountScreen_tvOS`: signed out, Sign in with Apple
   only; signed in, the provider, Last sync, the last error, Sync Now,
-  Sign Out, and Delete Account behind a confirmation. Sign in with
+  Sign Out (which asks about this TV's listening, §4.12a item 4), and Delete Account behind a confirmation. Sign in with
   Google is not on the TV yet: `ASWebAuthenticationSession` does not
   exist on tvOS, and the TV's Google path is a phone hand-off (a code on
   screen, approved on the phone) that waits on its own rule.
@@ -313,6 +313,21 @@ The only shapes; a new one needs a new rule.
   will no longer hear their takes." for everyone else), each a focus
   section. Returning to the app re-reads the record unless it is playing.
 
+- **§4.12a The December 2026 rulings, on a TV** (owner 2026-12-18; Decisions 097 to 100; PLAYS-DESIGN §2.13,
+  §2.14, §2.15). A TV has no microphone and no share sheet, so it draws the states and none of the acts:
+  1. **A part's line** on a shared ear drama's page: "44 lines" or "12 of 44" for an open part, "Pat · 12 of
+     44" for a held one, "Pat · recorded", "Left silent". Several parts may read as held at once. No Take Part,
+     Put Down, Record or Record Again is offered, and none is focusable.
+  2. **Recorded** stands as the page's fact when every speaking line has a chosen take, in place of the
+     progress line. **Listen Through** keeps its place and its rule (§4.12); there is no Play, Share or Save a
+     Copy: the file is on the director's or teacher's device, and the page says so only as "The recording is
+     on {name}'s device." Publishing lines stay §4.12's.
+  3. **No microphone check, no headphones question, no account limit and no age question** ever show: each
+     guards an act the TV does not offer. A read room's screen (§4.13) is unchanged.
+  4. **Sign Out asks about this TV's listening** (§4.9): the system alert "Sign Out" with **Keep Listening on
+     This Apple TV**, **Clear Listening from This Apple TV** (destructive) and Cancel; the merge rule is
+     iOS-DESIGN §4.10's. A living-room TV is the most shared device the app runs on.
+  5. **Words**: "Ear Drama" wherever a label said Production.
 - **§4.11 A person** (`PersonScreen_tvOS`, `withPerson`) is the hero: the
   round portrait, the name, the facts line (the years from the people row,
   the episode count, the shows), the run strip; then one button naming the
