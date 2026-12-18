@@ -240,7 +240,7 @@ const PlaysUI = (() => {
     return { plays, classes, seats };
   }
 
-  /** Record's class door (WEB-DESIGN §4.15 item 4, Decision 087): the classes with Make a class and Join a class; signed in only. */
+  /** Record's class door (WEB-DESIGN §4.15 item 4, Decision 087): the classes with Make a class; signed in only. A student joins by the class code at Record's Join field (a seat, no account). */
   async function classDoor(body, helpers) {
     h = h || helpers;
     if (!canShare()) { body.replaceChildren(); return; }
@@ -1229,7 +1229,7 @@ const PlaysUI = (() => {
     return box;
   }
 
-  /* ---- Classes (rule 10, Decision 059): a teacher makes one and shares its code; a student joins with it ---- */
+  /* ---- Classes (rule 10, Decision 059): a teacher makes one and shares its code; a student joins with it at the Join field ---- */
 
   async function classesBox(my) {
     const box = h.el('section', { class: 'block', 'aria-labelledby': 'classes-h' },
@@ -1254,11 +1254,6 @@ const PlaysUI = (() => {
                                   'aria-label': 'Class name', required: true });
     const under = h.el('input', { type: 'checkbox', id: 'class-under13' });
     const make = h.el('button', { type: 'submit', class: 'btn' }, 'Make a class');
-    const code = h.el('input', { class: 'field-input class-code-input', type: 'text', maxlength: '12', placeholder: 'Class code',
-                                 'aria-label': 'Class code', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', required: true });
-    const sname = h.el('input', { class: 'field-input', type: 'text', maxlength: '40', autocomplete: 'name', placeholder: 'Your name',
-                                  'aria-label': 'Your name, optional' });
-    const join = h.el('button', { type: 'submit', class: 'btn' }, 'Join a class');
     const submit = (btn, fn) => async (e) => {
       e.preventDefault();
       btn.disabled = true;
@@ -1268,8 +1263,6 @@ const PlaysUI = (() => {
     box.append(
       h.el('form', { class: 'take-form class-form', onsubmit: submit(make, () => API.plays.createClass(cname.value, under.checked)) },
         cname, h.el('label', { class: 'check', for: 'class-under13' }, under, h.el('span', { class: 'body' }, 'Under 13')), make),
-      h.el('form', { class: 'take-form class-form', onsubmit: submit(join, () => API.plays.joinClass(code.value, sname.value)) },
-        code, sname, join),
       line);
     return box;
   }

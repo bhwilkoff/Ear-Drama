@@ -61,7 +61,9 @@ web app follows today.
   optional `&line={line id}` to open at a line, and for an ear drama (§4.10) `?play={script id}`,
   `?production={id}`, `?production={id}&part={part id}`, `?room={CODE}`
   (§4.12), which opens the Listen Together sheet over the Home view, `?read-room={CODE}` (and
-  `&screen=1`) for reading together (§4.17, §4.18; the path twin `/read/{CODE}`), and
+  `&screen=1`) for reading together (§4.17, §4.18; the path twin `/read/{CODE}`; `?read-room=` with
+  no code, the twin of `/read`, is the Join field; a `#class={CLASS CODE}` fragment on it or on
+  `?read-room=parts` is held for the tab and cleared from the address), and
   `?class={id}` (`&cast={production id}`) for the class page (§4.19). Every
   older name still opens, rewritten in place (`history.replaceState`) so the
   address shows the new one: `?view=listen` is Home, `?view=series` and
@@ -179,8 +181,8 @@ web app follows today.
      (`?read=&production=&part=&line=`), where the cast's device voice reads
      the line before it, signed in or out (Decision 079: the first take needs
      no account; signed out with another production already holding a take,
-     the press opens the account sheet over "A second production needs an
-     account." instead, PLAYS-DESIGN §2.3); **Hear it** (ghost) reads the opening aloud, live,
+     the press opens the account sheet over "A second ear drama needs an
+     account." with its two ways on instead, §4.10d item 9; a class's work never counts); **Hear it** (ghost) reads the opening aloud, live,
      in the cast's device voices (`StandInVoice` over the play's one cast,
      `CastUI.castFor`), lighting the speech being read, and becomes
      **Stop**; it pauses the player, keeps no sound, stops on any route
@@ -407,12 +409,12 @@ web app follows today.
     with the seat's name, opening Your parts. **Productions**: this browser's productions and the
     shared ones it has not opened (`PlaysShare.libraryRows`) grouped by play (the script id), one row
     per play: its title, then "N productions · newest {state}" or, for one, its own state ("18 of 166
-    lines recorded", "Finished", "Shared"). A play with one production opens it; with several, opens
+    lines recorded", "Recorded", "Shared"; "Finished" is retired, §4.10d item 7). A play with one production opens it; with several, opens
     `&productions={script id}`, that play's productions newest first, each its state and its date ("Shared · Nov 22, 2026"), since they share a title. **Marks**: one line, "In 3 scripts",
     opening `&list=marks`, one row per script with marks, each opening the reader. **Classes**
     (signed in): one line per class; a class the person teaches opens its class page (§4.19), one
-    they belong to opens Your parts. Make a class and Join a class live at Record's class door
-    (§4.15 item 4), not here.
+    they belong to opens Your parts. Make a class lives at Record's class door
+    (§4.15 item 4), not here; a class is joined by its code at Record's Join field (§4.15 item 0).
   - **Empty**: a section with nothing is **absent**, no header and no caption. A side with nothing at
     all is one sentence and one button: Listening "Episodes you start, queue or follow wait here."
     with Browse; Making "Plays you record, parts you take and classes you join wait here." with
@@ -520,6 +522,10 @@ web app follows today.
     reads it; once complete, the rendered mix in its own `<audio>`, and
     Export beside it at any time (it renders the mix if needed). Then
     Discard unused takes, Delete production (asks first).
+    - *Replaced* 2026-12-18 (§4.10d items 1, 7 and 11): "Every open part offers "Take part" while no part
+      records", "a finished part offers "Open part" only while no part records", the Export button, and
+      the words Discard unused takes and Delete production. Parts are never locked by one another; a
+      Recorded play leads with Play, Share and Save a copy.
     - *Replaced*: "Only the relay's next part offers "Take part" ..." and
       "Listen through (§2.6, C5: offered only when every speaking line has
       a human take), Export once finished".
@@ -584,6 +590,9 @@ web app follows today.
     countdown, then the recorder in one of three modes (§4.10b). Done with
     this part is enabled when every line of a speaking part has a take.
     Leaving the page ends the session and stops the microphone.
+    (*Replaced* 2026-12-18, §4.10d items 3, 5 and 6: the headphones checkbox every session, five seconds of
+    room tone with a countdown, and Done with this part. One microphone check a page load; a part is
+    done by itself.)
     Since Decision 076 S3 all of this happens in the reader's studio
     (§4.16 item 14): `?production=&part=` opens it.
     - *Replaced*: "then the teleprompter: the cue line ..., one record
@@ -628,7 +637,7 @@ web app follows today.
     Again (red dot), With cue (blue), Keep (ink); Keep lands on the next
     line, ready (it does not play its cue). Aids: Run-up, Hear it read, the
     device voice's speed.
-  - **Run through**: the round red Record labeled "From here" starts the
+  - **Run through**: the round red Record labeled "From here" (its name and tooltip "Record from here") starts the
     run at the line on screen; the play plays from that line's cue (human
     takes, the device voice live), the microphone opens on each of your
     lines and the line-end detector closes it; the dock is ink Pause, red
@@ -670,6 +679,8 @@ web app follows today.
     of §5.1: a mix has no history, queue, resume, or Media Session, and
     the episode player pauses when it starts. Reaching its end without
     seeking forward finishes the play; Export downloads the WAV.
+    (*Replaced* 2026-12-18, §4.10d items 7 and 8: no listen finishes anything; the file a person shares or saves is
+    an M4A made from this WAV, and the WAV is the second choice.)
   - `?mute=1` silences the device voice, the cues, and the mix.
 - **§4.10c The invitation and the finished ear dramas** (D3-7, 2026-10-30;
   owner rulings 2 and 3, 2026-10-29: *"On an invite link, they should be able
@@ -713,9 +724,10 @@ web app follows today.
   views in `js/plays-ui.js`; tests `js/plays-share.test.js` against a stubbed
   Worker. Nothing of it is offered while the Worker's URL is a placeholder
   (`API.plays.available()`), and none of it on a TV.
-  - **The cast sheet of an unshared production** ends with **Share** (an
-    optional name field); signed out, Share opens the account sheet beside
-    "Sharing needs an account." An own script's says who can read it there, and
+  - **The cast sheet of an unshared production** ends with **Invite** (an
+    optional name field; it was **Share**, a word that now means the system share sheet, §4.10d items 7
+    and 11); signed out, Invite opens the account sheet beside
+    "Inviting needs an account." An own script's says who can read it there, and
     its shared cast sheet adds §4.21 item 10's rows.
   - **A shared cast sheet** (`?production=` with a `share.json`): the
     Worker's parts and names; Record and Release on my claim; Take part on
@@ -725,7 +737,9 @@ web app follows today.
     **Done with this part**, with one line under them: "Uploads are off."
     while the record's `uploads` is false (the button disabled), or the
     bleed warning when a chosen take is flagged. Uploading asks no consent
-    (Decision 072). Then Listen through (§4.10's, over the takes on this
+    (Decision 072). (*Replaced* 2026-12-18, §4.10d items 1 and 4: "Record and Release on my claim; Take part on
+    every open part while none records", Open part, **Upload N takes** and **Done with this part**. The
+    shared sheet draws the local sheet's cards.) Then Listen through (§4.10's, over the takes on this
     device; Decision 082 removed the route that fetched other members' takes: a take passes
     through to the director's device, which holds the pickup while the cast sheet is open), "N takes are hidden from you."
     when the Worker hides any; Publish (director, complete play) opens a modal
@@ -749,9 +763,66 @@ web app follows today.
     the shared ones not yet opened here (a button that makes the production
     here, then opens it) by play; shared rows say "Shared". **Record's class
     door** (§4.15 item 4, signed in) lists each class with its code (two groups
-    of four, tabular), Make a class (name, "Under 13"), Join a class (code,
-    optional name). A class the person teaches is a link to its class page
-    (§4.19, T3).
+    of four, tabular) and Make a class (name, "Under 13"). A class the person
+    teaches is a link to its class page (§4.19, T3). A student joins by the
+    class code at Record's Join field (§4.15 item 0), with no account.
+- **§4.10d The December 2026 rulings on making: parts, the microphone check, Recorded, shared devices**
+  (owner 2026-12-18, "Yes" to each recommended option; Decisions 097 to 100; PLAYS-DESIGN §2.13, §2.14, §2.15,
+  §4.3, §2 rule 3b and §12.12 item 8 are binding on what happens, this section on how the web draws it). Where a
+  sentence in §4.10, §4.10a to §4.10c, §4.15, §4.16 item 14 or §4.19 to §4.20 says otherwise, this one is the
+  rule; the sentences it replaces are marked there. Words are sentence case.
+  1. **A part card** (local and shared draw the same `partCard` in the same `playBoard`; one `btn-primary` a
+     card): open, "44 lines" or "12 of 44" and **Take part** (the largest open part's is ink, the rest `btn`),
+     with **Leave silent** on sound and directions; held by me, "Pat · 12 of 44", **Record** (ink) and **Put
+     down** (`btn-ghost`); held by another in a shared ear drama, the name and count and no button (the
+     director sees **Put down**); done, "Pat · recorded" and **Record again** (`btn`). Take part never
+     disappears because another part is held. `PlaysCore.take`, `putDown`, `leaveSilent`, `settle`; `finish`,
+     `reopen`, `current` and `PlaysShare.canClaim`'s "none records" test are removed.
+  2. **One microphone a tab, and across tabs**: a second studio opened while a session's microphone is open is
+     refused in the dock with "{Part} is still recording." (`navigator.locks`, name `ed-microphone`, held while a
+     cue, a take or a run is on; a browser without it refuses only inside the tab).
+  3. **The dock when my part is whole**: the status line "44 of 44", the transport's first control **Done** (ink,
+     `btn-primary`; it returns to `?production=`), then Previous, the round record control, Next, Listen from
+     here. `announce('{Part} recorded')` through `#announcer`. The studio column (860 px and up) carries no
+     Done with this part; it gains the row **Microphone**.
+  4. **Takes send themselves** in a shared ear drama: `RelayCore`'s sender (`RelayWatch`, the member source) starts when a take is
+     saved; each line shows its one state; under my card, "{n} takes on this device" while any wait, or
+     "Uploads are off." The **Upload N takes** button and both **Done with this part** buttons are gone.
+  5. **The microphone check** takes the dock's status row and transport at the first press of a page load that
+     would open the microphone (after `getUserMedia`): the track's `label`; a `<select>` of `audioinput`
+     devices when `enumerateDevices` lists more than one; the meter (the studio's `pl-meter`, drawn in
+     `--ink`, never the record color); then two `btn` buttons of equal weight, **Headphones on** and **No
+     headphones**, disabled until the meter has moved for one second. Pressing **No headphones** shows the caption
+     "Cues are shown, not played." under the status line for the rest of the page load. Silence for 3 seconds:
+     "No sound from this microphone." (`role="alert"`). The answer and the floor live in one module variable
+     (`MicCheck`), shared by the studio, the room recorder and the sound studio; nothing is written to
+     `localStorage`, `sessionStorage` or IndexedDB. The checkbox "My headphones are on", its caption and the
+     room countdown are removed.
+  6. **Without headphones** `RecordingSession` plays no cue while it records: `playCues` lights the line and
+     returns at once, takes are `capture: 'room'`, `heard: {}`. With cue, Listen from here and Listen through
+     still sound, the microphone being closed.
+  7. **Recorded.** `progressLine` reads "Recorded" when `PlaysCore.isComplete` (Yours, Library's Making, the head
+     board's fact); `isFinished` and "Finished" are removed. The cast sheet then opens with the finished block
+     above the part cards: **Play** (`btn-primary`; the mix in the block's own `<audio controls>`, seeking
+     free), **Share** (`btn`, drawn only when `navigator.canShare({ files: [file] })` is true) and **Save a
+     copy** (`btn`), then a ghost **WAV**. While the mix renders: "Mixing" and a `<progress>` with a value.
+     After Save a copy: "Saved to your downloads." in the block's `aria-live` line. A shared ear drama on a
+     device without every take shows "The recording is on {name}'s device." there.
+  8. **The file** is `{title}.m4a`, AAC-LC 96 kbps mono 48 kHz, made in `js/plays-encode.js` from `mix.wav` with
+     `AudioEncoder` (`mp4a.40.2`) and an MP4 written by hand (`ftyp`, `moov` with one `mp4a`/`esds` track,
+     `mdat`); where `AudioEncoder.isConfigSupported` refuses AAC (Firefox; Chrome on desktop Linux; ChromeOS to be
+     measured), `{title}.ogg`, Opus 64 kbps in Ogg, by the same module; where there is no `AudioEncoder`, the
+     WAV, and Save a copy says so by its extension. No package and no WASM encoder (AGENTS.md). `?mute=1` and
+     the gates' fake microphone still work: the encoder is fed the rendered samples.
+  9. **A second ear drama.** `AccountUI.openSheet({ reason: 'A second ear drama needs an account.', remove })`:
+     the sentence, the sign-in buttons, and, when exactly one production counts, **Delete {title}** (the
+     error color), which runs the production's own `confirm` and then goes on. `PlaysCore.secondNeedsAccount`
+     skips any production with a `share.json` or a `room`.
+  10. **The age answer** is `localStorage` `ed.over13.{account id}`, read and written only signed in, removed by
+     `Sync.signOut` and account deletion; `ed.over13` is removed unread at load.
+  11. **Words** (PLAYS-DESIGN §2.15): "ear drama" wherever a sentence said "production" ("Delete ear drama",
+     Library's **Ear dramas** heading, "9 ear dramas · newest ..."); **Invite** where the cast sheet said
+     Share; **Delete unused takes**, with the studio's confirmation, on the cast sheet too.
 - **§4.13 Surprise** (`?view=surprise`, Decision 068; opened from the
   Surprise button in Home's heading row since Decision 075, and lighting
   the Home tab; Archive Watch WEB-DESIGN §4.9): three random picks drawn from the data on each visit,
@@ -784,9 +855,21 @@ web app follows today.
   The heading carries **Add a script** (`?view=record&add=1`, §4.21), a ghost
   button with the plus icon, at its right, as Home's Surprise is; a text file
   dropped on the page opens the same. Top to bottom:
+  0. **Join** (December 2026 audit W01, W06; PLAYS-DESIGN §12.1 rule 2): one field in the
+     heading, "Code or link", with **Join** (`ReadUI.joinForm`, the rule in `js/join-core.js`,
+     tested by `js/join.test.js`). Beside Add a script from 720 px; its own row under the
+     heading below that. It takes a reading's code (six characters: the room is asked for
+     first, so "No reading with that code." is said here, then `?read-room={CODE}`), a class's
+     code (eight: the class's names at Your parts, §4.20, with no account), or a pasted
+     eardrama.org link (a reading's or a class's is opened in place; any other page of the
+     site is gone to; another site is refused). Case, spaces and dashes are forgiven.
+     Refusals, one sentence under the field, the field kept: "That is not a code or an Ear
+     Drama link.", "No reading with that code.", "This reading has ended.", "No class has
+     that code.", "You are offline." Signed out works. Absent on a TV. Never on Home
+     (Decision 089). Gate: `tools/web_fit_join.py`.
   1. **Yours**: this browser's productions and the shared ones it has not
      opened (the rows Library's Making side groups by play, §4.7), newest first, each
-     row its title and "N of M lines recorded", "Finished" or "Shared".
+     row its title and "N of M lines recorded", "Recorded" or "Shared" (§4.10d item 7).
      A production with no take is never a row (Decision 079, PLAYS-DESIGN
      §2.3 rule 3a): it is deleted when the studio closes without a take and
      whenever the store loads, so "After Taps · 0 of 594" never appears,
@@ -849,8 +932,12 @@ web app follows today.
      the label carries the play now, and the opening stays Today's scene's.
   4. **Classes** (signed in only; Decision 087 moved it here from Library):
      the class door, an `h2` "Classes" (`#classes-h`), each class with its
-     code, then Make a class (name, "Under 13") and Join a class (code,
-     optional name), as §4.10a describes.
+     code, then Make a class (name, "Under 13"), as §4.10a describes. The
+     account-based **Join a class** is retired on the web (December 2026 audit
+     W06): it added an account to a roster the class page never shows and gave
+     no seat, so a student who used it never saw the parts their teacher cast.
+     A student joins with the class code at item 0's field. A class joined that
+     way before still lists here and in Library.
   5. **Made here**: finished ear dramas, as Home's row (§4.2 item 10).
 
   **States** (B31 §3.6): the plays load once; loading is the spinner in the Plays
@@ -1080,7 +1167,7 @@ web app follows today.
        row, before its takes; that single take's round control reads Cancel
        during the cue and Stop while the microphone is open.
      - **The dock** (`.st-dock`, in the reader's dock slot, above the bottom
-       bar): the mode control (§4.10b's segments, 36 px), then one status
+       bar): the mode control (§4.10b's segments, 44 px), then one status
        row: "Line 3 of 44" and the line's takes ("Take 2 of 3", "No take",
        "Re-take"), which is a button that opens the take list; while a cue
        plays, the speaker in the hue and "Device voice" when the device reads
@@ -1089,11 +1176,34 @@ web app follows today.
        **bottom bar** is the transport: on a phone a **Studio** icon (the
        panel as a sheet), then Previous, the round record control (56 px,
        red; Stop while listening; Cancel, ink, while a Step or Line by line
-       cue plays; "From here" in Run through, Pause or Stop during a run),
+       cue plays; "Record from here" in Run through, Pause or Stop during a
+       run; each an `aria-label` and the same `title`),
        Next, Hide my lines, and the page count. I'm playing, Next line and
        Hear the cast step aside (the studio's part is the part; cues play
        from the studio). Step's review replaces the transport with Again,
        With cue, Keep; a run's review with Discard the run and Keep N takes.
+     - **An honest microphone** (PLAYS-DESIGN §4.7, 2026-12-18; the words are
+       `PlaysCore.micRefusal`, one table for the studio, the room and the
+       Sound part). The gate's refusal names the cause (refused, "No
+       microphone found.", "Another app or tab is using the microphone.")
+       and Start recording reads **Try again**. The room tone row
+       (`.st-tone`) carries the level meter on its own line under the count.
+       A take with no onset keeps nothing and the status row says "The
+       microphone heard nothing." (`.st-status .refusal`, its own line under
+       the row) until the next take. An input that ends mid-take keeps the
+       take, ends the session and shows the gate with "The microphone
+       stopped." Hiding or closing the page with the microphone open ends
+       the take and keeps it ("The take stopped when you left this page.");
+       `beforeunload` asks only then. A screen Wake Lock is held while the
+       session is started and taken again on return (`LiveAudio.guard`). A
+       line open past twice its expected length pulses Stop (`.st-nudge`; a
+       still ring under reduced motion) and announces "Press Stop when you
+       finish."; a take is cut at 3 minutes and kept. "Your line" and that
+       sentence go to the page's `#announcer` (`LiveAudio.announce`). The
+       elapsed time counts from the take's start and is not reset by a
+       repaint. Controls in the dock and transport are 44 px or more; the
+       take badge and the voice ring keep their size in the line and take a
+       44 px hit area (`::after`).
      - **The panel** (`.st-panel`): a heading with the part ("ROSE · You")
        and "K of N" kept; **Takes** for the current line (each row: "Take 2",
        its length, play, With cue, a radio to choose it, Delete on unchosen
@@ -1101,8 +1211,9 @@ web app follows today.
        production's cast, a held part showing its performer); **Listen
        through from here** (`ListenThrough` from the current line; the reader
        follows it); **Delete unused takes** (`confirm()` naming the count,
-       hidden when there are none) and **Done with this part** (enabled when
-       every line has a usable take); then the keys. From **860 px** of
+       hidden when there are none) and **Microphone** (the check again); then the keys
+       (*Replaced* 2026-12-18: "Done with this part (enabled when every line has a usable take)"; the dock's
+       **Done** is §4.10d item 3). From **860 px** of
        reader width (`ReaderCore.SPREAD_MIN`, the spread width) it is a
        360 px column beside the script (`.rd[data-studio=wide]`), the
        script laid out again in the rest (two facing pages once it still
@@ -1116,10 +1227,8 @@ web app follows today.
        keeps in a review; arrows and Page keys turn pages as before.
      - **States**, in the dock's status area, each in place of the
        transport until it clears: this browser cannot record ("This browser
-       cannot record."); headphones (§4.10's "Headphones on", "This
-       browser cannot tell whether they are on.", the check and Start
-       recording, every session); room tone ("Quiet, please. Recording the
-       room." and the countdown); a refused or missing microphone and a take
+       cannot record."); the microphone check, once a page load (§4.10d item 5;
+       *Replaced* 2026-12-18: the headphones checkbox every session and the room tone countdown); a refused or missing microphone and a take
        not saved (§4.10's words, in the error color, with Start recording
        again). Signed out or offline records as usual: no account line ever
        stands beside the record control (Decision 079, F11; *replaced*
@@ -1155,8 +1264,9 @@ web app follows today.
        only where its record holds the part (the Worker's cast is unchanged).
      - **Stage directions** in the studio: each direction line carries the
        take state at its line end (`.rd-take`), records as any line, and
-       **Done with this part** is enabled from the first take: an unrecorded
-       direction is silent and never blocks finishing.
+       an unrecorded direction is silent and never keeps the play from being Recorded;
+       the part is done when every direction has a take, and until then its holder may
+       **Leave silent** or **Put down** (*Replaced* 2026-12-18: "Done with this part is enabled from the first take").
      - **The Sound part's studio** (`?read=&production=&part=sound`): each cue
        row on the page is a **slot** with the take state at its end (an empty
        ring, the number of sounds in it, or a dash for Leave silent); the
@@ -1168,8 +1278,8 @@ web app follows today.
        status row, "Cue 13 of 34 · Thunder, close · After" (no mode
        control). The transport: **Sounds** (the board), Previous slot, the
        round record control (a performed cue: a take on the slot, never a
-       line's chosen take; the headphones gate and room tone as for any
-       part, asked at the first press), Next slot, Listen from here. Keys:
+       line's chosen take; the microphone check, without its headphones question, at the page
+       load's first press, §4.10d item 5), Next slot, Listen from here. Keys:
        `J` / `K` next and previous slot, Space records, `S` the board, `L`
        hears the slot in place.
      - **The board** (a `<dialog>` sheet below 860 px of reader width, the
@@ -1213,7 +1323,13 @@ web app follows today.
        match, "No sound called “zeppelin”." with **Record it**; Mine empty,
        "No sounds of your own yet." with Record a sound and Bring a file; a
        failed category download says so in its header with Try again. No hint
-       banner, no walkthrough.
+       banner, no walkthrough. **Record a sound** follows PLAYS-DESIGN §4.7:
+       while it records, "Recording 0:03", the level meter and Stop; a
+       refused, missing or busy microphone is named (`PlaysCore.micRefusal`)
+       and the button reads **Try again**; a recording with no onset is not
+       kept ("The microphone heard nothing."); an input that dies keeps what
+       it heard ("The microphone stopped."). The performed cue's gate, room
+       tone and take are the studio's.
   15. **Marks** (Decision 076 S5; PLAYS-DESIGN §2.10 is binding on the
      verbs; owner 2026-11-14: *"...and mark them up and do all of the
      things that a good book/script reading experience should contain."*).
@@ -1288,7 +1404,12 @@ web app follows today.
      and `?read-room={CODE}` open the **join page** (`view-readroom`, lighting Record).
      `?read-room={CODE}&screen=1` (the path's `?screen`) opens the shared screen (§4.18). The
      code is normalized as the protocol says; a bad one is the refusal "That is not a reading
-     code." Joining takes a tap (Join), never the link alone.
+     code." over the Join field. Joining takes a tap (Join), never the link alone, except a
+     class reading's link on a device with no seat (below). **`/read` with no code**
+     (`?read-room=`), the address a share card names, is the page "Read together" with the
+     Join field of §4.15 item 0 and Your parts. A class reading's link carries
+     `#class={CLASS CODE}`; `ReadUI.takeClassLink` holds it for the tab (`sessionStorage`
+     `ed.classCode`, with the room it came with) and clears it from the address.
   2. **The join page** (one column, 560 px max): the code large in tabular figures split 3 + 3,
      then one primary action. An adult room: **Join** opens the reader following; **Parts** in the
      room bar opens a `<dialog>` of the parts, largest first, each a row with its line count and
@@ -1296,6 +1417,9 @@ web app follows today.
      names) or **Release**; following without a part is the default. A class room: the
      device's seat key from this tab (`sessionStorage` `ed.seats`) joins at once; without one,
      **Class code**, then the class's names as a list of buttons (no typing a name, R3c §4.2).
+     When the link carried the class code (W06), the page goes on by itself to the names: no
+     Join press and no second code. A room code typed by hand still asks for the class code
+     (the Worker names a class's seats only for its code; PLAYS-DESIGN §12.1 rule 2a).
      A held name answers "Someone is already in on another device." with **Move here**. "This
      reading is full." (409 `room_full`) and "Joining is locked." are the only lines under the
      action, with the other refusals of `ReadCore.refusal`.
@@ -1305,15 +1429,16 @@ web app follows today.
      included; the reader's own part select steps aside), and a touch to the text stops
      following, with **Back to the line** (§4.16a's seam). The room bar sits above the bottom
      bar: on the left one fact, "Next: you, in 3 lines" / "Your line" / the part now reading; on
-     the right "{n} here" (tabular). No sound plays from a reader's device.
+     the right "{n} here" (tabular), a button for everyone that opens **Here** (item 12). No
+     sound plays from a reader's device.
   4. **The leader** (whoever `you.leads`): **Back** and **Next** in the room bar (Next is the
      ink primary, 44 px), and the keys: ArrowRight, ArrowDown, PageDown, Space and Enter move on;
      ArrowLeft, ArrowUp, PageUp move back (a page-turn pedal is a keyboard). Every move carries
      the cursor generation; a stale one resyncs silently. A `<details>` "Reading" disclosure in
      the bar holds the rare jobs: the mode (Table read / Rehearse, a native radio group), **Lock
      joining**, **Open the screen** (the `&screen=1` link in a new window), **End the reading**
-     (`confirm()`). For whoever may remove a member (PLAYS-DESIGN §12.13), "{n} here" is a button
-     opening a `<dialog>` **Here**: each member by name, seat or "A screen", "Away" when away, and
+     (`confirm()`). For whoever may remove a member (PLAYS-DESIGN §12.13), **Here** (item 12)
+     lists, under its share card, each member by name, seat or "A screen", "Away" when away, and
      **Remove** (`confirm()` "Remove {name} and lock joining?"). Closing the reader leaves the room. A reader's own arrows turn their page as in §4.16 and stop following.
   5. **Rehearse** adds the reader's **Hide my lines** (peek on tap) and, for the leader,
      **Again** (the cursor back to the scene's first line, ReadCore.sceneStart).
@@ -1336,7 +1461,11 @@ web app follows today.
      Record mode a row joins the room bar: a reader who holds lines taps **Start recording** once
      (`btn-record`, red: Decision 064, red means recording); then their microphone opens by itself
      when the cursor reaches their line, the line wears `rd-rec` (the studio's red outline), and the
-     row says **Recording** with **Stop**. Other devices' fact reads "{name} is reading" and the row
+     row says **Recording 0:03** with the level meter and **Stop** (PLAYS-DESIGN §4.7: a refusal
+     names its cause and Start recording reads **Try again**; a silent take, a dead input and a
+     page left mid-take each say their one sentence in the row, and after the last two the device
+     records again only at Start recording; Stop pulses on a line past twice its length; the
+     screen stays awake while this device is recording). Other devices' fact reads "{name} is reading" and the row
      "Quiet while others record". Waiting takes read "{n} takes on this device". The receiving
      device's row holds **Takes** (a `<dialog>` sheet): counts per reader, each speaking line's
      state (Recorded, On {name}'s device, Waiting, Open) with Play and Again, Approve and Again with
@@ -1348,13 +1477,31 @@ web app follows today.
       convenience); hidden once the room turns out to be a class's.
   11. **Add a screen**: the Reading menu holds a field "Code on the TV" and **Add a screen**
       (`API.read.attachScreen`), its refusals one line under it.
+  12. **Here and the share card** (December 2026 audit W02; PLAYS-DESIGN §12.1 rule 2a;
+      `js/share-card.js`, `ShareCard.make`). "{n} here" opens the `<dialog>` **Here** for
+      everyone. It is headed by the room's share card, one centered column: a QR code of the
+      room's link (`{origin}/read/{CODE}`; at most 208 px), the address to type
+      (`eardrama.org/read`, body strong), the code split 3 + 3 at the page-title size, and
+      **Share link** (`shareTarget`: the share sheet, else the clipboard, the button reading
+      "Link copied" for two seconds; if both fail the link appears in a read-only field,
+      selected). Whoever opens a room alone sees Here by itself once (`sessionStorage`
+      `ed.readShown`; never again on a reload, never over another sheet). On the teacher's
+      device a class reading's link and QR code gain `#class={CLASS CODE}`.
+      **The QR code** is the site's own encoder (`js/qr-core.js`: byte mode, level M, versions
+      1 to 10, the mask by the standard's penalty score; no third-party code, Decision 084),
+      drawn as inline SVG, black on white in both themes with a four-module quiet zone.
+      `js/qr.test.js` holds it to the standard's format strings, a decoder of its own (every
+      block's syndromes zero, the text read back, all eight masks, versions 1 to 10) and a
+      matrix from another encoder; `tools/web_fit_join.py` decodes each frame's code with
+      `zbarimg` where that is installed. Frames: `join-leader-card-*`, `join-class-room-card-*`.
 
 - **§4.18 The shared screen** (`?read-room={CODE}&screen=1`; PLAYS-DESIGN §12.2 "Screen"; R3c
   §3.2). A projector's browser, full screen: joins as `role: "screen"` (no seat, holds nothing,
   never leads, records nothing). One centered column on the page ground: the line before
   (muted), **the current line large** (the speaker's name over it in the part hue), then the two
-  after (muted); the bottom corner holds the code split 3 + 3 (the code TVs will pair with, T4)
-  and "{n} here". The browser's own Fullscreen (a tap on **Full screen**) and **Read open parts**,
+  after (muted); the bottom corner holds the room's share card laid in a row (§4.17 item 12: the
+  QR code at `clamp(88px, 14vh, 168px)`, the address `eardrama.org/read` over the code split 3 + 3,
+  no button: nobody touches a screen) and "{n} here". The browser's own Fullscreen (a tap on **Full screen**) and **Read open parts**,
   off by default, are its only controls: turned on at the screen, a line nobody holds is read
   aloud by the existing live stand-in voice (`StandInVoice`, PLAYS-DESIGN §5: never stored,
   never mixed), and only by the screen. (The protocol carries no leader switch for it yet, so the
@@ -1366,14 +1513,19 @@ web app follows today.
   the pairing code large in tabular figures split 3 + 3, and one line, "On the leader's device:
   Reading, then Add a screen."; it waits (every 2 s) and becomes the room's screen when a leader
   adds it, a fresh code replacing an expired one without a word (PLAYS-DESIGN §12.10 item 9).
+  The pairing page wears no share card: its code is typed on the leader's device, not at
+  `/read`, and an address above it would send people to a field that refuses it.
 
 - **§4.19 The class page** (`?class={id}`, lighting Library; R3c §4.1-§4.6; PLAYS-DESIGN §12.4;
   `learner-experience-design` §2-§3). Reached from Library's Making side and Record's class door, where each class the
   person teaches is a link. Code: `js/class-ui.js`; every call `API.plays`. The order is
   what needs the teacher now, never a dashboard:
   1. The head: the class name (h1) and the code, two groups of four in tabular figures, with
-     **Show code** (a full-screen `<dialog>` for the projector). Under 13 without the school's
-     consent reads "Waits for the school's consent" (a fact).
+     **Show code**: a `<dialog>` for the projector (the window on a phone, up to 1100 px wide
+     from 600 px) holding the class's share card at its largest sizes (§4.17 item 12; December
+     2026 audit W22): a QR code of `{origin}/parts#class={CODE}`, the address `eardrama.org/parts`,
+     the code 4 + 4, Share link; the QR code beside the words from 900 px. Under 13 without the
+     school's consent reads "Waits for the school's consent" (a fact).
   2. **Now**: **Start a reading**: a native select of the class's plays when there are several,
      the mode (Table read / Rehearse, native radios), then the button, which opens a class room
      as leader and goes to it.
@@ -1396,7 +1548,11 @@ web app follows today.
      **Split by scene** opens a `<dialog>` with one select per scene range of that part. **Fill
      evenly** (a proposal over the open parts, ReadCore.fillEvenly) and **Clear**, then **Save**
      (PUT the whole casting; `422 bad_assignments` reads "Two seats hold one line."). The app
-     never suggests who reads what and never labels a reader.
+     never suggests who reads what and never labels a reader. The tools end with **Show code**
+     (item 1's sheet), which also opens by itself after the first Save of a visit that leaves
+     someone cast (W22): what the class needs next is the way in. Only parts that hold lines
+     are rows: Sound's cues sit inside other lines (B32), and a row for it broke the board
+     on every play until 2026-12-18.
   7. **Review**: while the class page is open and shown the teacher's device holds the pickup
      (`GET .../takes/inbox`) so seats' takes pass through to it (Decision 082; nothing waits on
      the Worker); a hidden tab holds none, and after 30 minutes with no take the pickup stops and
@@ -1603,6 +1759,15 @@ web app follows today.
     added to the account (the merge, below). **The sheet, signed in**:
     Signed in with, Last sync, Last error (only when there is one), Sync
     now, Sign out, and Delete account, which asks first with `confirm()`.
+  - **Sign out asks about this device's listening** (Decision 099, owner 2026-12-18: *"Signing out asks whether
+    to keep or clear this device's listening"*; audit WL-16). Sign out opens a `<dialog>`: "Sign out", then
+    **Keep listening on this device**, **Clear listening from this device** (the error color) and Cancel.
+    Listening is what sync carries: history with its positions, the queue, and follows. Clear removes those
+    from this browser (the account keeps its copy); Keep leaves them and remembers which account they were
+    last synced to. At the next sign-in, kept rows are merged up only into that same account; into any other
+    account only rows changed after the sign-out are merged, so one student's listening never lands in the
+    next student's account. Takes, productions and scripts are never touched by signing out. (*Replaced*:
+    "sign-out leaves the listening in place" with every row counted as unsent for the next account.)
   - **Sign-in**: Sign in with Apple JS (popup) and Google Identity
     Services (its rendered button), each the provider's own first-party
     script, loaded only when the sheet opens (§8.3). Each attempt sends a

@@ -121,3 +121,43 @@ opens on a large blank square where its label should be (to trace). No app code 
   and six controls take focus with no ring (F6 to F8); sheets and switches fall to Material's default
   lavender (F9); the downloaded check mark deletes on a tap (F11); Home is rebuilt from nothing at
   every cold start (F13); a show's page has no Play (F15).
+
+### Tick 2, 2026-12-18: Join, on the web (unit 1; 1.2.15)
+- Record's head has one "Code or link" field (a reading code, a class code or a link; signed out too).
+  The reading's "N here" opens a sheet headed by the share card (QR, address, code, Share link), shown
+  once by itself to a leader who is alone. Show code on the class page is the same card for `/parts`,
+  and the casting board opens it after the first Save. `/read` and `/parts` route. W01, W02, W22 closed;
+  W06 closed for links and QR codes.
+- Seen: frames at 375 px read by the main session (the field on Record, the leader's card, the class's
+  names with no second code); every QR frame decoded to its exact link by the builder. 42 web suites.
+- The account-based "Join a class" is gone from the web: it gave no seat. A decision entry follows the
+  rule spec's merge.
+- Found on the way and fixed: the casting board threw on every bundled play and drew no part rows
+  (Sound has no lines). Not fixed: a long current line overflows the shared screen; "Your class is
+  reading" (PLAYS-DESIGN §12.1) is built nowhere; a typed room code in a class reading still asks for
+  the class code (needs the Worker's `seat_required` answer to carry the seat names).
+- Merely fixed, not yet seen on a phone or a Chromebook. Apple and Android: next.
+
+### Tick 3, 2026-12-18: the four rules are written (docs only)
+- PLAYS-DESIGN §2.13 (parts: held, put down, done), §2.14 (Recorded and the file), §2.15 (one word for
+  each thing), §4.3 rewritten (the microphone check), and the same rules in each platform's doc;
+  Decisions 097 to 100; `docs/audit/2026-12/BUILD-LEDGER.md` says what each platform changes and in what
+  order. DECISIONS.md had grown to 116 KB; 066 to 089 moved word for word to `docs/decisions/`.
+- Only 098 (parts) needs the Worker, with no database change, and the Worker goes first. The versions in
+  the stores keep working against it.
+- Taken as the spec recommends, the owner to overrule any: the director may put down another member's
+  part; the cast sheet's Share becomes **Invite** and Share means the system share sheet; "production"
+  becomes "ear drama" on screen everywhere; no room-sound file is kept; Keep at sign-out merges only into
+  the same account later. Open: inviting a play already recorded still resets its parts on the Worker
+  (W09; one Worker line); the web's file where a browser has no AAC encoder (measure a Chromebook).
+
+### Tick 4, 2026-12-18: an honest microphone, on the web (unit 2; 1.2.16)
+- W12, W13, W15, W26, W29 closed; W30 and W31 closed for the recording surfaces. PLAYS-DESIGN §4.7 is
+  the binding rule. 42 web suites, the studio, sound and join gates pass; frames read (the silent take,
+  the busy microphone).
+- Changed at the merge by the main session: the builder threw away every capture with no detected
+  onset. In a loud classroom the threshold is high and a quiet reader has no onset, so their take would
+  be lost as "heard nothing". Now only a dead input (under -60 dBFS across the whole capture) is
+  refused; sound with no onset is kept whole. Test seen to fail on the builder's code. **Apple and
+  Android were briefed with the first wording and must take this rule** (§4.7 rule 2).
+- Not proven: a real `pagehide` finishing its write; any of it in a real noisy room.

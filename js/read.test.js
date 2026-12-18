@@ -720,6 +720,26 @@ async function main() {
     eq([a.kept, c.kept], [[], []], 'neither kept a take');
   });
 
+  // Audit 2026-12 W26 (PLAYS-DESIGN §4.7 rule 4). Broken control, 2026-12-18: against the branch's parent, `rr.pause` does not exist (threw).
+  test('Record in the room: a reader who leaves the page records again only at their own press', async () => {
+    const { w, lead, L, A, annLog } = await recordingRoom();
+    L.rr.onSnapshot();
+    await w.advance(1500);
+    await A.rr.arm();
+    A.rr.pause('hidden');
+    eq([A.rr.state().armed, A.rr.state().notice], [false, 'hidden'], 'the device is no longer armed, and says why');
+    await lead.session.send({ type: 'cursor', line: 'l2', base: lead.session.state().snap.cursor_gen });
+    await w.advance(1500);
+    await w.flush();
+    eq(annLog.takes, 0, 'the microphone does not open on her line while she is away');
+    await A.rr.arm();
+    await w.advance(1500);
+    await w.flush();
+    eq([annLog.opened, A.rr.state().notice], [1, null], 'Start recording again asks for no second permission and clears the line');
+    ok(annLog.takes >= 1, 'and her line is recorded');
+    L.rr.detach(); A.rr.detach();
+  });
+
   test('nobody receiving, or a dropped network: the take waits on the device and is sent when both are there', async () => {
     const { w, server, lead, L, A, annLog, leadLog } = await recordingRoom();
     L.rr.detach();

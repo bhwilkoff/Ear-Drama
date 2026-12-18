@@ -26,6 +26,12 @@ category, state line or control; a planted row listed; page errors.
     python3 tools/web_fit_sound.py --shots DIR  # also write a PNG per frame
     python3 tools/web_fit_sound.py --widths 375,1440
 
+An honest microphone (2026-12-18, audit W12 W13 W30; PLAYS-DESIGN 4.7): Record a sound with the
+microphone refused, busy and absent (each named, the control reading Try again); a recording with nothing in it
+kept as nothing ("The microphone heard nothing."); elapsed time, a moving level and the unload prompt while it
+records; the same at the performed cue's gate, room tone and take. Negative control (2026-12-18): the branch's
+parent (81951552) fails with "own sound, NotReadableError: the refusal says 'No microphone found.'".
+
 The play is picked from the bundled castable scripts, never named: the first with eight or more cue rows and a
 stage direction.
 """
@@ -226,11 +232,36 @@ def main():
             ev("[...document.querySelectorAll('.sb-chips button')].find(b => b.textContent === 'Mine').click()")
             if not wait("/No sounds of your own yet\\./.test(document.querySelector('.sb-results').textContent) && document.querySelector('.sb-rec-own') && document.querySelector('.sb-bring')", 'Mine empty', 5): return
             if w in (375, 1440): shot('mine-empty')
+            # The microphone refused, busy, or absent: each named, and the record control stays, as Try again (W13, E3).
+            for name, want in (('NotAllowedError', 'Ear Drama needs the microphone to record a sound. Allow it for this site in the browser’s settings.'.replace('’', "'")),
+                               ('NotReadableError', 'Another app or tab is using the microphone.'), ('NotFoundError', 'No microphone found.')):
+                ev(f"window.__micError = '{name}'; document.querySelector('.sb-rec-own').click()")
+                wait(f"document.querySelector('.sb-results .refusal') && document.querySelector('.sb-results .refusal').textContent === {json.dumps(want)}", f'the refusal for {name}', 5)
+                txt = ev("(document.querySelector('.sb-results .refusal') || {}).textContent")
+                if txt != want: bad(f'own sound, {name}: the refusal says {txt!r}')
+                if ev("(document.querySelector('.sb-rec-own') || {}).textContent") != 'Try again': bad(f'own sound, {name}: no Try again')
+                if name == 'NotReadableError' and w in (375, 1440): shot('own-busy')
+            ev("window.__micError = null")
+            # A recording the microphone hears nothing in is not a sound (W12, E5); time and a level show while it is open (E25).
+            ev("document.querySelector('.sb-rec-own').click()")
+            if not wait("document.querySelector('[data-act=own-stop]')", 'recording an own sound', 8): return
+            time.sleep(1.2)
+            if ev("document.querySelectorAll('.sb-mine-acts .st-meter i').length") != 40: bad('own sound: no level meter while recording')
+            if not ev("/^Recording 0:0[1-9]$/.test(document.querySelector('.sb-mine-acts .st-rec').textContent)"): bad('own sound: no elapsed time while recording')
+            if not ev("(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; })()"): bad('own sound: no unload prompt while the microphone is open')
+            ev("document.querySelector('[data-act=own-stop]').click()")
+            if wait("document.querySelector('.sb-results .refusal')", 'the word for a sound with nothing in it', 8):
+                txt = ev("document.querySelector('.sb-results .refusal').textContent")
+                if txt != 'The microphone heard nothing.': bad(f'own sound, silent: the refusal says {txt!r}')
+                if ev("/My sound 1/.test(document.querySelector('.sb-results').textContent)"): bad('own sound: a silent recording was kept')
+                if w in (375, 1440): shot('own-silent')
             # Record a sound of my own (no headphones gate), then Add it.
             ev("document.querySelector('.sb-rec-own').click()")
             if not wait("document.querySelector('[data-act=own-stop]')", 'recording an own sound', 8): return
             ev("window.__micGain && (window.__micGain.gain.value = 0.3)")
             time.sleep(1.0)
+            if not ev("[...document.querySelectorAll('.sb-mine-acts .st-meter i')].some(b => parseFloat(b.style.height) > 3)"): bad('own sound: the level meter does not move')
+            if w in (375, 1440): shot('own-recording')
             ev("document.querySelector('[data-act=own-stop]').click()")
             if not wait("/My sound 1/.test(document.querySelector('.sb-results').textContent)", 'the own sound in Mine', 10): return
             click_text('.sb-results .sb-add', '/Add/')
@@ -244,8 +275,28 @@ def main():
             if not wait("document.querySelector('#sb-headphones')", 'the headphones gate at the first press', 5): return
             fit('gate')
             if w in (375, 1440): shot('gate')
-            ev("document.getElementById('sb-headphones').click(); document.querySelector('.st-go').click()")
+            ev("window.__micError = 'NotReadableError'; document.getElementById('sb-headphones').click(); document.querySelector('.st-go').click()")
+            if wait("document.querySelector('.st-gate .refusal')", 'the gate refusal for a busy microphone', 5):
+                txt = ev("document.querySelector('.st-gate .refusal').textContent")
+                if txt != 'Another app or tab is using the microphone.': bad(f'performed cue, busy microphone: {txt!r}')
+                if ev("document.querySelector('.st-go').textContent") != 'Try again': bad('performed cue: no Try again after a refusal')
+            ev("window.__micError = null; document.querySelector('.st-go').click()")
+            if wait("/Quiet/.test(document.querySelector('.sb-dock').textContent)", 'the room tone', 8):
+                if ev("document.querySelectorAll('.sb-dock .st-meter i').length") != 40: bad('performed cue: no level meter during the room tone')
             if not wait("document.querySelector('.st-transport [data-act=record]:not(:disabled)') && !document.querySelector('#sb-headphones') && !/Quiet/.test(document.querySelector('.sb-dock').textContent)", 'the dock after room tone', 15): return
+            names = json.loads(ev("JSON.stringify([...document.querySelectorAll('.st-transport button')].map(b => ({ label: b.getAttribute('aria-label') || '', title: b.title || '' })))"))
+            if any(not n['label'] or n['title'] != n['label'] for n in names): bad(f'a transport control has no name or no tooltip: {names}')
+            # A performed cue the microphone hears nothing in is not a take.
+            ev("document.querySelector('.st-transport [data-act=record]').click()")
+            if not wait("document.querySelector('.sb-dock .st-rec')", 'the microphone open for the performed cue', 12): return
+            time.sleep(0.6)
+            ev("document.querySelector('.st-transport [data-act=stop]').click()")
+            if wait("document.querySelector('.sb-dock .refusal')", 'the word for a performed cue with nothing in it', 8):
+                txt = ev("document.querySelector('.sb-dock .refusal').textContent")
+                if txt != 'The microphone heard nothing.': bad(f'performed cue, silent: {txt!r}')
+                if ev("/Your take 1/.test(document.querySelector('.sb-dock').textContent)"): bad('performed cue: a silent take was kept')
+                fit('cue-silent')
+                if w in (375, 1440): shot('cue-silent')
             ev("document.querySelector('.st-transport [data-act=record]').click()")
             if not wait("document.querySelector('.sb-dock .st-rec')", 'the microphone open for the performed cue', 12): return
             ev("window.__micGain.gain.value = 0.3")

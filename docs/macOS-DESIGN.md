@@ -128,7 +128,7 @@ Mac uses the same Core, so the same code holds them:
     take iOS-DESIGN §4.1's Today's Scene card and Made Here rule in the
     `WidePage`; Try a Line opens the production's window on the answering
     voice's first line (§4.5), Read the script's window (§4.7). Signed out,
-    a second production asks for an account in a sheet, as iOS.
+    a second ear drama asks for an account in a sheet, as iOS (§4.5d item 5; a class's work never counts).
   - *Pending port* (2026-11-15 design review): the heading and the kicker of
     iOS-DESIGN's pending Home note.
   - *Replaced* (2026-11-28, Decision 092): "Five sidebar sections, hard set ...
@@ -215,7 +215,8 @@ only here:
   (`docs/iOS-DESIGN.md` §4.10), pushed in the detail column: not a
   Settings scene (§2.3 holds; an account is not a preference) and not a
   menu item. Sign in with Google opens the system's web authentication
-  sheet (`ASWebAuthenticationSession`, PKCE, no third-party package).
+  sheet (`ASWebAuthenticationSession`, PKCE, no third-party package). Sign Out asks about this Mac's
+  listening (Decision 099; iOS-DESIGN §4.10's dialog and merge rule, "on This Mac").
 - **§4.6 A person** is iOS's `PersonScreen` (`docs/iOS-DESIGN.md`
   §4.13) pushed in the detail column from a credit on Detail or from
   Search's People; the order Menu is in the toolbar, and a row's Play is
@@ -226,7 +227,8 @@ only here:
   2026-11-15: "Start Recording needs an account and offers the same
   sign-in buttons in the window"), and a production left with no take is
   deleted when its window closes (PLAYS-DESIGN §2.3 rule 3a); Listen Through runs live at any time;
-  Export appears whenever the play is complete.
+  Export appears whenever the play is complete (*Replaced* 2026-12-18, §4.5d item 4: a Recorded play leads with
+  Play, Share and Save a Copy…).
 - **§4.5b Making a part** is `docs/iOS-DESIGN.md` §4.12b (D3-6; owner ruling 4,
   quoted there) in the production's window: the same head board, part cards,
   three modes and native segmented control. The window is wide, so the scene
@@ -257,11 +259,29 @@ only here:
   §11.7, binding: the same verbs and words on every platform) in the
   production's window: Share, Invite, Upload, and People sit in the cast
   sheet's sidebar above the parts (Publish joins them only when the consent
-  screen ships, Decision 072); a part's Done with This Part, Release, and
-  Open Part are in its row's menu and on right-click; People is a sheet on
+  screen ships, Decision 072); a part's Put Down, Leave Silent and Record Again are in its
+  row's menu and on right-click (*Replaced* 2026-12-18, §4.5d item 1: Done with This Part, Release, Open Part;
+  Share and Upload in the sidebar are Invite alone, takes send themselves); People is a sheet on
   the window. Coming back to the app re-reads the record. The invitation shows in
   Library's Ear dramas in the main window, and Open or Take Part opens
   the production's own window.
+- **§4.5d The December 2026 rulings on making** are iOS-DESIGN §4.12d in the Mac's idiom (owner 2026-12-18;
+  Decisions 097 to 100; PLAYS-DESIGN §2.13, §2.14, §2.15, §4.3 binding). Where §4.5, §4.5a, §4.5b or §4.7 says
+  otherwise, this is the rule. What differs on a Mac:
+  1. **A part's row**: **Put Down**, **Leave Silent** and **Record Again** are in the row's menu and on
+     right-click, as Done with This Part, Release and Open Part were; **Take Part** and **Record** stay
+     on the row. A second Studio window on another part of the same production is allowed; only one holds
+     the microphone, and the other's record control shows "{Part} is still recording." while it does.
+  2. **Done** is the inspector's and the dock's primary button when the part is whole, with Return as its key;
+     it closes the Studio window to the production's. The **Recording** menu loses Done With This Part and
+     gains **Microphone…**, which opens the check.
+  3. **The microphone check** names the input (`AVCaptureDevice.default(for: .audio)?.localizedName`) and,
+     when the Mac has more than one input, offers them in a `Picker` (a pop-up menu); the route is read from
+     the default output device (headphones or not). The rest is iOS's.
+  4. **The finished block**: Play, Share (`ShareLink`, the sharing picker) and **Save a Copy…**
+     (`.fileExporter`, the save panel, `{title}.m4a` proposed). File > **Save a Copy…** (Shift-Command-S) and
+     File > **Share…** are enabled in a Recorded production's window.
+  5. **A second ear drama** and **Sign Out**: iOS's sheet and dialog.
 - **§4.7a Read along** (PLAYS-DESIGN §2.11, rewritten 2026-11-23; iOS-DESIGN §4.15a is the same view and
   model): the production window's Read along is the reader reading along at once; the word heard is marked in
   the speaker's hue and the pages turn themselves; the transport is the reader's bottom bar with words (the
@@ -301,7 +321,7 @@ only here:
     click opens that part's voice picker; PLAYS-DESIGN §2.9 rule 3a), the current
     line's take list (a `List`: play, With Cue, choose, Delete on unchosen takes,
     Record Again), the cast with voices, Listen Through From Here, Delete Unused
-    Takes (confirmation with the count) and Done With This Part. A **Recording**
+    Takes (confirmation with the count) and Microphone… (*Replaced* 2026-12-18: Done With This Part; §4.5d item 2). A **Recording**
     menu carries every key (Space record / stop, J / K my lines, R again,
     Return keep, ⌥⌘I the inspector). Each of my lines shows its take state after
     the name, clickable. A window too narrow for inspector and page shows the
