@@ -357,7 +357,14 @@ The only shapes; a new one needs a new rule.
   Paired, the TV joins the room as its screen and the same panel is driven by the
   **room's cursor** instead of the audio: the current line with one before and two
   after, speaker names in part hues, 29 pt or larger, and in a corner the room code and
-  how many are here (a fact). When the leader turns on **Read open parts**, the TV
+  how many are here (a fact). **The corner is the room's share card** (2026-12-18, December
+  2026 audit unit 1; PLAYS-DESIGN §12.1 rule 2a; `ShareCard`, layout `.row`): a QR code of the
+  room's link on a 168 pt white plate, and beside it the address `eardrama.org/read` over the
+  code split 3 + 3 at the page-title size; no button, since nobody touches a screen. *Replaced*:
+  the code alone in tabular body. The pairing screen wears no card: its code is typed on the
+  leader's device, not at that address. A TV has no Join field and does not join as a reader;
+  `read` with no code and a `#class=` fragment change nothing on a TV. Compiled in the cloud,
+  not seen on an Apple TV. When the leader turns on **Read open parts**, the TV
   speaks an unheld line with the device cast, never during a take. The TV records
   nothing, holds no part, never leads, and takes no focus from the panel but one
   **Leave** button. (T4, 2026-11-19: built as `ReadScreenHost`, joined by `eardrama://read/CODE?screen` or the debug door. **T5, 2026-11-19, built**: **Show a Reading** is a row in Library under the shared ear dramas (`ReadPairHost`). It asks `POST /v1/read/pair` and shows the code at 112 pt (the floor is 76), split 3 + 3, with the one line "On the leader\u2019s device: Reading, then Add a Screen."; it asks `GET /v1/read/pair/{code}` every 2 seconds; an expired code (10 minutes) is replaced at once without a word; when a leader attaches it, the TV adopts the answer (the room's snapshot and the TV's member key) and becomes that room's screen (`ReadScreenBody`), past a lock. The leader's side is the Reading menu's Add a Screen on iPhone, iPad and Mac. When the leader turns on Read Open Parts and the snapshot says nobody holds the cursor's speech line, the screen reads it with the device voice live (`ScreenSpeaker`, never stored) and stops the moment the cursor moves. The TV records nothing and keeps nothing at rest (the pairing code and key live in memory only; no Application Support). **Not built**: a Leave button (Menu returns), and no TV pass this round (build-verified and rendered at 1920 by 1080 on the Mac only).) A dropped socket falls back to polling silently; the panel says

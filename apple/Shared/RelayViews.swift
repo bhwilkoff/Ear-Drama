@@ -50,6 +50,8 @@ struct PartsScreen: View {
     @State private var failure: String?
     @State private var classCode = ""
     @State private var seatList: ReadSeatList?
+    /// A class code from a link or the Join field goes to that class's names, unless this device already holds a seat in it.
+    @State private var asked = JoinHold.classCode != nil
 
     private let classWire = WorkerReadClass(api: .shared)
     private let vault: any SeatKeyVault = KeychainSeatVault()
@@ -65,7 +67,7 @@ struct PartsScreen: View {
 
     var body: some View {
         List {
-            if HomeSeats.load().isEmpty {
+            if asked || HomeSeats.load().isEmpty {
                 Section {
                     TextField("Class code", text: $classCode)
                         #if os(iOS)
@@ -84,7 +86,7 @@ struct PartsScreen: View {
             } else if loaded && blocks.isEmpty && failure == nil {
                 Text("No parts yet.").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
             }
-            ForEach(blocks) { b in
+            ForEach(asked ? [] : blocks) { b in
                 Section("\(b.seat.label) \u{00B7} \(b.className)") {
                     Text(verbatim: b.production.title).font(TypeRamp.bodyStrong)
                     ForEach(parts(b), id: \.self) { part in partBlock(b, part) }
@@ -93,7 +95,13 @@ struct PartsScreen: View {
             if let failure { Label(failure, systemImage: "exclamationmark.triangle").foregroundStyle(Color.semanticError) }
         }
         .navigationTitle("Your Parts")
-        .task { await load() }
+        .task {
+            if let held = JoinHold.classCode {
+                classCode = held
+                await loadSeats()
+            }
+            await load()
+        }
         .onChange(of: plays.relay.revision) { _, _ in rebuild() }
         .refreshable { await load() }
     }
@@ -153,7 +161,19 @@ struct PartsScreen: View {
 
     private func loadSeats() async {
         failure = nil
-        do { seatList = try await classWire.seatList(code: classCode) } catch let f as ReadFailure { failure = ReadCore.refusal(f.code) } catch { failure = ReadCore.refusal("error") }
+        do {
+            let list = try await classWire.seatList(code: classCode)
+            if asked, HomeSeats.load().contains(where: { $0.classID == list.class.id }) { settle(); return }
+            seatList = list
+        } catch let f as ReadFailure { failure = ReadCore.refusal(f.code); JoinHold.hold(nil) } catch { failure = ReadCore.refusal("error"); JoinHold.hold(nil) }
+    }
+
+    /// The asked class is answered: the held code is let go and the page is this device's parts again.
+    private func settle() {
+        JoinHold.hold(nil)
+        asked = false
+        seatList = nil
+        classCode = ""
     }
 
     private func claim(_ s: ReadSeatList.Seat, _ classID: String) async {
@@ -162,6 +182,7 @@ struct PartsScreen: View {
             let r = try await classWire.seatClaim(code: classCode, seat: s.id, move: false)
             vault.set(r.seatKey, forClass: classID)
             HomeSeats.add(SeatLink(classID: classID, label: s.label))
+            settle()
             await load()
         } catch let f as ReadFailure { failure = ReadCore.refusal(f.code) } catch { failure = ReadCore.refusal("error") }
     }

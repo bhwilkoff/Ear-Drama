@@ -1,6 +1,7 @@
 import SwiftUI
 
-// The shared screen (PLAYS-DESIGN §12.5, tvOS-DESIGN §4.13): the room's current line large, the code, who is here.
+// The shared screen (PLAYS-DESIGN §12.5, tvOS-DESIGN §4.13): the room's current line large, the room's share card
+// (a QR code, the address to type, the code), who is here.
 // It joins as role "screen", holds no part and records nothing (rule 12). The Apple TV, an iPad or a Mac window
 // on a projector all show this one view; the remote or the pointer has nothing to press. On the Apple TV the screen
 // is reached by Show a Reading (PLAYS-DESIGN §12.10 item 9): it shows a pairing code and the leader types it.
@@ -57,6 +58,8 @@ struct ReadScreenView: View {
     let script: PlayScript?
     var load: ScreenScript = .ready
     var retry: (() -> Void)?
+    /// The room's class code, on the teacher's own screen: the card's link then takes a seatless device to the names.
+    var klass: String?
 
     private var lines: [ScriptLine] { script?.lines ?? [] }
 
@@ -93,11 +96,11 @@ struct ReadScreenView: View {
                 Text(verbatim: PartID(rawValue: r.part).title).font(TypeRamp.pageTitle)
             }
             Spacer(minLength: 0)
-            HStack(alignment: .firstTextBaseline) {
+            HStack(alignment: .bottom) {
                 Text(verbatim: status).font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
                 Spacer()
                 if let snap {
-                    Text(verbatim: ReadScreenText.grouped(snap.code)).font(TypeRamp.tabular).accessibilityLabel(snap.code.map(String.init).joined(separator: " "))
+                    ShareCard(room: snap.code, klass: klass, layout: .row)
                     Text("\(snap.present) here").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
                 }
             }
@@ -168,6 +171,7 @@ struct ReadScreenBody: View {
     @State private var script: PlayScript?
     @State private var load: ScreenScript = .ready
     @State private var attempt = 0
+    @State private var klass: String?
     #if os(iOS) || os(macOS) || os(tvOS)
     @State private var voice = ScreenSpeaker()
     #endif
@@ -178,8 +182,9 @@ struct ReadScreenBody: View {
 
     var body: some View {
         ReadScreenView(snapshot: session.snapshot, status: ReadScreenText.status(session), script: script, load: load,
-                       retry: { attempt += 1 })
+                       retry: { attempt += 1 }, klass: klass)
             .task(id: scriptKey) { await loadScript() }
+            .task(id: session.snapshot?.classID) { klass = await RoomShare.classCode(session.snapshot) }
             #if os(iOS) || os(macOS) || os(tvOS)
             .onChange(of: session.snapshot) { _, snap in voice.follow(snap, script: script) }
             .onDisappear { voice.stop(); session.leave() }

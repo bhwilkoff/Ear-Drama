@@ -7,7 +7,8 @@ nonisolated enum DeepLink {
     /// `series/{key}`, `episode/{id}`, `person/{id}`, `drama/{pid}`, `search?q=&genre=&decade=&network=&script=1&sort=`
     /// (and `browse` with the same parameters, Decision 092), `library`, `parts`,
     /// `read/{CODE}` (`?screen` for the shared screen), `read/pair` (a screen's pairing code), `invite#{token}`. Anything else (another host, the OAuth callback, an
-    /// unknown path) opens nothing, so the app stays where it was.
+    /// unknown path) opens nothing, so the app stays where it was. `read` with no code is the Join field; `#class={CODE}`
+    /// on `parts` or on a reading's link is a class's share card (PLAYS-DESIGN §12.1 rule 2a): the class's names, no code typed.
     static func parse(_ url: URL) -> AppStore.InboxRequest? {
         if let token = inviteToken(url) { return .invite(token) }
         guard let segments = segments(url), let head = segments.first else { return nil }
@@ -25,13 +26,15 @@ nonisolated enum DeepLink {
             }
             return .search(items.first(where: { $0.name == "q" })?.value ?? "", filters: SearchFilters(queryItems: items))
         case "library": return .tab("library")
-        case "parts": return .parts
+        case "parts": return JoinCore.classOfHash(url.fragment(percentEncoded: true)).map { .seat(classCode: $0, room: nil) } ?? .parts
         case "read":
             // A TV or projector with no code yet shows one (web `?read-room=pair&screen=1`, Android `ReadPair`).
             if value?.lowercased() == "pair" { return .readPair }
-            guard let value, let code = ReadCore.normalizeCode(value) else { return nil }
+            guard let value else { return .join }
+            guard let code = ReadCore.normalizeCode(value) else { return nil }
             let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
-            return .readRoom(code, screen: items.contains { $0.name == "screen" })
+            if items.contains(where: { $0.name == "screen" }) { return .readRoom(code, screen: true) }
+            return JoinCore.classOfHash(url.fragment(percentEncoded: true)).map { .seat(classCode: $0, room: code) } ?? .readRoom(code, screen: false)
         default: return nil
         }
     }

@@ -529,7 +529,7 @@ struct RemoteProductionRow: View {
 }
 
 /// Library's Classes (rule 10): a roster only, one line per class. A teacher sees each code in two groups of
-/// four; an under-13 class waits for the school's consent. Absent with no class; Make and Join live at Record.
+/// four; an under-13 class waits for the school's consent. Absent with no class; Make lives at Record, and a class is joined by its code at the Join field.
 struct ClassesSection: View {
     @Environment(SharedPlays.self) private var shared
 
@@ -544,7 +544,7 @@ struct ClassesSection: View {
                         }
                     }
                     ForEach(classes.memberOf) { c in
-                        Text(verbatim: c.name).font(TypeRamp.body)
+                        PushLink(value: Route.parts) { Text(verbatim: c.name).font(TypeRamp.body) }
                     }
                 }
             }
@@ -552,30 +552,41 @@ struct ClassesSection: View {
     }
 }
 
-/// Make a Class and Join a Class, at Record (they left Library, owner 2026-11-23 direction B). Signed in only.
+/// Record's class door (owner 2026-11-23 direction B): each class this person teaches, a link to its page, then Make a
+/// Class, which opens the new class's page. Signed out, Make a Class asks for the account with its reason. The
+/// account-based Join a Class is retired (December 2026 audit A4): it gave no seat; a student joins at the Join field.
 struct ClassDoors: View {
     @Environment(SharedPlays.self) private var shared
+    @Environment(AccountStore.self) private var account
+    @Environment(CatalogStore.self) private var catalog
+    @Environment(AppStore.self) private var app
     @State private var making = false
-    @State private var joining = false
+    @State private var asking = false
     @State private var name = ""
     @State private var under13 = false
-    @State private var code = ""
 
     var body: some View {
         Group {
+            if account.isSignedIn {
+                ForEach(shared.classes?.teaching ?? []) { c in
+                    PushLink(value: Route.classPage(c.id)) {
+                        ClassListRow(name: c.name, code: c.code, waitsForSchool: c.under13 && c.schoolConsent != true,
+                                     deletesOn: c.deletesOn)
+                    }
+                }
+            }
             Button("Make a Class") {
+                guard account.isSignedIn else { asking = true; return }
                 name = ""
                 under13 = false
                 making = true
             }
-            Button("Join a Class") {
-                code = ""
-                joining = true
-            }
-            if let refusal = shared.classRefusal {
+            .accessibilityIdentifier("make-class")
+            if account.isSignedIn, let refusal = shared.classRefusal {
                 Label(refusal, systemImage: "exclamationmark.triangle").foregroundStyle(Color.semanticError)
             }
         }
+        .task(id: account.isSignedIn) { if account.isSignedIn { await shared.loadClasses() } }
         .sheet(isPresented: $making) {
             NavigationStack {
                 Form {
@@ -587,7 +598,7 @@ struct ClassDoors: View {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Make") {
                             making = false
-                            Task { await shared.makeClass(name, under13: under13) }
+                            Task { if let id = await shared.makeClass(name, under13: under13) { app.push(Route.classPage(id)) } }
                         }
                         .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
@@ -598,10 +609,32 @@ struct ClassDoors: View {
             .frame(minWidth: 360, minHeight: 200)
             #endif
         }
-        .alert("Join a Class", isPresented: $joining) {
-            TextField("Code", text: $code)
-            Button("Join") { Task { await shared.joinClass(code) } }
-            Button("Cancel", role: .cancel) {}
+        .sheet(isPresented: $asking) {
+            NavigationStack {
+                VStack(spacing: Spacing.s4) {
+                    Text("A class needs an account.")
+                        .font(TypeRamp.bodyStrong)
+                        .multilineTextAlignment(.center)
+                    if catalog.isOnline {
+                        SignInButtons().frame(maxWidth: 320)
+                    } else {
+                        Label(Connectivity.offlineLine, systemImage: "wifi.slash")
+                            .font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
+                    }
+                }
+                .padding(Spacing.s6)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { asking = false } }
+                }
+            }
+            #if os(macOS)
+            .frame(minWidth: 360, minHeight: 240)
+            #else
+            .presentationDetents([.medium])
+            #endif
+            .onChange(of: account.isSignedIn) { _, signedIn in if signedIn { asking = false } }
+            .accessibilityIdentifier("class-account")
         }
     }
 }
