@@ -86,10 +86,27 @@ class MicrophoneGuardTest {
 
     // ---- a silent take (E5) ----
 
-    @Test fun `the detector hears speech and does not hear silence`() {
-        assertFalse("digital silence", LineEndDetector.heard(silence, 48_000.0))
-        assertFalse("nothing at all", LineEndDetector.heard(FloatArray(0), 48_000.0))
-        assertTrue("a voice", LineEndDetector.heard(speaking, 48_000.0))
+    /** A quiet reader: sound, but under the detector's lowest threshold, so no onset is ever found. */
+    private val hush = FloatArray(48_000) { i -> 0.004f * kotlin.math.sin(i / 20.0).toFloat() }
+
+    @Test fun `only a dead input is dead - quiet sound is not`() {
+        assertTrue("digital silence", LineEndDetector.isDead(silence))
+        assertTrue("nothing at all", LineEndDetector.isDead(FloatArray(0)))
+        assertFalse("a quiet reader", LineEndDetector.isDead(hush))
+        assertNull("whom the detector never hears begin", LineEndDetector(48_000.0, 0f).also { it.feed(hush) }.onset)
+        assertFalse("a voice", LineEndDetector.isDead(speaking))
+    }
+
+    @Test fun `a quiet reader under the threshold is kept whole, not called silent`() = runTest {
+        val r = rig(hush)
+        listen(r)
+        r.session.stopListening()
+        runCurrent()
+        val take = r.session.production.value.chosenTake("L0003")
+        assertNotNull("sound with no onset is still a take", take)
+        assertEquals("kept whole", hush.size, take!!.frames)
+        assertNull("and nothing is refused", r.session.notice.value)
+        tidy(r)
     }
 
     @Test fun `a take with no speech keeps nothing and says the microphone heard nothing`() = runTest {
@@ -159,6 +176,13 @@ class MicrophoneGuardTest {
         assertEquals(emptyList<String>(), r.files())
         assertEquals("the reason, not the silence", "Another app is using the microphone.", r.session.notice.value)
         tidy(r)
+
+        val quiet = rig(hush)
+        listen(quiet)
+        quiet.audio.listener!!.invoke(AudioInterruption.OtherApp)
+        runCurrent()
+        assertNull("sound in which speech had not begun is not kept either", quiet.session.production.value.chosen["L0003"])
+        tidy(quiet)
     }
 
     @Test fun `a lost input says the microphone stopped`() = runTest {
@@ -184,8 +208,15 @@ class MicrophoneGuardTest {
         r.session.interrupt(AudioInterruption.LeftApp)
         runCurrent()
         assertNotNull("the partial take is kept", r.session.production.value.chosen["L0003"])
-        assertEquals("The microphone stopped.", r.session.notice.value)
+        assertEquals("The take stopped when you left the app.", r.session.notice.value)
         tidy(r)
+
+        val quiet = rig(hush)
+        listen(quiet)
+        quiet.session.interrupt(AudioInterruption.LeftApp)
+        runCurrent()
+        assertNotNull("leaving keeps the take as a Stop would", quiet.session.production.value.chosen["L0003"])
+        tidy(quiet)
     }
 
     @Test fun `an interruption ends a run and keeps the takes it made`() = runTest {

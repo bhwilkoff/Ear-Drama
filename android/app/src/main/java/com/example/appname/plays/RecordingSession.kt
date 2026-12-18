@@ -107,8 +107,8 @@ class RecordingSession(
         }
     private var beginToken = 0
 
-    /** The take open when the microphone was taken away: still kept if it holds speech. */
-    private var salvage = false
+    /** Why the microphone was taken away under an open take, which may still be kept (PLAYS-DESIGN §4.7 rules 3 and 4). */
+    private var salvage: AudioInterruption? = null
     var echoCancelled = false
         private set
     var lastTakeBleed = false
@@ -185,7 +185,7 @@ class RecordingSession(
     private suspend fun listenAndKeep(lineID: String, heard: Map<String, String>, credit: PartID = part, kind: Take.Capture? = null, cue: String? = null): Take? {
         announce()
         if (!started) return null
-        salvage = false
+        salvage = null
         phaseNow = Phase.Listening(lineID, run = _run.value != null)
         detector = LineEndDetector(TakeAudio.SAMPLE_RATE.toDouble(), roomToneRMS)
         val done = CompletableDeferred<Unit>()
@@ -197,18 +197,20 @@ class RecordingSession(
         val window = LineEndDetector.window(onset, detector?.end, capture.samples.size, capture.sampleRate)
         detector = null
         val salvaged = salvage
-        salvage = false
+        salvage = null
         val kept = capture.slice(window)
         val bleed = heldStandIns.any {
             BleedCheck.score(kept.samples, it.samples, kept.sampleRate) >= BleedCheck.THRESHOLD
         }
         heldStandIns = ArrayList()
-        if (!started && !salvaged) return null
-        // No onset is a microphone that heard nothing: a silent file is never a line's take (research 11 E5).
-        if (onset == null || kept.samples.isEmpty()) {
-            if (!salvaged) _notice.value = HEARD_NOTHING
+        if (!started && salvaged == null) return null
+        // A dead input is never a take; sound with no onset is kept whole (PLAYS-DESIGN §4.7 rule 2).
+        if (kept.samples.isEmpty() || (onset == null && LineEndDetector.isDead(capture.samples))) {
+            if (salvaged == null) _notice.value = HEARD_NOTHING
             return null
         }
+        // An input the system took keeps what it heard only when speech had begun (rule 3); leaving the app keeps the take (rule 4).
+        if (onset == null && salvaged != null && salvaged != AudioInterruption.LeftApp) return null
         return try {
             store.takeWrite(_production.value.id) {
                 val file = store.writeTake(kept, _production.value, lineID)
@@ -457,8 +459,8 @@ class RecordingSession(
     }
 
     /**
-     * The system took the microphone, or the app left the foreground (research 11 E29, E32): the cue stops, a take that was
-     * open is kept only if it holds speech, the microphone closes, and [notice] says why. A run ends with its takes kept.
+     * The system took the microphone, or the app left the foreground (PLAYS-DESIGN §4.7 rules 3 and 4): the cue stops, a take
+     * that was open is kept (when the system took the input, only if speech had begun), the microphone closes, and [notice] says why. A run ends with its takes kept.
      * Nothing here starts again: the performer presses Start recording.
      */
     fun interrupt(why: AudioInterruption) {
@@ -466,15 +468,15 @@ class RecordingSession(
         val busy = isBusy
         runToken += 1
         cueToken += 1
-        salvage = _phase.value is Phase.Listening
+        salvage = why.takeIf { _phase.value is Phase.Listening }
         started = false
         finishListening()
         audio.stopPlayback()
         audio.stop()
         _run.value = null
-        if (!salvage) heldStandIns = ArrayList()
+        if (salvage == null) heldStandIns = ArrayList()
         phaseNow = Phase.Idle
-        _notice.value = why.message ?: if (busy) AudioInterruption.InputLost.message else null
+        _notice.value = why.message ?: if (busy) LEFT_APP else null
         onClose?.invoke()
     }
 
@@ -503,6 +505,7 @@ class RecordingSession(
     companion object {
         const val ROOM_TONE_SECONDS = 5
         const val HEARD_NOTHING = "The microphone heard nothing."
+        const val LEFT_APP = "The take stopped when you left the app."
         private const val LEVEL_GAIN = 6f
     }
 }

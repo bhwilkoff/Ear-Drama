@@ -358,7 +358,7 @@ private fun SoundStudio(productionId: String, script: PlayScript, onBack: () -> 
         recordingOwn = false
         val capture = ownAudio.endCapture()
         ownAudio.stop()
-        if (!LineEndDetector.heard(capture.samples, capture.sampleRate)) {
+        if (LineEndDetector.isDead(capture.samples)) {
             ownError = RecordingSession.HEARD_NOTHING
         } else {
             scope.launch {

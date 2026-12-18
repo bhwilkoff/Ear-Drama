@@ -192,9 +192,11 @@ class LineEndDetector(val sampleRate: Double, roomToneRMS: Float, val trailingSi
             return lower until max(lower, upper)
         }
 
-        /** Whether a whole capture holds any sound above the floor: false is a microphone that heard nothing (research 11 E5). */
-        fun heard(samples: FloatArray, sampleRate: Double, roomToneRMS: Float = 0f): Boolean =
-            LineEndDetector(sampleRate, roomToneRMS).also { it.feed(samples) }.onset != null
+        /** Under this RMS (-60 dBFS) a whole capture is a dead input (PLAYS-DESIGN §4.7 rule 2); js/plays-core.js DEAD_INPUT_RMS. */
+        const val DEAD_INPUT_RMS = 0.001f
+
+        /** A dead, muted or unplugged input: the whole capture never rose above -60 dBFS. Quiet sound is not dead. */
+        fun isDead(samples: FloatArray): Boolean = rms(samples) < DEAD_INPUT_RMS
 
         fun rms(samples: FloatArray): Float {
             if (samples.isEmpty()) return 0f

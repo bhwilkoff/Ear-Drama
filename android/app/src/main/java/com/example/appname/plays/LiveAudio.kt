@@ -57,7 +57,7 @@ enum class AudioInterruption(val message: String?) {
     /** The input itself went away: the recorder's read failed. */
     InputLost("The microphone stopped."),
 
-    /** The app left the foreground. Said only when it cut something short. */
+    /** The app left the foreground. The session says so only when it cut something short. */
     LeftApp(null),
     ;
 
