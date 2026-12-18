@@ -1721,7 +1721,23 @@ one-part relay (C7) stays.
 
 **Review**: the teacher listens line by line and marks **Approve** or **Again**, with an
 optional typed note to that seat. The student chooses which of their takes is offered; the
-teacher approves what is offered. Counts and links, never a ranking.
+teacher approves what is offered. Counts and links, never a ranking. A take is reviewed
+where it can be heard: the teacher's device **keeps every take it receives** in its own
+production of that class play (the one the cast sheet opens), so Review, Listen through and
+export hold it after a reload; a take that device does not hold says so and cannot be
+approved there (December 2026 audit W03).
+
+**The class page follows the period** (December 2026 audit R5; built on the web, WEB-DESIGN
+§4.19): (1) how the class gets in: the address, the code, the QR code, and Show code for
+the projector; (2) **Now**: the play, the mode (Table read, Rehearse, **Record**) and Start
+a reading, or Rejoin while the device is still in one; (3) each play as a card: Cast, Open
+(its cast sheet), the lines recorded by seat, and **Listen through** leading once every
+line is in; (4) Review; (5) Seats; (6) the class itself. A play is **made, then cast, then
+read**: making one lands on its casting board, and starting a reading never makes a
+production. The class door is on Record above the plays, signed out too, where Make a
+class asks for the account with its reason. On a **shared device** a seat is headed by its
+name with **Not you**, which forgets it there, and a seat left by an earlier session asks
+who is here before it shows anything.
 
 ### §12.5 Where takes go (pass-through, nothing at rest)
 

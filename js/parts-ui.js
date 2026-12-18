@@ -46,10 +46,12 @@ const PartsUI = (() => {
       const store = await PlaysUI.openStore();
       if (my !== token) return;
       const relay = RelayWatch.shared({ api: API, store, me: () => null });
-      const keys = seatKeys(store);
+      // The seats this tab holds are shown; one only stored on the device asks who is here first (the shared-cart rule, W20).
+      const { keys, asked } = seatsHere(seatKeys(store), ReadUI.seats());
       // A class code from a link or the Join field goes to that class's names, unless this device already holds a seat in it.
       const held = ReadUI.heldClass();
-      if (held || !keys.length) { classStep(body, my, held, keys); return; }
+      if (held || (!keys.length && !asked.length)) { classStep(body, my, held, keys); return; }
+      if (!keys.length) { whoStep(body, my, store, asked); return; }
       const out = [h.el('h1', { class: 'view-heading', tabindex: '-1' }, 'Your parts')];
       for (const k of keys) out.push(await seatBlock(store, relay, k, my));
       if (my === token) body.replaceChildren(h.el('div', { class: 'rr-page' }, ...out));
@@ -60,12 +62,73 @@ const PartsUI = (() => {
     });
   }
 
+  /**
+   * `stored` are the device's seats, `tab` the ones picked in this tab. A seat of this tab is shown; a
+   * stored seat in a class this tab holds no seat of is `asked`: the name is picked again before its
+   * parts are shown, so the next person at a shared device never opens the last one's.
+   */
+  function seatsHere(stored, tab) {
+    const mine = new Set(tab.map((t) => t.class_id));
+    return { keys: tab.slice(), asked: stored.filter((k) => !mine.has(k.class_id)) };
+  }
+
+  /** True while a seat's production holds a chosen take that has not passed through. */
+  function waits(p, link) {
+    const sent = new Set(link.sent || []);
+    return Object.values((p && p.chosen) || {}).some((id) => !sent.has(id) && !(link.refused || {})[id]);
+  }
+
+  /**
+   * Not you: this device forgets the seat. Its production goes when every take in it was sent; one
+   * with a take still waiting stays, put down, so the take still reaches the teacher.
+   */
+  async function forget(store, seat) {
+    ReadUI.dropSeat(seat.class_id);
+    for (const p of store.productions.slice()) {
+      const l = store.share(p.id);
+      if (!l || !l.seat || l.seat.put || !(l.seat.key === seat.seat_key || (l.seat.class_id === seat.class_id && l.seat.label === seat.label))) continue;
+      if (waits(p, l)) await store.setShare(p.id, { ...l, seat: { ...l.seat, put: true } });
+      else { await store.unshare(p.id); await store.delete(p.id); }
+    }
+  }
+
+  /** Who is here: the names this device holds, each a button, and Not you. */
+  function whoStep(body, my, store, asked) {
+    const line = h.el('p', { class: 'caption refusal', role: 'alert' });
+    const again = () => render(document.getElementById('readroom-body') || body, h);
+    const ul = h.el('ul', { class: 'rr-name-list', 'aria-label': 'Names' }, asked.map((k) => {
+      const b = h.el('button', { type: 'button', class: 'btn rr-name' }, k.label);
+      b.addEventListener('click', async () => {
+        b.disabled = true; line.textContent = '';
+        try {
+          const home = await API.plays.seatHome(k.seat_key);
+          if (my !== token) return;
+          ReadUI.keepSeat({ class_id: k.class_id, seat: home.seat.id, seat_key: k.seat_key, label: home.seat.label || k.label });
+          again();
+        } catch (err) {
+          if (my !== token) return;
+          console.error(err);
+          b.disabled = false;
+          line.textContent = ReadCore.refusal(codeOf(err));
+        }
+      });
+      return h.el('li', {}, b);
+    }));
+    const not = h.el('button', { type: 'button', class: 'btn btn-way parts-not', onclick: async () => {
+      not.disabled = true;
+      for (const k of asked) await forget(store, k);
+      if (my === token) again();
+    } }, 'Not you');
+    body.replaceChildren(h.el('div', { class: 'rr-page' }, h.el('h1', { class: 'view-heading', tabindex: '-1' }, 'Your parts'), ul,
+      h.el('div', { class: 'actions' }, not), line));
+  }
+
   /** Every seat this device holds: the ones a studio production was linked to, and the ones just claimed in this tab. */
   function seatKeys(store) {
     const seen = new Map();
     for (const p of store.productions) {
       const l = store.share(p.id);
-      if (l && l.seat) seen.set(l.seat.key, { seat_key: l.seat.key, class_id: l.seat.class_id, label: l.seat.label });
+      if (l && l.seat && !l.seat.put) seen.set(l.seat.key, { seat_key: l.seat.key, class_id: l.seat.class_id, label: l.seat.label });
     }
     for (const s of ReadUI.seats()) if (!seen.has(s.seat_key)) seen.set(s.seat_key, s);
     return [...seen.values()];
@@ -117,13 +180,19 @@ const PartsUI = (() => {
 
   async function seatBlock(store, relay, seat, my) {
     const box = h.el('section', { class: 'block', 'aria-label': seat.label });
+    const not = h.el('button', { type: 'button', class: 'btn btn-way parts-not', onclick: async () => {
+      not.disabled = true;
+      await forget(store, seat);
+      render(document.getElementById('readroom-body'), h);
+    } }, 'Not you');
+    const head = (text) => h.el('div', { class: 'block-head parts-head' }, h.el('h2', { class: 'section-header' }, text), not);
     let home;
     try { home = await API.plays.seatHome(seat.seat_key); } catch (err) {
-      box.append(h.el('h2', { class: 'section-header' }, seat.label),
+      box.append(head(seat.label),
         h.el('p', { class: 'caption refusal', role: 'alert' }, codeOf(err) === 'seat_key_required' ? ReadCore.refusal('seat_key_required') : ReadCore.refusal(codeOf(err))));
       return box;
     }
-    box.append(h.el('h2', { class: 'section-header' }, `${home.seat.label} · ${home.class.name}`));
+    box.append(head(`${home.seat.label} · ${home.class.name}`));
     const mine = (home.productions || []).filter((p) => (p.assignments || []).length);
     if (!mine.length) { box.append(h.el('p', { class: 'caption' }, 'No parts yet.')); return box; }
     for (const prod of mine) {
@@ -199,5 +268,5 @@ const PartsUI = (() => {
     return sec;
   }
 
-  return { render, excerpt, seatKeys };
+  return { render, excerpt, seatKeys, seatsHere, waits };
 })();

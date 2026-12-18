@@ -2149,7 +2149,6 @@ body.read-screen .tabbar, body.read-screen .sidebar, body.read-screen .site-foot
 .cl-modes legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .cl-seat-tools { margin-left: auto; display: flex; gap: var(--space-1); }
 #class-body .cast-main { flex: 1 1 0; min-width: 0; }
-.cl-play .cast-row { flex-wrap: nowrap; }
 .cl-add { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-2); }
 .cl-auth { display: flex; flex-direction: column; gap: var(--space-3); max-width: 32rem; }
 .cl-auth .field { display: flex; flex-direction: column; gap: var(--space-1); }
@@ -2157,7 +2156,19 @@ body.read-screen .tabbar, body.read-screen .sidebar, body.read-screen .site-foot
 .cl-names { width: 100%; resize: vertical; font: inherit; }
 .cl-refused { margin: 0; padding: 0; list-style: none; }
 .cl-plays { list-style: none; margin: 0 0 var(--space-3); padding: 0; }
-.cl-play .cast-row { justify-content: space-between; }
+.cl-play { padding: var(--space-3) 0; border-bottom: 1px solid var(--color-border); display: flex; flex-direction: column; gap: var(--space-2); }
+.cl-play-title, .cl-play-acts { margin: 0; }
+.cl-play > .caption:empty, .cl-listen:empty { display: none; }
+.cl-listen .listen { margin: 0; }
+.cl-head .share-card { flex: 1 1 16rem; align-items: center; }
+.cl-head .sc-row .qr { width: 96px; }
+.cl-live { border-bottom: 0; padding-top: 0; }
+.cl-modes { flex-wrap: wrap; }
+.rr-mode[hidden] { display: none; }
+.rr-modes { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); margin: 0; }
+.rr-modes legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.parts-head { align-items: center; }
+.parts-head .section-header { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .cl-prog { list-style: none; margin: 0; padding: 0 0 var(--space-2); }
 .cl-prog-row { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-1) 0; }
 .cl-review-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--color-border); }
