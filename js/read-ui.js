@@ -25,13 +25,47 @@ const ReadUI = (() => {
   function keepSeat(s) {
     const rest = seats().filter((x) => x.class_id !== s.class_id);
     try { storage.setItem(SEATS_KEY, JSON.stringify([...rest, s])); } catch { /* the seat lasts as long as the page */ }
+    holdClass(null);
   }
   function dropSeat(classId) {
     try { storage.setItem(SEATS_KEY, JSON.stringify(seats().filter((x) => x.class_id !== classId))); } catch { /* none */ }
   }
 
-  const split = (code) => `${code.slice(0, 3)} ${code.slice(3)}`;
-  const spoken = (code) => `Code ${code.split('').join(' ')}`;
+  /* ---- A class code that came in a link or the Join field: held for this tab, never left in the address ---- */
+  const CLASS_KEY = 'ed.classCode';
+  let heldHere = null;
+  /** `room` is the reading the code came with, so only that reading's page goes on without a press. */
+  function holdClass(code, room = null) {
+    heldHere = code ? { code, room } : null;
+    try { if (code) storage.setItem(CLASS_KEY, JSON.stringify(heldHere)); else storage.removeItem(CLASS_KEY); } catch { /* held for the page */ }
+  }
+  function held() { try { return JSON.parse(storage.getItem(CLASS_KEY) || 'null') || heldHere; } catch { return heldHere; } }
+  const heldClass = () => { const x = held(); return x ? x.code : null; };
+  /** `#class=CODE` on a class's link (DEEP_LINKS.md): taken from the address as an invite's token is. */
+  function takeClassLink() {
+    const c = JoinCore.classOfHash(location.hash);
+    if (!c) return;
+    holdClass(c, R.normalizeCode(new URLSearchParams(location.search).get('read-room') || ''));
+    history.replaceState(history.state, '', `${location.pathname}${location.search}`);
+  }
+
+  const split = JoinCore.grouped;
+  const spoken = JoinCore.spoken;
+  const origin = () => location.origin;
+  /** The class code of a class room, for its teacher's device only (the Worker gives it to no one else); null otherwise. */
+  async function classCodeOf(snap) {
+    if (!snap || snap.kind !== 'class' || !snap.class_id || !snap.you || !(snap.you.owner || snap.you.role === 'screen') || !API.account.signedIn()) return null;
+    try { return (await API.plays.klass(snap.class_id)).code || null; } catch { return null; }
+  }
+  /** A room's share card; a class room's link gains its class code once the teacher's device has it. */
+  function roomCard(el, snap, opts = {}) {
+    const box = el('div', { class: 'sc-slot' });
+    const draw = (klass) => box.replaceChildren(ShareCard.make(el, { address: JoinCore.address(location.host, 'read'), code: snap.code,
+      url: JoinCore.roomLink(origin(), snap.code, klass), title: 'Read together', announce: h && h.announce, ...opts }));
+    draw(null);
+    classCodeOf(snap).then((klass) => { if (klass) draw(klass); });
+    return box;
+  }
   const castOf = (script) => R.castOf(script.lines.map((l) => ({ id: l.id, part: C.linePart(l) })));
   const sceneStarts = (script) => C.sectionsOf(script).map((s) => s.index);
   const seatLabel = (snap, id) => { const s = (snap.seats || []).find((x) => x.id === id); return s ? s.label : null; };
@@ -100,7 +134,13 @@ const ReadUI = (() => {
     h.setTitle(screen ? 'Screen' : 'Read together');
     if (screen && raw.toLowerCase() === 'pair') { pairScreen(body, my); return; }
     if (raw.toLowerCase() === 'parts') { PartsUI.render(body, h); return; }
-    if (!code) { body.replaceChildren(page(h.el('p', { class: 'body refusal', role: 'alert' }, R.refusal('bad_code')))); return; }
+    if (!code) {
+      // `/read` with no code is the address a share card names: the Join field, and what was wrong with a code that is none.
+      body.replaceChildren(page(h.el('h1', { class: 'section-header rr-h', tabindex: '-1' }, 'Read together'),
+        raw && !screen ? h.el('p', { class: 'body refusal', role: 'alert' }, R.refusal('bad_code')) : null,
+        joinForm(h), h.el('a', { class: 'btn btn-ghost', href: '?read-room=parts' }, 'Your parts')));
+      return;
+    }
     body.replaceChildren(h.stateBox('loading'));
     session.resume(code).then((back) => {
       if (my !== token) return;
@@ -151,6 +191,48 @@ const ReadUI = (() => {
       h.el('h1', { class: 'section-header rr-h', tabindex: '-1' }, screen ? 'Screen' : 'Read together'),
       codeBlock(code), nameRow, h.el('div', { class: 'actions' }, go), slot, line,
       screen ? null : h.el('a', { class: 'btn btn-ghost', href: '?read-room=parts' }, 'Your parts')));
+    // A class's link carried its code (W06): no second code to type, so no first press either.
+    if (!screen && !go.disabled && (held() || {}).room === code) go.click();
+  }
+
+  /* ---- The Join field (PLAYS-DESIGN §12.1 rule 2): a reading's code, a class's code, or a link ---- */
+
+  const NOT_A_CODE = 'That is not a code or an Ear Drama link.';
+  function joinForm(helpers) {
+    h = helpers;
+    if (document.documentElement.classList.contains('tv')) return null;
+    const line = h.el('p', { class: 'caption refusal', role: 'alert' });
+    const input = h.el('input', { class: 'field-input join-input', type: 'text', maxlength: '300', autocomplete: 'off', autocapitalize: 'characters',
+      spellcheck: 'false', enterkeyhint: 'go', placeholder: 'Code or link', 'aria-label': 'Code or link' });
+    const go = h.el('button', { type: 'submit', class: 'btn' }, 'Join');
+    const refuse = (words) => { line.textContent = words; go.disabled = false; };
+    return h.el('form', { class: 'join-form', onsubmit: async (e) => {
+      e.preventDefault();
+      line.textContent = '';
+      if (!input.value.trim()) { input.focus(); return; }
+      const t = JoinCore.target(input.value, location.host);
+      if (!t) return refuse(NOT_A_CODE);
+      if (t.kind === 'link') { location.assign(t.href); return; }
+      if (API.isOffline()) return refuse(R.refusal('offline'));
+      if (!API.read.available()) return refuse(R.refusal('not_configured'));
+      go.disabled = true;
+      try {
+        if (t.kind === 'class') {
+          await API.plays.seatList(t.code);
+          holdClass(t.code);
+          h.navigate('?read-room=parts');
+        } else {
+          // A poll with no key joins nothing: it says only whether the room is there.
+          const gone = await API.read.poll(t.code, null).then(() => null, (err) => (['no_such_room', 'room_ended', 'rate_limited'].includes(codeOf(err)) ? codeOf(err) : null));
+          if (gone) return refuse(R.refusal(gone));
+          if (t.classCode) holdClass(t.classCode, t.code);
+          h.navigate(`?read-room=${t.code}`);
+        }
+      } catch (err) {
+        console.error(err);
+        refuse(R.refusal(err.status === 404 ? 'class_not_found' : codeOf(err)));
+      }
+    } }, h.el('div', { class: 'join-row' }, input, go), line);
   }
 
   /** A class room: the class code, then the class's names (no account, no typing a name). */
@@ -171,7 +253,8 @@ const ReadUI = (() => {
     slot.replaceChildren(form, names);
     input.focus();
     const door = seatDoor();
-    if (door) { input.value = door.classCode; form.requestSubmit(); }
+    const held = door ? door.classCode : heldClass();
+    if (held) { input.value = held; form.requestSubmit(); }
   }
 
   /** DEBUG doors `?read-part=<role name>` (claim it once in the room) and `?read-record=1` (then arm Record; the bench's stub microphone), local pages only. */
@@ -259,8 +342,7 @@ const ReadUI = (() => {
     const starts = sceneStarts(script);
     const el = api.el;
     const fact = el('p', { class: 'caption rr-fact', role: 'status', 'aria-live': 'polite' });
-    const here = el('span', { class: 'caption tabular rr-here' });
-    const people = el('button', { type: 'button', class: 'btn btn-way tabular rr-here', hidden: true, 'aria-haspopup': 'dialog', onclick: () => peopleSheet(api).showModal() });
+    const people = el('button', { type: 'button', class: 'btn btn-way tabular rr-here', 'aria-haspopup': 'dialog', onclick: () => peopleSheet(api).showModal() });
     const warn = el('p', { class: 'caption rr-warn', role: 'alert' });
     const back = el('button', { type: 'button', class: 'btn rr-back' }, 'Back');
     const next = el('button', { type: 'button', class: 'btn btn-primary rr-next' }, 'Next');
@@ -271,7 +353,7 @@ const ReadUI = (() => {
     const menu = el('details', { class: 'rr-menu', hidden: true });
     const recRow = el('div', { class: 'rr-row rr-rec', hidden: true });
     const bar = el('div', { class: 'rr-bar', role: 'region', 'aria-label': 'Reading together' },
-      el('div', { class: 'rr-row' }, fact, skip, parts, here, people), recRow, warn, el('div', { class: 'rr-row rr-row-lead' }, lead, menu));
+      el('div', { class: 'rr-row' }, fact, skip, parts, people), recRow, warn, el('div', { class: 'rr-row rr-row-lead' }, lead, menu));
     api.footer.before(bar);
     let lastCursor = null;
     let lastMine = null;
@@ -406,10 +488,7 @@ const ReadUI = (() => {
       }
       paintRec(s);
       skip.hidden = !away;
-      const removes = R.removable(s).length > 0;
-      here.hidden = removes;
-      people.hidden = !removes;
-      here.textContent = people.textContent = `${num.format(s.present)} here`;
+      people.textContent = `${num.format(s.present)} here`;
       parts.hidden = s.kind !== 'adult' || !s.you || s.you.role !== 'reader';
       lead.hidden = !leads;
       menu.hidden = !leads;
@@ -426,6 +505,12 @@ const ReadUI = (() => {
       paint(kind);
     });
     paint('snapshot');
+    // Whoever opens a room alone is shown how the others get in, once (W02).
+    const s1 = session.state().snap;
+    const door0 = roomDoor();
+    if (s1 && s1.you && s1.you.leads && s1.present <= 1 && !door0.part && !door0.record && firstSight(s1.code)) {
+      requestAnimationFrame(() => { if (bar.isConnected && !document.querySelector('dialog[open]')) peopleSheet(api).showModal(); });
+    }
 
     return {
       /** The leader's keys and a pedal: forward and back, never while typing or on a focused button. */
@@ -607,20 +692,29 @@ const ReadUI = (() => {
     line.className = 'caption'; line.textContent = 'On archive.org';
   }
 
-  /** Who is here, for whoever may remove a member (PLAYS-DESIGN §12.13). */
+  const SHOWN_KEY = 'ed.readShown';
+  /** True the first time this tab sees this room, so its share card opens itself once and never again on a reload. */
+  function firstSight(code) {
+    try { if (storage.getItem(SHOWN_KEY) === code) return false; storage.setItem(SHOWN_KEY, code); } catch { /* shown once a page */ }
+    return true;
+  }
+
+  /** Here, for everyone: the room's share card (§12.1 rule 2a), then who is here for whoever may remove a member (§12.13). */
   function peopleSheet(api) {
     const el = api.el;
     const list = el('ul', { class: 'cast-list' });
     const line = el('p', { class: 'caption refusal', role: 'alert' });
-    const dlg = el('dialog', { class: 'rd-sheet', 'aria-label': 'Here' },
+    const dlg = el('dialog', { class: 'rd-sheet rr-people', 'aria-label': 'Here' },
       el('div', { class: 'rd-sheet-head' }, el('h2', { class: 'section-header' }, 'Here'),
-        el('button', { type: 'button', class: 'btn btn-ghost', onclick: () => dlg.close() }, 'Done')), list, line);
+        el('button', { type: 'button', class: 'btn btn-ghost', onclick: () => dlg.close() }, 'Done')),
+      roomCard(el, session.state().snap), list, line);
     const paint = () => {
       const rows = R.removable(session.state().snap);
-      if (!rows.length || session.state().ended) { dlg.close(); return; }
+      if (session.state().ended) { dlg.close(); return; }
       const key = JSON.stringify(rows);
       if (key === list.dataset.key) return;
       list.dataset.key = key;
+      list.hidden = !rows.length;
       list.replaceChildren(...rows.map((m) => el('li', { class: 'cast-row' },
         el('div', { class: 'cast-main' }, el('span', { class: 'body-strong' }, m.label), m.live ? null : el('span', { class: 'caption' }, 'Away')),
         el('button', { type: 'button', class: 'btn btn-way', 'aria-label': `Remove ${m.label}`, onclick: () => {
@@ -678,13 +772,12 @@ const ReadUI = (() => {
     const after = h.el('div', { class: 'rs-after' });
     const status = h.el('p', { class: 'caption rs-status', role: 'status' });
     const here = h.el('span', { class: 'caption tabular' });
-    const codeEl = h.el('span', { class: 'rs-code tabular' });
     const full = h.el('button', { type: 'button', class: 'btn btn-ghost', onclick: () => document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}) }, 'Full screen');
     const root = h.el('div', { class: 'rs' },
       h.el('div', { class: 'rs-page' }, before, now, after),
       h.el('div', { class: 'rs-foot' }, status,
         full,
-        h.el('span', { class: 'rs-corner' }, codeEl, here)));
+        h.el('span', { class: 'rs-corner' }, roomCard(h.el, session.state().snap, { row: true }), here)));
     const speech = (line, cls) => {
       if (!line) return h.el('p', { class: cls });
       const part = C.linePart(line);
@@ -703,8 +796,6 @@ const ReadUI = (() => {
       before.replaceChildren(speech(lines[i - 1], 'rs-near'));
       now.replaceChildren(speech(lines[i], 'rs-current'));
       after.replaceChildren(speech(lines[i + 1], 'rs-near'), speech(lines[i + 2], 'rs-near'));
-      codeEl.textContent = split(s.code);
-      codeEl.setAttribute('aria-label', spoken(s.code));
       here.textContent = `${num.format(s.present)} here`;
       status.textContent = s.waiting_for_leader ? (R.waitingFor(s) ? `Waiting for ${R.waitingFor(s)}` : s.kind === 'class' ? 'Waiting for the teacher' : 'Waiting for the leader')
         : st.slow ? 'Slow connection' : '';
@@ -769,5 +860,5 @@ const ReadUI = (() => {
   /** Leaving the page pauses the room on this device; its key stays for coming back. */
   function pause() { token += 1; session.pause(); document.body.classList.remove('read-screen'); }
 
-  return { render, start, startButton, session, pause, keepSeat, seats };
+  return { render, start, startButton, session, pause, keepSeat, seats, joinForm, takeClassLink, heldClass, holdClass };
 })();

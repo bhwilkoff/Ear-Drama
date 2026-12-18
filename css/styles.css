@@ -2024,6 +2024,39 @@ body.reading #main-content { overflow: hidden; }
 .g-tile-read svg { width: 22px; height: 22px; }
 .pl-more { height: 1px; }
 
+/* ---- The Join field (WEB-DESIGN §4.15 item 0, §4.17 item 0): a reading's code, a class's code, or a link ---- */
+.join-form { display: flex; flex-direction: column; gap: var(--space-1); }
+.join-row { display: flex; gap: var(--space-2); }
+.join-row .field-input { flex: 1 1 auto; width: auto; min-width: 0; }
+.join-form .refusal { margin: 0; }
+#view-record .home-head { flex-wrap: wrap; }
+.record-join { order: 3; flex: 1 1 100%; }
+.record-join:empty { display: none; }
+@media (min-width: 720px) {
+  .record-join { order: 0; flex: 0 1 20rem; margin-left: auto; }
+}
+
+/* ---- The share card (WEB-DESIGN §4.17 item 9): the address, the code, a QR code of the link, Share link ---- */
+.share-card { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); text-align: center; margin-bottom: var(--space-4); }
+.share-card .qr { display: block; flex: none; width: min(56vw, 208px); height: auto; }
+.sc-text { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); min-width: 0; max-width: 100%; }
+.sc-address, .sc-code { margin: 0; }
+.sc-address { overflow-wrap: anywhere; }
+.sc-code { font-family: var(--type-page-title-family); font-size: var(--type-page-title-size); font-weight: var(--type-page-title-weight); letter-spacing: 0.12em; white-space: nowrap; }
+.sc-link { width: 100%; }
+.sc-row { flex-direction: row; text-align: left; margin: 0; }
+.sc-row .sc-text { align-items: flex-start; gap: 0; }
+.sc-row .qr { width: clamp(88px, 14vh, 168px); }
+.sc-big { margin: 0; gap: var(--space-4); }
+.sc-big .qr { width: min(64vw, 42vh, 420px); }
+.sc-big .sc-address { font-size: clamp(var(--type-section-header-size), 3.4vw, 2.5rem); }
+.sc-big .sc-code { font-size: clamp(2.75rem, 11vw, 6rem); letter-spacing: 0.08em; }
+@media (min-width: 900px) {
+  .sc-big { flex-direction: row; justify-content: center; gap: var(--space-8); text-align: left; }
+  .sc-big .sc-text { align-items: flex-start; }
+  .sc-big .sc-code { font-size: clamp(2.75rem, 7vw, 6rem); }
+}
+
 /* ---- Reading together (WEB-DESIGN §4.17): the join page and the room bar on the reader ---- */
 .rr-page { max-width: 560px; margin: 0 auto; padding: var(--space-6) var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); }
 #view-readroom { overflow-y: auto; }
@@ -2098,15 +2131,17 @@ body.read-screen .tabbar, body.read-screen .sidebar, body.read-screen .site-foot
 .rs-current .rs-words { font-family: var(--type-page-title-family); font-weight: var(--type-page-title-weight); font-size: clamp(1.75rem, 4.2vw, 3.5rem); line-height: 1.2; }
 .rs-foot { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-3) var(--space-6); border-top: 1px solid var(--color-border); }
 .rs-status { margin: 0; flex: 1 1 auto; color: var(--color-warning); }
-.rs-corner { margin-left: auto; display: flex; align-items: baseline; gap: var(--space-3); }
-.rs-code { font-family: var(--type-page-title-family); font-size: var(--type-page-title-size); font-weight: var(--type-page-title-weight); letter-spacing: 0.12em; }
+.rs-corner { margin-left: auto; display: flex; align-items: center; gap: var(--space-4); }
 
 /* ---- The class page and the casting board (§4.19) ---- */
 #class-body { max-width: 760px; }
 .cl-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-4); }
 .cl-head .view-heading { flex: 1 0 100%; margin: 0; }
 .cl-code { font-variant-numeric: tabular-nums; letter-spacing: 0.08em; margin: 0; }
-.cl-code-big { font-family: var(--type-page-title-family); font-weight: var(--type-page-title-weight); font-size: clamp(3rem, 14vw, 9rem); letter-spacing: 0.08em; text-align: center; margin: var(--space-8) 0; }
+/* Show code is read from the back of a room: the sheet takes the window, the card its largest sizes. */
+.cl-code-sheet { display: none; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-4); }
+.cl-code-sheet[open] { display: flex; }
+@media (min-width: 600px) { .cl-code-sheet { width: min(94vw, 1100px); max-width: none; } }
 .cl-waiting { margin: 0 0 var(--space-3); }
 .cl-waiting:empty { display: none; }
 .cl-start { align-items: center; flex-wrap: wrap; }

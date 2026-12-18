@@ -75,6 +75,11 @@ const cases = [
   ['/invite/', '', `#${token}`, `/?view=invite#invite=${token}`],
   ['/read/ABC123', '', '', '/?read-room=ABC123'],
   ['/read/ABC123', '?screen', '', '/?read-room=ABC123&screen=1'],
+  ['/read', '', '', '/?read-room='],
+  ['/read/', '', '', '/?read-room='],
+  ['/read/ABC123', '', '#class=ABCD2345', '/?read-room=ABC123#class=ABCD2345'],
+  ['/parts', '', '#class=ABCD2345', '/?read-room=parts#class=ABCD2345'],
+  ['/parts', '', '#other', '/?read-room=parts'],
 ];
 for (const [p, s, h, want] of cases) {
   const got = forward(p, s, h);

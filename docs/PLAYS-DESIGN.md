@@ -1638,7 +1638,28 @@ Rules (the protocol's, `worker/src/read-protocol.js`, held on every stack by
 2. **Joining**: a six-character code (Listen Together's alphabet, read aloud the same way),
    or, for a seat, the class's own "Your class is reading" with Join. No account to read.
    At most 40 members; the 41st sees **This reading is full** (a refusal). The leader may
-   **Lock joining**.
+   **Lock joining**. **One Join field** takes every code (December 2026 audit, W01 and W06):
+   a reading's six characters, a class's eight, or a pasted eardrama.org link; case, spaces
+   and dashes are forgiven; a string that is none of these, a reading nobody opened and a
+   class nobody has are each one sentence under the field. It sits on Record, never on Home
+   (Decision 089), and at the address a share card names. Built on the web (WEB-DESIGN §4.15
+   item 0); "Your class is reading" is not built on any platform, and needs the Worker to
+   tell a seat which reading is its class's.
+2a. **The share card** (W02, W22): wherever a code is shown to other people it stands with
+   **the address to type** (`eardrama.org/read` for a reading, `eardrama.org/parts` for a
+   class), **the code** set large in groups (3 + 3, 4 + 4), **a QR code of the link**
+   (black on white in both themes, with its quiet zone), and **Share link**. One component:
+   the room's Here sheet, which opens by itself once for whoever opens a room alone and
+   from "{n} here" for everyone after; the shared screen's corner; the class page's Show
+   code; the casting board after its first Save. A class reading's link carries the class
+   code in its fragment (`/read/{CODE}#class={CLASS CODE}`), so a device with no seat goes
+   from the link straight to the class's names: one code, not two. The fragment is held
+   for the tab and cleared from the address, as an invite's token is, so no server log
+   holds it. Only the teacher's device can build that link (the Worker gives the class
+   code to no one else); a room code typed by hand in a class reading still asks for the
+   class code, until the Worker's `seat_required` answer, or a route beside it, carries
+   the class's names. A TV's pairing code is not a reading's code and wears no card.
+   Built on the web (WEB-DESIGN §4.17 item 12).
 3. **A late joiner** gets the snapshot: the page at the cursor, their parts, their next line.
 4. **The clock**: every device keeps Listen Together's server-clock estimate (Cristian's
    algorithm, best round trip), so the cursor's delay can be measured (Decision 082's T4

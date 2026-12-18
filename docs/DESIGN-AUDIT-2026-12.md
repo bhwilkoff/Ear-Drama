@@ -121,3 +121,19 @@ opens on a large blank square where its label should be (to trace). No app code 
   and six controls take focus with no ring (F6 to F8); sheets and switches fall to Material's default
   lavender (F9); the downloaded check mark deletes on a tap (F11); Home is rebuilt from nothing at
   every cold start (F13); a show's page has no Play (F15).
+
+### Tick 2, 2026-12-18: Join, on the web (unit 1; 1.2.15)
+- Record's head has one "Code or link" field (a reading code, a class code or a link; signed out too).
+  The reading's "N here" opens a sheet headed by the share card (QR, address, code, Share link), shown
+  once by itself to a leader who is alone. Show code on the class page is the same card for `/parts`,
+  and the casting board opens it after the first Save. `/read` and `/parts` route. W01, W02, W22 closed;
+  W06 closed for links and QR codes.
+- Seen: frames at 375 px read by the main session (the field on Record, the leader's card, the class's
+  names with no second code); every QR frame decoded to its exact link by the builder. 42 web suites.
+- The account-based "Join a class" is gone from the web: it gave no seat. A decision entry follows the
+  rule spec's merge.
+- Found on the way and fixed: the casting board threw on every bundled play and drew no part rows
+  (Sound has no lines). Not fixed: a long current line overflows the shared screen; "Your class is
+  reading" (PLAYS-DESIGN §12.1) is built nowhere; a typed room code in a class reading still asks for
+  the class code (needs the Worker's `seat_required` answer to carry the seat names).
+- Merely fixed, not yet seen on a phone or a Chromebook. Apple and Android: next.
