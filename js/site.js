@@ -4,9 +4,8 @@
  * as its text and a mailto link.
  */
 
-// OWNER: set the address take-down requests go to (the same one registered
-// with the U.S. Copyright Office for the designated agent, if they match).
-const TAKEDOWN_EMAIL = 'ben@learningischange.com';
+// The one address for take-down requests, support, and privacy (owner, 2026-12-17: one address per app on its own domain).
+const TAKEDOWN_EMAIL = 'support@eardrama.org';
 
 (function () {
   'use strict';

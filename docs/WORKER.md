@@ -859,7 +859,7 @@ The sweep handles 25 classes and 25 accounts an hour at most.
 
 ### A school asks
 
-A school or district writes to ben@learningischange.com to delete a class's
+A school or district writes to support@eardrama.org to delete a class's
 data. The owner confirms the request comes from the school, then the owner or an
 agent dispatches `.github/workflows/operator.yml`. There is no key to keep: the
 run asks GitHub for a short-lived OIDC token whose audience is the Worker's
