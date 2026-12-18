@@ -28,7 +28,7 @@ import ia_lib as ia
 import art_policy as AP
 
 CACHE = os.path.join(ia.CACHE, "art_grade.json")
-UA = "EarDrama-Catalog/0.1 (https://eardrama.org; picture grade measurement; ben@learningischange.com)"
+UA = "EarDrama-Catalog/0.1 (https://eardrama.org; picture grade measurement; support@eardrama.org)"
 STEP = 500
 
 
