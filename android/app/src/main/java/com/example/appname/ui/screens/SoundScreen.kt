@@ -88,11 +88,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.example.appname.BuildConfig
 import com.example.appname.navigation.StudioDoor
+import com.example.appname.plays.AudioInterruption
 import com.example.appname.plays.AudioRoute
 import com.example.appname.plays.DeviceLiveAudio
 import com.example.appname.plays.LinePart
+import com.example.appname.plays.LineEndDetector
 import com.example.appname.plays.LiveAudio
 import com.example.appname.plays.LiveListen
 import com.example.appname.plays.MixSound
@@ -309,7 +313,9 @@ private fun SoundStudio(productionId: String, script: PlayScript, onBack: () -> 
     var gate by remember { mutableStateOf(StudioGate.Ready) }
     val roomTone = phase is RecordingSession.Phase.RoomTone
     val listening = phase is RecordingSession.Phase.Listening
-    val started = session.started && !roomTone
+    val micOpen by session.open.collectAsState()
+    val notice by session.notice.collectAsState()
+    val started = micOpen && !roomTone
 
     fun begin(echo: Boolean) {
         if (audio.outputRoute() == AudioRoute.Speaker && !echo) {
@@ -320,14 +326,7 @@ private fun SoundStudio(productionId: String, script: PlayScript, onBack: () -> 
         if (container.playback.state.value.isPlaying) container.playback.togglePlay()
         scope.launch { session.begin(echo) }
     }
-    val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) begin(false) else gate = StudioGate.MicrophoneDenied
-    }
-
-    fun startRecording() {
-        if (stub || ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) begin(false)
-        else micPermission.launch(Manifest.permission.RECORD_AUDIO)
-    }
+    val startRecording = rememberMicrophoneAsk(gate, stub, onGate = { gate = it }) { begin(false) }
 
     fun recordCue() {
         val slot = current ?: return
@@ -359,7 +358,9 @@ private fun SoundStudio(productionId: String, script: PlayScript, onBack: () -> 
         recordingOwn = false
         val capture = ownAudio.endCapture()
         ownAudio.stop()
-        if (capture.samples.isNotEmpty()) {
+        if (!LineEndDetector.heard(capture.samples, capture.sampleRate)) {
+            ownError = RecordingSession.HEARD_NOTHING
+        } else {
             scope.launch {
                 withContext(Dispatchers.IO) { plays.ownSounds.add("", capture.samples, "recorded") }
                 mine = plays.ownSounds.list()
@@ -389,6 +390,20 @@ private fun SoundStudio(productionId: String, script: PlayScript, onBack: () -> 
     val ownPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) beginOwn() else ownError = "Ear Drama needs the microphone to record a sound."
     }
+    // The system took the microphone, or the app left the foreground: what was heard is kept and nothing reopens by itself.
+    DisposableEffect(ownAudio) {
+        ownAudio.onInterruption { why ->
+            stopOwn()
+            ownError = why.message
+        }
+        onDispose { ownAudio.onInterruption(null) }
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        stopHear()
+        stopOwn()
+        session.interrupt(AudioInterruption.LeftApp)
+    }
+    KeepScreenOn(micOpen || recordingOwn || hearing != null)
     val bring = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) scope.launch {
             ownError = null
@@ -545,11 +560,10 @@ private fun SoundStudio(productionId: String, script: PlayScript, onBack: () -> 
                 hasCue = current != null,
                 recording = listening,
                 gate = gate, started = started, roomTone = roomTone, roomToneLeft = (phase as? RecordingSession.Phase.RoomTone)?.secondsLeft ?: 0,
-                failure = (phase as? RecordingSession.Phase.Failed)?.message,
+                failure = (phase as? RecordingSession.Phase.Failed)?.message ?: notice,
                 onBoard = { current?.let { open(it) }; board = true },
                 onPrevious = { move(-1) }, onNext = { move(1) },
                 onRecord = { if (started) recordCue() else startRecording() },
-                onSettings = { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))) },
                 onCheckHeadphones = { begin(false) },
                 onWithout = { begin(true) },
             )
@@ -736,7 +750,6 @@ internal fun SoundDock(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onRecord: () -> Unit,
-    onSettings: () -> Unit,
     onCheckHeadphones: () -> Unit,
     onWithout: () -> Unit,
 ) {
@@ -747,10 +760,6 @@ internal fun SoundDock(
                 roomTone -> Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S3.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Quiet, please. Recording the room.", style = MaterialTheme.typography.titleMedium)
                     Text("$roomToneLeft", style = MaterialTheme.typography.displaySmall)
-                }
-                gate == StudioGate.MicrophoneDenied -> {
-                    Text("Ear Drama needs the microphone to record a sound.", style = MaterialTheme.typography.bodySmall, color = AppSemantics.colors.error)
-                    OutlinedButton(onClick = onSettings, colors = wayColors()) { Text("Open settings") }
                 }
                 gate == StudioGate.NeedsHeadphones -> {
                     Text("Plug in headphones.", style = MaterialTheme.typography.bodySmall, color = AppSemantics.colors.error)
@@ -763,6 +772,9 @@ internal fun SoundDock(
                     DockButton("Sounds", Icons.Filled.GraphicEq, hasCue, onBoard)
                     IconButton(onClick = onPrevious, enabled = hasCue) { Icon(Icons.Filled.SkipPrevious, contentDescription = "Previous cue") }
                     if (!hasCue) {
+                        Spacer(Modifier.size(52.dp))
+                    } else if (gate == StudioGate.MicrophoneBlocked) {
+                        // Android will not ask again, so the button would do nothing: the way on is Open settings, below.
                         Spacer(Modifier.size(52.dp))
                     } else if (!started) {
                         Button(onClick = onRecord, colors = recordButtonColors()) {
@@ -784,7 +796,13 @@ internal fun SoundDock(
                     Text("Headphones on", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            failure?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = AppSemantics.colors.error) }
+            // The status line: a denied microphone never takes the row above away (research 11 E3).
+            (if (gate.microphoneOff) "Ear Drama needs the microphone to record a sound." else failure)?.let { words ->
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    MicrophoneRefusal(words, Modifier.weight(1f, fill = false))
+                    if (gate.microphoneOff) OpenSettingsButton()
+                }
+            }
         }
     }
 }

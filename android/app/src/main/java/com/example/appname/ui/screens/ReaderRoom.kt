@@ -1,9 +1,5 @@
 package com.example.appname.ui.screens
 
-import android.Manifest
-import android.content.pm.PackageManager
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.core.content.edit
 import androidx.compose.foundation.layout.Arrangement
@@ -13,9 +9,11 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -51,13 +49,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.example.appname.BuildConfig
 import com.example.appname.navigation.StudioDoor
 import com.example.appname.plays.Consent
@@ -154,7 +154,6 @@ internal fun RoomBar(
 ) {
     val scope = rememberCoroutineScope()
     val rec by seam.record.state.collectAsState()
-    val context = LocalContext.current
     val container = LocalAppContainer.current
     val leads = snap.you?.leads == true
     val receives = snap.you?.receives == true
@@ -185,12 +184,10 @@ internal fun RoomBar(
         scope.launch { seam.record.arm() }
         Unit
     }
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) arm() }
-    val stubbed = BuildConfig.DEBUG && StudioDoor.stub
-    fun startRecording() {
-        if (stubbed || ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) arm()
-        else permission.launch(Manifest.permission.RECORD_AUDIO)
-    }
+    var gate by remember { mutableStateOf(StudioGate.Ready) }
+    val startRecording = rememberMicrophoneAsk(gate, BuildConfig.DEBUG && StudioDoor.stub, onGate = { gate = it }) { gate = StudioGate.Ready; arm() }
+    // Nothing records off screen: leaving the app closes the microphone, and Start recording is the way back.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { seam.record.leftApp() }
 
     if (BuildConfig.DEBUG) {
         // DEBUG doors (T7b): claim a part once, then arm Record, without a person's taps; consumed so a recomposition never repeats them.
@@ -238,16 +235,20 @@ internal fun RoomBar(
         if (snap.mode == "record" && isReader) {
             val holdsAny = cast.indices.any { ReadCore.holds(snap.room, cast, snap.meMember, it) }
             val records = (holdsAny && !receives) || (receives && rec.oneMic)
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp), verticalAlignment = Alignment.CenterVertically) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 when {
+                    // TalkBack speaks through the speaker the microphone hears, so it is told before the microphone opens.
+                    rec.recording != null && rec.announcing -> Text("Your line", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                     rec.recording != null -> {
                         Box(Modifier.size(10.dp).background(OnAir.colors.record, CircleShape))
-                        Text("Recording", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                        Text("Recording", style = MaterialTheme.typography.titleMedium)
                         OutlinedButton(onClick = { seam.record.stop() }) { Text("Stop") }
                     }
                     records && !rec.armed -> {
-                        Button(onClick = { startRecording() }) { Text("Start recording") }
-                        rec.failed?.let { Text("Recording did not start.", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error) }
+                        // A first no may be asked again; once Android will not ask, the button would do nothing, so it goes.
+                        if (gate != StudioGate.MicrophoneBlocked) Button(onClick = startRecording) { Text("Start recording") }
+                        if (gate.microphoneOff) OpenSettingsButton()
+                        else if (rec.notice == null) rec.failed?.let { Text("Recording did not start.", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error) }
                     }
                     else -> {
                         val reads = snap.readsNow
@@ -259,6 +260,8 @@ internal fun RoomBar(
                 if (rec.outbox.isNotEmpty()) Text("${count(rec.outbox.size, "take")} on this device", style = MaterialTheme.typography.labelMedium)
                 if (receives) TextButton(onClick = { takes = true }) { Text("Takes") }
             }
+            val refusal = if (records && !rec.armed && gate.microphoneOff) "Ear Drama needs the microphone to record your part." else rec.notice
+            refusal?.let { MicrophoneRefusal(it) }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S1.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S1.dp)) {
             if (snap.mode == "rehearse" && hasMine) {
@@ -560,13 +563,19 @@ internal fun TakesContent(
 /** The two confirmations a class publish adds before the teacher's own consent (§12.12 item 6). */
 @Composable
 internal fun PublishConfirmations(performers: Boolean, onPerformers: (Boolean) -> Unit, released: Boolean, onReleased: (Boolean) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Checkbox(performers, onPerformers)
-        Text("Every performer agreed to publish.")
-    }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Checkbox(released, onReleased)
-        Text("The school has a media release for each performer under 18.")
+    CheckRow("Every performer agreed to publish.", performers, onPerformers)
+    CheckRow("The school has a media release for each performer under 18.", released, onReleased)
+}
+
+/** A labeled checkbox: the whole row toggles and TalkBack reads the words with the state (the pattern of PrivacyUi's SchoolApproval). */
+@Composable
+private fun CheckRow(label: String, checked: Boolean, onChecked: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(checked, role = Role.Checkbox, onClick = { onChecked(!checked) }),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked, onCheckedChange = null)
+        Text(label, Modifier.padding(start = Spacing.S2.dp))
     }
 }
 
@@ -593,10 +602,7 @@ private fun PublishForm(seam: RoomSeam, pid: String, local: com.example.appname.
             style = MaterialTheme.typography.labelMedium,
         )
         PublishConfirmations(performers, { performers = it }, released, { released = it })
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(agreed, { agreed = it })
-            Text("I agree")
-        }
+        CheckRow("I agree", agreed) { agreed = it }
         if (published.isNotEmpty()) Text(published, style = MaterialTheme.typography.labelMedium)
         refusal?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error) }
         Button(

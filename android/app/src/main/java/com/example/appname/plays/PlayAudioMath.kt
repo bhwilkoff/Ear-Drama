@@ -192,6 +192,10 @@ class LineEndDetector(val sampleRate: Double, roomToneRMS: Float, val trailingSi
             return lower until max(lower, upper)
         }
 
+        /** Whether a whole capture holds any sound above the floor: false is a microphone that heard nothing (research 11 E5). */
+        fun heard(samples: FloatArray, sampleRate: Double, roomToneRMS: Float = 0f): Boolean =
+            LineEndDetector(sampleRate, roomToneRMS).also { it.feed(samples) }.onset != null
+
         fun rms(samples: FloatArray): Float {
             if (samples.isEmpty()) return 0f
             var sum = 0.0

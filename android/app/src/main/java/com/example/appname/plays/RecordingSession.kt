@@ -70,9 +70,21 @@ class RecordingSession(
     private var phaseNow: Phase
         get() = _phase.value
         set(value) {
+            if (value is Phase.RoomTone || value is Phase.Cue || value is Phase.Listening) _notice.value = null
             _phase.value = value
             onPhase?.invoke(value)
         }
+    private val _notice = MutableStateFlow<String?>(null)
+
+    /** Why the last take kept nothing, or why the microphone closed, for the status line; cleared when the next cue or take begins. */
+    val notice: StateFlow<String?> = _notice
+    private val _open = MutableStateFlow(false)
+
+    /** [started] as state: the screen goes back to Start recording when the microphone closes under it. */
+    val open: StateFlow<Boolean> = _open
+
+    /** Called after the microphone closed without the performer asking ([interrupt]). */
+    var onClose: (() -> Unit)? = null
     private val _production = MutableStateFlow(production)
     val production: StateFlow<Production> = _production
     private val _mode = MutableStateFlow(Mode.Step)
@@ -89,7 +101,14 @@ class RecordingSession(
     /** The stand-in's speed, adjustable (§7). */
     var standInRate = 1f
     var started = false
-        private set
+        private set(value) {
+            field = value
+            _open.value = value
+        }
+    private var beginToken = 0
+
+    /** The take open when the microphone was taken away: still kept if it holds speech. */
+    private var salvage = false
     var echoCancelled = false
         private set
     var lastTakeBleed = false
@@ -110,8 +129,14 @@ class RecordingSession(
             else -> false
         }
 
+    init {
+        audio.onInterruption { interrupt(it) }
+    }
+
     suspend fun begin(echoCancelled: Boolean) {
         if (started) return
+        val token = ++beginToken
+        _notice.value = null
         try {
             audio.start(echoCancelled)
         } catch (e: Exception) {
@@ -124,6 +149,7 @@ class RecordingSession(
         for (second in ROOM_TONE_SECONDS downTo 1) {
             phaseNow = Phase.RoomTone(second)
             wait(1_000)
+            if (!started || token != beginToken) return
         }
         val tone = audio.endCapture()
         roomToneRMS = LineEndDetector.rms(tone.samples)
@@ -159,6 +185,7 @@ class RecordingSession(
     private suspend fun listenAndKeep(lineID: String, heard: Map<String, String>, credit: PartID = part, kind: Take.Capture? = null, cue: String? = null): Take? {
         announce()
         if (!started) return null
+        salvage = false
         phaseNow = Phase.Listening(lineID, run = _run.value != null)
         detector = LineEndDetector(TakeAudio.SAMPLE_RATE.toDouble(), roomToneRMS)
         val done = CompletableDeferred<Unit>()
@@ -166,14 +193,22 @@ class RecordingSession(
         audio.beginCapture { chunk -> hear(chunk) }
         done.await()
         val capture = audio.endCapture()
-        val window = LineEndDetector.window(detector?.onset, detector?.end, capture.samples.size, capture.sampleRate)
+        val onset = detector?.onset
+        val window = LineEndDetector.window(onset, detector?.end, capture.samples.size, capture.sampleRate)
         detector = null
+        val salvaged = salvage
+        salvage = false
         val kept = capture.slice(window)
         val bleed = heldStandIns.any {
             BleedCheck.score(kept.samples, it.samples, kept.sampleRate) >= BleedCheck.THRESHOLD
         }
         heldStandIns = ArrayList()
-        if (!started || kept.samples.isEmpty()) return null
+        if (!started && !salvaged) return null
+        // No onset is a microphone that heard nothing: a silent file is never a line's take (research 11 E5).
+        if (onset == null || kept.samples.isEmpty()) {
+            if (!salvaged) _notice.value = HEARD_NOTHING
+            return null
+        }
         return try {
             store.takeWrite(_production.value.id) {
                 val file = store.writeTake(kept, _production.value, lineID)
@@ -421,6 +456,28 @@ class RecordingSession(
         _production.value = latest
     }
 
+    /**
+     * The system took the microphone, or the app left the foreground (research 11 E29, E32): the cue stops, a take that was
+     * open is kept only if it holds speech, the microphone closes, and [notice] says why. A run ends with its takes kept.
+     * Nothing here starts again: the performer presses Start recording.
+     */
+    fun interrupt(why: AudioInterruption) {
+        if (!started) return
+        val busy = isBusy
+        runToken += 1
+        cueToken += 1
+        salvage = _phase.value is Phase.Listening
+        started = false
+        finishListening()
+        audio.stopPlayback()
+        audio.stop()
+        _run.value = null
+        if (!salvage) heldStandIns = ArrayList()
+        phaseNow = Phase.Idle
+        _notice.value = why.message ?: if (busy) AudioInterruption.InputLost.message else null
+        onClose?.invoke()
+    }
+
     fun end() {
         runToken += 1
         started = false
@@ -445,6 +502,7 @@ class RecordingSession(
 
     companion object {
         const val ROOM_TONE_SECONDS = 5
+        const val HEARD_NOTHING = "The microphone heard nothing."
         private const val LEVEL_GAIN = 6f
     }
 }
