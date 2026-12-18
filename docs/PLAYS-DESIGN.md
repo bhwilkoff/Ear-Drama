@@ -1286,6 +1286,10 @@ peak sits at −1 dBFS. A play with no sound keeps its timeline byte for byte. O
   `MediaCodec` (AAC-LC, 96 kbps mono) into `MediaMuxer` as `mix.m4a`, not
   Media3 Transformer. The listen-through plays it with `MediaPlayer`.
 - Export is the share sheet through a `FileProvider` scoped to `Plays/`.
+- 2026-12-18 (§4.7): the open microphone holds
+  `AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE`; focus loss, `AudioRecordingCallback`
+  reporting the client silenced, a failed read and `ON_STOP` close it. No
+  foreground service: nothing records off screen. UNVERIFIED on a device.
 
 ### §4.6 As built on the web (2026-10-23)
 
@@ -1402,7 +1406,15 @@ The recorder never shows a state that is not true of the microphone. These
 rules hold in the studio (§2.9), Record in the room (§12.10) and the Sound
 part's own recordings. Built on the web 2026-12-18 (`js/plays-core.js`
 `micRefusal`, `lineOverrunSeconds`; `js/plays-session.js`; `js/plays-audio.js`
-`guard`); Apple and Android: not yet.
+`guard`); Apple: not yet. Android 2026-12-18 (ANDROID-DESIGN §4.19b, not yet
+run on a device): rules 2 to 5 and rule 7's "Your line"; rule 1 in Android's
+idiom (the control stays as **Start recording** beside **Open settings**, and
+only Open settings once Android will not show its prompt again; a microphone
+another app holds reads "Another app is using the microphone."); rule 6 not
+yet. Two differences, both because Android closes the microphone when the app
+leaves the foreground: the sentence is "The take stopped when you left the
+app.", and a run that is interrupted or left ends with its takes kept, without
+its review.
 
 1. **A microphone that does not start is named.** One sentence, the same on
    every recording surface, in the status place, and the start control stays

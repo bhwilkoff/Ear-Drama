@@ -1157,7 +1157,7 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   the reader's Close, system back, and the shared screen's Leave all go through `AppRoot`'s one `back`, which closes the room
   it leaves (`RoomExit`); a disposal (a rotation, a tab, a call) only pauses the transport.
 - **§4.19b The microphone guard** (December 2026 audit A04, A05, A08, A17, A40; research 11 E1, E3, E5, E29, E30, E32;
-  PLAYS-DESIGN §2.9 item 12 binding; `ui/screens/RecordingGuards.kt`, `ui/screens/StudioGate.kt`, `plays/LiveAudio.kt`,
+  PLAYS-DESIGN §4.7 binding; `ui/screens/RecordingGuards.kt`, `ui/screens/StudioGate.kt`, `plays/LiveAudio.kt`,
   `plays/RecordingSession.kt`). The studio, a reading room's Record and the Sound part share these, so they cannot drift.
   1. **The screen stays on** (`KeepScreenOn`, `View.keepScreenOn`, released on leaving) while the studio's microphone is
      open, a listen-through plays, a reading room is joined, or a read-along or Hear the cast is playing; on the Sound
@@ -1176,16 +1176,18 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   3. **Audio focus and interruptions.** `DeviceLiveAudio.start` requests `AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE` and
      refuses to open when it is not granted; `stop` abandons it. A focus loss of any kind, the system silencing this
      capture (`AudioManager.AudioRecordingCallback`, `isClientSilenced`), or a failed read is reported once to the session;
-     `ON_STOP` reports leaving the app. `RecordingSession.interrupt` then stops the cue, ends the open take and keeps it
-     only if the detector heard speech begin, ends a run with its takes kept (no review of that run), closes the
-     microphone, and returns the screen to **Start recording** with one line: "Another app is using the microphone."
-     (focus, silencing) or "The microphone stopped." (a lost input, or leaving the app mid-take; leaving while idle says
-     nothing). Nothing reopens the microphone but the person's press, which records the room again.
+     `ON_STOP` reports leaving the app. `RecordingSession.interrupt` then stops the cue, ends the open take (kept only if
+     the detector heard speech begin when the system took the input; kept as a Stop would keep it when the person left
+     the app), ends a run with its takes kept (no review of that run), closes the microphone, and returns the screen to
+     **Start recording** with one line: "Another app is using the microphone." (focus, silencing), "The microphone
+     stopped." (a lost input), or "The take stopped when you left the app." (leaving mid-cue or mid-take; leaving while
+     idle says nothing). Nothing reopens the microphone but the person's press, which records the room again.
      **No microphone foreground service**: the app never records off screen (a take is a line read from the page), the
      microphone closes at `ON_STOP`, and a `microphone` service could not be started from the background anyway.
-  4. **A silent take keeps nothing.** A capture in which the detector heard no onset is not written and the status line
-     reads "The microphone heard nothing." until the next cue or take. An own sound (Sound board) is checked the same way
-     against the detector's lowest floor.
+  4. **A dead input is not a take** (PLAYS-DESIGN §4.7 rule 2). A capture with no onset whose whole RMS is under -60 dBFS
+     (`LineEndDetector.DEAD_INPUT_RMS`, 0.001, the web's) is not written and the status line reads "The microphone heard
+     nothing." until the next cue or take. Sound with no onset (a quiet reader) is kept whole. An own sound (Sound board)
+     is refused by the same RMS.
   5. **Discard the run asks first**: "Delete N takes?", Delete, Cancel, the dialog Delete unused takes uses.
   6. **TalkBack.** The publish confirmations and "I agree" are whole rows with the `Checkbox` role, 48 dp tall. A room
      session waits 1.2 s and shows "Your line" as a polite live region before its microphone opens, as the studio does,
