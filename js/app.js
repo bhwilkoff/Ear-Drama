@@ -18,7 +18,8 @@
  *   ?room={CODE}                      Listen Together's join sheet, over the view (§4.12)
  *   /invite#{TOKEN}, #invite={TOKEN}  an ear drama invite, its own page (?view=invite; §4.10a)
  *   ?drama={id}                       a finished ear drama (/drama/{id})
- *   ?read-room={CODE}&screen=1        reading together (/read/{CODE}; WEB-DESIGN §4.17, §4.18)
+ *   ?read-room={CODE}&screen=1        reading together (/read/{CODE}; WEB-DESIGN §4.17, §4.18); with no code, the Join field (/read);
+ *                                     #class={CLASS CODE} on it or on ?read-room=parts is held for the tab and cleared
  *   ?class={id}&cast={production id}  the teacher's class page and casting board (§4.19)
  * Path twins (/series/{key}, /episode/{id}) are static pages with link previews that hand
  * a person to these (catalog/tools/build_share_pages.py); the router also reads the path
@@ -578,6 +579,7 @@
   function route() {
     takeRoomLink();
     takeInviteLink();
+    ReadUI.takeClassLink();
     const r = parseRoute();
     stopScene();
     // The reader (WEB-DESIGN §4.16) takes the whole height: the tab bar and sidebar step aside.
@@ -1340,6 +1342,8 @@
     const madeBox = el('div');
     const classBox = el('div');
     body.replaceChildren(yours, ownBox, todayBox, playsBox, classBox, madeBox);
+    const join = ReadUI.joinForm(playsHelpers);
+    $('record-join').replaceChildren(...(join ? [join] : []));
     PlaysUI.renderMine(yoursList, playsHelpers, { classes: false, onEmpty: () => yours.remove() });
     PlaysUI.classDoor(classBox, playsHelpers).catch(e => console.error('class door', e));
 

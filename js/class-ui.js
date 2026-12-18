@@ -101,9 +101,7 @@ const ClassUI = (() => {
 
     const code = cls.code || '';
     const codeText = `${code.slice(0, 4)} ${code.slice(4)}`;
-    const showCode = h.el('dialog', { class: 'rd-sheet cl-code-sheet', 'aria-label': 'Class code' },
-      h.el('p', { class: 'cl-code-big tabular', 'aria-label': `Code ${code.split('').join(' ')}` }, codeText),
-      h.el('button', { type: 'button', class: 'btn', onclick: () => showCode.close() }, 'Done'));
+    const showCode = codeSheet(cls);
     const head = h.el('header', { class: 'cl-head' },
       h.el('h1', { class: 'view-heading', tabindex: '-1' }, cls.name),
       h.el('p', { class: 'cl-code tabular body-strong', 'aria-label': `Code ${code.split('').join(' ')}` }, codeText),
@@ -143,6 +141,15 @@ const ClassUI = (() => {
         } catch { /* the next arrival or a reload shows the counts */ }
       }, idle);
     }
+  }
+
+  /** Show code (§12.4): the class's share card, set for a room to read: where to go, the code, a QR code of the link. */
+  function codeSheet(cls) {
+    const dlg = h.el('dialog', { class: 'rd-sheet cl-code-sheet', 'aria-label': 'Class code' },
+      ShareCard.make(h.el, { address: JoinCore.address(location.host, 'parts'), code: cls.code || '', url: JoinCore.partsLink(location.origin, cls.code || ''),
+        title: cls.name, announce: h.announce, big: true }),
+      h.el('button', { type: 'button', class: 'btn', onclick: () => dlg.close() }, 'Done'));
+    return dlg;
   }
 
   /**
@@ -429,7 +436,8 @@ const ClassUI = (() => {
     const st = starts(script);
     const seats = (cls.seats || []).map((s) => ({ id: s.id, label: s.label }));
     const facts = R.partFacts(cast, w, st);
-    const ordered = C.castParts(script).map((p) => ({ ...p, f: facts.find((x) => x.part === p.id) }));
+    // Only a part that holds lines is cast: Sound's cues sit inside other lines (B32), so it has no facts and no row here.
+    const ordered = C.castParts(script).map((p) => ({ ...p, f: facts.find((x) => x.part === p.id) })).filter((p) => p.f);
     let assignments = (rec.assignments || []).map((a) => ({ part: a.part, seat: a.seat, from: a.from || null, to: a.to || null }));
     let dirty = false;
     const line = h.el('p', { class: 'caption refusal', role: 'alert' });
@@ -499,18 +507,25 @@ const ClassUI = (() => {
 
     save.addEventListener('click', async () => {
       save.disabled = true; line.textContent = '';
-      try { const r = await API.plays.assign(pid, R.toWire(assignments)); assignments = (r.assignments || []).map((a) => ({ part: a.part, seat: a.seat, from: a.from || null, to: a.to || null })); dirty = false; h.announce('Saved'); paint(); }
+      try {
+        const r = await API.plays.assign(pid, R.toWire(assignments)); assignments = (r.assignments || []).map((a) => ({ part: a.part, seat: a.seat, from: a.from || null, to: a.to || null })); dirty = false; h.announce('Saved'); paint();
+        // The cast is saved; what the class needs next is the way in (W22). Once a visit, and only when someone is cast.
+        if (!shown && assignments.length) { shown = true; showCode.showModal(); }
+      }
       catch (err) { console.error(err); line.textContent = say(err); save.disabled = false; }
     });
     const fill = h.el('button', { type: 'button', class: 'btn', disabled: !seats.length, onclick: () => set(R.fillEvenly(ordered.map((p) => p.f).filter((f) => C.isSpeaking(f.part)), seats, assignments, cast, w)) }, 'Fill evenly');
     const clear = h.el('button', { type: 'button', class: 'btn btn-ghost', onclick: () => set([]) }, 'Clear');
+    const showCode = codeSheet(cls);
+    let shown = false;
+    const codeBtn = h.el('button', { type: 'button', class: 'btn btn-ghost', onclick: () => showCode.showModal() }, 'Show code');
     body.replaceChildren(
       h.el('header', { class: 'cl-head' },
         h.el('a', { class: 'caption', href: `?class=${encodeURIComponent(id)}` }, cls.name),
         h.el('h1', { class: 'view-heading', tabindex: '-1' }, rec.title || script.title)),
       seats.length ? chips : h.el('div', { class: 'state' }, h.el('p', { class: 'caption' }, 'No names yet.'),
         h.el('a', { class: 'btn', href: `?class=${encodeURIComponent(id)}` }, 'Add names')),
-      h.el('div', { class: 'actions cb-tools' }, fill, clear, save), line, rows);
+      h.el('div', { class: 'actions cb-tools' }, fill, clear, save, codeBtn), line, rows, showCode);
     paint();
   }
 
