@@ -236,7 +236,7 @@ class ReadRenderTest {
         val seats = listOf(ReadCore.Seat("s1", "Ada"), ReadCore.Seat("s2", "Ben"), ReadCore.Seat("s3", "Cleo"))
         val filled = ReadCore.fillEvenly(facts.facts, seats, listOf(ReadCore.Assignment("role:NURSE", "s3")), facts.cast, facts.words)
         Column(Modifier.height(900.dp)) {
-            CastingBoardContent(facts, seats, filled, null, true, {}, { _, _ -> }, { _, _, _ -> }, {}, {}, {})
+            CastingBoardContent(facts, seats, filled, null, true, {}, { _, _ -> }, { _, _, _ -> }, {}, {}, {}, onShowCode = {})
         }
     }
 

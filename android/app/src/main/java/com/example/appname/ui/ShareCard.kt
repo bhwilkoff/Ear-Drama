@@ -54,7 +54,7 @@ fun ShareCard(
     val room = style == ShareCardStyle.Room
     val corner = style == ShareCardStyle.Corner
     val words: @Composable () -> Unit = {
-        Text(address, style = if (room) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleMedium, textAlign = if (corner || wide) TextAlign.Start else TextAlign.Center)
+        Text(address, style = if (room && wide) MaterialTheme.typography.displaySmall else if (room) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleMedium, textAlign = if (corner || wide) TextAlign.Start else TextAlign.Center)
         Text(
             JoinCore.grouped(code),
             style = MaterialTheme.typography.displaySmall.let {
