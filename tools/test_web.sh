@@ -39,6 +39,8 @@ DEFAULT_SUITES="js/api.test.js
   js/export.test.js
   js/together.test.js
   js/read.test.js
+  js/join.test.js
+  js/qr.test.js
   js/relay.test.js
   js/label.test.js
   js/radio.test.js

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Ear Drama</title>
   <!-- The path twins of the apps' links, forwarded into the web app's router
-       (DEEP_LINKS.md): /series/{key}, /episode/{id}, /person/{id}, /drama/{id}, /search?q=, /library, /parts, /invite#{token}, /read/{CODE}[?screen].
+       (DEEP_LINKS.md): /series/{key}, /episode/{id}, /person/{id}, /drama/{id}, /search?q=, /library, /parts[#class={CODE}], /invite#{token}, /read, /read/{CODE}[?screen][#class={CODE}].
        GitHub Pages serves this page for any path it does not hold. -->
   <script>
     (function () {
@@ -23,8 +23,9 @@
       else if (head === 'parts') to.set('read-room', 'parts');
       else if (head === 'listen') to.set('view', 'listen');
       else if (head === 'invite') to.set('view', 'invite');
-      else if (head === 'read' && rest) { to.set('read-room', rest); if (q.has('screen')) to.set('screen', '1'); }
-      var hash = head === 'invite' && location.hash.length > 1 ? '#invite=' + location.hash.slice(1) : '';
+      else if (head === 'read') { to.set('read-room', rest); if (q.has('screen')) to.set('screen', '1'); }
+      var hash = head === 'invite' && location.hash.length > 1 ? '#invite=' + location.hash.slice(1)
+        : (head === 'read' || head === 'parts') && /^#class=/.test(location.hash) ? location.hash : '';
       if ([...to.keys()].length) location.replace('/?' + to.toString() + hash);
     })();
   </script>

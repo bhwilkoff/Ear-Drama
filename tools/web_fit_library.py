@@ -99,7 +99,7 @@ JS = r"""(() => {
     if (body.querySelector('.state')) bad.push('a heavy side drew an empty state');
   }
   const foot = [...document.querySelectorAll('#library-foot .lib-group > *')].map(n => n.id || n.className.split(' ').pop());
-  if (foot.join(',') !== 'account-row,voices-more,together-row,export-row,lib-about') bad.push('the foot is out of order: ' + foot.join(','));
+  if (foot.join(',') !== 'account-row,voices-more,radio-more,together-row,export-row,lib-about') bad.push('the foot is out of order: ' + foot.join(','));
   if (document.getElementById('voices-more').open) bad.push('Voices is open though the address did not ask');
   if (!/·/.test(document.getElementById('voices-state').textContent)) bad.push('the Voices row shows no state');
   const shown = document.body.innerText + ' ' + [...document.querySelectorAll('[aria-label]')].map(n => n.getAttribute('aria-label')).join(' ');
