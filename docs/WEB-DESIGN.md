@@ -930,15 +930,24 @@ web app follows today.
      sentinel). (Not `content-visibility`: the tiles share their rows through subgrid.)
      *Replaced* 2026-11-26: the tile's window as the opening's page on the print ground (2026-11-15 review, F6);
      the label carries the play now, and the opening stays Today's scene's.
-  4. **Classes** (signed in only; Decision 087 moved it here from Library):
-     the class door, an `h2` "Classes" (`#classes-h`), each class with its
-     code, then Make a class (name, "Under 13"), as §4.10a describes. The
+  4. **Classes** (Decision 087 moved it here from Library), drawn **above
+     Today's scene and the plays**, straight after Yours and Your scripts
+     (December 2026 audit W05: under the grid, which grows as it is scrolled,
+     it was never reached): the class door, an `h2` "Classes" (`#classes-h`),
+     each class with its code, then Make a class (name, "Under 13"), as §4.10a
+     describes. **Signed out it is still drawn**: the heading and **Make a
+     class**, which opens the sign-in sheet with its reason, "Classes need an
+     account."; signing in redraws the door in place. The
      account-based **Join a class** is retired on the web (December 2026 audit
      W06): it added an account to a roster the class page never shows and gave
      no seat, so a student who used it never saw the parts their teacher cast.
      A student joins with the class code at item 0's field. A class joined that
      way before still lists here and in Library.
-  5. **Made here**: finished ear dramas, as Home's row (§4.2 item 10).
+  5. **Made here**: finished ear dramas, as Home's row (§4.2 item 10), one
+     rail **above the plays** (W05), after Today's scene; the plays' grid is
+     the last thing on the page because it has no end.
+     The order is therefore: Join, Yours, Your scripts, Classes, Today's
+     scene, Made here, Plays. Gate: `tools/web_fit_class.py`.
 
   **States** (B31 §3.6): the plays load once; loading is the spinner in the Plays
   box; a failed read is "This did not load." with Try again; offline,
@@ -1434,12 +1443,16 @@ web app follows today.
   4. **The leader** (whoever `you.leads`): **Back** and **Next** in the room bar (Next is the
      ink primary, 44 px), and the keys: ArrowRight, ArrowDown, PageDown, Space and Enter move on;
      ArrowLeft, ArrowUp, PageUp move back (a page-turn pedal is a keyboard). Every move carries
-     the cursor generation; a stale one resyncs silently. A `<details>` "Reading" disclosure in
-     the bar holds the rare jobs: the mode (Table read / Rehearse, a native radio group), **Lock
+     the cursor generation; a stale one resyncs silently. The **mode** is on the bar itself, a
+     native radio group above Back and Next (Table read / Rehearse / Record; December 2026
+     audit W25: it was inside the disclosure, three levels from a class that wants to record
+     together). A `<details>` "Reading" disclosure in the bar holds the rare jobs: **Lock
      joining**, **Open the screen** (the `&screen=1` link in a new window), **End the reading**
      (`confirm()`). For whoever may remove a member (PLAYS-DESIGN §12.13), **Here** (item 12)
      lists, under its share card, each member by name, seat or "A screen", "Away" when away, and
-     **Remove** (`confirm()` "Remove {name} and lock joining?"). Closing the reader leaves the room. A reader's own arrows turn their page as in §4.16 and stop following.
+     **Remove** (`confirm()` "Remove {name} and lock joining?"). Closing the reader leaves the room
+     and lands where the person came from (W36): a class's teacher on the class page, anyone
+     else one step back, a link opened cold on Record. A reader's own arrows turn their page as in §4.16 and stop following.
   5. **Rehearse** adds the reader's **Hide my lines** (peek on tap) and, for the leader,
      **Again** (the cursor back to the scene's first line, ReadCore.sceneStart).
   6. **Failure words** (PLAYS-DESIGN §12.6, each a warning or a refusal): "Waiting for the
@@ -1520,27 +1533,42 @@ web app follows today.
   `learner-experience-design` §2-§3). Reached from Library's Making side and Record's class door, where each class the
   person teaches is a link. Code: `js/class-ui.js`; every call `API.plays`. The order is
   what needs the teacher now, never a dashboard:
-  1. The head: the class name (h1) and the code, two groups of four in tabular figures, with
-     **Show code**: a `<dialog>` for the projector (the window on a phone, up to 1100 px wide
-     from 600 px) holding the class's share card at its largest sizes (§4.17 item 12; December
-     2026 audit W22): a QR code of `{origin}/parts#class={CODE}`, the address `eardrama.org/parts`,
-     the code 4 + 4, Share link; the QR code beside the words from 900 px. Under 13 without the
-     school's consent reads "Waits for the school's consent" (a fact).
-  2. **Now**: **Start a reading**: a native select of the class's plays when there are several,
-     the mode (Table read / Rehearse, native radios), then the button, which opens a class room
-     as leader and goes to it.
+  The order is the period's (December 2026 audit R5): how the class gets in, the reading, each
+  play, the takes to review, the names, the class itself. Gate and frames: `tools/web_fit_class.py`.
+  1. **The head**: the class name (h1) and the class's **share card** in its row form (§4.17
+     item 9: the QR code of `{origin}/parts#class={CODE}` beside the address `eardrama.org/parts`
+     and the code 4 + 4), then **Show code**: a `<dialog>` for the projector (the window on a
+     phone, up to 1100 px wide from 600 px) holding the same card at its largest sizes with
+     Share link (W22). Under 13 without the school's consent reads "Waits for the school's
+     consent" (a fact), and **School approval** follows the head: the checkbox, "Approved by",
+     and **Confirm approval** (W38: it read "Record", which here means the microphone).
+  2. **Now** (only once the class has a play): a native select of the class's plays when there
+     are several, the mode (**Table read / Rehearse / Record**, native radios; W25), then
+     **Start a reading**, which opens a class room as leader and goes to it. While this tab
+     still holds a room it opened from this page (`sessionStorage`: `ed.classRooms` beside the
+     room's own `ed.read`), the box leads with that play's name and **Rejoin the reading**, and
+     Start a reading steps down from primary. Close in the room leaves it for good (the Worker
+     lets no one back in by account), so Rejoin is offered only for a room the tab is still in.
   3. **Waiting for you**: "{n} takes to review" when any wait, a link to the review section.
-  4. **Seats**: one row per name with "On a device" when claimed, **Release** (a claimed seat)
+  4. **Plays**: each class production is a card: its title; **Listen through** first, in the
+     primary style, once every speaking line has a chosen take (W21; pressed, the production's
+     own listen-through box of §4.10a opens in the card and plays, one card at a time);
+     **Cast** (the casting board); **Open** (the production's cast sheet, `PlaysUI.openShared`,
+     where it is recorded, heard, saved and published); then its progress per seat ("12 of 15
+     lines recorded", approved and again counts; counts only, never a ranking). Under the cards
+     **Pick a play** (a native select of the play library by name, `PlaysCore.pickList`: a
+     title two plays share carries its author, then its length), then the teacher's own scripts under "Your scripts"
+     ("Only this class can read this script." while one is picked), and **Make**, which makes the
+     production and lands on its casting board: the cast comes before the reading, and a
+     production is never made by starting one. A play whose script is owed says "The
+     script was not sent." with **Try again**; a removed one, "This script was removed." Export class adds each own
+     script's lines, from this browser or the Worker; one that does not load is said, and the rest is saved.
+  5. **Review** (item 7).
+  5a. **Seats**: one row per name with "On a device" when claimed, **Release** (a claimed seat)
      and **Remove** (`confirm()`, it drops the seat's casting); under them a `<textarea>`
      "Names, one a line" and **Add**, its refusals listed under it by name. Empty: one fact,
      "No names yet.", and the textarea is the one action.
-  5. **Plays**: each class production with its progress per seat ("12 of 15 lines recorded",
-     approved and again counts; counts only, never a ranking) and **Cast** (the casting board);
-     under them **Pick a play** (a native select of the play library by name, `PlaysCore.pickList`: a
-     title two plays share carries its author, then its length), then the teacher's own scripts under "Your scripts"
-     ("Only this class can read this script." while one is picked), and **Make**. A play whose script is owed says "The
-     script was not sent." with **Try again**; a removed one, "This script was removed." Export class adds each own
-     script's lines, from this browser or the Worker; one that does not load is said, and the rest is saved.
+  5b. **Class**: when it ends, Change date, Export class, Delete class.
   6. **The casting board** (`?class={id}&cast={production id}`): the seats as draggable chips
      with their totals (lines, words; tabular), then the parts largest first, each row the part
      name in its hue, its facts (lines, words, scenes, longest speech) and a native `<select>` of
@@ -1557,12 +1585,25 @@ web app follows today.
      (`GET .../takes/inbox`) so seats' takes pass through to it (Decision 082; nothing waits on
      the Worker); a hidden tab holds none, and after 30 minutes with no take the pickup stops and
      a **Keep receiving takes** button (`btn`) above the review starts it again
-     (`RelayCore.receive`; PLAYS-DESIGN §12.11 item 4). The cast sheet's pickup does the same; each arriving take is kept in this tab for listening. The queue lists the
-     seats' chosen takes without a review, in script order: the line, the seat, **Play** (when the
-     take reached this device; otherwise "On another device"), **Approve**, and **Again** with a
-     typed note (500 characters at most, shown to that seat only).
-  8. **States**: loading (the state box), error with Retry, offline ("You are offline." and the
-     writes disabled), signed out ("Classes need an account." with Sign in).
+     (`RelayCore.receive`; PLAYS-DESIGN §12.11 item 4). **Each arriving take is kept** (December
+     2026 audit W03): the class page makes this browser's production of that class play
+     (`PlaysShare.localFor`, the one the cast sheet opens) and writes the take into it
+     (`bringHome`), exactly as the cast sheet's pickup does, so a reload, a closed laptop or the
+     next day loses nothing and Listen through and export hold it. A pickup is held only for a
+     play whose production is in this browser (its script loaded), so nothing is accepted that
+     cannot be kept; and a take that arrives while a pickup is being stopped is still handed
+     over. The Worker keeps no take and refuses a second send of one (`take_exists`), so a take
+     that was received before this rule and lost with its tab is recorded again by its seat.
+     The queue lists the seats' chosen takes without a review, in script order: the line, the
+     seat, **Play** (from this browser's store), **Approve**, and **Again** with a typed note
+     (500 characters at most, shown to that seat only). A take this device does not hold reads
+     "On another device" with Approve and Again disabled and no note: a take is reviewed only
+     where it can be heard.
+  8. **States**: loading (the state box), error with Retry, signed out ("Classes need an
+     account." with Sign in, the sheet carrying the same reason). **Offline** is read when it
+     changes, never once at draw (W27): on the browser's `offline` event "You are offline."
+     stands under the head and every write is disabled; on `online` they come back and a
+     stopped pickup starts again, with no reload. The casting board's Save follows the same rule.
 
 
 - **§4.20 Your parts and Relay across time** (`?read-room=parts`, lighting Record; PLAYS-DESIGN §12.11;
@@ -1570,8 +1611,14 @@ web app follows today.
   `js/relay-core.js` (the sender's rules, no DOM), `js/relay-watch.js` (one sender per production,
   started with the app when this device has takes to pass through); every call is `API.plays`.
   1. **Your parts** (a seat at home). No seat yet: the class code, then the class's names as buttons
-     (the join page's own two steps; no account, nothing typed but the code). With a seat: its name and
-     class (h2), each class production with a part's name and line count and **Record** (the studio
+     (the join page's own two steps; no account, nothing typed but the code). **A seat only stored
+     on the device** (a production linked to it, from an earlier tab) is not shown: the page
+     asks who is here first, the stored names as buttons with **Not you** (December 2026 audit
+     W20, the shared-cart rule of §4.17 item 2); the name's button takes the seat up again in
+     this tab, with no code. With a seat: its name and class (h2) with **Not you** beside it,
+     which forgets the seat on this device (its production goes when every take in it was sent;
+     one with a take still waiting is kept, put down, so the take still reaches the teacher),
+     then each class production with a part's name and line count and **Record** (the studio
      opens on a production kept on this device, linked to the seat; its key stays with the takes, so
      the takes can reach the teacher whenever the app is open). Under it every line the seat holds, as
      its first words, with the take's state.

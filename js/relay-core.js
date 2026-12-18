@@ -164,11 +164,13 @@ const RelayCore = (() => {
         try {
           const got = await inbox();
           wait = 0;
-          if (stopped) break;
+          // A take that arrived is handed over even when the pickup was stopped while it travelled: the sender has
+          // marked it Sent and nothing serves it again (December 2026 audit W03).
           if (got) {
             active = now();
             if (await onTake(got)) break;
           }
+          if (stopped) break;
         } catch (err) {
           if (stopped || stopOn(err)) break;
           wait = Math.min(30000, wait ? wait * 2 : 2000);

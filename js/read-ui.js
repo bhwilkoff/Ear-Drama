@@ -330,10 +330,15 @@ const ReadUI = (() => {
     Reader.open(body, script, { onClose: leave, navigate: h.navigate, room: { code: snap.code, attach: (api) => roomBar(api, script) } });
   }
 
+  /** Leaving lands where the person came from (W36): a class's teacher on the class page, anyone else a step back, a cold link on Record. */
   function leave() {
+    const s = session.state().snap;
+    const cls = s && s.kind === 'class' && s.class_id && s.you && s.you.owner ? s.class_id : null;
     session.leave();
     Reader.close();
-    h.navigate(history.state && history.state.i > 0 ? '?view=record' : '?view=record', true);
+    if (cls) h.navigate(`?class=${encodeURIComponent(cls)}`, true);
+    else if (h.inApp && h.inApp()) history.back();
+    else h.navigate('?view=record', true);
   }
 
   /** The room bar (§4.17 items 3-6): one fact, presence, and for the leader Back, Next and the Reading disclosure. */
@@ -350,10 +355,11 @@ const ReadUI = (() => {
     const skip = el('button', { type: 'button', class: 'btn btn-way', hidden: true }, 'Skip');
     const parts = el('button', { type: 'button', class: 'btn btn-way rr-parts', hidden: true }, 'Parts');
     const lead = el('div', { class: 'rr-lead', hidden: true }, back, again, next);
+    const modeBox = el('div', { class: 'rr-mode', hidden: true });
     const menu = el('details', { class: 'rr-menu', hidden: true });
     const recRow = el('div', { class: 'rr-row rr-rec', hidden: true });
     const bar = el('div', { class: 'rr-bar', role: 'region', 'aria-label': 'Reading together' },
-      el('div', { class: 'rr-row' }, fact, skip, parts, people), recRow, warn, el('div', { class: 'rr-row rr-row-lead' }, lead, menu));
+      el('div', { class: 'rr-row' }, fact, skip, parts, people), recRow, warn, modeBox, el('div', { class: 'rr-row rr-row-lead' }, lead, menu));
     api.footer.before(bar);
     let lastCursor = null;
     let lastMine = null;
@@ -423,9 +429,10 @@ const ReadUI = (() => {
         el('span', { class: 'body' }, label));
       const lock = el('input', { type: 'checkbox', checked: !!s.locked, onchange: (e) => send({ type: 'lock', locked: e.currentTarget.checked }) });
       const openParts = el('input', { type: 'checkbox', checked: !!s.read_open, onchange: (e) => send({ type: 'read-open', open: e.currentTarget.checked }) });
+      // The leader's mode is on the bar itself (December 2026 audit W25), not inside the Reading disclosure.
+      modeBox.replaceChildren(el('fieldset', { class: 'rd-choice rr-modes' }, el('legend', { class: 'caption' }, 'Mode'), radio('read', 'Table read'), radio('rehearse', 'Rehearse'), radio('record', 'Record')));
       menu.replaceChildren(el('summary', { class: 'btn btn-ghost' }, 'Reading'),
         el('div', { class: 'rr-menu-body' },
-          el('fieldset', { class: 'rd-choice' }, el('legend', { class: 'caption' }, 'Mode'), radio('read', 'Table read'), radio('rehearse', 'Rehearse'), radio('record', 'Record')),
           s.mode === 'record' && rr ? el('label', { class: 'check' },
             el('input', { type: 'checkbox', checked: rr.state().oneMic, onchange: (e) => rr.setOneMic(e.currentTarget.checked) }),
             el('span', { class: 'body' }, 'Record every line here')) : null,
@@ -519,6 +526,7 @@ const ReadUI = (() => {
       parts.hidden = s.kind !== 'adult' || !s.you || s.you.role !== 'reader';
       lead.hidden = !leads;
       menu.hidden = !leads;
+      modeBox.hidden = !leads;
       again.hidden = !leads || s.mode !== 'rehearse';
       back.disabled = !R.step(cast, s.cursor, -1);
       next.disabled = !R.step(cast, s.cursor, 1);
@@ -887,5 +895,5 @@ const ReadUI = (() => {
   /** Leaving the page pauses the room on this device; its key stays for coming back. */
   function pause() { token += 1; session.pause(); document.body.classList.remove('read-screen'); }
 
-  return { render, start, startButton, session, pause, keepSeat, seats, joinForm, takeClassLink, heldClass, holdClass };
+  return { render, start, startButton, session, pause, keepSeat, dropSeat, seats, joinForm, takeClassLink, heldClass, holdClass };
 })();

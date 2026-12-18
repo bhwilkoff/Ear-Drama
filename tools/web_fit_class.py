@@ -1,0 +1,414 @@
+#!/usr/bin/env python3
+"""Fit gate and frames for the class page (WEB-DESIGN 4.15 item 4, 4.19, 4.20; PLAYS-DESIGN 12.4; the December
+2026 audit's W03, W05, W20, W21, W25, W27, W36, W38 and R5), light and dark, at 375 and 1440 px by default, in
+headless Chrome over the DevTools protocol (tools/web_run.py's launcher). Muted; no microphone; nothing plays
+aloud.
+
+The Worker is a stub inside the page (fetch is answered from fixtures; no request reaches the deployed Worker):
+one class with six names and two class plays (one part-recorded, one with every line in), a second class that
+is under 13, and a pickup that hands this device one take, once, as the real relay does (it is never served
+again). The catalog reads are live; the play is picked from the bundled castable scripts, never named.
+
+What it presses and asserts, per width and theme:
+  Record     signed out, Classes is drawn above the plays and Make a class opens the sign-in sheet with
+             "Classes need an account."; signed in, the class door is still above the plays.
+  the page   the order is the share card, Now, the plays, Review, Seats, Class; Mode offers Record; each play
+             is a card with Cast and Open; the play with every line in leads with Listen through.
+  a take     the take that arrives is listed with Play; after a RELOAD it still plays, from this browser's
+             store (W03); a take this device never received says "On another device" with Approve and
+             Again disabled.
+  offline    the `offline` event disables the writes and says "You are offline."; `online` brings them back,
+             with no reload (W27).
+  a reading  the mode chosen on the class page is the room bar's visible Mode control; the class page offers
+             Rejoin the reading while the tab holds the room; Close lands on the class page (W36).
+  under 13   the school-approval button reads "Confirm approval" (W38).
+  Your parts a seat only stored on the device asks who is here before showing its parts; the seat is headed
+             by the name with Not you, which forgets it (W20).
+No page scrolls sideways and no button wraps.
+
+    python3 tools/web_fit_class.py                       # exit 1 on any problem
+    python3 tools/web_fit_class.py --shots DIR           # also write a full-height PNG per frame
+    python3 tools/web_fit_class.py --widths 375,1440 --themes light
+
+Seen to fail (2026-12-18) on the code before the change: "375 light: Classes on Record, signed out never appeared".
+"""
+import base64, json, os, shutil, subprocess, sys, tempfile, time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import web_run  # noqa: E402
+
+WIDTHS = (375, 1440)
+BUNDLE = os.path.join(ROOT, 'catalog', 'plays', 'castable-scripts.json')
+OPENED = ['7K3M9Q', '9T4N8R', '2W6P3D', '5H8J4F']
+CLASS_CODE = 'ABCD2345'
+WAV_BYTES = 44 + 9600
+
+STUB = r"""(() => {
+  const F = __F__;
+  window.__errors = [];
+  window.addEventListener('error', (e) => window.__errors.push(String(e.message)));
+  window.addEventListener('unhandledrejection', (e) => window.__errors.push(String(e.reason && (e.reason.message || e.reason.code) || e.reason)));
+  window.__worker = [];
+  const orig = window.fetch.bind(window);
+  const json = (o, status = 200) => Promise.resolve(new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } }));
+  const later = (ms, fn) => new Promise((r) => setTimeout(() => r(fn()), ms));
+  const get = (k, d) => { try { const v = JSON.parse(sessionStorage.getItem(k)); return v === null ? d : v; } catch { return d; } };
+  const set = (k, v) => sessionStorage.setItem(k, JSON.stringify(v));
+  let rooms = get('fit.rooms', {});
+  let made = get('fit.made', 0);
+  const wav = () => {
+    const b = new ArrayBuffer(F.wavBytes), v = new DataView(b), tag = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+    tag(0, 'RIFF'); v.setUint32(4, F.wavBytes - 8, true); tag(8, 'WAVE'); tag(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 48000, true); v.setUint32(28, 96000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); tag(36, 'data'); v.setUint32(40, F.wavBytes - 44, true);
+    return b;
+  };
+  const snapOf = (room, me) => ({ v: 1, type: 'snapshot', code: room.code, kind: room.kind, mode: room.mode, script_id: room.script_id, script_revision: room.script_revision,
+    production_id: room.production_id, class_id: room.class_id, cursor: room.cast[0].id, cursor_gen: 1, generation: 1, locked: false, ended: false, leader: room.leader,
+    leader_name: null, read_open: false, waiting_for_leader: false,
+    you: { id: me.id, role: me.role, seat: null, name: null, leads: me.id === room.leader, owner: me.id === room.owner, receives: me.id === room.leader, parts: [] },
+    next_mine: null, reads_now: { part: room.cast[0].part, seat: null, holder: null, members: [] },
+    members: room.members.map((m) => ({ id: m.id, role: m.role, seat: null, name: null, live: true })), receiver: room.leader, present: room.members.length,
+    claims: {}, seats: F.klass.seats.map((s) => ({ id: s.id, label: s.label })), assignments: [], done: [], server_time: Date.now() });
+  const session = { user_id: 'teacher', provider: 'google', access_token: 'A', access_expires_at: Date.now() + 3600e3, refresh_token: 'R', refresh_expires_at: Date.now() + 30 * 864e5 };
+  /** P1 as the Worker shows it: the take that passed through is listed once it has. */
+  const p1 = () => {
+    const got = get('fit.delivered', false);
+    return { ...F.p1, takes: [...F.p1.takes, ...(got ? [F.take] : [])], chosen: { ...F.p1.chosen, ...(got ? { [F.take.lineID]: F.take.id } : {}) } };
+  };
+
+  function worker(method, p, q, body, headers) {
+    window.__worker.push(`${method} ${p}`);
+    if (p === '/v1/auth/google' || p === '/v1/auth/refresh') return json(session);
+    if (p.startsWith('/v1/sync')) return json({ history: [], follows: [], queue: null, server_time: Date.now(), next_since: Date.now() });
+    if (p === '/v1/account') return json({ user_id: 'teacher', providers: ['google'], counts: { history: 0, follows: 0 } });
+    if (p === '/v1/read' && method === 'POST') {
+      const code = F.opened[made % F.opened.length];
+      made += 1; set('fit.made', made);
+      const room = { code, kind: body.kind || 'adult', class_id: body.class_id || null, production_id: body.production_id || null, mode: body.mode || 'read',
+        script_id: body.script_id, script_revision: body.script_revision, cast: body.cast, leader: 'm0', owner: 'm0', members: [{ id: 'm0', role: 'reader', key: `k${code}0` }] };
+      rooms[code] = room; set('fit.rooms', rooms);
+      return json({ ...snapOf(room, room.members[0]), member_key: room.members[0].key, transport: 'poll' }, 201);
+    }
+    const m = /^\/v1\/read\/([^/]+)(?:\/(send|takes\/inbox))?$/.exec(p);
+    if (m) {
+      const room = rooms[m[1]];
+      if (!room) return json({ error: 'no_such_room' }, 404);
+      const me = room.members.find((x) => x.key === headers['x-read-key']);
+      if (!me) return json({ error: 'not_a_member' }, 401);
+      if (m[2] === 'takes/inbox') return later(20000, () => new Response(null, { status: 204 }));
+      if (m[2] === 'send') {
+        if (body.type === 'mode') { room.mode = body.mode; set('fit.rooms', rooms); }
+        return json(body.type === 'leave' ? {} : snapOf(room, me));
+      }
+      return q.has('gen') ? later(8000, () => new Response(JSON.stringify(snapOf(room, me)), { status: 200, headers: { 'content-type': 'application/json' } })) : json(snapOf(room, me));
+    }
+    if (p === '/v1/plays/consent') return json({ version: 'v1', text: '', uploads: true, publishes: false });
+    if (p === '/v1/plays/classes' && method === 'GET') return json({ teaching: [F.klass, F.young].map((c) => ({ id: c.id, name: c.name, code: c.code, under13: c.under13, school_consent: false, ends_on: c.ends_on, deletes_on: null })), member_of: [] });
+    if (p === '/v1/plays/classes/C1') return json(F.klass);
+    if (p === '/v1/plays/classes/C2') return json(F.young);
+    if (p === '/v1/plays/classes/C1/progress') return json({ class_id: 'C1', productions: F.progress });
+    if (p === '/v1/plays/classes/C2/progress') return json({ class_id: 'C2', productions: [] });
+    if (p === '/v1/plays/productions' && method === 'GET') return json({ productions: [] });
+    if (p === '/v1/plays/productions/P1' && method === 'GET') return json(p1());
+    if (p === '/v1/plays/productions/P2' && method === 'GET') return json(F.p2);
+    if (p === '/v1/plays/productions/P1/takes/inbox') {
+      if (get('fit.delivered', false)) return later(20000, () => new Response(null, { status: 204 }));
+      set('fit.delivered', true);
+      return later(400, () => new Response(wav(), { status: 200, headers: { 'content-type': 'audio/wav', 'x-take': JSON.stringify(F.take) } }));
+    }
+    if (p === '/v1/plays/productions/P2/takes/inbox') return later(20000, () => new Response(null, { status: 204 }));
+    if (p === '/v1/plays/finished') return json({ productions: [], next_cursor: null });
+    if (p === '/v1/plays/seat/list') return body.code === F.klass.code ? json({ class: { id: 'C1', name: F.klass.name }, seats: F.klass.seats.map((s) => ({ id: s.id, label: s.label, taken: false })) }) : json({ error: 'class_not_found' }, 404);
+    if (p === '/v1/plays/seat') return json({ seat: { id: 'S1', label: F.klass.seats[0].label }, class: { id: 'C1', name: F.klass.name, under13: false }, productions: [] });
+    return json({ error: 'not_found' }, 404);
+  }
+  window.fetch = (input, init = {}) => {
+    const u = new URL(String(input && input.url ? input.url : input), location.href);
+    if (u.pathname.startsWith('/v1/')) {
+      let body = {};
+      try { body = init.body && typeof init.body === 'string' ? JSON.parse(init.body) : {}; } catch { body = {}; }
+      const headers = Object.fromEntries(Object.entries(init.headers || {}).map(([k, v]) => [k.toLowerCase(), v]));
+      return worker((init.method || 'GET').toUpperCase(), u.pathname, u.searchParams, body, headers);
+    }
+    if (u.pathname.endsWith('plays/castable-scripts.json')) return orig('/castable.json');
+    return orig(input, init);
+  };
+  window.WebSocket = undefined;
+})();"""
+
+FIT = r"""(() => {
+  const bad = [];
+  const de = document.documentElement;
+  if (de.scrollWidth > innerWidth) bad.push(`the page scrolls sideways: ${de.scrollWidth} > ${innerWidth}`);
+  const m = document.querySelector('main');
+  if (m && m.scrollWidth > m.clientWidth + 1) bad.push(`the page's body scrolls sideways: ${m.scrollWidth} > ${m.clientWidth}`);
+  document.querySelectorAll('.btn').forEach((b) => { const r = b.getBoundingClientRect(); if (r.width && r.height > 64) bad.push('a button wraps: ' + b.textContent.trim().slice(0, 24)); });
+  return JSON.stringify(bad);
+})()"""
+
+# The class page's facts, read from the page.
+PAGE = r"""(() => {
+  const body = document.getElementById('class-body');
+  const top = (sel) => { const n = body.querySelector(sel); return n && n.getClientRects().length ? Math.round(n.getBoundingClientRect().top) : null; };
+  const card = (pid) => {
+    const li = body.querySelector(`.cl-play[data-production="${pid}"]`);
+    return li ? { acts: [...li.querySelectorAll('.cl-play-acts > *')].map((b) => b.textContent.trim()), prog: li.querySelectorAll('.cl-prog-row').length } : null;
+  };
+  const row = (id) => {
+    const li = [...body.querySelectorAll('.cl-review-row')].find((x) => x.dataset.take === id || x.querySelector(`[data-take="${id}"]`));
+    return li ? li : null;
+  };
+  const other = [...body.querySelectorAll('.cl-review-row')].find((li) => !li.querySelector('[data-take]'));
+  return JSON.stringify({
+    order: ['.cl-head .share-card', '#cl-now', '#cl-plays', '#cl-review', '#cl-seats', '#cl-class'].map(top),
+    modes: [...body.querySelectorAll('.cl-modes input')].map((i) => i.value),
+    p1: card('P1'), p2: card('P2'),
+    held: !!row('T1'),
+    other: other ? { words: (other.querySelector('.cl-review-acts .caption') || {}).textContent || '', live: [...other.querySelectorAll('.cl-review-acts button')].filter((b) => !b.disabled).map((b) => b.textContent.trim()) } : null,
+  });
+})()"""
+
+
+def pick_script():
+    """The smallest bundled play with four or more speaking parts."""
+    rows = [s for s in json.load(open(BUNDLE))['scripts'] if len([r for r in s['roles'] if r['lines'] >= 1]) >= 4]
+    if not rows:
+        raise SystemExit('no script with four speaking parts in the bundle')
+    return sorted(rows, key=lambda s: (len(s['lines']), s['id']))[0]
+
+
+def arg(name, default):
+    return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else default
+
+
+def main():
+    shots = arg('--shots', None)
+    if shots:
+        os.makedirs(shots, exist_ok=True)
+    widths = [int(x) for x in arg('--widths', ','.join(map(str, WIDTHS))).split(',')]
+    themes = arg('--themes', 'light,dark').split(',')
+    script = pick_script()
+    part = lambda l: 'role:' + (l.get('role') or '') if l['kind'] == 'speech' else 'directions' if l['kind'] == 'direction' else 'sound'
+    speech = [l for l in script['lines'] if l['kind'] == 'speech']
+    roles = []
+    for l in speech:
+        if part(l) not in roles:
+            roles.append(part(l))
+    names = ['Lucy', 'Tom', 'Ana', 'Ben', 'Mia', 'Sam']
+    seats = [{'id': f'S{i + 1}', 'label': n, 'claimed': i < 2, 'claimed_at': None} for i, n in enumerate(names)]
+    first = lambda role: next(l for l in speech if part(l) == role)
+    count = lambda role: len([l for l in speech if part(l) == role])
+    take = lambda tid, l, seat: {'id': tid, 'lineID': l['id'], 'part': part(l), 'file': f'{tid}.wav', 'created': 1766000000000, 'frames': 4800,
+                                 'sampleRate': 48000, 'capture': 'studio', 'seat': seat}
+    assignments = [{'part': roles[0], 'seat': 'S1'}, {'part': roles[1], 'seat': 'S2'}]
+    base_rec = {'scriptID': script['id'], 'scriptRevision': script['revision'], 'title': script['title'], 'class_id': 'C1', 'director': 'teacher',
+                'parts': {}, 'reviews': {}, 'members': [], 'next': None, 'uploads': True, 'assignments': assignments}
+    other = take('T2', first(roles[1]), 'S2')
+    whole = [take(f'W{i}', l, 'S1') for i, l in enumerate(speech)]
+    seat_rows = lambda done: [{'id': f'S{i + 1}', 'label': names[i], 'parts': [{'part': roles[i], 'lines': count(roles[i]), 'recorded': count(roles[i]) if done else 1, 'approved': count(roles[i]) if done else 0, 'again': 0}]} for i in range(2)]
+    klass = {'id': 'C1', 'name': 'Room 7', 'code': CLASS_CODE, 'under13': False, 'school_consent': False, 'ends_on': '2027-07-31', 'deletes_on': None, 'members': [], 'seats': seats}
+    data = {
+        'opened': OPENED, 'wavBytes': WAV_BYTES, 'klass': klass,
+        'young': {**klass, 'id': 'C2', 'name': 'Room 2', 'code': 'WXYZ6789', 'under13': True, 'seats': []},
+        'take': take('T1', first(roles[0]), 'S1'),
+        'p1': {**base_rec, 'id': 'P1', 'takes': [other], 'chosen': {other['lineID']: 'T2'}},
+        'p2': {**base_rec, 'id': 'P2', 'title': script['title'] + ' (Period 2)', 'takes': whole, 'chosen': {t['lineID']: t['id'] for t in whole},
+               'reviews': {t['id']: {'state': 'approved', 'note': ''} for t in whole}},
+        'progress': [{'id': 'P1', 'title': script['title'], 'seats': seat_rows(False)}, {'id': 'P2', 'title': script['title'] + ' (Period 2)', 'seats': seat_rows(True)}],
+    }
+    stub = STUB.replace('__F__', json.dumps(data))
+    work = tempfile.mkdtemp(prefix='fit-class-')
+    for f in os.listdir(ROOT):
+        if f not in ('index.html', '.git', 'build', 'android', 'apple', 'catalog', 'docs', 'worker', 'windows'):
+            os.symlink(os.path.join(ROOT, f), os.path.join(work, f))
+    os.symlink(BUNDLE, os.path.join(work, 'castable.json'))
+    html = open(os.path.join(ROOT, 'index.html')).read().replace('<head>', '<head><meta name="ed-data" content="https://eardrama.org/data/">', 1)
+    open(os.path.join(work, 'index.html'), 'w').write(html)
+    srv_code = ("import sys,http.server,functools\n"
+                "class S(http.server.ThreadingHTTPServer):\n request_queue_size=256\n daemon_threads=True\n"
+                "class H(http.server.SimpleHTTPRequestHandler):\n def log_message(self,*a): pass\n"
+                "S(('127.0.0.1',int(sys.argv[1])),functools.partial(H,directory=sys.argv[2])).serve_forever()\n")
+    port = 9200 + os.getpid() % 400
+    srv = subprocess.Popen([sys.executable, '-c', srv_code, str(port), work], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(1)
+    base = f'http://127.0.0.1:{port}'
+    print(f'script {script["id"]} ({len(script["lines"])} lines, {len(speech)} spoken)')
+    problems = []
+
+    def run(w, dark):
+        tag = f'{w} {"dark" if dark else "light"}'
+        h = 900 if w > 600 else 760
+        profile = tempfile.mkdtemp(prefix='fit-class-chrome-')
+        proc = None
+        try:
+            proc, ws = web_run._launch(profile)
+            cdp = web_run.CDP(ws)
+            cdp.call('Page.enable')
+            cdp.call('Page.addScriptToEvaluateOnNewDocument', {'source': stub})
+            size = lambda height: cdp.call('Emulation.setDeviceMetricsOverride', {'width': w, 'height': height, 'deviceScaleFactor': 1, 'mobile': w < 600})
+            size(h)
+            cdp.call('Emulation.setEmulatedMedia', {'features': [{'name': 'prefers-color-scheme', 'value': 'dark' if dark else 'light'}]})
+            ev = lambda js, aw=False: cdp.call('Runtime.evaluate', {'expression': js, 'returnByValue': True, 'awaitPromise': aw, 'userGesture': True}, timeout=30).get('result', {}).get('value')
+            settle = lambda: ev("document.fonts.ready.then(() => new Promise(r => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(r)), 250)))", True)
+
+            def bad(msg):
+                problems.append(f'{tag}: {msg}')
+
+            def shot(name):
+                settle()
+                for b in json.loads(ev(FIT)):
+                    bad(f'{name}: {b}')
+                # The frame is the whole page: grow the viewport by what <main> scrolls.
+                extra = ev("(() => { const m = document.querySelector('main'); return m ? m.scrollHeight - m.clientHeight : 0; })()") or 0
+                if extra > 0 and not ev("!!document.querySelector('dialog[open]')"):
+                    size(min(h + extra, 6000))
+                    settle()
+                png = base64.b64decode(cdp.call('Page.captureScreenshot', {'format': 'png'}, timeout=30)['data'])
+                open(os.path.join(shots or work, f'class-{name}-{"dark" if dark else "light"}-{w}.png'), 'wb').write(png)
+                size(h)
+
+            def wait(js, what, secs=25):
+                t0 = time.time()
+                while not ev(f"!!({js})"):
+                    if time.time() - t0 > secs:
+                        bad(f'{what} never appeared (page errors: {ev("JSON.stringify(window.__errors)")})'); shot('timeout'); return False
+                    time.sleep(0.2)
+                return True
+
+            def go(q):
+                cdp.call('Page.navigate', {'url': f'{base}/{q}'}, timeout=30)
+
+            def press(text, within='document'):
+                return ev(f"(() => {{ const b = [...{within}.querySelectorAll('button, a.btn')].find(x => x.textContent.trim() === {json.dumps(text)} && !x.disabled && x.getClientRects().length); if (!b) return false; b.click(); return true; }})()")
+
+            has = lambda text, within="document.getElementById('class-body')": f"[...{within}.querySelectorAll('button, a.btn')].some(b => b.textContent.trim() === {json.dumps(text)} && b.getClientRects().length)"
+            above = "(() => { const c = document.getElementById('classes-h'), g = document.querySelector('#view-record .pl-facets'); return !!c && !!g && !!(c.compareDocumentPosition(g) & 4) && c.getBoundingClientRect().top < g.getBoundingClientRect().top; })()"
+
+            # ---- Record, signed out: the class door is there, above the plays (W05) ----
+            go('?view=record&mute=1')
+            if not wait("document.querySelector('#view-record .pl-facets')", "Record's plays"): return
+            if wait("document.getElementById('classes-h')", 'Classes on Record, signed out', 8):
+                if not ev(above): bad('signed out, Classes is not above the plays')
+                shot('record-signed-out')
+                press('Make a class', "document.getElementById('view-record')")
+                if wait("[...document.querySelectorAll('dialog[open]')].some(d => d.textContent.includes('Classes need an account.'))", 'the sign-in sheet with its reason', 8):
+                    shot('record-sign-in')
+                ev("document.querySelectorAll('dialog[open]').forEach(d => d.close())")
+
+            # ---- Record, signed in ----
+            ev("API.account.signIn('google', 'id-token', 'nonce').then(() => true)", True)
+            wait("document.querySelector('#view-record .class-form')", 'the class door after signing in, with no reload', 10)
+            go('?view=record&mute=1')
+            if not wait("document.querySelector('#view-record .class-form') && document.querySelector('#view-record .pl-facets')", 'the class door, signed in'): return
+            if not ev(above): bad('signed in, Classes is not above the plays')
+            shot('record')
+
+            # ---- The class page: the order of the period, the cards, a take arriving ----
+            go('?class=C1&mute=1')
+            if not wait("[...document.querySelectorAll('#class-body .cl-review-row .cl-review-acts button')].some(b => b.textContent.trim() === 'Play')", 'the take that passed through, with Play'): return
+            wait("document.querySelector('#class-body .cl-play[data-production=\"P2\"][data-whole=\"1\"]')", 'the play with every line in, known whole', 8)
+            f = json.loads(ev(PAGE))
+            if None in f['order'] or f['order'] != sorted(f['order']):
+                bad(f'the page is not in the order share card, Now, plays, Review, Seats, Class: {f["order"]}')
+            if f['modes'] != ['read', 'rehearse', 'record']: bad(f'Mode offers {f["modes"]}')
+            if not f['p1'] or f['p1']['acts'] != ['Cast', 'Open']: bad(f'a play still being recorded offers {f["p1"] and f["p1"]["acts"]}, not Cast and Open')
+            if not f['p2'] or f['p2']['acts'] != ['Listen through', 'Cast', 'Open']: bad(f'the play with every line in offers {f["p2"] and f["p2"]["acts"]}, not Listen through first')
+            if f['p1'] and f['p1']['prog'] != 2: bad(f'progress by seat shows {f["p1"]["prog"]} rows, not 2')
+            if not f['other'] or f['other']['words'] != 'On another device' or f['other']['live']:
+                bad(f'a take this device does not hold: {f["other"]}')
+            shot('class')
+
+            # ---- The reload (W03): what was received is still here and plays ----
+            go('?class=C1&mute=1')
+            if not wait("document.querySelector('#class-body .cl-review-row')", 'the review after a reload'): return
+            if wait("[...document.querySelectorAll('#class-body .cl-review-row .cl-review-acts button')].some(b => b.textContent.trim() === 'Play')", 'after a reload, Play on the take this device received (W03)', 10):
+                ev("document.querySelector('#class-body [data-take=\"T1\"]').click()")
+                wait("document.querySelector('#class-body [data-take=\"T1\"]').dataset.played === '1'", 'the take playing from the store', 8)
+            kept = ev("PlaysUI.openStore().then(async (s) => { const p = s.findShared('P1'); const t = p && p.takes.find((x) => x.id === 'T1'); return t ? (await s.readTake(p.id, t.file)).byteLength : 0; })", True)
+            if kept != WAV_BYTES: bad(f'the take this device received is {kept} bytes in its store, not {WAV_BYTES} (W03)')
+            asked = [x for x in json.loads(ev('JSON.stringify(window.__worker)')) if x.endswith('/P1/takes/inbox')]
+            if not asked: bad('the pickup was not held after the reload')
+            shot('class-reloaded')
+
+            # ---- Listen through, from the card ----
+            if press('Listen through', "(document.querySelector('#class-body .cl-play[data-production=\"P2\"]') || document.createElement('i'))"):
+                if wait("document.querySelector('#class-body .cl-play[data-production=\"P2\"] .cl-listen .listen')", 'the listen-through on the card', 8):
+                    press('Stop', "document.querySelector('#class-body .cl-listen')")
+
+            # ---- Offline and back, with no reload (W27) ----
+            go('?class=C1&mute=1')
+            if not wait(has('Start a reading'), 'Start a reading'): return
+            live = "[...document.querySelectorAll('#class-body button')].filter(b => ['Start a reading', 'Add', 'Change date', 'Export class', 'Delete class'].includes(b.textContent.trim()) && !b.disabled).length"
+            if ev(live) != 5: bad(f'online, {ev(live)} of 5 writes are live')
+            ev("Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false }); dispatchEvent(new Event('offline'))")
+            settle()
+            if ev(live) != 0: bad(f'offline, {ev(live)} writes stayed live (W27)')
+            if not ev("(() => { const l = document.getElementById('cl-offline'); return !!l && !l.hidden && l.textContent === 'You are offline.'; })()"): bad('offline is not said')
+            shot('class-offline')
+            ev("Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true }); dispatchEvent(new Event('online'))")
+            settle()
+            if ev(live) != 5: bad(f'back online, only {ev(live)} of 5 writes came back without a reload (W27)')
+            if ev("(() => { const l = document.getElementById('cl-offline'); return !!l && !l.hidden; })()"): bad('"You are offline." stayed after the network returned')
+
+            # ---- A reading: the mode on the bar, Rejoin, and where Close lands (W25, W36) ----
+            ev("document.querySelector('#class-body .cl-modes input[value=\"rehearse\"]').click()")
+            press('Start a reading', "document.getElementById('class-body')")
+            if not wait("(() => { const i = document.querySelector('.rr-bar .rr-mode input[value=\"rehearse\"]'); return !!i && i.checked && i.getClientRects().length; })()", "the room bar's Mode, showing the mode chosen"): return
+            if ev("!!document.querySelector('.rr-menu-body .rd-choice')"): bad('Mode is still inside the Reading disclosure')
+            ev("document.querySelectorAll('dialog[open]').forEach(d => d.close())")
+            shot('room')
+            go('?class=C1&mute=1')
+            if not wait(has('Rejoin the reading'), 'Rejoin the reading'): return
+            shot('class-rejoin')
+            press('Rejoin the reading', "document.getElementById('class-body')")
+            if not wait("document.querySelector('.rr-bar .rr-mode input')", 'the room again'): return
+            ev("document.querySelectorAll('dialog[open]').forEach(d => d.close())")
+            ev("(() => { const b = [...document.querySelectorAll('button[aria-label=\"Close\"]')].find(x => !x.closest('dialog') && x.getClientRects().length); if (b) b.click(); })()")
+            if not wait("location.search.startsWith('?class=C1') && " + has('Start a reading'), 'the class page after Close (W36)', 10):
+                bad(f'Close landed on {ev("location.search")}'); return
+            if ev(has('Rejoin the reading')): bad('Rejoin is offered for a reading this tab left')
+
+            # ---- Under 13: the approval button says what it does (W38) ----
+            go('?class=C2&mute=1')
+            if not wait(has('Confirm approval'), 'Confirm approval', 10): return
+            shot('class-under13')
+
+            # ---- Your parts on a shared device (W20) ----
+            ev(f"PlaysUI.openStore().then(async (s) => {{ const l = await s.create(await API.playScript({json.dumps(script['id'])})); await s.setShare(l.id, {{ pid: 'PX', seat: {{ key: 'seat-S1', class_id: 'C1', label: 'Lucy' }}, assignments: [] }}); sessionStorage.removeItem('ed.seats'); return true; }})", True)
+            go('?read-room=parts&mute=1')
+            if not wait("[...document.querySelectorAll('#readroom-body .rr-name')].some(b => b.textContent.trim() === 'Lucy') || document.querySelector('#readroom-body .block')", 'Your parts'): return
+            if ev("!!document.querySelector('#readroom-body .block')"): bad("a stored seat's parts are shown before anyone says who is here (W20)"); return
+            if not ev(has('Not you', "document.getElementById('readroom-body')")): bad('no Not you where the name is asked')
+            shot('parts-who')
+            press('Lucy', "document.getElementById('readroom-body')")
+            if not wait("(document.querySelector('#readroom-body .parts-head .section-header') || {}).textContent === 'Lucy · Room 7'", "the seat's block, headed by the name"): return
+            if not ev(has('Not you', "document.querySelector('#readroom-body .parts-head')")): bad('the seat block has no Not you')
+            shot('parts')
+            press('Not you', "document.querySelector('#readroom-body .parts-head')")
+            if not wait("document.querySelector('#readroom-body .class-code-input')", 'the class code, after Not you'): return
+            if ev("PlaysUI.openStore().then((s) => PartsUI.seatKeys(s).length)", True) != 0: bad('Not you left the seat on the device')
+            errs = json.loads(ev('JSON.stringify(window.__errors)'))
+            if errs: bad(f'page errors: {errs}')
+        except Exception as e:  # a blind instrument says so
+            problems.append(f'{tag}: harness error {e!r}')
+        finally:
+            if proc:
+                web_run._kill(proc)
+            shutil.rmtree(profile, ignore_errors=True)
+
+    try:
+        for theme in themes:
+            for w in widths:
+                n = len(problems)
+                run(w, theme == 'dark')
+                print(('FAIL ' if len(problems) > n else 'ok   ') + f'{w} {theme} {problems[n:] or ""}')
+    finally:
+        srv.terminate()
+        shutil.rmtree(work, ignore_errors=True)
+    print(f'{"FAIL" if problems else "PASS"}: {len(problems)} problems')
+    return 1 if problems else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

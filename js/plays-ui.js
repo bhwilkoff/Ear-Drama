@@ -240,10 +240,24 @@ const PlaysUI = (() => {
     return { plays, classes, seats };
   }
 
-  /** Record's class door (WEB-DESIGN §4.15 item 4, Decision 087): the classes with Make a class; signed in only. A student joins by the class code at Record's Join field (a seat, no account). */
+  /** Record's class door (WEB-DESIGN §4.15 item 4, Decision 087): the classes with Make a class; signed out, the heading and Make a class, which asks for the account. A student joins by the class code at Record's Join field (a seat, no account). */
   async function classDoor(body, helpers) {
     h = h || helpers;
-    if (!canShare()) { body.replaceChildren(); return; }
+    if (!API.plays.available()) { body.replaceChildren(); return; }
+    if (!API.account.signedIn()) {
+      const off = API.account.onChange(() => {
+        if (!API.account.signedIn()) return;
+        off();
+        if (body.isConnected) classDoor(body, helpers).catch(e => console.error(e));
+      });
+      // Signed out the door is still here (December 2026 audit W05): Make a class asks for the account, with its reason.
+      body.replaceChildren(h.el('section', { class: 'block', 'aria-labelledby': 'classes-h' },
+        h.el('h2', { class: 'section-header', id: 'classes-h' }, 'Classes'),
+        h.el('div', { class: 'actions' }, h.el('button', { type: 'button', class: 'btn', onclick: () => {
+          if (typeof AccountUI !== 'undefined') AccountUI.openSheet({ reason: 'Classes need an account.' });
+        } }, 'Make a class'))));
+      return;
+    }
     const my = token;
     body.replaceChildren(await classesBox(my));
   }
@@ -841,6 +855,27 @@ const PlaysUI = (() => {
     return form;
   }
 
+  /**
+   * A shared sheet with no network (December 2026 audit W27): what this browser holds. The parts as
+   * they were last seen, Record live on the ones this person holds, and Listen through; the sheet
+   * is read again when the network returns.
+   */
+  function offlineSheet(body, my, p, script, rerender) {
+    const rows = C.castParts(script).filter(part => p.parts[part.id]).map(part => {
+      const href = `?production=${encodeURIComponent(p.id)}&part=${encodeURIComponent(part.id)}`;
+      return h.el('li', { class: 'cast-row', dataset: { status: C.stateOf(p, part.id).status } },
+        h.el('a', { class: 'cast-main', href },
+          h.el('span', { class: 'body-strong' }, part.title),
+          h.el('span', { class: 'caption' }, partStatus(p, script, part))),
+        C.stateOf(p, part.id).status === 'recording' ? h.el('div', { class: 'cast-actions' }, h.el('a', { class: 'btn btn-accent', href }, 'Record')) : null);
+    });
+    body.replaceChildren(
+      h.el('p', { class: 'caption refusal sheet-offline', role: 'status' }, 'You are offline.'),
+      h.el('ul', { class: 'cast-list', 'aria-label': 'Cast' }, rows),
+      listenThrough(p, script, rerender));
+    window.addEventListener('online', () => { if (my === token) rerender(); }, { once: true });
+  }
+
   async function renderShared(body, my, p, script, link) {
     const id = p.id;
     sharedShown = id;
@@ -857,7 +892,8 @@ const PlaysUI = (() => {
       if (my !== token) return;
       if (err.code === 'not_found') {
         body.replaceChildren(h.el('p', { class: 'caption refusal' }, S.line(err)), h.el('div', { class: 'actions' }, deleteButton(p)));
-      } else failBox(body, err, () => rerender());
+      } else if (h.problem(err) === 'offline') offlineSheet(body, my, p, script, rerender);
+      else failBox(body, err, () => rerender());
       return;
     }
     if (my !== token) return;
@@ -1837,5 +1873,7 @@ const PlaysUI = (() => {
     return renderScript(body, my, r.p.get('play'));
   }
 
-  return { openStore, render, renderInvite, renderDrama, dramaAlongFor, renderDramas, newDramas, openParts, recordScene, renderMine: (body, helpers, opts) => { watchAccount(); return renderMine(body, helpers, opts); }, making, classDoor, CLASS_READERS, openShared: openRemote, startButton, readLink, leave, fingerprint, BOARD };
+  return { openStore, render, renderInvite, renderDrama, dramaAlongFor, renderDramas, newDramas, openParts, recordScene, renderMine: (body, helpers, opts) => { watchAccount(); return renderMine(body, helpers, opts); }, making, classDoor, CLASS_READERS, openShared: openRemote,
+    /** A production's Listen through box for another page (the class page's play card); one at a time, as here. */
+    listenBox: (helpers, localId, script, rerender) => { h = h || helpers; return listenThrough(store.production(localId), script, rerender); }, startButton, readLink, leave, fingerprint, BOARD };
 })();
