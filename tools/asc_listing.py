@@ -21,11 +21,11 @@ REPO = pathlib.Path(__file__).resolve().parent.parent
 DRAFT = (REPO / "docs/store/LISTING-DRAFT.md").read_text()
 
 PRIVACY_URL = "https://eardrama.org/privacy/"
-SUPPORT_URL = "https://eardrama.org/credits/"
+SUPPORT_URL = "https://eardrama.org/support/"
 MARKETING_URL = "https://eardrama.org/"
 COPYRIGHT = "2026 Learning is Change, Inc."
 CONTACT = {"contactFirstName": "Ben", "contactLastName": "Wilkoff",
-           "contactPhone": "+13034789812", "contactEmail": "ben@learningischange.com"}
+           "contactPhone": "+13034789812", "contactEmail": "support@eardrama.org"}
 
 
 def between(start, end):

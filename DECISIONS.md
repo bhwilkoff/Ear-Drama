@@ -1170,3 +1170,17 @@ Recommendations taken by the main session on 2026-11-28, each one the owner may 
 - A new computer: create the token as above, copy it with Cloudflare's own Copy button, then `pbpaste | tools/cf.sh store && pbcopy < /dev/null`.
 - Revoking the token stops deploys in every repository at once. A brand-new token can be refused (code 10500) for about a minute.
 - Source: UniversalAppTemplate's `tools/cf.sh` and its `secrets-without-bookkeeping` skill (one-time steps).
+
+## 096: One contact address and one set of listing URLs, on the app's own domain (owner 2026-12-18)
+
+*Date: 2026-12-18*
+
+**Rule**: Every current contact detail for Ear Drama is one of four values: the address `support@eardrama.org`, the support URL `https://eardrama.org/support/`, the privacy policy URL `https://eardrama.org/privacy/`, and the website `https://eardrama.org`. That covers the website, the apps, the store listings and the tools that set them, and the User-Agent contact of any tool that still runs. A personal address appears nowhere a person or a store would read it as the way to reach the app.
+
+**Why**: the owner, 2026-12-18: "We are trying to get everything synced up across all of our apps. Why wouldn't we change the app submissions and the other documentation to match our unified approach?" The website moved to the one address on 2026-12-17, while `tools/asc_listing.py` still sent the credits page as the App Store support URL and a personal address as the App Review contact, so the next listing push would have undone it.
+
+**How to apply**:
+- The App Store values live in `tools/asc_listing.py` (`SUPPORT_URL`, `PRIVACY_URL`, `MARKETING_URL`, `CONTACT`). Change them there, never in App Store Connect by hand.
+- The live App Store versions (1.2.9 on iPhone and Mac, 1.2.8 on Apple TV) were read on 2026-12-18 and none was editable, so the support URL and the App Review contact change with the next release, when `asc_listing.py` runs on the new version. The privacy policy URL and the marketing URL already matched.
+- Google Play's contact email and website were empty and were set through the API on 2026-12-18. Play's privacy policy URL is set only in Play Console (App content), not by the API.
+- Records stay as written: session and loop logs, dated decisions, evidence already sent to App Review, outreach already sent, research notes and drafts under `docs/research/`, any line naming which Google or Apple account owns something, and fetched data.
