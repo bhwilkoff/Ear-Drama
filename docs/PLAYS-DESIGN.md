@@ -599,7 +599,7 @@ three modes) is unchanged in what the engine does; this section is where it happ
 5. **The three modes are three ways the reader moves** (owner ruling 4, Q11 (a)), the same
    native segmented control as §2.4, disabled while a cue plays, the microphone is open, or a
    run is on screen; the last mode is kept per device, as before.
-   - **Run through**: Record (labeled "From here") plays the play from the current line's cue,
+   - **Run through**: Record (labeled "From here"; named "Record from here" to assistive technology and in its tooltip, §4.7 rule 7) plays the play from the current line's cue,
      other parts in their human takes or their cast voices (§2.8), the microphone opening on each
      of my lines as it comes and the line-end detector closing it; the reader follows the line
      being heard or recorded, turning its own pages. Pause ends the run; its review is §2.4's
@@ -1297,6 +1297,8 @@ peak sits at −1 dBFS. A play with no sound keeps its timeline byte for byte. O
   outputs; Chrome's device labels do not say which route is in use), so it
   states the refusal and Start recording stays disabled until the person
   checks "My headphones are on", every session.
+- The microphone's failures, a silent take, a dead input, leaving the page,
+  the wake lock and the long line are §4.7, as built 2026-12-18.
 - Capture is an `AudioWorklet` tap posting PCM to the page, so the same
   line-end detector as Apple's reads 20 ms frames live; takes are resampled
   to 48 kHz in an `OfflineAudioContext` and stored as 24-bit WAV.
@@ -1393,6 +1395,59 @@ the stand-in out of the microphone, and they let the performer hear the scene wi
     headphones; the room countdown; and echo-cancelled capture with the cue played aloud on Apple and Android.
     `capture: "aec"` stays a value old takes carry, and the web still writes it with headphones on when the
     browser's canceller is on (§4.6).
+
+### §4.7 An honest microphone (audit 2026-12, W12 W13 W15 W26 W29 W30 W31; binding on every platform that records)
+
+The recorder never shows a state that is not true of the microphone. These
+rules hold in the studio (§2.9), Record in the room (§12.10) and the Sound
+part's own recordings. Built on the web 2026-12-18 (`js/plays-core.js`
+`micRefusal`, `lineOverrunSeconds`; `js/plays-session.js`; `js/plays-audio.js`
+`guard`); Apple and Android: not yet.
+
+1. **A microphone that does not start is named.** One sentence, the same on
+   every recording surface, in the status place, and the start control stays
+   where it is, reading **Try again**:
+   - refused (the permission, or a policy): the surface's own sentence
+     ("Ear Drama needs the microphone to record your part. Allow it for this
+     site in the browser's settings."; in the room bar "Allow the microphone
+     for this site.");
+   - none on the device: "No microphone found.";
+   - held by something else: "Another app or tab is using the microphone.";
+   - anything else: "Recording did not start."
+2. **A take the microphone heard nothing in is not a take.** A capture whose
+   level never rises above -60 dBFS (RMS over the whole capture: a dead, muted
+   or unplugged input) keeps nothing, the line stays as it was, and the
+   status says "The microphone heard nothing." until the next take starts. A
+   capture that holds sound but no onset (a quiet reader in a loud room, where
+   the threshold set from the room is high) is kept whole, as before: losing a
+   child's take is worse than keeping an untrimmed one. So that a dead input is
+   seen before the first line, the check shows the level meter.
+3. **An input that dies ends the take.** When the input ends or the system
+   mutes it mid-take (unplugged, taken by a call, switched off), the take
+   ends, what it heard is kept when it holds an onset, the session ends, and
+   the start control returns with "The microphone stopped." Nothing opens the
+   microphone again but the performer's press. A line never opens on an input
+   that is not live.
+4. **Leaving ends the take and keeps it.** When the page or app is hidden or
+   closed while the microphone is open, the take ends there and is written; a
+   run ends at its review; in the room the device stops recording until
+   **Start recording** is pressed again. Back on the page the status says
+   "The take stopped when you left this page." The browser's own leave prompt
+   is asked only while the microphone is open.
+5. **The screen stays awake** while a recording session is started (the
+   studio, a room that is recording on this device, a sound being recorded),
+   and is let go when it ends.
+6. **No line records forever.** A line still open at twice its expected
+   length after its onset (its words at 2.5 a second, doubled, and 3 s) makes
+   the Stop control pulse (a still, wider ring under reduced motion) and
+   announces "Press Stop when you finish."; the microphone stays open. A take
+   is cut at 3 minutes and kept. A performed sound cue has no expected length
+   and only the cut.
+7. **While the microphone is open, the elapsed time and a moving level are
+   both on screen**, and "Your line" is announced to assistive technology as
+   it opens ("Recording" for a performed sound cue). Every transport control has a name that says what it does now
+   (Record, Record from here, Stop, Cancel, Pause) and a tooltip where there
+   is a pointer; no control on a recording surface is under 44 px.
 
 ---
 
@@ -2182,7 +2237,9 @@ WEB-DESIGN §4.17 to §4.19 hold the web's idiom; what the other ports need to k
    opens its microphone. The engine is the studio's (`RecordingSession`) with no cue played: the
    microphone opens when the cursor reaches the line, the take ends on one second of silence (the
    line-end detector) or the reader's **Stop**, is trimmed, and is written on the device first with
-   `capture: "room"`. The reader meets the microphone check once a session (§4.3 rule 10: the
+   `capture: "room"`. A microphone that fails, hears nothing, dies or is left follows §4.7: its one
+   sentence in the row, and after a death or a leave the device records again only at **Start
+   recording**. The reader meets the microphone check once a session (§4.3 rule 10: the
    input's name, the meter, **Start recording**; no headphones question, because no device plays
    during a take, §12.3). (*Replaced* 2026-12-18: "taps Start recording once per room (the
    microphone permission and five seconds of room tone)".) The take ended, the device sends `line-done` and the cursor moves to the next held

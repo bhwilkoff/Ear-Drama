@@ -34,8 +34,15 @@ const LiveAudio = (() => {
     let meter = null;
     let playing = null;
     let capture = 'aec';
+    let track = null;
+    let watch = null;
 
-    return {
+    const audio = {
+      /** Called when the input dies: 'ended' (unplugged, revoked, taken) or 'mute' (the system silenced it). */
+      onLost: null,
+      /** False once the input has ended or is muted by the system. */
+      live() { return !!track && track.readyState === 'live' && !track.muted; },
+
       get sampleRate() { return ctx ? ctx.sampleRate : C.TAKE_RATE; },
       /** "aec" when the browser's echo canceller processed the microphone, "direct" when it did not. */
       get capture() { return capture; },
@@ -48,7 +55,16 @@ const LiveAudio = (() => {
         stream = await navigator.mediaDevices.getUserMedia({
           audio: { echoCancellation: true, autoGainControl: false, noiseSuppression: false, channelCount: 1 },
         });
-        const track = stream.getAudioTracks()[0];
+        track = stream.getAudioTracks()[0];
+        if (track && track.addEventListener) {
+          const mine = track;
+          const lost = (why) => { if (track === mine && audio.onLost) audio.onLost(why); };
+          track.addEventListener('ended', () => lost('ended'));
+          track.addEventListener('mute', () => lost('mute'));
+          // An unplugged input does not always end its track at once: ask again when the device list changes.
+          watch = () => { if (mine.readyState === 'ended') lost('ended'); };
+          if (navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', watch);
+        }
         const settings = track && track.getSettings ? track.getSettings() : {};
         capture = settings.echoCancellation === false ? 'direct' : 'aec';
         await resumed;
@@ -126,6 +142,9 @@ const LiveAudio = (() => {
         this.stopPlayback();
         capturing = null;
         meter = null;
+        if (watch && navigator.mediaDevices.removeEventListener) navigator.mediaDevices.removeEventListener('devicechange', watch);
+        watch = null;
+        track = null;
         if (stream) stream.getTracks().forEach(t => t.stop());
         stream = null;
         if (node) { node.port.onmessage = null; node.disconnect(); }
@@ -134,10 +153,65 @@ const LiveAudio = (() => {
         ctx = null;
       },
     };
+    return audio;
+  }
+
+  /** The page's polite live region (index.html): what a screen reader is told while recording. */
+  const ANNOUNCER = 'announcer';
+  function announce(text, doc = document) {
+    const live = doc.getElementById(ANNOUNCER);
+    if (!live) return false;
+    live.textContent = '';
+    live.textContent = text;
+    return true;
+  }
+
+  /**
+   * What a recording surface owes the page around it (PLAYS-DESIGN §4.7 rules 4 and 5): the screen stays awake while
+   * `active()`, leaving the page while `open()` (the microphone on a take) calls `leave()` so the capture so
+   * far is written, and the browser asks before the tab closes on an open microphone. `sync()` after each change.
+   */
+  function guard({ active, open, leave }, win = window, doc = document, nav = navigator) {
+    let lock = null;
+    let asking = false;
+    let off = false;
+    async function sync() {
+      const want = !off && active() && doc.visibilityState === 'visible';
+      if (want && !lock && !asking && nav.wakeLock && nav.wakeLock.request) {
+        asking = true;
+        try {
+          const l = await nav.wakeLock.request('screen');
+          l.addEventListener('release', () => { if (lock === l) lock = null; });
+          lock = l;
+        } catch { /* refused (battery saver, policy): the screen may dim */ }
+        asking = false;
+        if (off || !active()) sync();
+      } else if (!want && lock) {
+        const l = lock;
+        lock = null;
+        l.release().catch(() => {});
+      }
+    }
+    const away = () => { if (open()) leave(); };
+    const seen = () => { if (doc.visibilityState === 'hidden') away(); sync(); };
+    const ask = (e) => { if (open()) { e.preventDefault(); e.returnValue = ''; } };
+    win.addEventListener('pagehide', away);
+    doc.addEventListener('visibilitychange', seen);
+    win.addEventListener('beforeunload', ask);
+    return {
+      sync,
+      release() {
+        off = true;
+        win.removeEventListener('pagehide', away);
+        doc.removeEventListener('visibilitychange', seen);
+        win.removeEventListener('beforeunload', ask);
+        sync();
+      },
+    };
   }
 
   /** The browser's mix renderer for PlaysCore.renderMix. */
   const offlineContext = (channels, frames, rate) => new OfflineAudioContext(channels, frames, rate);
 
-  return { supported, create, offlineContext };
+  return { supported, create, offlineContext, ANNOUNCER, announce, guard };
 })();

@@ -150,3 +150,14 @@ opens on a large blank square where its label should be (to trace). No app code 
   becomes "ear drama" on screen everywhere; no room-sound file is kept; Keep at sign-out merges only into
   the same account later. Open: inviting a play already recorded still resets its parts on the Worker
   (W09; one Worker line); the web's file where a browser has no AAC encoder (measure a Chromebook).
+
+### Tick 4, 2026-12-18: an honest microphone, on the web (unit 2; 1.2.16)
+- W12, W13, W15, W26, W29 closed; W30 and W31 closed for the recording surfaces. PLAYS-DESIGN §4.7 is
+  the binding rule. 42 web suites, the studio, sound and join gates pass; frames read (the silent take,
+  the busy microphone).
+- Changed at the merge by the main session: the builder threw away every capture with no detected
+  onset. In a loud classroom the threshold is high and a quiet reader has no onset, so their take would
+  be lost as "heard nothing". Now only a dead input (under -60 dBFS across the whole capture) is
+  refused; sound with no onset is kept whole. Test seen to fail on the builder's code. **Apple and
+  Android were briefed with the first wording and must take this rule** (§4.7 rule 2).
+- Not proven: a real `pagehide` finishing its write; any of it in a real noisy room.

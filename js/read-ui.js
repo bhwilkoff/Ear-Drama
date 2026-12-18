@@ -361,16 +361,33 @@ const ReadUI = (() => {
     // Record in the room (PLAYS-DESIGN §12.10): the take machinery on this device, made once the store is open.
     let rr = null;
     let litRec = null;
+    // The take being recorded here: its engine (the level, the overrun), its start, its meter, the page guard (§4.7).
+    let eng = null;
+    let recAt = { line: null, t0: 0 };
+    let recClock = null;
+    let guard = null;
+    const recMeter = el('div', { class: 'pl-meter st-meter rr-meter', 'aria-hidden': 'true' }, Array.from({ length: 24 }, () => el('i')));
+    const drawLevel = (levels) => {
+      const bars = recMeter.children;
+      const shown = levels.slice(-bars.length);
+      for (let i = 0; i < bars.length; i++) { const v = shown[i - (bars.length - shown.length)]; bars[i].style.height = `${Math.max(3, Math.round(22 * (v || 0)))}px`; }
+    };
+    const recTime = () => { const sec = Math.floor((Date.now() - recAt.t0) / 1000); return `Recording ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; };
     PlaysUI.openStore().then((store) => {
       if (!bar.isConnected) return;
       rr = ReadRecord.make({
         api: API, store, session, script, cast,
-        engine: (o) => RecordingSession.create({ ...o, audio: LiveAudio.create({ muted: muted() }), voice: StandInVoice.create({ muted: true }),
-          announce: async () => { const live = document.getElementById('announcer'); if (live) live.textContent = 'Your line'; } }),
+        engine: (o) => {
+          eng = RecordingSession.create({ ...o, audio: LiveAudio.create({ muted: muted() }), voice: StandInVoice.create({ muted: true }),
+            announce: async (text = 'Your line') => { LiveAudio.announce(text); }, onChange: () => paint('rec') });
+          eng.onLevel = drawLevel;
+          return eng;
+        },
         onChange: () => paint('rec'),
         diag: (line) => { if (params().get('readdiag') === '1') console.log('[readdiag]', 'rec', line, 'at', Date.now(), 'offset', session.state().offset); },
         trace: (...words) => { if (params().get('readdiag') === '1') console.log('[readdiag]', ...words); },
       });
+      guard = LiveAudio.guard({ active: () => rr.state().armed, open: () => !!rr.state().recording, leave: () => rr.pause('hidden') });
       rr.resume();
       const door = roomDoor();
       if (door.part) send({ type: 'claim', part: door.part.startsWith('role:') ? door.part : `role:${door.part}` });
@@ -428,19 +445,29 @@ const ReadUI = (() => {
       if (litRec && litRec !== node) litRec.classList.remove('rd-rec');
       if (node) node.classList.add('rd-rec');
       litRec = node;
+      if (guard) guard.sync();
+      if (!r || !r.recording) { clearInterval(recClock); recClock = null; }
       if (!on) return;
       const room = R.roomOf(s);
       const receives = !!s.you.receives;
       const holdsAny = R.mineIndexes(room, cast, s.you).length > 0;
       const records = (holdsAny && !receives) || (receives && r.oneMic);
       const kids = [];
+      const said = r.failed ? C.micRefusal(r.failed, 'Allow the microphone for this site.') : C.micRefusal(r.notice);
       if (r.recording) {
-        kids.push(el('span', { class: 'rr-rec-dot', 'aria-hidden': 'true' }), el('p', { class: 'body-strong rr-fact', role: 'status' }, 'Recording'),
-          el('button', { type: 'button', class: 'btn', onclick: () => rr.stop() }, 'Stop'));
+        if (recAt.line !== r.recording) recAt = { line: r.recording, t0: Date.now() };
+        const time = el('p', { class: 'body-strong rr-rec-time tabular', role: 'status' }, recTime());
+        if (!recClock) recClock = setInterval(() => { const t = recRow.querySelector('.rr-rec-time'); if (t) t.textContent = recTime(); }, 500);
+        kids.push(el('span', { class: 'rr-rec-dot', 'aria-hidden': 'true' }), time, recMeter,
+          el('button', { type: 'button', class: `btn rr-stop${eng && eng.overrun ? ' st-nudge' : ''}`, onclick: () => rr.stop() }, 'Stop'));
       } else if (records && !r.armed) {
-        kids.push(el('button', { type: 'button', class: 'btn btn-record', onclick: () => { if (typeof Player !== 'undefined' && Player.pause) Player.pause(); rr.arm(); } }, 'Start recording'));
-        if (r.failed) kids.push(el('p', { class: 'caption refusal', role: 'alert' }, r.failed === 'NotAllowedError' || r.failed === 'SecurityError' ? 'Allow the microphone for this site.' : 'Recording did not start.'));
+        recAt = { line: null, t0: 0 };
+        kids.push(el('button', { type: 'button', class: 'btn btn-record', onclick: () => { if (typeof Player !== 'undefined' && Player.pause) Player.pause(); rr.arm(); } }, r.failed ? 'Try again' : 'Start recording'));
+        if (eng && eng.phase.kind === 'roomTone') kids.push(recMeter);
+        if (said) kids.push(el('p', { class: 'caption refusal', role: 'alert' }, said));
       } else {
+        recAt = { line: null, t0: 0 };
+        if (said) kids.push(el('p', { class: 'caption refusal', role: 'alert' }, said));
         const reads = s.reads_now;
         const held = reads && (s.kind === 'class' ? !!reads.seat : !!reads.holder);
         const mineNow = s.next_mine && s.next_mine.in === 0;
@@ -523,7 +550,7 @@ const ReadUI = (() => {
         if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { move(-1); return true; }
         return false;
       },
-      detach() { off(); if (rr) rr.detach(); if (litRec) litRec.classList.remove('rd-rec'); bar.remove(); },
+      detach() { off(); clearInterval(recClock); if (rr) rr.detach(); if (guard) guard.release(); if (litRec) litRec.classList.remove('rd-rec'); bar.remove(); },
     };
   }
 
