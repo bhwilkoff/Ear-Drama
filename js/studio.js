@@ -91,12 +91,14 @@ const Studio = (() => {
       production: p, script, part, store,
       audio: LiveAudio.create({ muted: muted() }),
       voice: StandInVoice.create({ muted: muted(), cast: api.cast }),
-      announce: async () => { const live = document.getElementById('live'); if (live) live.textContent = 'Your line'; },
+      announce: async (text = 'Your line') => { LiveAudio.announce(text); },
       onChange: () => { if (ready) paint(); },
     });
     if (typeof Store !== 'undefined') s.setMode(Store.recorderMode());
     const core = SC.create({ session: s, script, part, store, line: line || null });
-    const ss = { headphones: false, clock: null, listen: null, preview: null, wide: false, detached: false };
+    const ss = { headphones: false, clock: null, listen: null, preview: null, wide: false, detached: false, open: null, t0: 0 };
+    // The screen stays awake for the session; leaving the page ends an open take and keeps it (§4.7 rules 4 and 5).
+    const guard = LiveAudio.guard({ active: () => s.started, open: () => s.phase.kind === 'listening', leave: () => s.interrupt('hidden') });
 
     /* ---- The page: each of my lines' take state, the current line ---- */
 
@@ -190,26 +192,19 @@ const Studio = (() => {
     api.footer.insertBefore(sheetBtn, api.footer.firstChild);
     api.studioMode(true);
 
-    function failure() {
-      if (s.phase.kind !== 'failed') return null;
-      const r = s.phase.reason;
-      if (r === 'NotAllowedError' || r === 'SecurityError') return 'Ear Drama needs the microphone to record your part. Allow it for this site in the browser\'s settings.';
-      if (r === 'NotFoundError' || r === 'OverconstrainedError') return 'No microphone found.';
-      if (r === 'save') return 'This take was not saved.';
-      return 'Recording did not start.';
-    }
+    const failure = () => (s.phase.kind === 'failed' ? C.micRefusal(s.phase.reason) : null);
 
     /** The headphones, then Start recording (PLAYS-DESIGN §2.9 rule 9, §4.3), in place of the status row.
         No account is asked: a first take needs none (Decision 079). */
     function gate() {
       const box = el('div', { class: 'st-gate' });
       if (!LiveAudio.supported()) { box.append(el('p', { class: 'body' }, 'This browser cannot record.')); return box; }
+      const failed = failure();
       const start = el('button', { type: 'button', class: 'btn btn-record st-go', disabled: !ss.headphones,
                                    onclick: () => { if (typeof Player !== 'undefined' && Player.pause) Player.pause(); s.begin(); paint(); } },
-        icon('record', 'i-inline'), 'Start recording');
+        icon('record', 'i-inline'), failed ? 'Try again' : 'Start recording');
       const check = el('input', { type: 'checkbox', id: 'st-headphones', checked: ss.headphones,
                                   onchange: () => { ss.headphones = check.checked; start.disabled = !check.checked; } });
-      const failed = failure();
       box.append(...[
         el('div', { class: 'st-gate-h' }, icon('headphones', 'st-gate-icon'),
           el('span', {}, el('span', { class: 'body-strong' }, 'Headphones on'), el('span', { class: 'caption st-why' }, 'This browser cannot tell whether they are on.'))),
@@ -229,6 +224,7 @@ const Studio = (() => {
       draw(s.levels);
       return m;
     }
+    const clock = (sec) => `Recording ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 
     function takesLabel(lid) {
       const st = core.lineState(lid);
@@ -240,10 +236,10 @@ const Studio = (() => {
     function status() {
       const ph = s.phase;
       const row = el('div', { class: 'st-status', role: 'status' });
-      const failed = failure();
+      const failed = failure() || C.micRefusal(s.notice);
       if (ph.kind === 'listening') {
         row.classList.add('st-on');
-        row.append(el('span', { class: 'st-rec tabular' }, el('span', { class: 'dot' }), 'Recording 0:00'), meter());
+        row.append(el('span', { class: 'st-rec tabular' }, el('span', { class: 'dot' }), clock(Math.floor((Date.now() - ss.t0) / 1000))), meter());
         return row;
       }
       if (ph.kind === 'cue') {
@@ -256,6 +252,7 @@ const Studio = (() => {
       if (ph.kind === 'runReview') {
         const n = s.runTakes().length;
         row.append(el('span', { class: 'body-strong' }, `This run · ${n === 1 ? '1 take' : `${num.format(n)} takes`}`));
+        if (failed) row.append(el('span', { class: 'caption refusal', role: 'alert' }, failed));
         return row;
       }
       const i = core.mine.indexOf(core.current);
@@ -286,25 +283,24 @@ const Studio = (() => {
       const ph = s.phase;
       if (!s.started) { dock.replaceChildren(gate()); return; }
       if (ph.kind === 'roomTone') {
-        dock.replaceChildren(el('div', { class: 'st-status', role: 'status' },
-          el('span', { class: 'body-strong' }, 'Quiet, please. Recording the room.'), el('span', { class: 'st-count tabular' }, String(ph.secondsLeft))));
+        dock.replaceChildren(el('div', { class: 'st-status st-tone', role: 'status' },
+          el('span', { class: 'body-strong' }, 'Quiet, please. Recording the room.'), meter(), el('span', { class: 'st-count tabular' }, String(ph.secondsLeft))));
         return;
       }
+      // One take, one clock: a repaint while the microphone is open never starts the count again.
+      if (ph.kind === 'listening' && ss.open !== ph) { ss.open = ph; ss.t0 = Date.now(); }
       dock.replaceChildren(modes(), status());
       if (ph.kind === 'listening') {
-        const t0 = Date.now();
         const out = dock.querySelector('.st-rec');
-        ss.clock = setInterval(() => {
-          const sec = Math.floor((Date.now() - t0) / 1000);
-          if (out) out.lastChild.textContent = `Recording ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
-        }, 500);
+        ss.clock = setInterval(() => { if (out) out.lastChild.textContent = clock(Math.floor((Date.now() - ss.t0) / 1000)); }, 500);
       }
     }
 
     /* ---- The transport: the bottom bar while the studio is attached ---- */
 
     function round(act, cls, name, label, onclick, disabled = false) {
-      return el('button', { type: 'button', class: `pl-recbtn st-recbtn ${cls}`.trim(), dataset: { act }, 'aria-label': label, title: label, disabled, onclick }, icon(name));
+      const nudge = s.overrun && cls === 'stop' ? ' st-nudge' : '';
+      return el('button', { type: 'button', class: `pl-recbtn st-recbtn ${cls}${nudge}`.trim(), dataset: { act }, 'aria-label': label, title: label, disabled, onclick }, icon(name));
     }
     function paintTransport() {
       const ph = s.phase;
@@ -332,7 +328,7 @@ const Studio = (() => {
       if (s.mode === 'run' && !s.run && (listening || ph.kind === 'cue')) {
         center = listening ? round('stop', 'stop', 'stop', 'Stop', () => s.stopListening()) : round('cancel', 'ink', 'stop', 'Cancel', () => s.cancel());
       } else if (s.mode === 'run') {
-        center = !s.run ? round('record', '', 'record', 'From here', () => { api.refollow(); core.primary(); }, busy)
+        center = !s.run ? round('record', '', 'record', 'Record from here', () => { api.refollow(); core.primary(); }, busy)
           : listening ? round('pause', 'stop', 'stop', 'Stop', () => s.pause())
             : round('pause', 'ink', 'pause', 'Pause', () => s.pause());
       } else {
@@ -519,6 +515,7 @@ const Studio = (() => {
       paintDock();
       paintTransport();
       paintPanel();
+      guard.sync();
       if (had) { const b = api.root.querySelector(`[data-act="${had}"]:not(:disabled)`); if (b) b.focus({ preventScroll: true }); }
     }
     core.onChange = () => paint();
@@ -547,6 +544,7 @@ const Studio = (() => {
         if (ss.listen) ss.listen.end();
         if (ss.preview) { ss.preview.pause(); URL.revokeObjectURL(ss.preview.src); }
         s.end();
+        guard.release();
         if (sheet.open) sheet.close();
         // Left with no take, and not for this production's cast sheet: an abandoned try is deleted (§2.3 rule 3a).
         // Only after the take writes of this session have settled, so a take still landing is never lost.

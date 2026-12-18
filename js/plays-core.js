@@ -1220,6 +1220,30 @@ const PlaysCore = (() => {
     return [lower, Math.max(lower, upper)];
   }
 
+  /** A take's longest length (§4.7 rule 6): the microphone closes here and the take is kept. */
+  const TAKE_MAX_SECONDS = 180;
+  /** Seconds after a line's onset by which it should have ended: twice its words at 2.5 a second, and 3 (§4.7 rule 6). */
+  function lineOverrunSeconds(line) {
+    const words = line ? spokenText(line).split(/\s+/).filter(Boolean).length : 0;
+    return 2 * (words / 2.5) + 3;
+  }
+
+  /**
+   * The one sentence for a microphone that did not start, stopped, or heard nothing (§4.7 rules 1 to 4), on every
+   * recording surface. `denied` is the surface's own sentence for a refused permission.
+   */
+  function micRefusal(reason, denied = 'Ear Drama needs the microphone to record your part. Allow it for this site in the browser\'s settings.') {
+    if (!reason) return null;
+    if (reason === 'NotAllowedError' || reason === 'SecurityError') return denied;
+    if (reason === 'NotFoundError' || reason === 'OverconstrainedError') return 'No microphone found.';
+    if (reason === 'NotReadableError' || reason === 'AbortError') return 'Another app or tab is using the microphone.';
+    if (reason === 'silent') return 'The microphone heard nothing.';
+    if (reason === 'stopped') return 'The microphone stopped.';
+    if (reason === 'hidden') return 'The take stopped when you left this page.';
+    if (reason === 'save') return 'This take was not saved.';
+    return 'Recording did not start.';
+  }
+
   /** The web's bleed check (PLAYS-DESIGN §4.1, "level only"): how much of the time the
    *  device voice read, the microphone heard more than the room. Holds counts, never samples. */
   class CueMeter {
@@ -1333,7 +1357,7 @@ const PlaysCore = (() => {
     lineIndexesOf, nextLineOf, openSpeakingParts, refusalText, listenPlan, runPlan, discardRun, PART_HUES, partHue, MODES, lengthLine, authorFacts, lifeYears,
     MixFailure, gain, buildTimeline, renderMix,
     SOUND_VERSION, SOUND_DEFAULTS, hasSound, readSound, msFrames, duckEnvelope, duckGains, renderSound, mixScalar,
-    integratedLoudness, samplePeak, rms, thresholdFor, LineEndDetector, lineWindow, CueMeter,
+    integratedLoudness, samplePeak, rms, thresholdFor, LineEndDetector, lineWindow, CueMeter, TAKE_MAX_SECONDS, lineOverrunSeconds, micRefusal,
     wavHeader, pcmBytes, encodeWav, decodeWav,
   };
 })();

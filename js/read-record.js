@@ -26,7 +26,7 @@ const ReadRecord = (() => {
   function make({ api, store, session, script, cast, core = ReadCore, plays = PlaysCore, engine, timers = globalThis, onChange = () => {}, diag = () => {}, trace = () => {} }) {
     const st = {
       code: null, localId: null, outbox: [], sending: false, recording: null, justDid: null, armed: false,
-      oneMic: false, receiving: false, arrived: 0, lastError: null, failed: null,
+      oneMic: false, receiving: false, arrived: 0, lastError: null, failed: null, notice: null,
     };
     let rec = null;
     let retryTimer = null;
@@ -69,12 +69,22 @@ const ReadRecord = (() => {
       await e.begin();
       st.armed = !!e.started;
       st.failed = e.phase && e.phase.kind === 'failed' ? e.phase.reason : null;
+      st.notice = null;
       changed();
       if (st.armed) onSnapshot();
     }
 
     /** Stop: the reader's tap ends the take now (the line-end detector ends it on its silence otherwise). */
     function stop() { if (rec) rec.stopListening(); }
+
+    /** The page was left: an open take ends and is kept, and no microphone opens until Start recording is pressed again. */
+    function pause(reason) {
+      if (!st.armed) return;
+      st.armed = false;
+      st.notice = reason;
+      if (rec && rec.interrupt) rec.interrupt(reason);
+      changed();
+    }
 
     async function record(line, { credit = false } = {}) {
       const base = snap().cursor_gen;
@@ -92,6 +102,10 @@ const ReadRecord = (() => {
       }
       st.recording = null;
       if (stopped) return;
+      // A microphone that died fails the engine: this device records again only at the reader's press.
+      if (e.phase && e.phase.kind === 'failed' && !e.started) { st.armed = false; st.failed = e.phase.reason; }
+      else if (e.notice && !st.notice) st.notice = e.notice;
+      else if (take && st.armed) st.notice = null;
       if (!take) { st.justDid = null; changed(); return; }
       const now = snap();
       trace('take', line, 'end cursor', now.cursor, 'gen', now.cursor_gen, 'done', (now.done || []).includes(line) ? 1 : 0);
@@ -238,7 +252,7 @@ const ReadRecord = (() => {
 
     return {
       state: () => st,
-      arm, stop, flush, resume, onSnapshot,
+      arm, stop, pause, flush, resume, onSnapshot,
       production: () => (st.localId ? store.production(st.localId) : null),
       ensureProduction: production,
       /** One microphone on or off (the leader's Record every line here). */

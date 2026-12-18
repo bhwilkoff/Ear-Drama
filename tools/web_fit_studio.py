@@ -6,7 +6,8 @@ Nothing is heard and nothing is recorded from a real microphone. Before the page
 stub that lists a fixed set of voices and ends each utterance after 0.6 s without speaking, and
 `navigator.mediaDevices.getUserMedia` is a stub: a 160 Hz oscillator in its own AudioContext, never connected
 to the speakers, whose level the harness sets (`__micGain`), or a refusal (`NotAllowedError`) while
-`__denyMic` is set. Chrome runs with --mute-audio. The account is signed out throughout: a first take needs
+`__denyMic` is set, or the error named in `__micError` (`NotReadableError`, `NotFoundError`); its track is
+`__micTrack`, which the harness ends by event. `navigator.wakeLock` is a counting stub (`__wake`). Chrome runs with --mute-audio. The account is signed out throughout: a first take needs
 none (Decision 079), and the studio must say one thing (F11).
 
 For each width and theme: cast a real play (Record this), Take part on the largest part (the cast sheet's
@@ -33,6 +34,16 @@ chosen take; a delete that leaves the take.
     python3 tools/web_fit_studio.py --widths 375,1440
 
 The play is picked from the bundled castable scripts, never named: the first with four or more speaking parts.
+
+An honest microphone (2026-12-18, audit W12 W13 W15 W26 W29 W30 W31; PLAYS-DESIGN 4.7): a busy
+microphone and a missing one each named, with Try again in place of Start recording; a level meter during the
+room tone; "Your line" in the page's live region; a take with no sound kept as nothing and "The microphone
+heard nothing."; every transport control named and titled, 44 px controls; the screen wake lock held for the
+session; a hidden page ending the take and keeping it; the unload prompt only while the microphone is open;
+a line past twice its length pulsing Stop (375 px only: it waits the line's real length); an input that ends
+mid-take keeping the take and returning to the gate with "The microphone stopped.". Negative control
+(2026-12-18): the branch's parent (81951552) fails with "a busy microphone says 'Recording did not start.'",
+"no level meter during the room tone", "the live region says ''", "a silent take was kept", among others.
 
 Negative control (2026-11-14): js/studio.js with `who.append(b)` and `badges.set(lid, b)` removed fails with
 "a line of the part has no take state: 0 badges for 81 lines". Negative control (2026-11-15): js/studio.js as of
@@ -74,10 +85,21 @@ STUB = r"""(() => {
   setTimeout(() => { list = all; listeners.slice().forEach(fn => fn(new Event('voiceschanged'))); }, 300);
   // The microphone: an oscillator nobody hears, at a level the harness sets; or a refusal.
   window.__denyMic = false;
-  Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: {
-    enumerateDevices: async () => [],
+  window.__micError = null;
+  // The screen wake lock: counted, never held.
+  window.__wake = { held: 0, asked: 0 };
+  Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { async request() {
+    window.__wake.asked += 1; window.__wake.held += 1;
+    const l = new EventTarget();
+    l.release = async () => { window.__wake.held -= 1; l.dispatchEvent(new Event('release')); };
+    return l;
+  } } });
+  const md = new EventTarget();
+  md.enumerateDevices = async () => [];
+  Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: Object.assign(md, {
     async getUserMedia() {
       if (window.__denyMic) throw new DOMException('Permission denied', 'NotAllowedError');
+      if (window.__micError) throw new DOMException('stub', window.__micError);
       const ctx = new AudioContext();
       const osc = ctx.createOscillator(); osc.frequency.value = 160;
       const g = ctx.createGain(); g.gain.value = 0.0005;
@@ -85,8 +107,10 @@ STUB = r"""(() => {
       osc.connect(g); g.connect(dest); osc.start();
       await ctx.resume();
       window.__micGain = g;
+      // `__micTrack.dispatchEvent(new Event('ended'))` is an input that died (unplugged, taken by a call).
+      window.__micTrack = dest.stream.getAudioTracks()[0];
       return dest.stream;
-    } } });
+    } }) });
   window.confirm = () => true;
 })();"""
 
@@ -180,7 +204,7 @@ def main():
 
             def fit(where):
                 s = json.loads(ev("""JSON.stringify((() => { const b = document.querySelector('.rd-bottom').getBoundingClientRect();
-                  const rows = [...document.querySelectorAll('.st-status, .st-mode')].map(r => Math.round(r.getBoundingClientRect().height));
+                  const rows = [...document.querySelectorAll('.st-status, .st-mode')].map(r => Math.round(r.getBoundingClientRect().height) - (r.querySelector('.refusal') ? Math.round(r.querySelector('.refusal').getBoundingClientRect().height) : 0));
                   return { sideways: document.documentElement.scrollWidth > innerWidth, bar: Math.round(b.height), rows,
                            side: !document.querySelector('.st-side').hidden, sideW: Math.round(document.querySelector('.st-side').getBoundingClientRect().width),
                            per: getComputedStyle(document.querySelector('.rd')).getPropertyValue('--rd-per').trim() }; })())"""))
@@ -214,8 +238,27 @@ def main():
                 txt = ev("document.querySelector('.st-gate .refusal').textContent")
                 if 'needs the microphone' not in txt: bad(f'the refusal says {txt!r}')
                 shot('denied')
-            # Started: room tone, then the dock idle.
-            ev("window.__denyMic = false; document.querySelector('.st-go').click()")
+            # A microphone another app holds, and no microphone: each named, with Try again in place (W13, E3).
+            for name, want in (('NotReadableError', 'Another app or tab is using the microphone.'), ('NotFoundError', 'No microphone found.')):
+                ev(f"window.__denyMic = false; window.__micError = '{name}'; document.querySelector('.st-go').click()")
+                wait(f"document.querySelector('.st-gate .refusal') && document.querySelector('.st-gate .refusal').textContent === {json.dumps(want)}", f'the refusal for {name}', 5)
+                txt = ev("(document.querySelector('.st-gate .refusal') || {}).textContent")
+                if txt != want: bad(f'{name}: the refusal says {txt!r}')
+                go = ev("document.querySelector('.st-go') && document.querySelector('.st-go').textContent")
+                if go != 'Try again': bad(f'after a refusal the start control says {go!r}, want Try again')
+                if name == 'NotReadableError':
+                    fit('busy')
+                    if w in (375, 1440): shot('busy')
+            if ev("window.__wake.held") != 0: bad('the wake lock is held before a session starts')
+            # Started: room tone (with a level, W12), then the dock idle.
+            ev("window.__denyMic = false; window.__micError = null; document.querySelector('.st-go').click()")
+            if wait("document.querySelector('.st-count')", 'the room tone countdown', 8):
+                ev("window.__micGain.gain.value = 0.05")
+                time.sleep(0.5)
+                if ev("document.querySelectorAll('.st-dock .st-meter i').length") != 40: bad('no level meter during the room tone')
+                elif not ev("[...document.querySelectorAll('.st-dock .st-meter i')].some(b => parseFloat(b.style.height) > 3)"): bad('the room tone meter does not move')
+                if w in (375, 1440): shot('roomtone')
+                ev("window.__micGain.gain.value = 0.0005")
             if not wait("document.querySelector('.st-mode')", 'the dock after room tone', 15): return
             settle()
             fit('idle')
@@ -244,8 +287,32 @@ def main():
             ev("[...document.querySelectorAll('.st-mode input')].find(i => i.value === 'lines').click()")
             settle()
             cur = ev("document.querySelector('.rd-line.rd-cur').id")
+            if ev("window.__wake.held") != 1: bad(f'the wake lock is not held during the session: {ev("JSON.stringify(window.__wake)")}')
+            # Every transport control says what it does, to a screen reader and on hover; nothing under 44 px (W30, W31).
+            names = json.loads(ev("JSON.stringify([...document.querySelectorAll('.st-transport button, .st-open')].map(b => ({ act: b.dataset.act || '', label: b.getAttribute('aria-label') || '', title: b.title || '' })))"))
+            if any(not n['label'] or n['title'] != n['label'] for n in names): bad(f'a transport control has no name or no tooltip: {names}')
+            if not any(n['label'] == 'Record' for n in names): bad(f'Line by line: the round control is not named Record: {names}')
+            small = json.loads(ev("JSON.stringify([...document.querySelectorAll('.st-dock button, .st-dock label, .st-transport button')].map(b => { const r = b.getBoundingClientRect(); return { c: b.className, w: Math.round(r.width), h: Math.round(r.height) }; }).filter(r => r.w && (r.h < 44 || r.w < 44)))"))
+            if small: bad(f'a recording control is under 44 px: {small}')
+            hit = ev("(() => { const b = [...document.querySelectorAll('.rd-take')].find(x => { const r = x.getBoundingClientRect(); return r.width && r.top > 60 && r.bottom < innerHeight - 200; }); if (!b) return 'none'; const r = b.getBoundingClientRect(); const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2 - 18); return at && at.closest('.rd-take') === b ? 'ok' : 'miss'; })()")
+            if hit == 'miss': bad("a take badge's hit area is under 44 px tall")
+            # A take in which the microphone hears nothing is not a take (W12, E5).
             key(' ')
             if not wait("document.querySelector('.st-rec')", 'the microphone open after the cue', 10): return
+            said = ev("document.getElementById('announcer').textContent")
+            if said != 'Your line': bad(f'the live region says {said!r}, want Your line (W15)')
+            time.sleep(1.3)
+            if not ev("/^Recording 0:0[1-9]$/.test(document.querySelector('.st-rec').textContent)"): bad(f"no elapsed time while recording: {ev('document.querySelector(\".st-rec\").textContent')!r}")
+            key(' ')
+            if wait("document.querySelector('.st-status .refusal')", 'the word for a take with no sound', 8):
+                txt = ev("document.querySelector('.st-status .refusal').textContent")
+                if txt != 'The microphone heard nothing.': bad(f'a silent take says {txt!r}')
+                fit('silent')
+                shot('silent')
+            if ev(f"document.querySelector('#{cur} .rd-take').dataset.state") != 'none': bad('a silent take was kept')
+            key(' ')
+            if not wait("document.querySelector('.st-rec')", 'the microphone open after the cue', 10): return
+            if ev("!!document.querySelector('.st-status .refusal')"): bad('the silent-take line is still shown on the next take')
             ev("window.__micGain.gain.value = 0.3")
             time.sleep(1.2)
             fit('recording')
@@ -318,6 +385,61 @@ def main():
             if not ev("!!document.querySelector('.st-transport [data-act=stop]')"): bad('a single take in Run through has no Stop')
             ev("document.querySelector('.st-transport [data-act=stop]').click()")
             if not wait(f"document.querySelector('#{cur} .rd-take-n') && document.querySelector('#{cur} .rd-take-n').textContent === '{before + 1}'", 'the line re-taken alone in Run through', 10): return
+            wait("document.querySelector('.st-transport [data-act=record]:not(:disabled)')", 'the round control ready in Run through', 5)
+            lab = ev("(document.querySelector('.st-transport [data-act=record]') || { title: '' }).title")
+            if lab != 'Record from here': bad(f'Run through: the round control is named {lab!r}, want Record from here (W30)')
+            # Leaving the page mid-take ends the take and keeps it; the unload prompt is there only while the microphone is open (W26).
+            ev("[...document.querySelectorAll('.st-mode input')].find(i => i.value === 'lines').click()")
+            settle()
+            unload = "(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; })()"
+            if ev(unload): bad('the unload prompt is asked while the microphone is closed')
+            before = int(ev(f"(document.querySelector('#{cur} .rd-take-n') || {{ textContent: '0' }}).textContent") or 0)
+            key('r')
+            if not wait("document.querySelector('.st-rec')", 'the microphone open before leaving the page', 10): return
+            ev("window.__micGain.gain.value = 0.3")
+            time.sleep(0.8)
+            if not ev(unload): bad('no unload prompt while the microphone is open')
+            ev("Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange'))")
+            if wait(f"document.querySelector('#{cur} .rd-take-n') && document.querySelector('#{cur} .rd-take-n').textContent === '{before + 1}'", 'the take kept when the page was hidden', 10):
+                ev("window.__micGain.gain.value = 0.0005; Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); document.dispatchEvent(new Event('visibilitychange'))")
+                txt = ev("(document.querySelector('.st-status .refusal') || {}).textContent")
+                if txt != 'The take stopped when you left this page.': bad(f'back on the page, the status says {txt!r}')
+                if ev("!!document.querySelector('.st-rec')"): bad('the microphone opened again by itself after the page came back')
+                fit('left')
+                if w in (375, 1440): shot('left')
+                time.sleep(0.3)
+                if ev("window.__wake.held") != 1: bad(f'the wake lock was not taken again on return: {ev("JSON.stringify(window.__wake)")}')
+            # A line that never finds its end: Stop pulses and says so (W29). The line's real length is waited, so one width only.
+            if w == 375:
+                key('r')
+                if not wait("document.querySelector('.st-rec')", 'the microphone open for the long line', 10): return
+                ev("window.__micGain.gain.value = 0.3")
+                if wait("document.querySelector('.st-transport .st-nudge')", 'Stop pulsing on a line past twice its length', 90):
+                    said = ev("document.getElementById('announcer').textContent")
+                    if said != 'Press Stop when you finish.': bad(f'the long line announces {said!r}')
+                    if not ev("/^Recording \\d:\\d\\d$/.test(document.querySelector('.st-rec').textContent) && document.querySelector('.st-rec').textContent !== 'Recording 0:00'"): bad('the clock started again when Stop began to pulse')
+                    shot('overrun')
+                ev("window.__micGain.gain.value = 0.0005")
+                key(' ')
+                if not wait("!document.querySelector('.st-rec')", 'the long line stopped', 10): return
+                time.sleep(0.4)
+            # The input dies mid-take: the take is kept, the session ends at the gate, and nothing reopens (W12, E29).
+            before = int(ev(f"(document.querySelector('#{cur} .rd-take-n') || {{ textContent: '0' }}).textContent") or 0)
+            key('r')
+            if not wait("document.querySelector('.st-rec')", 'the microphone open before the input dies', 10): return
+            ev("window.__micGain.gain.value = 0.3")
+            time.sleep(0.8)
+            ev("window.__micTrack.dispatchEvent(new Event('ended'))")
+            if wait("document.querySelector('.st-gate .refusal')", 'the gate after the input died', 10):
+                txt = ev("document.querySelector('.st-gate .refusal').textContent")
+                if txt != 'The microphone stopped.': bad(f'a dead input says {txt!r}')
+                if ev("document.querySelector('.st-go').textContent") != 'Try again': bad('a dead input offers no Try again')
+                got = int(ev(f"(document.querySelector('#{cur} .rd-take-n') || {{ textContent: '0' }}).textContent") or 0)
+                if got != before + 1: bad(f'the take cut by a dead input was not kept: {got} takes, want {before + 1}')
+                fit('stopped')
+                if w in (375, 1440): shot('stopped')
+                time.sleep(0.3)
+                if ev("window.__wake.held") != 0: bad('the wake lock is still held after the session ended')
             # Sync runs against the stubbed account and fails; that is the stub, not the studio.
             errs = [e for e in json.loads(ev("JSON.stringify(window.__errors)")) if not e.startswith('sync ')]
             if errs: bad(f'page errors: {errs}')

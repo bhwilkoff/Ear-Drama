@@ -1279,6 +1279,230 @@ test('a scene\'s range: each mutant of the core breaks the golden', () => {
   }
 });
 
+/* ---- An honest microphone (audit 2026-12 W12 W13 W15 W26 W29; PLAYS-DESIGN §4.7) ----
+ * Broken controls, 2026-12-18, each against the branch's parent (81951552): the silent take is kept ("a silent
+ * capture is no take: got 1"), `notice` is undefined, the dead input leaves the session started, `interrupt`
+ * and `micRefusal` do not exist (threw), and index.html's live region is not the one js/studio.js writes to. */
+
+/** A microphone the test drives by hand: `say(samples)` is what it hears while a capture is open. */
+function handAudio() {
+  let on = null;
+  let got = [];
+  const a = {
+    sampleRate: 48000, capture: 'direct', onLost: null, alive: true, stops: 0,
+    async start() {}, stop() { a.stops += 1; on = null; },
+    live: () => a.alive,
+    room: Float32Array.from({ length: 4800 }, () => (Math.random() - 0.5) * 0.001),
+    beginCapture(onChunk) { on = onChunk; got = []; if (a.room) { const t = a.room; a.room = null; a.say(t); } },
+    endCapture() { on = null; const c = join(...got); got = []; return { samples: c, sampleRate: 48000 }; },
+    say(samples) { for (let i = 0; i < samples.length && on; i += 960) { const c = samples.subarray(i, Math.min(i + 960, samples.length)); got.push(c); on(c); } },
+    open: () => !!on,
+    startMeter() {}, stopMeter() { return 0; }, async playTake() {}, stopPlayback() {},
+    async toTakeRate(c) { return c; },
+  };
+  return a;
+}
+async function handSession(part = C.role('MOLLY')) {
+  const script = fixtureScript();
+  const backend = PlayStore.memoryBackend();
+  const store = PlayStore.open(backend);
+  await store.load();
+  let p = await store.create(script);
+  p = C.take(p, script, part, '');
+  await store.save(p);
+  const audio = handAudio();
+  const said = [];
+  const voice = { available: () => true, reads: () => false, speak: async () => true, cancel() {} };
+  const s = RecordingSession.create({ production: p, script, part, store, audio, voice, sleep: async () => {}, announce: async (t = 'Your line') => { said.push(t); } });
+  const levels = [];
+  s.onLevel = (l) => levels.push(l[l.length - 1]);
+  await s.begin();
+  return { s, store, backend, audio, said, levels, script };
+}
+const until = async (cond) => { for (let i = 0; i < 200 && !cond(); i++) await tick(); };
+const wavs = async (backend) => (await backend.keys('')).filter(k => /\/t-|take/.test(k) && k.endsWith('.wav')).length;
+
+test('the room tone shows a level, so a dead input is seen before the first line (W12, E4)', async () => {
+  const { s, levels } = await handSession();
+  ok(levels.length >= 5, `a level for each chunk of room tone (${levels.length})`);
+  s.end();
+});
+
+test('a take the microphone heard nothing in is no take, and says so (W12, E5)', async () => {
+  const { s, store, audio } = await handSession();
+  s.setMode('lines');
+  const before = store.production(s.production.id).takes.length;
+  const done = s.record('L0006');
+  await until(() => audio.open());
+  audio.say(zeros(48000 * 2));
+  s.stopListening();
+  await done;
+  eq(store.production(s.production.id).takes.length - before, 0, 'a silent capture is no take');
+  eq(s.notice, 'silent', 'the session says why');
+  eq(C.micRefusal(s.notice), 'The microphone heard nothing.', 'in these words');
+  eq(s.phase.kind, 'idle', 'and is ready again');
+  const again = s.record('L0006');
+  await until(() => audio.open());
+  eq(s.notice, null, 'the next take clears the notice');
+  audio.say(join(zeros(9600), tone([150, 175], 0.6), zeros(60000)));
+  await again;
+  eq(store.production(s.production.id).takes.length - before, 1, 'a spoken line is kept as before');
+  s.end();
+});
+
+test('an input that dies mid-take ends the take, keeps what it heard, and never reopens (W12, E29)', async () => {
+  const { s, store, audio } = await handSession();
+  s.setMode('lines');
+  const done = s.record('L0006');
+  await until(() => audio.open());
+  audio.say(join(zeros(9600), tone([150, 175], 0.6)));
+  audio.onLost('ended');
+  await done;
+  eq(store.production(s.production.id).takes.filter(t => t.lineID === 'L0006').length, 1, 'the cut take is kept');
+  eq([s.phase.kind, s.phase.reason, s.started], ['failed', 'stopped', false], 'the session fails as stopped');
+  eq(C.micRefusal(s.phase.reason), 'The microphone stopped.', 'in these words');
+  ok(audio.stops >= 1, 'the dead input is let go');
+  await s.record('L0006');
+  ok(!audio.open(), 'nothing opens the microphone again but Start recording');
+  s.end();
+
+  const b = await handSession();
+  b.s.setMode('lines');
+  const quiet = b.s.record('L0006');
+  await until(() => b.audio.open());
+  b.audio.say(zeros(48000));
+  b.audio.onLost('mute');
+  await quiet;
+  eq(b.store.production(b.s.production.id).takes.length, 0, 'a dead input that heard nothing keeps nothing');
+  eq([b.s.phase.reason, b.s.notice], ['stopped', 'stopped'], 'and says the microphone stopped, not that it heard nothing');
+  b.s.end();
+
+  const c = await handSession();
+  c.audio.onLost('mute');
+  eq(c.s.started, true, 'a mute between takes is not a death');
+  c.audio.alive = false;
+  await c.s.record('L0006');
+  eq([c.s.phase.kind, c.s.phase.reason, c.audio.open()], ['failed', 'stopped', false], 'but a line never opens on an input that is not live');
+  c.s.end();
+});
+
+test('leaving the page ends an open take and keeps it, and ends a run (W26, E32)', async () => {
+  const { s, store, audio } = await handSession();
+  s.setMode('lines');
+  const done = s.record('L0006');
+  await until(() => audio.open());
+  audio.say(join(zeros(9600), tone([150, 175], 0.6)));
+  s.interrupt('hidden');
+  await done;
+  eq(store.production(s.production.id).takes.filter(t => t.lineID === 'L0006').length, 1, 'the capture so far is a take');
+  eq([s.notice, C.micRefusal(s.notice), s.phase.kind], ['hidden', 'The take stopped when you left this page.', 'idle'], 'and the session says the take was stopped');
+  s.setMode('run');
+  const run = s.runThrough(s.lines[0].id);
+  await until(() => audio.open());
+  audio.say(join(zeros(9600), tone([150, 175], 0.6)));
+  s.interrupt('hidden');
+  await run;
+  eq(s.phase.kind, 'runReview', 'a run ends at its review');
+  ok(!audio.open(), 'and no later line opens the microphone by itself');
+  s.end();
+});
+
+test('no line records forever: past twice its length Stop is pointed at, and a take is cut at three minutes and kept (W29)', async () => {
+  const { s, store, audio, said, script } = await handSession();
+  s.setMode('lines');
+  const line = script.lines.find(l => l.id === 'L0006');
+  const words = C.spokenText(line).split(/\s+/).filter(Boolean).length;
+  eq(C.lineOverrunSeconds(line), 2 * (words / 2.5) + 3, 'twice the words at 2.5 a second, and 3');
+  eq(C.lineOverrunSeconds({ id: 'x', kind: 'speech', role: 'A', parts: [{ say: 'one two three four five six seven eight nine ten' }] }), 11, 'ten words: 11 s');
+  const done = s.record('L0006');
+  await until(() => audio.open());
+  const second = tone([150, 175], 1);
+  const before = Math.ceil(C.lineOverrunSeconds(line));
+  for (let i = 0; i < before - 1; i++) audio.say(second);
+  eq(s.overrun, false, 'not before the line could have ended');
+  audio.say(second); audio.say(second);
+  eq(s.overrun, true, 'the session points at Stop');
+  eq(said[said.length - 1], 'Press Stop when you finish.', 'and says so');
+  ok(audio.open(), 'the microphone stays open: the reader decides');
+  for (let i = 0; i < C.TAKE_MAX_SECONDS && audio.open(); i++) { audio.say(second); await tick(); }
+  ok(!audio.open(), 'the take is cut at three minutes');
+  await done;
+  const t = store.production(s.production.id).takes.find(x => x.lineID === 'L0006');
+  ok(t && Math.abs(t.frames / t.sampleRate - C.TAKE_MAX_SECONDS) < 1, `and kept (${t && (t.frames / t.sampleRate).toFixed(1)} s)`);
+  eq(s.overrun, false, 'the pointing ends with the take');
+  s.end();
+});
+
+test('one sentence for each microphone failure, the same on every surface (W13, E6)', () => {
+  const own = 'Allow the microphone for this site.';
+  eq(['NotAllowedError', 'SecurityError'].map(r => C.micRefusal(r, own)), [own, own], 'a refusal is the surface\'s own sentence');
+  ok(/needs the microphone/.test(C.micRefusal('NotAllowedError')), 'the studio\'s by default');
+  eq(['NotFoundError', 'OverconstrainedError'].map(r => C.micRefusal(r)), ['No microphone found.', 'No microphone found.'], 'no microphone');
+  eq(['NotReadableError', 'AbortError'].map(r => C.micRefusal(r)), Array(2).fill('Another app or tab is using the microphone.'), 'a busy microphone is not a missing one');
+  eq([C.micRefusal('save'), C.micRefusal('Error'), C.micRefusal(null)], ['This take was not saved.', 'Recording did not start.', null], 'the rest');
+  for (const f of ['studio.js', 'sound-studio.js', 'read-ui.js']) {
+    const src = fs.readFileSync(path.join(JS, f), 'utf8');
+    ok(/C\.micRefusal\(/.test(src), `${f} asks the one function`);
+    ok(!/'No microphone found\.'|'Recording did not start\.'/.test(src), `${f} keeps no table of its own`);
+  }
+});
+
+test('the recorder speaks to the page\'s live region, which exists (W15)', () => {
+  vm.runInThisContext(fs.readFileSync(path.join(JS, 'plays-audio.js'), 'utf8'), { filename: 'plays-audio.js' });
+  const LiveAudio = vm.runInThisContext('LiveAudio');
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  ok(new RegExp(`id="${LiveAudio.ANNOUNCER}"[^>]*aria-live="polite"`).test(html), `index.html has the live region #${LiveAudio.ANNOUNCER}`);
+  const node = { textContent: 'old' };
+  eq(LiveAudio.announce('Your line', { getElementById: (id) => (id === LiveAudio.ANNOUNCER ? node : null) }), true, 'announce finds it');
+  eq(node.textContent, 'Your line', 'and writes the words');
+  eq(LiveAudio.announce('Your line', { getElementById: () => null }), false, 'a missing region is reported, not swallowed');
+  const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]));
+  for (const f of ['studio.js', 'sound-studio.js', 'read-ui.js', 'plays-audio.js']) {
+    const src = fs.readFileSync(path.join(JS, f), 'utf8');
+    ok(!/announce: async \(\) =>/.test(src), `${f}: the session's announce takes its words`);
+    for (const m of src.matchAll(/const live = \w+\.getElementById\(([^)]+)\)/g)) {
+      const id = m[1] === 'ANNOUNCER' ? LiveAudio.ANNOUNCER : m[1].replace(/['"]/g, '');
+      ok(ids.has(id), `${f} announces to #${id}, which index.html has`);
+    }
+  }
+  ok(/LiveAudio\.announce\(/.test(fs.readFileSync(path.join(JS, 'studio.js'), 'utf8')), 'the studio announces through it');
+});
+
+test('the page guard: awake while active, the take ended on leaving, the unload prompt only on an open microphone (W26, E30)', async () => {
+  const LiveAudio = vm.runInThisContext('LiveAudio');
+  const bus = () => { const on = {}; return { on, addEventListener: (t, f) => { on[t] = f; }, removeEventListener: (t, f) => { if (on[t] === f) delete on[t]; } }; };
+  const win = bus();
+  const doc = Object.assign(bus(), { visibilityState: 'visible' });
+  const wake = { held: 0, asked: 0 };
+  const nav = { wakeLock: { request: async () => { wake.asked += 1; wake.held += 1; const l = bus(); l.release = async () => { wake.held -= 1; if (l.on.release) l.on.release(); }; wake.last = l; return l; } } };
+  const st = { active: false, open: false, left: 0 };
+  const g = LiveAudio.guard({ active: () => st.active, open: () => st.open, leave: () => { st.left += 1; } }, win, doc, nav);
+  const unload = () => { const e = { prevented: false, preventDefault() { e.prevented = true; } }; win.on.beforeunload(e); return e.prevented; };
+  await g.sync();
+  eq(wake.held, 0, 'no lock before a session');
+  st.active = true;
+  await g.sync(); await g.sync();
+  eq([wake.held, wake.asked], [1, 1], 'one lock for the session');
+  eq(unload(), false, 'no prompt while the microphone is closed');
+  doc.visibilityState = 'hidden'; doc.on.visibilitychange();
+  eq(st.left, 0, 'hiding with the microphone closed stops nothing');
+  await tick();
+  eq(wake.held, 0, 'a hidden page holds no lock');
+  doc.visibilityState = 'visible'; doc.on.visibilitychange(); await tick();
+  eq([wake.held, wake.asked], [1, 2], 'and it is taken again on return');
+  st.open = true;
+  eq(unload(), true, 'the prompt while the microphone is open');
+  doc.visibilityState = 'hidden'; doc.on.visibilitychange();
+  win.on.pagehide();
+  eq(st.left, 2, 'hidden and pagehide each end the open take');
+  doc.visibilityState = 'visible';
+  st.active = false; st.open = false;
+  await g.sync(); await tick();
+  eq(wake.held, 0, 'released when the session ends');
+  g.release();
+  eq(Object.keys(win.on).length + Object.keys(doc.on).length, 0, 'and the listeners go with the surface');
+});
+
 (async () => {
   for (const [name, fn] of results) {
     const before = failures;

@@ -628,7 +628,7 @@ web app follows today.
     Again (red dot), With cue (blue), Keep (ink); Keep lands on the next
     line, ready (it does not play its cue). Aids: Run-up, Hear it read, the
     device voice's speed.
-  - **Run through**: the round red Record labeled "From here" starts the
+  - **Run through**: the round red Record labeled "From here" (its name and tooltip "Record from here") starts the
     run at the line on screen; the play plays from that line's cue (human
     takes, the device voice live), the microphone opens on each of your
     lines and the line-end detector closes it; the dock is ink Pause, red
@@ -1080,7 +1080,7 @@ web app follows today.
        row, before its takes; that single take's round control reads Cancel
        during the cue and Stop while the microphone is open.
      - **The dock** (`.st-dock`, in the reader's dock slot, above the bottom
-       bar): the mode control (§4.10b's segments, 36 px), then one status
+       bar): the mode control (§4.10b's segments, 44 px), then one status
        row: "Line 3 of 44" and the line's takes ("Take 2 of 3", "No take",
        "Re-take"), which is a button that opens the take list; while a cue
        plays, the speaker in the hue and "Device voice" when the device reads
@@ -1089,11 +1089,34 @@ web app follows today.
        **bottom bar** is the transport: on a phone a **Studio** icon (the
        panel as a sheet), then Previous, the round record control (56 px,
        red; Stop while listening; Cancel, ink, while a Step or Line by line
-       cue plays; "From here" in Run through, Pause or Stop during a run),
+       cue plays; "Record from here" in Run through, Pause or Stop during a
+       run; each an `aria-label` and the same `title`),
        Next, Hide my lines, and the page count. I'm playing, Next line and
        Hear the cast step aside (the studio's part is the part; cues play
        from the studio). Step's review replaces the transport with Again,
        With cue, Keep; a run's review with Discard the run and Keep N takes.
+     - **An honest microphone** (PLAYS-DESIGN §4.7, 2026-12-18; the words are
+       `PlaysCore.micRefusal`, one table for the studio, the room and the
+       Sound part). The gate's refusal names the cause (refused, "No
+       microphone found.", "Another app or tab is using the microphone.")
+       and Start recording reads **Try again**. The room tone row
+       (`.st-tone`) carries the level meter on its own line under the count.
+       A take with no onset keeps nothing and the status row says "The
+       microphone heard nothing." (`.st-status .refusal`, its own line under
+       the row) until the next take. An input that ends mid-take keeps the
+       take, ends the session and shows the gate with "The microphone
+       stopped." Hiding or closing the page with the microphone open ends
+       the take and keeps it ("The take stopped when you left this page.");
+       `beforeunload` asks only then. A screen Wake Lock is held while the
+       session is started and taken again on return (`LiveAudio.guard`). A
+       line open past twice its expected length pulses Stop (`.st-nudge`; a
+       still ring under reduced motion) and announces "Press Stop when you
+       finish."; a take is cut at 3 minutes and kept. "Your line" and that
+       sentence go to the page's `#announcer` (`LiveAudio.announce`). The
+       elapsed time counts from the take's start and is not reset by a
+       repaint. Controls in the dock and transport are 44 px or more; the
+       take badge and the voice ring keep their size in the line and take a
+       44 px hit area (`::after`).
      - **The panel** (`.st-panel`): a heading with the part ("ROSE · You")
        and "K of N" kept; **Takes** for the current line (each row: "Take 2",
        its length, play, With cue, a radio to choose it, Delete on unchosen
@@ -1213,7 +1236,13 @@ web app follows today.
        match, "No sound called “zeppelin”." with **Record it**; Mine empty,
        "No sounds of your own yet." with Record a sound and Bring a file; a
        failed category download says so in its header with Try again. No hint
-       banner, no walkthrough.
+       banner, no walkthrough. **Record a sound** follows PLAYS-DESIGN §4.7:
+       while it records, "Recording 0:03", the level meter and Stop; a
+       refused, missing or busy microphone is named (`PlaysCore.micRefusal`)
+       and the button reads **Try again**; a recording with no onset is not
+       kept ("The microphone heard nothing."); an input that dies keeps what
+       it heard ("The microphone stopped."). The performed cue's gate, room
+       tone and take are the studio's.
   15. **Marks** (Decision 076 S5; PLAYS-DESIGN §2.10 is binding on the
      verbs; owner 2026-11-14: *"...and mark them up and do all of the
      things that a good book/script reading experience should contain."*).
@@ -1336,7 +1365,11 @@ web app follows today.
      Record mode a row joins the room bar: a reader who holds lines taps **Start recording** once
      (`btn-record`, red: Decision 064, red means recording); then their microphone opens by itself
      when the cursor reaches their line, the line wears `rd-rec` (the studio's red outline), and the
-     row says **Recording** with **Stop**. Other devices' fact reads "{name} is reading" and the row
+     row says **Recording 0:03** with the level meter and **Stop** (PLAYS-DESIGN §4.7: a refusal
+     names its cause and Start recording reads **Try again**; a silent take, a dead input and a
+     page left mid-take each say their one sentence in the row, and after the last two the device
+     records again only at Start recording; Stop pulses on a line past twice its length; the
+     screen stays awake while this device is recording). Other devices' fact reads "{name} is reading" and the row
      "Quiet while others record". Waiting takes read "{n} takes on this device". The receiving
      device's row holds **Takes** (a `<dialog>` sheet): counts per reader, each speaking line's
      state (Recorded, On {name}'s device, Waiting, Open) with Play and Again, Approve and Again with
