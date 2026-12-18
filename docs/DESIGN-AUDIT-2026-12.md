@@ -137,3 +137,16 @@ opens on a large blank square where its label should be (to trace). No app code 
   reading" (PLAYS-DESIGN §12.1) is built nowhere; a typed room code in a class reading still asks for
   the class code (needs the Worker's `seat_required` answer to carry the seat names).
 - Merely fixed, not yet seen on a phone or a Chromebook. Apple and Android: next.
+
+### Tick 3, 2026-12-18: the four rules are written (docs only)
+- PLAYS-DESIGN §2.13 (parts: held, put down, done), §2.14 (Recorded and the file), §2.15 (one word for
+  each thing), §4.3 rewritten (the microphone check), and the same rules in each platform's doc;
+  Decisions 097 to 100; `docs/audit/2026-12/BUILD-LEDGER.md` says what each platform changes and in what
+  order. DECISIONS.md had grown to 116 KB; 066 to 089 moved word for word to `docs/decisions/`.
+- Only 098 (parts) needs the Worker, with no database change, and the Worker goes first. The versions in
+  the stores keep working against it.
+- Taken as the spec recommends, the owner to overrule any: the director may put down another member's
+  part; the cast sheet's Share becomes **Invite** and Share means the system share sheet; "production"
+  becomes "ear drama" on screen everywhere; no room-sound file is kept; Keep at sign-out merges only into
+  the same account later. Open: inviting a play already recorded still resets its parts on the Worker
+  (W09; one Worker line); the web's file where a browser has no AAC encoder (measure a Chromebook).
