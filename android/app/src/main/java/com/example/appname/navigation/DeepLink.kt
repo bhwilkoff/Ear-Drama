@@ -1,6 +1,7 @@
 package com.example.appname.navigation
 
 import com.example.appname.data.SearchFilters
+import com.example.appname.plays.JoinCore
 import com.example.appname.plays.PlaysShare
 import com.example.appname.plays.ReadCore
 
@@ -8,7 +9,7 @@ import com.example.appname.plays.ReadCore
  * DEEP_LINKS.md's URL shapes, parsed into inbox requests. Every
  * `eardrama://` link has its `https://eardrama.org` twin with the same path:
  * `series/{key}`, `episode/{percent-encoded id}`, `person/{id}`, `search?q=&genre=&decade=&network=&script=1&sort=` (`browse` and a bare `series` are the same page),
- * `library`, `parts`, `drama/{id}`, `invite#{token}`. Anything else (the OAuth callback, an unknown
+ * `library`, `parts` (`#class={CODE}`), `read` (the Join field), `read/{CODE}` (`#class={CODE}`), `drama/{id}`, `invite#{token}`. Anything else (the OAuth callback, an unknown
  * path) yields nothing, so the app opens where it was. Pure Kotlin, tested
  * without a device.
  */
@@ -42,9 +43,17 @@ object DeepLink {
             "search" -> searchOf(query, queryParam(query, "q").orEmpty())
             "drama" -> segments.getOrNull(1)?.let(InboxRequest::Drama)
             "library" -> InboxRequest.Tab(Tab.Library.name)
-            "parts" -> InboxRequest.Parts
-            // `/read/CODE` (`?screen` for the shared screen): a malformed code opens nothing.
-            "read" -> if (segments.getOrNull(1) == "pair") InboxRequest.ReadPair else segments.getOrNull(1)?.let { ReadCore.normalizeCode(it) }?.let { InboxRequest.ReadRoom(it, queryParam(query, "screen") != null || "screen" in query.split('&')) }
+            // `/parts#class=CODE`: the class's names, the code riding the fragment as an invite's token does.
+            "parts" -> JoinCore.classOfHash(fragment)?.let(InboxRequest::ClassParts) ?: InboxRequest.Parts
+            // `/read` is the Join field, the address a share card names. `/read/CODE` (`?screen` for the shared screen;
+            // `#class=CODE` on a class reading's link): a malformed code opens nothing.
+            "read" -> when (val second = segments.getOrNull(1)) {
+                null -> InboxRequest.Join
+                "pair" -> InboxRequest.ReadPair
+                else -> ReadCore.normalizeCode(second)?.let {
+                    InboxRequest.ReadRoom(it, queryParam(query, "screen") != null || "screen" in query.split('&'), classCode = JoinCore.classOfHash(fragment))
+                }
+            }
             // `/invite#TOKEN` (DEEP_LINKS.md): the token rides the fragment; a malformed one opens nothing.
             "invite" -> PlaysShare.inviteToken("/" + segments.joinToString("/"), fragment)?.let(InboxRequest::Invite)
             else -> null

@@ -166,6 +166,7 @@ fun RecordScreen(
                         }
                         return@LazyVerticalGrid
                     }
+                    if (reads) wide("join") { JoinField() }
                     if (yours.isNotEmpty()) {
                         wide("yours-h") { SectionHeader("Yours") }
                         for (row in yours) {

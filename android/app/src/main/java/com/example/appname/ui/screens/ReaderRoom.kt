@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -192,6 +190,11 @@ internal fun RoomBar(
         else permission.launch(Manifest.permission.RECORD_AUDIO)
     }
 
+    // Whoever opens a room alone is shown how the others get in, once (PLAYS-DESIGN §12.1 rule 2a); never under a DEBUG door.
+    LaunchedEffect(snap.code) {
+        val door = BuildConfig.DEBUG && (com.example.appname.navigation.ReadRoomDoor.part != null || com.example.appname.navigation.ReadRoomDoor.record)
+        if (leads && snap.present <= 1 && ended == null && !door && com.example.appname.plays.JoinHold.firstSight(snap.code)) people = true
+    }
     if (BuildConfig.DEBUG) {
         // DEBUG doors (T7b): claim a part once, then arm Record, without a person's taps; consumed so a recomposition never repeats them.
         LaunchedEffect(Unit) {
@@ -213,8 +216,7 @@ internal fun RoomBar(
                 roomFact(snap, ended), Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
-            val removable = remember(snap) { ReadCore.removable(snap) }
-            if (removable.isEmpty() || ended != null) {
+            if (ended != null) {
                 Text("${snap.present} here", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
                 TextButton(onClick = { people = true }) { Text("${snap.present} here") }
@@ -314,49 +316,12 @@ internal fun RoomBar(
         )
     }
     if (adding) AddScreenDialog(seam, onDismiss = { adding = false })
+    val klass = rememberRoomClassCode(snap, seam.classes)
     if (people && ended == null) {
-        PeopleDialog(ReadCore.removable(snap), refused, onRemove = { send(msg("type" to "remove", "member" to it)) }, onDismiss = { people = false })
+        HereSheet(snap, klass, refused, onRemove = { send(msg("type" to "remove", "member" to it)) }, onDismiss = { people = false })
     }
     if (parts) PartsDialog(snap, script, onSend = ::send, onDismiss = { parts = false })
     if (takes) TakesSheet(seam, snap, script, cast, onDismiss = { takes = false }, onSend = ::send)
-}
-
-/** Who is here, for whoever may remove a member (ANDROID-DESIGN §4.19a): each with Remove, whose confirmation says that joining locks. */
-@Composable
-internal fun PeopleDialog(members: List<ReadCore.Removable>, refused: String?, onRemove: (String) -> Unit, onDismiss: () -> Unit) {
-    var removing by remember { mutableStateOf<ReadCore.Removable?>(null) }
-    LaunchedEffect(members.isEmpty()) { if (members.isEmpty()) onDismiss() }
-    val target = removing
-    if (target != null) {
-        AlertDialog(
-            onDismissRequest = { removing = null },
-            title = { Text("Remove ${target.label} and lock joining?") },
-            confirmButton = {
-                TextButton(onClick = { removing = null; onRemove(target.id) }) { Text("Remove", color = MaterialTheme.colorScheme.error) }
-            },
-            dismissButton = { TextButton(onClick = { removing = null }) { Text("Cancel") } },
-        )
-        return
-    }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Here") },
-        text = {
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-                members.forEach { m ->
-                    ListItem(
-                        headlineContent = { Text(m.label) },
-                        supportingContent = if (m.live) null else ({ Text("Away") }),
-                        trailingContent = {
-                            TextButton(onClick = { removing = m }, modifier = Modifier.semantics { contentDescription = "Remove ${m.label}" }) { Text("Remove") }
-                        },
-                    )
-                }
-                refused?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error) }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
-    )
 }
 
 @Composable

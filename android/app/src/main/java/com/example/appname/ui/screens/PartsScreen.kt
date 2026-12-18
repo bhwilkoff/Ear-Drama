@@ -93,6 +93,21 @@ fun PartsScreen(onBack: () -> Unit, onRecord: OpenStudio) {
     var seatList by remember { mutableStateOf<com.example.appname.plays.ReadSeatList?>(null) }
     var receiverName by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var attempt by remember { mutableStateOf(0) }
+    // A class code from a link or the Join field goes to that class's names, unless this device already holds a seat in it.
+    val held = remember { com.example.appname.plays.JoinHold.classCode() }
+    var asking by remember { mutableStateOf(held != null) }
+    LaunchedEffect(held) {
+        if (held == null) return@LaunchedEffect
+        classCode = held
+        try {
+            val l = wire.seatList(held)
+            if (homeSeats.load().any { it.classId == l.`class`.id }) { com.example.appname.plays.JoinHold.hold(null); asking = false } else seatList = l
+        } catch (e: CancellationException) { throw e } catch (e: Exception) {
+            failure = say(e)
+            com.example.appname.plays.JoinHold.hold(null)
+            asking = false
+        }
+    }
     @Suppress("UNUSED_VARIABLE") val revision by relay.revision.collectAsState()
 
     LaunchedEffect(attempt) {
@@ -132,7 +147,7 @@ fun PartsScreen(onBack: () -> Unit, onRecord: OpenStudio) {
 
     Scaffold(topBar = { BackBar(onBack, "Your parts") }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(Spacing.S4.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
-            if (homeSeats.load().isEmpty()) {
+            if (asking || homeSeats.load().isEmpty()) {
                 OutlinedTextField(classCode, { classCode = it.uppercase() }, label = { Text("Class code") }, singleLine = true)
                 Button(onClick = {
                     scope.launch {
@@ -151,6 +166,9 @@ fun PartsScreen(onBack: () -> Unit, onRecord: OpenStudio) {
                                         val r = wire.seatClaim(classCode, s.id, false)
                                         relay.vault.set(l.`class`.id, r.seatKey)
                                         homeSeats.add(SeatLink(l.`class`.id, s.label))
+                                        com.example.appname.plays.JoinHold.hold(null)
+                                        asking = false
+                                        seatList = null
                                         attempt += 1
                                     } catch (e: CancellationException) { throw e } catch (e: Exception) { failure = say(e) }
                                 }

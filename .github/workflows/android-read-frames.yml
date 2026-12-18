@@ -1,0 +1,59 @@
+name: Android read frames
+
+# The Join and reading-together screens as frames from a cloud runner, so nothing builds on the owner's Mac (owner
+# 2026-11-29) and the screens are read before they are called done. The twin of android-radio-check.yml's frames step:
+# runs the render tests that only draw when GRAMMAR_RENDER_DIR is set, and uploads what they drew.
+
+on:
+  push:
+    paths: ['android/app/src/main/java/com/example/appname/ui/ShareCard.kt',
+            'android/app/src/main/java/com/example/appname/ui/screens/JoinScreens.kt',
+            'android/app/src/main/java/com/example/appname/ui/screens/ReadScreens.kt',
+            'android/app/src/main/java/com/example/appname/ui/screens/ReaderRoom.kt',
+            'android/app/src/main/java/com/example/appname/plays/QrCore.kt',
+            'android/app/src/test/java/com/example/appname/ui/JoinRenderTest.kt',
+            'android/app/src/test/java/com/example/appname/ui/ReadRenderTest.kt',
+            '.github/workflows/android-read-frames.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: android-read-frames-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frames:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - name: Draw the frames
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/frames"
+          GRAMMAR_RENDER_DIR="$RUNNER_TEMP/frames" ./gradlew :app:testDebugUnitTest --no-daemon \
+            --tests '*JoinRenderTest' --tests '*ReadRenderTest' 2>&1 | tee "$RUNNER_TEMP/test.log" \
+            | grep -E "RenderTest|BUILD|FAILED|tests completed|^e: " | tail -80
+          ls "$RUNNER_TEMP/frames"
+          test "$(ls "$RUNNER_TEMP/frames" | wc -l)" -ge 12
+      - name: Why a test failed
+        if: failure()
+        run: |
+          grep -E "^e: " "$RUNNER_TEMP/test.log" | head -60 || true
+          grep -h -A14 "<failure" app/build/test-results/testDebugUnitTest/*Join*.xml app/build/test-results/testDebugUnitTest/*Read*.xml 2>/dev/null | head -150 || true
+      - name: Upload frames
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-read-frames
+          path: ${{ runner.temp }}/frames
+          if-no-files-found: warn

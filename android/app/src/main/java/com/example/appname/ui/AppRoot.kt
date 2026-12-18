@@ -67,6 +67,9 @@ import com.example.appname.ui.screens.SeriesScreen
 import com.example.appname.ui.screens.SurpriseScreen
 import com.example.appname.ui.screens.TranscriptScreen
 
+private val PARTS_ADDRESS = com.example.appname.plays.JoinCore.address(com.example.appname.plays.JoinCore.SITE, "parts")
+private val READ_ADDRESS = com.example.appname.plays.JoinCore.address(com.example.appname.plays.JoinCore.SITE, "read")
+
 private fun Tab.icon(): ImageVector = when (this) {
     Tab.Home -> Icons.Filled.Home
     Tab.Record -> Icons.Filled.Mic
@@ -147,9 +150,27 @@ fun AppRoot(
                     stacks.getValue(selected).navigateTo(if ('|' in request.id) Route.Episode(request.id) else Route.Series(request.id))
                     if (request.autoplay) autoplayDoor = request.id
                 }
-                is InboxRequest.ReadRoom -> stacks.getValue(selected).navigateTo(Route.ReadRoom(request.code, request.screen || container.isTelevision, request.seat))
+                is InboxRequest.ReadRoom -> {
+                    val screen = request.screen || container.isTelevision
+                    if (!screen) request.classCode?.let { com.example.appname.plays.JoinHold.hold(it, request.code) }
+                    stacks.getValue(selected).navigateTo(Route.ReadRoom(request.code, screen, request.seat))
+                }
                 is InboxRequest.ReadPair -> stacks.getValue(selected).navigateTo(Route.ReadPair)
-                is InboxRequest.Parts -> if (!container.isTelevision) stacks.getValue(selected).navigateTo(Route.Parts)
+                // A TV holds no seat and records nothing: it says where to open the link, never nothing.
+                is InboxRequest.Parts -> stacks.getValue(selected).navigateTo(if (container.isTelevision) Route.PhoneOnly(PARTS_ADDRESS) else Route.Parts)
+                is InboxRequest.ClassParts -> if (container.isTelevision) {
+                    stacks.getValue(selected).navigateTo(Route.PhoneOnly(PARTS_ADDRESS))
+                } else {
+                    com.example.appname.plays.JoinHold.hold(request.code)
+                    stacks.getValue(selected).navigateTo(Route.Parts)
+                }
+                is InboxRequest.Join -> if (container.isTelevision) {
+                    stacks.getValue(selected).navigateTo(Route.PhoneOnly(READ_ADDRESS))
+                } else {
+                    val record = stacks.getValue(Tab.Record)
+                    while (record.size > 1) record.removeAt(record.lastIndex)
+                    selected = Tab.Record
+                }
                 is InboxRequest.Series -> stacks.getValue(selected).navigateTo(Route.Series(request.key))
                 is InboxRequest.Person -> stacks.getValue(selected).navigateTo(Route.Person(request.id))
                 is InboxRequest.Search -> {
@@ -161,10 +182,12 @@ fun AppRoot(
                     roomSheet = true
                 }
                 is InboxRequest.Invite -> {
-                    // A TV plays back only (PLAYS-DESIGN §11.7): it holds nothing and opens nothing.
+                    // A TV plays back only (PLAYS-DESIGN §11.7): it holds nothing, and says so.
                     if (!container.isTelevision) {
                         container.sharing.hold(request.token)
                         stacks.getValue(selected).navigateTo(Route.Invitation)
+                    } else {
+                        stacks.getValue(selected).navigateTo(Route.PhoneOnly())
                     }
                 }
                 // A TV lists no ear dramas yet (PARITY), so a drama link opens nothing there.
@@ -227,6 +250,7 @@ fun AppRoot(
         stack.navigateTo(Route.Reader(id, line, production, part))
     }
     val accountAsk by container.plays.accountAsk.collectAsState()
+    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
     // Reading is full screen (§4.17): the tab bar, the mini player and the offline line step aside.
     val last = stack.lastOrNull()
     val reading = last is Route.Reader || last is Route.Sound || last is Route.ReadRoom || last is Route.ReadPair ||
@@ -250,6 +274,12 @@ fun AppRoot(
             openRoom = { code -> stack.navigateTo(Route.ReadRoom(code)) },
             showReading = { stack.navigateTo(Route.ReadPair) },
             openParts = { stack.navigateTo(Route.Parts) },
+            // A pasted link to another page of the site: the app's own route when it has one, else the browser.
+            openLink = { href ->
+                val url = com.example.appname.plays.JoinCore.ORIGIN + href
+                com.example.appname.navigation.DeepLink.parse(url)?.let { inbox.add(it) } ?: runCatching { uriHandler.openUri(url) }
+                Unit
+            },
             openVoiceSettings = { voicesRequest += 1; selected = Tab.Library },
             exit = roomExit,
         ),
@@ -428,6 +458,7 @@ fun AppRoot(
             }
             entry<Route.ClassCasting> { route -> CastingBoardScreen(route.classId, route.productionId, onBack = back) }
             entry<Route.Parts> { com.example.appname.ui.screens.PartsScreen(onBack = back, onRecord = openStudio) }
+            entry<Route.PhoneOnly> { route -> com.example.appname.ui.screens.PhoneOnlyScreen(route.address, onBack = back) }
             entry<Route.Transcript> { route -> TranscriptScreen(route.id, onBack = back) }
                             entry<Route.Script> { route ->
                                 ScriptScreen(route.id, onBack = back, onRead = openReader, onOpenScript = openScript, onReadAt = openReaderAt, onCollection = openCollection, onOpenEpisode = openEpisode, onEditOwn = { stack.navigateTo(Route.OwnParts(it)) }, onCastByEar = { stack.navigateTo(Route.Ear(it)) }, onOpenProduction = { id ->

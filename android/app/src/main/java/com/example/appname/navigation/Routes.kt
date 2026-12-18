@@ -70,6 +70,8 @@ sealed interface Route : NavKey {
     @Serializable data class ClassCasting(val classId: String, val productionId: String) : Route
     /** A seat's parts at home and each take's state (PLAYS-DESIGN §12.11). Not on a TV. */
     @Serializable data object Parts : Route
+    /** A TV's answer to a link it cannot serve (recording, a seat's parts, an invitation): one sentence and the [address] to open elsewhere. */
+    @Serializable data class PhoneOnly(val address: String? = null) : Route
     /** The recorder before the studio moved into the reader (S3): no door opens it any more; [part] is the raw `PartID`. */
     @Serializable data class Recording(val production: String, val part: String, val line: String? = null) : Route
 }

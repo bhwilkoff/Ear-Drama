@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -84,6 +85,8 @@ class ReadNav(
     val openRoom: (String) -> Unit = {},
     val showReading: () -> Unit = {},
     val openParts: () -> Unit = {},
+    /** Another page of the site, as its path (the Join field's pasted link). */
+    val openLink: (String) -> Unit = {},
     val openVoiceSettings: () -> Unit = {},
     val exit: RoomExit = RoomExit(),
 )
@@ -268,7 +271,9 @@ fun ReadRoomScreen(code: String, onBack: () -> Unit, onOpenScreen: (String) -> U
     var failure by remember { mutableStateOf<String?>(null) }
     var gone by remember { mutableStateOf(false) }
     var needsSeat by remember { mutableStateOf(false) }
-    var asking by remember { mutableStateOf(session.state.value.snapshot == null && !(BuildConfig.DEBUG && seatDoor != null)) }
+    // A class's link carried its code (PLAYS-DESIGN §12.1 rule 2a): no second code to type, so no first press either.
+    val linked = remember { com.example.appname.plays.JoinHold.held()?.room != null && com.example.appname.plays.JoinHold.held()?.room == ReadCore.normalizeCode(code) }
+    var asking by remember { mutableStateOf(session.state.value.snapshot == null && !(BuildConfig.DEBUG && seatDoor != null) && !linked) }
     var name by remember { mutableStateOf(prefs.getString("name", "").orEmpty()) }
     var attempt by remember { mutableIntStateOf(0) }
     var scriptAttempt by remember { mutableIntStateOf(0) }
@@ -325,7 +330,7 @@ fun ReadRoomScreen(code: String, onBack: () -> Unit, onOpenScreen: (String) -> U
             Box(Modifier.fillMaxSize().padding(padding)) {
                 when {
                     state.ended != null -> Text(ReadCore.refusal(state.ended!!), Modifier.padding(Spacing.S4.dp), style = MaterialTheme.typography.bodyMedium)
-                    needsSeat -> SeatPicker(wire, seatDoor, onClaimed = { seatKey, seatId, move -> scope.launch { join(seatKey, seatId, move) } })
+                    needsSeat -> SeatPicker(wire, seatDoor, name.trim(), onClaimed = { seatKey, seatId, move -> scope.launch { join(seatKey, seatId, move) } })
                     failure != null -> Column(Modifier.padding(Spacing.S4.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
                         Text(failure!!, color = MaterialTheme.colorScheme.error)
                         if (!gone) OutlinedButton(onClick = { failure = null; attempt += 1 }) { Text("Try again") }
@@ -372,9 +377,10 @@ private fun roomRecord(
 }
 
 @Composable
-private fun SeatPicker(wire: com.example.appname.plays.ReadClassWire, seatDoor: String?, onClaimed: (String, String, Boolean) -> Unit) {
+private fun SeatPicker(wire: com.example.appname.plays.ReadClassWire, seatDoor: String?, typedName: String, onClaimed: (String, String, Boolean) -> Unit) {
     val scope = rememberCoroutineScope()
-    var classCode by remember { mutableStateOf("") }
+    val held = remember { com.example.appname.plays.JoinHold.classCode() }
+    var classCode by remember { mutableStateOf(held.orEmpty()) }
     var list by remember { mutableStateOf<ReadSeatList?>(null) }
     var failure by remember { mutableStateOf<String?>(null) }
 
@@ -388,6 +394,7 @@ private fun SeatPicker(wire: com.example.appname.plays.ReadClassWire, seatDoor: 
         try {
             val r = wire.seatClaim(classCode, s.id, move)
             ReadSeatKeys.set(r.seat, r.seatKey)
+            com.example.appname.plays.JoinHold.hold(null)
             onClaimed(r.seatKey, r.seat, move)
         } catch (e: CancellationException) { throw e } catch (e: Exception) { failure = say(e) }
     }
@@ -401,13 +408,23 @@ private fun SeatPicker(wire: com.example.appname.plays.ReadClassWire, seatDoor: 
         list?.seats?.firstOrNull { it.id == want || it.label == want }?.let { claim(it, true) }
     }
 
+    // The class code a link or the Join field already gave: the names at once, and a code no class has is forgotten.
+    LaunchedEffect(held) {
+        if (held == null || (BuildConfig.DEBUG && seatDoor != null)) return@LaunchedEffect
+        load()
+        if (list == null) com.example.appname.plays.JoinHold.hold(null)
+    }
+
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.S4.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
-        OutlinedTextField(classCode, { classCode = it.uppercase() }, label = { Text("Class code") }, singleLine = true)
-        Button(onClick = { scope.launch { load() } }, enabled = classCode.isNotBlank()) { Text("Show names") }
+        if (list == null || held == null) {
+            OutlinedTextField(classCode, { classCode = it.uppercase() }, label = { Text("Class code") }, singleLine = true)
+            Button(onClick = { scope.launch { load() } }, enabled = classCode.isNotBlank()) { Text("Show names") }
+        }
         failure?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         list?.let { l ->
             SectionHeader(l.`class`.name)
-            l.seats.forEach { s ->
+            // The name typed before the room said it was a class's stands first when the class has it.
+            l.seats.sortedByDescending { typedName.isNotEmpty() && it.label.trim().equals(typedName, ignoreCase = true) }.forEach { s ->
                 ListItem(
                     headlineContent = { Text(s.label, style = MaterialTheme.typography.bodyMedium) },
                     trailingContent = { if (s.taken) TextButton(onClick = { scope.launch { claim(s, true) } }) { Text("Move here") } },
@@ -422,7 +439,7 @@ private fun SeatPicker(wire: com.example.appname.plays.ReadClassWire, seatDoor: 
 
 /** The room's current line large, the code, who is here. A TV pairs as this and holds no part (rule 12); on a TV one Leave button holds focus. */
 @Composable
-fun ReadScreenContent(state: ReadState, script: PlayScript?, onLeave: (() -> Unit)? = null, load: ScriptLoad? = null, onRetry: () -> Unit = {}) {
+fun ReadScreenContent(state: ReadState, script: PlayScript?, onLeave: (() -> Unit)? = null, load: ScriptLoad? = null, onRetry: () -> Unit = {}, klass: String? = null) {
     val snap = state.snapshot
     val lines = script?.lines.orEmpty()
     val i = maxOf(0, lines.indexOfFirst { it.id == snap?.cursor })
@@ -442,7 +459,8 @@ fun ReadScreenContent(state: ReadState, script: PlayScript?, onLeave: (() -> Uni
             Text(ReadText.status(state), Modifier.padding(start = Spacing.S4.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Box(Modifier.weight(1f))
             if (snap != null) {
-                Text(ReadText.grouped(snap.code), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { contentDescription = snap.code.toList().joinToString(" ") })
+                // How the room gets in, read from the back (PLAYS-DESIGN §12.1 rule 2a): the address, the code, the link's QR code.
+                RoomShareCard(snap.code, klass, style = com.example.appname.ui.ShareCardStyle.Corner, qr = if (LocalIsTelevision.current) 120.dp else 96.dp)
                 Text("  ${snap.present} here", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -533,7 +551,10 @@ private fun ReadScreenBody(session: ReadSession, onBack: () -> Unit) {
     val load = rememberRoomScript(state.snapshot, attempt, session.memberKey)
     val script = (load as? ScriptLoad.Ready)?.script
     ScreenVoice(state, script)
-    ReadScreenContent(state, script, onLeave = if (LocalIsTelevision.current) onBack else null, load = load, onRetry = { attempt += 1 })
+    ReadScreenContent(
+        state, script, onLeave = if (LocalIsTelevision.current) onBack else null, load = load, onRetry = { attempt += 1 },
+        klass = rememberRoomClassCode(state.snapshot, container.readClass),
+    )
 }
 
 /** Joins as role "screen" and shows the room (a deep link, or a phone's Open the screen); it records nothing. */
@@ -705,9 +726,12 @@ fun ClassPageScreen(id: String, onBack: () -> Unit, onCasting: (String, String) 
             }
             detail?.code?.let { code ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (showCode) com.example.appname.plays.PlaysShare.classCodeDisplay(code) else "•••• ••••", style = MaterialTheme.typography.headlineSmall)
+                    Text(
+                        com.example.appname.plays.JoinCore.grouped(code), style = MaterialTheme.typography.headlineSmall,
+                        modifier = Modifier.semantics { contentDescription = com.example.appname.plays.JoinCore.spoken(code) },
+                    )
                     Box(Modifier.weight(1f))
-                    TextButton(onClick = { showCode = !showCode }) { Text(if (showCode) "Hide code" else "Show code") }
+                    OutlinedButton(onClick = { showCode = true }) { Text("Show code") }
                 }
             }
             SectionHeader("Seats")
@@ -778,6 +802,7 @@ fun ClassPageScreen(id: String, onBack: () -> Unit, onCasting: (String, String) 
             }
         }
     }
+    if (showCode) detail?.let { d -> d.code?.let { ClassCodeDialog(d.name, it) { showCode = false } } }
     if (pickingDate) {
         ClassDateDialog(
             endsOn = detail?.endsOn,
@@ -850,6 +875,8 @@ fun CastingBoardScreen(classId: String, productionId: String, onBack: () -> Unit
     var assignments by remember { mutableStateOf<List<ReadCore.Assignment>>(emptyList()) }
     var dirty by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
+    var showCode by remember { mutableStateOf(false) }
+    var shown by remember { mutableStateOf(false) }
     LaunchedEffect(classId, productionId) {
         try {
             detail = wire.detail(classId)
@@ -878,13 +905,20 @@ fun CastingBoardScreen(classId: String, productionId: String, onBack: () -> Unit
         onClear = { set(emptyList()) },
         onSave = {
             scope.launch {
-                try { assignments = wire.assign(productionId, assignments); dirty = false; failure = null } catch (e: CancellationException) { throw e } catch (e: Exception) { failure = say(e) }
+                try {
+                    assignments = wire.assign(productionId, assignments); dirty = false; failure = null
+                    // The cast is saved; what the class needs next is the way in. Once a visit, and only when someone is cast.
+                    if (!shown && assignments.isNotEmpty() && detail?.code != null) { shown = true; showCode = true }
+                } catch (e: CancellationException) { throw e } catch (e: Exception) { failure = say(e) }
             }
         },
+        onShowCode = if (detail?.code != null) ({ showCode = true }) else null,
     )
+    if (showCode) detail?.let { d -> d.code?.let { ClassCodeDialog(d.name, it) { showCode = false } } }
 }
 
 /** The board itself, stateless so a preview can draw it: parts largest first, a picker per part, totals per seat. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun CastingBoardContent(
     facts: ReadClass.Facts?,
@@ -898,14 +932,16 @@ fun CastingBoardContent(
     onFill: () -> Unit,
     onClear: () -> Unit,
     onSave: () -> Unit,
+    onShowCode: (() -> Unit)? = null,
 ) {
     Scaffold(topBar = { BackBar(onBack, "Casting") }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(Spacing.S4.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
             failure?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
                 OutlinedButton(onClick = onFill) { Text("Fill evenly") }
                 OutlinedButton(onClick = onClear) { Text("Clear") }
                 Button(onClick = onSave, enabled = dirty) { Text("Save") }
+                if (onShowCode != null) TextButton(onClick = onShowCode) { Text("Show code") }
             }
             if (facts != null) {
                 SectionHeader("Seats")
