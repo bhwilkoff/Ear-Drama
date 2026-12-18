@@ -47,7 +47,9 @@ const PartsUI = (() => {
       if (my !== token) return;
       const relay = RelayWatch.shared({ api: API, store, me: () => null });
       const keys = seatKeys(store);
-      if (!keys.length) { classStep(body, my); return; }
+      // A class code from a link or the Join field goes to that class's names, unless this device already holds a seat in it.
+      const held = ReadUI.heldClass();
+      if (held || !keys.length) { classStep(body, my, held, keys); return; }
       const out = [h.el('h1', { class: 'view-heading', tabindex: '-1' }, 'Your parts')];
       for (const k of keys) out.push(await seatBlock(store, relay, k, my));
       if (my === token) body.replaceChildren(h.el('div', { class: 'rr-page' }, ...out));
@@ -70,7 +72,7 @@ const PartsUI = (() => {
   }
 
   /** No seat yet: the class code, then the names (no account, no typing a name). */
-  function classStep(body, my) {
+  function classStep(body, my, held = null, keys = []) {
     const line = h.el('p', { class: 'caption refusal', role: 'alert' });
     const input = h.el('input', { class: 'field-input class-code-input', type: 'text', maxlength: '12', autocomplete: 'off',
       autocapitalize: 'characters', spellcheck: 'false', 'aria-label': 'Class code', placeholder: 'Class code', required: true });
@@ -81,6 +83,7 @@ const PartsUI = (() => {
       try {
         const list = await API.plays.seatList(input.value);
         if (my !== token) return;
+        if (held && list.class && keys.some((k) => k.class_id === list.class.id)) { ReadUI.holdClass(null); render(body, h); return; }
         form.hidden = true;
         const ul = h.el('ul', { class: 'rr-name-list', 'aria-label': 'Names' });
         for (const s of list.seats || []) {
@@ -102,10 +105,14 @@ const PartsUI = (() => {
         }
         names.replaceChildren(h.el('h2', { class: 'section-header' }, list.class ? list.class.name : 'Names'),
           (list.seats || []).length ? ul : h.el('p', { class: 'caption' }, 'No names yet.'));
-      } catch (err) { console.error(err); line.textContent = ReadCore.refusal(err.status === 404 ? 'class_not_found' : codeOf(err)); next.disabled = false; }
+      } catch (err) {
+        console.error(err); line.textContent = ReadCore.refusal(err.status === 404 ? 'class_not_found' : codeOf(err)); next.disabled = false;
+        if (held) ReadUI.holdClass(null);
+      }
     } }, input, next);
     body.replaceChildren(h.el('div', { class: 'rr-page' }, h.el('h1', { class: 'view-heading', tabindex: '-1' }, 'Your parts'), form, names, line));
     input.focus();
+    if (held) { input.value = held; form.requestSubmit(); }
   }
 
   async function seatBlock(store, relay, seat, my) {
