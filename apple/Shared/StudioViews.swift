@@ -546,7 +546,7 @@ private struct StudioStatus: View {
                 let state = model.studio.current.map(model.studio.lineState)
                 HStack(spacing: Spacing.s2) {
                     if let notice = session.notice {
-                        // What ended the last take, until the next press (PLAYS-DESIGN §4.4).
+                        // What ended the last take, until the next press (PLAYS-DESIGN §4.7).
                         Label(notice.text, systemImage: "exclamationmark.triangle")
                             .font(TypeRamp.caption).foregroundStyle(Color.semanticError)
                             .fixedSize(horizontal: false, vertical: true)

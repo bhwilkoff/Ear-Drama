@@ -326,9 +326,9 @@ only here:
     Return keep, ⌥⌘I the inspector). Each of my lines shows its take state after
     the name, clickable. A window too narrow for inspector and page shows the
     inspector over the page (the system's own behavior).
-    **A take that ends some other way** (2026-12-18, PLAYS-DESIGN §4.4a): the
-    status line says "The microphone heard nothing." for a capture with no
-    onset, and "The microphone stopped." when the default input device changes
+    **A take that ends some other way** (2026-12-18, PLAYS-DESIGN §4.7, §4.4a): the
+    status line says "The microphone heard nothing." for a dead input (under
+    -60 dBFS, no onset), and "The microphone stopped." when the default input device changes
     or disappears under an open take (the take ends and keeps what it heard; a
     change of format alone does not end it). After the microphone is refused the
     gate keeps **Start Recording** with its sentence and **Open Settings**, and

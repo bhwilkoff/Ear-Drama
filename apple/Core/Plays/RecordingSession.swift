@@ -72,7 +72,7 @@ final class RecordingSession {
     private(set) var echoCancelled = false
     private(set) var lastTakeBleed = false
     /// What the status line says about the last take when it ended some other way than a press or the line's own
-    /// end (PLAYS-DESIGN §4.4): the microphone heard nothing, or was taken away. The next press clears it.
+    /// end (PLAYS-DESIGN §4.7): the microphone heard nothing, or was taken away. The next press clears it.
     private(set) var notice: TakeNotice? {
         didSet { if let notice, notice != oldValue { AccessibilityNotification.Announcement(notice.text).post() } }
     }

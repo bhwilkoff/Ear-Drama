@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 #endif
 
-/// Why the microphone closed without the person's press (research 11 E29, E32; PLAYS-DESIGN §4.4).
+/// Why the microphone closed without the person's press (research 11 E29, E32; PLAYS-DESIGN §4.7).
 nonisolated enum MicLoss: Equatable, Sendable {
     /// The system gave the microphone to something else: a call, Siri, an alarm.
     case interrupted
@@ -20,7 +20,7 @@ nonisolated enum MicLoss: Equatable, Sendable {
 
 /// What the status line says about a take that ended some other way than the person's press or the line's own end.
 nonisolated enum TakeNotice: Equatable, Sendable {
-    /// The capture held no speech onset: nothing was kept (E5).
+    /// The capture was a dead input: nothing was kept (PLAYS-DESIGN §4.7 rule 2).
     case heardNothing
     case lost(MicLoss)
 
