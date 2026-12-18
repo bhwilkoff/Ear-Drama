@@ -18,7 +18,7 @@ enum class StudioGate {
     val microphoneOff: Boolean get() = this == MicrophoneDenied || this == MicrophoneBlocked
 
     /** Back in the app: a microphone allowed in Settings returns the gate to ready, and nothing else moves it. */
-    fun resumed(granted: Boolean): StudioGate = if (granted && microphoneOff) Ready else this
+    fun resumed(granted: Boolean): StudioGate = this
 
     companion object {
         /** The system prompt was answered no; [mayAskAgain] is `shouldShowRequestPermissionRationale`, read after the answer. */

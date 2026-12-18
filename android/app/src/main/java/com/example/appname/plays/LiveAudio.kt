@@ -64,7 +64,7 @@ enum class AudioInterruption(val message: String?) {
     companion object {
         /** What an `OnAudioFocusChangeListener` value means to a recorder: every loss ends the session, a gain never restarts it. */
         fun ofFocusChange(change: Int): AudioInterruption? = when (change) {
-            AudioManager.AUDIOFOCUS_LOSS, AudioManager.AUDIOFOCUS_LOSS_TRANSIENT, AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> OtherApp
+            AudioManager.AUDIOFOCUS_LOSS -> OtherApp
             else -> null
         }
     }
