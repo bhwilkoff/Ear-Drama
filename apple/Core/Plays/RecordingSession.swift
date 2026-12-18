@@ -71,6 +71,14 @@ final class RecordingSession {
     private(set) var started = false
     private(set) var echoCancelled = false
     private(set) var lastTakeBleed = false
+    /// What the status line says about the last take when it ended some other way than a press or the line's own
+    /// end (PLAYS-DESIGN §4.4): the microphone heard nothing, or was taken away. The next press clears it.
+    private(set) var notice: TakeNotice? {
+        didSet { if let notice, notice != oldValue { AccessibilityNotification.Announcement(notice.text).post() } }
+    }
+    /// A second listener for a loss (the room disarms; the sound board ends its own recording), called after the
+    /// session has ended its own work.
+    @ObservationIgnored var onLoss: ((MicLoss) -> Void)?
 
     @ObservationIgnored private let store: ProductionStore
     @ObservationIgnored private let audio: LiveAudio
@@ -86,6 +94,7 @@ final class RecordingSession {
     @ObservationIgnored private var cancelled = false
     @ObservationIgnored private var ended = false
     @ObservationIgnored private var heldStandIns: [StandInAudio] = []
+    @ObservationIgnored private var losses = 0
 
     static let roomToneSeconds = 5
 
@@ -101,6 +110,22 @@ final class RecordingSession {
         self.voice = voice
         self.sleep = sleep
         self.announce = announce
+        audio.watch { [weak self] loss in self?.microphoneLost(loss) }
+    }
+
+    /// The microphone was taken away (a call, the input or the headphones gone, the app left the front): an open take
+    /// ends now and keeps what it heard, a cue stops, a run ends at its review, and nothing starts again by itself
+    /// (research 11 E29, E32). With nothing under way there is nothing to say.
+    func microphoneLost(_ loss: MicLoss) {
+        guard !ended else { return }
+        losses += 1
+        if isBusy || capturingOwn || (run != nil && phase != .runReview) {
+            notice = .lost(loss)
+            runToken += 1
+            cancelled = true
+            if case .listening = phase { finishListening() } else { audio.stopPlayback() }
+        }
+        onLoss?(loss)
     }
 
     var lines: [ScriptLine] { script.lines(for: part) }
@@ -162,8 +187,9 @@ final class RecordingSession {
     private func listenAndKeep(_ lineID: String, heard: [String: String], part takePart: PartID? = nil,
                                capture takeCapture: Take.Capture? = nil,
                                keep: ((Production, Take) -> Production)? = nil) async -> Take? {
+        let before = losses
         await announce()
-        guard !ended else { heldStandIns = []; return nil }
+        guard !ended, losses == before else { heldStandIns = []; return nil }
         phase = .listening(lineID: lineID)
         levels = []
         listeningSince = .now
@@ -183,7 +209,11 @@ final class RecordingSession {
                 >= BleedCheck.threshold
         }
         heldStandIns = []
-        guard !ended, !kept.samples.isEmpty else { return nil }
+        guard !ended else { return nil }
+        guard !kept.samples.isEmpty else {
+            if notice == nil { notice = .heardNothing }
+            return nil
+        }
         do {
             let take = try store.withTakeWrite(production.id) {
                 let file = try store.writeTake(kept, production: production, lineID: lineID)
@@ -224,6 +254,7 @@ final class RecordingSession {
         let prior = production.chosen[lineID]
         heldStandIns = []
         cancelled = false
+        notice = nil
         let heard = await playCues(Relay.cueLines(before: lineID, in: script, runUp: runUp), live: { !ended && !cancelled })
         guard !ended else { heldStandIns = []; return }
         guard !cancelled else {
@@ -249,6 +280,7 @@ final class RecordingSession {
         guard started, !isBusy, !ended else { return nil }
         heldStandIns = []
         cancelled = false
+        notice = nil
         let take = await listenAndKeep(lineID, heard: [:], part: part, capture: .room)
         if !failed { phase = .idle }
         return take
@@ -262,6 +294,7 @@ final class RecordingSession {
         guard started, !isBusy, !ended, run == nil else { return nil }
         heldStandIns = []
         cancelled = false
+        notice = nil
         let line = script.lines.first { $0.id == lineID }
         let cues = line?.kind == .speech ? [line!] : Relay.cueLines(before: lineID, in: script, runUp: false)
         let heard = await playCues(cues, live: { !ended && !cancelled })
@@ -284,6 +317,7 @@ final class RecordingSession {
             engineOn = true
         }
         capturingOwn = true
+        notice = nil
         levels = []
         audio.beginCapture { [weak self] chunk in
             guard let self else { return }
@@ -293,12 +327,17 @@ final class RecordingSession {
         return true
     }
 
-    /// The sound recorded, cut to `maxSeconds`; empty when nothing was heard.
+    /// The sound recorded, cut to `maxSeconds`; empty, with the notice, when nothing was heard.
     func endOwnSound(maxSeconds: Double) -> [Float] {
         guard capturingOwn else { return [] }
         capturingOwn = false
         let capture = audio.endCapture()
-        return Array(capture.samples.prefix(Int(maxSeconds * capture.sampleRate)))
+        let samples = Array(capture.samples.prefix(Int(maxSeconds * capture.sampleRate)))
+        guard LineEndDetector.hasOnset(samples, sampleRate: capture.sampleRate) else {
+            if notice == nil { notice = .heardNothing }
+            return []
+        }
+        return samples
     }
 
     /// Run through (owner ruling 4): the play runs straight through from the line's cue, other parts in
@@ -307,6 +346,7 @@ final class RecordingSession {
     /// last line or at Pause, and opens its review.
     func runThrough(from lineID: String) async {
         guard started, !isBusy, !ended, run == nil else { return }
+        notice = nil
         runToken += 1
         let mine = runToken
         run = Run(from: lineID, takes: [])

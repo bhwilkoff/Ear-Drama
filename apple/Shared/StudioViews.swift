@@ -110,6 +110,12 @@ final class StudioModel {
         await session.begin(echoCancelled: echoCancelled)
     }
 
+    /// Back from Settings with the microphone allowed: Start Recording stands alone again (research 11 E3).
+    func microphoneMayBeAllowed() {
+        guard gate == .microphoneDenied, MicrophoneAccess.granted else { return }
+        gate = .ready
+    }
+
     func setMode(_ mode: RecordingSession.Mode) {
         if session.setMode(mode) { mode.remember() }
     }
@@ -409,16 +415,12 @@ struct StudioGate: View {
             } else {
                 switch model.gate {
                 case .ready where model.sound == nil:
-                    Button {
-                        Task { await model.begin(echoCancelled: false, player: player) }
-                    } label: {
-                        Label("Start Recording", systemImage: "mic").frame(maxWidth: 320)
-                    }
-                    .buttonStyle(.play(.record))
-                    .accessibilityIdentifier("studio-start")
+                    start
                     Label("Headphones on", systemImage: "headphones")
                         .font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
                 case .microphoneDenied:
+                    // The record control stays after a refusal, with the one sentence and the way to Settings (E3).
+                    if model.sound == nil { start }
                     Text("Ear Drama needs the microphone to record your part.").foregroundStyle(Color.semanticError)
                     OpenSettingsButton()
                 case .needsHeadphones:
@@ -447,10 +449,48 @@ struct StudioGate: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, Spacing.s2)
         .accessibilityIdentifier("studio-gate")
+        .onReturnToApp { model.microphoneMayBeAllowed() }
+    }
+
+    private var start: some View {
+        Button {
+            Task { await model.begin(echoCancelled: false, player: player) }
+        } label: {
+            Label("Start Recording", systemImage: "mic").frame(maxWidth: 320)
+        }
+        .buttonStyle(.play(.record))
+        .accessibilityIdentifier("studio-start")
     }
 }
 
-private struct OpenSettingsButton: View {
+/// The microphone permission as it stands now, read without asking.
+enum MicrophoneAccess {
+    static var granted: Bool { AVAudioApplication.shared.recordPermission == .granted }
+}
+
+private struct OnReturnToApp: ViewModifier {
+    let act: () -> Void
+    #if os(iOS)
+    @Environment(\.scenePhase) private var scenePhase
+    #endif
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        content.onChange(of: scenePhase) { _, phase in if phase == .active { act() } }
+        #else
+        content.onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in act() }
+        #endif
+    }
+}
+
+extension View {
+    /// Runs when the person comes back to the app (from Settings, say).
+    func onReturnToApp(_ act: @escaping () -> Void) -> some View {
+        modifier(OnReturnToApp(act: act))
+    }
+}
+
+struct OpenSettingsButton: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
@@ -490,6 +530,7 @@ private struct StudioStatus: View {
                 .font(TypeRamp.bodyStrong)
                 .foregroundStyle(StudioPalette.record)
                 .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.updatesFrequently)
             case let .cue(lineID, deviceVoice):
                 let line = model.script.lines.first { $0.id == lineID }
                 HStack(spacing: Spacing.s2) {
@@ -504,7 +545,15 @@ private struct StudioStatus: View {
                 let place = model.studio.place
                 let state = model.studio.current.map(model.studio.lineState)
                 HStack(spacing: Spacing.s2) {
-                    Text(verbatim: "Line \(place.at) of \(place.of)").font(TypeRamp.tabular).foregroundStyle(Color.brandTextMuted)
+                    if let notice = session.notice {
+                        // What ended the last take, until the next press (PLAYS-DESIGN §4.4).
+                        Label(notice.text, systemImage: "exclamationmark.triangle")
+                            .font(TypeRamp.caption).foregroundStyle(Color.semanticError)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("studio-notice")
+                    } else {
+                        Text(verbatim: "Line \(place.at) of \(place.of)").font(TypeRamp.tabular).foregroundStyle(Color.brandTextMuted)
+                    }
                     Spacer(minLength: 0)
                     if session.mode == .run, session.run == nil, let state, state.state != .none, let line = model.studio.current {
                         Button { model.again(line) } label: {
@@ -643,6 +692,7 @@ struct StudioTransport: View {
 /// ink while a cue plays, Pause during a run.
 private struct RecordControl: View {
     let model: StudioModel
+    @ScaledMetric(relativeTo: .title3) private var glyph: CGFloat = 22
 
     var body: some View {
         let session = model.session
@@ -655,7 +705,7 @@ private struct RecordControl: View {
         VStack(spacing: 2) {
             Button { model.primary() } label: {
                 Image(systemName: symbol)
-                    .font(.system(size: 22, weight: .semibold))
+                    .font(.system(size: min(glyph, 30), weight: .semibold))
                     .foregroundStyle(red ? StudioPalette.onRecord : Color.brandOnPrimary)
                     .frame(width: 52, height: 52)
                     .background(Circle().fill(red ? StudioPalette.record : Color.brandPrimary))
@@ -665,7 +715,8 @@ private struct RecordControl: View {
             .accessibilityLabel(title)
             .accessibilityInputLabels([title])
             .accessibilityIdentifier("studio-record")
-            Text(verbatim: title).font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
+            // The control already says this to VoiceOver; read twice it is noise.
+            Text(verbatim: title).font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted).accessibilityHidden(true)
         }
     }
 }

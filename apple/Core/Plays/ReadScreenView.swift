@@ -181,6 +181,7 @@ struct ReadScreenBody: View {
                        retry: { attempt += 1 })
             .task(id: scriptKey) { await loadScript() }
             #if os(iOS) || os(macOS) || os(tvOS)
+            .keepsScreenAwake(session.snapshot != nil)
             .onChange(of: session.snapshot) { _, snap in voice.follow(snap, script: script) }
             .onDisappear { voice.stop(); session.leave() }
             #else

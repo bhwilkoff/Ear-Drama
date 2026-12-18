@@ -1050,6 +1050,45 @@ peak sits at −1 dBFS. A play with no sound keeps its timeline byte for byte. O
   skipping ahead finishes the play.
 - Gaps are 0.4 s; overlaps, room-tone fill, and per-role pan are not built.
 
+#### §4.4a A take that ends some other way (2026-12-18; December audit A5, A6; research 11 E3, E5, E29, E30, E32)
+
+Binding on the Apple apps; the sentences are shared with the web (W12).
+
+1. **A capture with no onset keeps nothing.** When the line-end detector never
+   heard an onset, no take is written and the status line says "The microphone
+   heard nothing." A sound recorded for Mine is judged the same way against the
+   detector's floor. In a reading room the recorder also disarms, so a dead
+   microphone is not opened line after line.
+2. **The microphone taken away ends the take.** An interruption (a call, Siri,
+   an alarm) says "Another app is using the microphone." The input going away,
+   headphones leaving a take recorded without echo cancelling, a media-services
+   reset, and the app going to the background (which a lock is) say "The
+   microphone stopped." In each case an open take ends at once and keeps its
+   window when it holds an onset, a cue stops, a run ends at its review with
+   the lines it took, and a sound for Mine is saved as far as it went. Nothing
+   resumes by itself: the next take is the person's press. A reading room
+   disarms and shows Start Recording again with the sentence. With nothing
+   under way a studio says nothing. A fold or a change of hardware format is
+   not a loss: the take goes on (Decision 080).
+3. **The sentence stays until the next press** that records, in the status row
+   where "Line 3 of 44" stands (the room: under Start Recording; the sound
+   board: under Record a Sound), and is announced to VoiceOver once.
+4. **After the microphone is refused, the record control stays**, with one
+   sentence and Open Settings beside it (studio, room, sound board). Coming
+   back to the app with the microphone allowed removes the sentence without
+   leaving the screen.
+5. **The screen stays awake** while a studio session is started, a read-along
+   or the cast reading is running, a reading room is joined, or a shared screen
+   shows a room. One counted holder (`ScreenAwake`) owns the system setting, so
+   a surface that lets go never darkens another's screen; radio mode uses the
+   same holder. iPhone, iPad and Apple TV: the idle timer. Mac: an activity that
+   keeps the display from sleeping.
+
+Not built: the engine is not rebuilt after a media-services reset (the take
+ends and says so; the next press may need the studio reopened), and pulling
+the headphones does not return the studio to the headphones gate (§4.3 is
+being re-specified).
+
 ### §4.5 As built on Android (2026-10-23)
 
 - `AudioRecord` at 48 kHz mono float from `VOICE_PERFORMANCE` with

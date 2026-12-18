@@ -910,6 +910,9 @@ private struct ReaderScreen: View {
         .onChange(of: model.room?.snapshot, initial: true) { _, snap in model.roomChanged(snap) }
         .onChange(of: model.room?.hideMine) { model.roomChanged(model.room?.snapshot) }
         .task { await model.room?.begin() }
+        // The page is being read from, untouched: a studio session, a read-along or the cast reading, a reading room
+        // (research 11 E30). ScreenAwake counts its holders, so radio mode and this never undo each other.
+        .keepsScreenAwake(studio?.session.started == true || model.room != nil || model.along?.isRunning == true)
         #if os(iOS)
         .onChange(of: wide) { _, now in if now { studio?.sheet = false } }
         .sheet(isPresented: Binding(get: { (studio?.sheet ?? false) && !wide }, set: { studio?.sheet = $0 })) {

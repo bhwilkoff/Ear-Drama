@@ -45,7 +45,8 @@ final class ReadRoomRecorder {
     private(set) var receiving = false
     private(set) var arrived = 0
     private(set) var lastError: String?
-    /// Why Start Recording did not start (the microphone was refused, or the engine failed).
+    /// Why Start Recording did not start, or why recording stopped and waits for another press: the microphone was
+    /// refused ("microphone"), taken away ("interrupted", "stopped"), heard nothing ("silent"), or the engine failed.
     private(set) var failed: String?
     private(set) var oneMic = false
     private(set) var localID: String?
@@ -122,8 +123,33 @@ final class ReadRoomRecorder {
         let p = try ensureProduction()
         let part = link.snapshot.flatMap { partOf($0.cursor) } ?? cast.first?.1 ?? PartID.directions.rawValue
         let made = makeSession(p, PartID(rawValue: part))
+        made.onLoss = { [weak self] loss in self?.disarm(loss == .interrupted ? "interrupted" : "stopped") }
         engine = made
         return made
+    }
+
+    /// The microphone was taken away, or heard nothing: no line opens it again until Start Recording is pressed
+    /// (research 11 E29). A take already heard is kept and sent as any other.
+    private func disarm(_ why: String) {
+        guard armed else { return }
+        armed = false
+        failed = why
+    }
+
+    /// The sentence beside Start Recording for `failed`.
+    nonisolated static func failureText(_ why: String) -> String {
+        switch why {
+        case "microphone": "Allow the microphone."
+        case "interrupted": MicLoss.interrupted.text
+        case "stopped": MicLoss.stopped.text
+        case "silent": TakeNotice.heardNothing.text
+        default: "Recording did not start."
+        }
+    }
+
+    /// Back from Settings with the microphone allowed: the refusal goes and Start Recording stands alone.
+    func microphoneAllowed() {
+        if failed == "microphone" { failed = nil }
     }
 
     // MARK: Start recording, Stop
@@ -176,6 +202,7 @@ final class ReadRoomRecorder {
         let take = await e.recordInRoom(line, part: PartID(rawValue: part))
         recording = nil
         if stopped { return }
+        if take == nil, e.notice == .heardNothing { disarm("silent") }
         guard let take else { justDid = nil; return }
         let now = link.snapshot
         trace("take \(line) end cursor \(now?.cursor ?? "-") gen \(now?.cursorGen ?? -1) done \(now?.done.contains(line) == true ? 1 : 0)")
