@@ -2,7 +2,7 @@ import Foundation
 import Testing
 
 // The December 2026 audit's recording rules (docs/audit/2026-12/apple-make.md A1, A5, A6; research 11 E5, E29, E30):
-// a capture with no onset keeps nothing, the microphone taken away ends a take cleanly and never reopens it, a seat's
+// a dead input keeps nothing while a quiet reader is kept, the microphone taken away ends a take cleanly and never reopens it, a seat's
 // Record reaches the studio, and the screen's wake holder counts. Nothing plays or records sound.
 //
 // Not run on the machine that wrote them (no local builds): .github/workflows/apple-plays-check.yml runs them on a
@@ -26,6 +26,11 @@ private func root() -> URL {
 
 private func voice(seconds: Double = 0.6) -> [Float] {
     (0..<Int(seconds * 48_000)).map { i in 0.3 * Float(sin(2 * .pi * 160 * Double(i) / 48_000)) }
+}
+
+/// 0.004 peak, about 0.0028 RMS: under the detector's 0.003 floor, over the dead-input floor of 0.001.
+private func quiet(seconds: Double) -> [Float] {
+    (0..<Int(seconds * 48_000)).map { i in 0.004 * sin(Float(i) / 20) }
 }
 
 private func hush(seconds: Double) -> [Float] {
@@ -124,12 +129,28 @@ private func settled(_ s: RecordingSession, _ mic: HandMic) async {
 
 @MainActor
 struct SilentTakeTests {
-    @Test func aCaptureWithNoOnsetKeepsNoWindow() {
-        #expect(LineEndDetector.window(onset: nil, end: nil, total: 96_000, sampleRate: 48_000).isEmpty)
-        #expect(LineEndDetector.window(onset: 9_600, end: 38_400, total: 96_000, sampleRate: 48_000) == 0..<50_400,
-                "a heard line keeps its window")
-        #expect(!LineEndDetector.hasOnset(hush(seconds: 2), sampleRate: 48_000))
-        #expect(LineEndDetector.hasOnset(hush(seconds: 0.5) + voice() + hush(seconds: 0.5), sampleRate: 48_000))
+    @Test func aDeadInputIsUnderMinusSixtyAndSoundIsNot() {
+        #expect(LineEndDetector.deadInputRMS == 0.001, "js/plays-core.js DEAD_INPUT_RMS")
+        #expect(LineEndDetector.isDead(hush(seconds: 2)) && LineEndDetector.isDead([]))
+        #expect(!LineEndDetector.isDead(quiet(seconds: 1)), "a quiet reader is sound")
+        #expect(LineEndDetector.window(onset: nil, end: nil, total: 96_000, sampleRate: 48_000) == 0..<96_000,
+                "sound with no onset is kept whole")
+    }
+
+    /// The mirror of the last test in js/plays.test.js: under the detector's threshold, over the dead-input floor.
+    @Test func aQuietReaderUnderTheThresholdIsKeptWholeNotCalledSilent() async throws {
+        let mic = HandMic()
+        let (s, store) = try await started(mic)
+        defer { try? FileManager.default.removeItem(at: store.root) }
+        s.setMode(.lines)
+        let recording = Task { await s.record("L2") }
+        await until { mic.isOpen }
+        mic.hear(quiet(seconds: 1))
+        s.stopListening()
+        await recording.value
+        #expect(s.production.takes.map(\.frames) == [48_000], "sound with no onset is still a take, whole")
+        #expect(s.notice == nil, "and nothing is refused")
+        s.end()
     }
 
     @Test func aSilentTakeIsNotKeptAndSaysSo() async throws {

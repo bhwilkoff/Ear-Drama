@@ -202,8 +202,10 @@ final class RecordingSession {
         listeningSince = nil
         let window = LineEndDetector.window(onset: detector?.onset, end: detector?.end,
                                             total: capture.samples.count, sampleRate: capture.sampleRate)
+        // A dead input is never a take; sound with no onset is kept whole (PLAYS-DESIGN §4.7 rule 2).
+        let dead = detector?.onset == nil && LineEndDetector.isDead(capture.samples)
         detector = nil
-        let kept = capture.slice(window)
+        let kept = capture.slice(dead ? 0..<0 : window)
         let bleed = heldStandIns.contains {
             BleedCheck.score(signal: kept.samples, reference: $0.samples, sampleRate: kept.sampleRate)
                 >= BleedCheck.threshold
@@ -333,7 +335,7 @@ final class RecordingSession {
         capturingOwn = false
         let capture = audio.endCapture()
         let samples = Array(capture.samples.prefix(Int(maxSeconds * capture.sampleRate)))
-        guard LineEndDetector.hasOnset(samples, sampleRate: capture.sampleRate) else {
+        guard !LineEndDetector.isDead(samples) else {
             if notice == nil { notice = .heardNothing }
             return []
         }

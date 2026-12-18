@@ -1,7 +1,7 @@
 name: Apple plays check
 
 # The recording rules' Swift tests on a cloud runner, so nothing builds on the owner's Mac (apple-build.yml only
-# compiles the app; it runs no tests). December 2026 audit, A1/A5/A6: a silent capture keeps nothing, a microphone
+# compiles the app; it runs no tests). December 2026 audit, A1/A5/A6: a dead input keeps nothing and a quiet reader is kept, a microphone
 # taken away ends the take and never reopens it, a seat's Record reaches the studio, the wake holder counts. Each
 # rule has a mutant that must fail (docs/ENGINEERING-PROCESS.md: a test is not a test until seen to fail).
 
@@ -63,7 +63,8 @@ jobs:
               echo "::error::mutant $M passed $SUITE"; exit 1
             fi
           }
-          run_mutant apple/Core/Plays/PlayAudioMath.swift 's/guard let onset else { return 0..<0 }/guard let onset else { return 0..<total }/' SilentTakeTests
+          run_mutant apple/Core/Plays/RecordingSession.swift 's/let dead = detector?.onset == nil \&\& LineEndDetector.isDead(capture.samples)/let dead = false/' SilentTakeTests
+          run_mutant apple/Core/Plays/RecordingSession.swift 's/let dead = detector?.onset == nil \&\& LineEndDetector.isDead(capture.samples)/let dead = detector?.onset == nil/' SilentTakeTests
           run_mutant apple/Core/Plays/RecordingSession.swift 's/if isBusy || capturingOwn || (run != nil \&\& phase != .runReview) {/if ended {/' MicrophoneLossTests
           run_mutant apple/Core/Plays/RelayAcrossTime.swift 's/            update(taken)/            _ = taken/' SeatStudioTests
           run_mutant apple/Core/Plays/MicWatch.swift 's/guard holders.remove(id) != nil, holders.isEmpty else { return }/guard holders.remove(id) != nil else { return }/' ScreenAwakeTests

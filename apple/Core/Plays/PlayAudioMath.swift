@@ -164,22 +164,20 @@ nonisolated struct LineEndDetector {
     }
 
     /// The kept window: from onset less 250 ms to the end plus 250 ms (§4.2).
-    /// Without a detected onset nothing is kept: the microphone heard nothing (research 11 E5).
+    /// Without a detected onset the whole capture is kept.
     static func window(onset: Int?, end: Int?, total: Int, sampleRate: Double) -> Range<Int> {
-        guard let onset else { return 0..<0 }
+        guard let onset else { return 0..<total }
         let handle = Int(sampleRate * 0.25)
         let lower = max(0, onset - handle)
         let upper = min(total, (end ?? total) + handle)
         return lower..<max(lower, upper)
     }
 
-    /// Whether a finished capture holds an onset at all, judged against the floor alone (a sound recorded for Mine has
-    /// no room tone before it).
-    static func hasOnset(_ samples: [Float], sampleRate: Double) -> Bool {
-        var detector = LineEndDetector(sampleRate: sampleRate, roomToneRMS: 0, trailingSilence: .infinity)
-        _ = detector.feed(samples)
-        return detector.onset != nil
-    }
+    /// Under this RMS (-60 dBFS) a whole capture is a dead input (PLAYS-DESIGN §4.7 rule 2; js/plays-core.js
+    /// DEAD_INPUT_RMS): muted, unplugged or switched off. Sound with no onset (a quiet reader in a loud room) is not.
+    static let deadInputRMS: Float = 0.001
+
+    static func isDead(_ samples: [Float]) -> Bool { rms(samples) < deadInputRMS }
 
     static func rms(_ samples: [Float]) -> Float {
         samples.isEmpty ? 0 : sqrt(vDSP.meanSquare(samples))
