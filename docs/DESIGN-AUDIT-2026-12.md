@@ -469,6 +469,22 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   Play that resumes needs a `play` deep link on all three platforms). Owner checks: Mac window-per-link,
   ReaderKeys focus on the Mac, the TV in Light appearance, the mini-player error at 375 pt.
 
+### Tick 30, 2026-12-19: Home never shows a show twice, and the pages gate no longer reads a live person (1.2.39)
+- `home`: the cause was one show under two keys: episodes under `lightsout1945` carry the id prefix
+  `lightsout`, and `API.homeShows` deduped on the series field only, so two Lights Out tiles. Home now
+  skips an episode whose series OR id prefix is already seen (rule written in WEB-DESIGN's Home section;
+  the test failed on the old code). **The data is still inconsistent** (the catalog audit's CT-05): the
+  episodes should carry `lightsout1945|...` or the series should be `lightsout`: a catalog follow-up in
+  `catalog/tools/build_projection.py` or the series_map; there is a third Lights Out key I did not find.
+- `pages`: the gate picked "Arthur Q. Bryan" (monogram AQ) from the live voices and counted the Q's tail as
+  ink. It now serves two fixture people, measures cap top to baseline, and fails a monogram drawn more than
+  2% off place (negative control: a 4px translate fails all four frames). web-fit is green on the fix
+  branch (run 50536275236, 8 shards).
+- **Gates that still read the live catalog**: actions, class, home, invite, join, label, library, marks,
+  nowplaying, plays, scene, and pages' item, stations, search and surprise routes. Each can go red when the
+  catalog changes. A fixture projection (a small local copy of the published index and shards) would make
+  them deterministic: a Sonnet job (G1b).
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

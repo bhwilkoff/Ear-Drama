@@ -45,17 +45,34 @@ def after_the_evening():
     return (last + datetime.timedelta(minutes=1)).strftime('%Y-%m-%dT%H:%M:%SZ')
 
 
+FIXTURE_PEOPLE = {'fixture:mae': 'Mae Wells', 'fixture:tail': 'Anne Quade'}
+
+
+def person_fixture(pid):
+    """A portrait-less person that exists only in this gate (the page reads it through the STUB, never the
+    published catalog), so the monogram checks do not move with whoever the live voices list ranks first."""
+    import urllib.request
+    fields = json.load(urllib.request.urlopen('https://eardrama.org/data/manifest.json', timeout=30))['fields']['person']
+    row = [None] * len(fields)
+    row[fields.index('name')] = FIXTURE_PEOPLE[pid]
+    if 'credits' in fields:
+        row[fields.index('credits')] = []
+    return {'person': {'id': pid, 'row': row}}
+
+
 def person_routes():
-    """A person with a portrait and one without, chosen from the published voices (never pinned: a name's art changes)."""
+    """A person with a portrait, from the published voices (never pinned: a name's art changes), and two
+    portrait-less fixture people: one whose initials have no tail and one ending in a Q."""
     import urllib.request
     voices = json.load(urllib.request.urlopen('https://eardrama.org/data/index/voices.json', timeout=30))
     VF = {k: i for i, k in enumerate(voices['fields'])}
     vs = sorted(voices['rows'], key=lambda v: (-(v[VF['episodes']] or 0), v[VF['id']]))
     face = next(v for v in vs if v[VF['art']])
-    bare = next(v for v in vs if not v[VF['art']])
     last = lambda v: re.escape(v[VF['name']].split()[-1])
-    return [('person-portrait', f"?person={face[VF['id']]}&mute=1", last(face), '.g-head .g-window img', 1),
-            ('person-monogram', f"?person={bare[VF['id']]}&mute=1", last(bare), '.g-head .g-window[data-fill="block"]', 1)]
+    mono = lambda pid: (f"person-monogram-{pid.split(':')[1]}", f"?person={pid}&mute=1", re.escape(FIXTURE_PEOPLE[pid].split()[-1]),
+                        '.g-head .g-window[data-fill="block"]', 1, person_fixture(pid))
+    return [('person-portrait', f"?person={face[VF['id']]}&mute=1", last(face), '.g-head .g-window img', 1, {}),
+            mono('fixture:mae'), mono('fixture:tail')]
 
 
 def item_routes():
@@ -80,7 +97,6 @@ def item_routes():
     VF = {k: i for i, k in enumerate(voices['fields'])}
     vs = sorted(voices['rows'], key=lambda v: -(v[VF['episodes']] or 0))
     face = next(v for v in vs if v[VF['art']])
-    bare = next(v for v in vs if not v[VF['art']])
     plays = get('plays/library/index.json')['plays']
     play = sorted(plays, key=lambda p: (p['voices'], p['id']))[len(plays) // 2]
     title_at = get('manifest.json')['fields']['detail'].index('title')
@@ -101,7 +117,7 @@ def item_routes():
             ('episode-label', f"?item={q(ep[EF['id']])}&mute=1", r'Recording', '.g-head-hero svg.lb', W, {}),
             ('episode-raw', f"?item={q(ep[EF['id']])}&mute=1", r'Recording', '.g-head-hero', (375,), raw),
             ('person-face', f"?person={q(face[VF['id']])}&mute=1", last(face[VF['name']]), '.g-head-hero .g-shaped img, .g-head-hero svg.lb', W, {}),
-            ('person-label', f"?person={q(bare[VF['id']])}&mute=1", last(bare[VF['name']]), '.g-head-hero svg.lb', W, {}),
+            ('person-label', '?person=fixture:mae&mute=1', 'Wells', '.g-head-hero svg.lb', W, person_fixture('fixture:mae')),
             ('play', f"?play={q(play['id'])}&mute=1", r'Parts', '.g-head-hero', W, {}),
             ('drama', '?drama=d0&mute=1', r'Cast', '.g-head-hero svg.lb', W, drama)]
 
@@ -114,6 +130,7 @@ STUB = r"""(() => {
     const u = String(input && input.url ? input.url : input);
     for (const [k, extra] of Object.entries(F.series || {})) if (u.endsWith(`/series/${k}.json`)) { const d = await (await orig(input, init)).json(); return json({ ...d, ...extra }); }
     if (F.episode && /\/episodes\/[^/]+\.json$/.test(u)) { const d = await (await orig(input, init)).json(); if (d[F.episode.id]) d[F.episode.id][F.episode.at] = F.episode.title; return json(d); }
+    if (F.person && /\/people\/[^/]+\.json$/.test(u)) return json({ [F.person.id]: F.person.row });
     if (F.drama && u.includes('archive.org/metadata/')) return json({ files: [{ name: 'a.mp3', format: 'VBR MP3' }] });
     if (F.drama && u.includes('/v1/plays/finished/')) return json(F.drama);
     return orig(input, init);
@@ -142,8 +159,9 @@ JS = r"""(async () => {
     else if (Math.abs(w.getBoundingClientRect().width - 48) > 1) bad.push('visual is not 48 px: ' + r.textContent.slice(0, 30));
   });
   view.querySelectorAll('a[href*="person="] > .g-window').forEach(w => { if (getComputedStyle(w).borderRadius !== '50%%') bad.push('a person window is not round'); });
-  // A monogram in a round window is centered on its ink (cap height), not the line box: the glyphs' own box
-  // is within 2 %% of the circle's center, both ways.
+  // A monogram in a round window is centered on its cap height, not the line box and not a tail: the box runs
+  // from the cap top to the baseline, so a Q's or a J's tail (below the baseline) never moves it. It is within
+  // 2 %% of the circle's center, both ways.
   await document.fonts.load('700 100px "Big Shoulders"');
   const cx = document.createElement('canvas').getContext('2d');
   view.querySelectorAll('.g-face > .g-window[data-fill="block"], .g-round[data-fill="block"]').forEach(w => {
@@ -152,9 +170,12 @@ JS = r"""(async () => {
     const u = box.width / 100, size = parseFloat(t.getAttribute('font-size'));
     cx.font = `700 ${size * u}px "Big Shoulders"`;
     const m = cx.measureText(t.textContent);
-    const top = parseFloat(t.getAttribute('y')) * u - m.actualBoundingBoxAscent, bot = parseFloat(t.getAttribute('y')) * u + m.actualBoundingBoxDescent;
+    const top = parseFloat(t.getAttribute('y')) * u - m.actualBoundingBoxAscent, bot = parseFloat(t.getAttribute('y')) * u;
     const left = parseFloat(t.getAttribute('x')) * u - m.width / 2 - m.actualBoundingBoxLeft + 0, right = parseFloat(t.getAttribute('x')) * u - m.width / 2 + m.actualBoundingBoxRight;
     const dy = Math.abs((top + bot) / 2 - box.height / 2) / box.height, dx = Math.abs((left + right) / 2 - box.width / 2) / box.width;
+    const tr = t.getBoundingClientRect(), bb = t.getBBox(), svg = t.ownerSVGElement.getBoundingClientRect(), k = svg.width / t.ownerSVGElement.viewBox.baseVal.width;
+    const sx = (tr.left + tr.width / 2 - svg.left - (bb.x + bb.width / 2) * k) / box.width, sy = (tr.top + tr.height / 2 - svg.top - (bb.y + bb.height / 2) * k) / box.height;
+    if (Math.abs(sx) > 0.02 || Math.abs(sy) > 0.02) bad.push(`monogram ${t.textContent} is drawn off its place: dx ${(sx * 100).toFixed(1)} %% dy ${(sy * 100).toFixed(1)} %%`);
     if (dy > 0.02 || dx > 0.02) bad.push(`monogram off center in ${t.textContent}: dy ${(dy * 100).toFixed(1)} %% dx ${(dx * 100).toFixed(1)} %%`);
     if (t.getAttribute('text-anchor') !== 'middle') bad.push('round monogram is not anchored in the middle: ' + t.textContent);
   });
@@ -232,7 +253,7 @@ def main():
     try:
         only = sys.argv[sys.argv.index('--only') + 1] if '--only' in sys.argv else None
         given = tuple(int(x) for x in sys.argv[sys.argv.index('--widths') + 1].split(',')) if '--widths' in sys.argv else None
-        routes = [(n, q, r, s, given or (320, 375, 390, 430), {}) for n, q, r, s, _ in STATIC_ROUTES + person_routes()] + item_routes()
+        routes = [(n, q, r, s, given or (320, 375, 390, 430), {}) for n, q, r, s, _ in STATIC_ROUTES] + [(n, q, r, s, given or (320, 375, 390, 430), st) for n, q, r, s, _, st in person_routes()] + item_routes()
         if given:
             routes = [(n, q, r, s, tuple(w for w in ws if w in given), st) for n, q, r, s, ws, st in routes]
         for name, query, ready, sel, widths, stub in routes:
