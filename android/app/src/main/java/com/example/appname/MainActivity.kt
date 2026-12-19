@@ -63,7 +63,7 @@ class MainActivity : ComponentActivity() {
 
         val television = isTelevision()
         setContent {
-            AppTheme(darkTheme = appearance?.let { it == "dark" } ?: androidx.compose.foundation.isSystemInDarkTheme()) {
+            AppTheme(darkTheme = appearance?.let { it == "dark" } ?: androidx.compose.foundation.isSystemInDarkTheme(), television = television) {
                 CompositionLocalProvider(LocalIsTelevision provides television) {
                     // Every key down tells a pending focus claim the listener has started moving (§9.2).
                     androidx.compose.foundation.layout.Box(

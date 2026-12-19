@@ -169,7 +169,7 @@ fun EpisodeScreen(
                                         Icon(if (recordingsOpen) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = if (recordingsOpen) "Collapse" else "Expand")
                                     }
                                 },
-                                modifier = Modifier.clickable(onClickLabel = if (recordingsOpen) "Hide the recordings" else "Show the recordings") { recordingsOpen = !recordingsOpen }.tvFocusMark(),
+                                modifier = Modifier.tvFocusMark().clickable(onClickLabel = if (recordingsOpen) "Hide the recordings" else "Show the recordings") { recordingsOpen = !recordingsOpen },
                             )
                         }
                         if (recordingsOpen) {

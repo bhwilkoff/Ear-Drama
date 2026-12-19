@@ -419,6 +419,14 @@ class CatalogDatabase internal constructor(private val connection: SQLiteConnect
         )
     }
 
+    /** The episodes of a series with documented rights, the only ones a download may take (Decision 071). */
+    suspend fun cleanEpisodeIds(seriesKey: String): Set<String> = read {
+        queryRaw(
+            "SELECT id FROM episodes WHERE series_key = ? AND rights = 'clean'",
+            listOf(seriesKey),
+        ) { it.getText(0) }.toSet()
+    }
+
     /**
      * What may follow [episodeId] when it ends: the rest of its season of the
      * same series, oldest first, with `recommendAnd` (autoplay chooses for the
