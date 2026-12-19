@@ -335,6 +335,14 @@ def the_five_named_programs_are_the_whole_hold_list():
 
 
 @case
+def a_held_program_is_held_under_every_page_key_it_has():
+    for k in ("supermanpage01", "supermanpage02", "supermanpage17"):
+        j = A.judge(ep(series_key=k), ctx(held_series=HELD))
+        assert (j["rec_bucket"], j["state"]) == ("rec_held_rights", "hide_unidentified"), (k, j)
+    assert A.judge(ep(series_key="supermanbooks"), ctx(held_series=HELD))["rec_bucket"] != "rec_held_rights"
+
+
+@case
 def no_client_page_calls_a_recording_public_domain():
     root = os.path.join(os.path.dirname(__file__), "..", "..")
     for rel in ("cast/index.html",):
