@@ -4,6 +4,8 @@ import android.app.UiModeManager
 import android.content.Context
 import android.content.res.Configuration
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -131,3 +133,23 @@ fun ClaimTvFocus(requester: FocusRequester, key: Any?) {
 
 /** A target that has not attached within about 10 s of frames is not coming. */
 private const val MAX_CLAIM_FRAMES = 600
+
+/** A keyboard that was up and is now put away (Back on a TV). */
+fun tvImeClosed(was: Boolean, now: Boolean): Boolean = was && !now
+
+/**
+ * Putting a TV's keyboard away leaves the text field focused, and Gboard takes the D-pad back at the next key, so no
+ * key ever left the field (Google TV Search, 2026-12-19). Back from the keyboard moves focus down, to what is under it.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+fun TvFocusDownWhenKeyboardCloses() {
+    if (!LocalIsTelevision.current) return
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    val shown = WindowInsets.isImeVisible
+    var was by remember { mutableStateOf(false) }
+    LaunchedEffect(shown) {
+        if (tvImeClosed(was, shown)) focus.moveFocus(FocusDirection.Down)
+        was = shown
+    }
+}

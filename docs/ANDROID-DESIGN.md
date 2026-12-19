@@ -1506,6 +1506,10 @@ file (`StandInNeverStoredTest`). No analytics.
   its own time, and each event that stops it are proven in
   `RadioTests` on the JVM, not yet heard on the Pixel or a TV.
 
+- **Device pass 2026-12-19** (`docs/audit/2026-12/DEVICE-PASS-ANDROID.md`): the Google TV and the Fire TV ran Home, Search,
+  a series and an episode page, Library, radio mode, the phone-only link screen and Show a reading (two defects fixed: Home's
+  hero plate is capped on a TV, `ItemLead.hero`; Back from a TV's keyboard moves focus down, `TvFocusDownWhenKeyboardCloses`).
+  The Pixel 8a was behind its lock screen, so everything below that needs a phone has still not run.
 - **Plays has not run on a device.** The microphone, the route check,
   echo cancellation, the engine voices (and API 29's zero-volume
   collection), the AAC mix, and the share sheet are built from the

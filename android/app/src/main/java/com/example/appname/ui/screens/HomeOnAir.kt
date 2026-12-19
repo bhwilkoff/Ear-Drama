@@ -45,7 +45,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.appname.data.LabelItem
@@ -64,6 +66,7 @@ import com.example.appname.ui.theme.OnAir
 import com.example.appname.ui.theme.Spacing
 import com.example.appname.ui.theme.boardColor
 import com.example.appname.ui.theme.onBoardColor
+import com.example.appname.ui.isTelevision
 import com.example.appname.ui.tvFocusMark
 import java.time.Instant
 
@@ -104,8 +107,8 @@ fun OnAirHero(
         // none, a failed load or one under the size floor. Google TV Home drew a wide photo small inside a square window.
         var failed by remember(series?.windowArt) { mutableStateOf(false) }
         val shown = if (failed) null else ItemLead.shown(series?.windowArt)
-        val frame = ItemLead.window(shown, maxWidth.value)
-        val beside = maxWidth >= BesideFrom && !frame.plate
+        val screenHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }.value
+        val (frame, beside) = ItemLead.hero(shown, maxWidth.value, screenHeight, LocalContext.current.isTelevision())
         val open = Modifier.clickable(onClickLabel = "Open episode") { onOpenEpisode(episode.id) }
         val window = @Composable {
             Box(Modifier.tvFocusMark().then(open)) { HeadWindow(shown, label, false, frame, null) { failed = true } }
