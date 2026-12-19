@@ -238,6 +238,7 @@ def median_length(recs):
     return statistics.median([r["length_s"] for r in recs if r["length_s"]] or [0]) or None
 
 
+NO_NATIVE_PLAYER = re.compile(r"\b(ogg|opus)\b|\.(ogg|opus)$", re.I)   # CT-16: Apple's players do not open them
 OVERLONG_RATIO = 2.5   # a copy this many times the median of 3+ is a several-episode file, not this episode
 
 
@@ -254,7 +255,8 @@ def order_recordings(recs):
         recs[:] = [r for r in recs if not (r["length_s"] and r["length_s"] > OVERLONG_RATIO * med)]
     for r in recs:
         r["partial"] = bool(med and r["length_s"] and r["length_s"] < 0.6 * med)
-    recs.sort(key=lambda r: (r["partial"], bool(r["variant"]), not r["otrr"], -(r["kbps"] or 0)))
+    recs.sort(key=lambda r: (r["partial"], bool(NO_NATIVE_PLAYER.search(r.get("format") or r.get("file") or "")),
+                             bool(r["variant"]), not r["otrr"], -(r["kbps"] or 0)))
     return recs
 
 
@@ -1311,6 +1313,8 @@ def main():
     claims_raw = {k: v for k, v in ed("audio_claims.json").items() if not k.startswith("_")}
     gov_raw = {k: v for k, v in ed("gov_series.json").items() if not k.startswith("_")}
     takedowns = list((ed("takedowns.json").get("requests") or {}).values())
+    held_series = {k: v for k, v in ed("held_series.json").items() if not k.startswith("_")}
+    modern_signals = ed("modern_signals.json")
     lic_ev = ed("licence_evidence.json").get("evidence") or {}
     pub_rec = ed("published_records.json").get("records") or {}
     stats = collections.Counter()
@@ -1678,6 +1682,17 @@ def main():
             if yr:
                 series_post[k] = {"source": "the upload-named series' own name carries a year after 1972", "year": yr}
 
+    series_modern = {}
+    for k, eps in by_series.items():
+        if k.startswith("librivox") or any(e["date"] for e in eps):
+            continue
+        hit = A.series_modern_signal(
+            next((e.get("series_name") for e in eps if e.get("series_name")), ""),
+            [([e.get("title") or ""] + [items.get(r["archive_id"], {}).get("title") or "" for r in e["recordings"]],
+              [r["item_text"] for r in e["recordings"]]) for e in eps], modern_signals)
+        if hit:
+            series_modern[k] = hit
+    stats["held_modern_series"] = len(series_modern)
     film_ren = collections.defaultdict(list)
     for r in load(AW_RENEWALS, []):
         film_ren[A.norm_title(r["t"])].append(r)
@@ -1724,6 +1739,8 @@ def main():
            "item_language": {i: it["language"] for i, it in items.items() if it.get("language")},
            "us_series": us_series, "goldin_origin": goldin_origin,
            "item_subjects": {i: it.get("subjects") or "" for i, it in items.items()},
+           "held_series": held_series, "series_modern": series_modern,
+           "modern_ids": modern_signals.get("ids") or {},
            "today": datetime.date.today()}
 
     # The spine: attach RadioEchoes genre and episode facts; unmatched RE episodes are wants.

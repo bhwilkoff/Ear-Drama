@@ -897,5 +897,13 @@ elif os.environ.get("PROJECTION"):
 else:
     print("  SKIP  real artifact: out/publish/ear-drama.sqlite not built")
 
+# CT-06 (audit 2026-12): a frame of a film or television production is not a series' picture (040).
+for f, want in (("Dean_Jagger_in_Dangerous_Number_trailer.jpg", True), ("Paul_Frees_in_Suddenly_%281954%29.jpg", True),
+                ("In_a_Lonely_Place_-_trailer_-_10_-_Frank_Lovejoy.png", True),
+                ("Peter_Leeds_in_High_School_Big_Shot.jpg", True),
+                ("CBS_correspondent_Bill_Downs_in_London%2C_1942.jpg", False), ("Tony_Romano_1944_(cropped).jpg", False),
+                ("Orson_Welles_in_1942.jpg", False)):
+    check("a film or TV still is refused as a series picture: " + f, AP.screen_still(f), want)
+
 print(f"{ran - failed}/{ran} passed")
 sys.exit(1 if failed else 0)

@@ -1,0 +1,47 @@
+{
+ "_doc": "Signs that an undated recording is modern, so it is held (rec_held_modern) until a date shows it is before 1972 (owner 2026-12-19; DECISIONS 055 keeps the rest as unclaimed). 'terms' are regular expressions read against a name or title, and against an item's description unless the term says names_only; a post-1971 year is read from names and titles only. A series is held when its own name carries a sign, or half of its episodes do. A reviewed id with its reason can be added under 'ids'.",
+ "terms": [
+  {
+   "re": "\\bBBC\\s*(?:Radio|R)\\s*[34]\\b",
+   "why": "BBC Radio 3 or 4 branding"
+  },
+  {
+   "re": "\\bRadio\\s*4\\s*Extra\\b",
+   "why": "BBC Radio 4 Extra branding"
+  },
+  {
+   "re": "\\bafternoon\\s+(?:drama|play)\\b",
+   "why": "BBC Radio 4 Afternoon Drama or Play"
+  },
+  {
+   "re": "\\bcovid(?:-?19)?\\b",
+   "why": "names the COVID pandemic"
+  },
+  {
+   "re": "\\bpodcast",
+   "why": "a podcast",
+   "names_only": true
+  },
+  {
+   "re": "\\bMichael\\s+Frayn\\b",
+   "why": "a living author's recent play"
+  },
+  {
+   "re": "\\bIan\\s+Rankin\\b",
+   "why": "a living author"
+  },
+  {
+   "re": "\\bNeil\\s+Gaiman\\b",
+   "why": "a living author"
+  },
+  {
+   "re": "\\bTerry\\s+Pratchett\\b",
+   "why": "a modern author"
+  },
+  {
+   "re": "\\bHitchhiker'?s\\s+Guide\\b",
+   "why": "a 1978 program"
+  }
+ ],
+ "ids": {}
+}

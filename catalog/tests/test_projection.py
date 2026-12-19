@@ -64,7 +64,7 @@ def fixture(path):
         ("suspense|1949-09-15", 0, "susp49", "Café Night/1949.mp3", "VBR MP3", 64, 1700.0, None, 0),
         ("shadow|1938-01-02", 0, "shadow38", "shadow.mp3", "VBR MP3", 64, 1700.0, None, 0),
         ("hoorspel|1960-01-01", 0, "hoor1", "a.mp3", "VBR MP3", 64, 1700.0, None, 0),
-        ("bare|1960-01-01", 0, "bare1", "b.mp3", "VBR MP3", 64, 1700.0, None, 0),
+        ("bare|1960-01-01", 0, "bare1", "b.mp3", "VBR MP3", 64, 0.0, None, 0),
         ("bare|1943-05-25", 0, "bare2", "c.mp3", "VBR MP3", 64, 1700.0, None, 0)])
     d.executemany("INSERT INTO episode_credits VALUES (?,?,?,?,?)", [
         ("suspense|1943-05-25", "p1", "Agnes Moorehead", "cast", "Mrs. Stevenson"),
@@ -90,6 +90,21 @@ def fixture(path):
     d.commit()
     d.close()
 
+
+
+# CT-05: the broadcasts the evidence does not place stay in their show; they never become a second "Lights Out".
+_s = sqlite3.connect(":memory:")
+_s.executescript("CREATE TABLE episode_credits (episode_id); CREATE TABLE series (key);")
+_s.execute("INSERT INTO series VALUES ('lo')")
+_saved = (B.production_inputs, B.DT.productions)
+B.production_inputs = lambda *a, **k: {"lo": ({"e1": ("1934-01-01", "A"), "e2": ("1935-01-01", "B"), "e9": (None, "C")},
+                                              {}, [], [], {}, "Lights Out")}
+B.DT.productions = lambda *a: ([{"names": {"Lights Out": 2}, "eps": ["e1", "e2"], "first": "1934", "last": "1935"}], ["e9"])
+_names = {"lo": "Lights Out"}
+_moved, _rep = B.split_productions(_s, {"lo": [("e1", None, None, None), ("e2", None, None, None), ("e9", None, None, None)]},
+                                   {"e1", "e2", "e9"}, {}, {"lo": {"bag": False, "librivox": False}}, _names, None)
+B.production_inputs, B.DT.productions = _saved
+check("CT-05: an undated remainder with the show's own name stays in the show", (_moved, sorted(_names)), ({}, ["lo"]))
 
 # --- pure functions --------------------------------------------------------------
 check("year_counts: per year from the first to the last", B.year_counts(["1940-01-01", "1942-05-01", "1940-02-02"]),
@@ -247,6 +262,13 @@ with tempfile.TemporaryDirectory() as tmp:
     check("rights shown", dict(c.execute("SELECT id, rights FROM episodes")),
           {"suspense|1943-05-25": "unclaimed", "suspense|1949-09-15": "clean", "hoorspel|1960-01-01": "clean",
            "bare|1960-01-01": "clean", "bare|1943-05-25": "clean"})
+    check("CT-17: a length the probe measured as 0 is unknown (NULL), never 0 and never 0m",
+          (c.execute("SELECT length_s FROM episodes WHERE id = 'bare|1960-01-01'").fetchone()[0],
+           c.execute("SELECT length_s FROM recordings WHERE episode_id = 'bare|1960-01-01'").fetchone()[0]), (None, None))
+    check("control: a measured length stays",
+          c.execute("SELECT length_s FROM episodes WHERE id = 'bare|1943-05-25'").fetchone()[0], 1700.0)
+    check("CT-04: a series' run is the span of the episodes it serves, not the registry's run (a hidden one never counts)",
+          c.execute("SELECT first_date, last_date FROM series WHERE key = 'suspense'").fetchone(), ("1943-05-25", "1949-09-15"))
     check("genre: a series nothing else places takes the evidence the records carry, with its source",
           c.execute("SELECT genre, genre_source FROM series WHERE key = 'hoorspel'").fetchone(), ("drama", "archive.org"))
     check("control: a series with no evidence stays unassigned",
