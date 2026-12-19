@@ -544,6 +544,22 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   prepush. All 21 web gates pass locally (336 checks); the web-fit run for this commit is read after 15:37.
 - Apple (18) and Android (25) lines remain, to be swept after their packages merge.
 
+### Tick 35, 2026-12-19 15:15 Mountain: the work that matters, stated plainly (owner, twice)
+- Owner: all the recent work "are just tests ... not the work that you have documented for features, design
+  work, or significant fixes"; and "There are no builds that have ever been submitted for Google Play. That
+  is part of what needs to happen."
+- What is significant and still open, in order: (1) the catalog's 59% single uploads (I207), a pipeline rule
+  answerable from the owner's own rules: P02b, an Opus task now running; (2) Android has never been
+  submitted: the first Play release needs a signed bundle, Data safety and content-rating answers, a listing,
+  graphics and possibly a 12-tester 14-day closed test (a new personal account's gate: the owner checks the
+  Console): `docs/store/PLAY-FIRST-RELEASE.md` is being written; (3) the apps on real devices: TestFlight and
+  Play internal builds of main at 15:37; (4) the multi-person make flow end to end: P14, an Opus task
+  running; (5) Home and first run for a stranger (WK-10: Home never offers the half-heard episode), Siri and
+  voice (G5), a Top Shelf Play that resumes, the TV Back and focus work; (6) the refreshed fix list: its states
+  predate today's merges (it says 221 open; most of P05 to P12 closed rows).
+- Stopped as headline work: gate fixtures, TV CSS compatibility (done as part of the smart-TV package), and
+  the Apple and Android words sweeps (a mechanical tail, last).
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit
