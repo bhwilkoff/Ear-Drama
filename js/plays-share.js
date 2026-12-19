@@ -529,9 +529,9 @@ const PlaysShare = (() => {
     speaking_part_needs_a_voice: 'A speaking part needs a voice.',
     not_finished: 'This part is not finished.',
     invite_not_found: 'This invite does not work.',
-    not_found: 'This production is not shared with you.',
+    not_found: 'This ear drama is not shared with you.',
     no_such_take: 'This take is not available.',
-    incomplete: 'Every part must be done or left silent first.',
+    incomplete: 'Some lines still need a take.',
     reported_take: 'A chosen take has been reported.',
     consent_missing: 'Not every performer has agreed to the consent.',
     school_consent_required: 'This class needs its school\'s consent before anyone can join.',
@@ -550,8 +550,8 @@ const PlaysShare = (() => {
     bad_script_id: 'This script cannot be shared.',
     not_on_device: 'This script is not in this browser.',
     needs_account: 'Sharing needs an account.',
-    production_full: 'This production is full.',
-    too_many_productions: 'You have too many shared productions.',
+    production_full: 'This ear drama is full.',
+    too_many_productions: 'You have too many shared ear dramas.',
     too_many_takes: 'This line has too many takes.',
     take_too_long: 'A take is too long.',
     too_large: 'A take is too long.',
@@ -575,7 +575,7 @@ const PlaysShare = (() => {
     if (err.name === 'QuotaExceededError') return 'This browser is out of space.';
     const code = err.code || '';
     if (code === 'bad_name' && err.detail) return err.detail === 'title' ? 'The title is not allowed.' : `The part name ${C.partTitle(err.detail)} is not allowed.`;
-    if (code === 'too_many_scripts') return `You have shared ${err.detail || 20} scripts. Delete a production of one first.`;
+    if (code === 'too_many_scripts') return `You have shared ${err.detail || 20} scripts. Delete an ear drama of one first.`;
     if (code === 'another_part_is_recording') return `${C.partTitle(err.detail)} is still recording.`;
     if (code === 'lines_missing') {
       const n = Array.isArray(err.detail) ? err.detail.length : 0;

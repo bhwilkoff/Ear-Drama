@@ -505,7 +505,7 @@ const PlaysUI = (() => {
         helpers.navigate(`?production=${encodeURIComponent(p.id)}`, $('view-plays').hidden === false);
       } catch (err) {
         console.error(err);
-        error.textContent = 'This browser could not save a production.';
+        error.textContent = 'This browser could not save an ear drama.';
         start.disabled = false;
       }
     } }, 'Record this');
@@ -614,7 +614,7 @@ const PlaysUI = (() => {
   }
 
   /** Rule 4 of PLAYS-DESIGN §2.12, said once on the cast sheet when a revision moved a scene's bound. */
-  const RANGE_DROPPED = 'The scene\u2019s lines changed. This production is the whole play now.';
+  const RANGE_DROPPED = 'The scene\u2019s lines changed. This ear drama is the whole play now.';
 
   async function production(my, id) {
     await openStore();
@@ -625,7 +625,7 @@ const PlaysUI = (() => {
 
   function notOnDevice(body) {
     $('plays-h').textContent = 'Ear drama';
-    body.replaceChildren(h.stateBox('empty', { text: 'This production is not in this browser.' }));
+    body.replaceChildren(h.stateBox('empty', { text: 'This ear drama is not in this browser.' }));
   }
 
   async function renderProduction(body, my, id) {
@@ -737,7 +737,7 @@ const PlaysUI = (() => {
       await store.delete(p.id);
       VoiceCast.forget(VoiceCast.productionKey(p.id));
       h.navigate('?view=library&side=make', true);
-    } }, 'Delete production');
+    } }, 'Delete ear drama');
   }
 
   /* ---- Phase 2: a production shared through the Worker (PLAYS-DESIGN §11.7) ---- */
@@ -889,7 +889,7 @@ const PlaysUI = (() => {
         acts.replaceWith(reportForm(rec.id, { script: true }, (done) => {
           if (!done) { rerender(); return; }
           sharedShown = null;
-          $('plays-body').replaceChildren(h.el('p', { class: 'caption', role: 'status' }, 'Reported. This production is hidden from you.'),
+          $('plays-body').replaceChildren(h.el('p', { class: 'caption', role: 'status' }, 'Reported. This ear drama is hidden from you.'),
             h.el('div', { class: 'actions' }, deleteButton(p)));
         }, SCRIPT_REASONS));
       } }, 'Report script');
@@ -952,7 +952,7 @@ const PlaysUI = (() => {
     const rerender = () => renderProduction(body, token, id);
     if (!canShare()) {
       const can = API.plays.available();
-      body.replaceChildren(h.el('p', { class: 'caption' }, can ? 'Sign in to see this production.' : 'Not available yet.'),
+      body.replaceChildren(h.el('p', { class: 'caption' }, can ? 'Sign in to see this ear drama.' : 'Not available yet.'),
         h.el('div', { class: 'actions' }, can ? h.el('button', { type: 'button', class: 'btn', onclick: signIn }, 'Sign in') : null,
           deleteButton(p)));
       return;

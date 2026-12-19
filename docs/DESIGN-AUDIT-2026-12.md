@@ -536,6 +536,14 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   iPhone 12, Duo, iPad, Mac and the TVs against the walk's scripts, frames read, defects fixed; (4) the Apple and
   Android words sweeps and the remaining packages only after those, as the list of what the passes found.
 
+### Tick 34, 2026-12-19: the words sweep on the web (P08, web part; 1.2.42)
+- `tools/test_make_words.py --strict`: 24 web failures to 0. "production" is "ear drama" on screen, "Delete
+  ear drama", "Listen from here", the takes sheet's "Export" is "Save a copy" ("Export my data" and "Export
+  class" stay), the Worker's `incomplete` refusal reads "Some lines still need a take."; no id, key, class or
+  API field was renamed. `web` is out of the guard's pending list, so a retired word on the web now fails
+  prepush. All 21 web gates pass locally (336 checks); the web-fit run for this commit is read after 15:37.
+- Apple (18) and Android (25) lines remain, to be swept after their packages merge.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

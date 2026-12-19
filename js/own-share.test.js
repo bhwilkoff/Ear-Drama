@@ -455,7 +455,7 @@ test('every refusal has its words', () => {
   eq(said('bad_name', 'title'), 'The title is not allowed.', 'the title');
   eq(said('bad_name', 'role:ANNA'), 'The part name ANNA is not allowed.', 'the part');
   eq(said('bad_name'), 'That name is not allowed.', 'a person\'s name, as before');
-  eq(said('too_many_scripts', 20), 'You have shared 20 scripts. Delete a production of one first.', 'the cap');
+  eq(said('too_many_scripts', 20), 'You have shared 20 scripts. Delete an ear drama of one first.', 'the cap');
   for (const [code, words] of [['script_too_long', 'This script is too long to share.'], ['scripts_full', 'Sharing scripts is full.'], ['script_removed', 'This script was removed.'],
     ['script_reported', 'This script has been reported.'], ['script_damaged', 'This script did not arrive whole.'], ['no_script', 'This script has not been sent yet.']]) {
     eq(said(code), words, code);
