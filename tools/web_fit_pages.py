@@ -6,6 +6,7 @@ Reads the live catalog (network) in headless Chrome, muted; never presses Play.
 
     python3 tools/web_fit_pages.py              # exit 1 on any problem
     python3 tools/web_fit_pages.py --shots DIR  # also write a PNG per frame
+    python3 tools/web_fit_pages.py --widths 375,1440   # only these widths (default: 320, 375, 390, 430 and each item page's own)
 
 Negative control: delete the `.g-round` rule from css/styles.css; a person's window stops being round and the check fails.
 
@@ -224,7 +225,10 @@ def main():
     problems = 0
     try:
         only = sys.argv[sys.argv.index('--only') + 1] if '--only' in sys.argv else None
-        routes = [(n, q, r, s, (320, 375, 390, 430), {}) for n, q, r, s, _ in STATIC_ROUTES + person_routes()] + item_routes()
+        given = tuple(int(x) for x in sys.argv[sys.argv.index('--widths') + 1].split(',')) if '--widths' in sys.argv else None
+        routes = [(n, q, r, s, given or (320, 375, 390, 430), {}) for n, q, r, s, _ in STATIC_ROUTES + person_routes()] + item_routes()
+        if given:
+            routes = [(n, q, r, s, tuple(w for w in ws if w in given), st) for n, q, r, s, ws, st in routes]
         for name, query, ready, sel, widths, stub in routes:
             if only and not name.startswith(only):
                 continue

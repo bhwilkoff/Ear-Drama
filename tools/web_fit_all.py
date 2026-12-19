@@ -11,7 +11,7 @@ A gate gets `--widths` and `--shots` only when its own source reads them. Its ch
 when a gate ends without a verdict, when no gate ran, or when a gate that ran counted no checks: a green run
 must have done something (docs/CI-FLEET.md). The frames go to DIR/<gate>/.
 """
-import glob, os, re, subprocess, sys, time
+import glob, os, re, signal, subprocess, sys, time
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 # Seconds each gate took at 375 px on a laptop (2026-12-19); only their proportions matter.
@@ -55,10 +55,12 @@ def main():
         if shots and "'--shots'" in src:
             cmd += ['--shots', os.path.join(shots, name)]
         t0 = time.time()
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
         try:
-            out = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=timeout).stdout
-        except subprocess.TimeoutExpired as e:
-            out = (e.stdout.decode() if isinstance(e.stdout, bytes) else e.stdout or '') + f'\nTIMED OUT after {timeout} s\n'
+            out = proc.communicate(timeout=timeout)[0]
+        except subprocess.TimeoutExpired:
+            os.killpg(proc.pid, signal.SIGKILL)
+            out = (proc.communicate()[0] or '') + f'\nTIMED OUT after {timeout} s\n'
         lines = out.splitlines()
         checks = sum(1 for l in lines if re.match(r'(ok|FAIL)\s', l))
         verdict = next((l for l in reversed(lines) if re.match(r'(PASS|FAIL)\b', l)), None)
