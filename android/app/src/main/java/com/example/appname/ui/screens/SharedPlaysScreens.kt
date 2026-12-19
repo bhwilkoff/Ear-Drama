@@ -647,28 +647,26 @@ fun RemoteProductionRow(row: com.example.appname.plays.RemoteRow, onOpenProducti
     }
 }
 
-/** Classes (rule 10): a roster only. Each with its code for its teacher, Make a class, Join a class. */
+/** Classes (rule 10): each with its code for its teacher, and Make a class. A student joins by the class code at Record's Join field. */
 @Composable
 fun ClassesBlock() {
     val sharing = LocalAppContainer.current.sharing
     val classes by sharing.classes.collectAsState()
     val scope = rememberCoroutineScope()
     var making by remember { mutableStateOf(false) }
-    var joining by remember { mutableStateOf(false) }
     SectionHeader("Classes")
     classes?.let { answer ->
         (answer.teaching + answer.memberOf).forEach { row -> ClassItem(row) }
     }
     Row(Modifier.padding(horizontal = Spacing.S4.dp), horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
         OutlinedButton(onClick = { making = true }) { Text("Make a class") }
-        OutlinedButton(onClick = { joining = true }) { Text("Join a class") }
     }
-    ClassDialogs(making, joining, { making = false }, { joining = false }, scope)
+    ClassDialogs(making, { making = false }, scope)
 }
 
-/** The Make a class and Join a class dialogs, shown while their flag is set. */
+/** The Make a class dialog, shown while its flag is set. */
 @Composable
-internal fun ClassDialogs(making: Boolean, joining: Boolean, onMakingDone: () -> Unit, onJoiningDone: () -> Unit, scope: CoroutineScope) {
+internal fun ClassDialogs(making: Boolean, onMakingDone: () -> Unit, scope: CoroutineScope) {
     val sharing = LocalAppContainer.current.sharing
     if (making) {
         ClassDialog(
@@ -677,16 +675,6 @@ internal fun ClassDialogs(making: Boolean, joining: Boolean, onMakingDone: () ->
             withUnder13 = true,
             onDismiss = onMakingDone,
             onConfirm = { text, under13 -> sharing.makeClass(text, under13) },
-            scope = scope,
-        )
-    }
-    if (joining) {
-        ClassDialog(
-            title = "Join a class",
-            confirm = "Join",
-            withUnder13 = false,
-            onDismiss = onJoiningDone,
-            onConfirm = { text, _ -> sharing.joinClass(text) },
             scope = scope,
         )
     }

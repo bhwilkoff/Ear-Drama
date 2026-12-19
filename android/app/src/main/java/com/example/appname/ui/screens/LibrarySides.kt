@@ -256,21 +256,25 @@ fun rememberMarkedScripts(): Int {
     return n
 }
 
-/** Make a class and Join a class: a door on Record, not Library (owner 2026-11-23). Signed in, not a TV. */
+/**
+ * Make a class: a door on Record, not Library (owner 2026-11-23). Drawn signed out too, where it opens the sign-in with
+ * its reason. Not a TV. A student joins with the class code at Record's Join field (a seat, no account).
+ */
 @Composable
 fun ClassDoors() {
     val container = LocalAppContainer.current
     val account by container.accounts.account.collectAsState()
-    if (account == null || LocalIsTelevision.current) return
+    if (LocalIsTelevision.current) return
     var making by remember { mutableStateOf(false) }
-    var joining by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     Row(Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp), horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
-        OutlinedButton(onClick = { making = true }) { Text("Make a class") }
-        OutlinedButton(onClick = { joining = true }) { Text("Join a class") }
+        OutlinedButton(onClick = { if (account == null) container.plays.accountAsk.value = CLASS_NEEDS_ACCOUNT else making = true }) { Text("Make a class") }
     }
-    ClassDialogs(making, joining, { making = false }, { joining = false }, scope)
+    ClassDialogs(making, { making = false }, scope)
 }
+
+/** The web's words for the same refusal (js/api.js `unauthorized`). */
+internal const val CLASS_NEEDS_ACCOUNT = "Classes need an account."
 
 /** A play's productions, opened from Productions' one row per play. */
 @Composable

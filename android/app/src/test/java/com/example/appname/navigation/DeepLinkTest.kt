@@ -11,11 +11,37 @@ class DeepLinkTest {
         assertEquals(InboxRequest.ReadRoom("ABC123", true), DeepLink.parse("https://eardrama.org/read/ABC123?screen"))
         assertEquals(InboxRequest.ReadRoom("ABC123", true), DeepLink.parse("https://eardrama.org/read/ABC123?screen=1"))
         assertEquals(null, DeepLink.parse("eardrama://read/ABCDEU"))
-        assertEquals(null, DeepLink.parse("https://eardrama.org/read"))
+        assertEquals("the address a share card names is the Join field", InboxRequest.Join, DeepLink.parse("https://eardrama.org/read"))
+        assertEquals(InboxRequest.Join, DeepLink.parse("https://eardrama.org/read/"))
+        assertEquals(InboxRequest.Join, DeepLink.parse("eardrama://read"))
+        assertEquals("the field is on Record, never Home", Tab.Record, InboxRequest.Join.tab)
         assertEquals(InboxRequest.ReadPair, DeepLink.parse("eardrama://read/pair"))
         assertEquals(InboxRequest.ReadPair, DeepLink.parse("https://eardrama.org/read/pair"))
         assertEquals(InboxRequest.Parts, DeepLink.parse("eardrama://parts"))
         assertEquals(InboxRequest.Parts, DeepLink.parse("https://eardrama.org/parts"))
+    }
+
+    @Test fun `a class's link carries its code in the fragment`() {
+        assertEquals(InboxRequest.ReadRoom("7K3M9Q", false, classCode = "ABCD2345"), DeepLink.parse("https://eardrama.org/read/7K3M9Q#class=abcd2345"))
+        assertEquals(InboxRequest.ReadRoom("7K3M9Q", false, classCode = "ABCD2345"), DeepLink.parse("eardrama://read/7K3M9Q#class=ABCD-2345"))
+        assertEquals("a fragment that is no class code is ignored", InboxRequest.ReadRoom("7K3M9Q", false), DeepLink.parse("https://eardrama.org/read/7K3M9Q#class=ABC"))
+        assertEquals(InboxRequest.ClassParts("ABCD2345"), DeepLink.parse("https://eardrama.org/parts#class=ABCD2345"))
+        assertEquals(InboxRequest.ClassParts("ABCD2345"), DeepLink.parse("eardrama://parts#class=abcd2345"))
+        assertEquals(InboxRequest.Parts, DeepLink.parse("https://eardrama.org/parts#class=nope"))
+    }
+
+    /** Every link a share card carries is one the router opens, and every one the Join field hands on is routed the same. */
+    @Test fun `the share card's links and the Join field's hand-ons route`() {
+        val origin = com.example.appname.plays.JoinCore.ORIGIN
+        assertEquals(InboxRequest.ReadRoom("7K3M9Q", false), DeepLink.parse(com.example.appname.plays.JoinCore.roomLink(origin, "7K3M9Q")))
+        assertEquals(InboxRequest.ReadRoom("7K3M9Q", false, classCode = "ABCD2345"), DeepLink.parse(com.example.appname.plays.JoinCore.roomLink(origin, "7K3M9Q", "ABCD2345")))
+        assertEquals(InboxRequest.ClassParts("ABCD2345"), DeepLink.parse(com.example.appname.plays.JoinCore.partsLink(origin, "ABCD2345")))
+        fun handed(typed: String) = (com.example.appname.plays.JoinCore.target(typed) as com.example.appname.plays.JoinCore.Target.Link).href.let { DeepLink.parse(origin + it) }
+        assertEquals(InboxRequest.Parts, handed("eardrama.org/parts"))
+        assertEquals(InboxRequest.ReadRoom("7K3M9Q", true), handed("https://eardrama.org/read/7K3M9Q?screen"))
+        assertEquals(InboxRequest.Join, handed("eardrama.org/read"))
+        assertEquals(InboxRequest.Room("ABC123"), handed("https://eardrama.org/?room=ABC123"))
+        assertNull("a page the app has no screen for goes to the browser", handed("eardrama.org/credits/"))
     }
 
     @Test fun `a series link and its twin open the series`() {

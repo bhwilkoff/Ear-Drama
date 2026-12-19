@@ -33,14 +33,26 @@ sealed interface InboxRequest {
     /** DEBUG door `appname_start_along`: a finished drama's page with Listen pressed, so its read-along follows the files (a TV too). */
     data class Along(val pid: String) : InboxRequest
 
-    /** A read room by code (DEEP_LINKS.md `read/{CODE}`); [screen] opens it as the shared screen; [seat] is the DEBUG seat door. */
-    data class ReadRoom(val code: String, val screen: Boolean = false, val seat: String? = null) : InboxRequest
+    /**
+     * A read room by code (DEEP_LINKS.md `read/{CODE}`); [screen] opens it as the shared screen; [seat] is the DEBUG seat door;
+     * [classCode] is a class reading's `#class=CODE`, which takes a device with no seat straight to the class's names.
+     */
+    data class ReadRoom(val code: String, val screen: Boolean = false, val seat: String? = null, val classCode: String? = null) : InboxRequest
+
+    /** `read` with no code (`eardrama.org/read`, the address a share card names): Record's Join field. A TV says where to open it. */
+    data object Join : InboxRequest {
+        /** Where the field is: Record, never Home (Decision 089). */
+        val tab = com.example.appname.navigation.Tab.Record
+    }
 
     /** `read/pair` or the DEBUG door `appname_start_read_pair`: a TV's pairing screen. */
     data object ReadPair : InboxRequest
 
     /** `parts` (`https://eardrama.org/parts`): the "Your parts" screen, a seat's parts at home. Not on a TV. */
     data object Parts : InboxRequest
+
+    /** `parts#class={CODE}` (a class's share card): "Your parts" at that class's names. Not on a TV. */
+    data class ClassParts(val code: String) : InboxRequest
 
     /** A text another app shared or opened here (ANDROID-DESIGN §4.23 item 1): Add a script, with it in the field. Not on a TV. */
     data class AddScript(val incoming: com.example.appname.ui.screens.OwnIncoming) : InboxRequest

@@ -208,6 +208,14 @@ opens on a large blank square where its label should be (to trace). No app code 
   an account.". Open: a pasted Listen Together link is refused (Apple has no route for it); A14's
   room-kind probe relies on the Worker's order of refusals.
 
+### Tick 10, 2026-12-18: Join on Android (1.2.22); unit 1 is on every platform
+- A01, A02, A10, A21 closed in code, A11 for links, A30's sentence on a TV. Cloud build, unit tests and
+  lint green; frames drawn in the cloud and the Join field's read. **Not on a device.**
+- The words agree across web, Apple and Android (Apple in title case): "Code or link", "Join", "That is
+  not a code or an Ear Drama link.", "No reading with that code.", "Classes need an account.".
+- Open: three reader render tests fail on a mock at `ReaderScreen.kt:1819`; a hand-typed room code in
+  a class reading still asks for the class code on all three (needs the Worker).
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit
@@ -215,7 +223,6 @@ keeps its worktree under `.claude/worktrees/`; resume it or finish its branch by
 
 | Unit | Branch | State |
 |---|---|---|
-| Android: Join and the share card | `worktree-agent-a355fe3bef0ca5729` (pushed) | waiting on the cloud Android build |
 | Worker: parallel parts (Decision 098) | on main, **deployed 2026-12-18 17:20 Mountain**, version c2ab6130 from 9b2c354e | health and read routes answer; two accounts claiming at once on the live Worker is not yet seen (unit 8) |
 
 Next, in the ledger's order (`docs/audit/2026-12/BUILD-LEDGER.md`), one or two builders at a time:
