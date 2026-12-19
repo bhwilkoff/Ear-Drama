@@ -70,9 +70,21 @@ class RecordingSession(
     private var phaseNow: Phase
         get() = _phase.value
         set(value) {
+            if (value is Phase.RoomTone || value is Phase.Cue || value is Phase.Listening) _notice.value = null
             _phase.value = value
             onPhase?.invoke(value)
         }
+    private val _notice = MutableStateFlow<String?>(null)
+
+    /** Why the last take kept nothing, or why the microphone closed, for the status line; cleared when the next cue or take begins. */
+    val notice: StateFlow<String?> = _notice
+    private val _open = MutableStateFlow(false)
+
+    /** [started] as state: the screen goes back to Start recording when the microphone closes under it. */
+    val open: StateFlow<Boolean> = _open
+
+    /** Called after the microphone closed without the performer asking ([interrupt]). */
+    var onClose: (() -> Unit)? = null
     private val _production = MutableStateFlow(production)
     val production: StateFlow<Production> = _production
     private val _mode = MutableStateFlow(Mode.Step)
@@ -89,7 +101,14 @@ class RecordingSession(
     /** The stand-in's speed, adjustable (§7). */
     var standInRate = 1f
     var started = false
-        private set
+        private set(value) {
+            field = value
+            _open.value = value
+        }
+    private var beginToken = 0
+
+    /** Why the microphone was taken away under an open take, which may still be kept (PLAYS-DESIGN §4.7 rules 3 and 4). */
+    private var salvage: AudioInterruption? = null
     var echoCancelled = false
         private set
     var lastTakeBleed = false
@@ -110,8 +129,14 @@ class RecordingSession(
             else -> false
         }
 
+    init {
+        audio.onInterruption { interrupt(it) }
+    }
+
     suspend fun begin(echoCancelled: Boolean) {
         if (started) return
+        val token = ++beginToken
+        _notice.value = null
         try {
             audio.start(echoCancelled)
         } catch (e: Exception) {
@@ -124,6 +149,7 @@ class RecordingSession(
         for (second in ROOM_TONE_SECONDS downTo 1) {
             phaseNow = Phase.RoomTone(second)
             wait(1_000)
+            if (!started || token != beginToken) return
         }
         val tone = audio.endCapture()
         roomToneRMS = LineEndDetector.rms(tone.samples)
@@ -159,6 +185,7 @@ class RecordingSession(
     private suspend fun listenAndKeep(lineID: String, heard: Map<String, String>, credit: PartID = part, kind: Take.Capture? = null, cue: String? = null): Take? {
         announce()
         if (!started) return null
+        salvage = null
         phaseNow = Phase.Listening(lineID, run = _run.value != null)
         detector = LineEndDetector(TakeAudio.SAMPLE_RATE.toDouble(), roomToneRMS)
         val done = CompletableDeferred<Unit>()
@@ -166,14 +193,24 @@ class RecordingSession(
         audio.beginCapture { chunk -> hear(chunk) }
         done.await()
         val capture = audio.endCapture()
-        val window = LineEndDetector.window(detector?.onset, detector?.end, capture.samples.size, capture.sampleRate)
+        val onset = detector?.onset
+        val window = LineEndDetector.window(onset, detector?.end, capture.samples.size, capture.sampleRate)
         detector = null
+        val salvaged = salvage
+        salvage = null
         val kept = capture.slice(window)
         val bleed = heldStandIns.any {
             BleedCheck.score(kept.samples, it.samples, kept.sampleRate) >= BleedCheck.THRESHOLD
         }
         heldStandIns = ArrayList()
-        if (!started || kept.samples.isEmpty()) return null
+        if (!started && salvaged == null) return null
+        // A dead input is never a take; sound with no onset is kept whole (PLAYS-DESIGN §4.7 rule 2).
+        if (kept.samples.isEmpty() || (onset == null && LineEndDetector.isDead(capture.samples))) {
+            if (salvaged == null) _notice.value = HEARD_NOTHING
+            return null
+        }
+        // An input the system took keeps what it heard only when speech had begun (rule 3); leaving the app keeps the take (rule 4).
+        if (onset == null && salvaged != null && salvaged != AudioInterruption.LeftApp) return null
         return try {
             store.takeWrite(_production.value.id) {
                 val file = store.writeTake(kept, _production.value, lineID)
@@ -421,6 +458,28 @@ class RecordingSession(
         _production.value = latest
     }
 
+    /**
+     * The system took the microphone, or the app left the foreground (PLAYS-DESIGN §4.7 rules 3 and 4): the cue stops, a take
+     * that was open is kept (when the system took the input, only if speech had begun), the microphone closes, and [notice] says why. A run ends with its takes kept.
+     * Nothing here starts again: the performer presses Start recording.
+     */
+    fun interrupt(why: AudioInterruption) {
+        if (!started) return
+        val busy = isBusy
+        runToken += 1
+        cueToken += 1
+        salvage = why.takeIf { _phase.value is Phase.Listening }
+        started = false
+        finishListening()
+        audio.stopPlayback()
+        audio.stop()
+        _run.value = null
+        if (salvage == null) heldStandIns = ArrayList()
+        phaseNow = Phase.Idle
+        _notice.value = why.message ?: if (busy) LEFT_APP else null
+        onClose?.invoke()
+    }
+
     fun end() {
         runToken += 1
         started = false
@@ -445,6 +504,8 @@ class RecordingSession(
 
     companion object {
         const val ROOM_TONE_SECONDS = 5
+        const val HEARD_NOTHING = "The microphone heard nothing."
+        const val LEFT_APP = "The take stopped when you left the app."
         private const val LEVEL_GAIN = 6f
     }
 }

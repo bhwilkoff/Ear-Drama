@@ -355,7 +355,9 @@ private fun roomRecord(
 ): com.example.appname.plays.ReadRecord {
     val first = script.castParts.firstOrNull { it.id.isSpeaking }?.id ?: com.example.appname.plays.PartID.DIRECTIONS
     val api = com.example.appname.plays.PlaysApi(container.accounts.worker)
-    return com.example.appname.plays.ReadRecord(
+    val accessibility = context.getSystemService(android.view.accessibility.AccessibilityManager::class.java)
+    lateinit var record: com.example.appname.plays.ReadRecord
+    record = com.example.appname.plays.ReadRecord(
         wire = container.readWire, session = session, store = container.plays.store, script = script, scope = scope,
         engineFor = { production ->
             val stub = BuildConfig.DEBUG && com.example.appname.navigation.StudioDoor.stub
@@ -364,11 +366,20 @@ private fun roomRecord(
                 com.example.appname.plays.RecordingSession(
                     production, script, first, container.plays.store, audio, SilentStandIn(),
                     wait = if (stub) ({ kotlinx.coroutines.delay(150) }) else ({ ms -> kotlinx.coroutines.delay(ms) }),
+                    announce = {
+                        // As in the studio: TalkBack says "Your line" before the microphone opens, never into the take.
+                        if (accessibility?.isTouchExplorationEnabled == true) {
+                            record.setAnnouncing(true)
+                            kotlinx.coroutines.delay(1_200)
+                            record.setAnnouncing(false)
+                        }
+                    },
                 ),
             )
         },
         upload = { pid, takeId, bytes, meta -> api.upload(pid, takeId, bytes, meta) },
     )
+    return record
 }
 
 @Composable

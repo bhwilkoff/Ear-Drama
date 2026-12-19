@@ -191,6 +191,12 @@ opens on a large blank square where its label should be (to trace). No app code 
 - Deploy follows CI: `tools/cf.sh wrangler deploy`, then an invitation read while a part is held must
   still offer the next part.
 
+### Tick 8, 2026-12-18: an honest microphone on Android (1.2.19)
+- A04, A05, A08 closed in code, with A17's missing confirmation and A40's labels. Cloud build, unit
+  tests and lint green. **Not seen on a device**; ANDROID-DESIGN §12 still says so, truthfully (A09).
+- Open on Android: the overrun rule (a line that never ends); the own-sound recorder's denial has no
+  Open settings; the old recorder's route remains (A44).
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit
@@ -198,7 +204,6 @@ keeps its worktree under `.claude/worktrees/`; resume it or finish its branch by
 
 | Unit | Branch | State |
 |---|---|---|
-| Android: honest microphone (A04, A05, A08) | `worktree-agent-a43203ef94de5a355` (pushed) | waiting on the cloud Android build; same rule |
 | Apple: Join and the share card | `worktree-agent-a9680ba94e5fc946b` (pushed) | waiting on the cloud Apple build |
 | Android: Join and the share card | `worktree-agent-a355fe3bef0ca5729` (pushed) | waiting on the cloud Android build |
 | Worker: parallel parts (Decision 098) | on main, **deployed 2026-12-18 17:20 Mountain**, version c2ab6130 from 9b2c354e | health and read routes answer; two accounts claiming at once on the live Worker is not yet seen (unit 8) |

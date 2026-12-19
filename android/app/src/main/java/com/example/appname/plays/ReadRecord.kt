@@ -22,6 +22,15 @@ interface RoomEngine {
     fun stopListening()
     suspend fun record(line: String, credit: PartID): Take?
     fun end()
+
+    /** Why the last take kept nothing or the microphone closed (research 11 E5, E29). */
+    val notice: String? get() = null
+
+    /** The system took the microphone, or the app left the foreground: the engine closes and never reopens by itself. */
+    fun interrupt(why: AudioInterruption) {}
+
+    /** Who to tell when the engine closed that way. */
+    fun onClose(listener: () -> Unit) {}
 }
 
 class SessionRoomEngine(private val session: RecordingSession) : RoomEngine {
@@ -31,6 +40,9 @@ class SessionRoomEngine(private val session: RecordingSession) : RoomEngine {
     override fun stopListening() = session.stopListening()
     override suspend fun record(line: String, credit: PartID) = session.recordInRoom(line, credit)
     override fun end() = session.end()
+    override val notice get() = session.notice.value
+    override fun interrupt(why: AudioInterruption) = session.interrupt(why)
+    override fun onClose(listener: () -> Unit) { session.onClose = listener }
 }
 
 data class RecordState(
@@ -43,6 +55,10 @@ data class RecordState(
     val arrived: Int = 0,
     val lastError: String? = null,
     val failed: String? = null,
+    /** "The microphone heard nothing.", or why the microphone closed; the room bar's refusal line. */
+    val notice: String? = null,
+    /** TalkBack is being told "Your line" before the microphone opens. */
+    val announcing: Boolean = false,
 )
 
 /**
@@ -118,6 +134,7 @@ class ReadRecord(
     private suspend fun engine(): RoomEngine {
         engine?.let { return it }
         val made = engineFor(production())
+        made.onClose { _state.update { it.copy(armed = false, announcing = false, notice = made.notice) } }
         engine = made
         return made
     }
@@ -126,9 +143,15 @@ class ReadRecord(
     suspend fun arm() {
         val e = engine()
         e.begin()
-        _state.update { it.copy(armed = e.started, failed = e.failed) }
+        _state.update { it.copy(armed = e.started, failed = e.failed, notice = null) }
         if (e.started) onSnapshot()
     }
+
+    /** The app left the foreground: the microphone closes, and Start recording is the way back. */
+    fun leftApp() { engine?.interrupt(AudioInterruption.LeftApp) }
+
+    /** The session's announce step: the room bar says "Your line" to a screen reader while this is on. */
+    fun setAnnouncing(on: Boolean) { _state.update { it.copy(announcing = on) } }
 
     /** Stop: the reader's tap ends the take now (the line-end detector ends it on its silence otherwise). */
     fun stop() { engine?.stopListening() }
@@ -151,7 +174,7 @@ class ReadRecord(
         } catch (_: Exception) {
             null
         }
-        _state.update { it.copy(recording = null) }
+        _state.update { it.copy(recording = null, announcing = false, notice = engine?.notice) }
         if (stopped) return
         if (take == null) {
             justDid = null
