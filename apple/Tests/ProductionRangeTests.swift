@@ -125,10 +125,9 @@ nonisolated private func rangeAnswers(_ core: RangeCore) throws -> [String] {
     } catch { bad.append("export threw \(error)") }
 
     do {
-        let recording = try Relay.take(.role("DEMEA"), performer: nil, in: try G.production(core, chosen: after), script: script)
-        let through = try Relay.finish(.role("DEMEA"), in: recording, script: script)
-        want(through.state(of: .role("DEMEA")).status, .done, "finish in range")
-    } catch { bad.append("a part of the range could not be taken and finished: \(error)") }
+        let taken = try Relay.take(.role("DEMEA"), performer: nil, in: try G.production(core, chosen: after), script: script)
+        want(taken.state(of: .role("DEMEA")).status, .done, "taken in range with every line of the range in: done at once")
+    } catch { bad.append("a part of the range could not be taken: \(error)") }
     do {
         _ = try Relay.take(.role("SYRUS"), performer: nil, in: p0, script: script)
         bad.append("a part outside the range was taken")

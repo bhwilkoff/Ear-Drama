@@ -4,6 +4,7 @@ name: Apple plays check
 # compiles the app; it runs no tests). December 2026 audit, A1/A5/A6: a dead input keeps nothing and a quiet reader is kept, a microphone
 # taken away ends the take and never reopens it, a seat's Record reaches the studio, the wake holder counts. Each
 # rule has a mutant that must fail (docs/ENGINEERING-PROCESS.md: a test is not a test until seen to fail).
+# Decision 098 (PLAYS-DESIGN §2.13): catalog/tests/golden/part_states.json through Relay.swift, and one microphone a device.
 
 on:
   push:
@@ -11,7 +12,11 @@ on:
             'apple/Core/Plays/PlayAudioMath.swift', 'apple/Core/Plays/ReadRecord.swift', 'apple/Core/Plays/RelayAcrossTime.swift',
             'apple/Tests/MicWatchTests.swift', 'apple/Tests/PlaysTests.swift', 'apple/Tests/ReadRecordTests.swift',
             'apple/Tests/FoldContinuityTests.swift', 'apple/Core/Plays/JoinCore.swift', 'apple/Tests/JoinCoreTests.swift',
-            'apple/Tests/DeepLinkTests.swift', '.github/workflows/apple-plays-check.yml']
+            'apple/Tests/DeepLinkTests.swift', 'apple/Core/Plays/Relay.swift', 'apple/Core/Plays/Production.swift',
+            'apple/Core/Plays/PlayFiles.swift', 'apple/Core/Plays/StudioCore.swift', 'apple/Core/Plays/PlaysShare.swift',
+            'apple/Core/Plays/FinishedDramas.swift', 'apple/Tests/PartStatesTests.swift', 'apple/Tests/PlaysShareTests.swift',
+            'apple/Tests/FinishedDramasTests.swift', 'catalog/tests/golden/part_states.json',
+            '.github/workflows/apple-plays-check.yml']
   workflow_dispatch:
 
 concurrency:
@@ -44,7 +49,10 @@ jobs:
             -only-testing:EarDramaTests/FlaggedTakeTests -only-testing:EarDramaTests/StudioTests \
             -only-testing:EarDramaTests/FoldContinuityTests -only-testing:EarDramaTests/ReadRecordTests \
             -only-testing:EarDramaTests/RelayAcrossTimeTests -only-testing:EarDramaTests/JoinCoreTests \
-            -only-testing:EarDramaTests/DeepLinkTests \
+            -only-testing:EarDramaTests/DeepLinkTests -only-testing:EarDramaTests/PartStatesTests \
+            -only-testing:EarDramaTests/RelayTests -only-testing:EarDramaTests/PlaysSharePendingTests \
+            -only-testing:EarDramaTests/PlaysShareMirrorTests -only-testing:EarDramaTests/FinishedDramasTests \
+            -only-testing:EarDramaTests/ProductionRangeTests -only-testing:EarDramaTests/SoundPartTests \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log \
             | grep -E "error:|warning:|Test (Suite|Case|run)|✔|✘|passed|failed|TEST (SUCCEEDED|FAILED)" | tail -200
       # Applied to the checkout only, never committed. The first is the code as it was before the audit.
@@ -70,3 +78,6 @@ jobs:
           run_mutant apple/Core/Plays/RecordingSession.swift 's/if isBusy || capturingOwn || (run != nil \&\& phase != .runReview) {/if ended {/' MicrophoneLossTests
           run_mutant apple/Core/Plays/RelayAcrossTime.swift 's/            update(taken)/            _ = taken/' SeatStudioTests
           run_mutant apple/Core/Plays/MicWatch.swift 's/guard holders.remove(id) != nil, holders.isEmpty else { return }/guard holders.remove(id) != nil else { return }/' ScreenAwakeTests
+          # Decision 098: "a claim is refused while another part records" must fail the part-states golden.
+          run_mutant apple/Core/Plays/Relay.swift 's/\[.open, .silent\].contains(production.state(of: part).status) else { throw .notOpen }/[.open, .silent].contains(production.state(of: part).status), firstHeld(production, script) == nil else { throw .notOpen }/' PartStatesTests
+          run_mutant apple/Core/Plays/RecordingSession.swift 's/guard let part = Self.holder(of: store, besides: self) else { return false }/guard let part = Self.holder(of: store, besides: self), ended else { return false }/' RecordingModeTests

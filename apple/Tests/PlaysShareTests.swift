@@ -286,7 +286,7 @@ struct PlaysSharePendingTests {
         #expect(director.filter(\.replace).map(\.id) == ["L2", "L5"] && director.filter(\.needsReason).count == 3)
         rec.archive = .init(status: "queued")
         #expect(PlaysShare.changeableLines(rec, script, me).isEmpty)
-        #expect(PlaysShare.ownParts(rec, me).isEmpty)
+        #expect(PlaysShare.ownParts(rec, me) == [molly], "a done part of mine is mine, published or not")
         rec.archive = .init(status: "published")
         #expect(PlaysShare.ownParts(rec, me) == [molly])
     }
@@ -297,9 +297,13 @@ struct PlaysSharePendingTests {
         let local = try sharedProduction(store, script, [sharedTake("t-new", line: "L4", part: molly)])
         var rec = mollyIsMine(takes: [serverTake("t-L4", line: "L4", part: molly, user: me)])
         rec.parts[molly.rawValue] = .init(status: .done, performer: "Me", userID: me)
-        #expect(PlaysShare.pending(local, script, rec, me).isEmpty)
+        #expect(PlaysShare.pending(local, script, rec, me).map(\.id) == ["t-new"], "the holder of a done part still sends a new take (§2.13 rule 6)")
         rec.archive = .init(status: "published")
         #expect(PlaysShare.pending(local, script, rec, me).map(\.id) == ["t-new"])
+        #expect(PlaysShare.onThisDevice(local, script, rec, me, sent: nil) == 1 && PlaysShare.onThisDevice(local, script, rec, me, sent: ["t-new"]) == 0)
+        #expect(PlaysShare.onThisDeviceLine(1) == "1 take on this device" && PlaysShare.onThisDeviceLine(3) == "3 takes on this device")
+        rec.parts[molly.rawValue] = .init(status: .done, performer: "Bo", userID: "user-bo")
+        #expect(PlaysShare.pending(local, script, rec, me).isEmpty, "never another person's part")
     }
 
     @Test func removingALineAsksTheWorkerWithTheReason() async throws {
@@ -346,13 +350,33 @@ struct PlaysShareMirrorTests {
         #expect(here.state(of: molly) == PartState(status: .open, performer: nil))
         #expect(here.state(of: fibber) == PartState(status: .done, performer: "Bo"))
         #expect(here.state(of: .sound).status == .silent)
-        #expect(Relay.current(here, script) == nil)
+        #expect(Relay.firstHeld(here, script) == nil)
 
         let ann = PlaysShare.mirror(local, rec, "user-ann")
         #expect(ann.state(of: molly) == PartState(status: .recording, performer: "Ann"))
         // Signed out, nobody's claim records here.
         #expect(PlaysShare.mirror(local, rec, nil).state(of: molly).status == .open)
-        #expect(!PlaysShare.canClaim(rec, fibber) && PlaysShare.recordingPart(rec) == molly)
+        #expect(!PlaysShare.canClaim(rec, fibber) && !PlaysShare.canClaim(rec, molly), "a done part and a held one are taken")
+    }
+
+    /// §2.13 rule 6. The break: `canClaim` refusing while `recordingPart` is not nil.
+    @Test func anOpenOrSilentPartIsClaimedWhateverElseIsHeldAndADonePartStaysItsHolders() {
+        let script = shareScript()
+        var rec = record(parts: [
+            molly.rawValue: .init(status: .recording, performer: "Ann", userID: "user-ann"),
+            fibber.rawValue: .init(status: .open),
+            "sound": .init(status: .silent),
+        ])
+        #expect(PlaysShare.canClaim(rec, fibber), "open, while Ann holds another part")
+        #expect(PlaysShare.canClaim(rec, .sound), "a silent part is taken")
+        rec.parts[fibber.rawValue] = .init(status: .done, performer: "Me", userID: me)
+        #expect(PlaysShare.isMine(rec, fibber, me) && !PlaysShare.isMine(rec, molly, me) && !PlaysShare.isMine(rec, fibber, nil))
+        let here = PlaysShare.mirror(Production(script: script), rec, me)
+        #expect(here.state(of: fibber) == PartState(status: .done, performer: "Me"))
+        rec.chosen = Dictionary(uniqueKeysWithValues: script.speechLineIDs.map { ($0, "t-\($0)") })
+        #expect(PlaysShare.complete(rec, script), "lines only: a held part with every line in does not stop Publish")
+        rec.chosen["L1"] = nil
+        #expect(!PlaysShare.complete(rec, script))
     }
 
     @Test func otherMembersTakesArriveAsNewFilesAndTheirChoicesFollow() async throws {

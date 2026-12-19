@@ -273,7 +273,8 @@ only here:
      on the row. A second Studio window on another part of the same production is allowed; only one holds
      the microphone, and the other's record control shows "{Part} is still recording." while it does.
   2. **Done** is the inspector's and the dock's primary button when the part is whole, with Return as its key;
-     it closes the Studio window to the production's. The **Recording** menu loses Done With This Part and
+     it closes the Studio window to the production's; in the **Recording** menu Return's item reads **Done**
+     then, and **Keep** in a review. The **Recording** menu loses Done With This Part and
      gains **Microphone…**, which opens the check.
   3. **The microphone check** names the input (`AVCaptureDevice.default(for: .audio)?.localizedName`) and,
      when the Mac has more than one input, offers them in a `Picker` (a pop-up menu); the route is read from
@@ -320,7 +321,7 @@ only here:
     device-voice ring and voice name after each other part's name on the page (a
     click opens that part's voice picker; PLAYS-DESIGN §2.9 rule 3a), the current
     line's take list (a `List`: play, With Cue, choose, Delete on unchosen takes,
-    Record Again), the cast with voices, Listen Through From Here, Delete Unused
+    Record Again), the cast with voices, Listen From Here, Delete Unused
     Takes (confirmation with the count) and Microphone… (*Replaced* 2026-12-18: Done With This Part; §4.5d item 2). A **Recording**
     menu carries every key (Space record / stop, J / K my lines, R again,
     Return keep, ⌥⌘I the inspector). Each of my lines shows its take state after
@@ -341,7 +342,7 @@ only here:
     view and its rules hold here; web sibling WEB-DESIGN §4.16 item 14a). The
     Sound part's **inspector is the board** (the slot, In This Cue with the
     selected sound's settings, the search field at its top, the categories, the
-    results, Mine, Listen Through From Here, Done With This Part) with the dock's
+    results, Mine, Listen From Here; *Replaced* 2026-12-18, §4.5d item 2: Done With This Part) with the dock's
     status and transport at its head, since a Mac window has no dock. **Add a
     Sound Here** is in the page's context menu (with a selection: a double-click
     or a drag first) and in the **Recording** menu for the current slot's line.

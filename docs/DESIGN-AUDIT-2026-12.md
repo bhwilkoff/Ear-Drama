@@ -216,6 +216,14 @@ opens on a large blank square where its label should be (to trace). No app code 
 - Open: three reader render tests fail on a mock at `ReaderScreen.kt:1819`; a hand-typed room code in
   a class reading still asks for the class code on all three (needs the Worker).
 
+### Tick 11, 2026-12-18: parts on Apple (unit 4, Decision 098; 1.2.23)
+- A7, A8, A15 and A3's second-production half closed in code. The golden part states pass through
+  `Relay.swift` in the cloud, and the mutant "a claim is refused while another part records" fails
+  them. iOS, macOS and tvOS compile with no warnings. **Not on a device; shared sending not yet run
+  against the live Worker.**
+- Differs from §2.13 and to settle on a device: Invite makes the link but opens the share sheet only on
+  a second tap; the one-microphone refusal shows in the studio rather than on the cast card.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit
@@ -225,7 +233,6 @@ keeps its worktree under `.claude/worktrees/`; resume it or finish its branch by
 |---|---|---|
 | Worker: parallel parts (Decision 098) | on main, deployed 2026-12-18 17:20 Mountain, version c2ab6130 | two accounts claiming at once on the live Worker is not yet seen (unit 8) |
 | Web: parts held, put down, done (098) | a builder's worktree branch, started 2026-12-18 18:35 | building |
-| Apple: parts held, put down, done (098) | a builder's worktree branch, started 2026-12-18 18:35 | building |
 
 Units 1 (Join) and 2 (an honest microphone) are on main for web, Apple and Android; unit 3 (the class
 page) for the web only. Two builders at most at a time (owner, 2026-12-18).

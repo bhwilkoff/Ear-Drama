@@ -696,14 +696,10 @@ struct SoundBoardView: View {
             Button {
                 model.listenFromHere()
             } label: {
-                Label(model.listen.isRunning ? "Stop Listening" : "Listen Through From Here",
+                Label(model.listen.isRunning ? "Stop Listening" : "Listen From Here",
                       systemImage: model.listen.isRunning ? "stop.fill" : "play.fill")
             }
             .disabled(model.session.isBusy)
-            if !model.shared {
-                Button("Done With This Part") { model.finish() }
-                    .disabled(model.studio.locked || sound.recordingOwn)
-            }
             if let refusal = model.refusal {
                 Text(verbatim: refusal).font(TypeRamp.caption).foregroundStyle(Color.semanticError)
             }

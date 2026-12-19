@@ -30,13 +30,13 @@ final class StudioModel {
     let studio: StudioController
     let listen: LiveListenThrough
     var gate: Gate = .ready
-    /// The phone's sheet: takes, cast, listen through, delete unused, done.
+    /// The phone's sheet: takes, cast, listen from here, delete unused.
     var sheet = false
     /// The Mac inspector (⌥⌘I).
     var inspector = true
     var refusal: String?
     var confirmingUnused = false
-    /// Set when the part is done and the studio should close.
+    /// Set by Done: the studio closes to the cast sheet.
     var finished = false
     @ObservationIgnored private var doorTaken = false
     @ObservationIgnored private var ended = false
@@ -166,23 +166,13 @@ final class StudioModel {
 
     var missing: Int { Relay.missingLines(part, in: session.production, script: script).count }
 
-    /// Done With This Part: a speaking part waits for every line; Stage directions only for a first take, the rest
-    /// silent (B32 §2 item 3); Sound never blocks (§3.1 item 4).
-    var doneBlocked: Bool {
-        if part.isSpeaking { return missing > 0 }
-        if part == .directions { return studio.kept == 0 }
-        return false
-    }
+    /// Every line of my part has a usable take (§2.13 rule 5): the part is done by itself and the dock offers Done.
+    var whole: Bool { !studio.mine.isEmpty && missing == 0 }
 
-    func finish() {
-        guard let production = store.production(target.production) else { return }
-        do {
-            store.update(try Relay.finish(part, in: production, script: script))
-            end()
-            finished = true
-        } catch {
-            refusal = RelayRefusalText.text(error)
-        }
+    /// Done closes the studio to the cast sheet and changes no state.
+    func done() {
+        end()
+        finished = true
     }
 
     /// Signed out, a production with no take while another on this device holds one is a second production: the gate
@@ -231,7 +221,7 @@ final class StudioModel {
 
 /// Where the studio records: the production and the part (PLAYS-DESIGN §2.9 rule 1's one seam).
 enum StudioOpen {
-    /// The reader's Record: continue the part where it records, else take it where it is open, else a new production.
+    /// The reader's Record (§2.13 rule 4): continue this device's newest production of the play, else a new one.
     static func resolve(_ plays: PlaysLibrary, script: PlayScript, part: PartID) -> StudioTarget? {
         let store = plays.store
         switch StudioCore.productionFor(store.productions, isShared: { store.share($0) != nil }, script: script, part: part) {
@@ -250,12 +240,12 @@ enum StudioOpen {
         }
     }
 
-    /// The cast sheet's doors (Take Part, Record, Open Part): a part being recorded here, or a line being replaced,
+    /// The cast sheet's doors (Take Part, Record, Record Again): a part held or done here, or a line being replaced,
     /// opens the studio; in a shared production only the person's own part does (another's keeps its read-along).
     static func target(for part: PartID, production id: String, replacing: String?, plays: PlaysLibrary,
                        shared: SharedPlays) -> StudioTarget? {
         guard let production = plays.store.production(id) else { return nil }
-        guard production.state(of: part).status == .recording || replacing != nil else { return nil }
+        guard [.recording, .done].contains(production.state(of: part).status) || replacing != nil else { return nil }
         if plays.store.share(id) != nil {
             guard let rec = shared.record(for: production, in: plays.store), PlaysShare.isMine(rec, part, shared.userID) else {
                 return nil
@@ -384,7 +374,11 @@ struct StudioControls: View {
         }
         #if os(iOS)
         .sensoryFeedback(Haptic.selection.feedback, trigger: model.session.listeningSince != nil)
+        .sensoryFeedback(trigger: model.whole) { _, whole in whole ? Haptic.success.feedback : nil }
         #endif
+        .onChange(of: model.whole) { _, whole in
+            if whole { AccessibilityNotification.Announcement("\(model.part.title) recorded").post() }
+        }
         .task { await model.openDoor(player: player) }
     }
 }
@@ -443,6 +437,10 @@ struct StudioGate: View {
             }
             if case let .failed(message) = model.session.phase {
                 Label(message, systemImage: "exclamationmark.triangle").font(TypeRamp.caption).foregroundStyle(Color.semanticError)
+            } else if case let .held(part) = model.session.notice {
+                Label(TakeNotice.held(part).text, systemImage: "exclamationmark.triangle")
+                    .font(TypeRamp.caption).foregroundStyle(Color.semanticError)
+                    .accessibilityIdentifier("studio-notice")
             }
         }
         .multilineTextAlignment(.center)
@@ -552,7 +550,9 @@ private struct StudioStatus: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("studio-notice")
                     } else {
-                        Text(verbatim: "Line \(place.at) of \(place.of)").font(TypeRamp.tabular).foregroundStyle(Color.brandTextMuted)
+                        Text(verbatim: model.whole ? "\(place.of) of \(place.of)" : "Line \(place.at) of \(place.of)")
+                            .font(TypeRamp.tabular).foregroundStyle(Color.brandTextMuted)
+                            .accessibilityIdentifier("studio-place")
                     }
                     Spacer(minLength: 0)
                     if session.mode == .run, session.run == nil, let state, state.state != .none, let line = model.studio.current {
@@ -651,8 +651,17 @@ struct StudioTransport: View {
                 }
             } else {
                 let hearing = model.listen.isRunning
+                let whole = model.whole && !model.isListening && !model.isCue && session.run == nil && !hearing
                 HStack {
-                    Color.clear.frame(width: 44, height: 44).accessibilityHidden(true)
+                    if whole {
+                        // §2.13 rule 5: the primary control once my last line has its take. It changes no state.
+                        Button("Done") { model.done() }
+                            .buttonStyle(.play(.ink))
+                            .fixedSize()
+                            .accessibilityIdentifier("studio-done")
+                    } else {
+                        Color.clear.frame(width: 44, height: 44).accessibilityHidden(true)
+                    }
                     Button { move(-1) } label: {
                         Label("Previous Line", systemImage: "backward.end").labelStyle(.iconOnly).frame(width: 44, height: 44)
                     }
@@ -723,8 +732,7 @@ private struct RecordControl: View {
 
 // MARK: - The panel (the sheet, the pane, the inspector)
 
-/// Takes for the current line, the cast, Listen Through From Here, Delete Unused Takes, Done With This Part, and the
-/// keys. `full` (the pane and the inspector) adds the mode, status and transport, since there is no dock there.
+/// Takes for the current line, the cast, Listen From Here, Delete Unused Takes, and the keys. `full` (the pane and the inspector) adds the mode, status and transport, since there is no dock there.
 struct StudioPanel: View {
     let model: StudioModel
     let voices: VoiceCastModel
@@ -776,7 +784,7 @@ struct StudioPanel: View {
                 Button {
                     model.listenFromHere()
                 } label: {
-                    Label(model.listen.isRunning ? "Stop Listening" : "Listen Through From Here",
+                    Label(model.listen.isRunning ? "Stop Listening" : "Listen From Here",
                           systemImage: model.listen.isRunning ? "stop.fill" : "play.fill")
                 }
                 .disabled(model.session.isBusy)
@@ -791,16 +799,6 @@ struct StudioPanel: View {
                         } message: {
                             Text("The chosen take of each line stays.")
                         }
-                }
-                if !model.shared {
-                    Button("Done With This Part") { model.finish() }
-                        .disabled(studio.locked || model.doneBlocked)
-                    if model.missing > 0, model.part.isSpeaking {
-                        Text(model.missing == 1 ? "1 line to go" : "\(model.missing) lines to go")
-                            .font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
-                    } else if model.missing > 0, studio.kept > 0 {
-                        Text("The rest silent").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
-                    }
                 }
                 if let refusal = model.refusal {
                     Text(verbatim: refusal).font(TypeRamp.caption).foregroundStyle(Color.semanticError)
@@ -1085,9 +1083,15 @@ struct StudioCommandItems: View {
         Button(studio.isListening ? "Stop" : session.run != nil ? "Pause" : studio.isCue ? "Cancel" : "Record") { studio.primary() }
             .keyboardShortcut(.space, modifiers: [])
             .disabled(!studio.started || session.phase == .runReview)
-        Button("Keep") { studio.keep() }
-            .keyboardShortcut(.return, modifiers: [])
-            .disabled(!studio.inReview)
+        if studio.whole, !studio.inReview {
+            Button("Done") { studio.done() }
+                .keyboardShortcut(.return, modifiers: [])
+                .disabled(studio.studio.locked)
+        } else {
+            Button("Keep") { studio.keep() }
+                .keyboardShortcut(.return, modifiers: [])
+                .disabled(!studio.inReview)
+        }
         Button("Record Again") { studio.again() }
             .keyboardShortcut("r", modifiers: [])
             .disabled(!studio.started || session.isBusy)

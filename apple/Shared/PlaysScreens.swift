@@ -420,7 +420,7 @@ struct ProductionScreen: View {
                                   replace: { part, line in open(part, line: line, script: script) { selected = part; replacing = line } })
                             .frame(width: 375)
                         Divider()
-                        PartDetail(production: production, script: script, part: selected ?? Relay.current(production, script),
+                        PartDetail(production: production, script: script, part: selected ?? Relay.firstHeld(production, script),
                                    replacing: replacing)
                             .frame(maxWidth: .infinity)
                     }
@@ -472,6 +472,7 @@ struct CastSheet: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var taking: PartID?
     @State private var performer = ""
+    @State private var deletingUnused = false
     @State private var refusal: String?
     @State private var voices: VoiceCastModel
     @State private var pickerPart: PartID?
@@ -531,11 +532,18 @@ struct CastSheet: View {
             Section {
                 DeleteProductionButton(production: production)
                 if !production.unusedTakes.isEmpty {
-                    Button("Discard Unused Takes") {
-                        do { try plays.store.discardUnusedTakes(production.id) } catch {
-                            refusal = error.localizedDescription
+                    let n = production.unusedTakes.count
+                    Button("Delete Unused Takes", role: .destructive) { deletingUnused = true }
+                        .confirmationDialog(n == 1 ? "Delete 1 unused take?" : "Delete \(n) unused takes?",
+                                            isPresented: $deletingUnused, titleVisibility: .visible) {
+                            Button("Delete Unused Takes", role: .destructive) {
+                                do { try plays.store.discardUnusedTakes(production.id) } catch {
+                                    refusal = error.localizedDescription
+                                }
+                            }
+                        } message: {
+                            Text("The chosen take of each line stays.")
                         }
-                    }
                 }
                 Button("Recast All") { voices.recast() }
                     #if os(iOS)
@@ -581,7 +589,7 @@ struct CastSheet: View {
                       pickVoice: { pickerPart = $0 }, open: { open(part.id) },
                       take: { performer = ""; taking = part.id },
                       leaveSilent: { apply { try Relay.leaveSilent(part.id, in: $0, script: script) } },
-                      reopen: { apply { try Relay.reopen(part.id, in: $0, script: script) } })
+                      putDown: { apply { try Relay.putDown(part.id, in: $0, script: script) } })
     }
 
     private func take() {
@@ -616,28 +624,26 @@ struct LocalPartCard: View {
     let open: () -> Void
     let take: () -> Void
     let leaveSilent: () -> Void
-    let reopen: () -> Void
+    let putDown: () -> Void
 
     var body: some View {
         let state = production.state(of: part.id)
         let next = Relay.next(production, script)
         PartCard(script: script, part: part, holder: holder(state), recorded: state.status == .done,
-                 who: state.status == .open ? nil : who(state), current: state.status == .recording, onOpen: open,
+                 who: who(state), current: state.status == .recording, onOpen: open,
                  voiceChip: state.status == .open ? chip : nil) {
             switch state.status {
             case .recording:
-                Button("Record", action: open).buttonStyle(.play(.ink))
-            case .open:
+                HeldPartActions(silent: part.id.isSpeaking ? nil : leaveSilent, putDown: putDown, record: open)
+            case .open, .silent:
                 HStack(spacing: Spacing.s2) {
-                    if !part.id.isSpeaking {
-                        Button("Leave silent", action: leaveSilent).buttonStyle(.play(.way))
+                    if !part.id.isSpeaking, state.status == .open {
+                        Button("Leave Silent", action: leaveSilent).buttonStyle(.play(.way))
                     }
-                    Button("Take part", action: take).buttonStyle(.play(part.id == next ? .ink : .way))
+                    Button("Take Part", action: take).buttonStyle(.play(part.id == next ? .ink : .way))
                 }
-            case .done, .silent:
-                Button("Open part", action: reopen)
-                    .buttonStyle(.play(.way))
-                    .disabled(Relay.current(production, script) != nil)
+            case .done:
+                DonePartActions(again: open)
             }
         }
     }
@@ -658,19 +664,84 @@ struct LocalPartCard: View {
         }
     }
 
-    private func who(_ state: PartState) -> String {
+    private func who(_ state: PartState) -> String? {
         // Sound counts cues and beds; Stage directions what is recorded, the rest silent (B32 §2, §3.1 item 1).
-        if state.status == .recording || state.status == .done, !part.id.isSpeaking {
+        if state.status == .recording, !part.id.isSpeaking {
             let line = part.id == .sound ? SoundBoard.partLine(script, production, taken: true) : SoundBoard.directionsLine(script, production)
             return (state.performer.map { "\($0) \u{00B7} " } ?? "") + line
         }
-        return switch state.status {
-        case .open: "Open"
-        case .recording:
-            "\(state.performer ?? "You") \u{00B7} \(part.lineCount - Relay.missingLines(part.id, in: production, script: script).count) of \(part.lineCount)"
-        case .done: state.performer.map { "\($0) \u{00B7} recorded" } ?? "Recorded"
-        case .silent: "Left silent"
+        let have = part.lineCount - Relay.missingLines(part.id, in: production, script: script).count
+        return PartWords.line(state.status, name: state.performer, have: have, of: part.lineCount)
+    }
+}
+
+/// A held part's buttons: Record in ink, Put Down beside it; on a Mac Put Down and Leave Silent are the row's menu
+/// (macOS-DESIGN §4.5d item 1).
+struct HeldPartActions: View {
+    var silent: (() -> Void)?
+    var putDown: (() -> Void)?
+    let record: () -> Void
+
+    var body: some View {
+        HStack(spacing: Spacing.s2) {
+            #if os(macOS)
+            Button("Record", action: record).buttonStyle(.play(.ink))
+            if putDown != nil || silent != nil {
+                Menu {
+                    if let putDown { Button("Put Down", action: putDown) }
+                    if let silent { Button("Leave Silent", action: silent) }
+                } label: {
+                    Image(systemName: "ellipsis.circle").accessibilityLabel("More")
+                }
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+            }
+            #else
+            if let silent {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Spacing.s2) {
+                        Button("Leave Silent", action: silent).buttonStyle(.play(.way))
+                        if let putDown { Button("Put Down", action: putDown).buttonStyle(.play(.way)) }
+                    }
+                    Menu {
+                        if let putDown { Button("Put Down", action: putDown) }
+                        Button("Leave Silent", action: silent)
+                    } label: {
+                        Image(systemName: "ellipsis.circle").accessibilityLabel("More")
+                    }
+                }
+            } else if let putDown {
+                Button("Put Down", action: putDown).buttonStyle(.play(.way))
+            }
+            Button("Record", action: record).buttonStyle(.play(.ink))
+            #endif
         }
+        #if os(macOS)
+        .contextMenu {
+            if let putDown { Button("Put Down", action: putDown) }
+            if let silent { Button("Leave Silent", action: silent) }
+        }
+        #endif
+    }
+}
+
+/// A done part's one verb: a new take like any other, and the part stays done.
+struct DonePartActions: View {
+    let again: () -> Void
+
+    var body: some View {
+        #if os(macOS)
+        Menu {
+            Button("Record Again", action: again)
+        } label: {
+            Image(systemName: "ellipsis.circle").accessibilityLabel("More")
+        }
+        .menuStyle(.borderlessButton)
+        .fixedSize()
+        .contextMenu { Button("Record Again", action: again) }
+        #else
+        Button("Record Again", action: again).buttonStyle(.play(.way))
+        #endif
     }
 }
 
@@ -704,9 +775,7 @@ extension View {
 enum RelayRefusalText {
     static func text(_ refusal: Relay.Refusal) -> String {
         switch refusal {
-        case let .anotherPartIsRecording(part): "\(part.title) is still recording."
-        case .notOpen: "That part is not open."
-        case let .linesMissing(lines): lines.count == 1 ? "1 line still needs a take." : "\(lines.count) lines still need a take."
+        case .notOpen: "This part is taken."
         case .speakingPartCannotBeSilent: "A speaking part needs a voice."
         }
     }

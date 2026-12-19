@@ -7,7 +7,7 @@ import SwiftUI
 
 // MARK: - The cast sheet's sharing rows
 
-/// Above the parts: Share, or for a shared production Invite, Upload, People,
+/// Above the parts: Invite, and for a shared ear drama People
 /// and the facts the Worker gives. Publish asks the CC0 consent first (`ConsentSheet`).
 struct SharedProductionSection: View {
     let production: Production
@@ -39,11 +39,11 @@ struct SharedProductionSection: View {
                             naming = true
                         }
                     } label: {
-                        Label("Share", systemImage: "person.2.badge.plus")
+                        Label("Invite", systemImage: "envelope")
                     }
                     if script.isOwn { Text(OwnShare.readers).font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted) }
                 } else {
-                    Text("Sharing needs an account.")
+                    Text("Inviting needs an account.")
                     if script.isOwn { Text(OwnShare.readers).font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted) }
                     SignInButtons()
                 }
@@ -53,9 +53,18 @@ struct SharedProductionSection: View {
             }
             .disabled(shared.busy.contains(production.id))
             .ageQuestion(age)
-            .alert("Share", isPresented: $naming) {
+            .alert("Invite", isPresented: $naming) {
                 TextField("Your name", text: $name)
-                Button("Share") { Task { await shared.share(production, script: script, store: plays.store, name: name, own: plays.own) } }
+                Button("Invite") {
+                    Task {
+                        await shared.share(production, script: script, store: plays.store, name: name, own: plays.own)
+                        // One act (§2.15): the link is made with the share, unless an own script's text is still owed.
+                        if let rec = shared.record(for: production, in: plays.store),
+                           OwnShare.state(rec.ownScript, me: shared.userID).map({ $0.state == "kept" }) ?? true {
+                            await shared.invite(production.id, store: plays.store)
+                        }
+                    }
+                }
                 Button("Cancel", role: .cancel) {}
             }
             .sheet(isPresented: $people) {
@@ -153,24 +162,14 @@ struct SharedProductionSection: View {
         }
     }
 
-    /// Upload N Takes; while the owner's switch is off, the warning stands in
-    /// its place before anyone records (§11.7 rule 5).
+    /// While the owner's switch is off, the warning stands before anyone records (§11.7 rule 5); a flagged take
+    /// is never sent.
     @ViewBuilder private func uploadRow(_ rec: SharedRecord, me: String?) -> some View {
         if !PlaysShare.uploadsOpen(rec) {
             Label("Uploads are off.", systemImage: "exclamationmark.triangle").foregroundStyle(Color.semanticWarning)
-        } else {
-            let ready = PlaysShare.pending(production, script, rec, me).count
-            if ready > 0 {
-                Button {
-                    Task { await shared.upload(production.id, store: plays.store, script: script) }
-                } label: {
-                    Label(ready == 1 ? "Upload 1 Take" : "Upload \(ready) Takes", systemImage: "icloud.and.arrow.up")
-                }
-            }
-            if PlaysShare.flagged(production, script, rec, me) > 0 {
-                Label(PlaysShare.line(PlaysRefusal.code("bleed_flagged")), systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(Color.semanticWarning)
-            }
+        } else if PlaysShare.flagged(production, script, rec, me) > 0 {
+            Label(PlaysShare.line(PlaysRefusal.code("bleed_flagged")), systemImage: "exclamationmark.triangle")
+                .foregroundStyle(Color.semanticWarning)
         }
     }
 }
@@ -282,9 +281,9 @@ private struct InviteRow: View {
 
 // MARK: - A shared part's row
 
-/// One part as the Worker has it (§11.7 rule 4): mine and recording, Record;
-/// open while none records, Take Part (the suggestion prominent) and, for
-/// sound and directions, Leave Silent; finished, mine or I direct, Open Part.
+/// One part as the Worker has it (§2.13 rule 6): held by me, Record and Put Down; open or silent, Take Part
+/// whatever else is held (the suggestion in ink) and, for sound and directions, Leave Silent; done and mine,
+/// Record Again; held by another, the name and count, and for the director Put Down.
 struct SharedPartRow: View {
     let production: Production
     let script: PlayScript
@@ -298,36 +297,50 @@ struct SharedPartRow: View {
         let state = rec.part(part.id)
         let me = shared.userID
         let mine = PlaysShare.isMine(rec, part.id, me)
-        PartCard(script: script, part: part, holder: holder(state), recorded: state.status == .done,
-                 who: who(state, mine: mine), current: mine && state.status == .recording,
-                 onOpen: { open(part.id) }) {
-            if mine {
-                HStack(spacing: Spacing.s2) {
-                    Button("Record") { open(part.id) }.buttonStyle(.play(.ink))
+        // My part reads recorded from this device's takes until the director has them (rule 6).
+        let local = production.state(of: part.id).status
+        let status: PartState.Status = mine && local == .done ? .done : state.status
+        VStack(alignment: .leading, spacing: Spacing.s1) {
+            PartCard(script: script, part: part, holder: holder(state), recorded: status == .done,
+                     who: who(state, status, mine: mine), current: mine && status == .recording,
+                     onOpen: { open(part.id) }) {
+                if mine, status == .done {
+                    DonePartActions(again: { open(part.id) })
+                } else if mine {
+                    HeldPartActions(silent: part.id.isSpeaking ? nil : { act("silent") }, putDown: { act("release") },
+                                    record: { open(part.id) })
+                } else if PlaysShare.canClaim(rec, part.id) {
+                    HStack(spacing: Spacing.s2) {
+                        if !part.id.isSpeaking, state.status == .open {
+                            Button("Leave Silent") { act("silent") }.buttonStyle(.play(.way))
+                        }
+                        Button("Take Part") { claim() }.buttonStyle(.play(rec.next == part.id.rawValue ? .ink : .way))
+                    }
+                } else if state.status == .recording, rec.director == me, me != nil {
                     Menu {
-                        Button("Done with This Part") { act("done") }
-                            .disabled(!PlaysShare.pending(production, script, rec, me).filter { $0.part == part.id }.isEmpty)
-                        Button("Release") { act("release") }
+                        Button("Put Down") { act("release") }
                     } label: {
                         Image(systemName: "ellipsis.circle").accessibilityLabel("More")
                     }
                     .menuStyle(.borderlessButton)
                     .fixedSize()
                 }
-            } else if PlaysShare.canClaim(rec, part.id) {
-                HStack(spacing: Spacing.s2) {
-                    if !part.id.isSpeaking {
-                        Button("Leave silent") { act("silent") }.buttonStyle(.play(.way))
-                    }
-                    Button("Take part") { claim() }.buttonStyle(.play(rec.next == part.id.rawValue ? .ink : .way))
-                }
-            } else if [.done, .silent].contains(state.status), state.userID == me || rec.director == me {
-                Button("Open part") { act("reopen") }
-                    .buttonStyle(.play(.way))
-                    .disabled(PlaysShare.recordingPart(rec) != nil)
             }
+            if mine { fact }
         }
         .disabled(shared.busy.contains(production.id))
+    }
+
+    /// Under my card: what has not reached the director yet, or that nothing can.
+    @ViewBuilder private var fact: some View {
+        if !PlaysShare.uploadsOpen(rec) {
+            Text("Uploads are off.").font(TypeRamp.caption).foregroundStyle(Color.semanticWarning)
+        } else {
+            let n = PlaysShare.onThisDevice(production, script, rec, shared.userID, sent: plays.store.share(production.id)?.sent)
+            if n > 0 {
+                Text(verbatim: PlaysShare.onThisDeviceLine(n)).font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
+            }
+        }
     }
 
     private func holder(_ state: SharedRecord.Part) -> PartHolder {
@@ -338,17 +351,11 @@ struct SharedPartRow: View {
         }
     }
 
-    private func who(_ state: SharedRecord.Part, mine: Bool) -> String {
-        let name = state.performer
-        switch state.status {
-        case .open: return "Open"
-        case .recording where mine:
-            let missing = Relay.missingLines(part.id, in: production, script: script).count
-            return "\(name ?? "You") \u{00B7} \(part.lineCount - missing) of \(part.lineCount)"
-        case .recording: return name.map { "\($0) \u{00B7} recording" } ?? "Recording"
-        case .done: return name.map { "\($0) \u{00B7} recorded" } ?? "Recorded"
-        case .silent: return "Left silent"
-        }
+    private func who(_ state: SharedRecord.Part, _ status: PartState.Status, mine: Bool) -> String? {
+        let have = mine
+            ? part.lineCount - Relay.missingLines(part.id, in: production, script: script).count
+            : script.lines(for: part.id).filter { rec.chosen[$0.id] != nil }.count
+        return PartWords.line(status, name: state.performer, have: have, of: part.lineCount)
     }
 
     private func act(_ action: String) {
@@ -358,7 +365,7 @@ struct SharedPartRow: View {
     private func claim() {
         Task {
             await shared.act(production.id, part: part.id, action: nil, store: plays.store)
-            if plays.store.production(production.id)?.state(of: part.id).status == .recording { open(part.id) }
+            if let now = plays.store.production(production.id)?.state(of: part.id).status, now == .recording || now == .done { open(part.id) }
         }
     }
 }

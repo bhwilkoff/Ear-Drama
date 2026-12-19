@@ -3,15 +3,13 @@ import Foundation
 /// The relay (PLAYS-DESIGN §2.3-2.5): pure functions of the script and the
 /// production, so every platform can prove the same order.
 ///
-/// C7 (owner 2026-10-23): any open part, in any order, while no other part is
-/// being recorded (one microphone). The largest open part is suggested, never
-/// forced. Sound effects and stage directions may be left silent; a speaking
-/// part may not (C6, below).
+/// C7 (owner 2026-10-23) and Decision 098 (owner 2026-12-18, §2.13): any open part, in any order, whatever else
+/// is held; a part is put down unfinished and picked up again, and is done by itself when its last line has a
+/// take. The largest open part is suggested, never forced. Sound effects and stage directions may be left silent;
+/// a speaking part may not (C6, below).
 nonisolated enum Relay {
     enum Refusal: Error, Equatable {
-        case anotherPartIsRecording(PartID)
         case notOpen
-        case linesMissing([String])
         case speakingPartCannotBeSilent
     }
 
@@ -23,27 +21,47 @@ nonisolated enum Relay {
         return scoped.scope == nil || order(scoped).contains(part)
     }
 
-    /// The part being recorded now, if any.
-    static func current(_ production: Production, _ script: PlayScript) -> PartID? {
-        let script = script.scoped(for: production)
-        return order(script).first { production.state(of: $0).status == .recording }
-    }
-
-    /// The suggested part: the first open part in the order, or nil while a
-    /// part is recording or when every part is through.
+    /// The suggested part: the largest open part, whatever else is held.
     static func next(_ production: Production, _ script: PlayScript) -> PartID? {
-        let script = script.scoped(for: production)
-        guard current(production, script) == nil else { return nil }
-        return order(script).first { production.state(of: $0).status == .open }
+        order(script.scoped(for: production)).first { production.state(of: $0).status == .open }
     }
 
+    /// The largest held part: the one a cast sheet shows beside itself before any is picked.
+    static func firstHeld(_ production: Production, _ script: PlayScript) -> PartID? {
+        order(script.scoped(for: production)).first { production.state(of: $0).status == .recording }
+    }
+
+    /// `open` or `silent` to held. A part taken with every line already in is done at once.
     static func take(_ part: PartID, performer: String?, in production: Production,
                      script: PlayScript) throws(Refusal) -> Production {
-        if let current = current(production, script) { throw .anotherPartIsRecording(current) }
-        guard inRange(part, production, script), production.state(of: part).status == .open else { throw .notOpen }
+        guard inRange(part, production, script), order(script.scoped(for: production)).contains(part),
+              [.open, .silent].contains(production.state(of: part).status) else { throw .notOpen }
         var p = production
         let name = performer?.trimmingCharacters(in: .whitespacesAndNewlines)
         p.parts[part] = PartState(status: .recording, performer: (name?.isEmpty ?? true) ? nil : name)
+        return settle(p, script)
+    }
+
+    /// Held to open: every take and the chosen map stay, the name leaves.
+    static func putDown(_ part: PartID, in production: Production, script: PlayScript) throws(Refusal) -> Production {
+        guard production.state(of: part).status == .recording else { throw .notOpen }
+        var p = production
+        p.parts[part] = PartState()
+        return p
+    }
+
+    /// The only thing that writes `done`: a held part with no line missing is done, a done part with a line missing
+    /// is held again by the same person. Open and silent parts are never touched. `forwardOnly` is a shared
+    /// production's rule: the Worker never moves `done` back by itself.
+    static func settle(_ production: Production, _ script: PlayScript, forwardOnly: Bool = false) -> Production {
+        var p = production
+        for part in order(script.scoped(for: production)) {
+            let status = production.state(of: part).status
+            guard status == .recording || status == .done else { continue }
+            let whole = missingLines(part, in: production, script: script).isEmpty
+            if status == .recording, whole { p.parts[part]?.status = .done }
+            if status == .done, !whole, !forwardOnly { p.parts[part]?.status = .recording }
+        }
         return p
     }
 
@@ -51,20 +69,6 @@ nonisolated enum Relay {
     /// check flagged: that line needs a re-take with headphones.
     static func missingLines(_ part: PartID, in production: Production, script: PlayScript) -> [String] {
         script.scoped(for: production).lines(for: part).map(\.id).filter { production.usableTake(for: $0) == nil }
-    }
-
-    /// "Done with this part" (§2.5). A speaking part is done only when every one
-    /// of its lines has a take, because a play cannot be finished with a stand-in
-    /// in it (§5 rule 4). A sound or directions part may leave lines silent.
-    static func finish(_ part: PartID, in production: Production, script: PlayScript) throws(Refusal) -> Production {
-        guard production.state(of: part).status == .recording else { throw .notOpen }
-        if part.isSpeaking {
-            let missing = missingLines(part, in: production, script: script)
-            if !missing.isEmpty { throw .linesMissing(missing) }
-        }
-        var p = production
-        p.parts[part, default: PartState()].status = .done
-        return p
     }
 
     /// C6: nobody takes a part. Only sound effects and stage
@@ -75,17 +79,7 @@ nonisolated enum Relay {
         guard [.open, .recording].contains(production.state(of: part).status),
               inRange(part, production, script) else { throw .notOpen }
         var p = production
-        p.parts[part, default: PartState()].status = .silent
-        return p
-    }
-
-    /// Back to a part that is through, to re-take a line. Still one part at a time.
-    static func reopen(_ part: PartID, in production: Production, script: PlayScript) throws(Refusal) -> Production {
-        if let current = current(production, script) { throw .anotherPartIsRecording(current) }
-        guard [.done, .silent].contains(production.state(of: part).status),
-              inRange(part, production, script) else { throw .notOpen }
-        var p = production
-        p.parts[part, default: PartState()].status = .recording
+        p.parts[part] = PartState(status: .silent)
         return p
     }
 

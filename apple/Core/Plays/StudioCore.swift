@@ -41,16 +41,17 @@ nonisolated enum StudioCore {
                          chosen: chosen.flatMap { c in takes.firstIndex { $0.id == c.id } }.map { $0 + 1 } ?? 0)
     }
 
-    /// This device's newest unshared production of the play in which the part is recording; else the newest where it
-    /// is open and no other part records; else a new one.
+    /// The reader's Record (§2.13 rule 4) continues this device's newest unshared production of the play with the same
+    /// range: it opens the part where it is held or done and takes it where it is open or silent, whatever else is
+    /// held; only a device with no such production makes one.
     static func productionFor(_ productions: [Production], isShared: (String) -> Bool, script: PlayScript,
                               part: PartID) -> Pick {
-        let own = productions.filter { $0.scriptID == script.id && $0.range == script.scope && !isShared($0.id) && $0.room == nil }.sorted { $0.created > $1.created }
-        if let going = own.first(where: { $0.state(of: part).status == .recording }) { return .resume(going.id) }
-        if let open = own.first(where: { $0.state(of: part).status == .open && Relay.current($0, script) == nil }) {
-            return .take(open.id)
+        let own = productions.filter { $0.scriptID == script.id && $0.range == script.scope && !isShared($0.id) && $0.room == nil }
+        guard let newest = own.max(by: { $0.created < $1.created }) else { return .make }
+        switch newest.state(of: part).status {
+        case .recording, .done: return .resume(newest.id)
+        case .open, .silent: return .take(newest.id)
         }
-        return .make
     }
 
     /// A first take needs no account; a second production does (Decision 079, PLAYS-DESIGN §2.3 rule 3): signed out,

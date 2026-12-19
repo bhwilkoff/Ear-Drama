@@ -128,7 +128,8 @@ struct FinishedDramasTests {
         if case .failed = store.phase {} else { Issue.record("a failed read says so") }
     }
 
-    @Test func aPartCanBeTakenOnlyWhileNoPartRecords() throws {
+    /// §2.13 rule 6: an invitation never goes quiet. The break: `canTake` refusing while any part is `recording`.
+    @Test func anInvitationOffersEveryOpenPartWhateverElseIsHeld() throws {
         func inv(_ statuses: [PartState.Status]) throws -> OpenInvite {
             let parts = statuses.enumerated().map {
                 "{\"id\":\"role:\($0.offset)\",\"lineCount\":1,\"status\":\"\($0.element.rawValue)\"}"
@@ -141,8 +142,10 @@ struct FinishedDramasTests {
         let quiet = try inv([.open, .done])
         #expect(InviteRules.canTake(quiet.parts[0], in: quiet))
         #expect(!InviteRules.canTake(quiet.parts[1], in: quiet))
-        let busy = try inv([.open, .recording])
-        #expect(!InviteRules.canTake(busy.parts[0], in: busy))
+        let busy = try inv([.open, .recording, .silent])
+        #expect(InviteRules.canTake(busy.parts[0], in: busy), "open, while another part is held")
+        #expect(!InviteRules.canTake(busy.parts[1], in: busy), "a held part shows its holder")
+        #expect(InviteRules.canTake(busy.parts[2], in: busy), "a silent part is taken")
     }
 }
 

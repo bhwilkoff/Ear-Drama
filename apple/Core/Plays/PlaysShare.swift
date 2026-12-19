@@ -80,7 +80,7 @@ enum PlaysShare {
 
     static func isMine(_ rec: SharedRecord, _ part: PartID, _ me: String?) -> Bool {
         let s = rec.part(part)
-        return s.status == .recording && me != nil && s.userID == me
+        return (s.status == .recording || s.status == .done) && me != nil && s.userID == me
     }
 
     static func recordingPart(_ rec: SharedRecord) -> PartID? {
@@ -93,13 +93,8 @@ enum PlaysShare {
 
     static func published(_ rec: SharedRecord?) -> Bool { rec?.archive?.status == "published" }
 
-    /// The parts whose takes this person may send: the part they record now, and, once the
-    /// item is on archive.org, the parts they finished, whose lines they may replace (P12).
-    static func ownParts(_ rec: SharedRecord, _ me: String?) -> [PartID] {
-        rec.parts.keys.sorted().map(PartID.init(rawValue:)).filter {
-            isMine(rec, $0, me) || (published(rec) && me != nil && rec.part($0).status == .done && rec.part($0).userID == me)
-        }
-    }
+    /// The parts whose takes this person may send: every part they hold, done or not (§2.13 rule 6).
+    static func ownParts(_ rec: SharedRecord, _ me: String?) -> [PartID] { myParts(rec, me) }
 
     /// What the record says about the archive.org job, in essential words (rule 9).
     enum ArchiveLine: Equatable {
@@ -145,23 +140,28 @@ enum PlaysShare {
     /// The owner's switch (Decision 066, P1): false until the take store exists.
     static func uploadsOpen(_ rec: SharedRecord?) -> Bool { rec != nil && rec?.uploads != false }
 
-    /// Any open part may be taken while no part records (C7).
+    /// Any open or silent part may be taken, whatever else is held (§2.13 rule 6).
     static func canClaim(_ rec: SharedRecord, _ part: PartID) -> Bool {
-        recordingPart(rec) == nil && rec.part(part).status == .open
+        [.open, .silent].contains(rec.part(part).status)
     }
 
-    /// Every part done or silent and every speaking line chosen: the director may publish.
+    /// Every speaking line chosen: the director may publish.
     static func complete(_ rec: SharedRecord, _ script: PlayScript) -> Bool {
-        recordingPart(rec) == nil
-            && rec.parts.values.allSatisfy { $0.status == .done || $0.status == .silent }
-            && script.scoped(to: rec.range).speechLineIDs.allSatisfy { rec.chosen[$0] != nil }
+        script.scoped(to: rec.range).speechLineIDs.allSatisfy { rec.chosen[$0] != nil }
     }
 
     #if os(iOS) || os(macOS)
-    /// The local record follows the Worker's parts: only this person's live
-    /// claim records here (so the phase 1 recorder opens for it); done and
-    /// silent come across with the performer's name; anyone else's claim is
-    /// open here.
+    /// My takes of the parts I hold that have not reached the director yet: the fact under my card.
+    static func onThisDevice(_ local: Production, _ script: PlayScript, _ rec: SharedRecord, _ me: String?, sent: [String]?) -> Int {
+        let gone = Set(sent ?? [])
+        return chosenOfMine(local, script, rec, me).filter { !$0.bleed && !gone.contains($0.id) }.count
+    }
+
+    static func onThisDeviceLine(_ n: Int) -> String { n == 1 ? "1 take on this device" : "\(n) takes on this device" }
+
+    /// The local record follows the Worker's parts: a part this person holds is held here (the store then settles
+    /// it done from this device's takes, §2.13 rule 6); done and silent come across with the performer's name;
+    /// anyone else's held part is open here, since this device has nothing to record in it.
     static func mirror(_ local: Production, _ rec: SharedRecord, _ me: String?) -> Production {
         var n = local
         n.parts = [:]
@@ -175,7 +175,7 @@ enum PlaysShare {
     @discardableResult
     static func follow(_ store: ProductionStore, localID: String, rec: SharedRecord, me: String?) throws -> Production? {
         guard let local = store.production(localID) else { return nil }
-        let n = mirror(local, rec, me)
+        let n = store.settled(mirror(local, rec, me))
         if n != local { try store.save(n) }
         return n
     }

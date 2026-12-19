@@ -98,6 +98,24 @@ final class RecordingSession {
 
     static let roomToneSeconds = 5
 
+    /// One microphone a device (§2.13 rule 3): every session of this process, so a second one is refused while
+    /// another plays a cue, holds the microphone open, or has a run or its review on screen.
+    private static let sessions = NSHashTable<RecordingSession>.weakObjects()
+
+    var holdsMicrophone: Bool { !ended && (isBusy || capturingOwn || run != nil || phase == .runReview) }
+
+    /// The part whose session holds the microphone, other than `me`: a session of the same store, which is the
+    /// device's one store in the app (a test's sessions on their own stores never meet).
+    static func holder(of store: ProductionStore, besides me: RecordingSession? = nil) -> PartID? {
+        sessions.allObjects.first { $0 !== me && $0.store === store && $0.holdsMicrophone }?.part
+    }
+
+    private func heldElsewhere() -> Bool {
+        guard let part = Self.holder(of: store, besides: self) else { return false }
+        notice = .held(part)
+        return true
+    }
+
     init(production: Production, script: PlayScript, part: PartID, store: ProductionStore,
          audio: LiveAudio, voice: StandInVoice,
          sleep: @escaping (Duration) async -> Void = { try? await Task.sleep(for: $0) },
@@ -111,6 +129,7 @@ final class RecordingSession {
         self.sleep = sleep
         self.announce = announce
         audio.watch { [weak self] loss in self?.microphoneLost(loss) }
+        Self.sessions.add(self)
     }
 
     /// The microphone was taken away (a call, the input or the headphones gone, the app left the front): an open take
@@ -138,7 +157,7 @@ final class RecordingSession {
     }
 
     func begin(echoCancelled: Bool) async {
-        guard !started else { return }
+        guard !started, !heldElsewhere() else { return }
         do {
             if engineOn { audio.stop() }
             try audio.start(echoCancelled: echoCancelled)
@@ -252,7 +271,7 @@ final class RecordingSession {
     /// line's chosen one; older takes stay). Step ends on the take's review, Line by line on the line,
     /// ready; Again in a run's review returns to the review.
     func record(_ lineID: String, runUp: Bool = false) async {
-        guard started, !isBusy, !ended else { return }
+        guard started, !isBusy, !ended, !heldElsewhere() else { return }
         let prior = production.chosen[lineID]
         heldStandIns = []
         cancelled = false
@@ -293,7 +312,7 @@ final class RecordingSession {
     /// slot, never in a line's chosen takes. The headphones gate, room tone and the bleed check are a line's.
     @discardableResult
     func recordCue(_ lineID: String, keep: @escaping (Production, Take) -> Production) async -> Take? {
-        guard started, !isBusy, !ended, run == nil else { return nil }
+        guard started, !isBusy, !ended, run == nil, !heldElsewhere() else { return nil }
         heldStandIns = []
         cancelled = false
         notice = nil
@@ -313,7 +332,7 @@ final class RecordingSession {
     @ObservationIgnored private var engineOn = false
 
     func beginOwnSound() -> Bool {
-        guard !isBusy, !ended, !capturingOwn, run == nil else { return false }
+        guard !isBusy, !ended, !capturingOwn, run == nil, !heldElsewhere() else { return false }
         if !engineOn {
             do { try audio.start(echoCancelled: false) } catch { phase = .failed(error.localizedDescription); return false }
             engineOn = true
@@ -347,7 +366,7 @@ final class RecordingSession {
     /// as it comes; the line-end detector closes it and the play goes on. The run ends after the part's
     /// last line or at Pause, and opens its review.
     func runThrough(from lineID: String) async {
-        guard started, !isBusy, !ended, run == nil else { return }
+        guard started, !isBusy, !ended, run == nil, !heldElsewhere() else { return }
         notice = nil
         runToken += 1
         let mine = runToken
@@ -500,7 +519,9 @@ final class RecordingSession {
         var latest = store.production(production.id) ?? production
         change(&latest)
         store.update(latest)
-        production = latest
+        // The store settles what it writes (§2.13 rule 2): the part is done with its last take.
+        production = store.production(latest.id) ?? latest
+        store.takesChanged(latest.id)
     }
 
     func end() {

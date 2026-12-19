@@ -16,14 +16,10 @@ enum InviteParts {
         }
     }
 
-    /// The line under a part's name: the performer and the state, or "Open".
-    static func who(_ part: OpenInvite.Part) -> String {
-        switch part.status {
-        case .open: "Open"
-        case .silent: "Left silent"
-        case .recording: [part.performer, "Recording"].compactMap { $0 }.joined(separator: " \u{00B7} ")
-        case .done: [part.performer, "Recorded"].compactMap { $0 }.joined(separator: " \u{00B7} ")
-        }
+    /// The line under a part's name (§2.13 rule 1): a held part shows its holder and count.
+    static func who(_ part: OpenInvite.Part, in inv: OpenInvite, script: PlayScript) -> String? {
+        let have = script.lines(for: PartID(rawValue: part.id)).filter { inv.chosen[$0.id] != nil }.count
+        return PartWords.line(part.status, name: part.performer, have: have, of: part.lineCount)
     }
 }
 
@@ -154,7 +150,7 @@ struct InviteScreen: View {
         let id = PartID(rawValue: part.id)
         if let script, let cast = script.castParts.first(where: { $0.id == id }) {
             PartCard(script: script, part: cast, holder: InviteParts.holder(part), recorded: part.status == .done,
-                     who: InviteParts.who(part)) {
+                     who: InviteParts.who(part, in: inv, script: script)) {
                 actions(part, inv, script)
             }
         }
@@ -162,18 +158,6 @@ struct InviteScreen: View {
 
     @ViewBuilder private func actions(_ part: OpenInvite.Part, _ inv: OpenInvite, _ script: PlayScript) -> some View {
         let id = PartID(rawValue: part.id)
-        let heard = !inv.takeIDs(forPart: part.id).isEmpty
-        if heard {
-            Button {
-                if live.isRunning { live.stop() } else { Task { await listen(inv, script, part: part.id) } }
-            } label: {
-                Label(live.isRunning && hearing == part.id ? "Stop" : "Play",
-                      systemImage: live.isRunning && hearing == part.id ? "stop.fill" : "play.fill")
-            }
-            .buttonStyle(.play(.way))
-            .disabled(fetching || (live.isRunning && hearing != part.id))
-            .accessibilityLabel("Play \(id.title)")
-        }
         if InviteRules.canTake(part, in: inv) {
             Button("Take Part") {
                 if account.isSignedIn {
