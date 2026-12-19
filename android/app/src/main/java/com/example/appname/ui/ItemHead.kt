@@ -143,7 +143,7 @@ fun ItemHeadBoard(
             }
         } else {
             Column(card) {
-                if (shown == null && customWindow == null && frame.width < maxWidth.value) {
+                if (shown == null && customWindow == null && frame.width < this@BoxWithConstraints.maxWidth.value) {
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { window() }
                 } else {
                     window()
