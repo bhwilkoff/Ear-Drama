@@ -62,3 +62,47 @@ struct ListenFixesTests {
         #expect(counts.networks["NBC"] == nil)
     }
 }
+
+struct DownloadAndExportFixesTests {
+    private let dir = FileManager.default.temporaryDirectory.appendingPathComponent("dl-fix-\(UUID().uuidString)", isDirectory: true)
+
+    @Test func aPlanLargerThanTheFreeSpaceIsRefusedWithBothNumbers() {
+        #expect(DownloadSpace.refusal(needed: 38_000_000_000, free: 3_000_000_000)?.hasPrefix("Not enough space: needs ") == true)
+        #expect(DownloadSpace.refusal(needed: 1_000, free: 3_000_000_000) == nil)
+        #expect(DownloadSpace.refusal(needed: nil, free: 5) == nil)
+        #expect(DownloadSpace.refusal(needed: 5, free: nil) == nil)
+    }
+
+    @Test @MainActor func retryFailedRestartsEveryInterruptedDownloadOnce() async {
+        let transport = FakeTransport()
+        let store = DownloadStore(directory: dir, transport: transport)
+        for n in 1...3 {
+            store.download(episodeID: "s|\(n)", title: "T\(n)", seriesName: "S", seriesKey: "s",
+                           url: URL(string: "https://archive.org/download/x/\(n).mp3")!)
+        }
+        transport.live = []
+        await store.reconnect()
+        #expect(store.failedRecords.count == 3, "a relaunch that lost the transfers marks them failed")
+        let before = transport.begun.count
+        store.retryFailed()
+        #expect(transport.begun.count == before + 3)
+        #expect(store.failedRecords.isEmpty)
+        store.retryFailed()
+        #expect(transport.begun.count == before + 3, "nothing failed, nothing restarted")
+    }
+
+    @Test func twoIdsForwardedToOneRowDoNotTrapTheExport() {
+        func row(_ id: String) -> EpisodeRow {
+            EpisodeRow(id: id, seriesKey: "s", seriesName: "S", airDate: nil, season: nil, number: nil,
+                       title: "T", lengthSeconds: nil, rights: "unclaimed", rightsBasis: nil, network: nil)
+        }
+        let byID = DataExport.index([row("a"), row("a"), row("b")], by: \.id)
+        #expect(byID.count == 2)
+    }
+
+    @Test func deleteAccountNamesRecordingsAndPartsAndWhatStays() {
+        #expect(AccountSyncText.deleteMessage.contains("recordings"))
+        #expect(AccountSyncText.deleteMessage.contains("parts"))
+        #expect(AccountSyncText.deleteMessage.contains("Ear dramas made with others stay"))
+    }
+}

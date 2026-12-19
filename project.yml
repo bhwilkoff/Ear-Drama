@@ -134,6 +134,9 @@ targets:
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        # CarPlay runs its template scene beside the phone's, which iOS refuses unless the manifest says multiple
+        # scenes (December 2026, G1). Needs no entitlement; iPad gains a second window with it.
+        "INFOPLIST_KEY_UIApplicationSupportsMultipleScenes[sdk=iphone*]": YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         # Mac App Store listing category (Entertainment, Decision 067); ignored on iOS and tvOS.

@@ -606,6 +606,17 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   file (`AudioPlayer.localFile`); a queued, running, failed, or partial
   download never plays, and the lock screen's picture is the one Now
   Playing draws, so with no network it is the typographic card.
+  **December 2026 (G9, G10):** a bulk plan larger than the free space is
+  refused in its own dialog ("Not enough space: needs X, Y free",
+  `DownloadSpace`), the session never spends Low Data Mode
+  (`allowsConstrainedNetworkAccess = false`), and the place's first row,
+  "Retry N failed", restarts every failed download in one press
+  (`DownloadStore.retryFailed`). Cellular is not yet a separate choice.
+  CarPlay (G1, G4, G12): the manifest says multiple scenes on iOS; a stream
+  that cannot start shows a one-line alert with OK and never pushes Now
+  Playing; a message row reloads the lists when pressed. Delete Account
+  names recordings and parts and says ear dramas made with others stay.
+  Episode and series pages hand off through their https link (G5).
 
 - **D3-8 Stations, Surprise, People, a person** (D3-8, 2026-10-30) Stations, Surprise, Search's people and a person's page follow WEB-DESIGN §6.4f in this platform's idiom: a `GrammarRow` per station and slot (`StationRow`, `SlotRow`; "Now" in an ink pill), head boards for Surprise's picks in a ScrollView, `PersonRowLabel` as a round-window row, and `PersonScreen` as a head board, a rail of `ShowTile`s, then date-block rows with the roles as the sub line.
 - **§4.9a A station row is one action** (owner, 2026-11-04: *"eight heavy black Listen live buttons"*). The whole row tunes in, and its mark is a hollow 36 pt ring in ink: eight stations are equal choices, so none is filled. Ink fills only the one on the air, with "Listening live" beside it at regular width; a tap on that row stops it. Spoken as "Listen live to Drama".

@@ -240,6 +240,9 @@ entitlement is granted.
    (`apple-app-store-cli-submission`), so the new profile has to go
    into that pipeline's secrets. Adding the key before the grant would
    break every signed build: no profile could carry it.
+   `project.yml` already carries `INFOPLIST_KEY_UIApplicationSupportsMultipleScenes`
+   for iOS (CarPlay needs it beside the entitlement; `CarSceneManifestTests` fails if it
+   goes), and the car scene itself is declared only when the entitlement is added.
 4. Once it is signed, the scene shows up in the CarPlay Simulator and
    in a car. Building out the car screen comes after that: Radio,
    Series paged to stay within 12 rows and 5 screens, Downloads, and

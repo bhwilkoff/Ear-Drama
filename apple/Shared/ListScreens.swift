@@ -796,6 +796,12 @@ struct SeriesScreen: View {
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
+        #if !os(tvOS)
+        .userActivity(NSUserActivityTypeBrowsingWeb) { activity in
+            activity.isEligibleForHandoff = true
+            activity.webpageURL = SiteLinks.series(key)
+        }
+        #endif
         .task(id: PageIdentity.taskID(key, load: catalog.loadKey)) {
             page = nil
             guard catalog.state == .ready else { return }
@@ -933,6 +939,12 @@ struct EpisodeScreen: View {
                 content(detail)
             }
         }
+        #if !os(tvOS)
+        .userActivity(NSUserActivityTypeBrowsingWeb) { activity in
+            activity.isEligibleForHandoff = true
+            activity.webpageURL = SiteLinks.episode(id)
+        }
+        #endif
         .task(id: PageIdentity.taskID(id, load: catalog.loadKey)) {
             detail = nil
             show = nil

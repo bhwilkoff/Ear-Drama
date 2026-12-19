@@ -24,6 +24,12 @@ struct CarSceneManifestTests {
                 "the phone's manifest stays generated, with no car role")
     }
 
+    @Test func theManifestSaysMultipleScenesForTheCarToConnect() throws {
+        #expect(try Self.text("project.yml").contains("INFOPLIST_KEY_UIApplicationSupportsMultipleScenes[sdk=iphone*]\": YES"),
+                "without it iOS refuses the CarPlay scene beside the phone's (G1)")
+        #expect(try Self.text("apple/README.md").contains("UIApplicationSupportsMultipleScenes"))
+    }
+
     @Test func noEntitlementsFileCarriesTheCarPlayKeyYet() throws {
         let resources = Self.root.appending(path: "apple/Resources")
         let files = try FileManager.default.contentsOfDirectory(atPath: resources.path).filter { $0.hasSuffix(".entitlements") }.sorted()

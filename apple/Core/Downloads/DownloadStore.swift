@@ -270,6 +270,18 @@ final class DownloadStore {
         transport.begin(token: record.token, url: url)
     }
 
+    /// The downloads that ended in failure (a relaunch that lost them counts), oldest first.
+    var failedRecords: [DownloadRecord] { records.values.filter { $0.state == .failed }.sorted { $0.addedAt < $1.addedAt } }
+
+    /// Starts every failed download over in one pass, in the order they were asked (G10).
+    func retryFailed(now: Date = Date()) {
+        let requests = failedRecords.map {
+            DownloadRequest(episodeID: $0.episodeID, title: $0.title, seriesName: $0.seriesName, seriesKey: $0.seriesKey,
+                            url: $0.remoteURL)
+        }
+        download(DownloadPlan(requests, records: records), now: now)
+    }
+
     /// Starts every request of a plan, in order. Each is added a millisecond
     /// after the last so the Downloads place keeps the order it was asked in.
     func download(_ plan: DownloadPlan, now: Date = Date()) {

@@ -129,6 +129,11 @@ struct DownloadsScreen: View {
                 EmptyState("No downloads", systemImage: "arrow.down.circle")
             } else {
                 List {
+                    if !downloads.failedRecords.isEmpty {
+                        Section {
+                            Button("Retry \(downloads.failedRecords.count.formatted()) failed") { downloads.retryFailed() }
+                        }
+                    }
                     ForEach(groups, id: \.key) { group in
                         Section {
                             ForEach(group.records) { record in
@@ -228,9 +233,15 @@ struct SeriesDownloadMenu: View {
             titleVisibility: .visible,
             presenting: plan
         ) { plan in
-            Button("Download") { downloads.download(plan) }
+            if DownloadSpace.refusal(needed: plan.estimatedBytes, free: DownloadSpace.freeBytes()) == nil {
+                Button("Download") { downloads.download(plan) }
+            }
         } message: { plan in
-            if let bytes = plan.estimatedBytes { Text(verbatim: "About \(bytes.byteText).") }
+            if let line = DownloadSpace.refusal(needed: plan.estimatedBytes, free: DownloadSpace.freeBytes()) {
+                Text(verbatim: line)
+            } else if let bytes = plan.estimatedBytes {
+                Text(verbatim: "About \(bytes.byteText).")
+            }
         }
         .confirmationDialog("Remove this series' downloads?", isPresented: $confirmingRemove) {
             Button("Remove Downloads", role: .destructive) { downloads.removeSeries(key) }

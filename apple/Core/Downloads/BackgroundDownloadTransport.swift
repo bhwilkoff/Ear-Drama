@@ -20,6 +20,8 @@ final class BackgroundDownloadTransport: DownloadTransport {
         // The listener asked for this episode and is watching it come in: not
         // discretionary work for the system to defer.
         config.isDiscretionary = false
+        // Low Data Mode: a download waits for a network that is not constrained rather than spend the person's data.
+        config.allowsConstrainedNetworkAccess = false
         config.sessionSendsLaunchEvents = true
         // A whole run is hundreds of tasks; archive.org gets four at a time
         // (Decision 071). Its 302 to a storage node is followed by default.
