@@ -100,7 +100,8 @@ struct PartsScreen: View {
                 classCode = held
                 await loadSeats()
             }
-            await load()
+            // While a class's names are asked for, the page is those names: loading the parts would clear their refusal.
+            if !asked { await load() }
         }
         .onChange(of: plays.relay.revision) { _, _ in rebuild() }
         .refreshable { await load() }
