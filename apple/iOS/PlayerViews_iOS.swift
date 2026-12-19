@@ -14,19 +14,21 @@ struct MiniPlayer_iOS: View {
                 Button {
                     store.isPlayerPresented = true
                 } label: {
-                    if let failure {
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(verbatim: item.episode.displayTitle).font(TypeRamp.bodyStrong).foregroundStyle(Color.brandText)
-                            Label(failure, systemImage: "exclamationmark.triangle")
-                                .font(TypeRamp.caption).foregroundStyle(Color.semanticError)
+                    Group {
+                        if let failure {
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(verbatim: item.episode.displayTitle).font(TypeRamp.bodyStrong).foregroundStyle(Color.brandText)
+                                Label(failure, systemImage: "exclamationmark.triangle")
+                                    .font(TypeRamp.caption).foregroundStyle(Color.semanticError)
+                            }
+                            .lineLimit(1)
+                            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+                        } else {
+                            GrammarRow(visual: .window(item.episode.seriesWindowArt ?? item.face?.art,
+                                                       name: item.episode.seriesName, genre: item.episode.seriesGenre),
+                                       title: item.episode.displayTitle,
+                                       sub: [item.episode.seriesName, AirDate.display(item.episode.airDate)])
                         }
-                        .lineLimit(1)
-                        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
-                    } else {
-                        GrammarRow(visual: .window(item.episode.seriesWindowArt ?? item.face?.art,
-                                                   name: item.episode.seriesName, genre: item.episode.seriesGenre),
-                                   title: item.episode.displayTitle,
-                                   sub: [item.episode.seriesName, AirDate.display(item.episode.airDate)])
                     }
                     .contentShape(Rectangle())
                 }

@@ -97,7 +97,7 @@ struct EarDramaApp: App {
     /// The living room is dark-first (tvOS-DESIGN §6.1): the TV never follows Light; a door can still ask.
     static func colorScheme(door: String?) -> ColorScheme? {
         #if os(tvOS)
-        return door == "light" ? .light : .dark
+        return door == "light" ? ColorScheme.light : ColorScheme.dark
         #else
         return door.map { $0 == "dark" ? ColorScheme.dark : .light }
         #endif
