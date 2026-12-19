@@ -49,6 +49,7 @@ private final class MeterMic: LiveAudio {
     var key = "built-in"
     private(set) var played = 0
     private var onChunk: (@MainActor @Sendable ([Float]) -> Void)?
+    private var captured: [Float] = []
 
     var isOpen: Bool { onChunk != nil }
 
@@ -58,14 +59,18 @@ private final class MeterMic: LiveAudio {
     func play(_ cue: CueAudio) async { played += 1 }
     func input() -> MicInput? { MicInput(key: key, name: "Test Microphone") }
 
-    func beginCapture(_ onChunk: @escaping @MainActor @Sendable ([Float]) -> Void) { self.onChunk = onChunk }
+    func beginCapture(_ onChunk: @escaping @MainActor @Sendable ([Float]) -> Void) {
+        captured = []
+        self.onChunk = onChunk
+    }
 
     func endCapture() -> MicrophoneCapture {
-        onChunk = nil
-        return MicrophoneCapture(samples: [], sampleRate: 48_000)
+        defer { captured = []; onChunk = nil }
+        return MicrophoneCapture(samples: captured, sampleRate: 48_000)
     }
 
     func hear(_ samples: [Float]) {
+        captured += samples
         for start in stride(from: 0, to: samples.count, by: 960) {
             onChunk?(Array(samples[start..<min(start + 960, samples.count)]))
         }
