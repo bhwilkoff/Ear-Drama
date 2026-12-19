@@ -134,7 +134,7 @@ private final class RenderRig {
         let p = try production()
         let s = RecordingSession(production: p, script: script, part: .role("RODNEY"), store: store, audio: audio,
                                  voice: RenderVoice(), sleep: { _ in }, announce: {})
-        await s.begin(echoCancelled: false)
+        s.begin()
         s.setMode(mode)
         return (s, line)
     }
@@ -332,7 +332,7 @@ private final class RenderAudio: LiveAudio {
     private var gate: CheckedContinuation<Void, Never>?
 
     func outputRoute() -> AudioRoute { .headphones }
-    func start(echoCancelled: Bool) throws {}
+    func start() throws {}
     func stop() { release() }
     func stopPlayback() { release() }
 
@@ -351,16 +351,11 @@ private final class RenderAudio: LiveAudio {
 
     func beginCapture(_ onChunk: @escaping @MainActor @Sendable ([Float]) -> Void) {
         captures += 1
-        var signal: [Float]
-        if captures == 1 {
-            signal = (0..<48_000).map { _ in Float.random(in: -0.0005...0.0005) }
-        } else {
-            let voice = (0..<30_000).map { i -> Float in
-                0.25 * Float(sin(2 * .pi * 170 * Double(i) / 48_000)) * (0.3 + 0.7 * Float(abs(sin(Double(i) / 2_500))))
-            }
-            signal = [Float](repeating: 0, count: 9_600) + voice
-            if mic == .speaks { signal += [Float](repeating: 0, count: 60_000) }
+        let voice = (0..<30_000).map { i -> Float in
+            0.25 * Float(sin(2 * .pi * 170 * Double(i) / 48_000)) * (0.3 + 0.7 * Float(abs(sin(Double(i) / 2_500))))
         }
+        var signal = [Float](repeating: 0, count: 9_600) + voice
+        if mic == .speaks { signal += [Float](repeating: 0, count: 60_000) }
         captured = signal
         for start in stride(from: 0, to: signal.count, by: 960) {
             let chunk = Array(signal[start..<min(start + 960, signal.count)])

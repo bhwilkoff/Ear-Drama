@@ -388,7 +388,7 @@ private final class FakeLiveAudio: LiveAudio {
     init(leaky: Bool) { self.leaky = leaky }
 
     func outputRoute() -> AudioRoute { .headphones }
-    func start(echoCancelled: Bool) throws {}
+    func start() throws {}
     func stop() {}
 
     func play(_ cue: CueAudio) async {
@@ -411,14 +411,9 @@ private final class FakeLiveAudio: LiveAudio {
 
     func beginCapture(_ onChunk: @escaping @MainActor @Sendable ([Float]) -> Void) {
         captures += 1
-        if open && captures > 1 { return }
-        let signal: [Float]
-        if captures == 1 {
-            signal = (0..<48_000).map { _ in Float.random(in: -0.0005...0.0005) }  // room tone
-        } else {
-            let voice = leaky && !lastPlayed.isEmpty ? lastPlayed : tone([150, 175], seconds: 0.6)
-            signal = [Float](repeating: 0, count: 9_600) + voice + [Float](repeating: 0, count: 60_000)
-        }
+        if open { return }
+        let voice = leaky && !lastPlayed.isEmpty ? lastPlayed : tone([150, 175], seconds: 0.6)
+        let signal = [Float](repeating: 0, count: 9_600) + voice + [Float](repeating: 0, count: 60_000)
         captured = signal
         for start in stride(from: 0, to: signal.count, by: 960) {
             onChunk(Array(signal[start..<min(start + 960, signal.count)]))
@@ -469,7 +464,7 @@ struct StandInNeverStoredTests {
             let session = RecordingSession(production: production, script: script, part: part, store: store,
                                            audio: FakeLiveAudio(leaky: leaky), voice: voice,
                                            sleep: { _ in }, announce: {})
-            await session.begin(echoCancelled: false)
+            session.begin()
             for l in session.lines { await session.record(l.id) }
             session.end()
             if leaky {
@@ -851,7 +846,7 @@ struct RecordingModeTests {
         try store.save(production)
         let s = RecordingSession(production: production, script: script, part: part, store: store, audio: audio,
                                  voice: voice, sleep: { _ in }, announce: {})
-        await s.begin(echoCancelled: false)
+        s.begin()
         return (s, store, script)
     }
 
@@ -870,7 +865,7 @@ struct RecordingModeTests {
         try store.save(p)
         let second = RecordingSession(production: p, script: script, part: .role("FIBBER"), store: store,
                                       audio: FakeLiveAudio(leaky: false), voice: SignatureVoice(), sleep: { _ in }, announce: {})
-        await second.begin(echoCancelled: false)
+        second.begin()
         #expect(second.started && second.notice == nil, "nothing holds the microphone yet: both studios are open")
 
         audio.open = true
@@ -1079,7 +1074,7 @@ struct RecordingModeTests {
         store.update(p)
         let again = RecordingSession(production: p, script: script, part: .role("MOLLY"), store: store, audio: audio,
                                      voice: voice, sleep: { _ in }, announce: {})
-        await again.begin(echoCancelled: false)
+        again.begin()
         await again.playCue("L0003")
         #expect(voice.rendered.count == 1, "the flagged take holds the device voice, so the line is read live")
         if case .take = audio.played.last { Issue.record("a flagged take was played as a cue") }
@@ -1109,7 +1104,7 @@ struct StudioTests {
         try store.save(production)
         let s = RecordingSession(production: production, script: script, part: part, store: store,
                                  audio: FakeLiveAudio(leaky: false), voice: SignatureVoice(), sleep: { _ in }, announce: {})
-        await s.begin(echoCancelled: false)
+        s.begin()
         return (StudioController(session: s, store: store, line: line), s, store)
     }
 
@@ -1230,7 +1225,7 @@ struct StudioTests {
         try store.save(production)
         let s = RecordingSession(production: production, script: script, part: molly, store: store, audio: audio,
                                  voice: SignatureVoice(), sleep: { _ in }, announce: {})
-        await s.begin(echoCancelled: false)
+        s.begin()
         let st = StudioController(session: s, store: store, line: "L0003")
         s.setMode(.run)
 

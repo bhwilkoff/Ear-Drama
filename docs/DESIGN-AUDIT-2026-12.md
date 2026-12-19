@@ -299,6 +299,14 @@ the listening packages; the words sweep; the play page and cast sheet redesign (
 and running in CI; `tools/prepush.sh` clear; the walk on real devices done with frames read and what it
 found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
 
+### Tick 16, 2026-12-19: the microphone check on Apple (unit 6, Decision 097; 1.2.28)
+- Cloud: iOS, macOS and tvOS compile with no warnings; 142 recording tests in 22 suites pass and all 12
+  mutants fail as they must. Not on a device. Differs from the web: Apple reads the headphone route on
+  every cue, so there are no answer buttons; the Mac Recording > Microphone item and the reading room's
+  meter were never run; the Sound board's own panel has no Microphone row. `RecordingScreen.swift` is
+  dead code (the Mac Recording menu's other items: gap-apple-listen G7).
+- The Apple plays-check job is now long (75 minute limit after one hung test cost 45 minutes): watch it.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

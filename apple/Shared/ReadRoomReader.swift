@@ -36,6 +36,7 @@ final class RoomReaderModel {
         recorder = ReadRoomRecorder(link: session, store: store, script: script, publishing: publishing) { production, part in
             RecordingSession(production: production, script: script, part: part, store: store, audio: audio(), voice: SilentStandIn())
         }
+        recorder.checkOnArm = !StudioDoor.current.stub
     }
 
     var snapshot: ReadSnapshot? { session.snapshot }
@@ -235,8 +236,8 @@ struct RoomRecordRow: View {
                         Circle().fill(StudioPalette.record).frame(width: 10, height: 10).accessibilityHidden(true)
                         Text("Recording").font(TypeRamp.bodyStrong).accessibilityAddTraits(.updatesFrequently)
                         Button("Stop") { recorder.stop() }.buttonStyle(.bordered)
-                    } else if case let .roomTone(left) = recorder.engine?.phase ?? .idle {
-                        Text("Quiet for \(left) s").font(TypeRamp.bodyStrong)
+                    } else if recorder.checking, let check = recorder.engine?.check {
+                        MicCheckView(check: check, start: recorder.checkDone)
                     } else if records && !recorder.armed {
                         Button {
                             pause()

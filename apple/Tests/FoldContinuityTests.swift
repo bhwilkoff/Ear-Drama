@@ -60,19 +60,16 @@ private final class FoldingLiveAudio: LiveAudio {
     private var format = before
     private(set) var captures = 0
 
-    var isListening: Bool { sink != nil && captures > 1 }
+    var isListening: Bool { sink != nil }
 
     func outputRoute() -> AudioRoute { .headphones }
-    func start(echoCancelled: Bool) throws {}
+    func start() throws {}
     func play(_ cue: CueAudio) async {}
     func stop() {}
 
     func beginCapture(_ onChunk: @escaping @MainActor @Sendable ([Float]) -> Void) {
         captures += 1
         sink = CaptureSink(from: format, onChunk: onChunk)
-        if captures == 1 {
-            feed((0..<Int(format.sampleRate)).map { _ in Float.random(in: -0.0005...0.0005) })  // room tone
-        }
     }
 
     func endCapture() -> MicrophoneCapture {
@@ -132,7 +129,7 @@ struct FoldContinuityTests {
         let audio = FoldingLiveAudio()
         let session = RecordingSession(production: production, script: script, part: .role("MOLLY"), store: store,
                                        audio: audio, voice: NoVoice(), sleep: { _ in }, announce: {})
-        await session.begin(echoCancelled: false)
+        session.begin()
         let recording = Task { await session.record("L0002") }
         try await settle { audio.isListening }
         #expect(session.phase == .listening(lineID: "L0002"))

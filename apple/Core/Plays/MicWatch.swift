@@ -38,11 +38,10 @@ nonisolated enum TakeNotice: Equatable, Sendable {
 /// The rules that decide a loss, apart from the engine that reports one.
 nonisolated enum MicWatch {
     /// A route change that took a device away ends the take when the input in use is gone, or when the headphones
-    /// are gone from a take recorded without echo cancelling (its cues would play into the open microphone).
-    static func routeLost(inputsBefore: [String], inputsNow: [String], headphonesBefore: Bool, headphonesNow: Bool,
-                          echoCancelled: Bool) -> Bool {
+    /// are gone (a cue would play into the open microphone; PLAYS-DESIGN §4.3 rule 8).
+    static func routeLost(inputsBefore: [String], inputsNow: [String], headphonesBefore: Bool, headphonesNow: Bool) -> Bool {
         if inputsBefore.contains(where: { !inputsNow.contains($0) }) { return true }
-        return headphonesBefore && !headphonesNow && !echoCancelled
+        return headphonesBefore && !headphonesNow
     }
 
     /// The Mac's input device changed under an open capture: the one being recorded is gone.

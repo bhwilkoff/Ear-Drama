@@ -154,18 +154,47 @@ final class ReadRoomRecorder {
 
     // MARK: Start recording, Stop
 
-    /// Start Recording: the one tap a reader gives before the first take (the permission and room tone, no headphones gate).
+    /// The microphone check has the Record row (§4.3 rule 10: the name, the meter, Start Recording; no headphones
+    /// question, since no cue plays in a room).
+    var checking: Bool { engine?.check.open ?? false }
+
+    /// False for the DEBUG stub engine, which opens no microphone for a meter to read.
+    @ObservationIgnored var checkOnArm = true
+
+    /// Start Recording: the one tap a reader gives before the first take (the permission, then the check once a
+    /// session; no headphones gate).
     func arm(permission: () async -> Bool) async {
         guard await permission() else { failed = "microphone"; return }
         do {
             let e = try engineFor()
-            await e.begin(echoCancelled: false)
-            if case let .failed(reason) = e.phase { failed = reason; armed = false } else { armed = e.started; failed = armed ? nil : "start" }
+            e.begin()
+            if case let .failed(reason) = e.phase {
+                failed = reason
+                armed = false
+            } else if !e.started {
+                failed = "start"
+                armed = false
+            } else if checkOnArm, e.askMicrophone() {
+                failed = nil
+                armed = false
+                return
+            } else {
+                armed = true
+                failed = nil
+            }
         } catch {
             failed = "start"
             return
         }
         if armed { onSnapshot() }
+    }
+
+    /// The check's way on: the floor is taken and the room is armed.
+    func checkDone() {
+        guard engine?.check.finish() == true else { return }
+        armed = true
+        failed = nil
+        onSnapshot()
     }
 
     /// Stop: the reader's tap ends the take now (the line-end detector ends it on its silence otherwise).

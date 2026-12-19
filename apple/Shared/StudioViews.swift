@@ -21,7 +21,7 @@ enum StudioPalette {
 
 @Observable
 final class StudioModel {
-    enum Gate: Equatable { case ready, microphoneDenied, needsHeadphones, airPlay }
+    enum Gate: Equatable { case ready, microphoneDenied }
 
     let target: StudioTarget
     let part: PartID
@@ -75,9 +75,10 @@ final class StudioModel {
 
     var hue: Color { Color.genre(script.partHue(part)) ?? Color.brandText }
 
-    var started: Bool { session.started && !isRoomTone }
+    var started: Bool { session.started && !isChecking }
 
-    var isRoomTone: Bool { if case .roomTone = session.phase { true } else { false } }
+    /// The microphone check has the dock (§4.3).
+    var isChecking: Bool { session.check.open }
 
     var isListening: Bool { if case .listening = session.phase { true } else { false } }
 
@@ -88,27 +89,31 @@ final class StudioModel {
         return session.phase == .runReview
     }
 
-    /// The microphone is asked for here, at Start Recording, never at launch; the route is checked and refused (§4.3).
-    func begin(echoCancelled: Bool, player: AudioPlayer) async {
+    /// The microphone is asked for here, at Start Recording, never at launch; then the check takes the dock, once a
+    /// session (§4.3).
+    func begin(player: AudioPlayer) async {
         if !stubbed {
             guard await AVAudioApplication.requestRecordPermission() else {
                 gate = .microphoneDenied
                 return
             }
         }
-        switch audio.outputRoute() {
-        case .airPlay:
-            gate = .airPlay
-            return
-        case .speaker where !echoCancelled:
-            gate = .needsHeadphones
-            return
-        default: break
-        }
         gate = .ready
         player.pause()
-        await session.begin(echoCancelled: echoCancelled)
+        session.begin()
+        recheck()
     }
+
+    /// The check, when it is due (no check yet, or another input): true when it has the dock now, and the press
+    /// that asked goes no further (§4.3 rule 4).
+    @discardableResult
+    func recheck(force: Bool = false) -> Bool {
+        guard !stubbed else { return false }
+        return session.askMicrophone(force: force)
+    }
+
+    /// The check's way on: the floor is taken and the dock comes back.
+    func startRecording() { session.check.finish() }
 
     /// Back from Settings with the microphone allowed: Start Recording stands alone again (research 11 E3).
     func microphoneMayBeAllowed() {
@@ -121,11 +126,13 @@ final class StudioModel {
     }
 
     func primary() {
+        guard !recheck() else { return }
         quiet()
         Task { await studio.primary() }
     }
 
     func again(_ line: String? = nil) {
+        guard !recheck() else { return }
         quiet()
         if session.phase == .runReview, line == nil, let last = session.runTakes.last {
             Task { await studio.again(last.lineID) }
@@ -201,7 +208,7 @@ final class StudioModel {
     func openDoor(player: AudioPlayer) async {
         guard stubbed, !doorTaken, let phase = StudioDoor.current.phase else { return }
         doorTaken = true
-        await begin(echoCancelled: false, player: player)
+        await begin(player: player)
         switch phase {
         case "listening":
             setMode(.lines)
@@ -281,8 +288,8 @@ struct StudioDoor {
     }()
 }
 
-/// Opens no microphone and plays nothing: room tone and every take come back empty, so nothing is written. With `speaking`
-/// (a read room's DEBUG doors, T7b) every capture after the room tone "speaks" a quiet synthetic tone for 1.5 s and then falls
+/// Opens no microphone and plays nothing: every take comes back empty, so nothing is written. With `speaking`
+/// (a read room's DEBUG doors, T7b) every capture "speaks" a quiet synthetic tone for 1.5 s and then falls
 /// silent, so the line-end detector ends the take and the take is a real one to send; the tone is never played.
 final class StubLiveAudio: LiveAudio {
     private let speaking: Bool
@@ -293,13 +300,13 @@ final class StubLiveAudio: LiveAudio {
     init(speaking: Bool = false) { self.speaking = speaking }
 
     func outputRoute() -> AudioRoute { .headphones }
-    func start(echoCancelled: Bool) throws {}
+    func start() throws {}
     func play(_ cue: CueAudio) async {}
     func beginCapture(_ onChunk: @escaping @MainActor @Sendable ([Float]) -> Void) {
         captures += 1
         heard = []
         task?.cancel()
-        guard speaking, captures > 1 else { return }
+        guard speaking else { return }
         task = Task { @MainActor [weak self] in
             for n in 0..<150 {
                 if Task.isCancelled { return }
@@ -313,7 +320,7 @@ final class StubLiveAudio: LiveAudio {
     }
     func endCapture() -> MicrophoneCapture {
         task?.cancel()
-        return MicrophoneCapture(samples: speaking && captures > 1 ? heard : [], sampleRate: TakeAudio.sampleRate)
+        return MicrophoneCapture(samples: speaking ? heard : [], sampleRate: TakeAudio.sampleRate)
     }
     func stop() { task?.cancel() }
 }
@@ -383,7 +390,7 @@ struct StudioControls: View {
     }
 }
 
-/// Before the first take: room tone, the account a second production needs, Start Recording and the headphones gate.
+/// Before the first take: the account a second production needs, Start Recording, and the microphone check.
 struct StudioGate: View {
     let model: StudioModel
     @Environment(AccountStore.self) private var account
@@ -392,12 +399,9 @@ struct StudioGate: View {
 
     var body: some View {
         VStack(spacing: Spacing.s2) {
-            if case let .roomTone(seconds) = model.session.phase {
-                HStack(spacing: Spacing.s3) {
-                    Text("Quiet, please. Recording the room.").font(TypeRamp.bodyStrong)
-                    Text(verbatim: "\(seconds)").font(TypeRamp.sectionHeader).monospacedDigit()
-                }
-                .accessibilityElement(children: .combine)
+            if model.isChecking {
+                MicCheckView(check: model.session.check, headphones: model.sound == nil ? model.session.headphones : nil,
+                             start: model.startRecording)
             } else if model.needsAccount(signedIn: account.status != .signedOut) {
                 Text("A second production needs an account.").font(TypeRamp.bodyStrong)
                 if catalog.isOnline {
@@ -410,27 +414,11 @@ struct StudioGate: View {
                 switch model.gate {
                 case .ready where model.sound == nil:
                     start
-                    Label("Headphones on", systemImage: "headphones")
-                        .font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
                 case .microphoneDenied:
                     // The record control stays after a refusal, with the one sentence and the way to Settings (E3).
                     if model.sound == nil { start }
                     Text("Ear Drama needs the microphone to record your part.").foregroundStyle(Color.semanticError)
                     OpenSettingsButton()
-                case .needsHeadphones:
-                    Text("Plug in headphones.").foregroundStyle(Color.semanticError)
-                    HStack {
-                        Button("Check Again") { Task { await model.begin(echoCancelled: false, player: player) } }
-                            .buttonStyle(.play(.way))
-                        Button("Record Without Headphones") {
-                            Task { await model.begin(echoCancelled: true, player: player) }
-                        }
-                        .buttonStyle(.play(.way))
-                    }
-                case .airPlay:
-                    Text("AirPlay delays sound too much to record. Choose headphones.").foregroundStyle(Color.semanticError)
-                    Button("Check Again") { Task { await model.begin(echoCancelled: false, player: player) } }
-                        .buttonStyle(.play(.way))
                 case .ready:
                     EmptyView()
                 }
@@ -452,7 +440,7 @@ struct StudioGate: View {
 
     private var start: some View {
         Button {
-            Task { await model.begin(echoCancelled: false, player: player) }
+            Task { await model.begin(player: player) }
         } label: {
             Label("Start Recording", systemImage: "mic").frame(maxWidth: 320)
         }
@@ -782,6 +770,14 @@ struct StudioPanel: View {
             }
             Section {
                 Button {
+                    model.recheck(force: true)
+                    close?()
+                } label: {
+                    Label("Microphone", systemImage: "mic")
+                }
+                .disabled(model.session.isBusy)
+                .accessibilityIdentifier("studio-microphone")
+                Button {
                     model.listenFromHere()
                 } label: {
                     Label(model.listen.isRunning ? "Stop Listening" : "Listen From Here",
@@ -1048,6 +1044,9 @@ struct StudioCommandItems: View {
     @Environment(AudioPlayer.self) private var player
 
     var body: some View {
+        Button("Microphone…") { studio.recheck(force: true) }
+            .disabled(!studio.started || studio.session.isBusy)
+        Divider()
         if let sound = studio.sound {
             soundItems(sound)
         } else {

@@ -24,15 +24,11 @@ struct RecordingScreen: View {
     enum Preflight: Equatable {
         case ready
         case microphoneDenied
-        case needsHeadphones
-        case airPlay
     }
 
     var body: some View {
         Group {
-            if let session, case let .roomTone(seconds) = session.phase {
-                roomTone(seconds)
-            } else if let session, session.started {
+            if let session, session.started {
                 RecorderView(session: session, index: $index, showsDone: plays.store.share(productionID) == nil,
                              refusal: refusal, finish: finishPart)
             } else {
@@ -58,9 +54,9 @@ struct RecordingScreen: View {
         VStack(spacing: Spacing.s4) {
             switch preflight {
             case .ready:
-                Image(systemName: "headphones").font(.largeTitle).foregroundStyle(Color.brandSecondary)
+                Image(systemName: "mic").font(.largeTitle).foregroundStyle(Color.brandSecondary)
                 Button {
-                    Task { await begin(echoCancelled: false) }
+                    Task { await begin() }
                 } label: {
                     Label("Start Recording", systemImage: "mic")
                         .foregroundStyle(Color.brandOnRecord)
@@ -71,14 +67,6 @@ struct RecordingScreen: View {
             case .microphoneDenied:
                 Text("Ear Drama needs the microphone to record your part.")
                 Button("Open Settings") { openSettings() }
-            case .needsHeadphones:
-                Text("Plug in headphones.")
-                Button("Check Again") { Task { await begin(echoCancelled: false) } }
-                    .buttonStyle(.borderedProminent)
-                Button("Record Without Headphones") { Task { await begin(echoCancelled: true) } }
-            case .airPlay:
-                Text("AirPlay delays sound too much to record. Choose headphones.")
-                Button("Check Again") { Task { await begin(echoCancelled: false) } }
             }
             if let failure = failureText { Text(verbatim: failure).foregroundStyle(Color.semanticError) }
         }
@@ -92,17 +80,8 @@ struct RecordingScreen: View {
         return nil
     }
 
-    private func roomTone(_ seconds: Int) -> some View {
-        VStack(spacing: Spacing.s3) {
-            Text("Quiet, please. Recording the room.").font(TypeRamp.bodyStrong)
-            Text(verbatim: "\(seconds)").font(TypeRamp.pageTitle).monospacedDigit()
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .accessibilityElement(children: .combine)
-    }
-
     /// The microphone is asked for here, at the moment of recording, never at launch.
-    private func begin(echoCancelled: Bool) async {
+    private func begin() async {
         guard await AVAudioApplication.requestRecordPermission() else {
             preflight = .microphoneDenied
             return
@@ -110,15 +89,6 @@ struct RecordingScreen: View {
         guard let production = plays.store.production(productionID),
               let script = plays.castScript(for: production) else { return }
         let audio = EngineLiveAudio()
-        switch audio.outputRoute() {
-        case .airPlay:
-            preflight = .airPlay
-            return
-        case .speaker where !echoCancelled:
-            preflight = .needsHeadphones
-            return
-        default: break
-        }
         preflight = .ready
         player.pause()
         let session = RecordingSession(production: production, script: script, part: part, store: plays.store,
@@ -126,7 +96,7 @@ struct RecordingScreen: View {
         session.setMode(.remembered())
         self.session = session
         index = startLine.flatMap { id in session.lines.firstIndex { $0.id == id } } ?? firstUnrecorded(session)
-        await session.begin(echoCancelled: echoCancelled)
+        session.begin()
     }
 
     private func firstUnrecorded(_ session: RecordingSession) -> Int {

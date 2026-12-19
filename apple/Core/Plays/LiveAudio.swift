@@ -26,7 +26,7 @@ nonisolated enum CueAudio: Sendable {
 /// is a fake that plays nothing aloud and records nothing.
 protocol LiveAudio: AnyObject {
     func outputRoute() -> AudioRoute
-    func start(echoCancelled: Bool) throws
+    func start() throws
     func play(_ cue: CueAudio) async
     /// Microphone chunks, mono at the take rate, delivered on the main actor.
     func beginCapture(_ onChunk: @escaping @MainActor @Sendable ([Float]) -> Void)
@@ -37,10 +37,19 @@ protocol LiveAudio: AnyObject {
     /// Told, on the main actor, when the microphone closes without the person's press: an interruption, a route or
     /// input that went away, the app leaving the front. The capture is already closed to new sound when it is called.
     func watch(_ onLoss: @escaping @MainActor (MicLoss) -> Void)
+    /// The input in use, named as the system names it, for the microphone check (PLAYS-DESIGN §4.3 rule 3).
+    func input() -> MicInput?
+    /// Every input the person may choose between; empty where the system chooses (§4.3 rule 3: the Mac offers a menu).
+    func inputs() -> [MicInput]
+    /// Records from this input from now on.
+    func useInput(_ key: String) throws
 }
 
 extension LiveAudio {
     func stopPlayback() {}
+    func input() -> MicInput? { MicInput(key: "microphone", name: "Microphone") }
+    func inputs() -> [MicInput] { [] }
+    func useInput(_ key: String) throws {}
     func watch(_ onLoss: @escaping @MainActor (MicLoss) -> Void) {}
 }
 
@@ -54,11 +63,12 @@ final class EngineLiveAudio: LiveAudio {
     private var running = false
     private var pending: PlaybackGate?
     private var onLoss: (@MainActor (MicLoss) -> Void)?
-    private var echoCancelled = false
     /// A loss closed the open capture: its tap stays off until the next `beginCapture`.
     private var lost = false
     #if os(macOS)
     private var inputAtCapture: UInt32?
+    /// The input chosen in the check, or nil for the system's default.
+    private var chosenInput: AudioDeviceID?
     #endif
     nonisolated(unsafe) private var observers: [NSObjectProtocol] = []
 
@@ -109,8 +119,7 @@ final class EngineLiveAudio: LiveAudio {
                 guard reason == .oldDeviceUnavailable, let self else { return }
                 let now = AVAudioSession.sharedInstance().currentRoute
                 if MicWatch.routeLost(inputsBefore: inputsBefore, inputsNow: now.inputs.map(\.uid),
-                                      headphonesBefore: headphonesBefore, headphonesNow: EngineLiveAudio.hasHeadphones(now),
-                                      echoCancelled: self.echoCancelled) {
+                                      headphonesBefore: headphonesBefore, headphonesNow: EngineLiveAudio.hasHeadphones(now)) {
                     self.lose(.stopped)
                 }
             }
@@ -198,7 +207,7 @@ final class EngineLiveAudio: LiveAudio {
         #endif
     }
 
-    func start(echoCancelled: Bool) throws {
+    func start() throws {
         guard !running else { return }
         #if os(iOS)
         let session = AVAudioSession.sharedInstance()
@@ -208,11 +217,39 @@ final class EngineLiveAudio: LiveAudio {
         try session.setPreferredIOBufferDuration(0.01)
         try session.setActive(true)
         #endif
-        if echoCancelled { try engine.inputNode.setVoiceProcessingEnabled(true) }
         engine.prepare()
         try engine.start()
-        self.echoCancelled = echoCancelled
         running = true
+    }
+
+    func input() -> MicInput? {
+        #if os(iOS)
+        return AVAudioSession.sharedInstance().currentRoute.inputs.first.map { MicInput(key: $0.uid, name: $0.portName) }
+        #else
+        return (chosenInput ?? MacInput.current()).map { MicInput(key: String($0), name: MacInput.name($0)) }
+        #endif
+    }
+
+    func inputs() -> [MicInput] {
+        #if os(macOS)
+        return MacInput.devices()
+        #else
+        return []
+        #endif
+    }
+
+    func useInput(_ key: String) throws {
+        #if os(macOS)
+        guard var device = AudioDeviceID(key), let unit = engine.inputNode.audioUnit else { return }
+        let wasRunning = engine.isRunning
+        engine.stop()
+        let status = AudioUnitSetProperty(unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0, &device,
+                                          UInt32(MemoryLayout<AudioDeviceID>.size))
+        guard status == noErr else { throw NSError(domain: NSOSStatusErrorDomain, code: Int(status)) }
+        chosenInput = device
+        engine.prepare()
+        if wasRunning { try engine.start() }
+        #endif
     }
 
     func play(_ cue: CueAudio) async {
@@ -429,6 +466,39 @@ nonisolated enum MacInput {
         guard MacOutputRoute.get(AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDefaultInputDevice,
                                  kAudioObjectPropertyScopeGlobal, &device), device != 0 else { return nil }
         return device
+    }
+
+    static func name(_ device: AudioDeviceID) -> String {
+        var address = AudioObjectPropertyAddress(mSelector: kAudioObjectPropertyName, mScope: kAudioObjectPropertyScopeGlobal,
+                                                 mElement: kAudioObjectPropertyElementMain)
+        var name: Unmanaged<CFString>?
+        var size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
+        guard AudioObjectGetPropertyData(device, &address, 0, nil, &size, &name) == noErr, let name else { return "Microphone" }
+        return name.takeRetainedValue() as String
+    }
+
+    /// Every device that has an input stream, for the check's menu.
+    static func devices() -> [MicInput] {
+        var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDevices, mScope: kAudioObjectPropertyScopeGlobal,
+                                                 mElement: kAudioObjectPropertyElementMain)
+        var size: UInt32 = 0
+        let system = AudioObjectID(kAudioObjectSystemObject)
+        guard AudioObjectGetPropertyDataSize(system, &address, 0, nil, &size) == noErr else { return [] }
+        var ids = [AudioDeviceID](repeating: 0, count: Int(size) / MemoryLayout<AudioDeviceID>.size)
+        guard AudioObjectGetPropertyData(system, &address, 0, nil, &size, &ids) == noErr else { return [] }
+        return ids.compactMap { id in
+            var config = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyStreamConfiguration,
+                                                    mScope: kAudioDevicePropertyScopeInput,
+                                                    mElement: kAudioObjectPropertyElementMain)
+            var bytes: UInt32 = 0
+            guard AudioObjectGetPropertyDataSize(id, &config, 0, nil, &bytes) == noErr, bytes > 0 else { return nil }
+            let raw = UnsafeMutableRawPointer.allocate(byteCount: Int(bytes), alignment: MemoryLayout<AudioBufferList>.alignment)
+            defer { raw.deallocate() }
+            guard AudioObjectGetPropertyData(id, &config, 0, nil, &bytes, raw) == noErr else { return nil }
+            let list = UnsafeMutableAudioBufferListPointer(raw.assumingMemoryBound(to: AudioBufferList.self))
+            guard list.contains(where: { $0.mNumberChannels > 0 }) else { return nil }
+            return MicInput(key: String(id), name: name(id))
+        }
     }
 }
 #endif

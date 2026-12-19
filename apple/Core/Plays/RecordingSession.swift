@@ -5,14 +5,13 @@ import SwiftUI
 
 /// One performer recording one part (PLAYS-DESIGN §2.3-2.4) in one of the three
 /// modes of owner ruling 4 (Run through, Line by line, Step), the mirror of
-/// js/plays-session.js: five seconds of room tone, then for each line the cue before it (a human
-/// take where one exists, the device voice live where not), then the device
+/// js/plays-session.js: for each line the cue before it (a human take where one exists, the device voice
+/// live where not; shown, not played, without headphones, PLAYS-DESIGN §4.3), then the device
 /// listens until the performer stops. Only the microphone window is kept.
 @Observable
 final class RecordingSession {
     enum Phase: Equatable {
         case idle
-        case roomTone(secondsLeft: Int)
         /// A cue line is playing; `deviceVoice` labels a stand-in on screen (§5 rule 3).
         case cue(lineID: String, deviceVoice: Bool)
         case listening(lineID: String)
@@ -69,7 +68,6 @@ final class RecordingSession {
     /// The stand-in's speed, adjustable (§7).
     var standInRate: Float = 1
     private(set) var started = false
-    private(set) var echoCancelled = false
     private(set) var lastTakeBleed = false
     /// What the status line says about the last take when it ended some other way than a press or the line's own
     /// end (PLAYS-DESIGN §4.7): the microphone heard nothing, or was taken away. The next press clears it.
@@ -86,7 +84,8 @@ final class RecordingSession {
     @ObservationIgnored private let sleep: (Duration) async -> Void
     @ObservationIgnored private let announce: () async -> Void
     @ObservationIgnored private var detector: LineEndDetector?
-    @ObservationIgnored private var roomToneRMS: Float = 0
+    /// The microphone check this session shares with the process (§4.3): its floor sets the line-end detector.
+    @ObservationIgnored let check: MicCheck
     @ObservationIgnored private var listening: CheckedContinuation<Void, Never>?
     /// The stand-ins played for the line being taken, held only until the bleed
     /// check has read them, then released (§5 rules 1-2).
@@ -96,13 +95,11 @@ final class RecordingSession {
     @ObservationIgnored private var heldStandIns: [StandInAudio] = []
     @ObservationIgnored private var losses = 0
 
-    static let roomToneSeconds = 5
-
     /// One microphone a device (§2.13 rule 3): every session of this process, so a second one is refused while
     /// another plays a cue, holds the microphone open, or has a run or its review on screen.
     private static let sessions = NSHashTable<RecordingSession>.weakObjects()
 
-    var holdsMicrophone: Bool { !ended && (isBusy || capturingOwn || run != nil || phase == .runReview) }
+    var holdsMicrophone: Bool { !ended && (isBusy || capturingOwn || check.open || run != nil || phase == .runReview) }
 
     /// The part whose session holds the microphone, other than `me`: a session of the same store, which is the
     /// device's one store in the app (a test's sessions on their own stores never meet).
@@ -117,7 +114,7 @@ final class RecordingSession {
     }
 
     init(production: Production, script: PlayScript, part: PartID, store: ProductionStore,
-         audio: LiveAudio, voice: StandInVoice,
+         audio: LiveAudio, voice: StandInVoice, check: MicCheck = .shared,
          sleep: @escaping (Duration) async -> Void = { try? await Task.sleep(for: $0) },
          announce: @escaping () async -> Void = RecordingSession.announceYourLine) {
         self.production = production
@@ -128,6 +125,7 @@ final class RecordingSession {
         self.voice = voice
         self.sleep = sleep
         self.announce = announce
+        self.check = check
         audio.watch { [weak self] loss in self?.microphoneLost(loss) }
         Self.sessions.add(self)
     }
@@ -138,6 +136,7 @@ final class RecordingSession {
     func microphoneLost(_ loss: MicLoss) {
         guard !ended else { return }
         losses += 1
+        check.cancel()
         if isBusy || capturingOwn || (run != nil && phase != .runReview) {
             notice = .lost(loss)
             runToken += 1
@@ -151,42 +150,54 @@ final class RecordingSession {
 
     var isBusy: Bool {
         switch phase {
-        case .roomTone, .cue, .listening: true
+        case .cue, .listening: true
         default: false
         }
     }
 
-    func begin(echoCancelled: Bool) async {
+    /// Cues sound only through headphones, read from the route each time (§4.3 rules 7 and 8): a cue that would
+    /// reach the open microphone is shown and never played.
+    var headphones: Bool { audio.outputRoute() == .headphones }
+
+    /// Opens the engine; the microphone check (`MicCheck`) is the model's, once a session, and takes no room sound
+    /// here.
+    func begin() {
         guard !started, !heldElsewhere() else { return }
         do {
             if engineOn { audio.stop() }
-            try audio.start(echoCancelled: echoCancelled)
+            try audio.start()
             engineOn = true
         } catch {
             phase = .failed(error.localizedDescription)
             return
         }
-        self.echoCancelled = echoCancelled
         started = true
-        audio.beginCapture { _ in }
-        for second in stride(from: Self.roomToneSeconds, to: 0, by: -1) {
-            phase = .roomTone(secondsLeft: second)
-            await sleep(.seconds(1))
-        }
-        let tone = audio.endCapture()
-        roomToneRMS = LineEndDetector.rms(tone.samples)
-        if !tone.samples.isEmpty, let name = try? store.writeRoomTone(tone, production: production) {
-            mutate { $0.roomTone.append(name) }
-        }
-        phase = .idle
+    }
+
+    /// The check is due when none has been passed this session, and when the input is not the one that was checked
+    /// (§4.3 rule 4).
+    var checkDue: Bool { check.needed(input: audio.input()?.key) }
+
+    /// Puts the microphone check on the screen when it is due, or at the person's asking with `force`; true when it is
+    /// up. Never while a cue plays, a take is open or a run is on screen.
+    @discardableResult
+    func askMicrophone(force: Bool = false) -> Bool {
+        guard started, !ended, !isBusy, !capturingOwn, run == nil, !check.open, force || checkDue else { return false }
+        check.begin(audio)
+        return true
     }
 
     /// Plays cue lines (a usable human take where one exists, the device voice live where not) and
-    /// says what each was. A stand-in is held in `heldStandIns` only until the bleed check has read it.
-    private func playCues(_ cues: [ScriptLine], live: () -> Bool) async -> [String: String] {
+    /// says what each was. A stand-in is held in `heldStandIns` only until the bleed check has read it. With
+    /// `aloud` false each cue is lit and nothing sounds, and nothing was heard.
+    private func playCues(_ cues: [ScriptLine], aloud: Bool = true, live: () -> Bool) async -> [String: String] {
         var heard: [String: String] = [:]
         for cue in cues {
             guard live() else { break }
+            guard aloud else {
+                phase = .cue(lineID: cue.id, deviceVoice: false)
+                continue
+            }
             if let take = production.usableTake(for: cue.id) {
                 phase = .cue(lineID: cue.id, deviceVoice: false)
                 await audio.play(.take(store.takeURL(production, take)))
@@ -212,7 +223,7 @@ final class RecordingSession {
         phase = .listening(lineID: lineID)
         levels = []
         listeningSince = .now
-        detector = LineEndDetector(sampleRate: TakeAudio.sampleRate, roomToneRMS: roomToneRMS)
+        detector = LineEndDetector(sampleRate: TakeAudio.sampleRate, roomToneRMS: check.floor)
         await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
             listening = done
             audio.beginCapture { [weak self] chunk in self?.hear(chunk) }
@@ -240,7 +251,7 @@ final class RecordingSession {
                 let file = try store.writeTake(kept, production: production, lineID: lineID)
                 let take = Take(id: UUID().uuidString, lineID: lineID, part: takePart ?? part, file: file, created: .now,
                                 frames: kept.samples.count, sampleRate: kept.sampleRate,
-                                capture: takeCapture ?? (echoCancelled ? .aec : .direct), heard: heard,
+                                capture: takeCapture ?? (headphones ? .direct : .room), heard: heard,
                                 loudness: BS1770.integratedLoudness(kept.samples, sampleRate: kept.sampleRate),
                                 peak: BS1770.samplePeak(kept.samples), bleed: bleed)
                 if let keep { mutate { $0 = keep($0, take) } } else { mutate { $0.add(take) } }
@@ -276,7 +287,7 @@ final class RecordingSession {
         heldStandIns = []
         cancelled = false
         notice = nil
-        let heard = await playCues(Relay.cueLines(before: lineID, in: script, runUp: runUp), live: { !ended && !cancelled })
+        let heard = await playCues(Relay.cueLines(before: lineID, in: script, runUp: runUp), aloud: headphones, live: { !ended && !cancelled })
         guard !ended else { heldStandIns = []; return }
         guard !cancelled else {
             heldStandIns = []
@@ -309,7 +320,7 @@ final class RecordingSession {
 
     /// A performed cue (B32 §3.1 item 6, round 3: a take like any line): the slot's line is the cue (a speech heard as it
     /// sits in the play; for a printed cue, the line before it), then the microphone, and `keep` puts the take in its
-    /// slot, never in a line's chosen takes. The headphones gate, room tone and the bleed check are a line's.
+    /// slot, never in a line's chosen takes. The microphone check and the bleed check are a line's.
     @discardableResult
     func recordCue(_ lineID: String, keep: @escaping (Production, Take) -> Production) async -> Take? {
         guard started, !isBusy, !ended, run == nil, !heldElsewhere() else { return nil }
@@ -318,7 +329,7 @@ final class RecordingSession {
         notice = nil
         let line = script.lines.first { $0.id == lineID }
         let cues = line?.kind == .speech ? [line!] : Relay.cueLines(before: lineID, in: script, runUp: false)
-        let heard = await playCues(cues, live: { !ended && !cancelled })
+        let heard = await playCues(cues, aloud: headphones, live: { !ended && !cancelled })
         guard !ended else { heldStandIns = []; return nil }
         guard !cancelled else { heldStandIns = []; phase = .idle; return nil }
         let take = await listenAndKeep(lineID, heard: heard, part: .sound, keep: keep)
@@ -326,15 +337,14 @@ final class RecordingSession {
         return take
     }
 
-    /// Record a sound for Mine (B32 §3.2 item 6): the microphone with nothing playing (so no headphones gate and no room
-    /// tone), until `endOwnSound` or the board's 30 s limit.
+    /// Record a sound for Mine (B32 §3.2 item 6): the microphone with nothing playing (so no cue to play), until `endOwnSound` or the board's 30 s limit.
     private(set) var capturingOwn = false
     @ObservationIgnored private var engineOn = false
 
     func beginOwnSound() -> Bool {
         guard !isBusy, !ended, !capturingOwn, run == nil, !heldElsewhere() else { return false }
         if !engineOn {
-            do { try audio.start(echoCancelled: false) } catch { phase = .failed(error.localizedDescription); return false }
+            do { try audio.start() } catch { phase = .failed(error.localizedDescription); return false }
             engineOn = true
         }
         capturingOwn = true
@@ -384,7 +394,7 @@ final class RecordingSession {
                 if let take { noteRun(line.id, take, prior: prior) }
                 heard = [:]
             } else {
-                heard.merge(await playCues([line], live: live)) { $1 }
+                heard.merge(await playCues([line], aloud: headphones, live: live)) { $1 }
             }
         }
         heldStandIns = []
@@ -527,6 +537,7 @@ final class RecordingSession {
     func end() {
         ended = true
         runToken += 1
+        check.cancel()
         finishListening()
         audio.stop()
         started = false
