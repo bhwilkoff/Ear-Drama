@@ -140,7 +140,8 @@ struct ReadRecordTests {
         let publishing = FakePublishing()
         let script = play()
         let recorder = ReadRoomRecorder(link: link, store: store, script: script, publishing: publishing, retry: .seconds(3600)) { p, part in
-            RecordingSession(production: p, script: script, part: part, store: store, audio: mic, voice: NoVoice(), sleep: { _ in }, announce: {})
+            RecordingSession(production: p, script: script, part: part, store: store, audio: mic, voice: NoVoice(), check: MicCheck(),
+                             sleep: { _ in }, announce: {})
         }
         return Rig(link: link, store: store, recorder: recorder, mic: mic, publishing: publishing)
     }
@@ -149,9 +150,21 @@ struct ReadRecordTests {
         func render(_ text: String, part: PartID, rate: Float) async -> StandInAudio? { nil }
     }
 
+    /// Start Recording, then the microphone check's way on (the fake hears a voiced second at once), as a reader presses them.
     private func arm(_ r: Rig) async {
         await r.recorder.arm { true }
+        if r.recorder.checking { r.recorder.checkDone() }
         #expect(r.recorder.armed)
+    }
+
+    /// Decision 097 (§4.3 rule 10): Start Recording brings the check, once a process, and nothing arms until its way on.
+    @Test func startRecordingBringsTheCheckAndTheWayOnArms() async throws {
+        let r = try rig(snapshot())
+        await r.recorder.arm { true }
+        #expect(r.recorder.checking && !r.recorder.armed, "the check has the row and nothing records yet")
+        r.recorder.checkDone()
+        #expect(!r.recorder.checking && r.recorder.armed)
+        #expect(r.recorder.engine?.check.checked == true)
     }
 
     @Test func aHoldersDeviceRecordsItsLineSendsLineDoneAndTheTakeGoesToTheReceiver() async throws {
