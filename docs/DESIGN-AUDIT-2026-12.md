@@ -201,7 +201,7 @@ keeps its worktree under `.claude/worktrees/`; resume it or finish its branch by
 | Android: honest microphone (A04, A05, A08) | `worktree-agent-a43203ef94de5a355` (pushed) | waiting on the cloud Android build; same rule |
 | Apple: Join and the share card | `worktree-agent-a9680ba94e5fc946b` (pushed) | waiting on the cloud Apple build |
 | Android: Join and the share card | `worktree-agent-a355fe3bef0ca5729` (pushed) | waiting on the cloud Android build |
-| Worker: parallel parts (Decision 098) | on main | deploy after `worker-test.yml` is green: `tools/cf.sh wrangler deploy` |
+| Worker: parallel parts (Decision 098) | on main, **deployed 2026-12-18 17:20 Mountain**, version c2ab6130 from 9b2c354e | health and read routes answer; two accounts claiming at once on the live Worker is not yet seen (unit 8) |
 
 Next, in the ledger's order (`docs/audit/2026-12/BUILD-LEDGER.md`), one or two builders at a time:
 web 098 parts, 097 microphone check, 100 Recorded and the file, 099 shared devices; then Apple and
