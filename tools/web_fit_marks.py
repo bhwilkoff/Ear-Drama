@@ -57,7 +57,7 @@ HELP = r"""(() => {
     words(n) {
       if (typeof n === 'string') n = document.getElementById(n);
       const out = [];
-      for (const s of n.querySelectorAll('.rd-said')) { const at = +s.dataset.at; const t = s.textContent; for (const m of t.matchAll(/[A-Za-z][A-Za-z'’]{2,}/g)) out.push({ start: at + m.index, end: at + m.index + m[0].length, text: m[0] }); }
+      for (const s of n.querySelectorAll('.rd-said')) { const at = +s.dataset.at; const t = s.textContent; for (const m of t.matchAll(/['’]?[A-Za-z][A-Za-z'’]{2,}/g)) out.push({ start: at + m.index, end: at + m.index + m[0].length, text: m[0] }); }
       return out;
     },
     select(id, start, end) {
@@ -227,7 +227,8 @@ def main():
                 for l in (A, B, Cc):
                     if ev(f"document.getElementById({J(l)}).textContent") != before[l]: bad(f'{name}: a mark added characters to {l}')
                 hl = json.loads(ev("JSON.stringify(__mk.hl('ed-mk-yellow').concat(__mk.hl('ed-mk-green'), __mk.hl('ed-mk-blue'), __mk.hl('ed-mk-pink')))"))
-                if hl != [ev(f"__mk.select({J(A)}, {wa[0]['start']}, {wa[1]['end']})")]: bad(f'{name}: the highlight paints {hl}')
+                sel = ev(f"__mk.select({J(A)}, {wa[0]['start']}, {wa[1]['end']})")
+                if hl != [sel]: bad(f'{name}: the highlight paints {hl}, the selection {sel!r}')
                 ev("getSelection().removeAllRanges()")
                 if ev("__mk.hl('ed-mk-under').length") != 1: bad(f'{name}: no underline drawn')
                 if ev("__mk.hl('ed-mk-note').length") != 1: bad(f'{name}: no note rule drawn')

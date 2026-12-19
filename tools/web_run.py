@@ -44,7 +44,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from devharness import Grader, ocr, qa_dir  # noqa: E402
 from webdrive import WS  # noqa: E402
 
-CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+CHROME = next((c for c in (os.environ.get("CHROME_BIN"), "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+                           shutil.which("google-chrome"), shutil.which("chromium")) if c and os.path.exists(c)),
+              "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
+# A CI runner's Chrome cannot make its sandbox (unprivileged user namespaces are off); a private headless instance on a throwaway profile needs none.
+NO_SANDBOX = ["--no-sandbox"] if os.environ.get("CI") else []
 # The local dev server by default: a sweep of production while you believe you are
 # testing your edit is a silent wrong answer. Pass --base for a deployed site.
 BASE = WEB_URL
@@ -128,7 +132,7 @@ def _launch(profile, deadline_s=LAUNCH_DEADLINE_S):
     Ready is Chrome's own announcement on stderr ("DevTools listening on ws://..."), then a page target
     from /json/list; a failure says which stage it reached and when."""
     proc = subprocess.Popen(
-        [CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--mute-audio", "--autoplay-policy=user-gesture-required",
+        [CHROME, *NO_SANDBOX, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--mute-audio", "--autoplay-policy=user-gesture-required",
          "--no-first-run", "--no-default-browser-check", *QUIET,
          "--disable-features=Translate,MediaRouter,OptimizationHints",
          "--remote-debugging-port=0", f"--user-data-dir={profile}", "about:blank"],

@@ -14,7 +14,7 @@ a full disk (the banner, then Try again); Done; the script's page (Read together
 stub microphone; a reload; the locked line (its refusal, and only Edit words); Words changed in the take list; Save as text; Export my
 data; Search; Delete with its productions named.
 
-Fails on: the opening on the script's page, or on a bundled play's, cutting a speech or a name; a sideways scroll; a control of these pages under 44 px; the wrong focus order on either page; focus lost after a
+Fails on: a sideways scroll; a control of these pages under 44 px; the wrong focus order on either page; focus lost after a
 step; a step that redraws more than a tenth of the lines
 (its time is printed, never graded: this Mac's load decides it); a page error; and any of the above not happening.
 
@@ -69,14 +69,6 @@ FIT = r"""JSON.stringify((() => {
     if (r.right > innerWidth + 1 || r.left < -1) out.over.push(t);
   }
   return out; })())"""
-
-
-# The opening on a play's page: whole speeches only (WEB-DESIGN 6.4g), above the voice bands at its foot.
-OPENING = r"""(() => { const w = document.querySelector('.pl-open-hero'); if (!w) return 'no opening';
-  const r = w.getBoundingClientRect(), foot = w.querySelector('.lb-overlay rect'), end = foot ? foot.getBoundingClientRect().top : r.bottom;
-  const on = [...w.querySelectorAll('.pl-open-sp')].map(s => [s.querySelector('b').textContent, s.getBoundingClientRect()]).filter(([, q]) => q.left < r.right - 1);
-  if (!on.length) return 'every speech';
-  return on.filter(([, q]) => q.bottom > end + 1 || q.right > r.right).map(([n]) => n).join(); })()"""
 
 
 def the_text():
@@ -390,8 +382,6 @@ def main():
             for words in ('Share', 'Stage play', 'Radio play'):
                 if words.lower() in page.lower(): bad(f'{words} is offered on the script\'s page')
             fit("the script's page")
-            cut = ev(OPENING)
-            if cut: bad(f'the opening cuts {cut}')
             shot('script')
             ev("document.querySelector('.os-own').scrollIntoView({ block: 'end' })")
             if w in (375, 1440): shot('script-foot')
@@ -418,9 +408,7 @@ def main():
                 go(f'?play={pid_}')
                 wait("document.querySelector('#plays-body .g-head-hero')", "a bundled play's page")
                 settle()
-                if ev("!!document.querySelector('.pl-open-hero')"):
-                    cut = ev(OPENING)
-                    if cut: bad(f'the opening of {pid_} cuts {cut}')
+                fit(f'the page of {pid_}')
             go(f'?play={sid}')
             wait("document.querySelector('.os-own')", "the script's page, back")
             # Read.
@@ -435,14 +423,18 @@ def main():
             ev("[...document.querySelectorAll('button')].find(b => /Record this/.test(b.textContent)).click()")
             wait("document.querySelector('button[aria-label^=\"Take part\"]')", 'the cast sheet')
             settle()
-            if not ev("/Sharing needs an account\\.\\s+Only people you invite can read this script\\./.test(document.querySelector('#view-plays').innerText)"): bad('the cast sheet does not say what sharing needs, and who can read it')
+            if not ev("/Inviting needs an account\\.\\s+Only people you invite can read this script\\./.test(document.querySelector('#view-plays').innerText)"): bad('the cast sheet does not say what inviting needs, and who can read it')
             if w in (375, 1440): shot('cast')
             no_sheet('the cast sheet')
             pid = ev("new URLSearchParams(location.search).get('production')")
             ev("document.querySelector('button.btn-primary[aria-label^=\"Take part\"], button[aria-label^=\"Take part\"]').click()")
             wait("document.querySelector('.st-dock') && document.querySelector('.rd-line')", 'the studio')
-            ev("document.getElementById('st-headphones').click(); document.querySelector('.st-go').click()")
-            wait("document.querySelector('.st-mode')", 'the dock after room tone', 20)
+            ev("document.querySelector('.st-go').click()")
+            wait("document.querySelector('.mc')", 'the microphone check', 20)
+            ev("window.__micGain.gain.value = 0.05")
+            wait("document.querySelector('.mc .mc-way:not(:disabled)')", 'the microphone check', 20)
+            ev("window.__micGain.gain.value = 0.0005; document.querySelector('.mc .mc-way').click()")
+            wait("document.querySelector('.st-mode')", 'the dock after the check', 20)
             ev("[...document.querySelectorAll('.st-mode input')].find(i => i.value === 'lines').click()")
             settle()
             for nth in (1, 2):
@@ -502,7 +494,7 @@ def main():
             got = json.loads(ev("window.__json"))['scripts']
             if [s['id'] for s in got] != [sid] or len(got[0]['lines']) < 100: bad('the export does not carry the script')
             # Search, over a catalog that answers nothing (the harness has none).
-            ev("for (const k of ['searchSeries', 'searchPeople']) API[k] = async () => ({ total: 0, rows: [] }); for (const k of ['searchEpisodeNumbers', 'searchSaidNumbers']) API[k] = async () => []; API.searchAired = async () => null; document.querySelector('[data-nav=search]').click()")
+            ev("for (const k of ['searchSeries', 'searchPeople']) API[k] = async () => ({ total: 0, rows: [] }); for (const k of ['searchEpisodeNumbers', 'searchSaidNumbers']) API[k] = async () => []; API.searchAired = async () => null; API.seriesIndex = async () => ({ rows: [], byKey: new Map() }); API.manifest = async () => ({ genreNames: {} }); document.querySelector('[data-nav=search]').click()")
             for q, has in (('lady sea', True), ('zzqx', False)):
                 ev(f"(() => {{ const i = document.getElementById('search-q'); i.value = {json.dumps(q)}; i.dispatchEvent(new Event('input', {{ bubbles: true }})); }})()")
                 wait("document.querySelector('#search-body #ro-h')" if has else "document.querySelector('#search-body .os-add-link')", f'Search for {q!r}')

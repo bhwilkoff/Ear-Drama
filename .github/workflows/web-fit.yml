@@ -1,0 +1,85 @@
+# Web fit gates: run every tools/web_fit_*.py in headless Chrome at 375 and 1440 px, so a gate that stops
+# matching the app goes red on the change that broke it, not weeks later by hand.
+#
+# Green means the gates RAN: tools/web_fit_all.py fails on a gate with no verdict, on a gate that counted no
+# checks, and on no gate at all, and prints the yield line below. The gates that read the published catalog
+# (https://eardrama.org/data/) need the network; the preflight retries it and fails with its own name, so a
+# red run says which. The frames of a failed run are the artifact.
+name: Web fit
+
+on:
+  push:
+    paths:
+      - 'js/**'
+      - 'css/**'
+      - 'index.html'
+      - 'sw.js'
+      - 'catalog/plays/castable-scripts.json'
+      - 'tools/web_fit_*.py'
+      - 'tools/webdrive.py'
+      - 'tools/web_run.py'
+      - 'tools/devharness.py'
+      - 'tools/app_config.py'
+      - '.github/workflows/web-fit.yml'
+  pull_request:
+    paths:
+      - 'js/**'
+      - 'css/**'
+      - 'index.html'
+      - 'sw.js'
+      - 'catalog/plays/castable-scripts.json'
+      - 'tools/web_fit_*.py'
+      - 'tools/webdrive.py'
+      - 'tools/web_run.py'
+      - 'tools/devharness.py'
+      - 'tools/app_config.py'
+      - '.github/workflows/web-fit.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-fit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Chrome and the published catalog
+        run: |
+          google-chrome --version
+          for i in 1 2 3 4 5; do
+            curl -fsS --max-time 30 https://eardrama.org/data/index/voices.json -o /dev/null && ok=1 && break
+            sleep $((i * 10))
+          done
+          [ "${ok:-}" = 1 ] || { echo "::error::the published catalog (eardrama.org/data) did not answer five times; the gates that read it cannot run"; exit 1; }
+
+      - name: Run every web_fit gate
+        id: fit
+        env:
+          CI: 'true'
+        run: |
+          set -o pipefail
+          python3 -u tools/web_fit_all.py --widths 375,1440 --shots frames --timeout 1500 | tee fit.log
+          line=$(tail -n 1 fit.log)
+          echo "[web-fit] total: ${line#*: }"
+
+      - name: Frames of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-fit-frames
+          path: |
+            frames
+            fit.log
+          if-no-files-found: ignore
+          retention-days: 7
