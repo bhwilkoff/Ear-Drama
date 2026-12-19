@@ -844,6 +844,41 @@ web app follows today.
   11. **Words** (PLAYS-DESIGN §2.15): "ear drama" wherever a sentence said "production" ("Delete ear drama",
      Library's **Ear dramas** heading, "9 ear dramas · newest ..."); **Invite** where the cast sheet said
      Share; **Delete unused takes**, with the studio's confirmation, on the cast sheet too.
+- **§4.10e What leads, at each stage** (December 2026 audit P13; PLAYS-DESIGN §2.16 is binding on what leads for
+  whom, this item on how the web draws it). Where §4.10 to §4.10d, §4.16 item 14 or §4.20 say otherwise, this
+  is the rule.
+  1. **One `btn-primary` on a making screen.** `PlaysUI.leadOf(state)` returns which of `play`, `record`,
+     `take` or `listen` leads (PLAYS-DESIGN §2.16 rule 2, in that order); `sheetCard` draws ink only on the
+     card it names (`x.lead`), and `listenThrough(p, script, rerender, { lead })` draws Listen through ink only
+     when it leads, else `btn`. Invite is `btn`. The invitation's suggested Take part is the one ink. Your parts'
+     Record is `btn-primary` on the first part with a line not yet sent, `btn` on the others, and absent from
+     a part whose lines are all sent. `.btn-accent` is removed from the stylesheet and from every caller
+     (WL-33: Sync now `btn`, Delete account `btn-destructive`, Start a room `btn-primary`, Share link `btn`).
+     The fit gates count visible `.btn-primary` and fail above one.
+  2. **The play's page head** (`heroArt`, `js/app.js`): the shaped window holds the play's label
+     (`pictureWindow` with no picture) under the `<img>`, which is transparent until `load`; on load the label
+     goes, on `error` the window becomes the label as before. `web_fit_plays` holds the picture's request
+     unanswered (DevTools `Fetch`) and fails when the head shows no drawn label (the old blank square).
+  3. **A seat in the studio** (`store.share(id).seat` set): the panel draws no Cast section and no Recast all,
+     the dock no mode control, and the page's voice rings are not buttons; the session runs in Step. The take
+     list adds the line's send state under its takes (`RelayWatch.shared(...).takeState`, `RelayCore.wording`)
+     and keeps **Record again**. A member of a shared ear drama gets the same send line.
+  4. **A first studio session** starts in Step: `Store.recorderMode()` returns `step` until a mode was chosen.
+  5. **The microphone check** (`js/mic-check.js`): under the meter, while the way-on buttons wait for sound
+     and no silence refusal stands, the caption "Say a few words." (`.mc-wait`).
+  6. **Start recording** (`.st-gate > .st-go`) is the full width of the dock and one tap target high
+     (it was a 160 px tall block, flex-basis read as height in the column).
+  7. **Invite**: the first Invite stores the link (`madeInvites`), draws the sheet again so the link field,
+     Share link and "Works for N days." stand, and only then calls `shareTarget`; a `copied` answer writes
+     "Link copied" into the slot's status line as well as the live region.
+  8. **The invitation's Take part, signed out**: `AccountUI.openSheet({ reason: 'Taking a part needs an
+     account.' })`. Its part cards show the count once (no `open` status repeating "{n} lines").
+  9. **The age question** (`js/age-gate.js`): `<input inputmode="numeric" autocomplete="bday-year"
+     maxlength="4" pattern="[0-9]{4}">`, empty, labeled "Year you were born"; Continue enables on a year from
+     this year back 120. Enter submits.
+  10. **Library's Making row** of a shared ear drama: `PlaysUI` composes "Shared · {n} lines to go" or "Shared ·
+     {Part} · recorded" from the local mirror's parts this person holds; "Shared" alone otherwise (the Worker's
+     list carries no parts and is not changed for this).
 - **§4.13 Surprise** (`?view=surprise`, Decision 068; opened from the
   Surprise button in Home's heading row since Decision 075, and lighting
   the Home tab; Archive Watch WEB-DESIGN §4.9): three random picks drawn from the data on each visit,
@@ -2028,8 +2063,10 @@ web app follows today.
   open. Blue
   does the wayfinding: `--color-link` for links and the focus ring;
   `--color-secondary` for the selected tab and sidebar item, a pressed
-  toggle, a checked control, the loading spinner, and every filled
-  button that is not Play. Genre hues (`--color-genre-*`) are content:
+  toggle, a checked control and the loading spinner; it fills no button
+  (*replaced* 2026-12-19, audit WL-33 and PLAYS-DESIGN §2.16 rule 1: "and
+  every filled button that is not Play"). One filled form leads a screen,
+  ink; a destructive act is outlined in the error color. Genre hues (`--color-genre-*`) are content:
   the series card's and row's genre edge and the series page head, never
   a button, a tab, or a link.
 - **§6.2 Density from removing chrome.** Six type levels (page title,

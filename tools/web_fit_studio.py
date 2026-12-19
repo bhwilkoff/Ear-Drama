@@ -25,7 +25,9 @@ Fails on: the cast sheet's door not opening the studio; no device-voice ring (or
 with no voice name); no Listen from here in the transport; no Again in Run through for a line with a take, or a
 single Run-through take with no Stop; a sideways scroll; a bottom bar taller than 72 px or
 a dock row that wraps; any account line in the studio, or no Start recording, while signed out; the panel not beside the script at 1440 px or beside it below 860 px; a take-state
-badge missing from a line of the part; the current line not outlined; no refusal when the microphone is
+badge missing from a line of the part; Start recording narrower than its dock; the microphone check not saying
+"Say a few words." while its buttons wait; a first session not in Step; a class seat shown the mode control,
+the Cast, Recast all or casting rings, or a kept take that does not say where it is (PLAYS-DESIGN 2.16); the current line not outlined; no refusal when the microphone is
 refused; the recording state not drawn; Record again not keeping the first take; a Delete offered on the
 chosen take; a delete that leaves the take.
 
@@ -234,6 +236,10 @@ def main():
             if ev("/needs an account/i.test(document.querySelector('.st-dock').textContent)"): bad('signed out, the studio shows an account line (F11)')
             if not ev("!!document.querySelector('.st-go')"): bad('signed out, the studio has no Start recording (Decision 079)')
             fit('gate')
+            # Start recording is the dock's width and one tap high (WK-17; PLAYS-DESIGN 2.16 rule 5).
+            slab = json.loads(ev("JSON.stringify((() => { const b = document.querySelector('.st-go').getBoundingClientRect(), g = document.querySelector('.st-gate').getBoundingClientRect(); return { w: Math.round(b.width), h: Math.round(b.height), g: Math.round(g.width) }; })())"))
+            if slab['w'] < slab['g'] - 2 or slab['h'] > 64: bad(f'Start recording is {slab["w"]} by {slab["h"]} px in a {slab["g"]} px dock, want its full width and one tap high')
+            studio_at = ev('location.search')
             if w in (375, 1440): shot('gate')
             # The microphone refused.
             if ev("!!document.getElementById('st-headphones') || !!document.querySelector('.mc')"): bad('the check or the old headphones gate is drawn before Start recording is pressed')
@@ -263,6 +269,9 @@ def main():
             ways = ev("[...document.querySelectorAll('.mc .mc-way')].map(b => b.textContent).join('|')")
             if ways != 'Headphones on|No headphones': bad(f"the check's two ways on read {ways!r}")
             if not ev("[...document.querySelectorAll('.mc .mc-way')].every(b => b.disabled)"): bad('the way on is open before the meter has moved')
+            # While the way on waits, one line says why (WK-07; PLAYS-DESIGN 2.16 rule 5).
+            said = ev("(() => { const n = document.querySelector('.mc .mc-wait'); return n && !n.hidden ? n.textContent : null; })()")
+            if said != 'Say a few words.': bad(f'the check does not say why its buttons wait: {said!r}')
             ev("window.__micGain.gain.value = 0.05")
             time.sleep(0.5)
             if not ev("[...document.querySelectorAll('.mc .mc-meter i')].some(b => parseFloat(b.style.height) > 3)"): bad('the check meter does not move')
@@ -274,6 +283,9 @@ def main():
             if not wait("document.querySelector('.st-mode')", 'the dock after the check', 15): return
             settle()
             if ev('window.__checks') != 1: bad(f'the check was drawn {ev("window.__checks")} times for one start')
+            # A first studio session starts in Step, the mode with a review (I024, WK-21; PLAYS-DESIGN 2.16 rule 5).
+            mode = ev("(document.querySelector('.st-mode input:checked') || {}).value")
+            if mode != 'step': bad(f'a first session starts in {mode!r}, want step')
             fit('idle')
             if not ev("(() => { const n = document.querySelector('.rd-line.rd-cur'); const cr = document.querySelector('.rd-clip').getBoundingClientRect(); return n && [...n.getClientRects()].some(r => r.right > cr.left && r.left < cr.right); })()"):
                 bad('the current line is not on the page')
@@ -544,6 +556,31 @@ def main():
             # Sync runs against the stubbed account and fails; that is the stub, not the studio.
             errs = [e for e in json.loads(ev("JSON.stringify(window.__errors)")) if not e.startswith('sync ')]
             if errs: bad(f'page errors: {errs}')
+            # A class seat's studio (WK-08; PLAYS-DESIGN 2.16 rules 3 and 5): Step with no mode control, no Cast, no
+            # Recast all, no casting rings, and the kept take says where it is.
+            ev("(async () => { const st = await PlaysUI.openStore(); const id = new URLSearchParams(%s).get('production');"
+               " await st.setShare(id, { pid: 'SEATP', seat: { key: 'fit-seat-key', class_id: 'fit-class', label: 'Ada' }, assignments: [] }); })()" % json.dumps(studio_at), True)
+            cdp.call('Page.navigate', {'url': f'http://127.0.0.1:{port}/{studio_at}&mute=1'}, timeout=30)
+            if wait("document.querySelector('.st-go')", "the seat's studio", 15):
+                ev("document.querySelector('.st-go').click()")
+                if wait("document.querySelector('.mc')", "the seat's microphone check", 8):
+                    ev("window.__micGain.gain.value = 0.05")
+                    if wait("[...document.querySelectorAll('.mc .mc-way')].every(b => !b.disabled)", "the seat's way on", 8):
+                        ev("window.__micGain.gain.value = 0.0005; document.querySelector('.mc .mc-way').click()")
+                        wait("document.querySelector('.st-status')", "the seat's dock", 10)
+                        settle()
+                        seat = json.loads(ev("JSON.stringify({ mode: !!document.querySelector('.st-mode'), cast: !!document.querySelector('.st-sec[aria-label=Cast]'),"
+                                             " recast: [...document.querySelectorAll('button')].some(b => b.textContent.trim() === 'Recast all'), rings: document.querySelectorAll('button.rd-vc').length,"
+                                             " named: document.querySelectorAll('.rd-vc .rd-vc-name').length })"))
+                        if seat['mode']: bad('a seat is shown the recording mode control')
+                        if seat['cast'] or seat['recast']: bad("a seat is shown the director's Cast or Recast all")
+                        if seat['rings']: bad(f"a seat can recast another part from {seat['rings']} rings")
+                        ev("(() => { const b = document.querySelector('.rd-take[data-state=chosen]'); if (b) b.click(); })()")
+                        if wait("document.querySelector('.st-takes .st-sent')", "the seat's kept take saying where it is", 8):
+                            sent = ev("document.querySelector('.st-takes .st-sent').textContent")
+                            if not (sent.startswith('On this device') or sent in ('Sending', 'Sent')): bad(f'the seat\'s take says {sent!r}')
+                            if not ev("[...document.querySelectorAll('.st-takes button')].some(b => /Record again/.test(b.textContent))"): bad('a seat has no re-take beside its take')
+                            if w in (375, 1440): shot('seat')
         except Exception as e:  # a blind instrument says so
             problems.append(f'{tag}: harness error {e!r}')
         finally:

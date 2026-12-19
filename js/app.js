@@ -446,12 +446,16 @@
     const win = el('span', { class: 'g-window g-shaped', 'aria-hidden': 'true', style: `--a: ${a.toFixed(3)}`, dataset: { fill: 'shaped', shape } });
     const img = el('img', { src: API.artURL(pic, px * dpr), alt: '', decoding: 'async', width: pic.width, height: pic.height,
                             style: `filter: url(#${gradeFilter(pic)})` });
+    // The label holds the window until the picture has loaded, so a head never opens on an empty square (PLAYS-DESIGN §2.16 rule 9).
+    const under = label();
+    under.classList.add('g-under');
+    img.addEventListener('load', () => { under.remove(); win.dataset.loaded = '1'; });
     img.addEventListener('error', () => {
       const head = win.closest('.g-head');
       if (head) head.dataset.shape = 'label';
       win.replaceWith(label());
     });
-    win.append(img);
+    win.append(under, img);
     return { node: win, shape };
   }
   function headBoard({ series, kicker, name, facts, first, last, picture, href = null, years = null, mark = null, ep = null, win = null, hero = false, markYear = null, id = null }) {

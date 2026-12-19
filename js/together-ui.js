@@ -96,7 +96,7 @@ const TogetherUI = (() => {
         i.blocked ? el('div', { class: 'actions' },
           el('button', { type: 'button', class: 'btn btn-primary', onclick: () => session.tap() }, svg(PLAY), 'Play')) : null,
         el('div', { class: 'actions' },
-          el('button', { type: 'button', class: 'btn btn-accent', onclick: () => share(i.code) }, svg(SHARE), 'Share link'),
+          el('button', { type: 'button', class: 'btn', onclick: () => share(i.code) }, svg(SHARE), 'Share link'),
           el('button', { type: 'button', class: 'btn', disabled: i.busy, onclick: () => session.leave() }, 'Leave'),
           guest ? null : el('button', { type: 'button', class: 'btn', disabled: i.busy, onclick: () => session.end() }, 'End room')));
       return;
@@ -112,7 +112,7 @@ const TogetherUI = (() => {
         el('button', { type: 'submit', class: 'btn together-join', disabled: i.busy }, 'Join')));
     fill(...head,
       i.canStart ? el('div', { class: 'actions together-start' },
-        el('button', { type: 'button', class: 'btn btn-accent', disabled: i.busy, onclick: () => session.start() }, svg(GROUP), 'Start a room')) : null,
+        el('button', { type: 'button', class: 'btn btn-primary', disabled: i.busy, onclick: () => session.start() }, svg(GROUP), 'Start a room')) : null,
       form,
       i.notice ? el('p', { id: 'together-notice', class: 'body account-warn', role: 'alert' }, noticeText(i.notice)) : null);
   }

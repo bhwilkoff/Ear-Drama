@@ -25,7 +25,8 @@ the way out.
     python3 tools/web_fit_plays.py --only record,play
 
 Negative control: in js/api.js playWindowPicture, return artRow(p) for any kind; the author-portrait check fails on
-Record and in Search (seen 2026-11-26).
+Record and in Search (seen 2026-11-26). Second: in js/app.js heroArt, drop the label under the picture
+(`win.append(img)` alone); play-slow fails with "the head opens on an empty picture window" (seen 2026-12-19).
 """
 import base64, gzip, http.server, json, os, re, shutil, socketserver, subprocess, sys, tempfile, threading, time, urllib.parse, urllib.request
 
@@ -56,6 +57,14 @@ CHECK = r"""(() => {
     .map(w => ({ id: new URLSearchParams(w.closest('a').getAttribute('href').replace(/^[^?]*\?/, '')).get('play') || new URLSearchParams(w.closest('a').getAttribute('href').replace(/^[^?]*\?/, '')).get('read'),
                  img: !!w.querySelector('img') }));
   const rails = [...doc.querySelectorAll('#record-body .shelf .rail')].map(ul => [...ul.querySelectorAll(':scope > li > a:first-of-type')].map(a => new URLSearchParams(a.getAttribute('href').replace(/^[^?]*\?/, '')).get('play') || new URLSearchParams(a.getAttribute('href').replace(/^[^?]*\?/, '')).get('read')));
+  // A play's head never shows an empty window (PLAYS-DESIGN 2.16 rule 9): until its picture has loaded, the label is drawn in it.
+  doc.querySelectorAll('.g-head-hero .g-head-art > .g-window').forEach(w => {
+    if (!shown(w)) return;
+    const img = w.querySelector('img');
+    const loaded = img && img.complete && img.naturalWidth > 0 && getComputedStyle(img).opacity !== '0';
+    const label = [...w.querySelectorAll('svg.lb')].some(svg => shown(svg) && svg.childElementCount);
+    if (!loaded && !label) bad.push('the head opens on an empty picture window');
+  });
   if (doc.documentElement.scrollWidth > win.innerWidth) bad.push(`page scrolls sideways: ${doc.documentElement.scrollWidth} > ${win.innerWidth}`);
   const prob = doc.querySelector('.state-problem');
   return JSON.stringify({ bad, wins, rails, problem: prob ? prob.textContent.trim().slice(0, 60) : null, text: doc.body.innerText.slice(0, 20000),
@@ -147,6 +156,8 @@ def pages(index, rare):
         ('search-rare', f'?view=record&q={urllib.parse.quote(rare)}&mute=1', r'Lines|No plays match', r'Lines', None),
         ('play', f"?play={urllib.parse.quote(play['id'])}&mute=1", r'Record this', r'Parts', None),
         ('play-bare', f"?play={urllib.parse.quote(bare['id'])}&mute=1", r'Record this', r'Parts', None),
+        # The picture's request held unanswered (DevTools Fetch): the label must stand in the window meanwhile.
+        ('play-slow', f"?play={urllib.parse.quote(play['id'])}&mute=1", r'Record this', r'Parts', 'slow'),
         ('state-empty', '?view=record&voices=2-2&length=91%2B&mute=1', r'Nothing matches|Fewest voices', r'Nothing matches these filters', None),
         ('state-error', '?view=record&mute=1', r'did not load', r'This did not load', 'fault'),
         ('state-offline', '?view=record&mute=1', r'offline', r'You are offline', 'offline'),
@@ -212,6 +223,8 @@ def main():
                     cdp.call('Emulation.setDeviceMetricsOverride', {'width': w if w > 600 else 600, 'height': h, 'deviceScaleFactor': 1, 'mobile': False})
                     cdp.call('Emulation.setEmulatedMedia', {'features': [{'name': 'prefers-color-scheme', 'value': 'dark' if dark else 'light'}]})
                     fault['bytes'] = []
+                    if state == 'slow':
+                        cdp.call('Fetch.enable', {'patterns': [{'urlPattern': p, 'resourceType': 'Image'} for p in ('*archive.org*', '*wikimedia.org*', '*wikipedia.org*')]})
                     cdp.call('Page.navigate', {'url': url}, timeout=30)
                     if state == 'offline':
                         time.sleep(5)
@@ -268,6 +281,9 @@ def main():
                             params['clip'] = {'x': 0, 'y': 0, 'width': w, 'height': h, 'scale': 1}
                         s = cdp.call('Page.captureScreenshot', params, timeout=30)
                         open(os.path.join(shots, f'{name}-{w}-{"dark" if dark else "light"}.png'), 'wb').write(base64.b64decode(s['data']))
+                    if state == 'slow':
+                        cdp.call('Fetch.disable')
+                        cdp.events.clear()
                     if state == 'offline':
                         cdp.call('Network.emulateNetworkConditions', {'offline': False, 'latency': 0, 'downloadThroughput': -1, 'uploadThroughput': -1})
                     fault['on'] = False

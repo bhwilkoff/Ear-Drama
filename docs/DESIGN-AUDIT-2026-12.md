@@ -364,6 +364,20 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
 - Left open by the owner's direction or by size: how to group single uploads into shows (CT-01), the rest
   of CT-14, non-US originators (CT-08 partial), cut-off fixed-width titles, six Ogg-only episodes.
 
+### Tick 22, 2026-12-19: what leads, at each stage (P13, the Opus design task; 1.2.31)
+- PLAYS-DESIGN §2.16 and WEB-DESIGN §4.10e: one ink button per making screen; a table of lead, secondary
+  and hidden controls for someone alone, a director or teacher, a friend with an invitation and a student
+  with a seat, at each stage; one status line; the first take as one path. Built on the web: the cast
+  sheet's three dark buttons are one (read in a frame: Record leads, Listen through and Take part are
+  outlines); the blank picture square was a slow archive.org load with nothing in the window (the label now
+  holds it); Invite shows its link the first time; the invitation no longer counts lines twice; the
+  microphone check says "Say a few words." while its answers wait; a seat never sees the director's studio;
+  the age question is a year field with no default (Decision 084). Closes WK-05 to WK-08, WK-14, WK-17,
+  WK-18, WK-19, WK-21 and the web side of I020, I024, I027.
+- Open on the web: WK-14 has no gate; rail tiles show a blank window while their picture loads; the age
+  answer is stored per device where WEB-DESIGN §4.10d item 10 and ruling 099 say per account (package P04);
+  "Record this" keeps its name (renaming it is the owner's call). Apple and Android: P13-PORT-NOTES.md.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit
