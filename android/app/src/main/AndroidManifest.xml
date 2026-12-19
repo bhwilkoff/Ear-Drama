@@ -66,6 +66,8 @@
                 <data android:path="/library"/>
                 <data android:path="/library/"/>
                 <data android:path="/parts"/>
+                <data android:path="/read"/>
+                <data android:path="/read/"/>
                 <data android:path="/invite"/>
                 <data android:path="/invite/"/>
             </intent-filter>
