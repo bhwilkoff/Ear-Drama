@@ -63,6 +63,7 @@ function boot(env = {}) {
   vm.runInContext('globalThis.Player = Player; globalThis.Store = Store;', ctx);
   ctx.Player.setArcSource(env.arcSource || (() => null));
   const tap = () => (docListeners.pointerdown || []).forEach(fn => fn());
+  vm.runInContext('API', ctx).episodeDetail = env.episodeDetail || (async () => null);
   return { audio, storage, tap, Player: ctx.Player, Store: ctx.Store };
 }
 
@@ -103,7 +104,7 @@ test('a speed kept from an older build lands on the nearest choice', () => {
   assertEq(Store.rate(), 1);
 });
 
-test('a copy that fails to load is retried once with jitter, then the next copy in rank order, then the error', () => {
+test('a copy that fails to load is retried once with jitter, then the next copy in rank order, then the error', async () => {
   const waits = [];
   const later = [];
   const { Player, audio } = boot({ setTimeout: (fn, ms) => { waits.push(ms); later.push(fn); return 0; } });
@@ -121,7 +122,28 @@ test('a copy that fails to load is retried once with jitter, then the next copy 
   assertEq(audio.src, 'https://archive.org/download/x/c.mp3', 'then the one after it');
   assertEq(errors.length, 0, 'no error is shown while copies remain');
   failNow(); failNow();
+  await new Promise(r => setImmediate(r));
   assertEq(errors.length, 1, 'with none left, the error is surfaced');
+});
+
+test('a card with no other copies asks the catalog for them when its copy fails (WL-04), once, then the error', async () => {
+  const later = [];
+  let asked = 0;
+  const { Player, audio } = boot({ setTimeout: (fn) => { later.push(fn); return 0; },
+    episodeDetail: async (id) => { asked++; return { id, recordings: [{ url: ep.url }, { url: 'https://archive.org/download/x/b.mp3' }] }; } });
+  const errors = [];
+  Player.onChange((k) => { if (k === 'error') errors.push(k); });
+  const failNow = async () => { audio.error = { code: 2 }; audio.fire('error'); while (later.length) later.shift()(); await new Promise(r => setImmediate(r)); while (later.length) later.shift()(); };
+  Player.load(ep);
+  await failNow();
+  assertEq(audio.src, ep.url, 'the same copy is tried once more');
+  await failNow();
+  assertEq(audio.src, 'https://archive.org/download/x/b.mp3', 'then a copy the card never knew');
+  assertEq(asked, 1, 'the catalog is asked once');
+  assertEq(errors.length, 0, 'no error while a copy remains');
+  await failNow(); await failNow();
+  assertEq(errors.length, 1, 'with none left, the error is surfaced');
+  assertEq(asked, 1, 'and the catalog is not asked again');
 });
 
 function stallRig() {
@@ -415,6 +437,7 @@ test('control: a copy refused with CORS plays again without it, unleveled', asyn
   audio.fire('error');
   assertEq(Player.error, null, 'the recording\'s first failure is retried once');
   audio.fire('error');
+  await new Promise(r => setImmediate(r));
   assertEq(Player.error !== null, true, 'its second failure, with no other copy, is shown');
 });
 
@@ -477,7 +500,7 @@ test('a copy that fails while paused comes back paused, at its place', () => {
   assertEq(audio.paused, false, 'control: a copy that fails while playing plays again');
 });
 
-test('Play on a copy that failed for good opens it again at the saved place', () => {
+test('Play on a copy that failed for good opens it again at the saved place', async () => {
   const later = [];
   const { Player, Store, audio } = boot({ setTimeout: (fn) => { later.push(fn); return 0; } });
   const kinds = [];
@@ -488,6 +511,7 @@ test('Play on a copy that failed for good opens it again at the saved place', ()
   Player.pause();
   const fail = () => { audio.error = { code: 2 }; audio.currentTime = 0; audio.fire('error'); while (later.length) later.shift()(); };
   fail(); fail();
+  await new Promise(r => setImmediate(r));
   assertEq(kinds.includes('error'), true, 'the error is shown');
   assertEq(Store.position(ep.id).t, 900, 'the place was saved at the pause');
   kinds.length = 0;

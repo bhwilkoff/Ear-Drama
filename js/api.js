@@ -620,6 +620,27 @@ const API = (() => {
   }
 
   /** Episode rows for published ids, in the given order; an id not served is dropped. */
+  /**
+   * The one episode a show's Play starts (WL-13): the show's most recently started one that is not finished (Resume),
+   * else the one after the last played (Next), else the first dated one with a recording (First).
+   * `history` is newest first; `resumeAt(id, length)` is the player's own resume rule.
+   */
+  function showPlayTarget(episodes, history, resumeAt) {
+    const playable = episodes.filter(e => e.url).slice().sort((a, b) => (a.date ? 0 : 1) - (b.date ? 0 : 1) || String(a.date).localeCompare(String(b.date)));
+    if (!playable.length) return null;
+    const ids = new Set(playable.map(e => e.id));
+    const mine = history.filter(h => ids.has(h.id));
+    for (const h of mine) {
+      const e = playable.find(x => x.id === h.id);
+      if (resumeAt(e.id, e.length) > 0) return { ep: e, kind: 'resume' };
+    }
+    if (mine.length) {
+      const at = playable.findIndex(x => x.id === mine[0].id);
+      if (at + 1 < playable.length) return { ep: playable[at + 1], kind: 'next' };
+    }
+    return { ep: playable[0], kind: 'first' };
+  }
+
   async function episodesByIds(ids, get = getJSON) {
     const [m, index] = await Promise.all([get('manifest.json'), get('index/series.json')]);
     const names = new Map(rowsOf(index.fields, index.rows).map(r => [r.key, r.name]));
@@ -2001,7 +2022,7 @@ const API = (() => {
     rooms, read, plays, isOffline, offlineLine,
     DataError, dataBase, getJSON, fnv1a, shardOf, tokens, termFile, rowsOf, byDownloads, artOf, artURL, ART_STEPS, wideAspect, artAspect, artShape, cropRect, cropBlobURL,
     monogram, blockSize, nameStep, headNameStep, windowFill, eventParts, RUN_AXIS, runSpan, runBars, undatedBare, azLetter, azLetters, gradeOf, SHOW_MIN, isShow, decadesOf, networksOf, filterActive, browseFilter, episodeKept, sortSeries, genreOrder, dayYears, nightShows, decadeField, fieldSide, pathQuery, shareLink,
-    manifest, seriesIndex, leadPicture, artRow, galleryOf, seriesLead, playLead, onAirOf, episodeFacts, mediumDate, titleDates, looksLikeIdentifier, recordingLabel, recordingNamed, safeLink, aboutParagraphs, aboutLink, showFacts, recordingFacts, listen, thisDay, onThisDay, episodesByIds, sameDay, listenShelves, homeShelves, homeShows, uploadTagged, placeholderTitle, LENGTH_BANDS, seriesPage, episodeDetail, arcOf,
+    manifest, seriesIndex, leadPicture, artRow, galleryOf, seriesLead, playLead, onAirOf, episodeFacts, mediumDate, titleDates, looksLikeIdentifier, recordingLabel, recordingNamed, safeLink, aboutParagraphs, aboutLink, showFacts, recordingFacts, listen, thisDay, onThisDay, episodesByIds, sameDay, listenShelves, homeShelves, homeShows, uploadTagged, placeholderTitle, LENGTH_BANDS, seriesPage, episodeDetail, showPlayTarget, arcOf,
     forwarding, forwardingOf,
     searchSeries, searchEpisodeNumbers, searchDocs, rightsLine,
     personPage, lifeYears, personGroups, searchPeople, voices,

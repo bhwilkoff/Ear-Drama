@@ -141,10 +141,19 @@
     return [s.network, years(s.first, s.last), s.episodes ? plural(s.episodes, 'episode', 'episodes') : null]
       .filter(Boolean).join(' · ');
   }
-  function announce(text) {
+  function announce(text, seen = false) {
     const a = $('announcer');
     a.textContent = '';
     setTimeout(() => { a.textContent = text; }, 30);
+    if (seen) showStatus(text);
+  }
+  /** An outcome or a refusal a sighted person must see too (WEB-DESIGN §7.1): a line in the flow, in Now Playing's panel while that is open. */
+  let statusTimer = null;
+  function showStatus(text) {
+    const lines = [$('status-note'), $('np-status')];
+    lines.forEach(n => { n.textContent = text; n.hidden = false; });
+    clearTimeout(statusTimer);
+    statusTimer = setTimeout(() => lines.forEach(n => { n.hidden = true; n.textContent = ''; }), 4000);
   }
 
   let manifest = null;
@@ -180,12 +189,27 @@
     return 'error';
   }
   /** Fill `box` from an async loader, showing loading, then the result or the right problem state. */
+  /** A timer repaint of a live box (WL-11): skipped when what it would draw is what is there, or a menu is open in it; focus goes back to the control that had it. */
+  const paintSigs = new WeakMap();
+  function paintInto(box, ...nodes) {
+    const kept = nodes.filter(Boolean);
+    const sig = kept.map(n => (n.outerHTML !== undefined ? n.outerHTML : n.textContent)).join('');
+    const a = document.activeElement;
+    const inside = a && box.contains(a);
+    if (!RouteCore.shouldPaint(paintSigs.get(box), sig, inside && a.tagName === 'SELECT')) return;
+    const key = inside ? focusKeyOf(a) : null;
+    box.replaceChildren(...kept);
+    paintSigs.set(box, sig);
+    if (key) refocus(key, box);
+  }
   async function load(box, loader, render) {
+    paintSigs.delete(box);
     box.replaceChildren(stateBox('loading'));
     try {
       const data = await loader();
       box.replaceChildren();
       render(data, box);
+      landed(box);
     } catch (err) {
       console.error(err);
       box.replaceChildren(stateBox(problem(err), { retry: () => load(box, loader, render) }));
@@ -576,7 +600,7 @@
   let firstRoute = true;
   /** Entries the app itself pushed in this tab (history.state.i): 0 for a link opened cold, where back could leave the site. */
   const inApp = () => !!(history.state && history.state.i > 0);
-  function route() {
+  function route(mode = 'nav') {
     takeRoomLink();
     takeInviteLink();
     ReadUI.takeClassLink();
@@ -604,13 +628,97 @@
        radio: renderRadio, surprise: renderSurprise, record: renderRecord, own: (r) => (r.p.get('cast') ? EarUI : OwnUI).render(r, playsHelpers), plays: renderPlays, reader: renderReader, readroom: (r) => ReadUI.render(r, playsHelpers), class: (r) => ClassUI.render(r, playsHelpers), invite: renderInvite, drama: renderDrama, search: renderSearch,
        library: renderLibrary })[r.view](r);
     if (r.view === 'reader' || r.view === 'plays' || (r.view === 'own' && r.p.get('cast'))) VoicesStep.shared().firstUse();
-    if (!firstRoute) {
-      $('main-content').scrollTop = 0;
-      const h = $(`view-${r.view}`).querySelector('h1');
-      if (h) h.focus({ preventScroll: true });
-    }
+    moveAfterRoute(r.view, mode);
     firstRoute = false;
   }
+
+  /* Scroll and focus move only on a real navigation (WEB-DESIGN §3.3). A redraw of the same view holds both and
+     gives focus back to the control the person used; Back puts the place back, paging included. */
+  let pendingHeading = null;   // a view whose h1 has not landed yet
+  let pendingFocus = null;     // { view, key }: the control to hand focus back to once the redraw lands
+  let pendingPlace = null;     // { y, shown } a Back is restoring
+  let pagedShown = 0;          // how many tiles the paged grid on screen has drawn
+  let placeToken = 0;
+  let stampTimer = null;
+  const labelOf = (x) => x.getAttribute('aria-label') || (x.textContent || '').trim().slice(0, 60);
+  function focusKeyOf(a) {
+    const main = $('main-content');
+    if (!a || a === document.body || !main.contains(a) || !a.matches('button, a[href], select, input, summary, [tabindex]')) return null;
+    const holder = a.closest('[id^="view-"]');
+    const label = labelOf(a);
+    const same = holder ? [...holder.querySelectorAll(a.tagName)].filter(x => labelOf(x) === label) : [];
+    return { id: a.id || '', tag: a.tagName, label, view: holder ? holder.id : '', n: Math.max(0, same.indexOf(a)) };
+  }
+  function refocus(key, root) {
+    if (!key) return false;
+    const now = document.activeElement;
+    if (now && now !== document.body && document.contains(now) && !now.closest('[hidden]')) return true;
+    const scope = (key.view && document.getElementById(key.view)) || root || $('main-content');
+    let t = key.id ? document.getElementById(key.id) : null;
+    if (!t) {
+      const c = [...scope.querySelectorAll(key.tag)].filter(x => labelOf(x) === key.label);
+      t = c[Math.min(key.n, c.length - 1)] || null;
+    }
+    if (t && t.disabled) t = (t.closest('li') || scope).querySelector('button:not(:disabled), a[href]');
+    if (!t) return false;
+    t.focus({ preventScroll: true });
+    return true;
+  }
+  function holdScroll(y) {
+    const main = $('main-content');
+    const mine = ++placeToken;
+    let n = 0;
+    const step = () => {
+      if (mine !== placeToken) return;
+      main.scrollTop = y;
+      if (Math.abs(main.scrollTop - y) > 1 && ++n < 60) requestAnimationFrame(step);
+    };
+    step();
+  }
+  function moveAfterRoute(view, mode) {
+    const plan = RouteCore.plan({ mode, first: firstRoute });
+    const main = $('main-content');
+    placeToken++;
+    pendingHeading = null;
+    if (plan.focus === 'same') { if (pendingFocus) refocus(pendingFocus.key); }
+    else pendingFocus = null;
+    if (plan.scroll === 'top') main.scrollTop = 0;
+    if (plan.scroll === 'restore') { if (pendingPlace) holdScroll(pendingPlace.y); else main.scrollTop = 0; }
+    if (plan.focus === 'heading') {
+      const h = $(`view-${view}`).querySelector('h1');
+      if (h) h.focus({ preventScroll: true }); else pendingHeading = view;
+    }
+  }
+  /** A box that was filling has landed: hand focus to the heading that just arrived, or back to the control the person used. */
+  function landed(box) {
+    const lost = () => { const a = document.activeElement; return !a || a === document.body || !document.contains(a) || !!a.closest('[hidden]'); };
+    if (pendingHeading && box.closest(`#view-${pendingHeading}`) && lost()) {
+      const h = $(`view-${pendingHeading}`).querySelector('h1');
+      if (h) { h.focus({ preventScroll: true }); pendingHeading = null; }
+    }
+    if (pendingFocus && box.closest(`#${pendingFocus.view}`) && refocus(pendingFocus.key)) pendingFocus = null;
+  }
+  /** Same view, new state: filters, scopes, sides, queue moves. The address is replaced, nothing else moves. */
+  function update(href) {
+    const main = $('main-content');
+    const y = main.scrollTop;
+    pendingPlace = null;
+    pendingFocus = (() => { const key = focusKeyOf(document.activeElement); return key && { view: key.view, key }; })();
+    if (href) history.replaceState(history.state, '', href);
+    route('update');
+    holdScroll(y);
+  }
+  /** Where this entry was left, kept in its history state so Back can return to it. */
+  function stampPlace() {
+    clearTimeout(stampTimer);
+    stampTimer = null;
+    history.replaceState(RouteCore.stamp(history.state, $('main-content').scrollTop, pagedShown), '');
+  }
+  $('main-content').addEventListener('scroll', () => {
+    if (stampTimer) clearTimeout(stampTimer);
+    const at = location.href;
+    stampTimer = setTimeout(() => { stampTimer = null; if (location.href === at) stampPlace(); }, 150);
+  }, { passive: true });
   /** `?room=CODE` (DEEP_LINKS.md): opens the join sheet with the code filled in, then leaves the address. */
   function takeRoomLink() {
     const p = new URLSearchParams(location.search);
@@ -633,6 +741,9 @@
   function setTitle(...parts) { document.title = [...parts.filter(Boolean), 'Ear Drama'].join(' · '); }
 
   function navigate(href, replace = false) {
+    if (!replace) stampPlace();
+    pendingPlace = null;
+    pagedShown = 0;
     if (replace) history.replaceState(history.state, '', href); else history.pushState({ i: ((history.state && history.state.i) || 0) + 1 }, '', href);
     route();
   }
@@ -644,7 +755,12 @@
     if (a.closest('dialog[open]')) a.closest('dialog').close();
     navigate(a.getAttribute('href'));
   });
-  window.addEventListener('popstate', route);
+  window.addEventListener('popstate', () => {
+    clearTimeout(stampTimer);
+    stampTimer = null;
+    pendingPlace = RouteCore.restoreOf(history.state);
+    route('pop');
+  });
 
   /* ================================================================
      LISTEN
@@ -852,7 +968,7 @@
     const now = clockNow();
     const on = onAirNow(day, stations, now);
     const dial = homeDial(stations, now);
-    if (!on) { box.replaceChildren(...[dial].filter(Boolean)); return; }
+    if (!on) { paintInto(box, dial); return; }
     const ep = on.slot.episode;
     const key = ep.id.split('|')[0];
     const show = (idx && idx.byKey.get(key)) || { key, name: ep.series };
@@ -877,12 +993,12 @@
       } catch (err) {
         console.error(err);
         go.disabled = false;
-        announce('This did not load.');
+        announce('This did not load.', true);
       }
       paintLiveBlock();
     });
     const href = `?item=${encodeURIComponent(ep.id)}`;
-    box.replaceChildren(el('section', { class: 'home-live', 'aria-labelledby': 'live-h', dataset: { genre: show.genre || '' } },
+    paintInto(box, el('section', { class: 'home-live', 'aria-labelledby': 'live-h', dataset: { genre: show.genre || '' } },
       el('a', { class: 'home-live-win', href, tabindex: '-1', 'aria-hidden': 'true' },
         pictureWindow(/^\d{4}$/.test(year) ? { ...show, tickYear: +year } : show, 320)),
       el('div', { class: 'home-live-text' },
@@ -912,7 +1028,7 @@
       b.addEventListener('click', async () => {
         if (tuned) { Player.pause(); stopLive(); paintLiveBlock(); return; }
         b.disabled = true;
-        try { await tuneInStation(st); } catch (err) { console.error(err); announce('This did not load.'); }
+        try { await tuneInStation(st); } catch (err) { console.error(err); announce('This did not load.', true); }
         b.disabled = false;
         paintLiveBlock();
       });
@@ -1130,7 +1246,7 @@
         card.disabled = false;
         if (Studio.askAccount(err)) return;
         console.error(err);
-        announce('This browser could not save a production.');
+        announce('This browser could not save a production.', true);
       }
     });
     return el('li', { class: 'pl-scard-li' }, card, PlaysUI.readLink(row.id, { icon: true, line: scene.line }));
@@ -1218,7 +1334,7 @@
   function renderFinder(c, { index, rows, collections }, r) {
     const facets = FindCore.facetsOf(index);
     const st = FindCore.stateFrom(r.p, facets);
-    const go = (over) => navigate(FindCore.urlOf(st, facets, over), true);
+    const go = (over) => update(FindCore.urlOf(st, facets, over));
     const counted = FindCore.counts(rows, facets, st.picks);
     const optLabel = (f, x) => (f.key === 'voices' ? `${x.label} ${voicesWord(x.label === '1' ? 1 : 2)}` : x.label);
     const chips = el('div', { class: 'pl-facets', role: 'group', 'aria-label': 'Facets' },
@@ -1305,7 +1421,7 @@
   function openFilters(rows, facets, st) {
     const pending = { ...st.picks };
     const body = el('div', { class: 'pl-filter-groups' });
-    const apply = () => { d.close(); navigate(FindCore.urlOf(st, facets, { picks: Object.fromEntries(facets.map(f => [f.key, pending[f.key] || ''])) }), true); };
+    const apply = () => { d.close(); update(FindCore.urlOf(st, facets, { picks: Object.fromEntries(facets.map(f => [f.key, pending[f.key] || ''])) })); };
     const show = el('button', { type: 'button', class: 'btn btn-primary', onclick: apply });
     const paint = () => {
       const counted = FindCore.counts(rows, facets, pending);
@@ -1654,7 +1770,7 @@
     const stations = radioState.stations || [];
     const body = $('radio-body');
     if (!day) {
-      body.replaceChildren(stationsList(null, null, stations));
+      paintInto(body, stationsList(null, null, stations));
       return;
     }
     const where = API.onAir(day.slots, clockNow());
@@ -1723,7 +1839,7 @@
       el('select', { 'aria-label': 'Year', onchange: (e) => pickYear(e.target.value) },
         ...choices.map(c => el('option', { value: c.evening, selected: c.evening === day.evening ? '' : null },
           c.evening.slice(0, 4))))) : null;
-    body.replaceChildren(
+    paintInto(body,
       stationsList(day, details, stations),
       el('header', { class: 'radio-head' },
         el('h2', { class: 'section-header', id: 'tonight-h' }, `Tonight in ${day.evening.slice(0, 4)}`),
@@ -1842,7 +1958,7 @@
     const scopeBar = $('browse-scope');
     const hrefOf = (k) => { const x = new URLSearchParams({ view: 'search' }); if (q) x.set('q', q); if (k !== 'shows') x.set('scope', k); return `?${x}`; };
     scopeBar.replaceChildren(...[['shows', 'Shows'], ['voices', 'Voices'], ['dramas', 'Ear dramas']].map(([k, label]) =>
-      el('button', { type: 'button', 'aria-pressed': String(scope === k), onclick: () => { if (scope !== k) navigate(hrefOf(k), true); } }, label)));
+      el('button', { type: 'button', 'aria-pressed': String(scope === k), onclick: () => { if (scope !== k) update(hrefOf(k)); } }, label)));
     $('browse-filters').hidden = scope !== 'shows';
     $('search-form').hidden = scope === 'dramas';
     ++searchSeq;
@@ -1941,10 +2057,12 @@
           grid.append(li);
         });
         shown += PAGE;
+        pagedShown = Math.min(shown, list.length);
         if (shown >= list.length) more.remove();
       };
       more.addEventListener('click', page);
       page();
+      for (let n = RouteCore.pagesFor(pendingPlace && pendingPlace.shown, PAGE) - 1; n > 0 && shown < list.length; n--) page();
       const letterBar = letters.length > 1 ? el('nav', { class: 'g-az', 'aria-label': 'Jump to a letter' },
         ...letters.map(l => {
           const id = `az-${l === '#' ? 'num' : l}`;
@@ -1962,7 +2080,7 @@
     });
   }
 
-  $('browse-filters').addEventListener('change', () => navigate(`?${searchAddress()}`, true));
+  $('browse-filters').addEventListener('change', () => update(`?${searchAddress()}`));
 
   /* ================================================================
      SERIES PAGE
@@ -2058,6 +2176,11 @@
       });
       const shareBtn = iconBtn('btn-ghost', 'share', 'Share', { 'aria-label': `Share ${s.name}` });
       shareBtn.addEventListener('click', () => share(s.name, API.shareLink('series', s.key)));
+      const target = API.showPlayTarget(s.episodes, Store.history(), Store.resumeAt);
+      const playLabel = target && { resume: 'Resume', next: 'Play next', first: 'Play' }[target.kind];
+      const playBtn = target ? el('button', { type: 'button', class: 'btn btn-primary btn-play',
+        'aria-label': `${playLabel}: ${epTitle(target.ep)}, ${API.mediumDate(target.ep.date) || 'undated'}`,
+        onclick: () => Player.load({ ...target.ep, title: epTitle(target.ep) }) }, icon('play'), playLabel) : null;
 
       const undated = s.episodes.some(e => !e.date);
       const scopes = [['', 'All'], ...s.seasons.map(x => [x, x]), ...(undated ? [['undated', 'Undated']] : [])];
@@ -2088,7 +2211,7 @@
       const lead = API.seriesLead(s);
       const head = headBoard({ series: s, hero: true, picture: lead, kicker: genreLink ? [genreLink] : null, name: s.name,
         facts: API.showFacts(s, years(s.first, s.last), plural(s.episodes.length, 'episode', 'episodes')), first: s.first, last: s.last, years: s.years });
-      body.append(...[head, heroCredit(head, lead), el('div', { class: 'actions actions-one' }, followBtn, shareBtn), aboutBlock(s.about), galleryStrip(s, lead)].filter(Boolean));
+      body.append(...[head, heroCredit(head, lead), el('div', { class: 'actions actions-one' }, playBtn, followBtn, shareBtn), aboutBlock(s.about), galleryStrip(s, lead)].filter(Boolean));
       if (scopes.length > 2) body.append(seg);
       body.append(countLine, listBox);
       drawEpisodes(scope || '');
@@ -2238,7 +2361,13 @@
         const facts2 = API.recordingFacts(rec, i === 0, fmtLength(rec.length), m.variantLines, m.partialLine, !!API.recordingNamed(rec));
         const input = el('input', { type: 'radio', name: 'version', value: String(i), checked: i === 0,
                                     id: `ver-${i}` });
-        input.addEventListener('change', () => { chosen = i; });
+        input.addEventListener('change', () => {
+          chosen = i;
+          const at = Store.resumeAt(d.id, rec.length || d.length);
+          playBtn.lastChild.textContent = at ? `Resume at ${fmtClock(at)}` : 'Play';
+          Player.load(card());
+          announce(`Playing ${label}`);
+        });
         fs.append(el('div', { class: 'version' }, input,
           el('label', { for: `ver-${i}` }, el('span', { class: 'body-strong' }, label),
             facts2 ? el('span', { class: 'caption' }, facts2) : null),
@@ -2375,8 +2504,8 @@
     const url = new URL(query, location.href).href;
     try {
       const how = await shareTarget({ title, url });
-      if (how === 'copied') announce('Link copied');
-    } catch { announce('Could not share'); }
+      if (how === 'copied') announce('Link copied', true);
+    } catch { announce('Could not share', true); }
   }
 
   /* ================================================================
@@ -2582,7 +2711,7 @@
       } catch (err) {
         if (Studio.askAccount(err)) return;
         console.error(err);
-        announce('This browser could not save a production.');
+        announce('This browser could not save a production.', true);
       }
     };
     const load = fin && along
@@ -2777,11 +2906,11 @@
         row.classList.add('ep-row-queue');
         row.append(el('div', { class: 'row-tools' },
           el('button', { type: 'button', class: 'icon-btn', 'aria-label': `Move ${epTitle(ep)} up`, disabled: i === 0,
-                         onclick: () => { Store.moveInQueue(ep.id, -1); route(); } }, icon('up')),
+                         onclick: () => { Store.moveInQueue(ep.id, -1); update(); } }, icon('up')),
           el('button', { type: 'button', class: 'icon-btn', 'aria-label': `Move ${epTitle(ep)} down`,
-                         disabled: i === q.length - 1, onclick: () => { Store.moveInQueue(ep.id, 1); route(); } }, icon('down')),
+                         disabled: i === q.length - 1, onclick: () => { Store.moveInQueue(ep.id, 1); update(); } }, icon('down')),
           el('button', { type: 'button', class: 'icon-btn', 'aria-label': `Remove ${epTitle(ep)} from queue`,
-                         onclick: () => { Store.dequeue(ep.id); announce('Removed from queue'); route(); } }, icon('remove'))));
+                         onclick: () => { Store.dequeue(ep.id); announce('Removed from queue'); update(); } }, icon('remove'))));
       }
       ul.append(row);
     }
@@ -2916,7 +3045,7 @@
       const h = Store.history();
       libPage(body, 'listen', 'History', ...(h.length ? [episodeList(h, { showSeries: true }),
         el('button', { type: 'button', class: 'btn btn-ghost', onclick: () => {
-          if (confirm('Clear your listening history and resume points on this device?')) { Store.clearHistory(); route(); }
+          if (confirm('Clear your listening history and resume points on this device?')) { Store.clearHistory(); update(); }
         } }, 'Clear history')] : [stateBox('empty', { text: 'Nothing played yet.', action: BROWSE })]));
     } else if (list === 'marks') {
       const marked = typeof MarksCore !== 'undefined' ? MarksCore.scripts(localStorage) : [];
@@ -2935,7 +3064,7 @@
     const b = e.target.closest('[data-side]');
     if (!b) return;
     keepSide(b.dataset.side);
-    navigate(`?view=library&side=${b.dataset.side}`, true);
+    update(`?view=library&side=${b.dataset.side}`);
   });
 
   /* ================================================================
@@ -3004,14 +3133,15 @@
       if (first && cur.seriesName) {
         first.replaceChildren(el('a', { class: 'np-series', href: `?series=${encodeURIComponent(cur.series || '')}` }, cur.seriesName), '\u00a0\u00b7');
       }
-      $('np-meta').replaceChildren(...(line ? [line] : []));
-      const err = kind === 'error' && Player.error;
+      const err = Player.error;
       const errText = API.isOffline() ? 'You are offline.' : 'This recording did not load.';
+      $('np-meta').replaceChildren(...(err ? [el('span', { class: 'np-fail', role: 'alert' }, errText,
+        el('button', { type: 'button', class: 'btn btn-ghost', onclick: () => Player.play() }, 'Try again'))] : line ? [line] : []));
       const miniLine = err ? errText : room.inRoom ? `Listening together · ${room.members}` : null;
       const miniFacts = eventLine([cur.seriesName, factDate(cur.date) || 'Undated'], '');
       $('mini-meta').replaceChildren(...(miniLine ? [miniLine] : miniFacts ? [miniFacts] : []));
       $('mini-meta').classList.toggle('is-error', !!err);
-      if (err) announce(errText);
+      if (err && kind === 'error') announce(errText);
     }
     if (kind === 'load') { paintTranscriptLink(cur); paintPlayerArt(cur); paintMiniWindow(cur); paintPlayerPeople(cur); }
     paintQueueVerb(cur);
@@ -3408,7 +3538,7 @@
     if (!e) return;
     try {
       if (e.day) tuneIn(e.day, await eveningDetails(e.day)); else await tuneInStation(e.station);
-    } catch (err) { console.error(err); announce('This did not load.'); }
+    } catch (err) { console.error(err); announce('This did not load.', true); }
   }
   function actOnRadio({ verb, value }) {
     if (verb === 'toggle') togglePressed();
@@ -3542,7 +3672,7 @@
      opened before still opens from the service worker's copies. */
   const paintOnline = () => { $('offline-note').hidden = !API.offlineLine(); };
   window.addEventListener('offline', paintOnline);
-  window.addEventListener('online', () => { paintOnline(); if (document.querySelector('.state-problem')) route(); });
+  window.addEventListener('online', () => { paintOnline(); if (document.querySelector('.state-problem')) update(); });
   paintOnline();
   together.restore();
 

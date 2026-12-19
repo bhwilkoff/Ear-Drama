@@ -85,8 +85,20 @@ web app follows today.
   forwarded by `404.html`. Never change these shapes; shipped apps share
   them (DEEP_LINKS.md).
 - **§3.3 One router.** `route()` reads the location and shows one
-  `<section hidden>`; focus moves to the view's `<h1>` on every
-  navigation after the first.
+  `<section hidden>`. Focus and scroll move only on a real navigation to
+  another view or URL (December 2026 audit WL-01, WL-02, WL-11, WL-12;
+  `js/route-core.js`): focus goes to the view's `<h1>` and scroll to the top
+  on every navigation after the first, and the `<h1>` of a page that fills
+  after a load (show, episode, person) gets focus when its content lands,
+  unless the person has already moved focus. A redraw of the same view
+  (`update()`: a filter, a scope, a Library side, a queue move, Clear
+  history) replaces the address, holds scroll, and gives focus back to the
+  control the person used, or its neighbor when that one is now disabled.
+  Back and Forward restore the place: each entry carries its scroll and how
+  many tiles a paged grid had drawn (`history.state.y`, `.shown`). A timer
+  repaint (Home's hero, Stations) draws only when what it would show has
+  changed, never while a menu in it is open, and returns focus to its
+  control (`paintInto`).
 - **§3.4 Site pages are real paths**: `/credits/`, `/privacy/`,
   `/takedown/`, `/delete-account/`, each its own static page sharing
   `css/styles.css`.
@@ -318,7 +330,11 @@ web app follows today.
     plays "Most downloaded first" though no play has a count.
 - **§4.4 A series page** lists its episodes oldest first, every row
   leading with its air date in tabular figures (R1). Seasons are a
-  segmented scope; undated episodes are their own scope.
+  segmented scope; undated episodes are their own scope. The action row
+  leads with one ink **Play** (WL-13, `API.showPlayTarget`): **Resume** the
+  show's most recently started episode, else **Play next** after the last
+  one played, else **Play** the first dated recording; its accessible name
+  carries the episode and date. Follow and Share follow it.
 - **§4.5 Episode detail** shows the series, the title, the date, one
   caption line of facts, Play, queue, Share, the cast and credits, the
   recordings, and the rights line. **Record this** (outline, beside Play;
@@ -2409,6 +2425,20 @@ web app follows today.
   (`universal-feature-states`), drawn by one function, `stateBox`. Empty
   is a sentence (§7.1a); error and offline carry Try again; "Not in the catalog"
   has no retry because retrying cannot help.
+- **§7.1c An outcome or a refusal is seen as well as heard** (WL-05,
+  WL-06). `announce(text, true)` speaks to `#announcer` and shows the same
+  words for four seconds in `#status-note`, a line in the document flow
+  under the offline note (never an overlay), and in Now Playing's panel
+  (`#np-status`) while that dialog is open. Used for "Link copied", "Could
+  not share", "This did not load.", and "This browser could not save a
+  production."; routine state changes (Following, Added to queue) stay
+  spoken only, because the control itself shows them. A recording that will
+  not play shows "This recording did not load." (or "You are offline.") in
+  Now Playing's meta line with **Try again**, as well as in the mini player.
+  Every Play, from any row or card, tries the episode's other copies when
+  one fails (the player asks the catalog once for copies the card does not
+  carry, WL-04). On an episode page, choosing a recording plays it at the
+  current place and says "Playing {label}" (WL-14).
 - **§7.1a The empty state is the fact and at most one way on** (P4,
   2026-10-28). The rule it serves (AGENTS.md, owner): "Only essential
   words on screen. A caption must be a refusal, a warning, or a fact the

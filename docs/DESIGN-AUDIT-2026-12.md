@@ -249,6 +249,17 @@ opens on a large blank square where its label should be (to trace). No app code 
   the ones the builder names (G1: they must run in CI).
 - Apple and Android: the check is next (Sonnet; ledger "097 > Apple/Android").
 
+### Tick 15, 2026-12-19: the web keeps its place, and shows its errors (web listening; 1.2.27)
+- WL-01, 02, 04, 05, 06, 11, 12, 13, 14 closed. A redraw no longer resets scroll or focus; Back restores
+  place; failures and "Link copied" are visible; every Play door tries another copy. 43 suites. Gates
+  run on the merged tree: home, library, nowplaying, cast, studio, sound, join, class, invite, along,
+  label, voices, actions pass.
+- **G1, measured**: five web fit gates are red on main for reasons that are not these changes, and have
+  been: `own` (6), `pages` (8, person-monogram draws nothing), `ear` (2), `marks` (2), `reader` (2: it
+  picks a script from the local built library that the served page then calls "Not in the catalog.", on
+  clean main with the same data too). A red gate nobody runs is no gate. Next Sonnet job: make each
+  gate green or delete what it cannot prove, then run them all on every push that touches the site.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

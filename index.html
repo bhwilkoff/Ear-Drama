@@ -33,6 +33,7 @@
   <a href="#main-content" class="skip-link">Skip to content</a>
 
   <p id="offline-note" class="offline-note caption" role="status" hidden>You are offline.</p>
+  <p id="status-note" class="status-note caption" hidden></p>
   <p id="update-note" class="update-note caption" role="status" hidden>A new version is ready. <button type="button" id="update-reload" class="btn btn-ghost">Reload</button></p>
 
   <div class="shell">
@@ -282,6 +283,7 @@
       <div id="np-radio-set" class="np-radio-set" hidden></div>
       <div class="np-panel np-chrome">
       <h2 id="np-title" class="view-heading"></h2>
+      <p id="np-status" class="status-note caption" hidden></p>
       <p id="np-meta" class="np-meta"></p>
       <label for="np-seek" class="sr-only">Position</label>
       <input id="np-seek" class="seek" type="range" min="0" max="0" step="1" value="0">
@@ -358,6 +360,7 @@
   <script src="js/export.js"></script>
   <script src="js/sync.js"></script>
   <script src="js/account.js"></script>
+  <script src="js/route-core.js"></script>
   <script src="js/player.js"></script>
   <script src="js/remote-playback.js"></script>
   <script src="js/plays-core.js"></script>
