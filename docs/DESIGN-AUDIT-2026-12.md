@@ -237,13 +237,30 @@ opens on a large blank square where its label should be (to trace). No app code 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit
 keeps its worktree under `.claude/worktrees/`; resume it or finish its branch by hand.
 
-| Unit | Branch | State |
+**Model policy (owner, 2026-12-19): a Sonnet loop.** Sonnet runs the main session and every builder.
+Opus or Fable only for one task at a time where judgment is the work, never in parallel, chosen per job.
+The Fable allowance resets 2026-12-23 05:00 Mountain; until then, Opus or Sonnet only. Two agents at
+most. A failed agent is not resumed (it keeps its old model): a fresh Sonnet agent finishes in its worktree.
+
+| Unit | Where | State |
 |---|---|---|
-| Worker: parallel parts (Decision 098) | on main, deployed 2026-12-18 17:20 Mountain, version c2ab6130 | two accounts claiming at once on the live Worker is not yet seen (unit 8) |
-| Android: parts held, put down, done (098) | a builder's worktree branch, started 2026-12-18 19:20 | building |
+| Android: parts held, put down, done (098) | worktree `.claude/worktrees/agent-a8c9a4212d74bae12`, uncommitted | a Sonnet agent finishing it, 2026-12-19 |
+| Web: the microphone check (097) | worktree `.claude/worktrees/agent-afd6f46afb995fe18`, uncommitted | a Sonnet agent finishing it, 2026-12-19 |
 
 Units 1 (Join) and 2 (an honest microphone) are on main for web, Apple and Android; unit 3 (the class
-page) for the web only. Two builders at most at a time (owner, 2026-12-18).
+page) and the parts rule (098) for the web and Apple; the Worker is deployed.
+
+**Model per remaining job**
+- Sonnet: the microphone check on Apple and Android (097); Recorded and the file on all three (100);
+  shared devices (099); the class page on Apple and Android; the words sweep; the listening-surface fixes
+  (web-listen, apple-listen, android-listen lists, one platform at a time); G1 (fit gates in CI); merges,
+  parity rows, version bumps, the logs.
+- Opus, one at a time: the redesign of a play's page and the cast sheet (three ink buttons, a blank
+  picture square, what leads at each stage: judge from frames); the finished-file encoder on the web
+  (WebCodecs plus an MP4 container, original code); a design review of each platform's whole make flow
+  from frames once its units are in.
+- Fable, only after the reset and only singly: a final cold-start review of the make flow as a new
+  teacher, student and friend on each platform from frames and the source.
 
 Next, in the ledger's order (`docs/audit/2026-12/BUILD-LEDGER.md`), one or two builders at a time:
 web 098 parts, 097 microphone check, 100 Recorded and the file, 099 shared devices; then Apple and
