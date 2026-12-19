@@ -27,11 +27,27 @@
 - **Closed, checked 2026-12-17**: item 3, play the listening apps locally (1.0.13): the owner has since
   played shipping builds and sent feedback on them (2026-11-26 play-through, 2026-11-28 radios, BACKLOG-LOOP.md), and the apps are at
   1.2.x. Item 15, send the Generic Radio Workshop request: sent, and Larry Groebe answered 2026-11-24 (BACKLOG-LOOP.md, Round 4).
-- **Status (2026-12-18)**: the December audit is running; its working file, with the tick log and the table of
-  branches in flight, is `docs/DESIGN-AUDIT-2026-12.md`. Live in the stores: iOS and Mac 1.2.9, tvOS 1.2.8. Main is
-  1.2.18 (200): nothing since 1.2.13 is on TestFlight or Play. The web deploys by itself (Join, the honest
-  microphone, the class page are live). Worker c2ab6130 (Decision 098, parts record at once) deployed 2026-12-18.
-  Owner's four rulings: Decisions 097 to 100.
+- **THE LOOP (owner, 2026-12-19, said three times; do not make them say it again).** The loop's job is the
+  HUGE UPDATES of 1.3, the documented features, designs and significant fixes of the December audit
+  (`docs/DESIGN-AUDIT-2026-12.md`, `docs/audit/2026-12/`, the redesign proposals R1 to R7 in each list), and
+  getting them onto real devices and stores. Tests, gates, fixtures, lint and word sweeps are done only as part
+  of a feature, never as the tick's headline. Every tick starts from the table below and states which headline
+  update it advances. Android has NEVER been submitted to Google Play. Main is 1.2.42; the last store builds
+  are iOS/macOS 1.2.9 and tvOS 1.2.8; nothing since is on any device or store.
+  | 1.3 headline update | State |
+  |---|---|
+  | H1 Make an ear drama together: Join by code, parts in parallel, class page, microphone check, one lead button, first take (web, Apple, Android) | built; NOT yet run end to end (P14 running) or on a device |
+  | H2 A finished drama: Recorded, M4A, one player, share link | built (web encoder, Apple, Android); unseen on devices |
+  | H3 The catalog: real shows, not upload names (59% were single uploads) | P02b running (Opus); holds published |
+  | H4 Listening that says what is happening: one status line, a queue you can see, Search filters with counts, rows that say played/downloaded | partly built; Apple and Android Search filter bar and Now Playing status line open |
+  | H5 Downloads as a managed place (rights, space, retry, Wi-Fi only) | partly (clean-only rule, retry); the place and storage bar open |
+  | H6 A listening-entry layer: Siri, Handoff, Spotlight, car voice; Top Shelf that resumes | NOT built (Handoff only) |
+  | H7 Children's safety in classes: teacher-approved seats instead of a code; "my work on this device"; clear on shared devices | Worker race and under-13 roster fixed; approved seats and the work place NOT built |
+  | H8 Android on Google Play: first release | readiness checklist being written; builds to Play internal at 15:37 |
+  | H9 Real devices: TestFlight and Play internal builds, device passes with frames | not started (builds dispatch at 15:37) |
+  | H10 Radio as an optional download; Home persisted and resumable; the TV contract | open |
+- **Owner calls still waiting**: minSdk 29 vs Fire OS 7, Android backup, the Apple Watch stub; Play's closed-test
+  gate (look in the Console: Dashboard, 'Test your app'); the Play and App Store declarations (owner-only).
 - **Catalog now**: published 2026-11-03 from the daily schedule; 6,794 series served, 1,708 with five
   or more episodes. Research database and caches: `catalog/README.md`.
 - **Open infrastructure**: `workflow-health.yml` and `retry-infra-failures.yml` run on schedule and
