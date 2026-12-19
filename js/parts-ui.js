@@ -49,7 +49,9 @@ const PartsUI = (() => {
       // The seats this tab holds are shown; one only stored on the device asks who is here first (the shared-cart rule, W20).
       const { keys, asked } = seatsHere(seatKeys(store), ReadUI.seats());
       // A class code from a link or the Join field goes to that class's names, unless this device already holds a seat in it.
-      const held = ReadUI.heldClass();
+      let held = ReadUI.heldClass();
+      // A card class's code names no class, so a seat this tab took with that code is known by the code it was taken with.
+      if (held && keys.some((k) => k.code && k.code === JoinCore.clean(held))) { ReadUI.holdClass(null); held = null; }
       if (held || (!keys.length && !asked.length)) { classStep(body, my, held, keys); return; }
       if (!keys.length) { whoStep(body, my, store, asked); return; }
       const out = [h.el('h1', { class: 'view-heading', tabindex: '-1' }, 'Your parts')];
@@ -134,7 +136,7 @@ const PartsUI = (() => {
     return [...seen.values()];
   }
 
-  /** No seat yet: the class code, then the names (no account, no typing a name). */
+  /** No seat yet: the class code, then the PIN on a seat card or the names (no account, no typing a name). */
   function classStep(body, my, held = null, keys = []) {
     const line = h.el('p', { class: 'caption refusal', role: 'alert' });
     const input = h.el('input', { class: 'field-input class-code-input', type: 'text', maxlength: '12', autocomplete: 'off',
@@ -144,6 +146,16 @@ const PartsUI = (() => {
     const form = h.el('form', { class: 'take-form', onsubmit: async (e) => {
       e.preventDefault(); next.disabled = true; line.textContent = '';
       try {
+        if ((await ReadUI.classWay(input.value)) === 'card') {
+          if (my !== token) return;
+          form.hidden = true;
+          const typed = JoinCore.clean(input.value);
+          ReadUI.pinStep(names, input.value, { line, alive: () => my === token, onSeat: (got) => {
+            ReadUI.keepSeat({ class_id: got.class.id, seat: got.seat.id, seat_key: got.seat_key, label: got.seat.label, code: typed });
+            render(document.getElementById('readroom-body') || body, h);
+          } });
+          return;
+        }
         const list = await API.plays.seatList(input.value);
         if (my !== token) return;
         if (held && list.class && keys.some((k) => k.class_id === list.class.id)) { ReadUI.holdClass(null); render(body, h); return; }

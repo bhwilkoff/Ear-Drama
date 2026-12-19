@@ -549,12 +549,31 @@ const M = [
   // Worker audit 2026-12 (P01)
   ["101: claim is read then written and the race returns", "src/plays.js", "\"WHERE play_parts.status = 'silent' OR (play_parts.status = 'recording' AND ?5 - play_parts.claimed_at > ?6)\",", "\"WHERE ?6 > 0\","],
   ["101: a code holder moves a held seat", "src/plays-seats.js", "  if (s.key_hash) return problem(409, \"seat_in_use\");", "  if (s.key_hash && body.move !== true) return problem(409, \"seat_in_use\");"],
-  ["101: roster of an unconsented under-13 class listed", "src/plays-seats.js", "  if (c.under13 && !c.consent) return problem(403, \"school_consent_required\");\n  return json({ class", "  return json({ class"],
-  ["101: seat claim of an unconsented under-13 class", "src/plays-seats.js", "  if (c.under13 && !c.consent) return problem(403, \"school_consent_required\");\n  const s = typeof", "  const s = typeof"],
+  ["101: roster of an unconsented under-13 class listed", "src/plays-seats.js", "  if (c.under13 && !c.consent) return problem(403, \"school_consent_required\");\n  // A Seat cards class lists nothing", "  // A Seat cards class lists nothing"],
+  ["101: seat claim of an unconsented under-13 class", "src/plays-seats.js", "  if (c.under13 && !c.consent) return problem(403, \"school_consent_required\");\n  if (c.access === \"card\") return problem(403, \"joining_locked\");\n  const s = typeof", "  if (c.access === \"card\") return problem(403, \"joining_locked\");\n  const s = typeof"],
   ["101: anyone rotates a class code", "src/plays.js", "  if (c.user_id !== auth.userId) return problem(403, \"teacher_only\");\n  for (let attempt", "  for (let attempt"],
   ["101: no per-account script cap", "src/plays-own.js", "  if (before.mine + length > ACCOUNT_CAP_BYTES) return problem(409, \"too_many_scripts\", ACCOUNT_CAP_BYTES);\n", ""],
   ["101: a dismissed report hides a take", "src/plays-open.js", "r.take_id && r.status !== \"dismissed\"", "r.take_id"],
   ["101: rape matched inside a name", "src/plays-names.js", "!SLURS.includes(t) && (squashed === t || wholeWord(words, t))", "squashed.includes(t)"],
+  // Seat cards (H7, PLAYS-DESIGN §12.4)
+  ["102: a card class lists its names to the code", "src/plays-seats.js", "  if (c.access === \"card\") return problem(403, \"joining_locked\");\n  return json({ class", "  return json({ class"],
+  ["102: a card class opens a seat by name", "src/plays-seats.js", "  if (c.access === \"card\") return problem(403, \"joining_locked\");\n  const s = typeof", "  const s = typeof"],
+  ["102: any PIN opens a seat", "src/plays-seats.js", "if (x.pin_hash && (await pinHash(x.pin_salt, pin)) === x.pin_hash) { s = x; break; }", "if (x.pin_hash && !x.key_hash) { s = x; break; }"],
+  ["102: a wrong PIN is not counted", "src/plays-seats.js", "    await failPin(env, c.id, now);\n", ""],
+  ["102: a closed card door still opens", "src/plays-seats.js", "  if (until) return problem(429, \"seat_pin_locked\", Math.ceil((until - now) / 1000));\n", ""],
+  ["102: the window never closes the door", "src/plays-seats.js", "c.pin_window_fails >= PIN_WINDOW_FAILS", "c.pin_window_fails > 1000"],
+  ["102: the day never closes the door", "src/plays-seats.js", "c.pin_day_fails >= PIN_DAY_FAILS", "c.pin_day_fails > 1000"],
+  ["102: a PIN kept plain", "src/plays-seats.js", "const pinHash = (salt, pin) => sha256Hex(`${salt}:${pin}`);", "const pinHash = (salt, pin) => pin;"],
+  ["102: a PIN hashed without its salt", "src/plays-seats.js", "const pinHash = (salt, pin) => sha256Hex(`${salt}:${pin}`);", "const pinHash = (salt, pin) => sha256Hex(pin);"],
+  ["102: New PIN keeps the device in", "src/plays-seats.js", "SET pin_salt = ?3, pin_hash = ?4, key_hash = NULL, claimed_at = NULL WHERE", "SET pin_salt = ?3, pin_hash = ?4 WHERE"],
+  ["102: anyone issues a New PIN", "src/plays-seats.js", "  if (t.error) return t.error;\n  const all = await seatsOf(env, classId);\n  const s = all.find", "  const all = await seatsOf(env, classId);\n  const s = all.find"],
+  ["102: anyone prints the cards", "src/plays-seats.js", "  if (t.error) return t.error;\n  const all = await seatsOf(env, classId);\n  const free", "  const all = await seatsOf(env, classId);\n  const free"],
+  ["102: printing leaves the old cards working", "src/plays-seats.js", "  if (free.length) {\n    await env.DB.batch(", "  if (false) {\n    await env.DB.batch("],
+  ["102: an under-13 class made Code and name", "src/plays.js", "const access = body.under13 ? \"card\" : body.access || \"name\";", "const access = body.access || \"name\";"],
+  ["102: an under-13 class switched to Code and name", "src/plays-seats.js", "  if (t.c.under13 && body.access !== \"card\") return problem(422, \"seat_cards_required\");\n", ""],
+  ["102: a class with no access asked is Seat cards", "src/plays.js", "const access = body.under13 ? \"card\" : body.access || \"name\";", "const access = body.under13 ? \"card\" : body.access || \"card\";"],
+  ["102: New code leaves the door closed", "src/plays.js", "SET code = ?2, pin_window_fails = 0, pin_day_fails = 0 WHERE", "SET code = ?2 WHERE"],
+  ["102: two seats share a PIN", "src/plays-seats.js", "      if (taken.has(pin)) continue;\n", "      if (taken.size && i % 2) { got = { ...out[0] }; break; }\n"],
 ];
 
 // --check: confirm every mutation still matches its file exactly once, and run nothing.

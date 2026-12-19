@@ -122,10 +122,12 @@ for (const [label, opts] of [["the Durable Object", {}], ["D1 polling", { envOve
 }
 
 describe("Record in the room in a class", () => {
-  const claimThenLoseConsent = async (c, t, seat) => {
+  const claimThenLoseConsent = async (c, t, seat, pin) => {
   // A class's code names no seat without consent; a key held from before is still stopped at its upload.
   if (c.under13) await env.DB.prepare("INSERT INTO play_school_consents (class_id, user_id, policy_version, reference, recorded_at) VALUES (?1, ?2, 'v', 'r', 1)").bind(c.id, t.user_id).run();
-  const r = await call("POST", "/v1/plays/seat/claim", { body: { code: c.code, seat } });
+  const r = c.under13
+    ? await call("POST", "/v1/plays/seat/join", { body: { code: c.code, pin } })
+    : await call("POST", "/v1/plays/seat/claim", { body: { code: c.code, seat } });
   if (c.under13) await env.DB.prepare("DELETE FROM play_school_consents WHERE class_id = ?1").bind(c.id).run();
   return r;
 };
@@ -133,11 +135,12 @@ describe("Record in the room in a class", () => {
     installProviderKeys();
     const t = await signIn(`teacher-rec-${label}`);
     const c = await (await call("POST", "/v1/plays/classes", { token: t.access_token, body: { name: "Room 9", under13 } })).json();
-    const roster = (await (await call("POST", `/v1/plays/classes/${c.id}/seats`, { token: t.access_token, body: { labels: ["Lucy", "Tom"] } })).json()).seats;
+    const added = await (await call("POST", `/v1/plays/classes/${c.id}/seats`, { token: t.access_token, body: { labels: ["Lucy", "Tom"] } })).json();
+    const roster = added.seats;
     const [lucySeat] = roster.map((x) => x.id);
     const p = await (await call("POST", `/v1/plays/classes/${c.id}/productions`, { token: t.access_token, body: body() })).json();
     expect((await call("PUT", `/v1/plays/productions/${p.id}/assignments`, { token: t.access_token, body: { assignments: [{ part: speaking[0], seat: lucySeat }] } })).status).toBe(200);
-    const seatKey = (await (await claimThenLoseConsent(c, t, lucySeat)).json()).seat_key;
+    const seatKey = (await (await claimThenLoseConsent(c, t, lucySeat, added.pins[lucySeat])).json()).seat_key;
     const h = await open({ kind: "class", class_id: c.id, production_id: p.id, mode: "record" }, { token: t.access_token });
     const lucy = await enter(h.code, { seat: lucySeat, seat_key: seatKey });
     return { t, c, p, h, lucy, lucySeat };

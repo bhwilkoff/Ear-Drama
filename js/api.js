@@ -1846,7 +1846,7 @@ const API = (() => {
       },
       finishedOne: (pid) => account.open(`${P}/finished/${encodeURIComponent(pid)}`),
       classes: () => c('GET', `${P}/classes`),
-      createClass: (name, under13) => c('POST', `${P}/classes`, { name, under13: !!under13 }),
+      createClass: (name, under13, access = 'card') => c('POST', `${P}/classes`, { name, under13: !!under13, access: under13 ? 'card' : access }),
       joinClass: (code, displayName) =>
         c('POST', `${P}/classes/join`, { code, ...(displayName ? { display_name: displayName } : {}) }),
       /* The teacher's class page (Decision 082, docs/WORKER.md "Shared plays"). */
@@ -1854,6 +1854,11 @@ const API = (() => {
       addSeats: (id, text) => c('POST', `${P}/classes/${encodeURIComponent(id)}/seats`, { text }),
       removeSeat: (id, seat) => c('DELETE', `${P}/classes/${encodeURIComponent(id)}/seats/${encodeURIComponent(seat)}`),
       releaseSeat: (id, seat) => c('POST', `${P}/classes/${encodeURIComponent(id)}/seats/${encodeURIComponent(seat)}/release`, {}),
+      /* Seat cards (PLAYS-DESIGN §12.4): a PIN comes back once, from these and from addSeats. */
+      newPin: (id, seat) => c('POST', `${P}/classes/${encodeURIComponent(id)}/seats/${encodeURIComponent(seat)}/pin`, {}),
+      seatCards: (id) => c('POST', `${P}/classes/${encodeURIComponent(id)}/cards`, {}),
+      setClassAccess: (id, access) => c('PATCH', `${P}/classes/${encodeURIComponent(id)}`, { access }),
+      rotateCode: (id) => c('POST', `${P}/classes/${encodeURIComponent(id)}/rotate-code`, {}),
       classProduction: (id, body) => c('POST', `${P}/classes/${encodeURIComponent(id)}/productions`, body),
       progress: (id) => c('GET', `${P}/classes/${encodeURIComponent(id)}/progress`),
       /* Retention (Decision 084): Delete class, the end date, the class export, the school's authorization. */
@@ -1868,6 +1873,8 @@ const API = (() => {
       /* A seat: no account, its key in `x-seat-key` (docs/WORKER.md "Seats"). */
       seatList: (code) => account.anon('POST', `${P}/seat/list`, { body: { code } }),
       seatClaim: (code, seat, move) => account.anon('POST', `${P}/seat/claim`, { body: { code, seat, ...(move ? { move: true } : {}) } }),
+      /** A Seat cards class's door (PLAYS-DESIGN §12.4): the class code and the PIN on the card; with no PIN, which way the class lets a student in. */
+      seatJoin: (code, pin) => account.anon('POST', `${P}/seat/join`, { body: { code, pin } }),
       seatHome: (key) => account.anon('GET', `${P}/seat`, { headers: { 'x-seat-key': key } }),
       /** Relay across time (§12.11): is the teacher's app here, and the take itself, passed through to it. */
       seatReceiver: (key, pid) => account.anon('GET', `${P}/seat/productions/${encodeURIComponent(pid)}/receiver`, { headers: { 'x-seat-key': key } }),

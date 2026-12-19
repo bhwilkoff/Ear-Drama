@@ -51,7 +51,7 @@ import {
 import { castable, isPublishable, madeFrom } from "./plays-castable.js";
 import { heldRefusal, hiddenFromReporter, newOwnScript, newPersonRefusal, ownScriptOut, putScript, reportedScriptOwner, sendScript } from "./plays-own.js";
 import { extOf, fileName, iaConfigured, sendFile } from "./plays-archive.js";
-import { assignmentRows, classHandlers, putAssignments, review, reviewsFor, rosterFor, seatsOf } from "./plays-seats.js";
+import { ACCESS, assignmentRows, classHandlers, putAssignments, review, reviewsFor, rosterFor, seatsOf, setAccess } from "./plays-seats.js";
 import { deleteClassRoute, deleteProductionRoute, deletesOn, exportClass, schoolYearEnd, setEndDate, touchClass } from "./plays-retention.js";
 
 /** Tables that hold no person's rows; test/account.test.js checks they reference no user. */
@@ -878,6 +878,10 @@ async function createClass(auth, request, env, now) {
   const refusal = nameRefusal(name);
   if (refusal) return problem(422, refusal);
   if (body.under13 !== undefined && typeof body.under13 !== "boolean") return problem(400, "bad_request", "under13 is true or false");
+  if (body.access !== undefined && !ACCESS.includes(body.access)) return problem(400, "bad_request", `access is one of ${ACCESS.join(", ")}`);
+  if (body.under13 && body.access === "name") return problem(422, "seat_cards_required");
+  // A 1.3 client asks for "card"; a 1.2 client sends nothing and gets the way in it can show (§12.4).
+  const access = body.under13 ? "card" : body.access || "name";
   const id = crypto.randomUUID();
   // Decision 084: every class ends with its school year unless its teacher changes the date.
   const endsOn = schoolYearEnd(now);
@@ -886,16 +890,16 @@ async function createClass(auth, request, env, now) {
     crypto.getRandomValues(bytes);
     const code = classCode(bytes);
     const r = await env.DB.prepare(
-      "INSERT INTO play_classes (id, user_id, name, code, under13, created_at, ends_on, touched_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?6) ON CONFLICT (code) DO NOTHING",
+      "INSERT INTO play_classes (id, user_id, name, code, under13, created_at, ends_on, touched_at, access) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?6, ?8) ON CONFLICT (code) DO NOTHING",
     )
-      .bind(id, auth.userId, name, code, body.under13 ? 1 : 0, now, endsOn)
+      .bind(id, auth.userId, name, code, body.under13 ? 1 : 0, now, endsOn, access)
       .run();
-    if (r.meta.changes) return json({ id, name, code, under13: !!body.under13, school_consent: false, ends_on: endsOn, deletes_on: null }, 201);
+    if (r.meta.changes) return json({ id, name, code, under13: !!body.under13, access, school_consent: false, ends_on: endsOn, deletes_on: null }, 201);
   }
   return problem(503, "try_again");
 }
 
-/** POST /v1/plays/classes/:id/rotate-code: a new code; the old one stops opening the class (WK-01). Held seats keep their keys. */
+/** POST /v1/plays/classes/:id/rotate-code: a new code; the old one stops opening the class (WK-01). Held seats keep their keys; a closed card door opens. */
 async function rotateClassCode(auth, env, classId) {
   const c = await env.DB.prepare("SELECT user_id FROM play_classes WHERE id = ?1").bind(classId).first();
   if (!c) return problem(404, "class_not_found");
@@ -904,7 +908,11 @@ async function rotateClassCode(auth, env, classId) {
     const bytes = new Uint8Array(CLASS_CODE_LENGTH);
     crypto.getRandomValues(bytes);
     const code = classCode(bytes);
-    const r = await env.DB.prepare("UPDATE play_classes SET code = ?2 WHERE id = ?1 AND NOT EXISTS (SELECT 1 FROM play_classes WHERE code = ?2)").bind(classId, code).run();
+    const r = await env.DB.prepare(
+      "UPDATE play_classes SET code = ?2, pin_window_fails = 0, pin_day_fails = 0 WHERE id = ?1 AND NOT EXISTS (SELECT 1 FROM play_classes WHERE code = ?2)",
+    )
+      .bind(classId, code)
+      .run();
     if (r.meta.changes) return json({ id: classId, code });
   }
   return problem(503, "try_again");
@@ -970,7 +978,7 @@ async function getClass(auth, env, classId, now) {
     )
       .bind(classId)
       .all();
-    return json({ id: c.id, name: c.name, code: c.code, under13: !!c.under13, school_consent: !!c.policy_version, ends_on: c.ends_on, deletes_on: null, members: results, seats: await rosterFor(env, classId) });
+    return json({ id: c.id, name: c.name, code: c.code, under13: !!c.under13, access: c.access, school_consent: !!c.policy_version, ends_on: c.ends_on, deletes_on: null, members: results, seats: await rosterFor(env, classId) });
   }
   const m = await env.DB.prepare("SELECT 1 FROM play_class_members WHERE class_id = ?1 AND user_id = ?2").bind(classId, auth.userId).first();
   if (!m) return problem(404, "class_not_found");
@@ -979,7 +987,7 @@ async function getClass(auth, env, classId, now) {
 
 async function listClasses(auth, env) {
   const [t, m] = await env.DB.batch([
-    env.DB.prepare("SELECT c.id, c.name, c.code, c.under13, c.ends_on, c.notice_at, s.policy_version FROM play_classes c LEFT JOIN play_school_consents s ON s.class_id = c.id WHERE c.user_id = ?1 ORDER BY c.created_at").bind(auth.userId),
+    env.DB.prepare("SELECT c.id, c.name, c.code, c.under13, c.access, c.ends_on, c.notice_at, s.policy_version FROM play_classes c LEFT JOIN play_school_consents s ON s.class_id = c.id WHERE c.user_id = ?1 ORDER BY c.created_at").bind(auth.userId),
     env.DB.prepare(
       "SELECT c.id, c.name, c.under13 FROM play_class_members m JOIN play_classes c ON c.id = m.class_id WHERE m.user_id = ?1 ORDER BY m.joined_at",
     ).bind(auth.userId),
@@ -1040,7 +1048,7 @@ export async function handlePlays(url, request, env, auth) {
     if (b === "join" && !c && m === "POST") return joinClass(auth, request, env, now);
     if (b && !c && m === "GET") return getClass(auth, env, b, now);
     if (b && b !== "join" && !c && m === "DELETE") return deleteClassRoute(auth, env, b);
-    if (b && b !== "join" && !c && m === "PATCH") return setEndDate(auth, request, env, b, now);
+    if (b && b !== "join" && !c && m === "PATCH") return (await setAccess(auth, request.clone(), env, b)) || setEndDate(auth, request, env, b, now);
     if (b && b !== "join" && c === "rotate-code" && !d && m === "POST") return rotateClassCode(auth, env, b);
     if (b && c === "export" && !d && m === "GET") return exportClass(auth, env, b, now);
     if (b && c === "school-consent" && !d && m === "POST") return schoolConsent(auth, request, env, b, now);

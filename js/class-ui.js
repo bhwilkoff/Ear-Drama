@@ -71,6 +71,8 @@ const ClassUI = (() => {
     name_not_allowed: 'That name is not allowed.',
     offline: 'You are offline.',
     unauthorized: 'Classes need an account.',
+    no_cards: 'Every seat is on a device.',
+    new_code: 'Give the class a new code? The old code stops working.',
     not_castable: 'This play cannot be cast.',
     revision_mismatch: 'This play has changed since it was cast.',
   };
@@ -264,6 +266,24 @@ const ClassUI = (() => {
       } catch (err) { console.error(err); line.textContent = say(err); }
       free(exp);
     });
+    const way = cls.under13 ? null : h.el('select', { class: 'field-input cl-way', id: 'cl-way', 'aria-label': 'Way in' },
+      h.el('option', { value: 'card', selected: cls.access === 'card' }, 'Seat cards'),
+      h.el('option', { value: 'name', selected: cls.access !== 'card' }, 'Code and name'));
+    if (way) {
+      net(way);
+      way.addEventListener('change', async () => {
+        hold(way); line.textContent = '';
+        try { await API.plays.setClassAccess(cls.id, way.value); redraw(); }
+        catch (err) { console.error(err); line.textContent = say(err); way.value = cls.access === 'card' ? 'card' : 'name'; free(way); }
+      });
+    }
+    const rotate = net(h.el('button', { type: 'button', class: 'btn' }, 'New code'));
+    rotate.addEventListener('click', async () => {
+      if (!confirm(WORDS.new_code)) return;
+      hold(rotate); line.textContent = '';
+      try { await API.plays.rotateCode(cls.id); redraw(); }
+      catch (err) { console.error(err); line.textContent = say(err); free(rotate); }
+    });
     const del = net(h.el('button', { type: 'button', class: 'btn btn-ghost cl-remove' }, 'Delete class'));
     del.addEventListener('click', async () => {
       if (!confirm(`Delete ${cls.name}? Its names, casting and notes are deleted. Published plays stay.`)) return;
@@ -273,7 +293,8 @@ const ClassUI = (() => {
     });
     return h.el('section', { class: 'block', id: 'cl-class', 'aria-labelledby': 'cl-class-h' },
       h.el('h2', { class: 'section-header', id: 'cl-class-h' }, 'Class'),
-      ends, dateForm, h.el('div', { class: 'actions' }, exp, del), line);
+      ends, dateForm, way ? h.el('label', { class: 'field cl-way-field', for: 'cl-way' }, h.el('span', { class: 'caption' }, 'Way in'), way) : null,
+      h.el('div', { class: 'actions' }, rotate, exp, del), line);
   }
 
   /** Each own script's lines, from this browser or the Worker (Decision 084's export, §13 item 14). Answers the titles that did not load. */
@@ -323,8 +344,18 @@ const ClassUI = (() => {
       hold(btn); line.textContent = '';
       try { await fn(); redraw(); } catch (err) { console.error(err); line.textContent = say(err); free(btn); }
     };
+    const cards = cls.access === 'card';
     const rows = (cls.seats || []).map((s) => {
       const tools = h.el('div', { class: 'cl-seat-tools' });
+      if (cards) {
+        const pin = net(h.el('button', { type: 'button', class: 'btn btn-ghost cl-new-pin' }, 'New PIN'));
+        pin.addEventListener('click', async () => {
+          hold(pin); line.textContent = '';
+          try { const r = await API.plays.newPin(cls.id, s.id); free(pin); cardsPage(cls, [{ id: r.seat.id, label: r.seat.label, pin: r.pin }], redraw); }
+          catch (err) { console.error(err); line.textContent = say(err); free(pin); }
+        });
+        tools.append(pin);
+      }
       if (s.claimed) {
         const rel = net(h.el('button', { type: 'button', class: 'btn btn-ghost' }, 'Release'));
         rel.addEventListener('click', act(rel, () => API.plays.releaseSeat(cls.id, s.id)));
@@ -354,10 +385,49 @@ const ClassUI = (() => {
         redraw();
       } catch (err) { console.error(err); line.textContent = say(err); free(add); }
     } }, area, h.el('div', { class: 'actions' }, add), refused);
+    const print = cards && rows.length ? net(h.el('button', { type: 'button', class: 'btn cl-print-cards' }, 'Print seat cards')) : null;
+    if (print) {
+      print.addEventListener('click', async () => {
+        hold(print); line.textContent = '';
+        try { const r = await API.plays.seatCards(cls.id); free(print); cardsPage(cls, r.cards || [], redraw); }
+        catch (err) { console.error(err); line.textContent = say(err); free(print); }
+      });
+    }
     return h.el('section', { class: 'block', id: 'cl-seats', 'aria-labelledby': 'cl-seats-h' },
       h.el('h2', { class: 'section-header', id: 'cl-seats-h' }, 'Seats'),
       rows.length ? h.el('ul', { class: 'cast-list', 'aria-label': 'Seats' }, rows) : h.el('p', { class: 'caption' }, 'No names yet.'),
+      print ? h.el('div', { class: 'actions' }, print) : null,
       form, line);
+  }
+
+  /**
+   * Seat cards (PLAYS-DESIGN §12.4; WEB-DESIGN §4.19 item 9): one card a seat, 8 to a printed page, black on
+   * white in both themes as it prints. The PINs were returned once and live only on this page: Done forgets them.
+   */
+  function cardsPage(cls, cards, redraw) {
+    document.getElementById('seat-cards')?.remove();
+    const address = JoinCore.address(location.host, 'parts');
+    const url = JoinCore.partsLink(location.origin, cls.code || '');
+    const done = () => { page.remove(); document.documentElement.classList.remove('cards-open'); redraw(); };
+    const card = (c) => h.el('li', { class: 'seat-card' },
+      h.el('p', { class: 'caption seat-card-class' }, cls.name),
+      h.el('p', { class: 'body-strong seat-card-name' }, c.label),
+      h.el('p', { class: 'seat-card-pin tabular', 'aria-label': `PIN ${c.pin.split('').join(' ')}` }, c.pin),
+      ShareCard.qr(url, `QR code for ${address}`),
+      h.el('p', { class: 'caption seat-card-where' }, address),
+      h.el('p', { class: 'caption seat-card-code tabular', 'aria-label': JoinCore.spoken(cls.code || '') }, JoinCore.grouped(cls.code || '')));
+    const page = h.el('section', { class: 'cards-page', id: 'seat-cards', 'aria-label': 'Seat cards', tabindex: '-1' },
+      h.el('div', { class: 'cards-bar' },
+        h.el('h1', { class: 'section-header' }, cls.name),
+        h.el('div', { class: 'actions cards-acts' },
+          cards.length ? h.el('button', { type: 'button', class: 'btn btn-primary', onclick: () => window.print() }, 'Print') : null,
+          h.el('button', { type: 'button', class: 'btn', onclick: done }, 'Done'))),
+      cards.length ? h.el('div', { class: 'cards-sheets' }, R.cardPages(cards).map((one) => h.el('ul', { class: 'cards-sheet' }, one.map(card))))
+        : h.el('p', { class: 'caption' }, WORDS.no_cards));
+    document.body.append(page);
+    document.documentElement.classList.add('cards-open');
+    page.addEventListener('keydown', (e) => { if (e.key === 'Escape') done(); });
+    page.focus();
   }
 
   /** True once every speaking line of the play has a chosen take (the Worker's count; W21). */

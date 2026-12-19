@@ -2228,10 +2228,53 @@ student. Among adults the reader present longest takes the lead after 2 minutes 
 
 A **seat** is a name the teacher typed (a first name, a nickname, "Group 3"), belonging to
 the class, with no account, email, birth date, photo, or voice outside the class's
-production behind it. The teacher adds seats one by one or pastes a list; a student joins
-with the class code and **picks their name**; a printable seat card carries a QR code. The
-device keeps a seat key (stored only as its hash); the teacher can **Release** a seat. A
-seat's takes belong to the teacher's account and go with the class.
+production behind it. The teacher adds seats one by one or pastes a list. The device keeps a
+seat key (stored only as its hash); the teacher can **Release** a seat. A seat's takes belong
+to the teacher's account and go with the class.
+
+**Two ways in, the teacher's choice per class** (headline H7 of 1.3, 2026-12-19: children first;
+the teacher decides; December 2026 audit WK-01 and its redesign proposal 3). Before this the class
+code was the only secret: anyone holding it read every name and could take any free one.
+
+1. **Seat cards** (the way in for every class a 1.3 client makes, and always for an under-13
+   class). Every seat has a **PIN**: four digits the Worker draws at random when the seat is
+   made, different from every other PIN in the class and from that seat's last one. The Worker
+   keeps only a salted hash, so a PIN is shown once: on the teacher's **Print seat cards** page,
+   which issues a fresh PIN for every seat not on a device and draws one card per seat (the
+   class's name, the seat's name, the PIN, the QR code of `/parts#class=CODE`, the address and
+   the class code; 8 to a page, A4 or Letter, nothing tracked). Cards printed earlier stop
+   working for those seats; a seat already on a device keeps its key. A student joins with the
+   class code and the PIN on their card: **the code alone lists nothing and opens nothing**, the
+   student picks nothing from a list, and the seat's name shows only once the PIN is right. A
+   class link (`#class=CODE`) asks only for the PIN. **New PIN** on one seat (a card left
+   behind, or a device lost) draws a new PIN and lets go of the device holding the seat; its new
+   card prints from there. **New code** rotates the class code: the old code opens nothing, the
+   held seats keep their keys, and the card door reopens if it was closed.
+2. **Code and name** (every class made before 1.3, and every class a 1.2 client makes): the class
+   code lists the names and the student **picks theirs**, as before. A teacher may switch a class
+   either way in its Class section; an under-13 class cannot be switched to it.
+
+**Wrong PINs close the card door, briefly, for the class** (a class sits behind one school
+address, so the count is the class's and the address's both): 12 wrong PINs in 10 minutes close
+it until those 10 minutes end; 30 in a day (UTC) close it until the next day; New code reopens it
+at once. Each wrong PIN costs one D1 write and nothing else does: a right PIN writes the seat's
+key (one write, as a claim always did), a missing PIN, a closed door and a PIN for a seat already
+on a device write nothing. The address's count is the seat-join limiter (60 a minute, no write).
+At 30 wrong PINs a day, someone holding a leaked code against 30 seats not yet on a device finds
+one with a chance of about 9 in 100 a day; the remedy for a leaked code is New code.
+
+**Words** (every platform the same; a refusal is `ReadCore.refusal(code)`'s line): the field
+**PIN** (four digits, the number pad), **Join**; `seat_pin_required` "Type the PIN on your
+card.", `seat_pin_wrong` "No card has that PIN.", `seat_pin_locked` "Too many wrong PINs. Ask
+your teacher.", `seat_in_use` "Someone is already in on another device." (with "Your teacher can
+free it." where the student is), `seat_cards_required` "An under-13 class joins by seat card.",
+offline "You are offline.". The teacher's: **Print seat cards**, **Print**, **Done**, **New PIN**,
+**New code** ("Give the class a new code? The old code stops working.").
+
+**What an older client sees** (1.2.x apps and a cached web): against a Code and name class,
+everything as before. Against a Seat cards class, listing or picking a name answers `403
+joining_locked`, which every older client already reads as "Joining is locked." (true: that door
+is locked); a seat it already holds keeps working.
 
 A **class production** is visible to the class's seats without an invite and to nobody
 else. The **casting board** lists parts largest first with facts from the script (lines,
@@ -2595,6 +2638,11 @@ and has no class page). Words are exactly these; a refusal is `ReadCore.refusal(
    `submitted` "A published play stays."
 10. **Never**: speaker identification, voice matching, or any analysis of a student's take (R3d T5); a birth year
     stored or sent; a notice by email (none is held).
+11. **A child's name is never shown to a code** (H7, 2026-12-19). An under-13 class is always a Seat cards class
+    (§12.4): its code lists nothing, and a student's name appears only on their own card and, once their PIN is
+    right, on their own device. A Worker refuses an under-13 class the Code and name way in (`422
+    seat_cards_required`). The teacher's printed cards are the one place a PIN is written; the Worker keeps only its
+    salted hash, never in the class export.
 
 ### §12.13 Removing a reader, and leaving (App Store guideline 1.2, 2026-11-24; binding on every client)
 

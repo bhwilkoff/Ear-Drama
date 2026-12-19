@@ -19,6 +19,12 @@
  * address. Picking a seat has a per-address floor (SEAT_JOIN_LIMITER) against
  * code guessing; every seat call after that counts its seat (SEAT_LIMITER),
  * and a seat's takes count apart from everyone else's (PLAY_UPLOAD_LIMITER).
+ *
+ * TWO WAYS IN (PLAYS-DESIGN §12.4, H7): a "name" class lists its names to the
+ * code; a "card" class answers the code alone with nothing and opens a seat to
+ * the code and that seat's PIN. A PIN is kept as SHA-256 of a per-seat salt and
+ * the digits, returned once (seat made, New PIN, Print seat cards). Wrong PINs
+ * count on the class's row, one write each, and close the card door briefly.
  */
 
 import { json, limited, problem, readJson } from "./http.js";
@@ -33,11 +39,78 @@ export const SEAT_KEY_HEADER = "x-seat-key";
 export const REVIEW_STATES = ["approved", "again"];
 export const MAX_NOTE = 500;
 const SEAT_KEY = /^[A-Za-z0-9_-]{16,64}$/;
+export const ACCESS = ["card", "name"];
+export const PIN_WINDOW_MS = 10 * 60 * 1000;
+export const PIN_WINDOW_FAILS = 12;
+export const PIN_DAY_FAILS = 30;
+const DAY_MS = 86400000;
+const PIN = /^[0-9]{4}$/;
+
+/* ---- PINs ---- */
+
+/** Four digits, uniform: a draw past the largest multiple of 10,000 is drawn again. */
+export function drawPin() {
+  const b = new Uint16Array(1);
+  for (;;) {
+    crypto.getRandomValues(b);
+    if (b[0] < 60000) return String(b[0] % 10000).padStart(4, "0");
+  }
+}
+
+const pinHash = (salt, pin) => sha256Hex(`${salt}:${pin}`);
+
+/**
+ * New PINs for `count` seats: none equal to another in the batch, to a PIN `kept` (the class's
+ * other seats, which keep theirs), or to that seat's own last PIN (`olds[i]`), so a card
+ * printed before never opens the seat again. Each PIN with its salt and hash.
+ */
+async function freshPins(count, kept, olds = []) {
+  const taken = new Set();
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    let got = null;
+    for (let tries = 0; tries < 100 && !got; tries++) {
+      const pin = drawPin();
+      if (taken.has(pin)) continue;
+      const old = olds[i];
+      if (old && old.pin_hash && (await pinHash(old.pin_salt, pin)) === old.pin_hash) continue;
+      let clash = false;
+      for (const k of kept) if ((await pinHash(k.pin_salt, pin)) === k.pin_hash) { clash = true; break; }
+      if (clash) continue;
+      const salt = randomToken(12);
+      got = { pin, salt, hash: await pinHash(salt, pin) };
+    }
+    if (!got) return null;
+    taken.add(got.pin);
+    out.push(got);
+  }
+  return out;
+}
+
+/** When the class's card door opens again (ms), or 0 while it is open. */
+export function pinLock(c, now) {
+  const day = Math.floor(now / DAY_MS);
+  if (c.pin_day === day && c.pin_day_fails >= PIN_DAY_FAILS) return (day + 1) * DAY_MS;
+  if (c.pin_window_at > now - PIN_WINDOW_MS && c.pin_window_fails >= PIN_WINDOW_FAILS) return c.pin_window_at + PIN_WINDOW_MS;
+  return 0;
+}
+
+/** A wrong PIN: the class's window and day counts, in one statement (one D1 write). */
+const failPin = (env, classId, now) =>
+  env.DB.prepare(
+    "UPDATE play_classes SET " +
+      "pin_window_fails = CASE WHEN pin_window_at > ?2 - ?3 THEN pin_window_fails + 1 ELSE 1 END, " +
+      "pin_window_at = CASE WHEN pin_window_at > ?2 - ?3 THEN pin_window_at ELSE ?2 END, " +
+      "pin_day_fails = CASE WHEN pin_day = ?4 THEN pin_day_fails + 1 ELSE 1 END, " +
+      "pin_day = ?4 WHERE id = ?1",
+  )
+    .bind(classId, now, PIN_WINDOW_MS, Math.floor(now / DAY_MS))
+    .run();
 
 /* ---- Reading ---- */
 
 export async function seatsOf(env, classId) {
-  const { results } = await env.DB.prepare("SELECT id, label, key_hash, claimed_at, created_at FROM play_class_seats WHERE class_id = ?1 ORDER BY created_at, label")
+  const { results } = await env.DB.prepare("SELECT id, label, key_hash, claimed_at, created_at, pin_salt, pin_hash FROM play_class_seats WHERE class_id = ?1 ORDER BY created_at, label")
     .bind(classId)
     .all();
   return results;
@@ -96,7 +169,7 @@ export async function teacherClass(env, classId, userId) {
   return { c };
 }
 
-const seatOut = (s) => ({ id: s.id, label: s.label, claimed: !!s.key_hash, claimed_at: s.claimed_at || null });
+const seatOut = (s) => ({ id: s.id, label: s.label, claimed: !!s.key_hash, claimed_at: s.claimed_at || null, pin: !!s.pin_hash });
 
 /* ---- The teacher's seats ---- */
 
@@ -135,16 +208,24 @@ async function addSeats(auth, request, env, classId, now) {
     else fresh.push(label);
   }
   if (have.length + fresh.length > MAX_SEATS) return problem(409, "too_many_seats", MAX_SEATS);
-  const stmts = fresh.map((label, i) =>
-    env.DB.prepare("INSERT INTO play_class_seats (class_id, id, label, created_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT DO NOTHING").bind(
+  // Every seat is made with its PIN, returned here once (a Seat cards class prints it; §12.4).
+  const pins = await freshPins(fresh.length, have.filter((s) => s.pin_hash));
+  if (!pins) return problem(503, "try_again");
+  const made = {};
+  const stmts = fresh.map((label, i) => {
+    const id = randomToken(9);
+    made[id] = pins[i].pin;
+    return env.DB.prepare("INSERT INTO play_class_seats (class_id, id, label, created_at, pin_salt, pin_hash) VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT DO NOTHING").bind(
       classId,
-      randomToken(9),
+      id,
       label,
       now + i,
-    ),
-  );
+      pins[i].salt,
+      pins[i].hash,
+    );
+  });
   if (stmts.length) await env.DB.batch(stmts);
-  return json({ seats: (await seatsOf(env, classId)).map(seatOut), refused }, 201);
+  return json({ seats: (await seatsOf(env, classId)).map(seatOut), refused, pins: made }, 201);
 }
 
 /** DELETE /v1/plays/classes/:id/seats/:seat: the seat and its casting go; takes it made stay the teacher's. */
@@ -166,6 +247,57 @@ async function releaseSeat(auth, env, classId, seatId) {
   const r = await env.DB.prepare("UPDATE play_class_seats SET key_hash = NULL, claimed_at = NULL WHERE class_id = ?1 AND id = ?2").bind(classId, seatId).run();
   if (!r.meta.changes) return problem(404, "no_such_seat");
   return new Response(null, { status: 204 });
+}
+
+/**
+ * POST /v1/plays/classes/:id/seats/:seat/pin (New PIN): a new PIN, returned once, and the device
+ * holding the seat is let go, so a card left behind or a lost device opens nothing.
+ */
+async function reissuePin(auth, env, classId, seatId) {
+  const t = await teacherClass(env, classId, auth.userId);
+  if (t.error) return t.error;
+  const all = await seatsOf(env, classId);
+  const s = all.find((x) => x.id === seatId);
+  if (!s) return problem(404, "no_such_seat");
+  const pins = await freshPins(1, all.filter((x) => x.id !== seatId && x.pin_hash), [s]);
+  if (!pins) return problem(503, "try_again");
+  await env.DB.prepare("UPDATE play_class_seats SET pin_salt = ?3, pin_hash = ?4, key_hash = NULL, claimed_at = NULL WHERE class_id = ?1 AND id = ?2")
+    .bind(classId, seatId, pins[0].salt, pins[0].hash)
+    .run();
+  return json({ seat: { id: s.id, label: s.label }, pin: pins[0].pin });
+}
+
+/**
+ * POST /v1/plays/classes/:id/cards (Print seat cards): a new PIN for every seat not on a device,
+ * returned once, for the card page. A seat on a device keeps its PIN and its key, and has no card.
+ */
+async function issueCards(auth, env, classId) {
+  const t = await teacherClass(env, classId, auth.userId);
+  if (t.error) return t.error;
+  const all = await seatsOf(env, classId);
+  const free = all.filter((s) => !s.key_hash);
+  const pins = await freshPins(free.length, all.filter((s) => s.key_hash && s.pin_hash), free);
+  if (!pins) return problem(503, "try_again");
+  if (free.length) {
+    await env.DB.batch(
+      free.map((s, i) =>
+        env.DB.prepare("UPDATE play_class_seats SET pin_salt = ?3, pin_hash = ?4 WHERE class_id = ?1 AND id = ?2 AND key_hash IS NULL").bind(classId, s.id, pins[i].salt, pins[i].hash),
+      ),
+    );
+  }
+  return json({ class: { id: t.c.id, name: t.c.name, code: t.c.code }, cards: free.map((s, i) => ({ id: s.id, label: s.label, pin: pins[i].pin })) });
+}
+
+/** PATCH /v1/plays/classes/:id { access }: the way in; null when the body carries none (an end date). */
+export async function setAccess(auth, request, env, classId) {
+  const { body, error } = await readJson(request, 4 * 1024);
+  if (error || body.access === undefined) return null;
+  const t = await teacherClass(env, classId, auth.userId);
+  if (t.error) return t.error;
+  if (!ACCESS.includes(body.access)) return problem(400, "bad_request", `access is one of ${ACCESS.join(", ")}`);
+  if (t.c.under13 && body.access !== "card") return problem(422, "seat_cards_required");
+  await env.DB.prepare("UPDATE play_classes SET access = ?2 WHERE id = ?1").bind(classId, body.access).run();
+  return json({ id: classId, access: body.access });
 }
 
 /* ---- Class productions, casting, review, progress ---- */
@@ -275,6 +407,8 @@ export async function classHandlers(auth, request, env, seg, now) {
   if (c === "seats" && !d && m === "POST") return addSeats(auth, request, env, b, now);
   if (c === "seats" && d && !e && m === "DELETE") return removeSeat(auth, env, b, d);
   if (c === "seats" && d && e === "release" && seg.length === 5 && m === "POST") return releaseSeat(auth, env, b, d);
+  if (c === "seats" && d && e === "pin" && seg.length === 5 && m === "POST") return reissuePin(auth, env, b, d);
+  if (c === "cards" && !d && m === "POST") return issueCards(auth, env, b);
   if (c === "productions" && !d && m === "POST") return createClassProduction(auth, request, env, b, now);
   if (c === "progress" && !d && m === "GET") return progress(auth, env, b);
   return null;
@@ -289,7 +423,8 @@ export async function rosterFor(env, classId) {
 
 async function classByCode(env, code) {
   return env.DB.prepare(
-    "SELECT c.id, c.name, c.under13, sc.class_id AS consent FROM play_classes c LEFT JOIN play_school_consents sc ON sc.class_id = c.id WHERE c.code = ?1",
+    "SELECT c.id, c.name, c.under13, c.access, c.pin_window_at, c.pin_window_fails, c.pin_day, c.pin_day_fails, sc.class_id AS consent " +
+      "FROM play_classes c LEFT JOIN play_school_consents sc ON sc.class_id = c.id WHERE c.code = ?1",
   ).bind(normalizeClassCode(code)).first();
 }
 
@@ -300,6 +435,8 @@ async function listSeats(request, env) {
   const c = await classByCode(env, body.code);
   if (!c) return problem(404, "class_not_found");
   if (c.under13 && !c.consent) return problem(403, "school_consent_required");
+  // A Seat cards class lists nothing to its code; every older client reads this as "Joining is locked." (§12.4).
+  if (c.access === "card") return problem(403, "joining_locked");
   return json({ class: { id: c.id, name: c.name }, seats: (await seatsOf(env, c.id)).map((s) => ({ id: s.id, label: s.label, taken: !!s.key_hash })) });
 }
 
@@ -310,6 +447,7 @@ async function claimSeat(request, env, now) {
   const c = await classByCode(env, body.code);
   if (!c) return problem(404, "class_not_found");
   if (c.under13 && !c.consent) return problem(403, "school_consent_required");
+  if (c.access === "card") return problem(403, "joining_locked");
   const s = typeof body.seat === "string" ? await env.DB.prepare("SELECT id, label, key_hash FROM play_class_seats WHERE class_id = ?1 AND id = ?2").bind(c.id, body.seat).first() : null;
   if (!s) return problem(404, "no_such_seat");
   // A held seat is the teacher's to release; the class code alone never moves it (WK-01).
@@ -319,6 +457,39 @@ async function claimSeat(request, env, now) {
     "UPDATE play_class_seats SET key_hash = ?3, claimed_at = ?4 WHERE class_id = ?1 AND id = ?2 AND (key_hash IS ?5)",
   )
     .bind(c.id, s.id, await sha256Hex(key), now, s.key_hash)
+    .run();
+  if (!r.meta.changes) return problem(409, "seat_in_use");
+  return json({ seat_key: key, seat: { id: s.id, label: s.label }, class: { id: c.id, name: c.name, under13: !!c.under13 } }, 201);
+}
+
+/**
+ * POST /v1/plays/seat/join { code, pin }: a Seat cards class's door. The code alone answers
+ * `seat_pin_required` and names nothing; a Code and name class answers `seat_required` (list, then
+ * claim). The seat's name and key come back only for the right PIN of a seat on no device.
+ */
+async function joinSeat(request, env, now) {
+  const { body, error } = await readJson(request, 4 * 1024);
+  if (error) return error;
+  const c = await classByCode(env, body.code);
+  if (!c) return problem(404, "class_not_found");
+  if (c.under13 && !c.consent) return problem(403, "school_consent_required");
+  if (c.access !== "card") return problem(409, "seat_required");
+  const until = pinLock(c, now);
+  if (until) return problem(429, "seat_pin_locked", Math.ceil((until - now) / 1000));
+  const pin = typeof body.pin === "string" ? body.pin.trim() : "";
+  if (!PIN.test(pin)) return problem(400, "seat_pin_required");
+  let s = null;
+  for (const x of await seatsOf(env, c.id)) {
+    if (x.pin_hash && (await pinHash(x.pin_salt, pin)) === x.pin_hash) { s = x; break; }
+  }
+  if (!s) {
+    await failPin(env, c.id, now);
+    return problem(403, "seat_pin_wrong");
+  }
+  if (s.key_hash !== null) return problem(409, "seat_in_use");
+  const key = randomToken(24);
+  const r = await env.DB.prepare("UPDATE play_class_seats SET key_hash = ?3, claimed_at = ?4 WHERE class_id = ?1 AND id = ?2 AND key_hash IS NULL")
+    .bind(c.id, s.id, await sha256Hex(key), now)
     .run();
   if (!r.meta.changes) return problem(409, "seat_in_use");
   return json({ seat_key: key, seat: { id: s.id, label: s.label }, class: { id: c.id, name: c.name, under13: !!c.under13 } }, 201);
@@ -398,8 +569,9 @@ export async function handleSeat(url, request, env, ip) {
   const m = request.method;
   const seg = url.pathname.slice("/v1/plays/seat".length).split("/").filter(Boolean);
   const [a, b, c, d] = seg;
-  if ((a === "list" || a === "claim") && !b && m === "POST") {
+  if ((a === "list" || a === "claim" || a === "join") && !b && m === "POST") {
     if (await limited(env.SEAT_JOIN_LIMITER, ip)) return problem(429, "rate_limited");
+    if (a === "join") return joinSeat(request, env, now);
     return a === "list" ? listSeats(request, env) : claimSeat(request, env, now);
   }
   const seat = await seatByKey(env, request.headers.get(SEAT_KEY_HEADER));
