@@ -1,0 +1,21 @@
+{
+ "about": "Decision 100, PLAYS-DESIGN §2.14 item 6: `mixFileName(title, ext)`, one function per platform. From the title, the characters \\ / : * ? \" < > | and control characters are removed, then the rest is cut to 80 characters; an empty result is `Ear Drama`; the name is that, a dot, and the extension. Expected names are written by hand. NOT PINNED by the docs on 2026-12-18, so no case here decides them: spaces at either end of a title (and a title of spaces only), a title that ends in a dot, how 80 is counted outside ASCII (code units, code points or what a reader sees), and whether DEL and U+0080 to U+009F count as control characters. Add a case when the rule says.",
+ "forbidden": ["\\", "/", ":", "*", "?", "\"", "<", ">", "|"],
+ "limit": 80,
+ "fallback": "Ear Drama",
+ "cases": [
+  {"name": "a plain title", "title": "Adelphi", "ext": "m4a", "want": "Adelphi.m4a"},
+  {"name": "a scene", "title": "Adelphi, Scene II", "ext": "m4a", "want": "Adelphi, Scene II.m4a"},
+  {"name": "every forbidden character is removed", "title": "A\\B/C:D*E?F\"G<H>I|J", "ext": "m4a", "want": "ABCDEFGHIJ.m4a"},
+  {"name": "control characters are removed", "title": "Ham\tlet\nPrince\u0001\u001f", "ext": "m4a", "want": "HamletPrince.m4a"},
+  {"name": "200 characters are cut to 80", "title": "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij", "ext": "m4a", "want": "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij.m4a"},
+  {"name": "80 characters are kept whole", "title": "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij", "ext": "m4a", "want": "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij.m4a"},
+  {"name": "81 characters lose the last", "title": "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijZ", "ext": "m4a", "want": "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij.m4a"},
+  {"name": "the cut counts what is left after removing", "title": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:bc", "ext": "m4a", "want": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab.m4a"},
+  {"name": "an empty title", "title": "", "ext": "m4a", "want": "Ear Drama.m4a"},
+  {"name": "only forbidden characters", "title": "\\/:*?\"<>|", "ext": "m4a", "want": "Ear Drama.m4a"},
+  {"name": "only control characters", "title": "\u0001\t\n", "ext": "m4a", "want": "Ear Drama.m4a"},
+  {"name": "the Ogg rung", "title": "Adelphi, Scene II", "ext": "ogg", "want": "Adelphi, Scene II.ogg"},
+  {"name": "the WAV", "title": "Adelphi, Scene II", "ext": "wav", "want": "Adelphi, Scene II.wav"}
+ ]
+}
