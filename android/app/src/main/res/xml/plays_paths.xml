@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only the Plays folder is shareable, and the app shares only a finished play's mix.m4a. -->
+<!-- Only the Plays folder is shareable, and the app shares only a recorded play's mix, as a copy named by its title in the share folder. -->
 <paths>
     <files-path name="plays" path="Plays/"/>
+    <cache-path name="share" path="share/"/>
 </paths>

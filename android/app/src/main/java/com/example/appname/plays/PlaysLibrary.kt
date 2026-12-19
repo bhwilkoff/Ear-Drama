@@ -145,11 +145,16 @@ class PlaysLibrary(private val context: Context, transport: LibraryTransport? = 
      * Renders `mix.m4a`. A production with sound resolves every cue it names first: one this device lacks refuses the mix
      * ([MixTimeline.MissingSounds], named by [missingNames]) unless [withoutMissing] (Export without them).
      */
-    suspend fun renderMix(id: String, withoutMissing: Boolean = false): File = withContext(Dispatchers.Default) {
+    suspend fun renderMix(id: String, withoutMissing: Boolean = false, onProgress: (Float) -> Unit = {}): File = withContext(Dispatchers.Default) {
         val production = store.production(id)
-        if (production == null || !MixSound.hasSound(production)) return@withContext store.renderMix(id) { AacMixSink(it) }
-        val resolver = soundResolver()
-        store.renderMix(id, resolver::info, resolver::samples, withoutMissing) { AacMixSink(it) }
+        val total = production?.let { p -> p.takes.filter { it.id in p.chosen.values }.sumOf { it.frames.toLong() } } ?: 0L
+        val sink: (File) -> MixSink = { ProgressSink(AacMixSink(it), total, onProgress) }
+        val file = if (production == null || !MixSound.hasSound(production)) store.renderMix(id, sink = sink) else {
+            val resolver = soundResolver()
+            store.renderMix(id, resolver::info, resolver::samples, withoutMissing, sink)
+        }
+        onProgress(1f)
+        file
     }
 
     /** The live cues for a listen plan (B32 4.4), or null when the production has no sound. A sound this device lacks plays nothing. */
@@ -177,6 +182,18 @@ class PlaysLibrary(private val context: Context, transport: LibraryTransport? = 
         val resolver = soundResolver()
         ids.map { resolver.nameOf(production, it) }
     }
+}
+
+/** Counts what the encoder is given against the takes' length, so Mixing can show how far it is (never 1 before it is done). */
+private class ProgressSink(private val inner: MixSink, private val total: Long, private val report: (Float) -> Unit) : MixSink {
+    private var written = 0L
+    override fun write(samples: FloatArray, count: Int) {
+        inner.write(samples, count)
+        written += count
+        if (total > 0) report((written.toFloat() / total).coerceAtMost(0.99f))
+    }
+    override fun finish() = inner.finish()
+    override fun abandon() = inner.abandon()
 }
 
 /** Plays a rendered mix on this device; a seek forward means the listen was not all the way through. */

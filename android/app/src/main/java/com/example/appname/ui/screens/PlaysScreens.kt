@@ -6,6 +6,13 @@ import com.example.appname.ui.FoldButton
 import com.example.appname.ui.EmptyAction
 import com.example.appname.ui.wayColors
 import android.content.Context
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
+import com.example.appname.plays.mixFileName
+import com.example.appname.data.EpisodeRow
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
 import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -257,8 +264,8 @@ internal fun ProductionRow(production: Production, onOpen: () -> Unit) {
 }
 
 private fun progressLine(production: Production, script: PlayScript?): String {
-    if (production.isFinished) return "Finished"
     script ?: return ""
+    if (Relay.isComplete(production, script)) return "Recorded"
     val total = script.speechLineIDs.size
     return "${total - Relay.missingSpeech(production, script).size} of $total lines recorded"
 }
@@ -790,11 +797,11 @@ private fun DeleteProductionDialog(production: Production, onDismiss: () -> Unit
 // MARK: Listen through, finish, keep
 
 /**
- * Listening is open at any time (Decision 067). A complete play plays its mix;
- * reaching the end without skipping ahead finishes it (§2.6-2.7). Any other
+ * Listening is open at any time (Decision 067). A complete play is Recorded (Decision 100): it plays its mix through the app's
+ * one player, and is shared or saved as a file named by its title. Any other
  * play runs live: takes from their files, every other speech line read by the
  * device voice, labeled, writing nothing and never finishing the play.
- * Export is offered whenever the play is complete.
+ * Share and Save a copy are offered whenever the play is complete.
  */
 @Composable
 internal fun ListenThrough(production: Production, script: PlayScript, shared: SharedSheet?, voices: CastHandle?, onReadAlong: (() -> Unit)?) {
@@ -804,64 +811,64 @@ internal fun ListenThrough(production: Production, script: PlayScript, shared: S
     val scope = rememberCoroutineScope()
     val haptics = rememberHaptics()
     val muted = com.example.appname.navigation.LocalPlayerMuted.current
-    val mix = remember { MixPlayback() }
     var mixing by remember { mutableStateOf(false) }
-    var loaded by remember { mutableStateOf(false) }
-    var playing by remember { mutableStateOf(false) }
-    var position by remember { mutableFloatStateOf(0f) }
+    var mixProgress by remember { mutableFloatStateOf(0f) }
     var error by remember { mutableStateOf<String?>(null) }
-    var listenedFrom by remember { mutableStateOf<String?>(null) }
+    var failedUse by remember { mutableStateOf<MixUse?>(null) }
+    val now by container.playback.state.collectAsState()
+    val mixId = "mix:${production.id}"
+    val onMix = now.episode?.id == mixId
     var live by remember { mutableStateOf<LiveListen?>(null) }
     var liveJob by remember { mutableStateOf<Job?>(null) }
     var reportingTake by remember { mutableStateOf<String?>(null) }
     val complete = Relay.isComplete(production, script)
     // A sound this device lacks refuses the mix by name; Export without them leaves it out (B32 §7).
-    var missing by remember { mutableStateOf<Pair<List<String>, Boolean>?>(null) }
+    var missing by remember { mutableStateOf<Pair<List<String>, MixUse>?>(null) }
 
     /** Renders the mix; null when a sound is not on this device (named in [missing]) or the render failed (in [error]). */
-    suspend fun render(without: Boolean, forExport: Boolean): File? = try {
+    suspend fun render(without: Boolean, use: MixUse): File? = try {
         missing = null
-        plays.renderMix(production.id, without)
+        plays.renderMix(production.id, without) { mixProgress = it }
     } catch (e: MixTimeline.MissingSounds) {
-        missing = plays.missingNames(production.id, e.ids) to forExport
+        missing = plays.missingNames(production.id, e.ids) to use
         null
     }
 
-    fun listenMix(without: Boolean) {
-        scope.launch {
+    /** The mix under the name it leaves with (Decision 100): a copy in the share folder, named by [mixFileName]. */
+    fun named(file: File): File {
+        val dir = File(context.cacheDir, "share").apply { mkdirs() }
+        dir.listFiles()?.forEach { it.delete() }
+        return File(dir, mixFileName(production.title, "m4a")).also { file.copyTo(it, overwrite = true) }
+    }
+
+    val saveCopy = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/mp4")) { uri ->
+        if (uri != null) scope.launch {
             mixing = true
             try {
-                shared?.prepareListen()
-                val file = render(without, false) ?: return@launch
-                listenedFrom = plays.store.production(production.id)?.chosenFingerprint
-                mix.onEnded = {
-                    playing = false
-                    val from = listenedFrom
-                    if (!mix.skipped && from != null) plays.store.markListenedThrough(production.id, from)
-                }
-                mix.load(file)
-                loaded = true
+                val file = render(false, MixUse.Save)
+                if (file != null) withContext(Dispatchers.IO) { context.contentResolver.openOutputStream(uri)?.use { out -> file.inputStream().use { it.copyTo(out) } } }
                 error = null
-                if (container.playback.state.value.isPlaying) container.playback.togglePlay()
-                mix.toggle()
-                playing = true
-            } catch (e: Exception) {
-                error = e.message ?: "The play could not be mixed."
-            } finally {
-                mixing = false
-            }
+                failedUse = null
+            } catch (e: CancellationException) { throw e } catch (e: Exception) { error = "The play could not be mixed."; failedUse = MixUse.Save } finally { mixing = false }
         }
     }
 
-    fun exportMix(without: Boolean) {
+    fun use(what: MixUse, without: Boolean) {
+        if (mixing) return
+        if (what == MixUse.Save) { saveCopy.launch(mixFileName(production.title, "m4a")); return }
         scope.launch {
+            mixing = true
+            mixProgress = 0f
             try {
-                val file = render(without, true) ?: return@launch
-                shareMix(context, file)
+                shared?.prepareListen()
+                val file = render(without, what) ?: return@launch
                 error = null
-            } catch (e: Exception) {
-                error = e.message ?: "The play could not be mixed."
-            }
+                failedUse = null
+                if (what == MixUse.Play) {
+                    if (onMix) container.playback.togglePlay()
+                    else container.playback.playFile(mixRow(production.id, production.title), android.net.Uri.fromFile(file).toString())
+                } else shareMix(context, named(file))
+            } catch (e: CancellationException) { throw e } catch (e: Exception) { error = "The play could not be mixed."; failedUse = what } finally { mixing = false }
         }
     }
 
@@ -873,63 +880,19 @@ internal fun ListenThrough(production: Production, script: PlayScript, shared: S
     }
 
     DisposableEffect(production.chosenFingerprint) {
-        onDispose {
-            mix.stop()
-            stopLive()
-            loaded = false
-            playing = false
-        }
-    }
-    LaunchedEffect(loaded) {
-        while (loaded) {
-            position = mix.positionMs.toFloat()
-            playing = mix.isPlaying
-            delay(500)
-        }
+        onDispose { stopLive() }
     }
 
     Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.S4.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
         val running = live
         when {
             running != null -> LiveListenPanel(running, script, onStop = { stopLive() }, onReport = shared?.let { { id: String -> reportingTake = id } })
-            mixing -> CircularProgressIndicator(Modifier.semantics { contentDescription = "Mixing" })
-            complete && loaded -> {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S4.dp)) {
-                    IconButton(onClick = {
-                        if (container.playback.state.value.isPlaying) container.playback.togglePlay()
-                        mix.toggle()
-                        playing = mix.isPlaying
-                        haptics(Haptic.Selection)
-                    }) {
-                        Icon(
-                            if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                            contentDescription = if (playing) "Pause" else "Play",
-                            tint = OnAir.colors.play,
-                        )
-                    }
-                }
-                val duration = mix.durationMs.coerceAtLeast(1).toFloat()
-                val clock = "${formatClock(position.toLong())} of ${formatClock(duration.toLong())}"
-                if (production.isFinished) {
-                    Slider(
-                        value = position.coerceIn(0f, duration),
-                        onValueChange = { position = it; mix.seek(it.toInt()) },
-                        valueRange = 0f..duration,
-                        modifier = Modifier.semantics { contentDescription = "Position"; stateDescription = clock },
-                        colors = SliderDefaults.colors(thumbColor = OnAir.colors.play, activeTrackColor = OnAir.colors.play),
-                    )
-                } else {
-                    LinearProgressIndicator(
-                        progress = { (position / duration).coerceIn(0f, 1f) },
-                        modifier = Modifier.fillMaxWidth().semantics { stateDescription = clock },
-                        color = OnAir.colors.play,
-                    )
-                }
-            }
-            complete -> Button(onClick = { listenMix(false) }, colors = playButtonColors()) {
-                Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                Text(if (production.isFinished) "Play" else "Listen through", Modifier.padding(start = Spacing.S2.dp))
-            }
+            complete -> RecordedBlock(
+                mixing = mixing, progress = mixProgress, playing = onMix && now.isPlaying, onMix = onMix, positionMs = now.positionMs, durationMs = now.durationMs,
+                error = error, television = LocalIsTelevision.current,
+                onPlay = { use(MixUse.Play, false) }, onShare = { use(MixUse.Share, false) }, onSave = { use(MixUse.Save, false) },
+                onSeek = { container.playback.seekTo(it) }, onTryAgain = { failedUse?.let { u -> use(u, false) } },
+            )
             else -> Button(onClick = {
                 if (container.playback.state.value.isPlaying) container.playback.togglePlay()
                 val cast = voices ?: return@Button
@@ -963,23 +926,16 @@ internal fun ListenThrough(production: Production, script: PlayScript, shared: S
                 Text("Read along", Modifier.padding(start = Spacing.S2.dp))
             }
         }
-        if (complete && running == null) {
-            OutlinedButton(onClick = { exportMix(false) }, enabled = !mixing) {
-                Icon(Icons.Filled.Share, contentDescription = null)
-                Text("Export", Modifier.padding(start = Spacing.S2.dp))
-            }
-        }
-        missing?.let { (names, forExport) ->
+        missing?.let { (names, what) ->
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.Warning, contentDescription = null, tint = AppSemantics.colors.warning)
                 Text(SoundCore.missingLine(names), style = MaterialTheme.typography.bodyMedium)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
-                OutlinedButton(onClick = { if (forExport) exportMix(true) else listenMix(true) }, colors = wayColors()) { Text("Export without them") }
+                OutlinedButton(onClick = { use(what, true) }, colors = wayColors()) { Text("Export without them") }
                 TextButton(onClick = { missing = null }) { Text("Cancel") }
             }
         }
-        error?.let { ErrorLine(it) }
         shared?.error?.let { ErrorLine(it) }
     }
     reportingTake?.let { takeId ->
@@ -1060,7 +1016,57 @@ internal fun ReadAlongPanel(script: PlayScript, lineId: String?, deviceVoice: Bo
     }
 }
 
-/** The person's own act, through the share sheet (§2.7); only a finished play is offered. */
+enum class MixUse { Play, Share, Save }
+
+/** The row the one Media3 player names a finished ear drama's mix by (lock screen, notification, seek). */
+private fun mixRow(productionId: String, title: String) = EpisodeRow("mix:$productionId", "mix:$productionId", title, null, null, null, title, null, PLAY_BOARD)
+
+/**
+ * A recorded play's block (Decision 100, PLAYS-DESIGN §2.14): the state word, then Play, Share and Save a copy; Mixing shows its
+ * progress, a failed mix says so with Try again. A TV shows the state alone.
+ */
+@Composable
+private fun RecordedBlock(
+    mixing: Boolean, progress: Float, playing: Boolean, onMix: Boolean, positionMs: Long, durationMs: Long, error: String?, television: Boolean,
+    onPlay: () -> Unit, onShare: () -> Unit, onSave: () -> Unit, onSeek: (Long) -> Unit, onTryAgain: () -> Unit,
+) {
+    Text("Recorded", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+    if (television) return
+    when {
+        mixing -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.S1.dp)) {
+            Text("Mixing", style = MaterialTheme.typography.labelMedium)
+            LinearProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().semantics { stateDescription = "${(progress * 100).toInt()} percent" })
+        }
+        error != null -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.S1.dp)) {
+            ErrorLine(error)
+            OutlinedButton(onClick = onTryAgain) { Text("Try again") }
+        }
+        else -> {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
+                Button(onClick = onPlay, colors = playButtonColors()) {
+                    Icon(if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, contentDescription = null)
+                    Text(if (playing) "Pause" else "Play", Modifier.padding(start = Spacing.S2.dp))
+                }
+                OutlinedButton(onClick = onShare) {
+                    Icon(Icons.Filled.Share, contentDescription = null)
+                    Text("Share", Modifier.padding(start = Spacing.S2.dp))
+                }
+                OutlinedButton(onClick = onSave) { Text("Save a copy") }
+            }
+            if (onMix && durationMs > 0) {
+                Slider(
+                    value = positionMs.coerceIn(0, durationMs).toFloat(),
+                    onValueChange = { onSeek(it.toLong()) },
+                    valueRange = 0f..durationMs.toFloat(),
+                    modifier = Modifier.semantics { contentDescription = "Position"; stateDescription = "${formatClock(positionMs)} of ${formatClock(durationMs)}" },
+                    colors = SliderDefaults.colors(thumbColor = OnAir.colors.play, activeTrackColor = OnAir.colors.play),
+                )
+            }
+        }
+    }
+}
+
+/** The person's own act, through the share sheet (§2.7); only a recorded play is offered. */
 private fun shareMix(context: Context, file: File) {
     val uri = FileProvider.getUriForFile(context, context.packageName + ".plays", file)
     val send = Intent(Intent.ACTION_SEND)
