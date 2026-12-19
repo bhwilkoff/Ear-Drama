@@ -1,5 +1,6 @@
 package com.example.appname.ui
 
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.BorderStroke
@@ -421,7 +422,7 @@ fun PartCard(
 @Composable
 fun PartGrid(parts: List<CastPart>, modifier: Modifier = Modifier, card: @Composable (CastPart, Modifier) -> Unit) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        val columns = if (maxWidth >= 840.dp) 3 else 2
+        val columns = if (maxWidth >= 840.dp) 3 else if (maxWidth < 400.dp || LocalDensity.current.fontScale > 1.15f) 1 else 2
         Column(Modifier.padding(horizontal = Spacing.S4.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
             parts.chunked(columns).forEach { row ->
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {

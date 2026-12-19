@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
@@ -186,6 +187,18 @@ fun PlayButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier
 @Composable
 fun recordButtonColors(): ButtonColors =
     ButtonDefaults.buttonColors(containerColor = OnAir.colors.record, contentColor = OnAir.colors.onRecord)
+
+/** The one ink button of a making screen (PLAYS-DESIGN §2.16): a screen draws at most one; every other act is outlined or a link. */
+@Composable
+fun PrimaryButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
+    Button(onClick = onClick, modifier = modifier, enabled = enabled, colors = playButtonColors(), content = content)
+}
+
+/** The red button that opens the microphone: Start recording, nothing else (§6.1a). */
+@Composable
+fun RecordButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
+    Button(onClick = onClick, modifier = modifier, enabled = enabled, colors = recordButtonColors(), content = content)
+}
 
 /** The one way on from an empty state: a verb and what it does. */
 data class EmptyAction(val label: String, val onClick: () -> Unit)

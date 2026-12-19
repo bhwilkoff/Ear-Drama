@@ -103,6 +103,7 @@ import com.example.appname.plays.PlayRow
 import com.example.appname.plays.PlaysShare
 import com.example.appname.plays.Production
 import com.example.appname.plays.ReadAlong
+import com.example.appname.plays.PlayLead
 import com.example.appname.plays.Relay
 import com.example.appname.ui.AccountRow
 import com.example.appname.ui.CastHandle
@@ -134,6 +135,7 @@ import com.example.appname.ui.shareLink
 import com.example.appname.ui.theme.AppSemantics
 import com.example.appname.ui.theme.OnAir
 import com.example.appname.ui.theme.genreColor
+import com.example.appname.ui.PrimaryButton
 import com.example.appname.ui.playButtonColors
 import com.example.appname.ui.theme.Spacing
 import java.io.File
@@ -526,7 +528,11 @@ fun ProductionScreen(
             }
             return@Scaffold
         }
-        val next = Relay.next(production, script)
+        val lead = PlayLead.of(
+            recorded = Relay.isComplete(production, script),
+            held = Relay.order(script, production).filter { production.state(it).status == PartState.Status.Recording && Relay.missingLines(it, production, script).isNotEmpty() },
+            take = Relay.next(production, script),
+        )
         // My takes the director does not have yet (§2.13 rule 6), read again as the sender moves.
         val sending by container.relay.revision.collectAsState()
         val pendingByPart = remember(production, rec, me, sending) {
@@ -543,7 +549,7 @@ fun ProductionScreen(
                 item(key = "drift") { SectionCaption("The scene's lines changed. This production is the whole play now.") }
             }
             item(key = "listen") {
-                Box(Modifier.padding(top = Spacing.S3.dp)) { ListenThrough(production, script, sheet, castHandle, onReadAlong) }
+                Box(Modifier.padding(top = Spacing.S3.dp)) { ListenThrough(production, script, sheet, castHandle, onReadAlong, lead = lead == PlayLead.Listen) }
             }
             // An own script's production is shared from nowhere yet (PLAYS-DESIGN §13): the button is absent, never dead.
             if (!television && link == null) {
@@ -610,7 +616,7 @@ fun ProductionScreen(
                             part = part,
                             production = production,
                             modifier = modifier,
-                            isNext = part.id == next,
+                            lead = lead,
                             // A TV plays back only (PLAYS-DESIGN §11.7): it draws each part's state and no verb.
                             verbs = !television,
                             voiceChip = castHandle?.takeIf { !television }?.let { h -> { VoiceChip(h, part.id, onClick = { pickingVoice = part.id }) } },
@@ -722,7 +728,7 @@ internal fun CastRow(
     script: PlayScript,
     part: CastPart,
     production: Production,
-    isNext: Boolean,
+    lead: PlayLead?,
     onRecord: () -> Unit,
     onTake: () -> Unit,
     onLeaveSilent: () -> Unit,
@@ -745,13 +751,17 @@ internal fun CastRow(
         actions = if (!verbs) null else ({
         when (state.status) {
             PartState.Status.Recording -> {
-                Button(onClick = onRecord, modifier = full, colors = playButtonColors()) { Text("Record") }
+                if (lead == PlayLead.Record(part.id)) {
+                    PrimaryButton(onClick = onRecord, modifier = full) { Text("Record") }
+                } else {
+                    OutlinedButton(onClick = onRecord, modifier = full, colors = wayColors()) { Text("Record") }
+                }
                 OutlinedButton(onClick = onPutDown, modifier = full, colors = wayColors()) { Text("Put down") }
                 if (!part.id.isSpeaking) OutlinedButton(onClick = onLeaveSilent, modifier = full, colors = wayColors()) { Text("Leave silent") }
             }
             PartState.Status.Open, PartState.Status.Silent -> {
-                if (isNext) {
-                    Button(onClick = onTake, modifier = full, colors = playButtonColors()) { Text("Take part") }
+                if (lead == PlayLead.Take(part.id)) {
+                    PrimaryButton(onClick = onTake, modifier = full) { Text("Take part") }
                 } else {
                     OutlinedButton(onClick = onTake, modifier = full, colors = wayColors()) { Text("Take part") }
                 }
@@ -812,7 +822,7 @@ private fun DeleteProductionDialog(production: Production, onDismiss: () -> Unit
  * Share and Save a copy are offered whenever the play is complete.
  */
 @Composable
-internal fun ListenThrough(production: Production, script: PlayScript, shared: SharedSheet?, voices: CastHandle?, onReadAlong: (() -> Unit)?) {
+internal fun ListenThrough(production: Production, script: PlayScript, shared: SharedSheet?, voices: CastHandle?, onReadAlong: (() -> Unit)?, lead: Boolean = true) {
     val container = LocalAppContainer.current
     val plays = container.plays
     val context = LocalContext.current
@@ -901,9 +911,10 @@ internal fun ListenThrough(production: Production, script: PlayScript, shared: S
                 onPlay = { use(MixUse.Play, false) }, onShare = { use(MixUse.Share, false) }, onSave = { use(MixUse.Save, false) },
                 onSeek = { container.playback.seekTo(it) }, onTryAgain = { failedUse?.let { u -> use(u, false) } },
             )
-            else -> Button(onClick = {
+            else -> {
+                val startListen: () -> Unit = start@{
                 if (container.playback.state.value.isPlaying) container.playback.togglePlay()
-                val cast = voices ?: return@Button
+                val cast = voices ?: return@start
                 val listen = LiveListen(plays.store.takesFolder(production.id), cast.speaker).also {
                     it.muted = muted
                     it.speed = com.example.appname.plays.AlongModel.savedSpeed(context.getSharedPreferences("ed.reader", android.content.Context.MODE_PRIVATE))
@@ -923,9 +934,13 @@ internal fun ListenThrough(production: Production, script: PlayScript, shared: S
                         }
                     }
                 }
-            }, enabled = voices != null, colors = playButtonColors()) {
-                Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                Text("Listen through", Modifier.padding(start = Spacing.S2.dp))
+                }
+                val icon: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
+                    Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                    Text("Listen through", Modifier.padding(start = Spacing.S2.dp))
+                }
+                if (lead) Button(onClick = startListen, enabled = voices != null, colors = playButtonColors(), content = icon)
+                else OutlinedButton(onClick = startListen, enabled = voices != null, colors = wayColors(), content = icon)
             }
         }
         if (running == null && !mixing && !LocalIsTelevision.current && onReadAlong != null) {
@@ -940,7 +955,7 @@ internal fun ListenThrough(production: Production, script: PlayScript, shared: S
                 Text(SoundCore.missingLine(names), style = MaterialTheme.typography.bodyMedium)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
-                OutlinedButton(onClick = { use(what, true) }, colors = wayColors()) { Text("Export without them") }
+                OutlinedButton(onClick = { use(what, true) }, colors = wayColors()) { Text(if (what == MixUse.Play) "Listen without them" else "Export without them") }
                 TextButton(onClick = { missing = null }) { Text("Cancel") }
             }
         }

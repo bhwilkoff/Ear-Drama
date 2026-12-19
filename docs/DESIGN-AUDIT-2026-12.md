@@ -606,6 +606,15 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   the Mac studio window closing during a take, the class page's Open button; the watch is not embedded
   (owner decision). Siri and App Intents are still not built.
 
+### Tick 39, 2026-12-19 15:40 Mountain: Android's make flow leftovers merged (P07b; 1.2.44)
+- Its android-build run (50541511461 at a91c526f) was read after the API budget returned: build, tests and
+  lintRelease green. `Recorder.kt`, `RecordingScreen.kt` and `Route.Recording` are removed (A44); the §2.16 lead
+  on Android (`PlayLead` with five tests); one primary button and a red Start recording in the room; Your parts
+  with "{n} of {m} sent"; "Say a few words."; Library says Recorded; part grid in one column on a small screen
+  or a large font; no sound pack hides the search; the two "Condition is always true" warnings are gone.
+- Not done on Android: A26, A28 to A30, A34 to A36, A38, A39, A42, "The recording is on {name}'s device.",
+  the invitation's signed-out reason and the invite link row, Library's "Shared · n lines to go".
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

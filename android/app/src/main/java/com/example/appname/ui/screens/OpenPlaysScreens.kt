@@ -1,5 +1,6 @@
 package com.example.appname.ui.screens
 
+import com.example.appname.ui.PrimaryButton
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -325,7 +326,7 @@ fun InviteContent(
         if (inv.takes.isNotEmpty()) {
             item(key = "actions") {
                 ActionRow(Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S3.dp)) {
-                    Button(onClick = onListenAll, colors = playButtonColors()) {
+                    PrimaryButton(onClick = onListenAll) {
                         Icon(if (playing == ALL) Icons.Filled.Stop else Icons.Filled.PlayArrow, contentDescription = null)
                         Text(if (playing == ALL) "Stop" else "Listen through", Modifier.padding(start = Spacing.S2.dp), maxLines = 1)
                     }
@@ -431,7 +432,7 @@ fun InvitePartRow(
             }
         }
         if (takeable) {
-            if (next) Button(onClick = onTake, Modifier.padding(start = Spacing.S1.dp)) { Text("Take part", maxLines = 1) }
+            if (next) PrimaryButton(onClick = onTake, modifier = Modifier.padding(start = Spacing.S1.dp)) { Text("Take part", maxLines = 1) }
             else OutlinedButton(onClick = onTake, Modifier.padding(start = Spacing.S1.dp)) { Text("Take part", maxLines = 1) }
         }
     }

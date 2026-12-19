@@ -1,5 +1,7 @@
 package com.example.appname.ui.screens
 
+import com.example.appname.ui.RecordButton
+import com.example.appname.ui.PrimaryButton
 import androidx.compose.foundation.background
 import androidx.core.content.edit
 import androidx.compose.foundation.layout.Arrangement
@@ -271,7 +273,7 @@ internal fun RoomBar(
                     records && !rec.armed && check != null -> MicCheckPanel(check!!, null, onStart = { if (mic.answer(roomAudio)) { roomAudio.stop(); arm() } })
                     records && !rec.armed -> {
                         // A first no may be asked again; once Android will not ask, the button would do nothing, so it goes.
-                        if (gate != StudioGate.MicrophoneBlocked) Button(onClick = startRecording) { Text("Start recording") }
+                        if (gate != StudioGate.MicrophoneBlocked) RecordButton(onClick = startRecording) { Text("Start recording") }
                         if (gate.microphoneOff) OpenSettingsButton()
                         else if (rec.notice == null) rec.failed?.let { Text("Recording did not start.", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error) }
                     }
@@ -303,7 +305,7 @@ internal fun RoomBar(
             if (leads) {
                 OutlinedButton(onClick = { move(-1) }, enabled = ReadCore.step(cast, snap.cursor, -1) != null) { Text("Back") }
                 if (snap.mode == "rehearse") OutlinedButton(onClick = { again() }) { Text("Again") }
-                Button(onClick = { move(1) }, enabled = ReadCore.step(cast, snap.cursor, 1) != null) { Text("Next") }
+                PrimaryButton(onClick = { move(1) }, enabled = ReadCore.step(cast, snap.cursor, 1) != null) { Text("Next") }
                 Box {
                     TextButton(onClick = { menu = true }) { Text("Reading") }
                     DropdownMenu(menu, { menu = false }) {
