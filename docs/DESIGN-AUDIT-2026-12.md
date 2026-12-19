@@ -495,6 +495,21 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
 - Open: the encoded file is held for the page's life, not stored beside `mix.wav` as §2.14 asks (both docs
   now say so); read-ui.js still has an "Export" button (a retired word: the words sweep).
 
+### Tick 32, 2026-12-19: web listening, the smart-TV app, icons and pages (P12; 1.2.41)
+- GL-01 (Back on a person page no longer exits the TV app), GL-02 (disclosures take focus), GL-03 (TV
+  sizes), GL-06 (a slider and a radio knob keep Left and Right), GL-07 (the packages stage fonts, art and
+  the radio scripts), GL-11; GL-04 (an icon set from `branding/icon-master.svg` on every page; `/favicon.ico`
+  is a real file; the manifest has 192, 512 and maskable icons), GL-05, GL-09, GL-10 (a styled 404), GL-13
+  to GL-16 (Support uses the app's words; take-down errors focus their field; 44 px buttons); WK-11
+  (a word under each icon in the player), WK-12, WK-13 (Pause or Resume), WK-15 (a play's form from the
+  catalog), WK-20, GL-08, WL-07 (Filters fold behind one control under 768 px) and others. 25 tv-focus
+  cases failed on the old code; three new tests are in `tools/test_web.sh`.
+- Not done: the offline precache of the radio files (GL-05); WL-18 to WL-38 in part; WK-10 and Home (the
+  Home agent's); WL-16 (owner). **`tools/test_tv_compat.py` fails on main** (it did before this merge): the
+  radio and Sound menu CSS use `:focus-visible` rule lists, `overflow: clip` and `inset`, which Chromium
+  85 and older TV browsers drop. `build-tv-packages.sh` aborts on it, so no smart-TV package can be built
+  until the CSS carries fallbacks: the next Sonnet job (P12b), after which the check joins prepush.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

@@ -15,6 +15,8 @@ on:
     paths:
       - '*.html'
       - 'manifest.json'
+      - 'favicon.ico'
+      - 'apple-touch-icon.png'
       - 'sw.js'
       - 'css/**'
       - 'js/**'

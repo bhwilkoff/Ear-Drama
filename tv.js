@@ -64,6 +64,7 @@
     'button:not([disabled]):not([tabindex="-1"])',
     'input:not([disabled]):not([tabindex="-1"])',
     'select:not([disabled]):not([tabindex="-1"])',
+    'summary',
     '[tabindex]:not([tabindex="-1"])',
   ].join(',');
 
@@ -298,12 +299,17 @@
     }
   }
 
+  /** Every query key js/app.js parseRoute() reads before it looks at ?view=; a page opened by one of them is
+   *  never the root (tools/test_tv_focus.mjs fails when the router grows a key this list lacks). */
+  const ROUTE_KEYS = ['item', 'series', 'person', 'drama', 'read-room', 'class', 'read', 'production', 'play', 'cast', 'script'];
+
   /** The root is Home, the screen the app opens on (js/app.js parseRoute:
    *  no item, no series, and no view other than home; listen is its old name). */
   function atRoot() {
     const p = new URLSearchParams(location.search || '');
     const view = p.get('view');
-    return !p.get('item') && !p.get('series') && (!view || view === 'home' || view === 'listen');
+    if (ROUTE_KEYS.some(function (k) { return p.has(k); })) return false;
+    return !view || view === 'home' || view === 'listen';
   }
 
   function askToExit() {
@@ -352,6 +358,13 @@
     if (focused && focused.tagName === 'SELECT' && !focused.disabled
         && (code === KEY.UP || code === KEY.DOWN)) {
       return;                       // let the browser change the value
+    }
+
+    // A slider owns the arrows along its axis: a range input seeks, a radio knob steps once, and the
+    // handler that ran first used to cancel the key and move focus instead.
+    if (focused && (code === KEY.LEFT || code === KEY.RIGHT)
+        && ((focused.tagName === 'INPUT' && focused.type === 'range') || focused.getAttribute('role') === 'slider')) {
+      return;
     }
 
     const player = activeVideo() ? null : appPlayer();

@@ -28,13 +28,16 @@ TARGET="${1:-all}"
 
 # The shared app payload. Keep this list in sync with sw.js SHELL_URLS — both
 # describe "what the app is made of".
-APP_FILES=(index.html tv.css tv.js manifest.json)
-APP_DIRS=()
+APP_FILES=(index.html tv.css tv.js manifest.json design-radios.json)
+# fonts/ is what css/styles.css loads; art/ holds the radios' tiles and rendered sprites.
+APP_DIRS=(fonts art)
 # Every script the page loads, read from index.html itself: a hand-kept list
 # went stale the day store.js and player.js were added, and a package missing
 # them launches to a page whose views never render.
 APP_JS=()
 while IFS= read -r f; do APP_JS+=("$f"); done < <(sed -n 's/.*<script src="\(js\/[^"]*\)".*/\1/p' "$ROOT/index.html")
+# The scripts js/app.js loads once Radio is on (loadScript), which index.html never names.
+while IFS= read -r f; do APP_JS+=("$f"); done < <(grep -o "loadScript('js/[^']*')" "$ROOT/js/app.js" | sed "s/loadScript('//; s/')//" | sort -u)
 APP_CSS=(css/styles.css)
 
 # One source of truth for the version, the same file the Apple targets read

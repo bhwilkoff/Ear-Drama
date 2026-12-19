@@ -26,6 +26,9 @@
   <meta property="og:type" content="website">
 
   <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="favicon.ico" sizes="48x48">
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml" sizes="any">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -141,8 +144,10 @@
           <input id="search-q" class="field-input" type="search" name="q" autocomplete="off"
                  placeholder="Titles, people, spoken words" enterkeyhint="search">
         </form>
-        <div id="browse-scope" class="segmented ear-drama-only" role="group" aria-label="Scope"></div>
-        <form id="browse-filters" class="filters" aria-label="Filter">
+        <div id="browse-scope" class="segmented" role="group" aria-label="Scope"></div>
+        <details id="browse-filters" class="filters-box">
+        <summary><span class="body-strong">Filters</span><span id="filters-count" class="caption"></span></summary>
+        <form class="filters" aria-label="Filter">
           <label class="filter"><span class="caption">Genre</span><select id="f-genre" name="genre"></select></label>
           <label class="filter"><span class="caption">Decade</span><select id="f-decade" name="decade"></select></label>
           <label class="filter"><span class="caption">Network</span><select id="f-network" name="network"></select></label>
@@ -154,9 +159,10 @@
           </select></label>
           <label class="filter-check ear-drama-only"><input id="f-script" type="checkbox" name="script" value="1"><span id="f-script-label" class="body">Has a script</span></label>
         </form>
+        </details>
         <p id="browse-count" class="caption" aria-live="polite"></p>
         <div id="browse-body"></div>
-        <div id="search-body" aria-live="polite"></div>
+        <div id="search-body"></div>
       </section>
 
       <section id="view-library" class="view" aria-labelledby="library-h" hidden>
@@ -225,8 +231,8 @@
     <div class="player-progress" aria-hidden="true"><div id="mini-progress"></div></div>
     <div class="player-row">
       <span id="mini-window" class="mini-window"></span>
-      <button type="button" id="mini-open" class="player-title" aria-label="Open player">
-        <span id="mini-title" class="body-strong"></span>
+      <button type="button" id="mini-open" class="player-title">
+        <span class="sr-only">Open player, </span><span id="mini-title" class="body-strong"></span>
         <span id="mini-meta" class="caption"></span>
       </button>
       <button type="button" class="icon-btn" data-act="back" aria-label="Back 15 seconds">
@@ -311,15 +317,15 @@
           <select id="np-speed">
             <option value="0.75">0.75×</option><option value="1" selected>1×</option>
             <option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option>
-          </select></span>
+          </select><span class="np-cap" aria-hidden="true">Speed</span></span>
         <button type="button" class="np-slot sleep-btn" id="np-sleep" popovertarget="sleep-menu" aria-label="Sleep timer">
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12.3 3a9 9 0 1 0 8.7 11.3A7 7 0 0 1 12.3 3z"/></svg>
-          <span class="np-slot-value tabular" id="np-sleep-left" hidden></span></button>
+          <span class="np-slot-value tabular" id="np-sleep-left" hidden></span><span class="np-cap" aria-hidden="true">Sleep</span></button>
         <button type="button" class="np-slot" id="np-level" popovertarget="level-menu" aria-label="Level volume">
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10h2v4H3zm4-3h2v10H7zm4-4h2v18h-2zm4 4h2v10h-2zm4 3h2v4h-2z"/></svg></button>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10h2v4H3zm4-3h2v10H7zm4-4h2v18h-2zm4 4h2v10h-2zm4 3h2v4h-2z"/></svg><span class="np-cap" aria-hidden="true">Levels</span></button>
         <button type="button" class="np-slot np-together" id="np-together" aria-pressed="false">
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 2c-2.3 0-7 1.2-7 3.5V19h14v-2.5C15 14.2 10.3 13 8 13zm8 0c-.3 0-.6 0-1 .1 1.2.8 2 1.9 2 3.4V19h6v-2.5c0-2.3-4.7-3.5-7-3.5z"/></svg>
-          <span class="together-label sr-only">Listen together</span></button>
+          <span class="together-label sr-only">Listen together</span><span class="np-cap" aria-hidden="true">Together</span></button>
         <button type="button" class="np-slot np-remote" id="np-remote" hidden aria-label="AirPlay">
           <svg aria-hidden="true" viewBox="0 0 24 24" data-kind="airplay"><path d="M3 4h18v12h-5l-1.5-2H19V6H5v8h4.5L8 16H3zm9 8 6 8H6z"/></svg>
           <svg aria-hidden="true" viewBox="0 0 24 24" data-kind="cast" hidden><path d="M21 3H3a2 2 0 0 0-2 2v3h2V5h18v14h-7v2h7a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM1 18v3h3a3 3 0 0 0-3-3zm0-4v2a5 5 0 0 1 5 5h2a7 7 0 0 0-7-7zm0-4v2a9 9 0 0 1 9 9h2A11 11 0 0 0 1 10z"/></svg>

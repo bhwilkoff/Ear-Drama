@@ -275,6 +275,21 @@ and share it across Samsung and LG, with small per-platform shims for key codes,
 lifecycle events and packaging. A single Tizen + webOS build is realistic if the
 app stays vanilla (skipping LG's optional Enact framework).
 
+**Rules the shipped layer holds (December 2026 audit, GL-01 to GL-11):**
+
+- *Back is the router's.* `tv.js` `atRoot()` is true only on Home. Every query key `parseRoute()` in `js/app.js`
+  reads (`item`, `series`, `person`, `drama`, `read`, `read-room`, `class`, `production`, `play`, `cast`, `script`)
+  makes a page that Back leaves by `history.back()`; `tools/test_tv_focus.mjs` reads `parseRoute()` and fails by
+  name when a key is missing from `ROUTE_KEYS`.
+- *A disclosure is a stop.* `summary` is in `FOCUSABLE` and has the focus ring; Enter opens it.
+- *A slider keeps its own arrows.* A focused `input[type=range]` or `[role=slider]` is left alone on Left and Right
+  (the slider seeks, a radio knob steps once); Up and Down still leave it.
+- *Nothing under 24 px.* Show names, chips, fields, selects and pills are in `tv.css`'s type block.
+- *The packages carry what the page loads.* `tv/build-tv-packages.sh` stages `fonts/`, `art/`,
+  `design-radios.json` and every script `js/app.js` loads with `loadScript`; `tools/test_tv_package.py` fails when
+  the app names a file the package does not hold.
+- *The Voices scope is shown* (only the Ear dramas button is hidden on TV).
+
 ### Samsung Tizen
 
 - **Package:** `.wgt` widget (signed zip: `config.xml` plus signature files),

@@ -19,6 +19,15 @@
   function showFor(kind) {
     form.querySelectorAll('[data-for]').forEach((el) => { el.hidden = el.dataset.for !== kind; });
   }
+  /** A refusal moves focus to what it names, so a keyboard or screen-reader user lands on the fix; an error with no field lands on its own line. */
+  function refuse(text, field) {
+    status.textContent = text;
+    form.querySelectorAll('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid'));
+    const target = field && form.elements[field];
+    if (target && target.focus) { target.setAttribute('aria-invalid', 'true'); target.focus(); return; }
+    status.focus();
+  }
+  status.tabIndex = -1;
   form.addEventListener('change', (e) => { if (e.target.name === 'kind') showFor(e.target.value); });
 
   form.addEventListener('submit', async (e) => {
@@ -43,12 +52,12 @@
         showFor('copyright');
         status.textContent = `Received. Your case number is ${out.ref}.`;
       } else if (out.error === 'missing') {
-        status.textContent = `Please add ${FIELD_NAMES[out.field] || 'the missing detail'}.`;
+        refuse(`Please add ${FIELD_NAMES[out.field] || 'the missing detail'}.`, out.field);
       } else {
-        status.textContent = `This request could not be sent. ${FALLBACK}`;
+        refuse(`This request could not be sent. ${FALLBACK}`);
       }
     } catch {
-      status.textContent = `This request could not be sent. ${FALLBACK}`;
+      refuse(`This request could not be sent. ${FALLBACK}`);
     }
     button.disabled = false;
   });
