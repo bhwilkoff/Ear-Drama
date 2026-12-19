@@ -21,7 +21,7 @@ const ROOT = path.resolve(__dirname, '..');
 const API_SRC = fs.readFileSync(path.join(__dirname, 'api.js'), 'utf8');
 const CORE_SRC = fs.readFileSync(path.join(__dirname, 'read-core.js'), 'utf8');
 const SESSION_SRC = fs.readFileSync(path.join(__dirname, 'read-session.js'), 'utf8');
-const PLAYS_SRCS = ['plays-core.js', 'plays-store.js', 'plays-session.js', 'read-record.js'].map((f) => [f, fs.readFileSync(path.join(__dirname, f), 'utf8')]);
+const PLAYS_SRCS = ['plays-core.js', 'plays-store.js', 'mic-check.js', 'plays-session.js', 'read-record.js'].map((f) => [f, fs.readFileSync(path.join(__dirname, f), 'utf8')]);
 const golden = JSON.parse(fs.readFileSync(path.join(ROOT, 'worker', 'test', 'read-golden.json'), 'utf8'));
 
 const tests = [];
@@ -428,6 +428,18 @@ const RSCRIPT = {
   ],
   roles: [{ name: 'LUCY', lines: 2, words: 2 }, { name: 'TOM', lines: 2, words: 3 }],
 };
+/** A microphone check that hears a quiet second, then a voice, and is answered at once (the room has no headphones question). */
+function answeredCheck(ctx) {
+  const k = vm.runInContext('MicCheck', ctx).create();
+  const run = k.run;
+  k.run = (audio, o) => {
+    const done = run(audio, o);
+    k.hear(Float32Array.from({ length: 57600 }, (_, i) => (i < 48000 ? 0.0002 : 0.2) * Math.sin(i / 20)));
+    k.answer(null);
+    return done;
+  };
+  return k;
+}
 async function recorder(w, c, log, line) {
   const store = c.ctx.PlayStore ? c.ctx.PlayStore.open(c.ctx.PlayStore.memoryBackend()) : vm.runInContext('PlayStore.open(PlayStore.memoryBackend())', c.ctx);
   await store.load();
@@ -436,7 +448,7 @@ async function recorder(w, c, log, line) {
   const cast = RSCRIPT.lines.map((l) => [l.id, l.kind === 'speech' ? `role:${l.role}` : l.kind === 'direction' ? 'directions' : 'sound']);
   const rr = RR.make({
     api: c.api, store, session: c.session, script: RSCRIPT, cast, timers: w.timers_, diag: (line) => { (log.diag = log.diag || []).push(line); },
-    engine: (o) => RS.create({ ...o, audio: stubMicrophone(log, line), voice: { available: () => true, speak: async () => { log.spoke += 1; return true; }, cancel() {} }, sleep: async () => {} }),
+    engine: (o) => RS.create({ ...o, check: answeredCheck(c.ctx), audio: stubMicrophone(log, line), voice: { available: () => true, speak: async () => { log.spoke += 1; return true; }, cancel() {} }, sleep: async () => {} }),
   });
   return { rr, store };
 }

@@ -15,7 +15,7 @@ const crypto = require('node:crypto');
 
 const JS = process.env.PLAYS_JS_DIR || __dirname;
 const ROOT = path.resolve(__dirname, '..');
-for (const f of ['plays-core.js', 'plays-store.js', 'voice-cast.js', 'plays-voice.js', 'plays-session.js', 'reader-core.js', 'sound-core.js', 'sound-store.js', 'export.js']) {
+for (const f of ['plays-core.js', 'plays-store.js', 'voice-cast.js', 'plays-voice.js', 'mic-check.js', 'plays-session.js', 'reader-core.js', 'sound-core.js', 'sound-store.js', 'export.js']) {
   vm.runInThisContext(fs.readFileSync(path.join(JS, f), 'utf8'), { filename: f });
 }
 const C = vm.runInThisContext('PlaysCore');
@@ -26,6 +26,20 @@ const RecordingSession = vm.runInThisContext('RecordingSession');
 const ListenThrough = vm.runInThisContext('ListenThrough');
 const ReaderCore = vm.runInThisContext('ReaderCore');
 const DataExport = vm.runInThisContext('DataExport');
+
+const MicCheck = vm.runInThisContext('MicCheck');
+/** A microphone check that hears a quiet second, then a voice, and is answered at once (PLAYS-DESIGN §4.3). */
+function answered(headphones = true) {
+  const k = MicCheck.create();
+  const run = k.run;
+  k.run = (audio, o) => {
+    const done = run(audio, o);
+    k.hear(Float32Array.from({ length: 57600 }, (_, i) => (i < 48000 ? 0.0002 : 0.2) * Math.sin(i / 20)));
+    k.answer(headphones);
+    return done;
+  };
+  return k;
+}
 
 let passes = 0, failures = 0;
 const results = [];
@@ -225,7 +239,7 @@ test('a performed cue is a take on its slot, never a line\'s chosen take, and th
     endCapture() { return { samples: this.cap, sampleRate: 48000 }; },
   };
   const voice = { async speak() { return true; }, cancel() {}, reads: () => false };
-  const session = RecordingSession.create({ production: store.production(p.id), script: s, part: C.SOUND, store, audio, voice, sleep: async () => {} });
+  const session = RecordingSession.create({ production: store.production(p.id), script: s, part: C.SOUND, store, audio, voice, check: answered(), sleep: async () => {} });
   await session.begin();
   const t = await session.recordCue('L0003', (prod, take) => S.addPerformed(prod, s, e.id, take));
   ok(!!t, 'the take was kept');

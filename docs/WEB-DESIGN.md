@@ -797,8 +797,12 @@ web app follows today.
      "Cues are shown, not played." under the status line for the rest of the page load. Silence for 3 seconds:
      "No sound from this microphone." (`role="alert"`). The answer and the floor live in one module variable
      (`MicCheck`), shared by the studio, the room recorder and the sound studio; nothing is written to
-     `localStorage`, `sessionStorage` or IndexedDB. The checkbox "My headphones are on", its caption and the
-     room countdown are removed.
+     `localStorage`, `sessionStorage` or IndexedDB, and no room-sound file is written. The check is drawn once a page
+     load, not at every studio entry; it comes back when the microphone is refused, the input dies or changes,
+     and at the **Microphone** row (`.st-mic`, the studio's panel). The reading room's recorder and the sound
+     board's own sound and performed cue show it with one **Start recording** and no headphones question (§4.3
+     rule 10); the board's Record a sound adds **Cancel** under it. The checkbox "My headphones are on", its
+     caption and the room countdown are removed.
   6. **Without headphones** `RecordingSession` plays no cue while it records: `playCues` lights the line and
      returns at once, takes are `capture: 'room'`, `heard: {}`. With cue, Listen from here and Listen through
      still sound, the microphone being closed.
@@ -1197,8 +1201,9 @@ web app follows today.
        `PlaysCore.micRefusal`, one table for the studio, the room and the
        Sound part). The gate's refusal names the cause (refused, "No
        microphone found.", "Another app or tab is using the microphone.")
-       and Start recording reads **Try again**. The room tone row
-       (`.st-tone`) carries the level meter on its own line under the count.
+       and Start recording reads **Try again**. The microphone check
+       (`.mc`, `js/mic-check.js`; item 5 of §4.10d) carries the level meter
+       in ink on its own line under the input's name.
        A take with no onset keeps nothing and the status row says "The
        microphone heard nothing." (`.st-status .refusal`, its own line under
        the row) until the next take. An input that ends mid-take keeps the
@@ -1320,7 +1325,7 @@ web app follows today.
        and a checked date, or from a refused host, is never listed.
      - **Mine** (own sounds, B32 §3.4): this device only, never synced,
        uploaded, shared or published; the production stores the id. **Record a
-       sound** (up to 30 s, no headphones gate: nothing plays) and **Bring a
+       sound** (up to 30 s, the microphone check without its headphones question: nothing plays) and **Bring a
        file** (`<input type="file" accept="audio/*">`, up to 10 minutes and
        50 MB, stored as a 16-bit 48 kHz WAV). Export my data carries them
        (docs/EXPORT.md `ownSounds[]`). A slot whose own sound is not here
@@ -1339,8 +1344,8 @@ web app follows today.
        refused, missing or busy microphone is named (`PlaysCore.micRefusal`)
        and the button reads **Try again**; a recording with no onset is not
        kept ("The microphone heard nothing."); an input that dies keeps what
-       it heard ("The microphone stopped."). The performed cue's gate, room
-       tone and take are the studio's.
+       it heard ("The microphone stopped."). The microphone check opens first, once a
+       page load, with one Start recording (§4.10d item 5); the performed cue's take is the studio's.
   15. **Marks** (Decision 076 S5; PLAYS-DESIGN §2.10 is binding on the
      verbs; owner 2026-11-14: *"...and mark them up and do all of the
      things that a good book/script reading experience should contain."*).

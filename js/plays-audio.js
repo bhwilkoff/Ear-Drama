@@ -36,6 +36,34 @@ const LiveAudio = (() => {
     let capture = 'aec';
     let track = null;
     let watch = null;
+    let source = null;
+
+    const ask = (inputId) => navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, autoGainControl: false, noiseSuppression: false, channelCount: 1,
+               ...(inputId ? { deviceId: { ideal: inputId } } : {}) },
+    });
+    const unwatch = () => {
+      if (watch && navigator.mediaDevices.removeEventListener) navigator.mediaDevices.removeEventListener('devicechange', watch);
+      watch = null;
+    };
+    function attach(s) {
+      unwatch();
+      stream = s;
+      track = stream.getAudioTracks()[0];
+      if (track && track.addEventListener) {
+        const mine = track;
+        const lost = (why) => { if (track === mine && audio.onLost) audio.onLost(why); };
+        track.addEventListener('ended', () => lost('ended'));
+        track.addEventListener('mute', () => lost('mute'));
+        // An unplugged input does not always end its track at once: ask again when the device list changes.
+        watch = () => { if (mine.readyState === 'ended') lost('ended'); };
+        if (navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', watch);
+      }
+      const settings = track && track.getSettings ? track.getSettings() : {};
+      capture = settings.echoCancellation === false ? 'direct' : 'aec';
+      inputId = settings.deviceId || '';
+    }
+    let inputId = '';
 
     const audio = {
       /** Called when the input dies: 'ended' (unplugged, revoked, taken) or 'mute' (the system silenced it). */
@@ -49,34 +77,44 @@ const LiveAudio = (() => {
 
       /** Asks for the microphone now, at the moment of recording (§2.3). The context is made
        *  before the first await so the press that started recording still counts as a gesture. */
-      async start() {
+      async start(wanted = null) {
         ctx = new AudioContext({ latencyHint: 'interactive' });
         const resumed = ctx.resume();
-        stream = await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: true, autoGainControl: false, noiseSuppression: false, channelCount: 1 },
-        });
-        track = stream.getAudioTracks()[0];
-        if (track && track.addEventListener) {
-          const mine = track;
-          const lost = (why) => { if (track === mine && audio.onLost) audio.onLost(why); };
-          track.addEventListener('ended', () => lost('ended'));
-          track.addEventListener('mute', () => lost('mute'));
-          // An unplugged input does not always end its track at once: ask again when the device list changes.
-          watch = () => { if (mine.readyState === 'ended') lost('ended'); };
-          if (navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', watch);
-        }
-        const settings = track && track.getSettings ? track.getSettings() : {};
-        capture = settings.echoCancellation === false ? 'direct' : 'aec';
+        attach(await ask(wanted));
         await resumed;
         await ctx.audioWorklet.addModule('js/plays-worklet.js');
         node = new AudioWorkletNode(ctx, 'ed-capture', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
         node.port.onmessage = (e) => {
           const chunk = e.data;
-          if (capturing) { capturing.chunks.push(chunk); capturing.onChunk(chunk); }
+          if (capturing) { if (capturing.keep) capturing.chunks.push(chunk); capturing.onChunk(chunk); }
           if (meter) meter.feed(chunk);
         };
-        ctx.createMediaStreamSource(stream).connect(node);
+        source = ctx.createMediaStreamSource(stream);
+        source.connect(node);
         node.connect(ctx.destination);
+      },
+
+      /** The input's name as the system gives it, and what tells one input from another (§4.3 rules 3 and 4). */
+      get label() { return (track && track.label) || ''; },
+      get inputKey() { return `${inputId}|${this.label}`; },
+      get inputId() { return inputId; },
+      /** The inputs the browser lists, once the microphone is allowed. */
+      async inputs() {
+        if (!navigator.mediaDevices.enumerateDevices) return [];
+        const all = await navigator.mediaDevices.enumerateDevices();
+        return all.filter(d => d.kind === 'audioinput' && d.deviceId && d.deviceId !== 'default' && d.deviceId !== 'communications')
+          .map(d => ({ id: d.deviceId, label: d.label }));
+      },
+      /** Another input, chosen in the check: the old one is let go only once the new one is open. */
+      async useInput(id) {
+        if (!ctx || !node) return;
+        const next = await ask(id);
+        const old = stream;
+        if (source) source.disconnect();
+        attach(next);
+        source = ctx.createMediaStreamSource(stream);
+        source.connect(node);
+        if (old) old.getTracks().forEach(t => t.stop());
       },
 
       /** The speaker only, for a listen-through: no microphone is asked for. */
@@ -85,7 +123,8 @@ const LiveAudio = (() => {
         await ctx.resume();
       },
 
-      beginCapture(onChunk) { capturing = { chunks: [], onChunk }; },
+      /** `keep` false hears without holding the samples (the microphone check keeps none). */
+      beginCapture(onChunk, keep = true) { capturing = { chunks: [], onChunk, keep }; },
       endCapture() {
         const c = capturing;
         capturing = null;
@@ -142,9 +181,10 @@ const LiveAudio = (() => {
         this.stopPlayback();
         capturing = null;
         meter = null;
-        if (watch && navigator.mediaDevices.removeEventListener) navigator.mediaDevices.removeEventListener('devicechange', watch);
-        watch = null;
+        unwatch();
         track = null;
+        if (source) source.disconnect();
+        source = null;
         if (stream) stream.getTracks().forEach(t => t.stop());
         stream = null;
         if (node) { node.port.onmessage = null; node.disconnect(); }

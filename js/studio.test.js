@@ -17,13 +17,27 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-for (const f of ['plays-core.js', 'plays-store.js', 'voice-cast.js', 'plays-voice.js', 'plays-session.js', 'studio-core.js']) {
+for (const f of ['plays-core.js', 'plays-store.js', 'voice-cast.js', 'plays-voice.js', 'mic-check.js', 'plays-session.js', 'studio-core.js']) {
   vm.runInThisContext(fs.readFileSync(path.join(__dirname, f), 'utf8'), { filename: f });
 }
 const C = vm.runInThisContext('PlaysCore');
 const PlayStore = vm.runInThisContext('PlayStore');
 const RecordingSession = vm.runInThisContext('RecordingSession');
 const SC = vm.runInThisContext('StudioCore');
+
+const MicCheck = vm.runInThisContext('MicCheck');
+/** A microphone check that hears a quiet second, then a voice, and is answered at once (PLAYS-DESIGN §4.3). */
+function answered(headphones = true) {
+  const k = MicCheck.create();
+  const run = k.run;
+  k.run = (audio, o) => {
+    const done = run(audio, o);
+    k.hear(Float32Array.from({ length: 57600 }, (_, i) => (i < 48000 ? 0.0002 : 0.2) * Math.sin(i / 20)));
+    k.answer(headphones);
+    return done;
+  };
+  return k;
+}
 
 let passes = 0, failures = 0;
 const results = [];
@@ -107,7 +121,7 @@ async function studio(part = MOLLY, opts = {}) {
   let p = await store.create(script);
   p = C.take(p, script, part, '');
   await store.save(p);
-  const s = RecordingSession.create({ production: p, script, part, store, audio, voice: silentVoice(), sleep: async () => {} });
+  const s = RecordingSession.create({ production: p, script, part, store, audio, voice: silentVoice(), check: answered(), sleep: async () => {} });
   await s.begin();
   const st = SC.create({ session: s, script, part, store, line: opts.line || null });
   if (opts.slowEncode) audio.toTakeRate = async (c) => { await opts.slowEncode; return c; };

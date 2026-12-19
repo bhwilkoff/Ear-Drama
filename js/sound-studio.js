@@ -133,7 +133,7 @@ const SoundStudio = (() => {
     const prod = () => store.production(id);
     const ss = {
       cur: null, sel: null, wide: false, detached: false, listen: null, picking: null, q: null, cat: undefined,
-      open: null, rec: null, gate: false, headphones: false, clock: null, take: null, t0: 0, mineRetry: false, menu: null, sig: '', audition: null, err: '',
+      open: null, rec: null, clock: null, take: null, t0: 0, mineRetry: false, menu: null, sig: '', audition: null, err: '',
     };
     let session = null;
     let sessionReady = false;
@@ -282,19 +282,9 @@ const SoundStudio = (() => {
     function gate() {
       const box = el('div', { class: 'st-gate' });
       if (!LiveAudio.supported()) { box.append(el('p', { class: 'body' }, 'This browser cannot record.')); return box; }
-      const start = el('button', { type: 'button', class: 'btn btn-record st-go', disabled: !ss.headphones, onclick: async () => {
-        if (typeof Player !== 'undefined' && Player.pause) Player.pause();
-        ss.gate = false;
-        await ensureSession().begin();
-        paint();
-      } }, icon('record', 'i-inline'), session && session.phase.kind === 'failed' ? 'Try again' : 'Start recording');
-      const check = el('input', { type: 'checkbox', id: 'sb-headphones', checked: ss.headphones,
-                                  onchange: () => { ss.headphones = check.checked; start.disabled = !check.checked; } });
       const failed = session && session.phase.kind === 'failed' ? C.micRefusal(session.phase.reason, undefined, session.phase.part) : null;
       box.append(...[
-        el('div', { class: 'st-gate-h' }, icon('headphones', 'st-gate-icon'),
-          el('span', {}, el('span', { class: 'body-strong' }, 'Headphones on'), el('span', { class: 'caption st-why' }, 'This browser cannot tell whether they are on.'))),
-        el('div', { class: 'st-gate-go' }, el('label', { class: 'pl-check', for: 'sb-headphones' }, check, el('span', { class: 'body-strong' }, 'My headphones are on')), start),
+        el('button', { type: 'button', class: 'btn btn-record st-go', onclick: () => recordCue() }, icon('record', 'i-inline'), 'Try again'),
         failed ? el('p', { class: 'caption refusal', role: 'alert' }, failed) : null].filter(Boolean));
       return box;
     }
@@ -307,13 +297,8 @@ const SoundStudio = (() => {
           el('button', { type: 'button', class: 'btn btn-way', onclick: () => { ss.picking = null; paint(); openBoard(); } }, 'Cancel')));
         return;
       }
-      if (ss.gate || (session && !session.started && ph.kind === 'failed')) { dock.replaceChildren(gate()); return; }
-      if (ph.kind === 'roomTone') {
-        dock.replaceChildren(el('div', { class: 'st-status st-tone', role: 'status' },
-          el('span', { class: 'body-strong' }, 'Quiet, please. Recording the room.'), meterBars(), el('span', { class: 'st-count tabular' }, String(ph.secondsLeft))));
-        drawMeter(dock.querySelector('.st-meter'), session.levels);
-        return;
-      }
+      if (session && !session.started && ph.kind === 'failed') { dock.replaceChildren(gate()); return; }
+      if (ph.kind === 'check') { dock.replaceChildren(MicCheck.view()); return; }
       const row = el('div', { class: 'st-status', role: 'status' });
       if (ph.kind === 'listening') {
         if (ss.take !== ph) { ss.take = ph; ss.t0 = Date.now(); }
@@ -359,7 +344,7 @@ const SoundStudio = (() => {
       const hearing = !!(ss.listen && ss.listen.playing);
       const center = ph.kind === 'listening' ? round('stop', 'stop', 'stop', 'Stop', () => session.stopListening())
         : ph.kind === 'cue' ? round('cancel', 'ink', 'stop', 'Cancel', () => session.cancel())
-          : round('record', '', 'record', 'Record this cue', () => recordCue(), !current() || ph.kind === 'roomTone');
+          : round('record', '', 'record', 'Record this cue', () => recordCue(), !current() || ph.kind === 'check');
       transport.replaceChildren(
         el('button', { type: 'button', class: 'icon-btn', dataset: { act: 'prev' }, 'aria-label': 'Previous cue', title: 'Previous cue',
                        disabled: busy() || i <= 0, onclick: () => move(-1) }, icon('prev')),
@@ -385,7 +370,12 @@ const SoundStudio = (() => {
     async function recordCue() {
       quiet();
       const s = ensureSession();
-      if (!s.started) { ss.gate = true; paint(); return; }
+      if (!s.started) {
+        if (typeof Player !== 'undefined' && Player.pause) Player.pause();
+        const checked = await s.begin({ ask: false });
+        paint();
+        if (!s.started || checked) return;
+      }
       if (s.isBusy()) return;
       const v = current();
       if (!v) return;
@@ -628,7 +618,7 @@ const SoundStudio = (() => {
         } }, icon('trash')));
     }
 
-    /* Own sounds: Record a sound (no cue plays, so no headphones gate) and Bring a file. */
+    /* Own sounds: Record a sound (the microphone check without its question, §4.3 rule 10) and Bring a file. */
     const fileInput = el('input', { type: 'file', accept: 'audio/*', hidden: true, onchange: () => bring(fileInput.files && fileInput.files[0]) });
     async function bring(file) {
       fileInput.value = '';
@@ -652,16 +642,25 @@ const SoundStudio = (() => {
       if (busy()) return;
       quiet();
       const audio = LiveAudio.create({ muted: muted() });
-      const r = { name, t0: 0, timer: null, stop: null, levels: [], why: null };
+      const r = { name, t0: 0, timer: null, stop: () => MicCheck.cancel(), levels: [], why: null, checking: false };
       ss.rec = r;
       ss.mineErr = '';
-      try { await audio.start(); } catch (e) {
+      try { await audio.start(MicCheck.inputId); } catch (e) {
         audio.stop();
         ss.rec = null;
+        MicCheck.reset();
         ss.mineErr = C.micRefusal((e && e.name) || 'Error', 'Ear Drama needs the microphone to record a sound. Allow it for this site in the browser\'s settings.');
         ss.mineRetry = true;
         paintResults();
         return;
+      }
+      if (MicCheck.needed(false, audio)) {
+        r.checking = true;
+        audio.onLost = () => MicCheck.cancel();
+        paintResults();
+        const checked = await MicCheck.run(audio, { ask: false });
+        r.checking = false;
+        if (!checked) { audio.stop(); ss.rec = null; guard.sync(); paintResults(); return; }
       }
       // Onset only: a sound has no line end, and one with no onset is a microphone that heard nothing.
       const det = new C.LineEndDetector(audio.sampleRate, 0, Infinity);
@@ -696,6 +695,10 @@ const SoundStudio = (() => {
       paint();
     }
     function mineTools() {
+      if (ss.rec && ss.rec.checking) {
+        return el('div', { class: 'sb-mine-acts' }, MicCheck.view(),
+          el('button', { type: 'button', class: 'btn btn-way', dataset: { act: 'own-cancel' }, onclick: () => ss.rec && ss.rec.stop() }, 'Cancel'));
+      }
       if (ss.rec) {
         const sec = Math.floor((Date.now() - ss.rec.t0) / 1000);
         const m = meterBars();

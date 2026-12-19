@@ -55,7 +55,7 @@ const ReadRecord = (() => {
       if (p) await store.save({ ...p, roomOutbox: st.outbox.slice() });
     }
 
-    /** The engine is made once per room and started by the reader's Start recording (the permission and room tone). */
+    /** The engine is made once per room and started by the reader's Start recording (the permission, and the microphone check once a page load). */
     async function engineFor() {
       if (rec) return rec;
       const p = await production();
@@ -66,7 +66,7 @@ const ReadRecord = (() => {
     /** Start recording: the one tap a reader gives before the first take (§12.10 item 1). */
     async function arm() {
       const e = await engineFor();
-      await e.begin();
+      await e.begin({ ask: false });
       st.armed = !!e.started;
       st.failed = e.phase && e.phase.kind === 'failed' ? e.phase.reason : null;
       st.notice = null;

@@ -238,6 +238,17 @@ opens on a large blank square where its label should be (to trace). No app code 
   every stack. Not on a device. Finished by a Sonnet agent from a Fable agent's uncommitted worktree.
 - Settle on a device: the one-microphone refusal shows as the session's notice, not on the card.
 
+### Tick 14, 2026-12-19: the microphone check, on the web (unit 6, Decision 097; 1.2.26)
+- W14 closed. The headphones gate and the five seconds of room sound before every session are gone: one
+  check per session (the input's name, a moving meter, Headphones on / No headphones). Without
+  headphones nothing is played aloud and the cue shows on the page. `room_floor.json` runs through
+  `PlaysCore.roomFloor`. 42 suites, studio, class and join gates pass.
+- **My miss, fixed here**: `web_fit_sound.py` still clicked "Done with this part", which the 098 merge
+  removed, so the Sound gate had been red since 1.2.24 and I merged 098 without running it. It now
+  clicks the board's Done and passes. Rule for the loop: run every fit gate a change could touch, not
+  the ones the builder names (G1: they must run in CI).
+- Apple and Android: the check is next (Sonnet; ledger "097 > Apple/Android").
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit
@@ -250,7 +261,6 @@ most. A failed agent is not resumed (it keeps its old model): a fresh Sonnet age
 
 | Unit | Where | State |
 |---|---|---|
-| Web: the microphone check (097) | worktree `.claude/worktrees/agent-afd6f46afb995fe18`, uncommitted | a Sonnet agent finishing it, 2026-12-19 |
 
 Units 1 (Join) and 2 (an honest microphone) are on main for web, Apple and Android; unit 3 (the class
 page) and the parts rule (098) for the web and Apple; the Worker is deployed.

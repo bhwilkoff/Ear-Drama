@@ -1864,19 +1864,22 @@ body.reading #main-content { overflow: hidden; }
 .st-rec { display: inline-flex; align-items: center; gap: 6px; color: var(--color-record); font-weight: var(--type-body-strong-weight); white-space: nowrap; }
 .st-rec .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--color-record); }
 .st-meter { flex: 1; min-width: 80px; height: 28px; margin: 0; padding: 0 var(--space-2); }
-.st-count { font-weight: var(--type-body-strong-weight); margin-left: auto; }
-/* The room tone's level (PLAYS-DESIGN §4.7 rule 2): its own line, wide enough for every bar. */
-.st-tone .st-meter, .sb-dock .st-tone .st-meter { flex: 1 1 100%; order: 2; }
-.sb-dock .st-status.st-tone { flex-wrap: wrap; }
 .st-gate { display: flex; flex-direction: column; gap: var(--space-2); width: 100%; max-width: 30rem; margin: 0 auto; padding: var(--space-1) 0; }
 .st-gate > .body { margin: 0; }
 .st-gate > .btn { align-self: flex-start; }
-.st-gate-h { display: flex; align-items: center; gap: var(--space-2); }
-.st-gate-h > span { display: flex; flex-direction: column; }
-.st-gate-icon { width: 28px; height: 28px; flex: none; fill: currentColor; }
-.st-why { color: var(--color-text-muted); }
-.st-gate-go { display: flex; gap: var(--space-2); flex-wrap: wrap; }
-.st-gate-go .pl-check { flex: 1 1 14rem; padding: var(--space-2) var(--space-3); }
+/* The microphone check (PLAYS-DESIGN §4.3): the input's name, the level in ink (nothing here is kept), the way on. */
+.mc-in { display: flex; min-width: 0; }
+.mc-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mc-pick { width: 100%; min-height: var(--tap); font: inherit; color: inherit; }
+.mc .mc-meter { flex: none; width: 100%; padding: 0; }
+.mc .mc-meter i { background: var(--color-text); }
+.mc-go { display: flex; gap: var(--space-2); }
+.mc-way { flex: 1 1 0; min-width: 0; min-height: var(--tap); }
+/* Without headphones the open line's cue is shown, not played (§4.3 rule 6). */
+.st-shown { display: flex; flex-direction: column; width: 100%; max-width: 30rem; margin: 0 auto; }
+.st-shown-t { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.st-nocue { width: 100%; max-width: 30rem; margin: 0 auto; }
+.st-sec.st-mic { flex-direction: row; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .st-go { flex: 1 1 10rem; min-height: var(--tap); }
 .st-gate .refusal { margin: 0; }
 /* A refusal in the status row takes its own line under it (PLAYS-DESIGN §4.7 rule 1). */
