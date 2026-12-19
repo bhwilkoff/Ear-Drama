@@ -79,7 +79,7 @@ const Player = (() => {
     fired = false;
     interrupted = false;
     lastError = null;
-    recovery = { alts: (ep.alts || []).filter(u => u !== ep.url), retried: false, token: (recovery ? recovery.token : 0) + 1 };
+    recovery = { alts: (ep.alts || []).filter(u => u !== ep.url), tried: new Set([ep.url]), looked: false, retried: false, token: (recovery ? recovery.token : 0) + 1 };
     if (!audio.paused) pausing = true;
     // The copy is fetched with CORS only when it may be leveled: a copy fetched without it
     // would play silent through the graph (attachLeveler waits for one fetched with it).
@@ -400,7 +400,8 @@ const Player = (() => {
       wait = RETRY_S * 1000 * (0.5 + Math.random());
     } else {
       url = r.alts.shift();
-      if (!url) return false;
+      if (!url) return lookForCopies(r);
+      r.tried.add(url);
       r.retried = false;
       current = { ...current, url };
     }
@@ -413,6 +414,21 @@ const Player = (() => {
       if (wasPlaying) play();
       emit('load');
     }, wait);
+    return true;
+  }
+  /** Every door out of the player gets the other copies: a card saved or built without them asks the catalog once, when the copy fails. */
+  function lookForCopies(r) {
+    if (r.looked || typeof API === 'undefined' || !API.episodeDetail) return false;
+    r.looked = true;
+    const fail = () => { if (recovery && recovery.token === r.token) { lastError = audio.error; emit('error'); } };
+    API.episodeDetail(current.id).then((d) => {
+      if (!recovery || recovery.token !== r.token) return;
+      const more = ((d && d.recordings) || []).map(x => x.url).filter(u => u && !r.tried.has(u));
+      if (!more.length) { fail(); return; }
+      r.alts = more;
+      r.retried = true;
+      recover();
+    }, fail);
     return true;
   }
   /** The current copy again at its place: the person pressed Play on a failed load. */

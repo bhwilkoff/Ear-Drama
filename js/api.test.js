@@ -842,6 +842,18 @@ test('search filters: Sort orders the series', () => {
 });
 
 // The page itself: one section, one address (read from the shipped files).
+test('a show\'s Play: resume the started one, else the next after the last played, else the first dated (WL-13)', () => {
+  const eps = [{ id: 'a', date: '1940-01-01', url: 'u1', length: 100 }, { id: 'b', date: '1940-01-08', url: 'u2', length: 100 },
+    { id: 'c', date: '1940-01-15', url: 'u3', length: 100 }, { id: 'n', date: null, url: 'u4' }, { id: 'x', date: '1939-01-01', url: null }];
+  const none = () => 0;
+  assertEq(JSON.stringify(API.showPlayTarget(eps, [], none)), JSON.stringify({ ep: eps[0], kind: 'first' }), 'an unstarted show plays its first dated recording');
+  assertEq(API.showPlayTarget(eps, [{ id: 'b' }, { id: 'a' }], (id) => (id === 'a' ? 40 : 0)).kind, 'resume', 'a started episode resumes');
+  assertEq(API.showPlayTarget(eps, [{ id: 'b' }, { id: 'a' }], (id) => (id === 'a' ? 40 : 0)).ep.id, 'a', 'the one that was started');
+  assertEq(JSON.stringify(API.showPlayTarget(eps, [{ id: 'b' }, { id: 'a' }], none)), JSON.stringify({ ep: eps[2], kind: 'next' }), 'else the one after the last played');
+  assertEq(JSON.stringify(API.showPlayTarget(eps, [{ id: 'n' }], none)), JSON.stringify({ ep: eps[0], kind: 'first' }), 'nothing follows the undated tail: back to the first');
+  assertEq(JSON.stringify(API.showPlayTarget([{ id: 'x', url: null }], [], none)), JSON.stringify(null), 'no recording, no Play');
+});
+
 test('search page: four destinations, no Browse, Browse links forward to Search', () => {
   const fs = require('node:fs');
   const html = fs.readFileSync(__dirname + '/../index.html', 'utf-8');

@@ -74,6 +74,7 @@ const SHELL = [
   'js/class-ui.js',
   'js/own-ui.js',
   'js/ear-core.js',
+  'js/route-core.js',
   'js/ear-ui.js',
   'js/marks-core.js',
   'js/marks.js',

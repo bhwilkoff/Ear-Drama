@@ -57,10 +57,45 @@ STUB = ("API.account.signedIn = () => true; API.account.state = () => ({ user_id
         f"API.plays.classes = async () => ({json.dumps(CLASSES)}); dispatchEvent(new PopStateEvent('popstate')); true")
 
 # The places Library's lines open, and Voices disclosed by its deep link: (query, side, what must hold).
+# WL-01: a queue move is a redraw, not a navigation: scroll holds and focus stays on the same tool.
+MOVE_PROBE = r"""(async () => {
+  const main = document.querySelector('main');
+  main.style.paddingBottom = '2000px';
+  const rows = [...document.querySelectorAll('#library-body .ep-row-queue')];
+  if (rows.length < 3) return false;
+  const btn = rows[1].querySelector('.row-tools button[aria-label$=" down"]');
+  main.scrollTop = 120;
+  const y = main.scrollTop;
+  btn.focus();
+  const label = btn.getAttribute('aria-label');
+  btn.click();
+  await new Promise(r => setTimeout(r, 600));
+  const a = document.activeElement;
+  return !!a && a.getAttribute('aria-label') === label && y > 0 && Math.abs(main.scrollTop - y) <= 2;
+})()"""
+# WL-05, WL-06: a recording that will not play says so in Now Playing, with Try again, and Share's outcome is seen.
+STATUS_PROBE = r"""(async () => {
+  Player.load({ id: 'zz|1940-01-01', series: 'zz', seriesName: 'Gate', date: '1940-01-01', url: 'http://127.0.0.1:9/a.mp3', length: 600 });
+  const t0 = Date.now();
+  while (!Player.error && Date.now() - t0 < 25000) await new Promise(r => setTimeout(r, 200));
+  if (!Player.error) return false;
+  document.getElementById('now-playing').showModal();
+  await new Promise(r => setTimeout(r, 300));
+  const f = document.querySelector('#np-meta .np-fail');
+  if (!f || !/did not load|offline/.test(f.textContent)) return false;
+  const again = f.querySelector('button');
+  if (!again || again.getBoundingClientRect().height < 36) return false;
+  document.querySelector('#np-share').click();
+  await new Promise(r => setTimeout(r, 800));
+  const st = document.getElementById('np-status');
+  return !st.hidden && st.textContent.length > 0 && st.getBoundingClientRect().width > 0;
+})()"""
 PAGES = [('list=upnext', 'listen', "document.getElementById('lib-page-h').textContent === 'Up next' && document.querySelectorAll('#library-body .g-row').length === 10"),
          ('list=history', 'listen', "document.getElementById('lib-page-h').textContent === 'History' && document.querySelectorAll('#library-body .g-row').length === 5"),
          ('side=make&list=marks', 'make', "document.getElementById('lib-page-h').textContent === 'Marks' && document.querySelectorAll('#library-body .play-row').length === 3"),
          ('side=make&productions=gut-albany', 'make', "document.getElementById('lib-page-h').textContent === 'The Albany Depot' && document.querySelectorAll('#library-body .play-row').length === 8"),
+         ('list=upnext&probe=move', 'listen', MOVE_PROBE),
+         ('probe=status', 'listen', STATUS_PROBE),
          ('section=voices', 'listen', "document.getElementById('voices-more').open && !!document.getElementById('voices-h') && !!document.querySelector('#voices .vs-order')")]
 PAGE_READY = ("!document.querySelector('#library-body .spinner') && (!!document.querySelector('#library-body .play-row, #library-body .g-row') "
               "|| !!document.getElementById('voices-h'))")
@@ -168,7 +203,7 @@ def main():
             until(self, ready)
             ev(self, "document.fonts.ready.then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))", True)
             if state.get('page'):
-                state['out'] = [] if ev(self, state['page']) else [f'the page did not hold: {state["page"]}']
+                state['out'] = [] if ev(self, state['page'], True) else [f'the page did not hold: {state["page"]}']
             else:
                 r = ev(self, JS % (json.dumps(state['side']), 'true' if state['heavy'] else 'false', 'true' if state['asked'] else 'false'))
                 state['out'] = json.loads(r) if r else ['the check did not run']
