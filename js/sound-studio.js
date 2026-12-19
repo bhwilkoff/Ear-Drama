@@ -113,7 +113,7 @@ const SoundStudio = (() => {
     if (!C.hasSound(p)) return {};
     const got = await soundsFor(store).prepare(p);
     if (got.missing.length && !without) throw new C.MixFailure('missingSounds', got.missing.map(m => m.title));
-    return { resolveSound: got.resolveSound, loadSound: got.loadSound, withoutMissing: without };
+    return { resolveSound: got.resolveSound, loadSound: got.loadSound, withoutMissing: without, release: () => soundsFor(store).release() };
   }
 
   /** "2 sounds are on another device: Owl at night, Gate creak." (B32 §7) */
@@ -577,7 +577,7 @@ const SoundStudio = (() => {
       else if (cs.state === 'loading') head.append(el('span', { class: 'caption tabular sb-loading', role: 'status' }, el('span', { class: 'sb-ring-p', style: `--p: ${Math.round(cs.done * 100)}` }), `${Math.round(cs.done * 100)}%`));
       else if (offline) head.append(el('span', { class: 'caption st-muted' }, 'Offline'));
       else {
-        if (cs.state === 'failed') head.append(el('span', { class: 'caption refusal' }, 'Did not download.'));
+        if (cs.state === 'failed') head.append(el('span', { class: 'caption refusal' }, cs.full ? 'This browser is out of space.' : 'Did not download.'));
         head.append(el('button', { type: 'button', class: 'btn btn-way sb-dl', onclick: () => sounds.download(cat.id) }, icon('down', 'i-inline'), cs.state === 'failed' ? 'Try again' : 'Download'));
       }
       return head;

@@ -239,6 +239,17 @@ def main():
             # Start recording is the dock's width and one tap high (WK-17; PLAYS-DESIGN 2.16 rule 5).
             slab = json.loads(ev("JSON.stringify((() => { const b = document.querySelector('.st-go').getBoundingClientRect(), g = document.querySelector('.st-gate').getBoundingClientRect(); return { w: Math.round(b.width), h: Math.round(b.height), g: Math.round(g.width) }; })())"))
             if slab['w'] < slab['g'] - 2 or slab['h'] > 64: bad(f'Start recording is {slab["w"]} by {slab["h"]} px in a {slab["g"]} px dock, want its full width and one tap high')
+            # Start recording is a handful of Tab presses from the top of the page, not one per line (WK-03).
+            ev("document.activeElement && document.activeElement.blur(); window.scrollTo(0, 0); true")
+            presses = 0
+            for presses in range(1, 21):
+                for typ in ('rawKeyDown', 'keyUp'):
+                    cdp.call('Input.dispatchKeyEvent', {'type': typ, 'key': 'Tab', 'code': 'Tab', 'windowsVirtualKeyCode': 9})
+                if ev("!!document.activeElement && document.activeElement.classList.contains('st-go')"): break
+            else:
+                presses = 99
+            if presses > 12: bad(f'Start recording is {presses if presses < 99 else "more than 20"} Tab presses from the top, want at most 12 (WK-03)')
+            ev("document.activeElement && document.activeElement.blur(); true")
             studio_at = ev('location.search')
             if w in (375, 1440): shot('gate')
             # The microphone refused.

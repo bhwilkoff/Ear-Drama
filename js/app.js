@@ -2864,13 +2864,27 @@
       try { radio = { on: localStorage.getItem('ed.radio.on') === 'true', pin: localStorage.getItem('ed.radio.pin') || '', last: localStorage.getItem('ed.radio.last') || '' }; } catch { /* a blocked store: Off */ }
       return DataExport.build(Store, productions, Date.now(), marks, scripts, ownSounds, radio);
     };
-    row.replaceChildren(
-      el('button', { type: 'button', class: 'btn btn-ghost', onclick: async () => {
-        DataExport.save(`ear-drama-${stamp}.json`, 'application/json', JSON.stringify(await gather(), null, 2));
-      } }, icon('download'), 'Export my data'),
-      el('button', { type: 'button', class: 'btn btn-ghost', 'aria-label': 'Export history as CSV', onclick: async () => {
-        DataExport.save(`ear-drama-history-${stamp}.csv`, 'text/csv', DataExport.historyCsv(await gather()));
-      } }, 'History (CSV)'));
+    const said = el('p', { class: 'caption refusal', role: 'alert', hidden: true });
+    // A button that works says so and cannot be pressed twice; a failure says so in view (G04).
+    const working = (btn, was, fn) => async () => {
+      said.hidden = true;
+      btn.disabled = true; btn.setAttribute('aria-busy', 'true');
+      const kids = btn.childNodes.length ? [...btn.childNodes] : null;
+      btn.textContent = 'Preparing';
+      await new Promise((r) => setTimeout(r, 0));
+      try { await fn(); } catch (e) { console.error(e); said.textContent = 'Ear Drama could not make the file.'; said.hidden = false; }
+      btn.removeAttribute('aria-busy'); btn.disabled = false;
+      btn.replaceChildren(...kids);
+    };
+    const json = el('button', { type: 'button', class: 'btn btn-ghost' }, icon('download'), 'Export my data');
+    const csv = el('button', { type: 'button', class: 'btn btn-ghost' }, 'History (CSV)');
+    json.addEventListener('click', working(json, null, async () => {
+      DataExport.save(`ear-drama-${stamp}.json`, 'application/json', JSON.stringify(await gather()));
+    }));
+    csv.addEventListener('click', working(csv, null, async () => {
+      DataExport.save(`ear-drama-history-${stamp}.csv`, 'text/csv', DataExport.historyCsv(DataExport.build(Store)));
+    }));
+    row.replaceChildren(json, csv, said);
   }
 
   /** A section of a side: its heading, an optional "All N" link, its contents. */
@@ -2881,8 +2895,8 @@
       ...kids);
   }
   /** One line that opens a place: its name, its count or state, a chevron. */
-  function libLine(label, value, href) {
-    return el('a', { class: 'lib-line', href },
+  function libLine(label, value, href, warn = false) {
+    return el('a', { class: warn ? 'lib-line lib-line-warn' : 'lib-line', href },
       el('span', { class: 'body-strong lib-label' }, label),
       value ? el('span', { class: 'caption lib-value tabular' }, value) : null,
       icon('chev'));
@@ -2976,8 +2990,10 @@
     const cls = d.classes ? [...(d.classes.teaching || []).map(c => ({ c, teach: true })), ...(d.classes.member_of || []).map(c => ({ c }))] : [];
     if (cls.length) {
       out.push(libSection('lib-classes', 'Classes', null, el('div', { class: 'lib-lines' }, ...cls.map(({ c, teach }) =>
-        libLine(c.name, teach && c.under13 && !c.school_consent ? 'Waits for the school’s consent' : null,
-          teach ? `?class=${encodeURIComponent(c.id)}` : '?read-room=parts')))));
+        teach && c.under13 && !c.school_consent
+          ? libLine(c.name, 'Waits for the school’s consent', `?class=${encodeURIComponent(c.id)}`, true)
+          : libLine(c.name, teach && c.code ? `${c.code.slice(0, 4)} ${c.code.slice(4)}` : null,
+            teach ? `?class=${encodeURIComponent(c.id)}` : '?read-room=parts')))));
     }
     if (!out.length) {
       out.push(stateBox('empty', { text: 'Plays you record, parts you take and classes you join wait here.',

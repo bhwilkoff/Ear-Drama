@@ -150,8 +150,16 @@ const PartsUI = (() => {
         form.hidden = true;
         const ul = h.el('ul', { class: 'rr-name-list', 'aria-label': 'Names' });
         for (const s of list.seats || []) {
-          const b = h.el('button', { type: 'button', class: 'btn rr-name' }, s.label);
+          const said = h.el('p', { class: 'caption refusal rr-name-said', role: 'alert', hidden: true });
+          const b = h.el('button', { type: 'button', class: 'btn rr-name' }, s.label, s.taken ? h.el('span', { class: 'caption rr-name-taken' }, 'In use') : null);
+          const refuse = (code) => {
+            said.textContent = code === 'seat_in_use' ? `${ReadCore.refusal('seat_in_use')} Your teacher can free it.` : ReadCore.refusal(code);
+            said.hidden = false;
+          };
+          if (s.taken) b.setAttribute('aria-disabled', 'true');
           b.addEventListener('click', async () => {
+            said.hidden = true; said.textContent = '';
+            if (s.taken) { refuse('seat_in_use'); return; }
             b.disabled = true; line.textContent = '';
             try {
               const got = await API.plays.seatClaim(input.value, s.id, false);
@@ -161,13 +169,14 @@ const PartsUI = (() => {
               if (my !== token) return;
               console.error(err);
               b.disabled = false;
-              line.textContent = codeOf(err) === 'seat_in_use' ? ReadCore.refusal('seat_in_use') : ReadCore.refusal(codeOf(err));
+              refuse(codeOf(err));
             }
           });
-          ul.append(h.el('li', {}, b));
+          ul.append(h.el('li', { class: 'rr-name-item' }, b, said));
         }
-        names.replaceChildren(h.el('h2', { class: 'section-header' }, list.class ? list.class.name : 'Names'),
-          (list.seats || []).length ? ul : h.el('p', { class: 'caption' }, 'No names yet.'));
+        const head = h.el('h2', { class: 'section-header', tabindex: '-1' }, list.class ? list.class.name : 'Names');
+        names.replaceChildren(head, (list.seats || []).length ? ul : h.el('p', { class: 'caption' }, 'No names yet.'));
+        head.focus();
       } catch (err) {
         console.error(err); line.textContent = ReadCore.refusal(err.status === 404 ? 'class_not_found' : codeOf(err)); next.disabled = false;
         if (held) ReadUI.holdClass(null);
@@ -241,7 +250,7 @@ const PartsUI = (() => {
             state = PlaysShare.line({ code: 'bleed_flagged' });
           }
           return h.el('li', { class: 'cast-row parts-line' },
-            h.el('span', { class: 'body' }, excerpt(l)),
+            h.el('span', { class: 'body parts-text' }, C.spokenText(l)),
             state ? h.el('span', { class: 'caption', role: 'status' }, state) : null,
             review ? h.el('span', { class: review.startsWith('Again') ? 'caption refusal' : 'caption' }, review) : null);
         });

@@ -166,6 +166,26 @@ const Studio = (() => {
         b.replaceChildren(el('span', { class: 'rd-vc-ring' }, icon('wave')), el('span', { class: 'rd-vc-name' }, text));
         b.setAttribute('aria-label', `Device voice for ${C.partTitle(pp)}: ${d.label}`);
       }
+      syncStops();
+    }
+    // The lines' take and voice controls are one tab stop, moved with the arrow keys, so Start recording is a few Tab presses away (WK-03).
+    const stops = [...badges.values(), ...rings.filter((b) => b.tagName === 'BUTTON')]
+      .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+    const liveStops = () => stops.filter((b) => !b.hidden);
+    function syncStops() {
+      const on = liveStops();
+      const cur = on.find((b) => b === document.activeElement) || on.find((b) => core.current && b.closest('.rd-line') === api.line(core.current)) || on[0];
+      for (const b of stops) b.tabIndex = b === cur ? 0 : -1;
+    }
+    for (const b of stops) {
+      b.addEventListener('focus', () => { for (const x of stops) x.tabIndex = x === b ? 0 : -1; });
+      b.addEventListener('keydown', (e) => {
+        const dir = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+        if (!dir) return;
+        const on = liveStops();
+        const next = on[on.indexOf(b) + dir];
+        if (next) { e.preventDefault(); next.focus(); }
+      });
     }
     function castPart(pp) {
       CastUI.picker({ script, cast: api.cast, voice: api.voice, part: pp, onChange: () => { paintRings(); castBox.paint(); } });
@@ -188,6 +208,7 @@ const Studio = (() => {
         marked.push(node);
       }
       if (!['cue', 'listening'].includes(ph.kind)) api.follow(null);
+      syncStops();
     }
 
     /* ---- The dock: the mode, the status row, the level meter ---- */

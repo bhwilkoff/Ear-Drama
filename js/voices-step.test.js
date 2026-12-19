@@ -118,6 +118,18 @@ test('the doors: ?onboard=0 shows nothing; ?voices_step=1 shows at launch and re
   eq(g.m.size, 0, 'a forced session writes nothing, even on a download');
 });
 
+test('a join, reading, parts or invitation link is never interrupted, and the chance is kept (G01)', async () => {
+  for (const q of ['?class=ABCD2345', '?read-room=parts', '?read-room=K7Q2', '?read=gut-1&production=p', '?invite=tok', '?join=ABCD']) {
+    const s = memory();
+    const p = page(s, fakeVoices(), q);
+    eq(await p.step.launch(), false, `${q}: no sheet at launch`);
+    eq(await p.step.firstUse(), false, `${q}: none when the reader opens`);
+    eq(VoicesStep.stageOf(s), 0, `${q}: nothing recorded, so a page of their own offers it`);
+  }
+  const home = memory();
+  eq(await page(home, fakeVoices(), '?view=home').step.launch(), true, 'an ordinary page still offers it');
+});
+
 test('decide() is the rule as written', () => {
   eq(VoicesStep.decide({ moment: 'launch', stage: 0, eligible: true }), { show: true, next: 1 }, 'launch, never offered');
   eq(VoicesStep.decide({ moment: 'launch', stage: 1, eligible: true }), { show: false, next: 1 }, 'launch, offered');

@@ -104,7 +104,6 @@ const CastUI = (() => {
     const top = el('ul', { class: 'vc-list vc-top', role: 'radiogroup', 'aria-label': `Voice for ${title}` });
     const list = el('ul', { class: 'vc-list', role: 'radiogroup', 'aria-label': `Voices on this device for ${title}` });
     const none = el('p', { class: 'caption refusal', hidden: true }, 'This browser has no voice on this device.');
-    const more = el('p', { class: 'caption vc-more-voices' }, 'Your system’s speech settings add voices.');
     const group = el('h3', { class: 'caption vc-group' }, 'On this device');
     let hearing = null;
     const entry = () => cast.entry(part) || V.NOT_READ;
@@ -165,7 +164,7 @@ const CastUI = (() => {
       warn.hidden = !d.warn;
       warn.replaceChildren(svg('warn'), `${d.r.missing || ''} is not in this browser.`);
       none.hidden = voices.length > 0;
-      group.hidden = list.hidden = more.hidden = !voices.length;
+      group.hidden = list.hidden = !voices.length;
       const e = entry();
       const current = d.r.isDefault ? 'default' : e.engine === 'none' ? 'none' : (d.r.voice ? d.r.voice.id : e.voice);
       stopHearing();
@@ -182,7 +181,7 @@ const CastUI = (() => {
     const d = el('dialog', { class: 'rd-sheet vc-sheet', 'aria-label': `Voice for ${title}` },
       el('div', { class: 'rd-sheet-head' }, el('h2', { class: 'section-header' }, title),
         el('button', { type: 'button', class: 'icon-btn rd-icon', 'aria-label': 'Close', onclick: () => d.close() }, svg('close'))),
-      warn, el('div', { class: 'vc-steps' }, speed, pitch), top, dlHead, dlList, group, list, none, more);
+      warn, el('div', { class: 'vc-steps' }, speed, pitch), top, dlHead, dlList, group, list, none);
     d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
     const off = StandInVoice.onVoices(paint);
     d.addEventListener('close', () => { off(); voice.cancel(); d.remove(); });

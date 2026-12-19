@@ -32,7 +32,7 @@ No page scrolls sideways and no button wraps.
 
 Seen to fail (2026-12-18) on the code before the change: "375 light: Classes on Record, signed out never appeared".
 """
-import base64, json, os, shutil, subprocess, sys, tempfile, time
+import base64, json, os, re, shutil, subprocess, sys, tempfile, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
@@ -119,7 +119,7 @@ STUB = r"""(() => {
     }
     if (p === '/v1/plays/productions/P2/takes/inbox') return later(20000, () => new Response(null, { status: 204 }));
     if (p === '/v1/plays/finished') return json({ productions: [], next_cursor: null });
-    if (p === '/v1/plays/seat/list') return body.code === F.klass.code ? json({ class: { id: 'C1', name: F.klass.name }, seats: F.klass.seats.map((s) => ({ id: s.id, label: s.label, taken: false })) }) : json({ error: 'class_not_found' }, 404);
+    if (p === '/v1/plays/seat/list') return body.code === F.klass.code ? json({ class: { id: 'C1', name: F.klass.name }, seats: F.klass.seats.map((s) => ({ id: s.id, label: s.label, taken: !!s.claimed })) }) : json({ error: 'class_not_found' }, 404);
     if (p === '/v1/plays/seat') return json({ seat: { id: 'S1', label: F.klass.seats[0].label }, class: { id: 'C1', name: F.klass.name, under13: false }, productions: [] });
     return json({ error: 'not_found' }, 404);
   }
@@ -195,7 +195,7 @@ def main():
     for l in speech:
         if part(l) not in roles:
             roles.append(part(l))
-    names = ['Lucy', 'Tom', 'Ana', 'Ben', 'Mia', 'Sam']
+    names = ['Lucy', 'Tom', 'Ana', 'Ben', 'Mia', 'Sam'] + [f'Pupil {i}' for i in range(7, 25)]
     seats = [{'id': f'S{i + 1}', 'label': n, 'claimed': i < 2, 'claimed_at': None} for i, n in enumerate(names)]
     first = lambda role: next(l for l in speech if part(l) == role)
     count = lambda role: len([l for l in speech if part(l) == role])
@@ -373,6 +373,54 @@ def main():
             go('?class=C2&mute=1')
             if not wait(has('Confirm approval'), 'Confirm approval', 10): return
             shot('class-under13')
+
+            # ---- Library, Making: a class waiting on the school says so whole; a class is told apart by its code (G07, WK-22) ----
+            go('?view=library&side=make&mute=1')
+            if wait("document.querySelector('[aria-labelledby=lib-classes-h] .lib-line-warn')", 'the warning row in Library > Classes', 10):
+                warn = json.loads(ev("""JSON.stringify((() => { const v = document.querySelector('[aria-labelledby=lib-classes-h] .lib-line-warn .lib-value'); const l = document.querySelector('[aria-labelledby=lib-classes-h] .lib-line-warn .lib-label');
+                  const code = [...document.querySelectorAll('[aria-labelledby=lib-classes-h] .lib-line:not(.lib-line-warn) .lib-value')].map(x => x.textContent); return { text: v.textContent, cut: v.scrollWidth > v.clientWidth + 1, labelCut: l.scrollWidth > l.clientWidth + 1, code }; })())"""))
+                if warn['cut'] or warn['labelCut']: bad(f'a warning in Library > Classes is cut with an ellipsis: {warn}')
+                if warn['code'] != ['ABCD 2345']: bad(f'a class row does not show its code (WK-22): {warn["code"]}')
+                shot('library-classes')
+
+            # ---- The casting board: names that outnumber the parts are said before Save, and Share lines gives each one some (WK-01) ----
+            go('?class=C1&cast=P1&mute=1')
+            if not wait("document.querySelector('.cb-chip')", 'the casting board'): return
+            names_n = ev("document.querySelectorAll('.cb-chip').length")
+            if not wait("document.querySelector('.cb-none') && !document.querySelector('.cb-none').hidden", 'the line that says some names have no lines'): return
+            first_line = ev("document.querySelector('.cb-none').textContent")
+            if not re.fullmatch(r'\d+ names have no lines\.', first_line or ''): bad(f'the board says {first_line!r} of names with no lines')
+            press('Fill evenly')
+            settle()
+            empty = lambda: ev("[...document.querySelectorAll('.cb-chip')].filter(c => /^0 lines/.test(c.querySelector('.caption').textContent.trim())).length")
+            before = empty()
+            if before == 0: bad('the board has no name with no lines to share across; the check is blind')
+            if not ev("[...document.querySelectorAll('.cb-tools button')].some(b => b.textContent.trim() === 'Share lines' && !b.hidden)"): bad('Fill evenly left names with nothing and the board offers no Share lines')
+            shot('board-fill')
+            press('Share lines', "document.querySelector('.cb-tools')")
+            settle()
+            after = empty()
+            want = max(0, names_n - len(speech))
+            if after != want: bad(f'after Share lines {after} names still have no lines, want {want}')
+            if after == 0 and not ev("document.querySelector('.cb-none').hidden"): bad('every name has lines and the board still says some do not')
+            shot('board-shared')
+
+            # ---- Your parts, no seat: the names come with a focus, a taken name says so in place (WK-02, WK-04) ----
+            sess = "sessionStorage.removeItem('ed.seats'); ReadUI.holdClass(null);"
+            ev(f"PlaysUI.openStore().then(async (s) => {{ for (const p of s.productions.slice()) {{ await s.unshare(p.id).catch(() => {{}}); await s.delete(p.id); }} {sess} return true; }})", True)
+            go('?read-room=parts&mute=1')
+            if not wait("document.querySelector('#readroom-body .class-code-input')", 'the class code field'): return
+            ev(f"(() => {{ const i = document.querySelector('#readroom-body .class-code-input'); i.value = {json.dumps(CLASS_CODE)}; i.form.requestSubmit(); }})()")
+            if not wait("document.querySelectorAll('#readroom-body .rr-name').length > 10", "the class's names"): return
+            if not ev("!!document.activeElement.closest && !!document.activeElement.closest('.rr-names')"): bad(f'after the code, focus fell to {ev("document.activeElement.tagName")} (WK-04)')
+            if ev("document.querySelectorAll('.rr-name[aria-disabled=true]').length") != 2: bad('the two names held on other devices are not marked')
+            ev("[...document.querySelectorAll('.rr-name')].find(b => b.firstChild.textContent === 'Tom').click()")
+            if not wait("[...document.querySelectorAll('.rr-name-said')].some(n => !n.hidden)", 'the sentence under a taken name', 5): return
+            said = json.loads(ev("""JSON.stringify((() => { const n = [...document.querySelectorAll('.rr-name-said')].find(x => !x.hidden); const b = n.previousElementSibling; const r = n.getBoundingClientRect();
+              return { text: n.textContent, sameItem: n.parentElement === b.parentElement, below: r.top >= b.getBoundingClientRect().bottom - 1, name: b.firstChild.textContent, shown: r.top < innerHeight }; })())"""))
+            if said['name'] != 'Tom' or not said['sameItem'] or not said['below'] or not said['shown']: bad(f'a taken name has no sentence under it, in view: {said}')
+            if 'Someone is already in on another device.' not in said['text'] or 'free' not in said['text']: bad(f'the taken name says {said["text"]!r}, not that a teacher can free it')
+            shot('parts-taken')
 
             # ---- Your parts on a shared device (W20) ----
             ev(f"PlaysUI.openStore().then(async (s) => {{ const l = await s.create(await API.playScript({json.dumps(script['id'])})); await s.setShare(l.id, {{ pid: 'PX', seat: {{ key: 'seat-S1', class_id: 'C1', label: 'Lucy' }}, assignments: [] }}); sessionStorage.removeItem('ed.seats'); return true; }})", True)

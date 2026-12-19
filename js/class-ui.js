@@ -255,6 +255,7 @@ const ClassUI = (() => {
     exp.addEventListener('click', async () => {
       hold(exp); line.textContent = '';
       try {
+        if (!confirm('This file lists students. Keep it private.')) { free(exp); return; }
         const data = await API.plays.exportClass(cls.id);
         const without = await withLines(data);
         const name = `${(cls.name || 'Class').replace(/[\\/:*?"<>|]+/g, '').trim() || 'Class'} export.json`;
@@ -546,8 +547,16 @@ const ClassUI = (() => {
     const set = (next) => { assignments = next; dirty = true; paint(); };
     const assignWhole = (part, seat) => set([...assignments.filter((a) => a.part !== part), ...(seat ? [{ part, seat, from: null, to: null }] : [])]);
 
+    const speaking = () => ordered.map((p) => p.f).filter((f) => C.isSpeaking(f.part));
+    const none = h.el('p', { class: 'caption cb-none', role: 'status', hidden: true });
+    const shareBtn = h.el('button', { type: 'button', class: 'btn btn-ghost', hidden: true, onclick: () => set(R.shareLines(speaking(), seats, assignments, cast, w)) }, 'Share lines');
+
     function paint() {
       const totals = R.seatTotals(cast, w, assignments, seats);
+      const empty = R.seatsWithoutLines(cast, w, assignments, seats).length;
+      none.hidden = !empty;
+      none.textContent = empty ? `${num.format(empty)} ${empty === 1 ? 'name has' : 'names have'} no lines.` : '';
+      shareBtn.hidden = !empty || R.seatsWithoutLines(cast, w, R.shareLines(speaking(), seats, assignments, cast, w), seats).length >= empty;
       chips.replaceChildren(...seats.map((s) => {
         const t = totals.find((x) => x.seat === s.id);
         return h.el('li', { class: 'cb-chip', draggable: 'true', dataset: { seat: s.id },
@@ -611,7 +620,7 @@ const ClassUI = (() => {
       }
       catch (err) { console.error(err); line.textContent = say(err); free(save); }
     });
-    const fill = h.el('button', { type: 'button', class: 'btn', disabled: !seats.length, onclick: () => set(R.fillEvenly(ordered.map((p) => p.f).filter((f) => C.isSpeaking(f.part)), seats, assignments, cast, w)) }, 'Fill evenly');
+    const fill = h.el('button', { type: 'button', class: 'btn', disabled: !seats.length, onclick: () => set(R.fillEvenly(speaking(), seats, assignments, cast, w)) }, 'Fill evenly');
     const clear = h.el('button', { type: 'button', class: 'btn btn-ghost', onclick: () => set([]) }, 'Clear');
     const showCode = codeSheet(cls);
     let shown = false;
@@ -623,7 +632,7 @@ const ClassUI = (() => {
       seats.length ? chips : h.el('div', { class: 'state' }, h.el('p', { class: 'caption' }, 'No names yet.'),
         h.el('a', { class: 'btn', href: `?class=${encodeURIComponent(id)}` }, 'Add names')),
       offlineLine(),
-      h.el('div', { class: 'actions cb-tools' }, fill, clear, save, codeBtn), line, rows, showCode);
+      h.el('div', { class: 'actions cb-tools' }, fill, shareBtn, clear, save, codeBtn), none, line, rows, showCode);
     paint();
   }
 

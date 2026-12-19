@@ -54,6 +54,7 @@ const SoundStore = (() => {
       cached: new Set(),
       loadingCats: new Map(),
       failedCats: new Set(),
+      fullCats: new Set(),
       onChange: null,
     };
     const samples = new Map();
@@ -97,7 +98,7 @@ const SoundStore = (() => {
       if (st.loadingCats.has(catID)) return { state: 'loading', done: st.loadingCats.get(catID) };
       const cues = cuesOf(catID);
       if (cues.length && cues.every(st.isHere)) return { state: 'here' };
-      return { state: st.failedCats.has(catID) ? 'failed' : 'missing' };
+      return st.failedCats.has(catID) ? { state: 'failed', full: st.fullCats.has(catID) } : { state: 'missing' };
     };
 
     async function fetchChecked(cue) {
@@ -114,6 +115,7 @@ const SoundStore = (() => {
       if (st.pack.status !== 'ready' || st.loadingCats.has(catID)) return false;
       const cues = cuesOf(catID).filter(c => !st.isHere(c));
       st.failedCats.delete(catID);
+      st.fullCats.delete(catID);
       st.loadingCats.set(catID, 0);
       tell();
       try {
@@ -130,12 +132,16 @@ const SoundStore = (() => {
       } catch (e) {
         console.error('sound pack download', e);
         st.failedCats.add(catID);
+        if (e && e.name === 'QuotaExceededError') st.fullCats.add(catID);
         return false;
       } finally {
         st.loadingCats.delete(catID);
         tell();
       }
     };
+
+    /** The decoded sounds a mix touched are let go once it is made (G26). */
+    st.release = () => samples.clear();
 
     /** A cached pack file's samples at 48 kHz, checked against its sha256 again (a damaged copy is deleted). */
     st.cueSamples = async (cue) => {

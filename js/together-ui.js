@@ -74,6 +74,15 @@ const TogetherUI = (() => {
     if (typeof code === 'string' && join) join.focus();
   }
 
+  const memberLine = (i) => [listening(i.members), i.role === 'guest' ? 'Following the host' : null].filter(Boolean).join(' · ');
+
+  /** End room asks first, with who is in it (G23). */
+  function confirmEnd(i) {
+    const n = (i.members || 0);
+    if (n > 1 && !confirm(`End the room for ${n} listeners?`)) return;
+    session.end();
+  }
+
   /** replaceChildren would draw a null as the text "null". */
   function fill(...nodes) { sheet.replaceChildren(...nodes.filter(Boolean)); }
 
@@ -92,27 +101,27 @@ const TogetherUI = (() => {
       const guest = i.role === 'guest';
       fill(...head,
         el('p', { class: 'view-heading room-code', 'aria-label': `Room code ${i.code.split('').join(' ')}` }, spaced(i.code)),
-        el('p', { class: 'caption', 'aria-live': 'polite' }, [listening(i.members), guest ? 'Following the host' : null].filter(Boolean).join(' · ')),
+        el('p', { class: 'caption together-members', 'aria-live': 'polite' }, memberLine(i)),
         i.blocked ? el('div', { class: 'actions' },
-          el('button', { type: 'button', class: 'btn btn-primary', onclick: () => session.tap() }, svg(PLAY), 'Play')) : null,
+          el('button', { type: 'button', class: 'btn btn-primary', dataset: { focus: 'play' }, onclick: () => session.tap() }, svg(PLAY), 'Play')) : null,
         el('div', { class: 'actions' },
-          el('button', { type: 'button', class: 'btn', onclick: () => share(i.code) }, svg(SHARE), 'Share link'),
-          el('button', { type: 'button', class: 'btn', disabled: i.busy, onclick: () => session.leave() }, 'Leave'),
-          guest ? null : el('button', { type: 'button', class: 'btn', disabled: i.busy, onclick: () => session.end() }, 'End room')));
+          el('button', { type: 'button', class: 'btn', dataset: { focus: 'share' }, onclick: () => share(i.code) }, svg(SHARE), 'Share link'),
+          el('button', { type: 'button', class: 'btn', dataset: { focus: 'leave' }, disabled: i.busy, onclick: () => session.leave() }, 'Leave'),
+          guest ? null : el('button', { type: 'button', class: 'btn', dataset: { focus: 'end' }, disabled: i.busy, onclick: () => confirmEnd(i) }, 'End room')));
       return;
     }
     const input = el('input', { id: 'together-code', class: 'field-input', type: 'text', name: 'code', value: typed,
                                 autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', maxlength: '12',
-                                enterkeyhint: 'go', 'aria-describedby': i.notice ? 'together-notice' : null });
+                                enterkeyhint: 'go', readonly: i.busy ? '' : null, 'aria-describedby': i.notice ? 'together-notice' : null });
     input.value = typed;
     input.addEventListener('input', () => { typed = input.value; });
     const form = el('form', { class: 'together-form', onsubmit: (e) => { e.preventDefault(); session.join(input.value); } },
       el('label', { for: 'together-code', class: 'caption' }, 'Room code'),
       el('div', { class: 'together-field' }, input,
-        el('button', { type: 'submit', class: 'btn together-join', disabled: i.busy }, 'Join')));
+        el('button', { type: 'submit', class: 'btn together-join', dataset: { focus: 'join' }, disabled: i.busy }, i.busy ? 'Joining' : 'Join')));
     fill(...head,
       i.canStart ? el('div', { class: 'actions together-start' },
-        el('button', { type: 'button', class: 'btn btn-primary', disabled: i.busy, onclick: () => session.start() }, svg(GROUP), 'Start a room')) : null,
+        el('button', { type: 'button', class: 'btn btn-primary', dataset: { focus: 'start' }, disabled: i.busy, onclick: () => session.start() }, svg(GROUP), 'Start a room')) : null,
       form,
       i.notice ? el('p', { id: 'together-notice', class: 'body account-warn', role: 'alert' }, noticeText(i.notice)) : null);
   }
@@ -142,18 +151,26 @@ const TogetherUI = (() => {
   }
 
   let lastSig = '';
+  let lastRest = '';
   function repaint() {
     // A read every 2 s emits; only a change worth drawing redraws, so focus and a screen reader are left alone.
     const i = session.info();
-    const sig = JSON.stringify([i.available, i.busy, i.notice, i.blocked, i.inRoom, i.code, i.role, i.members, i.canStart]);
+    const rest = JSON.stringify([i.available, i.busy, i.notice, i.blocked, i.inRoom, i.code, i.role, i.canStart]);
+    const sig = `${rest}|${JSON.stringify(i.members)}`;
     if (sig === lastSig) return;
+    const onlyMembers = rest === lastRest;
     lastSig = sig;
+    lastRest = rest;
     paintButton();
     paintRow();
     if (sheet && sheet.open) {
-      const focused = document.activeElement && document.activeElement.id;
+      const line = sheet.querySelector('.together-members');
+      if (onlyMembers && line) { line.textContent = memberLine(i); return; }
+      const at = document.activeElement;
+      const key = at && sheet.contains(at) ? (at.id ? `#${at.id}` : at.dataset && at.dataset.focus ? `[data-focus="${at.dataset.focus}"]` : null) : null;
       paintSheet();
-      if (focused) { const f = document.getElementById(focused); if (f) f.focus(); }
+      const f = key && sheet.querySelector(key);
+      if (f && !f.disabled) f.focus();
     }
   }
 

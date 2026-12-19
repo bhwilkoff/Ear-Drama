@@ -36,7 +36,10 @@ const VoicesStep = (() => {
   function create({ storage = store(), search = (typeof location !== 'undefined' ? location.search : ''),
                     voices, present = sheet, tv = false } = {}) {
     const q = new URLSearchParams(search || '');
-    const skip = tv || q.get('onboard') === '0';
+    // A person following a join, reading, parts or invitation link chose none of this: it waits for a page of their own (G01).
+    const door = ['join', 'read', 'read-room', 'class', 'invite', 'code', 'parts'].some((k) => q.has(k));
+    const lean = typeof navigator !== 'undefined' && !!(navigator.connection && navigator.connection.saveData);
+    const skip = tv || door || lean || q.get('onboard') === '0';
     const forced = !skip && q.get('voices_step') === '1';
     let chain = Promise.resolve();
     let shown = false;

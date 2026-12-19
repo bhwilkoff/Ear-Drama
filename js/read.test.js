@@ -175,6 +175,25 @@ test('Fill evenly is deterministic, largest part first to the lightest seat, and
   eq(totals.map((t) => t.words), [90, 18, 12]);
 });
 
+test('names outnumbering parts: the board counts the seats with no line, and Share lines gives each one some (WK-01)', () => {
+  const parts = C.partFacts(CAST, WORDS, STARTS).filter((p) => p.part.startsWith('role:'));
+  const six = ['s1', 's2', 's3', 's4', 's5', 's6'].map((id) => ({ id, label: id }));
+  eq(C.seatsWithoutLines(CAST, WORDS, [], six), [], 'nothing is said before anything is cast');
+  const even = C.fillEvenly(parts, six, [], CAST, WORDS);
+  eq(C.seatsWithoutLines(CAST, WORDS, even, six), ['s4', 's5', 's6'], 'Fill evenly leaves three names with nothing');
+  const shared = C.shareLines(parts, six, [], CAST, WORDS);
+  eq(C.seatsWithoutLines(CAST, WORDS, shared, six), [], 'Share lines leaves no one empty');
+  eq(C.shareLines(parts, six, [], CAST, WORDS), shared, 'the same answer twice');
+  const lines = C.seatTotals(CAST, WORDS, shared, six).reduce((n, t) => n + t.lines, 0);
+  eq(lines, 6, 'every speaking line is held by exactly one seat');
+  const cover = shared.map((a) => [a.part, a.from, a.to]);
+  ok(cover.some(([, f]) => f), 'a part is cut into runs of its lines');
+  const keep = C.shareLines(parts, six, [{ part: 'role:A', seat: 's6', from: null, to: null }], CAST, WORDS);
+  ok(C.seatTotals(CAST, WORDS, keep, six).find((t) => t.seat === 's6').lines > 0, 'the teacher\'s own casting still holds a line');
+  const more = ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8'].map((id) => ({ id, label: id }));
+  eq(C.seatsWithoutLines(CAST, WORDS, C.shareLines(parts, more, [], CAST, WORDS), more).length, 2, 'six speaking lines, eight names: two are still named, never hidden');
+});
+
 test('Split by scene: a part\'s ranges at scene boundaries, and a range counts only its lines', () => {
   const r = C.sceneRanges(CAST, 'role:A', STARTS);
   eq(r.map((x) => [x.from, x.to, x.lines]), [['l2', 'l4', 2], ['l7', 'l7', 1]]);
