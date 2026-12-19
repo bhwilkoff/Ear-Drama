@@ -65,5 +65,5 @@ object StudioOpen {
         plays.accountAsk.value = SECOND_PRODUCTION
     }
 
-    const val SECOND_PRODUCTION = "A second production needs an account."
+    const val SECOND_PRODUCTION = "A second ear drama needs an account."
 }

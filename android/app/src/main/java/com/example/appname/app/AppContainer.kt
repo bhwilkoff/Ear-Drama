@@ -40,7 +40,7 @@ import kotlinx.coroutines.withContext
 
 /** The app's singletons, built once in [AppNameApplication]. */
 class AppContainer(context: Context, scope: CoroutineScope) {
-    val api = ApiClient()
+    val api = ApiClient().also { it.homeCache = File(context.cacheDir, "home") }
     val catalog = CatalogRepository(context, api)
     val user: UserStore by lazy { UserStore.open(File(context.filesDir, "user.sqlite").path) }
     val downloads = DownloadStore(File(context.filesDir, "downloads"), WorkManagerDownloadTransport(context))

@@ -41,6 +41,8 @@ import com.example.appname.data.EpisodeRow
 import com.example.appname.data.Progress
 import com.example.appname.plays.ClassRow
 import com.example.appname.plays.MarksDatabase
+import com.example.appname.ui.Haptic
+import com.example.appname.ui.rememberHaptics
 import com.example.appname.plays.PlaysShare
 import com.example.appname.plays.SharedPlays
 import com.example.appname.ui.EmptyMessage
@@ -82,9 +84,9 @@ object LibraryModel {
         val state: String
             get() = newest.local?.let { if (it.isFinished) "Finished" else "In progress" } ?: "Shared"
 
-        /** "Finished" for one; "9 productions · newest finished" for several. */
+        /** "Finished" for one; "9 ear dramas · newest finished" for several. */
         val line: String
-            get() = if (count == 1) state else "$count productions · newest ${state.lowercase()}"
+            get() = if (count == 1) state else "$count ear dramas · newest ${state.lowercase()}"
     }
 
     /** [rows] arrive newest first (PlaysShare.libraryRows); groups keep the order of their newest row. */
@@ -111,12 +113,13 @@ fun rememberLibrarySide(): Pair<String, (String) -> Unit> {
 
 @Composable
 fun LibrarySideSwitch(side: String, onSide: (String) -> Unit) {
+    val haptics = rememberHaptics()
     val choices = listOf(LibraryModel.LISTENING to "Listening", LibraryModel.MAKING to "Making")
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp)) {
         choices.forEachIndexed { i, (key, label) ->
             SegmentedButton(
                 selected = side == key,
-                onClick = { onSide(key) },
+                onClick = { if (side != key) haptics(Haptic.Selection); onSide(key) },
                 shape = SegmentedButtonDefaults.itemShape(i, choices.size),
             ) { Text(label) }
         }
@@ -153,7 +156,7 @@ private fun UpNextRow(u: LibraryModel.Up, onOpenEpisode: (String) -> Unit) {
             showSeries = true,
             onOpen = { onOpenEpisode(u.row.id) },
             onPlay = { container.playback.play(u.row) },
-            supporting = "${formatClock(u.progress.positionMs)} of ${formatClock(u.progress.durationMs)}",
+            supporting = formatClock(u.progress.positionMs) + if (u.progress.durationMs > 0) " of ${formatClock(u.progress.durationMs)}" else "",
         )
     } else {
         QueueRow(u.row, onOpenEpisode) { container.playback.play(it) }
@@ -212,7 +215,7 @@ fun LazyListScope.makingItems(
         }
     }
     if (groups.isNotEmpty()) {
-        item(key = "productions-h") { SectionHeader("Productions") }
+        item(key = "productions-h") { SectionHeader("Ear dramas") }
         items(groups, key = { "g:" + it.scriptId }) { g ->
             if (g.count == 1) {
                 val production = g.newest.local
@@ -221,7 +224,7 @@ fun LazyListScope.makingItems(
                 else if (remote != null) RemoteProductionRow(remote, onOpenProduction)
             } else {
                 ListItem(
-                    modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "Open ${g.title} productions") { onOpenPlay(g.scriptId) },
+                    modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "Open ${g.title} ear dramas") { onOpenPlay(g.scriptId) },
                     headlineContent = { Text(g.title, style = MaterialTheme.typography.titleMedium) },
                     supportingContent = { Text(g.line, style = MaterialTheme.typography.labelMedium) },
                 )
@@ -291,7 +294,7 @@ fun PlayProductionsScreen(scriptId: String, onBack: () -> Unit, onOpenProduction
     }
     Scaffold(topBar = { BackBar(onBack, rows.firstOrNull()?.let { it.local?.title ?: it.remote?.title } ?: "") }) { padding ->
         if (rows.isEmpty()) {
-            EmptyMessage("No productions of this play.", Modifier.padding(padding))
+            EmptyMessage("No ear dramas of this play.", Modifier.padding(padding))
             return@Scaffold
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {

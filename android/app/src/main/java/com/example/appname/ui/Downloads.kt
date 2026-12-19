@@ -95,7 +95,7 @@ fun DownloadButton(detail: EpisodeDetail, folded: Boolean, modifier: Modifier = 
                 }
                 Icon(
                     Icons.Outlined.Close,
-                    contentDescription = "Cancel Download",
+                    contentDescription = "Cancel download",
                     modifier = Modifier.size(12.dp),
                 )
             }
@@ -115,7 +115,7 @@ fun DownloadButton(detail: EpisodeDetail, folded: Boolean, modifier: Modifier = 
             }
         }
         DownloadRecord.State.Failed -> IconButton(onClick = start, modifier = modifier.size(48.dp).tvFocusMark()) {
-            Icon(Icons.Outlined.Refresh, contentDescription = "Download failed. Try Again", tint = AppSemantics.colors.error)
+            Icon(Icons.Outlined.Refresh, contentDescription = "Download failed. Try again", tint = AppSemantics.colors.error)
         }
     }
 }
@@ -174,7 +174,7 @@ fun DownloadsScreen(onBack: () -> Unit, onOpenEpisode: (String) -> Unit) {
         },
     ) { padding ->
         if (groups.isEmpty()) {
-            EmptyMessage("No downloads", Modifier.padding(padding))
+            EmptyMessage("No downloads.", Modifier.padding(padding))
             return@Scaffold
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
@@ -213,27 +213,27 @@ fun DownloadsScreen(onBack: () -> Unit, onOpenEpisode: (String) -> Unit) {
                 ) {
                     Meta("${byteText(downloads.totalBytes)} on this device", Modifier.weight(1f))
                     if (records.values.any { it.state == DownloadRecord.State.Failed }) {
-                        TextButton(onClick = { downloads.retryAll() }, modifier = Modifier.tvFocusMark()) { Text("Try Again") }
+                        TextButton(onClick = { downloads.retryAll() }, modifier = Modifier.tvFocusMark()) { Text("Try again") }
                     }
                     TextButton(onClick = { confirmingAll = true }, modifier = Modifier.tvFocusMark()) {
-                        Text("Remove All Downloads", color = MaterialTheme.colorScheme.error)
+                        Text("Remove all downloads", color = MaterialTheme.colorScheme.error)
                     }
                 }
             }
         }
     }
     if (confirmingAll) {
-        ConfirmRemove("Remove all downloads?", "Remove All Downloads", onDismiss = { confirmingAll = false }) {
+        ConfirmRemove("Remove all downloads?", "Remove all downloads", onDismiss = { confirmingAll = false }) {
             downloads.removeAll()
         }
     }
     removingEpisode?.let { id ->
-        ConfirmRemove("Remove this download?", "Remove Download", onDismiss = { removingEpisode = null }) {
+        ConfirmRemove("Remove this download?", "Remove download", onDismiss = { removingEpisode = null }) {
             downloads.remove(id)
         }
     }
     removingSeries?.let { key ->
-        ConfirmRemove("Remove this series' downloads?", "Remove Downloads", onDismiss = { removingSeries = null }) {
+        ConfirmRemove("Remove this series' downloads?", "Remove downloads", onDismiss = { removingSeries = null }) {
             downloads.removeSeries(key)
         }
     }
@@ -333,7 +333,7 @@ fun SeriesDownloadAction(seriesKey: String, allIds: List<String>, season: String
         )
     }
     if (confirmingRemove) {
-        ConfirmRemove("Remove this series' downloads?", "Remove Downloads", onDismiss = { confirmingRemove = false }) {
+        ConfirmRemove("Remove this series' downloads?", "Remove downloads", onDismiss = { confirmingRemove = false }) {
             downloads.removeSeries(seriesKey)
         }
     }
@@ -369,13 +369,13 @@ private fun DownloadItem(
             Row {
                 if (record.state == DownloadRecord.State.Failed) {
                     IconButton(onClick = onRetry, modifier = Modifier.tvFocusMark()) {
-                        Icon(Icons.Outlined.Refresh, contentDescription = "Try Again")
+                        Icon(Icons.Outlined.Refresh, contentDescription = "Try again")
                     }
                 }
                 IconButton(onClick = onRemove, modifier = Modifier.tvFocusMark()) {
                     Icon(
                         if (active) Icons.Outlined.Close else Icons.Outlined.Delete,
-                        contentDescription = if (active) "Cancel Download" else "Remove Download",
+                        contentDescription = if (active) "Cancel download" else "Remove download",
                     )
                 }
             }

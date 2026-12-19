@@ -52,6 +52,26 @@ class SleepTimerTest {
         return out
     }
 
+    @Test fun `a minutes timer that ran out while paused counts again from Play`() {
+        val timer = SleepTimer()
+        timer.arm(SleepMode.Minutes(15), nowMs = 0)
+        val later = 20 * 60_000L
+        timer.renewIfLapsed(later)
+        assertEquals(SleepState.Armed(SleepMode.Minutes(15), later + 15 * 60_000L), timer.state)
+        assertFalse(timer.tick(later + 1_000, null, 1f).pause)
+    }
+
+    @Test fun `renewing leaves a running timer and an end of episode timer alone`() {
+        val running = SleepTimer()
+        running.arm(SleepMode.Minutes(15), nowMs = 0)
+        running.renewIfLapsed(60_000)
+        assertEquals(SleepState.Armed(SleepMode.Minutes(15), 15 * 60_000L), running.state)
+        val end = SleepTimer()
+        end.arm(SleepMode.EndOfEpisode, nowMs = 0)
+        end.renewIfLapsed(99 * 60_000L)
+        assertEquals(SleepState.Armed(SleepMode.EndOfEpisode, null), end.state)
+    }
+
     @Test fun `the timer keeps every R20 rule`() {
         assertEquals(emptyList<String>(), r20Violations { SleepTimer() })
     }

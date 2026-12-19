@@ -1,5 +1,6 @@
 package com.example.appname.ui.screens
 
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -46,6 +47,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -124,7 +126,7 @@ fun RadioScreen(onOpenEpisode: (String) -> Unit, onBack: () -> Unit) {
     val dbVersion by container.catalog.dbVersion.collectAsState()
     var attempt by remember { mutableIntStateOf(0) }
     // Decision 067: the year the listener picked for today, or null for the published one.
-    var picked by remember(date) { mutableStateOf<String?>(null) }
+    var picked by rememberSaveable(date) { mutableStateOf<String?>(null) }
     val load by produceState<RadioLoad>(RadioLoad.Loading, date, dbVersion, attempt, picked) {
         if (value is RadioLoad.Failed) value = RadioLoad.Loading
         value = RadioLoad.load(
@@ -293,7 +295,7 @@ private fun Evening(
                     style = MaterialTheme.typography.labelMedium,
                     color = if (link) OnAir.colors.link else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
-                        .then(if (link) Modifier.clickable { uri.openUri(url) } else Modifier)
+                        .then(if (link) Modifier.clickable { uri.openUri(url) }.minimumInteractiveComponentSize() else Modifier)
                         .padding(horizontal = Spacing.S4.dp, vertical = Spacing.S3.dp),
                 )
             }

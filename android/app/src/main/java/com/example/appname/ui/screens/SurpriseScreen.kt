@@ -9,7 +9,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -47,8 +46,7 @@ import com.example.appname.ui.HeadBoard
 import com.example.appname.ui.PlayHeadBoard
 import com.example.appname.ui.episodeTitle
 import com.example.appname.ui.formatAirDate
-import com.example.appname.ui.playButtonColors
-import com.example.appname.ui.tvFocusMark
+import com.example.appname.ui.PlayButton
 import com.example.appname.ui.LocalAppContainer
 import com.example.appname.ui.SectionHeader
 import com.example.appname.ui.theme.Spacing
@@ -167,9 +165,6 @@ fun SurpriseScreen(onBack: () -> Unit, onOpenEpisode: (String) -> Unit, onOpenSc
 @Composable
 private fun PlayPick(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Column(Modifier.padding(horizontal = Spacing.S4.dp)) {
-        Button(onClick = onClick, colors = playButtonColors(), modifier = modifier.tvFocusMark()) {
-            Icon(Icons.Filled.PlayArrow, contentDescription = null)
-            Text(label, Modifier.padding(start = Spacing.S2.dp), maxLines = 1)
-        }
+        PlayButton(label, onClick, modifier)
     }
 }

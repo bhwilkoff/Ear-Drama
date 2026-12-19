@@ -58,6 +58,7 @@ class MainActivity : ComponentActivity() {
         // A recreated Activity keeps its back stacks; only a fresh launch routes the link.
         if (savedInstanceState == null) handleDeepLink(intent)
         if (savedInstanceState == null) handleText(intent)
+        if (savedInstanceState == null) handlePlayer(intent)
         // A recreated Activity (rotation) must not re-open the launch doors.
         if (savedInstanceState == null) openDoors(intent)
 
@@ -84,7 +85,12 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         handleDeepLink(intent)
         handleText(intent)
+        handlePlayer(intent)
         openDoors(intent)
+    }
+
+    private fun handlePlayer(intent: Intent?) {
+        if (intent?.getBooleanExtra(com.example.appname.navigation.EXTRA_OPEN_PLAYER, false) == true) inbox += InboxRequest.OpenPlayer
     }
 
     /**

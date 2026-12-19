@@ -1,5 +1,6 @@
 package com.example.appname.ui
 
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -124,7 +125,7 @@ fun TextLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
         color = OnAir.colors.link,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        modifier = modifier.tvFocusMark().clickable(role = Role.Button, onClick = onClick).padding(vertical = Spacing.S2.dp),
+        modifier = modifier.tvFocusMark().clickable(role = Role.Button, onClick = onClick).minimumInteractiveComponentSize(),
     )
 }
 

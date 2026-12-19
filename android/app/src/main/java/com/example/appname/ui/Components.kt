@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
@@ -40,6 +41,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import com.example.appname.data.Artwork
+import com.example.appname.data.DownloadRecord
+import com.example.appname.data.RowStatus
+import com.example.appname.data.Progress
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.contentDescription
@@ -161,6 +165,22 @@ private fun RetryMessage(text: String, modifier: Modifier) {
 @Composable
 fun playButtonColors(): ButtonColors =
     ButtonDefaults.buttonColors(containerColor = OnAir.colors.play, contentColor = OnAir.colors.onPlay)
+
+/** The one Play button (ANDROID-DESIGN R10): the ink fill, the triangle, the standard icon gap, one line of words. */
+@Composable
+fun PlayButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.tvFocusMark(),
+        enabled = enabled,
+        colors = playButtonColors(),
+        contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
+    ) {
+        Icon(Icons.Filled.PlayArrow, contentDescription = null)
+        Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+        Text(label, maxLines = 1)
+    }
+}
 
 /** The filled Start recording button: red, which means recording and nothing else (§6.1a). */
 @Composable
@@ -337,7 +357,14 @@ fun EpisodeListItem(
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val title = episodeTitle(row)
-    val length = formatLength(row.lengthSeconds)
+    val container = LocalAppContainer.current
+    val changes by container.user.changes.collectAsState()
+    val progress by produceState<Progress?>(null, row.id, changes) { value = container.user.progress(row.id) }
+    val records by container.downloads.records.collectAsState()
+    val downloaded = records[row.id]?.state == DownloadRecord.State.Downloaded
+    val played = RowStatus.played(progress)
+    val left = RowStatus.left(progress)
+    val length = left ?: formatLength(row.lengthSeconds)
     val date = formatAirDate(row.airDate)
     Box {
         GrammarRow(
@@ -350,10 +377,14 @@ fun EpisodeListItem(
             modifier = modifier,
             sub = if (showSeries) listOf(row.seriesName, if (showDate) date ?: "Undated" else null, supporting) else listOf(supporting),
             length = length,
+            played = played,
+            downloaded = downloaded,
             onPlay = onPlay,
             playDescription = "Play $title",
-            description = listOfNotNull(title, row.seriesName.takeIf { showSeries }, (date ?: "Undated").takeIf { showDate }, supporting, length)
-                .joinToString(", "),
+            description = listOfNotNull(
+                title, row.seriesName.takeIf { showSeries }, (date ?: "Undated").takeIf { showDate }, supporting, length,
+                "Played".takeIf { played }, "Downloaded".takeIf { downloaded },
+            ).joinToString(", "),
             onLongClick = { menuOpen = true },
             quote = quote,
         )

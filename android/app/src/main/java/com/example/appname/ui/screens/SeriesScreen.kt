@@ -14,7 +14,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -43,7 +42,7 @@ import com.example.appname.data.SeriesRow
 import com.example.appname.navigation.SiteLinks
 import com.example.appname.ui.AboutBlock
 import com.example.appname.ui.ActionRow
-import com.example.appname.ui.playButtonColors
+import com.example.appname.ui.PlayButton
 import com.example.appname.ui.ClaimTvFocus
 import com.example.appname.ui.EmptyMessage
 import com.example.appname.ui.EpisodeListItem
@@ -212,10 +211,7 @@ fun LazyListScope.seriesHead(series: SeriesRow, following: Boolean, onOpenGenre:
             ActionRow(Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S3.dp)) { fit ->
                 val grow = Modifier.weight(1f).tvFocusMark()
                 if (onPlay != null) {
-                    Button(onClick = onPlay, modifier = grow, colors = playButtonColors()) {
-                        Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                        Text("Play", Modifier.padding(start = Spacing.S2.dp), maxLines = 1)
-                    }
+                    PlayButton("Play", onPlay, Modifier.weight(1f))
                 }
                 if (following) {
                     FilledTonalButton(onClick = toggle, modifier = grow) {

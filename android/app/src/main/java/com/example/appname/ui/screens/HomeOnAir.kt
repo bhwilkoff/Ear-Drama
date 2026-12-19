@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.appname.data.LabelItem
@@ -190,7 +191,7 @@ fun HomeDial(entries: List<DialEntry>, liveStation: String?, onTune: (DialEntry)
             val name = e.station.name
             val say = e.show?.let { "${if (listening) "Listening live to" else "Listen live to"} $name: $it" } ?: "$name: nothing on"
             Column(
-                Modifier.width(96.dp)
+                Modifier.width(96.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.5f))
                     .tvFocusMark()
                     .then(if (e.on != null) Modifier.clickable(onClickLabel = if (listening) "Stop" else "Tune in") { onTune(e) } else Modifier)
                     .semantics(mergeDescendants = true) { contentDescription = say; selected = listening },

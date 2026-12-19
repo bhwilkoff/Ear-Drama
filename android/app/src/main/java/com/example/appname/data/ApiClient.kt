@@ -112,6 +112,21 @@ class ApiClient @Inject constructor() {
     suspend fun tonight(url: String = TONIGHT_URL): TonightFile? =
         if (url == TONIGHT_URL) tonightDay.get { fetchTonight(url) } else fetchTonight(url)
 
+    /** Where the last tonight.json and stations.json are kept, so a cold start draws Home at once (F13). Null in tests. */
+    var homeCache: java.io.File? = null
+
+    private fun keep(name: String, text: String) {
+        runCatching { homeCache?.let { it.mkdirs(); java.io.File(it, name).writeText(text) } }
+    }
+
+    private fun kept(name: String): String? = runCatching { homeCache?.let { java.io.File(it, name).takeIf(java.io.File::isFile)?.readText() } }.getOrNull()
+
+    /** The tonight.json this device last fetched, from disk; null when none or unreadable. */
+    suspend fun keptTonight(): TonightFile? = withContext(Dispatchers.IO) { kept(TONIGHT_FILE)?.let { runCatching { TonightFile.decode(it) }.getOrNull() } }
+
+    /** The stations.json this device last fetched, from disk; null when none or unreadable. */
+    suspend fun keptStations(): List<Station>? = withContext(Dispatchers.IO) { kept(STATIONS_FILE)?.let { runCatching { StationsFile.decode(it) }.getOrNull() } }
+
     private val tonightDay = DayCache<TonightFile>()
     private val stationsDay = DayCache<List<Station>>()
 
@@ -119,7 +134,8 @@ class ApiClient @Inject constructor() {
         okHttp.newCall(Request.Builder().url(url).header("Accept", "application/json").build()).execute().use { response ->
             if (response.code == 404) return@use null
             if (!response.isSuccessful) throw IOException("HTTP ${response.code} for $url")
-            TonightFile.decode(response.body.string())
+            val text = response.body.string()
+            TonightFile.decode(text).also { keep(TONIGHT_FILE, text) }
         }
     }
 
@@ -135,7 +151,8 @@ class ApiClient @Inject constructor() {
         okHttp.newCall(Request.Builder().url(url).header("Accept", "application/json").build()).execute().use { response ->
             if (response.code == 404) return@use emptyList()
             if (!response.isSuccessful) throw IOException("HTTP ${response.code} for $url")
-            StationsFile.decode(response.body.string())
+            val text = response.body.string()
+            StationsFile.decode(text).also { keep(STATIONS_FILE, text) }
         }
     }
 
@@ -148,6 +165,8 @@ class ApiClient @Inject constructor() {
 
         const val STATIONS_URL = "https://github.com/bhwilkoff/Ear-Drama/releases/download/catalog-latest/stations.json"
         const val TONIGHT_URL = "https://github.com/bhwilkoff/Ear-Drama/releases/download/catalog-latest/tonight.json"
+        private const val TONIGHT_FILE = "tonight.json"
+        private const val STATIONS_FILE = "stations.json"
         const val USER_AGENT = "EarDrama-Android (https://eardrama.org)"
     }
 

@@ -1,5 +1,6 @@
 package com.example.appname.ui
 
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -206,6 +207,7 @@ fun CastAndCredits(credits: List<Credit>, onOpenPerson: (String) -> Unit, modifi
                             .fillMaxWidth()
                             .tvFocusMark()
                             .clickable(onClickLabel = "Open ${c.name}") { onOpenPerson(c.personId) }
+                            .minimumInteractiveComponentSize()
                             .padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp),
                     )
                 }

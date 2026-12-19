@@ -115,6 +115,8 @@ fun AppRoot(
     LaunchedEffect(muted) { container.playback.muted = muted }
     val nowPlaying by container.playback.state.collectAsState()
     NotificationAsk(nowPlaying.isPlaying, container.isTelevision)
+    // A killed app that comes back with the sheet open and nothing loaded does not show an empty sheet (F27).
+    LaunchedEffect(nowPlaying.episode == null) { if (nowPlaying.episode == null) playerOpen = false }
     BackHandler(enabled = selected != Tab.Home && stack.size == 1) { selected = Tab.Home }
     // Before any screen's focus claim runs: a key pressed from here on belongs to the new screen.
     val top = stack.lastOrNull()
@@ -241,6 +243,7 @@ fun AppRoot(
                     selected = Tab.Record
                     stacks.getValue(Tab.Record).navigateTo(Route.AddScript)
                 }
+                InboxRequest.OpenPlayer -> if (container.playback.state.value.episode != null) playerOpen = true
                 InboxRequest.EndDoor -> {
                     container.playback.stop()
                     playerOpen = false
@@ -305,7 +308,6 @@ fun AppRoot(
             openLink = { href ->
                 val url = com.example.appname.plays.JoinCore.ORIGIN + href
                 com.example.appname.navigation.DeepLink.parse(url)?.let { inbox.add(it) } ?: runCatching { uriHandler.openUri(url) }
-                Unit
             },
             openVoiceSettings = { voicesRequest += 1; selected = Tab.Library },
             exit = roomExit,
@@ -379,6 +381,7 @@ fun AppRoot(
                                     onOpenProduction = openProduction,
                                     onRead = openReader,
                                     onOpenStudio = openStudio,
+                                    onLibrary = { haptics(Haptic.Selection); selected = Tab.Library },
                                 )
                             }
                             entry<Route.Surprise> {
@@ -549,7 +552,7 @@ fun AppRoot(
                 }
             }
         }
-        if (playerOpen) {
+        if (playerOpen && nowPlaying.episode != null) {
             PlayerSheet(
                 onDismiss = { playerOpen = false },
                 onOpenEpisode = { id -> playerOpen = false; openEpisode(id) },

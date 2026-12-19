@@ -3,6 +3,7 @@ package com.example.appname.ui
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -26,31 +27,36 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 private val Slot = 20.dp
+private val Thin = 12.dp
 
 /**
  * Browse's A to Z fast-scroll rail: the letters down the trailing edge; a touch or a drag along
  * them jumps to that letter's first show, with the selection haptic per letter. TalkBack gets one
- * custom action per letter instead of a strip of twenty-seven tiny targets.
+ * custom action per letter instead of a strip of twenty-seven tiny targets. A short or landscape
+ * screen shrinks each slot to fit; under 12 dp a slot, every other letter is drawn (F34).
  */
 @Composable
 fun LetterRail(letters: List<String>, onJump: (String) -> Unit, modifier: Modifier = Modifier) {
     val haptics = rememberHaptics()
-    val slotPx = with(LocalDensity.current) { Slot.toPx() }
     var last by remember { mutableStateOf<String?>(null) }
-    fun pick(y: Float) {
-        val letter = letters.getOrNull((y / slotPx).toInt().coerceIn(0, letters.lastIndex)) ?: return
-        if (letter != last) {
-            last = letter
-            haptics(Haptic.Selection)
-            onJump(letter)
+    BoxWithConstraints(modifier.padding(end = 2.dp)) {
+        val fitted = minOf(Slot, maxHeight / letters.size.coerceAtLeast(1))
+        val drawn = if (fitted < Thin) letters.filterIndexed { i, _ -> i % 2 == 0 } else letters
+        val slot = minOf(Slot, maxHeight / drawn.size.coerceAtLeast(1))
+        val slotPx = with(LocalDensity.current) { slot.toPx() }
+        fun pick(y: Float) {
+            val letter = drawn.getOrNull((y / slotPx).toInt().coerceIn(0, drawn.lastIndex)) ?: return
+            if (letter != last) {
+                last = letter
+                haptics(Haptic.Selection)
+                onJump(letter)
+            }
         }
-    }
-    Box(modifier.padding(end = 2.dp)) {
         Column(
             Modifier
                 .width(Slot)
-                .pointerInput(letters) { detectTapGestures { pick(it.y) } }
-                .pointerInput(letters) {
+                .pointerInput(drawn, slotPx) { detectTapGestures { pick(it.y) } }
+                .pointerInput(drawn, slotPx) {
                     detectVerticalDragGestures(
                         onDragStart = { pick(it.y) },
                         onDragEnd = { last = null },
@@ -65,8 +71,8 @@ fun LetterRail(letters: List<String>, onJump: (String) -> Unit, modifier: Modifi
                 },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            letters.forEach { l ->
-                Box(Modifier.size(Slot), contentAlignment = Alignment.Center) {
+            drawn.forEach { l ->
+                Box(Modifier.size(Slot, slot), contentAlignment = Alignment.Center) {
                     Text(
                         l,
                         style = MaterialTheme.typography.labelMedium,
