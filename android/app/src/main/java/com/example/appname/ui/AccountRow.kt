@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material3.AlertDialog
+import kotlinx.coroutines.launch
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -80,7 +81,7 @@ fun AccountRow(modifier: Modifier = Modifier) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AccountSheet(accounts: Accounts, onDismiss: () -> Unit, why: String = "Sign in to sync") {
+private fun AccountSheet(accounts: Accounts, onDismiss: () -> Unit, why: String = "Sign in to sync", remove: Pair<String, () -> Unit>? = null) {
     val activity = LocalActivity.current
     val account by accounts.account.collectAsState()
     val running by accounts.sync.running.collectAsState()
@@ -88,6 +89,10 @@ private fun AccountSheet(accounts: Accounts, onDismiss: () -> Unit, why: String 
     val notice by accounts.notice.collectAsState()
     val television = LocalIsTelevision.current
     var confirming by remember { mutableStateOf(false) }
+    var signingOut by remember { mutableStateOf(false) }
+    var clearing by remember { mutableStateOf(false) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val plays = LocalAppContainer.current.plays
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
@@ -110,6 +115,7 @@ private fun AccountSheet(accounts: Accounts, onDismiss: () -> Unit, why: String 
                         }
                     }
                 }
+                remove?.let { (title, run) -> OutlinedButton(onClick = run, modifier = Modifier.fillMaxWidth()) { Text("Delete $title") } }
             } else {
                 Text(signedInWith(current), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                 Text(syncLine(current, running), style = MaterialTheme.typography.bodyMedium)
@@ -118,16 +124,42 @@ private fun AccountSheet(accounts: Accounts, onDismiss: () -> Unit, why: String 
                 FilledTonalButton(onClick = accounts::syncNow, enabled = !running && !busy, modifier = Modifier.fillMaxWidth()) {
                     Text("Sync now")
                 }
-                OutlinedButton(onClick = accounts::signOut, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(onClick = { signingOut = true }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                     Text("Sign out")
                 }
                 TextButton(onClick = { confirming = true }, enabled = !busy && activity != null, modifier = Modifier.fillMaxWidth()) {
                     Text("Delete account", color = MaterialTheme.colorScheme.error)
                 }
             }
+            if (!television) TextButton(onClick = { clearing = true }, modifier = Modifier.fillMaxWidth()) { Text("Clear this device") }
         }
     }
 
+    if (signingOut) {
+        AlertDialog(
+            onDismissRequest = { signingOut = false },
+            title = { Text("Sign out") },
+            text = {
+                Column {
+                    TextButton(onClick = { signingOut = false; accounts.signOut(keep = true) }, modifier = Modifier.fillMaxWidth()) { Text("Keep listening on this device") }
+                    TextButton(onClick = { signingOut = false; accounts.signOut(keep = false) }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Clear listening from this device", color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { signingOut = false }) { Text("Cancel") } },
+        )
+    }
+    if (clearing) {
+        AlertDialog(
+            onDismissRequest = { clearing = false },
+            text = { Text("Clear this device? Scripts, sounds, marks and notes made here are deleted. Recordings stay.") },
+            confirmButton = {
+                TextButton(onClick = { clearing = false; scope.launch { plays.clearDevice() } }) { Text("Clear this device", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { clearing = false }) { Text("Cancel") } },
+        )
+    }
     if (confirming) {
         AlertDialog(
             onDismissRequest = { confirming = false },
@@ -159,9 +191,9 @@ private fun syncLine(account: StoredAccount, running: Boolean): String {
 
 /** The sign-in sheet at the moment a signed-out person acts (taking a part): [why] is the heading. Closes itself once signed in. */
 @Composable
-fun SignInSheet(why: String, onDismiss: () -> Unit) {
+fun SignInSheet(why: String, onDismiss: () -> Unit, remove: Pair<String, () -> Unit>? = null) {
     val accounts = LocalAppContainer.current.accounts
     val account by accounts.account.collectAsState()
     LaunchedEffect(account != null) { if (account != null) onDismiss() }
-    AccountSheet(accounts, onDismiss, why)
+    AccountSheet(accounts, onDismiss, why, remove)
 }

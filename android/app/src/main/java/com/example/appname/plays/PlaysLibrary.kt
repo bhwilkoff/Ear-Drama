@@ -79,6 +79,15 @@ class PlaysLibrary(private val context: Context, transport: LibraryTransport? = 
         }
     }
 
+    /** Clear this device (Decision 099): the scripts, sounds, marks and notes the last person left. Recordings stay; each has its own delete. */
+    suspend fun clearDevice() = withContext(Dispatchers.IO) {
+        own.list().forEach { deleteOwn(it.id) }
+        ownSounds.list().forEach { ownSounds.remove(it.id) }
+        val marks = MarksDatabase.get(context).marks()
+        marks.all().map { it.scriptId }.distinct().forEach { marks.deleteFor(it) }
+        AgeGate.forgetSession()
+    }
+
     /** A play's published phonemes for the downloaded voices; null for a held play or with no published index. */
     suspend fun phonemes(id: String): String? = feed.phonemes(id)
 
@@ -111,6 +120,9 @@ class PlaysLibrary(private val context: Context, transport: LibraryTransport? = 
 
     /** Why the sign-in sheet is up, set where a production could not begin without an account; the root shows it. */
     val accountAsk = MutableStateFlow<String?>(null)
+
+    /** With [accountAsk]: the one production here (id, title) whose deletion would lift the limit. */
+    val accountAskRemove = MutableStateFlow<Pair<String, String>?>(null)
 
     private val leaving = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 

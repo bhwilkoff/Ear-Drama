@@ -30,6 +30,7 @@ class SyncEngine(
     private val device: String,
     /** The open catalog's (contract §3.5): another device's rows may name an id it moved. */
     private val forwarding: suspend () -> IdForwarding? = { null },
+    private val memory: SignOutMemory? = null,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     private val lock = Mutex()
@@ -47,7 +48,7 @@ class SyncEngine(
         _running.value = true
         try {
             if (start.mergePending) {
-                val everything = user.localChanges(all = true)
+                val everything = user.localChanges(all = true, after = memory?.mergeAfter(start.userId) ?: 0L)
                 send(everything, worker::merge)
                 worker.update(start.userId) { it.copy(mergePending = false, cursor = 0) }
             } else {
@@ -69,6 +70,12 @@ class SyncEngine(
         } finally {
             _running.value = false
         }
+    }
+
+    /** Signing out (Decision 099): remember whose listening this was, and clear it when the person chose to. */
+    suspend fun signedOut(userId: String, keep: Boolean) {
+        memory?.remember(userId, now())
+        if (!keep) user.clearListening()
     }
 
     /** In parts of at most [MAX_ROWS]; the queue rides the first. Each part sent is marked clean. */
@@ -99,5 +106,20 @@ class SyncEngine(
         is WorkerException -> "Sync failed: the server answered ${e.status}."
         is IOException -> "Sync failed: no connection to the server."
         else -> "Sync failed."
+    }
+}
+
+/**
+ * Which account this device's listening was last synced to, and when it signed out (Decision 099). A kept listening merges up
+ * whole into that same account at its next sign-in; into any other account only rows changed after the sign-out go, so one
+ * student's listening never lands in the next student's account.
+ */
+class SignOutMemory(private val prefs: android.content.SharedPreferences) {
+    fun remember(userId: String, at: Long) = prefs.edit().putString("account", userId).putLong("at", at).apply()
+
+    /** The cut-off for the merge into [userId]: 0 sends everything. */
+    fun mergeAfter(userId: String): Long {
+        val last = prefs.getString("account", null) ?: return 0L
+        return if (last == userId) 0L else prefs.getLong("at", 0L)
     }
 }

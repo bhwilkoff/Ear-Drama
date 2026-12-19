@@ -76,6 +76,13 @@ class UserStore private constructor(private val connection: SQLiteConnection, pr
     }
 
     /** Removes an episode from this listener's history, as a marker that syncs. No Android verb calls it yet. */
+    /** Sign out with Clear (Decision 099): this device's history, queue and follows; the account keeps its copy. */
+    suspend fun clearListening() = write {
+        connection.execSQL("DELETE FROM progress")
+        connection.execSQL("DELETE FROM follows")
+        connection.execSQL("DELETE FROM queue_state")
+    }
+
     suspend fun forget(episodeId: String) = write {
         putProgress(episodeId, 0, 0, finished = false, deleted = true, at = now(), dirty = true)
     }
@@ -135,8 +142,8 @@ class UserStore private constructor(private val connection: SQLiteConnection, pr
     }
 
     /** The rows to upload: those changed here since the last upload, or every row when [all] (the merge). */
-    suspend fun localChanges(all: Boolean): LocalChanges = read {
-        val where = if (all) "" else " WHERE dirty = 1"
+    suspend fun localChanges(all: Boolean, after: Long = 0L): LocalChanges = read {
+        val where = if (all) (if (after > 0) " WHERE updated_at > $after" else "") else " WHERE dirty = 1"
         val history = connection.prepare(
             "SELECT episode_id, position_ms, duration_ms, finished, deleted, updated_at FROM progress$where",
         ).use { stmt ->
@@ -159,7 +166,7 @@ class UserStore private constructor(private val connection: SQLiteConnection, pr
         val follows = connection.prepare("SELECT series_id, following, updated_at FROM follows$where").use { stmt ->
             buildList { while (stmt.step()) add(FollowRow(stmt.getText(0), stmt.getLong(1) != 0L, stmt.getLong(2))) }
         }
-        val queue = readQueue()?.takeIf { all || it.dirty }?.let { QueueState(it.items, it.updatedAt) }
+        val queue = readQueue()?.takeIf { if (all) after == 0L || it.updatedAt > after else it.dirty }?.let { QueueState(it.items, it.updatedAt) }
         LocalChanges(history, follows, queue)
     }
 

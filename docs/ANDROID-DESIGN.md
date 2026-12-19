@@ -1158,6 +1158,13 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   11. **Sign out asks about this device's listening** (§4.11): an `AlertDialog`, "Sign out", with **Keep
      listening on this device**, **Clear listening from this device** (the error color) and Cancel; the
      merge rule is WEB-DESIGN §4.11's.
+     Built 2026-12-19: `SignOutMemory` (which account the listening was last synced to and when it signed out) and
+     `UserStore.localChanges(all, after)`; Clear removes history, queue and follows (`UserStore.clearListening`).
+     **Clear this device** (the account sheet, signed in or out, never on a TV) asks, then removes the scripts, sounds, marks
+     and notes made here (`PlaysLibrary.clearDevice`); recordings stay. The limit counts only the person's own productions
+     with a take (`Production.personal`: never a reading's `room`, never a class seat's); its refusal sheet offers
+     **Delete {title}** beside sign-in when exactly one production holds a take. Signed out the age answer lasts the
+     session in memory and nothing is written.
   12. **Words** (PLAYS-DESIGN §2.15): "ear drama" wherever a label said production; **Invite** where the cast
      sheet said Share (one button that shares, makes the link and opens the system share sheet, audit A13);
      **Delete unused takes**, with the studio's confirmation, on the cast sheet too.

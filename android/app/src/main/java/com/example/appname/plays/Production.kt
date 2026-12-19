@@ -291,8 +291,12 @@ data class Production(
         fun headingOf(whole: PlayScript, title: String): String? = title.removePrefix("${whole.title}, ").takeIf { it != title && it.isNotBlank() }
 
         /** Signed out, a production on this device that holds a take makes the next one a second (Decision 079); an empty one does not count. */
-        fun secondNeedsAccount(productions: List<Production>, signedIn: Boolean): Boolean =
-            !signedIn && productions.any { !it.isEmpty }
+        fun secondNeedsAccount(productions: List<Production>, signedIn: Boolean, isLinked: (String) -> Boolean = { false }): Boolean =
+            !signedIn && personal(productions, isLinked).isNotEmpty()
+
+        /** What counts toward the limit (Decision 099): the person's own productions with a take; a class seat's and a reading's never do. */
+        fun personal(productions: List<Production>, isLinked: (String) -> Boolean = { false }): List<Production> =
+            productions.filter { !it.isEmpty && it.room == null && !isLinked(it.id) }
 
         /** Local, unshared productions with no take: removed rather than listed (PLAYS-DESIGN §2.3 rule 3a). */
         fun abandoned(productions: List<Production>, isShared: (String) -> Boolean): List<String> =

@@ -18,10 +18,32 @@ object AgeGate {
     /** The years to pick from, this year back [OLDEST] years, newest first. */
     fun years(year: Int): List<Int> = List(OLDEST) { year - it }
 
-    /** The stored answer: true is 13 and over, false is under 13, null is not asked yet. */
-    class Store(private val prefs: SharedPreferences) {
-        fun known(): Boolean? = if (prefs.contains(KEY)) prefs.getBoolean(KEY, false) else null
-        fun keep(over13: Boolean) = prefs.edit { putBoolean(KEY, over13) }
+    @Volatile private var session: Boolean? = null
+
+    /** Signed out an answer lasts for the session only and nothing is written; signing out or clearing the device forgets it. */
+    fun forgetSession() { session = null }
+
+    /**
+     * The stored answer: true is 13 and over, false is under 13, null is not asked yet. It belongs to the person (Decision 099),
+     * kept as `ed.over13.{account id}`; the old device-wide `ed.over13` is deleted unread.
+     */
+    class Store(private val prefs: SharedPreferences, private val accountId: () -> String? = { null }) {
+        init { if (prefs.contains(KEY)) prefs.edit { remove(KEY) } }
+
+        private fun key(id: String) = "$KEY.$id"
+
+        fun known(): Boolean? {
+            val id = accountId() ?: return session
+            return if (prefs.contains(key(id))) prefs.getBoolean(key(id), false) else null
+        }
+
+        fun keep(over13: Boolean) {
+            val id = accountId()
+            if (id == null) session = over13 else prefs.edit { putBoolean(key(id), over13) }
+        }
+
+        /** Removed at sign-out and at account deletion. */
+        fun forget(id: String) = prefs.edit { remove(key(id)) }
     }
 }
 

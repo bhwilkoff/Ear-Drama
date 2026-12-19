@@ -17,6 +17,8 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -528,6 +530,11 @@ fun AppRoot(
             ListenTogetherSheet(initialCode = roomCode, onDismiss = { roomSheet = false; roomCode = "" })
         }
         // A production that could not begin without an account (Decision 079): the reason and the sign-in, in place of the studio.
-        accountAsk?.let { why -> SignInSheet(why) { container.plays.accountAsk.value = null } }
+        val askRemove by container.plays.accountAskRemove.collectAsState()
+        val askScope = rememberCoroutineScope()
+        accountAsk?.let { why ->
+            val clear = { container.plays.accountAsk.value = null; container.plays.accountAskRemove.value = null }
+            SignInSheet(why, clear, askRemove?.let { (id, title) -> title to { askScope.launch { container.plays.delete(id) }; clear() } })
+        }
     }
 }
