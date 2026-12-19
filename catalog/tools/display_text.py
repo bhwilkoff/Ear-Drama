@@ -52,6 +52,13 @@ SERIES_REASONS = {"S_DATED": "series_name_is_a_date", "S_RUNTOGETHER": "series_n
                   "S_LOWER": "series_name_is_an_identifier", "S_COLLECTION": "series_is_an_uploaders_grab_bag"}
 
 
+OUT_OF_SCOPE_NAME = re.compile(r"\b(?:jingles?|concerts?|orchestras?|music(?:al)? library|mini\s?albums?|original albums?|film music|"
+                               r"symphon(?:y|ic))\b|\bsingers\b", re.I)
+
+
+SERIES_LABEL_NUMBER = re.compile(r"^(?:[^\W\d_]+(?:\s[^\W\d_]+)?[\s-]?[A-Za-z]?\d{1,6}|track\s*\d+\s*of\s*\d+|[A-Za-z]\d\s+[A-Za-z]{2,5}\s+\d+)$", re.I)
+
+
 def series_withheld(shown_name, key, own_key):
     """The reason a series is not shown, or None. `own_key`: the series exists only because an upload named it
     (no spine, OTRR or editorial source knows it); a grab bag is judged only then."""
@@ -63,6 +70,10 @@ def series_withheld(shown_name, key, own_key):
         return "series_name_is_a_file_name"
     if own_key and (COUNTED_BAG.match(shown_name.strip()) or GENRE_YEAR.match(shown_name.strip())):
         return "series_is_an_uploaders_grab_bag"
+    if own_key and SERIES_LABEL_NUMBER.match(shown_name.strip()):
+        return "series_name_is_an_identifier"
+    if OUT_OF_SCOPE_NAME.search(shown_name):
+        return "out_of_scope_music_set"
     for c in TD.series_defects(shown_name, key):
         if c == "S_COLLECTION" and not (own_key or GRAB_BAG.match(shown_name.strip())):
             continue
@@ -133,9 +144,15 @@ ISO_IN_TITLE = re.compile(r"(?<![\d])((?:19|20)\d\d)[-.](\d\d)[-.](\d\d)(?!\d)")
 UPLOADER_NOTE = re.compile(r"\s*\*{2,}[^*]*\*{2,}")
 
 
+FILE_RESIDUE = re.compile(r"^of\s+\d+\s+(?=\S)|\s*\bOTRRPG?\b\s*|(?:\s*\b[A-Za-z]+\s+\d{5,}\s+)?\s*\b[A-Za-z]\s+access(?:\.HD)?\s*$")
+
+
 def strip_uploader_note(text):
-    """An uploader's asterisk-wrapped note ("The Shadow Recreations **Updated 1 27 **") is raw upload residue: removed."""
-    return re.sub(r"\s{2,}", " ", UPLOADER_NOTE.sub("", text or "")).strip()
+    """An uploader's asterisk-wrapped note ("The Shadow Recreations **Updated 1 27 **") is raw upload residue: removed.
+    So is a leading "of 5" (the tail of "1 of 5"), an OTRRPG tag, and a trailing file code ("Casacsh 002240 a access.HD";
+    CT-07, CT-09): what is left is the title, or nothing, and the title is composed from the record's data."""
+    t = re.sub(r"\s{2,}", " ", UPLOADER_NOTE.sub("", text or "")).strip()
+    return re.sub(r"\s{2,}", " ", FILE_RESIDUE.sub(" ", t)).strip(" -\u2013")
 
 
 ARCHIVE_CODE = re.compile(r"\s*[(\[]\s*(?:[A-Z]{1,4}\s+)?(?:REEL|TAPE|DISC)\s*#?\d[\w.\-]*(?:\s+TRACK\s*\d+)?\s*[)\]]\s*$", re.I)
@@ -1291,6 +1308,25 @@ def same_day_in_series(eps, moved, one_show=()):
                 continue
             if eps[keep][3] or eps[e][3] or (a and b and (a <= b or b <= a)) or eps[e][4] in one_show:
                 out[e] = keep
+    return out
+
+
+def same_numbered_broadcasts(rows):
+    """CT-03 (audit 2026-12): {old id: surviving id} for episodes of one series on one air date that carry the same
+    episode number: one broadcast listed twice under two titles (a copy's own file name against the log's title),
+    whatever the titles say. `rows`: {id: (series key, air date, num, served as clean)}. A clean copy survives
+    an unclaimed one; an unclaimed copy never joins a clean episode (_rights_allow)."""
+    by = {}
+    for eid in sorted(rows):
+        sk, air, num, _clean = rows[eid]
+        if air and len(air) == 10 and num:
+            by.setdefault((sk, air, num), []).append(eid)
+    out = {}
+    for ids in by.values():
+        ids = sorted(ids, key=lambda e: (not rows[e][3], e))
+        for e in ids[1:]:
+            if _rights_allow((0, 0, 0, 0, 0, rows[ids[0]][3]), (0, 0, 0, 0, 0, rows[e][3])):
+                out[e] = ids[0]
     return out
 
 

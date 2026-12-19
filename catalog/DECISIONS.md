@@ -1872,3 +1872,21 @@ correction still applies (the merge renames labels only, no word or line id move
 **How to apply**: a new placeholder phrase goes in all four regexes with a case on each stack. A role's name is still
 the id of its part and its takes: the merge changes the revision of those 92 plays, so publish it with the library, not
 alone.
+
+## 052 — Undated items with a modern sign are held, and five franchise shows are hidden (owner 2026-12-19)
+
+The owner, 2026-12-19, ruled twice on the December audit's catalog findings (`docs/audit/2026-12/gap-worker-catalog.md`
+CT-02): an undated non-LibriVox series is HELD (`rec_held_modern`, `hide_unidentified`: withheld from every client's
+data) when its name or title carries a modern sign (`editorial/modern_signals.json`: a year after 1971, BBC Radio 3 or 4
+branding, a named living author, COVID, a podcast); every other undated item stays under Decision 055's take-down model.
+Twilight Zone, Dr Who, Gunsmoke, Dragnet and Superman are hidden (`rec_held_rights`, `editorial/held_series.json`)
+until a rights position is documented.
+
+**Why**: the rights rule needs pre-1972 evidence and undated BBC Radio 4 dramas, a 2025 title and an aircheck dated
+1973 were showing as "No rights claim known". The real-data dry run (release catalog-2026-11-24) holds 865 series
+(606 on BBC Radio 3 or 4 branding, 224 on a year in the name, 25 Afternoon Drama, 10 other); a 40-name sample of the
+year signal found no title that is merely a year in the story.
+
+**How to apply**: add a sign or a reviewed id to `modern_signals.json` with its reason, never a code constant; a held
+item returns when a date or evidence shows it is before 1972. Publishing this removes 803 series and 4,158 episodes
+(5.6%), past the 2% merge guard: dispatch `catalog-publish.yml` with a `shrink_reason` naming this decision.

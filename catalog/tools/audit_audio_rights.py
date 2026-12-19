@@ -16,7 +16,8 @@ States, in the order a client must treat them:
     keep_unclaimed    no claim found; removed on request
     hide_claim        a claim a reader can open (schedule, claimant, takedown,
                       renewal, post-1972, non-US origin)
-    hide_unidentified no series or date to check a claim against
+    hide_unidentified no series or date to check a claim against; or held (rec_held_rights: a named
+                      program with an active rights holder; rec_held_modern: undated with a modern sign)
     hide_out_of_scope identified as music, a modern podcast, scripture, a DJ aircheck or shortwave DX
 """
 import datetime
@@ -24,7 +25,7 @@ import re
 
 FOREIGN = re.compile(
     r"\b(BBC|B\.B\.C\.|CBC|Canadian Broadcasting|Radio[- ]Canada|Australian Broadcasting|"
-    r"ABC Australia|Grace Gibson|Springbok Radio|SABC|Radio New Zealand|NZBC|RTE Radio|"
+    r"ABC Australia|Grace Gibson|Springbok(?: Radio)?|SABC|Radio New Zealand|NZBC|RTE Radio|"
     r"Radio Luxembourg|Aussie|[2-7][A-Z]{2}\s+(?:Melbourne|Sydney|Adelaide|Brisbane|Perth|Hobart))\b"
     # A BBC programme id in brackets ("[b007k108]", "[m000fg0q]") names the programme page at bbc.co.uk/programmes:
     # the file was taken from a BBC broadcast (DECISIONS 032).
@@ -120,6 +121,39 @@ def modern_date(*texts, partial=False, name=None, bare=True):
                                           not re.search(r"[^\W\d_]", r[:m.start()] + r[m.end():])):
                         continue
                     return m.group(0).strip()
+    return None
+
+
+MODERN_YEAR = re.compile(r"(?<![\d#:.\-/])(19(?:7[2-9]|[89]\d)|20[0-3]\d)(?![\d])")
+
+
+def modern_signal(names, descriptions=(), signals=None):
+    """Why an undated series is plainly modern, else None (owner 2026-12-19, DECISIONS 055 amended): a year after 1971
+    in a name or title, or a branding, author or program named in editorial/modern_signals.json. `names` are the
+    series name, episode titles and item titles; `descriptions` are read for the data-file terms only, never for a
+    year (an uploader writes "digitized in 2010")."""
+    signals = signals or {}
+    for t in names:
+        m = MODERN_YEAR.search(_readable(t))
+        if m:
+            return {"signal": "year in name or title", "year": m.group(1), "in": (t or "")[:80]}
+    for t, is_name in [(t, True) for t in names] + [(t, False) for t in descriptions]:
+        for term in signals.get("terms") or ():
+            if (is_name or not term.get("names_only")) and re.search(term["re"], t or "", flags=re.I):
+                return {"signal": term["why"], "in": (t or "")[:80]}
+    return None
+
+
+def series_modern_signal(series_name, episodes, signals=None):
+    """The sign that holds an undated series, or None: one in the series' own name, or in half of its episodes
+    (`episodes`: [(names, descriptions)] per episode). One episode's year in a title of two thousand is that
+    episode's own date, which the per-episode rule reads (modern_date), not the series'."""
+    hit = modern_signal([series_name], (), signals)
+    if hit:
+        return hit
+    hits = [h for h in (modern_signal(n, d, signals) for n, d in episodes) if h]
+    if episodes and len(hits) * 2 >= len(episodes):
+        return dict(hits[0], share=round(len(hits) / len(episodes), 2))
     return None
 
 
@@ -526,6 +560,10 @@ def rec_bucket(ep, ctx):
     if claim and claim["layer"] == "recording":
         return "rec_rights_holder_claim", [claim]
 
+    held = (ctx.get("held_series") or {}).get(key)
+    if held:
+        return "rec_held_rights", [dict(held, source="editorial/held_series.json")]
+
     if date and datetime.date.fromisoformat(date) >= POST_1972:
         return "rec_post_1972", [{"date": date}]
     # The file's whole name in its item, folders included ("Bob & Ray - 1973 - WOR, NY - Skits/04 - Chat ...").
@@ -580,6 +618,10 @@ def rec_bucket(ep, ctx):
 
     if not key or (not date and not ep.get("num") and not ep.get("title")):
         return "rec_no_evidence", []
+    if not date:
+        held = (ctx.get("series_modern") or {}).get(key) or (ctx.get("modern_ids") or {}).get(ep["id"])
+        if held:
+            return "rec_held_modern", [held if isinstance(held, dict) else {"signal": held}]
     return "rec_orphan_unclaimed", []
 
 
@@ -620,6 +662,7 @@ REC_STATE = {
     "rec_gov_work": "keep_clean", "rec_librivox": "keep_clean", "rec_cc_corroborated": "keep_clean",
     "rec_pd_published_age": "keep_clean",
     "rec_orphan_unclaimed": "keep_unclaimed", "rec_no_evidence": "hide_unidentified",
+    "rec_held_rights": "hide_unidentified", "rec_held_modern": "hide_unidentified",
 }
 WORK_HIDES = {"work_script_claim", "work_music_led", "work_script_renewed", "work_series_renewals", "work_adapted_renewed"}
 

@@ -263,6 +263,15 @@ check("default copy: domestic, OTRR first, then AFRS, fragment last", got,
 check("control: bitrate never outranks the domestic copy",
       B.order_recordings([copy("afrs", 1740, "AFRS", kbps=256), copy("domestic", 1740, kbps=32)])[0]["name"], "domestic")
 
+# CT-16: Apple's players do not open Ogg or Opus, so an MP3 copy leads whatever its bitrate.
+check("default copy: an MP3 leads an Ogg or Opus copy of higher bitrate",
+      [r["name"] for r in B.order_recordings([dict(copy("o", 1740, kbps=160), format="Ogg Vorbis"),
+                                              dict(copy("p", 1740, kbps=128), format="Opus"),
+                                              dict(copy("m", 1740, kbps=64), format="VBR MP3")])], ["m", "o", "p"])
+check("control: an Ogg copy still leads when it is the only complete one",
+      [r["name"] for r in B.order_recordings([dict(copy("o", 1740), format="Ogg Vorbis"),
+                                              dict(copy("m", 400), format="VBR MP3")])], ["o", "m"])
+
 # A compilation file is not a copy of one episode (Q1, 2026-10-29): five serial parts in one 73-minute file.
 arc = [copy("a", 875, otrr=True), copy("b", 875), copy("c", 4365, kbps=320), copy("d", 877)]
 check("overlong: a copy 5x the median of 4 is dropped", sorted(r["name"] for r in B.order_recordings(arc)), ["a", "b", "d"])

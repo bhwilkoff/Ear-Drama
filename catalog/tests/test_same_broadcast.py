@@ -138,6 +138,16 @@ check("control: half is not more than half", DT.dissolve({"lg": P("Let George Do
 check("control: a registry series is not dissolved by shared broadcasts",
       DT.dissolve({"lg": P("Let George Do Itge Do It", False, 10, dates=dated), "base": base}, {("base", "lg"): 9}), {})
 
+# CT-03: one series, one night, one episode number is one broadcast, whatever the two titles say.
+_n = {"s|1940-02-26": ("s", "1940-02-26", 7, True), "s|1940-02-26b": ("s", "1940-02-26", 7, True),
+      "s|1940-03-01": ("s", "1940-03-01", 8, True), "s|1940-03-01b": ("s", "1940-03-01", 9, True),
+      "t|1941-01-01": ("t", "1941-01-01", 3, False), "t|1941-01-01b": ("t", "1941-01-01", 3, True),
+      "u|1942-01-01": ("u", "1942-01-01", None, True), "u|1942-01-01b": ("u", "1942-01-01", None, True)}
+check("CT-03 same series, date and number fold",
+      DT.same_numbered_broadcasts(_n), {"s|1940-02-26b": "s|1940-02-26"})
+check("control: two numbers or no number on one night are two broadcasts; an unclaimed copy never joins a clean one",
+      [e for e in DT.same_numbered_broadcasts(_n) if e[0] in "ut" or e.startswith("s|1940-03")], [])
+
 # ---- same_day_in_series, merge_into's registry twin, arc ids ----
 rows = {"j|1947-11-09": ("j", "1947-11-09", "Corner Drug Store", False, "j"),
         "g|1947-11-09": ("j", "1947-11-09", "The Corner Drug Store", False, "g"),

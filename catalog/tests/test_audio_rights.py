@@ -271,6 +271,82 @@ def a_bbc_programme_id_names_a_bbc_broadcast():
     assert A.foreign_series(["x Jack Benny [m000rml7].m4a"] + ["x Jack Benny.mp3"] * 9) is None
 
 
+import json
+
+ED = os.path.join(os.path.dirname(__file__), "..", "editorial")
+SIGNALS = json.load(open(os.path.join(ED, "modern_signals.json")))
+HELD = {k: v for k, v in json.load(open(os.path.join(ED, "held_series.json"))).items() if not k.startswith("_")}
+
+
+def undated(**kw):
+    return ep(id="x|n1", series_key="x", series_name="X", date=None, num=1, **kw)
+
+
+@case
+def an_undated_series_with_a_modern_sign_is_held():
+    for names, descr in ((["Skios by Michael Frayn"], []), (["Afternoon Drama: Brother John"], []),
+                         (["Suspense Project 2025"], []), (["Jimmy Craine and the Brain Covid"], []),
+                         (["Fantastic 4 (1975)"], []), (["Some Play"], ["BBC Radio 4 Afternoon Play"])):
+        hit = A.modern_signal(names, descr, SIGNALS)
+        assert hit, (names, descr)
+        j = A.judge(undated(), ctx(series_modern={"x": hit}))
+        assert (j["rec_bucket"], j["state"]) == ("rec_held_modern", "hide_unidentified"), j
+
+
+@case
+def an_undated_series_without_a_modern_sign_stays_unclaimed():
+    for names, descr in ((["The Burning Court", "Suspense"], ["Digitized in 2010 from a 1942 transcription disc"]),
+                         (["Lights Out [Rpt 2019-01-07]"], []), (["Gang Busters 1938"], [])):
+        assert A.modern_signal(names, descr, SIGNALS) is None, (names, descr)
+    j = A.judge(undated(), ctx())
+    assert (j["rec_bucket"], j["state"]) == ("rec_orphan_unclaimed", "keep_unclaimed"), j
+
+
+@case
+def a_dated_episode_is_not_held_for_a_sign_the_series_carries():
+    j = A.judge(ep(), ctx(series_modern={"suspense": {"signal": "x"}}))
+    assert j["rec_bucket"] == "rec_orphan_unclaimed", j
+
+
+def held_case(key):
+    def run():
+        assert HELD[key]["series"] and HELD[key]["reason"], key
+        for e in (ep(series_key=key, id=key + "|1942-06-17"), ep(series_key=key, id=key + "|n1", date=None)):
+            j = A.judge(e, ctx(held_series=HELD))
+            assert (j["rec_bucket"], j["state"]) == ("rec_held_rights", "hide_unidentified"), (key, j)
+        assert A.judge(ep(series_key="suspense"), ctx(held_series=HELD))["rec_bucket"] == "rec_orphan_unclaimed"
+    run.__name__ = "held_by_name_" + key
+    return run
+
+
+for _k in ("twilightzone", "drwho", "gunsmoke", "dragnet", "adventuresofsuperman"):
+    case(held_case(_k))
+
+
+@case
+def the_five_named_programs_are_the_whole_hold_list():
+    assert sorted(HELD) == ["adventuresofsuperman", "dragnet", "drwho", "gunsmoke", "twilightzone"], sorted(HELD)
+
+
+@case
+def no_client_page_calls_a_recording_public_domain():
+    root = os.path.join(os.path.dirname(__file__), "..", "..")
+    for rel in ("cast/index.html",):
+        text = open(os.path.join(root, rel), encoding="utf-8").read().lower()
+        assert "public domain" not in text, rel
+
+
+@case
+def one_episode_with_a_year_does_not_hold_a_whole_series():
+    eps = [([f"Story {i}"], []) for i in range(9)] + [(["Bisquick (1987)"], [])]
+    assert A.series_modern_signal("Grandpa Stories", eps, SIGNALS) is None
+    assert A.series_modern_signal("Michael Frayn Skios", eps, SIGNALS)["signal"] == "a living author's recent play"
+    half = [(["Story"], ["BBC Radio 4"]) if i % 2 else (["Story"], []) for i in range(10)]
+    assert A.series_modern_signal("Plays", half, SIGNALS)["share"] == 0.5
+    assert A.modern_signal(["Relic"], ["from the podcast"], SIGNALS) is None   # a description's "podcast" is not a name's
+    assert A.modern_signal(["Relic Radio podcast"], [], SIGNALS)
+
+
 def main():
     failed = 0
     for fn in CASES:
