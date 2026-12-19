@@ -684,15 +684,22 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   (5.1.1(v)); an Apple account then asks Apple once more for a fresh
   authorization code, sent with the deletion so the Worker revokes the
   Apple token. Signing in keeps the device's history: it is sent to the
-  account once (`/v1/sync/merge`). Signing out and deleting keep the
-  device's listening and forget the account: its tokens leave the
+  account once (`/v1/sync/merge`). Signing out and deleting forget the account: its tokens leave the
   Keychain and the sync cursor, last sync, and last error leave the
-  device. Sync runs on sign-in, on Sync Now, and when the app comes to
+  device; deleting keeps the device's listening.
+  **Sign Out asks about this device's listening** (Decision 099, owner 2026-12-18; audit WL-16): a
+  `confirmationDialog` titled "Sign Out" with **Keep Listening on This Device**, **Clear Listening from This
+  Device** (`role: .destructive`) and Cancel. Listening is what sync carries: history with positions, the
+  queue, follows. Clear removes those from the device (the account keeps its copy); Keep leaves them and
+  remembers the account they were last synced to, and the next sign-in merges kept rows only into that same
+  account (any other account receives only rows changed after the sign-out). Takes, productions and
+  scripts are never touched. (*Replaced* 2026-12-18: "Signing out and deleting keep the device's listening and
+  forget the account" with every row sent to whichever account signed in next.) Sync runs on sign-in, on Sync Now, and when the app comes to
   the front or leaves it.
 - **§4.14 Record** (Decision 075; the web's §4.15 is the shared rule). A
   tab whose root is a `List`: **Yours** (this device's productions and the
   shared ones not yet opened, each row "N of M lines recorded",
-  "Finished" or "Shared"; a production with no take is never a row and is
+  "Recorded" or "Shared" ("Finished" is retired, §4.12d item 7); a production with no take is never a row and is
   deleted when the studio closes without one and whenever the store loads,
   PLAYS-DESIGN §2.3 rule 3a; absent when empty), **Today's Scene** (§4.1's
   card; *replaced* 2026-11-15: "Today's Play (the board with Record This
@@ -813,7 +820,7 @@ device. Audit frames: `build/qa/duo-audit/` (local).
     WEB-DESIGN §4.16 item 14; port spec `docs/research/design/R2-studio-port-brief.md`).
     `RecordingScreen`'s one-line stage is replaced by the reader with the studio
     attached: `ScriptReaderView(script:, studio: StudioTarget(production:, part:))`,
-    opened by the cast sheet's Take Part / Record / Open Part and by **Record** in
+    opened by the cast sheet's Take Part / Record / Record Again (it was Open Part, §4.12d) and by **Record** in
     the reader's bottom bar once a part is chosen. The `RecordingSession` engine,
     take model and three-mode goldens are unchanged; Core gains `Production.deleteTake`
     (refused for the chosen take) and a part-scoped `discardUnused`.
@@ -825,6 +832,19 @@ device. Audit frames: `build/qa/duo-audit/` (local).
       carries, after the name, a dashed ring in the part's hue with `waveform` and
       the voice's short name ("Zoe"), a `Button` that opens that part's voice picker;
       none on a line with a usable human take (PLAYS-DESIGN §2.9 rule 3a, 2026-11-15).
+    - **A take that ends some other way** (2026-12-18, PLAYS-DESIGN §4.7, §4.4a): the
+      status row's "Line 3 of 44" gives way to one sentence in the error color
+      with `exclamationmark.triangle` until the next press that records: "The
+      microphone heard nothing.", "Another app is using the microphone.", "The
+      microphone stopped." A lock or a switch to another app ends the take the
+      same way. After the microphone is refused the gate keeps **Start
+      Recording** above its sentence and **Open Settings**, and returning with
+      it allowed clears the sentence (`scenePhase`). The idle timer is off
+      while the studio is started, a read-along runs or a room is joined
+      (`keepsScreenAwake`, one counted holder shared with radio mode). The
+      round control's caption is hidden from VoiceOver (the control says it);
+      "Recording 0:03" is marked as updating; the glyph scales with Dynamic
+      Type inside its fixed 52 pt circle.
     - **Listen From Here and Again** (2026-11-15, PLAYS-DESIGN §2.9 rules 5, 6):
       the transport ends with `play.fill` "Listen From Here" (`stop.fill` "Stop"
       while it plays); in Run Through with no run on, a line holding a take shows
@@ -835,8 +855,8 @@ device. Audit frames: `build/qa/duo-audit/` (local).
       `Picker(.segmented)`, the status line (line place and takes; speaker and
       "Device voice" during a cue; "Recording 0:03" and the level meter), and the
       transport (Previous, the round record control at thumb height, Next, Hide
-      My Lines). Takes, Cast, Listen Through From Here, Delete Unused Takes and
-      Done With This Part are one sheet (`.presentationDetents([.medium, .large])`)
+      My Lines). Takes, Cast, Listen From Here, Delete Unused Takes and
+      Microphone (*Replaced* 2026-12-18: Done With This Part; the dock's **Done** is §4.12d item 3) are one sheet (`.presentationDetents([.medium, .large])`)
       from a Studio button (a `Label`) and from the status line.
     - **Regular width of 860 pt or more** (iPad landscape, the open Duo, a wide
       window): the same studio as a 340-380 pt trailing pane in an `HStack`
@@ -863,8 +883,8 @@ device. Audit frames: `build/qa/duo-audit/` (local).
       cancel, J / K my next and previous line, R record again, Return keep.
     - Delete Unused Takes asks with a `confirmationDialog` naming the count; a
       take's Delete is a swipe action and a context-menu item, absent on the
-      chosen take. Headphones, room tone and the microphone prompt are
-      §4.12's, shown in the dock; no account line ever stands beside the record
+      chosen take. The microphone prompt and the microphone check, once a launch, are
+      §4.12d item 5's, shown in the dock (*Replaced* 2026-12-18: "Headphones, room tone"); no account line ever stands beside the record
       control (Decision 079, F11). Leaving the studio with no take deletes a
       local, unshared production (PLAYS-DESIGN §2.3 rule 3a).
   - **Stage directions and Sound as parts; the sound board** (B32, 2026-11-26;
@@ -902,8 +922,8 @@ device. Audit frames: `build/qa/duo-audit/` (local).
       dock: no mode control; one status row, "Cue 13 of 34 · Thunder, close ·
       After"; the transport is Sounds (`speaker.wave.2`, opens the board),
       Previous Cue, the round record control (a performed cue: a take of the
-      Sound part on the slot, never a line's chosen take; the headphones gate and
-      room tone are asked at the first press), Next Cue, Listen From Here. Keys
+      Sound part on the slot, never a line's chosen take; the microphone check, without its
+      headphones line, comes at the launch's first press, §4.12d item 5), Next Cue, Listen From Here. Keys
       (iPad keyboard): Space records, J / K next and previous slot, S the board,
       L Hear It in Place.
     - **The board**: a `.sheet` with `.presentationDetents([.medium, .large])` and
@@ -1045,9 +1065,9 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   Recording no account is asked (Decision 079; *replaced* 2026-11-15: "a
   signed-out person sees "Recording needs an account." and the account
   sign-in buttons"). Signed out, beginning a production while another on
-  this device holds a take shows "A second production needs an account."
-  and §4.10's sign-in buttons in a sheet instead of the studio
-  (PLAYS-DESIGN §2.3); Share asks as below. Listen Through is always
+  this device counts shows "A second ear drama needs an account."
+  and its two ways on in a sheet instead of the studio
+  (§4.12d item 9; a class's work never counts); Invite asks as below. Listen Through is always
   offered: a complete play plays its rendered mix (the end marks it
   Finished); an incomplete one runs `Relay.listenPlan` live, takes from
   their files and the other speaking lines read by `AVSpeechSynthesizer`
@@ -1057,6 +1077,10 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   through `speak` only, never `write`. Export (a `ShareLink`) is there
   whenever the play is complete, and renders the mix first if it is
   missing or stale.
+  (*Replaced* 2026-12-18, §4.12d: one part at a time and its refusal; the headphones gate and room tone at
+  every Start Recording; "the end marks it Finished"; and the Export button. Parts are never locked by
+  one another, the check comes once a launch, and a Recorded play leads with Play, Share and Save a
+  Copy.)
 - **§4.12b Making a part in direction D: three recording modes** (D3-6;
   `PlaysGrammar.swift`, `RecordingScreen.swift`, `RecordingSession.swift`;
   binding, and it supersedes §4.12's plain `List` page and single teleprompter
@@ -1147,7 +1171,7 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   reader's Hear the Cast (`VoiceCast.swift`, `VoiceCastModel.swift`, `SpeechSetting`:
   one place builds an utterance's voice, pitch and rate); stored in `UserDefaults`
   (`ed.cast`, keyed `p:<production>` and `s:<script>`, the newest 80), never in
-  `production.json`, never synced. Recast All sits with Discard Unused Takes; the
+  `production.json`, never synced. Recast All sits with Delete Unused Takes (it read Discard, §4.12d item 11); the
   chips repaint on `AVSpeechSynthesizer.availableVoicesDidChangeNotification`. Debug
   doors (DEBUG only): `APP_PRODUCTION=<script id>` opens a production's cast sheet,
   `APP_PICKER=role:NAME` its picker, `APP_READER_HEAR=1` Hear the Cast; `APP_MUTE=1`
@@ -1185,14 +1209,17 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   (`apple/Core/Plays/PlaysShare.swift`, tested against a stub Worker);
   every call through `APIClient.workerResponse`, refreshed first.
   `share.json` (`{ pid, consented }`) sits beside `production.json`.
-  On the cast sheet, above the parts: **Share** (signed out, "Sharing
-  needs an account." and §4.10's sign-in buttons; an optional name in an
-  alert). Shared, the parts are the Worker's: mine and recording,
+  On the cast sheet, above the parts: **Invite** (it was **Share**, then a second Invite;
+  §4.12d item 11. Signed out, "Inviting needs an account." and §4.10's sign-in buttons; an
+  optional name in an alert). Shared, the parts are the Worker's: mine and recording,
   **Record**, with **Done with This Part** and **Release** in its
   menu; open while none records, **Take Part** (`next` prominent,
   `.borderedProminent`; the rest `.bordered`) and, for sound and
   directions, **Leave Silent**; finished, mine or I direct, **Open
   Part** in its menu; another's claim reads "Recording" and the name.
+  (*Replaced* 2026-12-18, §4.12d items 1 and 4: Done with This Part, Release, "open while none records", Open
+  Part, and **Upload N Takes** below. Held by me: Record and Put Down; done: Record Again; takes send
+  themselves.)
   Then one row each: the director's **Invite** (a `ShareLink` of the
   https twin, caption "Works for N days."); **Upload N Takes**, or,
   while the owner's switch is off, the warning "Uploads are off." with
@@ -1220,8 +1247,62 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   in to join"; each open part **Take Part** with an optional name; a
   member **Open**; **Not Now** drops the token. tvOS offers none of it.
 
+- **§4.12d The December 2026 rulings on making: parts, the microphone check, Recorded, shared devices**
+  (owner 2026-12-18; Decisions 097 to 100; PLAYS-DESIGN §2.13, §2.14, §2.15, §4.3, §2 rule 3b and §12.12 item 8
+  are binding on what happens, this section on how iPhone, iPad and the open Duo draw it; the Mac is
+  macOS-DESIGN §4.5d). Where §4.12, §4.12a, §4.12b, §4.14, §4.15's studio, §4.19a or §4.20 says otherwise, this
+  is the rule, and the sentences it replaces are marked there. Buttons are title case.
+  1. **A part card** (one view for local and shared, `PlaysScreens.swift`; one `.play(.ink)` button a card):
+     open, "44 lines" or "12 of 44" and **Take Part** (the largest open part's is ink), with **Leave Silent**
+     on sound and directions; held by me, "Pat · 12 of 44", **Record** (ink) and **Put Down** (plain); held by
+     another in a shared ear drama, the name and count and nothing to press (the director has **Put Down** in
+     the card's menu); done, "Pat · recorded" and **Record Again**. Take Part is never disabled because
+     another part is held, and no footer refusal is needed for it. `Relay.take`, `putDown`, `leaveSilent`,
+     `settle`; `Relay.finish`, `reopen`, `current` and `Refusal.anotherPartIsRecording` as a rule of the
+     relay are removed.
+  2. **One microphone**: `RecordingSession` is held by one studio model a process; a second door pressed
+     while a cue, a take or a run is on shows "{Part} is still recording." on the card or bar it was pressed
+     from.
+  3. **The dock when my part is whole**: the status row "44 of 44", and the transport leads with **Done**
+     (`.play(.ink)`; dismisses the reader to the cast sheet), then Previous, the round record control, Next,
+     Listen From Here. `AccessibilityNotification.Announcement("{Part} recorded")` and the `success` haptic.
+     The Studio sheet and the wide panel lose Done With This Part and gain the row **Microphone**.
+  4. **Takes send themselves** in a shared ear drama (`RelayAcrossTime.swift`'s member source, started when
+     a take is saved); under my card "{n} takes on this device" or "Uploads are off."; **Upload N Takes**
+     and **Done with This Part** are gone.
+  5. **The microphone check** takes the dock's status row and transport at the first press of a launch that
+     would open the microphone, after `AVAudioApplication.requestRecordPermission`: the input's
+     `portName`; the level meter in ink; `Label("Headphones", systemImage: "headphones")` or `Label("No
+     Headphones", systemImage: "speaker.wave.2")` read from `AVAudioSession.currentRoute` and again on every
+     `routeChangeNotification`; without headphones the caption "Cues are shown, not played." in the muted
+     color, never the error color; then one **Start Recording** (`.play(.ink)`, full width at compact
+     width), disabled until the meter has moved for one second. Silence for 3 seconds: "No sound from this
+     microphone." One `MicCheck` (an `@Observable` in `Core/Plays`) serves the studio, the room row and the
+     sound board for the life of the process and writes nothing to disk. "Plug in headphones.", Check Again,
+     Record Without Headphones and the room countdown are removed; so is the echo-cancelled start
+     (`begin(echoCancelled: true)`).
+  6. **Without headphones** no cue plays while recording; takes are `capture: .room`, `heard` empty. Headphones
+     pulled out mid-cue stop the cue and do not open the microphone (`.oldDeviceUnavailable`).
+  7. **Recorded.** The head board's fact, Yours and Library's Making rows read "Recorded" when
+     `Relay.isComplete`; `Production.isFinished`, "Finished" and the uninterrupted-listen rule
+     (`MixPlayback.skipped`) are removed. The cast sheet opens with the finished block above the parts:
+     **Play** (`.play(.ink)`; a `Slider` scrubber that seeks freely), **Share** (`ShareLink` on `MixExport`)
+     and **Save a Copy** (`.fileExporter`, content type `.mpeg4Audio`), stacked at compact width. While the
+     mix renders: "Mixing" over a determinate `ProgressView(value:)`. On a device without every take: "The
+     recording is on {name}'s device."
+  8. **The file** is `{title}.m4a` (`MixExport` names its transferred file with `mixFileName`), the `mix.m4a`
+     `MixRenderer` already writes: AAC, 96 kbps, mono. No WAV.
+  9. **A second ear drama**: the sheet says "A second ear drama needs an account.", then Sign in with Apple
+     and Google, then **Delete {title}** (`role: .destructive`) when exactly one production counts, which
+     raises the production's own delete dialog and goes on. `StudioCore.needsAccount` skips any production
+     with a share link or a `room`, so a seat's studio and a reading never show it.
+  10. **The age answer** is `UserDefaults` `ed.over13.{account id}`, removed by `AccountStore.signOut` and
+     `deleteAccount`; `ed.over13` is removed unread at launch.
+  11. **Words** (PLAYS-DESIGN §2.15): "Ear Drama" wherever a label said Production ("Delete Ear Drama", "Delete
+     Ear Drama and Its Recordings", the Mac window's title); **Invite** where the cast sheet said Share;
+     **Delete Unused Takes** on the cast sheet as in the studio.
 - **§4.19 Reading together** (T4, 2026-11-19; `apple/Shared/ReadViews.swift`, `apple/Core/Plays/ReadSession.swift`). Binding rule: PLAYS-DESIGN §12 and Decision 082. The verbs are the web's (WEB-DESIGN §4.17 to §4.19): join a room by code (`eardrama://read/CODE`, its https twin, or the code typed); a class room asks for the class code, then lists the names (a seat's key is held in memory for the app run only, owner 2026-11-19: a shared device keeps nothing at rest); the reader follows the lit line (my lines tinted, "Next: you, in N lines", "Back to the Line" after a scroll, "Hide My Lines" in Rehearse, no sound on a reader device); the leader moves it with Back, Next and Again (arrow keys on a keyboard) and a Reading menu: mode, Lock Joining, Read Open Parts (a message to the room that the screen obeys), Open the Screen, End. A waiting room says "Waiting for <the leader's name>" (the name travels in the snapshot). The teacher's class page: the code behind Show Code, Start a Reading, seats (paste a list, Release, Remove), plays with per-seat counts, and the casting board (parts largest first with lines, words, scenes, longest; Fill Evenly, Split by Scene, Clear, Save). Refusals and warnings use `ReadCore.refusal`'s words, one line, never an explanation. iPhone: a picker per part on the casting board. iPad: the same board, and a seat chip is dragged onto a part (`draggable` and `dropDestination`), with the picker still there. Rotation never rejoins: the session outlives the view. The open iPhone Duo's outer display showing the current line when folded (Decision 080) is NOT built: it needs the device's scene and is waiting on a hardware check (SCRATCHPAD).
-- **§4.20 Your Parts and Relay across time** (T6, 2026-11-19; `apple/Shared/RelayViews.swift`, `apple/Core/Plays/RelayAcrossTime.swift`). Binding rule: PLAYS-DESIGN §12.11 and Decision 083. A seat at home: **Your Parts** is a link on the room's join form (`Route.parts`); no seat yet, the class code then the names (no account, nothing typed but the code; the key goes to the Keychain, the class and name to `ed.homeSeats`). With a seat: its name and class, each class production with a part's name and line count and **Record** (the studio opens on a production kept on this device, linked to the seat), and under it every line the seat holds as its first words with the take's state: "On this device · sends when Ms. Ortiz is in Ear Drama", "Sending", "Sent", then the teacher's review ("Approved", or "Again · note" in the error colour). `RelayHub` (one `RelaySender` per linked production) asks `GET .../receiver` first, sends one take at a time, and asks again after 5, 10, 20, 40 s then every 60, on launch, and when the app comes forward. The teacher's class page holds each production's pickup while it is open (`ClassInbox`) and the progress row moves on every arrival ("3 of 43"). A credited maker is listed beside the performers who have not agreed and Publish stays off. NOT built: opening an adult room on a production (the Worker allows it for the director; no client does yet), and the review of an at-home take in the class page (review is in the room's Takes sheet). Free plan (2026-11-23, PLAYS-DESIGN §12.11 item 4): the class page's pickup runs only while the scene is active, stops after 30 minutes with no take and shows **Keep receiving takes** (a `Button` in the list's first section); a backgrounded app makes no retry ask.
+- **§4.20 Your Parts and Relay across time** (T6, 2026-11-19; `apple/Shared/RelayViews.swift`, `apple/Core/Plays/RelayAcrossTime.swift`). Binding rule: PLAYS-DESIGN §12.11 and Decision 083. A seat at home: **Your Parts** is a link on the room's join form (`Route.parts`); no seat yet, the class code then the names (no account, nothing typed but the code; the key goes to the Keychain, the class and name to `ed.homeSeats`). With a seat: its name and class, each class production with a part's name and line count and **Record** (the studio opens on a production kept on this device, linked to the seat; 2026-12-18: it opens the reader with the studio directly, `ProductionStore.seatStudio`, taking the part in the seat's name when it is open and no other part records, as the web does, never the part's page), and under it every line the seat holds as its first words with the take's state: "On this device · sends when Ms. Ortiz is in Ear Drama", "Sending", "Sent", then the teacher's review ("Approved", or "Again · note" in the error colour). `RelayHub` (one `RelaySender` per linked production) asks `GET .../receiver` first, sends one take at a time, and asks again after 5, 10, 20, 40 s then every 60, on launch, and when the app comes forward. The teacher's class page holds each production's pickup while it is open (`ClassInbox`) and the progress row moves on every arrival ("3 of 43"). A credited maker is listed beside the performers who have not agreed and Publish stays off. NOT built: opening an adult room on a production (the Worker allows it for the director; no client does yet), and the review of an at-home take in the class page (review is in the room's Takes sheet). Free plan (2026-11-23, PLAYS-DESIGN §12.11 item 4): the class page's pickup runs only while the scene is active, stops after 30 minutes with no take and shows **Keep receiving takes** (a `Button` in the list's first section); a backgrounded app makes no retry ask.
 - **§4.21 Adding a script** (PLAYS-DESIGN §13 binding; Decision 088.3; web sibling WEB-DESIGN §4.21). A pushed
   `Form`: `TextField`, `TextEditor`, `PasteButton` (no paste prompt), `.fileImporter` (`.plainText`). The app
   declares `public.plain-text` as a document type it can open, in the inbox the root consumes. The parts page is the
@@ -1270,7 +1351,7 @@ device. Audit frames: `build/qa/duo-audit/` (local).
     episode is cast (long press or the context menu; one Undo); a script not yet Done is deleted from its title sheet;
     one color rule for a part (`EarCore.hue`: the first seven speaking parts, largest first) on the casting page, the
     parts page, the script's page, the reader and the studio; the label's "+N" never stands on its bars (`LabelSpec`).
-- **§4.19a The room inside the reader, Record in the room, pairing (T5, 2026-11-19; `apple/Shared/ReadRoomReader.swift`, `apple/Core/Plays/ReadRecord.swift`, `ReadScreenView.swift`).** Binding rule: PLAYS-DESIGN §12.5 and §12.10. **Fix of T4's defect**: T4 drew a room as its own plain list (`ReadLineRow`), not the reader; that list is gone. A joined room is `ScriptReaderView(scriptID:, room:)`, the studio's seam for a room: the reader's own Core Text pages turn to the room's cursor and light it (the read-along's follow logic: a scroll or a page turn stops it and shows **Back to the Line**), my lines are tinted in their part's hue from the room's claims or a seat's ranges (`Marks.mineLines`, so a class seat's scene ranges tint exactly), my line at the cursor is outlined (ink; solid record red only while the microphone is open, Decision 064), and **Hide My Lines** (Rehearse, not for the leader) hides them like a played part's. The **room bar** under the page is the chrome: one line (a refusal or warning, else "Next: you, in N lines" or "Your line", else "{name} is reading" in Record, else the part, its reader and Open), "N here", the page count, then Parts (an adult room's non-leader), the leader's Back / Again / Next, and the **Reading** menu (Mode: Table Read, Rehearse, Record; Record Every Line Here in Record; Lock Joining; Read Open Parts; **Add a Screen**; Open the Screen; End the Reading; the code). The reader's Close button is absent in a room (the room is a pushed screen); the Mac keeps no Contents sidebar in a room. **The Record row** (Record mode, a reader): **Start Recording** once per room (the microphone permission, then five seconds of "Quiet for N s" room tone; no headphones gate, no cue), **Recording** with **Stop** while a take is open, "Quiet while others record" while another holds the line, "{n} takes on this device" while the outbox waits, and **Takes** on the receiver. The engine is `RecordingSession.recordInRoom` (listen-and-keep, capture `room`, credited to the line's part); `ReadRoomRecorder` keeps one local production per room code (`Production.room`, `roomOutbox`), writes the take first, sends `line-done`, sends `PUT /v1/read/{code}/takes/{id}` and retries every 5 s on `nobody_receiving`, offline, 5xx; the receiver holds `GET .../takes/inbox` only while the room records and imports arrivals as chosen takes (newest wins); One microphone credits the line's part (and seat) and moves the cursor on. **Takes sheet**: counts per reader, each speaking line Recorded (Play, Again), On {name}'s device, Waiting or Open; in a class room with a production Approve and Again, which offers an optional note (500 characters; an empty note sends no review); Listen Through and Export (the production screen's `ListenThrough` over the room production); **Publish Under My Name** only in a 13-and-over class with a production (credit name, the CC0 consent, `publish { credit_name }`, then each line to `archive/files` one at a time, `not_ready` waits and retries, `already_sent` skipped); an under-13 class shows "An under-13 class never publishes." and One microphone is on by default there. **Names**: the join screen takes an optional name (kept on this device as a convenience; the app has no chosen account name), `bad_name` reads "That name is not allowed.", and a room the person opens carries it as `owner_name`. A missing or ended room reads "No reading with that code." / "This reading has ended." on the join screen and in the room (the shared client now reads a refusal by its status when the Worker's body has no code, the cause of T4's "could not be reached"). **Not built**: the Takes sheet's Listen Through / Export / Publish foot is not drawn in the Apple render (it is the production screen's own view and needs the player); Publish and the class review have no UI test on a device; the leader's Record row on an iPad has no regular-width variant beyond the bar; no real-device pass this round (the brief forbids simulators and devices).
+- **§4.19a The room inside the reader, Record in the room, pairing (T5, 2026-11-19; `apple/Shared/ReadRoomReader.swift`, `apple/Core/Plays/ReadRecord.swift`, `ReadScreenView.swift`).** Binding rule: PLAYS-DESIGN §12.5 and §12.10. **Fix of T4's defect**: T4 drew a room as its own plain list (`ReadLineRow`), not the reader; that list is gone. A joined room is `ScriptReaderView(scriptID:, room:)`, the studio's seam for a room: the reader's own Core Text pages turn to the room's cursor and light it (the read-along's follow logic: a scroll or a page turn stops it and shows **Back to the Line**), my lines are tinted in their part's hue from the room's claims or a seat's ranges (`Marks.mineLines`, so a class seat's scene ranges tint exactly), my line at the cursor is outlined (ink; solid record red only while the microphone is open, Decision 064), and **Hide My Lines** (Rehearse, not for the leader) hides them like a played part's. The **room bar** under the page is the chrome: one line (a refusal or warning, else "Next: you, in N lines" or "Your line", else "{name} is reading" in Record, else the part, its reader and Open), "N here", the page count, then Parts (an adult room's non-leader), the leader's Back / Again / Next, and the **Reading** menu (Mode: Table Read, Rehearse, Record; Record Every Line Here in Record; Lock Joining; Read Open Parts; **Add a Screen**; Open the Screen; End the Reading; the code). The reader's Close button is absent in a room (the room is a pushed screen); the Mac keeps no Contents sidebar in a room. **The Record row** (Record mode, a reader; 2026-12-18, PLAYS-DESIGN §4.7, §4.4a: a refused microphone, a silent take or the microphone taken away puts **Start Recording** back with one sentence under it, and **Open Settings** beside "Allow the microphone."): **Start Recording** once per room (the microphone permission, then five seconds of "Quiet for N s" room tone; no headphones gate, no cue), **Recording** with **Stop** while a take is open, "Quiet while others record" while another holds the line, "{n} takes on this device" while the outbox waits, and **Takes** on the receiver. The engine is `RecordingSession.recordInRoom` (listen-and-keep, capture `room`, credited to the line's part); `ReadRoomRecorder` keeps one local production per room code (`Production.room`, `roomOutbox`), writes the take first, sends `line-done`, sends `PUT /v1/read/{code}/takes/{id}` and retries every 5 s on `nobody_receiving`, offline, 5xx; the receiver holds `GET .../takes/inbox` only while the room records and imports arrivals as chosen takes (newest wins); One microphone credits the line's part (and seat) and moves the cursor on. **Takes sheet**: counts per reader, each speaking line Recorded (Play, Again), On {name}'s device, Waiting or Open; in a class room with a production Approve and Again, which offers an optional note (500 characters; an empty note sends no review); Listen Through and Export (the production screen's `ListenThrough` over the room production); **Publish Under My Name** only in a 13-and-over class with a production (credit name, the CC0 consent, `publish { credit_name }`, then each line to `archive/files` one at a time, `not_ready` waits and retries, `already_sent` skipped); an under-13 class shows "An under-13 class never publishes." and One microphone is on by default there. **Names**: the join screen takes an optional name (kept on this device as a convenience; the app has no chosen account name), `bad_name` reads "That name is not allowed.", and a room the person opens carries it as `owner_name`. A missing or ended room reads "No reading with that code." / "This reading has ended." on the join screen and in the room (the shared client now reads a refusal by its status when the Worker's body has no code, the cause of T4's "could not be reached"). **Not built**: the Takes sheet's Listen Through / Export / Publish foot is not drawn in the Apple render (it is the production screen's own view and needs the player); Publish and the class review have no UI test on a device; the leader's Record row on an iPad has no regular-width variant beyond the bar; no real-device pass this round (the brief forbids simulators and devices).
 
 ## §5 The player
 

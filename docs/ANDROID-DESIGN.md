@@ -539,7 +539,9 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   ink button, the others the blue outlined one (`wayColors()`). Also
   Leave silent (any open sound or directions part), Record (ink), and
   Open part; the part recording is outlined in ink; then Discard unused
-  takes and Delete production. Listen runs at any
+  takes and Delete production. (*Replaced* 2026-12-18, §4.16a items 1 and 12: buttons that vanish while
+  a part records, Open part, Discard unused takes, Delete production. Every open part keeps Take part;
+  a held part has Record and Put down; a done part has Record again.) Listen runs at any
   time: a finished-or-complete play plays the mix; otherwise
   `Relay.listenPlan` runs live, each take from its file and each
   speech line without one read by `TextToSpeech.speak` on a local voice
@@ -547,17 +549,18 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   words on screen and "Device voice" on those lines, and a Stop; a live
   listen writes nothing and never marks the play listened through.
   Export shows whenever the play is complete, rendering the mix if it
-  is missing or stale, with no caption. Recording needs no account
+  is missing or stale, with no caption (*Replaced* 2026-12-18, §4.16a item 7: a Recorded play leads with Play,
+  Share and Save a copy). Recording needs no account
   (Decision 079; *replaced* 2026-11-15: "signed out, the Start recording
   step shows "Recording needs an account." and the Library account row's
   sign-in sheet instead of the button"), and no account line stands
   beside the record control (F11). Signed out, beginning a
-  production while another on this device holds a take shows "A second
-  production needs an account." and the account row's sign-in sheet
-  instead of the studio (PLAYS-DESIGN §2.3). Recording asks for the microphone at Start recording,
-  checks the route (headphones, or a refusal line with "Record without
-  headphones", which turns on echo cancellation and marks the takes
-  `aec`), counts five seconds of room tone, then opens the recorder in
+  production while another on this device counts shows "A second
+  ear drama needs an account." and its two ways on in the sign-in sheet
+  instead of the studio (§4.16a item 9; a class's work never counts). Recording asks for the microphone at Start recording,
+  then the microphone check once a process (§4.16a items 5 and 6; *Replaced* 2026-12-18: "checks the route
+  (headphones, or a refusal line with "Record without headphones", which turns on echo cancellation
+  and marks the takes `aec`), counts five seconds of room tone"), then opens the recorder in
   direction D (R11f): the cue card (labeled "Device voice" when the
   device reads it), your line on your part's board in `displaySmall`,
   the lines around it dim, the takes, one 80 dp round control,
@@ -565,7 +568,7 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   part. Space or the headset key records, stops or pauses, Enter keeps
   (a Step review), and the arrows move by line. Takes are 24-bit WAV (not FLAC:
   MediaMuxer has no FLAC container), the mix is AAC in `mix.m4a`, and
-  a complete play offers Export, through the share sheet. A device
+  a Recorded play offers Share and Save a copy (§4.16a items 7 and 8; it read Export). A device
   voice's PCM is tagged `synthetic`; every writer (`TakeAudio.write`,
   the mix renderer, an upload) refuses it, and a listen plan's voice
   entries hold text only (`StandInNeverStoredTest`).
@@ -754,7 +757,7 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   not on a TV). The top bar carries **Add a script** (`Icons.Outlined.Add`;
   §4.23). The tab's root is a `LazyColumn`: **Yours** (this device's
   productions and the shared ones not yet opened, each "n of m lines
-  recorded", "Finished" or "Shared"; a production with no take is never a
+  recorded", "Recorded" or "Shared" ("Finished" is retired, §4.16a item 7); a production with no take is never a
   row and is deleted when the studio closes without one and whenever the
   store loads, PLAYS-DESIGN §2.3 rule 3a; absent when empty), **Your
   scripts** (own scripts on this device, the last one changed first, each a
@@ -845,7 +848,9 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
     Worker's `uploads` is false it is replaced by "Uploads are off.".
     Uploading asks no consent (Decision 072); no consent dialog until the
     consent screen ships. **Done with this part** finishes a part
-    once its takes are up. **People** lists members with "You" and
+    once its takes are up. (*Replaced* 2026-12-18, §4.16a items 1 and 4: "Take part for an open part while
+    none records", Open part, Release, the Upload N takes button and Done with this part. Takes send
+    themselves and a part is done by itself.) **People** lists members with "You" and
     "Director" tags, and Report (reason list and an optional note) and
     Block (confirm: "You will no longer hear their takes.") for the rest.
     **Publish** (rule 9) opens an `AlertDialog` with the Worker's consent
@@ -959,8 +964,8 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
     take's round control reads Cancel / Stop (rules 5, 6). **Compact**: a bottom dock in the
     `Scaffold` (the `SingleChoiceSegmentedButtonRow`, the status line with the
     level meter, Previous / record / Next / Hide my lines), the take list, cast,
-    Listen through from here, Delete unused takes and Done with this part in a
-    `ModalBottomSheet`. **Expanded** (the reader holds 860 dp or more: a
+    Listen from here, Delete unused takes and Microphone (*Replaced* 2026-12-18: Done with this part; the dock's
+    **Done** is §4.16a item 3) in a `ModalBottomSheet`. **Expanded** (the reader holds 860 dp or more: a
     tablet, an open foldable): a `SupportingPaneScaffold` with the reader as
     the main pane and the studio as the supporting pane; in tabletop posture
     the dock sits below the hinge (`currentWindowAdaptiveInfo().windowPosture`).
@@ -1010,7 +1015,7 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
       empty). The dock is one status row, "Cue 13 of 34 · Thunder, close ·
       After", then **Sounds** (the board), Previous slot, the round record
       control (a performed cue: a take on the slot, never a line's chosen
-      take; the headphones gate and room tone as for any part), Next slot.
+      take; the microphone check, without its headphones line, at the process's first press, §4.16a item 5), Next slot.
       Keys: J / K slots, Space records, S the board. A slot is never filled
       for the person: it opens empty and **Leave silent** marks it done. **Done with
       this part** is the top bar's action while the part records. The part never blocks completeness.
@@ -1090,12 +1095,109 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
       each mark is a custom accessibility action on its speech.
     - Export: `DataExport` adds `marks[]` (docs/EXPORT.md).
 
-- **§4.19 Reading together** (T4 2026-11-19, T5 2026-11-19; `ui/screens/ReadScreens.kt`, `ui/screens/ReaderRoom.kt`, `plays/ReadSession.kt`, `plays/ReadRecord.kt`, `plays/ReadPairing.kt`). Binding rule: PLAYS-DESIGN §12 (§12.10 is T5's) and Decision 082. The verbs are the web's (WEB-DESIGN §4.17 to §4.19). **The room drives the existing reader** (T5 closes T4's defect: T4 had drawn a separate plain list): `ReadRoomScreen` joins, then renders `ReaderScreen(room = RoomSeam)`, so the page turns on its own measured layout. The seam, like the studio's, follows the room's cursor with `ReadAlong.Follow` (the page turns to the cursor and lights it; a touch on the page stops the turning and shows **Back to the line**); the lines this device holds are tinted from the room (a part's claims, or a class seat's assignment ranges: `Mine`, a set of line indexes beside the studio's single role); **Hide my lines** is the room bar's, only in Rehearse, the cursor's line never hidden; one fact above the buttons ("Next: you, in N lines", "Ann is reading", "Waiting for Ann"); the part menu, the studio's Record and Hear the cast are not drawn in a room (no sound from a reader device). **Join (December 2026 audit, A01, A02, A10, A11, A21; PLAYS-DESIGN §12.1 rules 2 and 2a; `plays/JoinCore.kt`, the Kotlin twin of js/join-core.js, held case for case by `JoinCoreTest`; `ui/screens/JoinScreens.kt`, `ui/ShareCard.kt`)**: Record's first row on a phone, tablet and Chromebook is **one field, "Code or link", with Join** (`JoinField`, signed out too, never on Home): a reading's six characters open its room, a class's eight open **Your parts** at that class's names, and a pasted eardrama.org link opens what it names (the app's own route, else the browser); case, spaces and dashes are forgiven. One sentence under the field refuses: "That is not a code or an Ear Drama link.", "No reading with that code.", "This reading has ended.", "No class has that code.", "You are offline.". **Your parts** stands under the field once this device holds a seat. **The share card** (`ShareCard`, one composable): the link's QR code (the app's own encoder, `plays/QrCore.kt`, byte mode, level M, versions 1 to 10; black on white in both themes with its quiet zone, whole pixels a module), the address to type (`eardrama.org/read`, `eardrama.org/parts`), the code in groups (3 + 3, 4 + 4), and **Share link** (the system share sheet). It stands in: the room's **Here** sheet, which "N here" opens for everyone and which opens by itself once for a leader who is alone; the shared screen's corner, a TV's too (the QR code and address beside the code, no button); the class page's **Show code** and the casting board's Show code, a full-window dialog set for a room to read, which the board opens by itself after the first Save that casts someone. **One code for a class reading**: on the teacher's device the room's link carries `#class=CODE`; a device that opens it (by link, QR code or the Join field) skips the name step and the class code and goes to the class's names. The code is held in memory for the run (`JoinHold`), never stored, and forgotten once a seat is taken or the class is not found. A room code typed by hand in a class reading still asks for the class code (that needs the Worker), and a name typed first then stands first among the class's names when the class has it. A TV that receives a link it cannot serve (`/parts`, `/read`, an invitation) shows "Open this on a phone, tablet or computer." with the address and one Back button (`PhoneOnlyScreen`, A30). Join: a code by link or typed opens a join screen with the code and an optional name (40 characters; the last typed is kept in `ed.read`, the app has no chosen name to start from; a class room asks for the seat instead); `no_such_room` reads "No reading with that code." and `room_ended` "This reading has ended.", kept from the Worker's code by the shared client (`WorkerReadWire` maps the body's `error`; a test holds a 404 and a 410 to their words). **The room bar** (`RoomBar`): the fact, "N here", Parts (an adult room), and for the leader Back, Next, Again (Rehearse) and the **Reading** menu: mode (Table read, Rehearse, Record), Record every line here (Record mode), Lock joining, Read open parts, Open the screen, **Add a screen** (type the code a TV shows; "No screen shows that code.", "That code has expired."), End the reading. **Record in the room** (`ReadRecord`, the Kotlin mirror of js/read-record.js; the engine is `RecordingSession.recordInRoom`: no cue, `room` capture, the line's own part): in Record mode the **Record row** shows **Start recording** (the microphone permission, five seconds of room tone, once per room), **Recording** with **Stop** (red, the one place red appears), "Quiet while others record", "N takes on this device"; the take is written on the device first (a per-room local production, `Production.room`, with its outbox persisted), then sent to the receiver with `PUT /v1/read/{code}/takes/{id}`; `nobody_receiving`, offline, a timeout or a 5xx keeps it in the outbox and it is sent again every 5 seconds and on every snapshot. The receiver (`you.receives`) holds the pickup and imports each arrival as the line's chosen take; it records only in One microphone, which credits the line's part, keeps the take as the director's own and moves the cursor on. **Takes** (the receiver's sheet): counts per reader, each speaking line with Recorded / On <name>'s device / Waiting / Open, Play, Again, and in a class production Approve and Again, which offers an optional note; the class page lists takes that reached this app under Review (Play, Approve, Again, an optional note); **Listen through** and **Export** are the production page's own (`ListenThrough`); **Publish under my name** only in a class marked 13 and over with every line taken (credit name, the CC0 consent, `publish { credit_name }`, then `RoomPublish` sends each chosen take to `archive/files` one at a time, `not_ready` waits a minute and tries again, `already_sent` is skipped); an under-13 class shows "An under-13 class never publishes.". The teacher's class page and casting board are as in T4. Refusals and warnings use `ReadCore.refusal`'s words, one line. **NOT built**: the leader's arrow keys; dragging a part onto a seat; the receiver's takes are not synced to a second device; none of the microphone path has run on a real device (tests use fakes and the `appname_studio_stub` door). **TV panel rule**: a Google TV opens every room as the shared screen (`ReadScreenScreen`, or `ReadPairScreen` for Show a reading below): the line large with one before and one after, the code, who is here, one **Leave** button holding focus; it holds no part, leads nothing and records nothing (rule 12). While the leader's Read open parts is on, the screen's live device voice reads a line nobody holds and stops the moment the cursor moves (`openVoiceLine`); nothing is stored.
+- **§4.16a The December 2026 rulings on making: parts, the microphone check, Recorded, shared devices**
+  (owner 2026-12-18; Decisions 097 to 100; PLAYS-DESIGN §2.13, §2.14, §2.15, §4.3, §2 rule 3b and §12.12 item 8
+  are binding on what happens, this section on how Android draws it). Where §4.9, §4.9a, §4.16, §4.17's studio,
+  §4.19 or §4.21 says otherwise, this is the rule, and the sentences it replaces are marked there. Words are
+  sentence case.
+  1. **A part card** (`CastRow`, one composable for local and shared; one filled `Button` a card): open,
+     "44 lines" or "12 of 44" and **Take part** (the largest open part's is the filled ink button, the rest
+     `OutlinedButton`), with **Leave silent** on sound and directions; held by me, "Pat · 12 of 44",
+     **Record** (filled) and **Put down** (`TextButton`); held by another in a shared ear drama, the name
+     and count and no button (the director has **Put down** in the `⋮` menu); done, "Pat · recorded" and
+     **Record again** (`OutlinedButton`). `canTake = current == null` is removed: Take part is always drawn
+     on an open part. `Relay.take`, `putDown`, `leaveSilent`, `settle`; `Relay.finish`, `reopen`, `current`
+     and `Refusal.AnotherPartIsRecording` as a rule of the relay are removed.
+  2. **One microphone**: one `RecordingSession` a process; a second door pressed while a cue, a take or a
+     run is on shows "{Part} is still recording." as the card's supporting line.
+  3. **The dock when my part is whole**: the status row "12 of 12", and the transport leads with a filled
+     **Done** (pops to the cast sheet), then Previous, the round record control, Next, Listen from here.
+     `announceForAccessibility("{Part} recorded")` and the `success` haptic. `StudioPanel` loses Done with
+     this part and gains the row **Microphone**.
+  4. **Takes send themselves** in a shared ear drama (`RelayAcrossTime.kt`'s `MemberRelaySource`, started when
+     a take is saved); under my card "{n} takes on this device" or "Uploads are off."; the **Upload N
+     takes** button and **Done with this part** are gone.
+  5. **The microphone check** takes the dock's status row and transport at the first press of a process that
+     would open the microphone, after the `RECORD_AUDIO` request: the input's name
+     (`AudioRecord.getRoutedDevice().productName`); the level meter in `onSurface`, never the record color;
+     a fact row with the Material `Headphones` or `VolumeUp` icon and "Headphones" or "No
+     headphones", read from `AudioManager.getDevices(GET_DEVICES_OUTPUTS)` and again from an
+     `AudioDeviceCallback`; without headphones the caption "Cues are shown, not played." in
+     `onSurfaceVariant`, never the error color; then one filled **Start recording**, disabled until the
+     meter has moved for one second. Silence for 3 seconds: "No sound from this microphone." One `MicCheck`
+     in `plays/` serves the studio, the room and the sound board for the life of the process and writes
+     nothing. "Plug in headphones.", Check again, Record without headphones, the room countdown and the
+     `VOICE_COMMUNICATION` start with `AcousticEchoCanceler` are removed.
+  6. **Without headphones** no cue plays while recording: `VOICE_PERFORMANCE`, `Take.Capture.Room`, `heard`
+     empty. A headset removed mid-cue stops the cue and does not open the microphone.
+  7. **Recorded.** The head board's fact, Yours and Library's Making rows read "Recorded" when
+     `Relay.isComplete`; "Finished", `listenedThrough` as a state and the no-seek rule are removed. The cast
+     sheet opens with the finished block above the parts: **Play** (filled; a `Slider` that seeks freely),
+     **Share** and **Save a copy** (`OutlinedButton`s). While the mix renders: "Mixing" over a determinate
+     `LinearProgressIndicator`. On a device without every take: "The recording is on {name}'s device."
+  8. **The file** is `{title}.m4a`, the `mix.m4a` `MixEncoder` already writes (AAC-LC, 96 kbps, mono), copied
+     to `cacheDir/share/{title}.m4a` for the `FileProvider`. **Share** is `Intent.ACTION_SEND` (`audio/mp4`)
+     in a chooser; **Save a copy** is `ActivityResultContracts.CreateDocument("audio/mp4")` with the name
+     proposed, then a snackbar "Saved". No WAV.
+  9. **A second ear drama**: the sign-in sheet's headline is "A second ear drama needs an account.", then the
+     sign-in buttons, then **Delete {title}** (`TextButton` in the error color) when exactly one production
+     counts, which raises the production's own delete dialog and goes on. `Production.secondNeedsAccount`
+     skips any production with a share link or a `room`.
+  10. **The age answer** is the preferences key `ed.over13.{account id}`, removed at sign-out and account
+     deletion; `ed.over13` is removed unread at launch.
+  11. **Sign out asks about this device's listening** (§4.11): an `AlertDialog`, "Sign out", with **Keep
+     listening on this device**, **Clear listening from this device** (the error color) and Cancel; the
+     merge rule is WEB-DESIGN §4.11's.
+  12. **Words** (PLAYS-DESIGN §2.15): "ear drama" wherever a label said production; **Invite** where the cast
+     sheet said Share (one button that shares, makes the link and opens the system share sheet, audit A13);
+     **Delete unused takes**, with the studio's confirmation, on the cast sheet too.
+  13. **A TV** (Android TV, Fire TV) records nothing and shows the state words only: tvOS-DESIGN §4.12a's rule.
+- **§4.19 Reading together** (T4 2026-11-19, T5 2026-11-19; `ui/screens/ReadScreens.kt`, `ui/screens/ReaderRoom.kt`, `plays/ReadSession.kt`, `plays/ReadRecord.kt`, `plays/ReadPairing.kt`). Binding rule: PLAYS-DESIGN §12 (§12.10 is T5's) and Decision 082. The verbs are the web's (WEB-DESIGN §4.17 to §4.19). **The room drives the existing reader** (T5 closes T4's defect: T4 had drawn a separate plain list): `ReadRoomScreen` joins, then renders `ReaderScreen(room = RoomSeam)`, so the page turns on its own measured layout. The seam, like the studio's, follows the room's cursor with `ReadAlong.Follow` (the page turns to the cursor and lights it; a touch on the page stops the turning and shows **Back to the line**); the lines this device holds are tinted from the room (a part's claims, or a class seat's assignment ranges: `Mine`, a set of line indexes beside the studio's single role); **Hide my lines** is the room bar's, only in Rehearse, the cursor's line never hidden; one fact above the buttons ("Next: you, in N lines", "Ann is reading", "Waiting for Ann"); the part menu, the studio's Record and Hear the cast are not drawn in a room (no sound from a reader device). **Join (December 2026 audit, A01, A02, A10, A11, A21; PLAYS-DESIGN §12.1 rules 2 and 2a; `plays/JoinCore.kt`, the Kotlin twin of js/join-core.js, held case for case by `JoinCoreTest`; `ui/screens/JoinScreens.kt`, `ui/ShareCard.kt`)**: Record's first row on a phone, tablet and Chromebook is **one field, "Code or link", with Join** (`JoinField`, signed out too, never on Home): a reading's six characters open its room, a class's eight open **Your parts** at that class's names, and a pasted eardrama.org link opens what it names (the app's own route, else the browser); case, spaces and dashes are forgiven. One sentence under the field refuses: "That is not a code or an Ear Drama link.", "No reading with that code.", "This reading has ended.", "No class has that code.", "You are offline.". **Your parts** stands under the field once this device holds a seat. **The share card** (`ShareCard`, one composable): the link's QR code (the app's own encoder, `plays/QrCore.kt`, byte mode, level M, versions 1 to 10; black on white in both themes with its quiet zone, whole pixels a module), the address to type (`eardrama.org/read`, `eardrama.org/parts`), the code in groups (3 + 3, 4 + 4), and **Share link** (the system share sheet). It stands in: the room's **Here** sheet, which "N here" opens for everyone and which opens by itself once for a leader who is alone; the shared screen's corner, a TV's too (the QR code and address beside the code, no button); the class page's **Show code** and the casting board's Show code, a full-window dialog set for a room to read, which the board opens by itself after the first Save that casts someone. **One code for a class reading**: on the teacher's device the room's link carries `#class=CODE`; a device that opens it (by link, QR code or the Join field) skips the name step and the class code and goes to the class's names. The code is held in memory for the run (`JoinHold`), never stored, and forgotten once a seat is taken or the class is not found. A room code typed by hand in a class reading still asks for the class code (that needs the Worker), and a name typed first then stands first among the class's names when the class has it. A TV that receives a link it cannot serve (`/parts`, `/read`, an invitation) shows "Open this on a phone, tablet or computer." with the address and one Back button (`PhoneOnlyScreen`, A30). Join: a code by link or typed opens a join screen with the code and an optional name (40 characters; the last typed is kept in `ed.read`, the app has no chosen name to start from; a class room asks for the seat instead); `no_such_room` reads "No reading with that code." and `room_ended` "This reading has ended.", kept from the Worker's code by the shared client (`WorkerReadWire` maps the body's `error`; a test holds a 404 and a 410 to their words). **The room bar** (`RoomBar`): the fact, "N here", Parts (an adult room), and for the leader Back, Next, Again (Rehearse) and the **Reading** menu: mode (Table read, Rehearse, Record), Record every line here (Record mode), Lock joining, Read open parts, Open the screen, **Add a screen** (type the code a TV shows; "No screen shows that code.", "That code has expired."), End the reading. **Record in the room** (`ReadRecord`, the Kotlin mirror of js/read-record.js; the engine is `RecordingSession.recordInRoom`: no cue, `room` capture, the line's own part): in Record mode the **Record row** shows **Start recording** (the microphone permission, five seconds of room tone, once per room), **Recording** with **Stop** (red, the one place red appears), "Quiet while others record", "N takes on this device"; the take is written on the device first (a per-room local production, `Production.room`, with its outbox persisted), then sent to the receiver with `PUT /v1/read/{code}/takes/{id}`; `nobody_receiving`, offline, a timeout or a 5xx keeps it in the outbox and it is sent again every 5 seconds and on every snapshot. The receiver (`you.receives`) holds the pickup and imports each arrival as the line's chosen take; it records only in One microphone, which credits the line's part, keeps the take as the director's own and moves the cursor on. **Takes** (the receiver's sheet): counts per reader, each speaking line with Recorded / On <name>'s device / Waiting / Open, Play, Again, and in a class production Approve and Again, which offers an optional note; the class page lists takes that reached this app under Review (Play, Approve, Again, an optional note); **Listen through** and **Export** are the production page's own (`ListenThrough`); **Publish under my name** only in a class marked 13 and over with every line taken (credit name, the CC0 consent, `publish { credit_name }`, then `RoomPublish` sends each chosen take to `archive/files` one at a time, `not_ready` waits a minute and tries again, `already_sent` is skipped); an under-13 class shows "An under-13 class never publishes.". The teacher's class page and casting board are as in T4. Refusals and warnings use `ReadCore.refusal`'s words, one line. **NOT built**: the leader's arrow keys; dragging a part onto a seat; the receiver's takes are not synced to a second device; none of the microphone path has run on a real device (tests use fakes and the `appname_studio_stub` door), and that includes the December 2026 guard (§4.19b: the denied-microphone states, audio focus, the silencing callback, the screen kept on, "Your line" for TalkBack). **TV panel rule**: a Google TV opens every room as the shared screen (`ReadScreenScreen`, or `ReadPairScreen` for Show a reading below): the line large with one before and one after, the code, who is here, one **Leave** button holding focus; it holds no part, leads nothing and records nothing (rule 12). While the leader's Read open parts is on, the screen's live device voice reads a line nobody holds and stops the moment the cursor moves (`openVoiceLine`); nothing is stored.
 - **§4.19a Removing a reader, and leaving** (PLAYS-DESIGN §12.13, 2026-11-24). For whoever may remove a member
   (`ReadCore.removable`), "N here" (a `TextButton` for everyone since 2026-12-18, opening the **Here** bottom sheet under its share card, §4.19) lists each member by seat, name or "A screen",
   "Away" when away, and **Remove**, confirmed by "Remove {name} and lock joining?". `leave` is sent by the person's act alone:
   the reader's Close, system back, and the shared screen's Leave all go through `AppRoot`'s one `back`, which closes the room
   it leaves (`RoomExit`); a disposal (a rotation, a tab, a call) only pauses the transport.
+- **§4.19b The microphone guard** (December 2026 audit A04, A05, A08, A17, A40; research 11 E1, E3, E5, E29, E30, E32;
+  PLAYS-DESIGN §4.7 binding; `ui/screens/RecordingGuards.kt`, `ui/screens/StudioGate.kt`, `plays/LiveAudio.kt`,
+  `plays/RecordingSession.kt`). The studio, a reading room's Record and the Sound part share these, so they cannot drift.
+  1. **The screen stays on** (`KeepScreenOn`, `View.keepScreenOn`, released on leaving) while the studio's microphone is
+     open, a listen-through plays, a reading room is joined, or a read-along or Hear the cast is playing; on the Sound
+     screen while its microphone is open, an own sound records, or a cue is heard in place.
+  2. **A denied microphone is never a dead end** (`rememberMicrophoneAsk`, `StudioGate`). The system prompt appears at the
+     press of a control that records and never before. There is no rationale screen before it, so nothing needs a cancel
+     (Android's rule for an educational screen); the refusal is one line in place and reading and listening go on. A
+     first no (`MicrophoneDenied`: Android will ask again) keeps the record control beside **Open settings**; once Android
+     will not ask again (`MicrophoneBlocked`: `shouldShowRequestPermissionRationale` false after the answer) the record
+     control goes, because it would do nothing, and **Open settings** stays. On `ON_RESUME` the permission is read again
+     and a microphone allowed in Settings returns the gate to ready. Studio: "Ear Drama needs the microphone to record
+     your part." over Start recording and Open settings. Room: the same line under the Record row, which wraps
+     (`FlowRow`). Sound: the dock row (Sounds, Previous cue, the control, Next cue) stays, and the status line under it
+     reads "Ear Drama needs the microphone to record a sound." with Open settings. Known limit: on Android 11 and later a
+     prompt dismissed without an answer also reads as blocked; Open settings and the resume check still recover it.
+  3. **Audio focus and interruptions.** `DeviceLiveAudio.start` requests `AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE` and
+     refuses to open when it is not granted; `stop` abandons it. A focus loss of any kind, the system silencing this
+     capture (`AudioManager.AudioRecordingCallback`, `isClientSilenced`), or a failed read is reported once to the session;
+     `ON_STOP` reports leaving the app. `RecordingSession.interrupt` then stops the cue, ends the open take (kept only if
+     the detector heard speech begin when the system took the input; kept as a Stop would keep it when the person left
+     the app), ends a run with its takes kept (no review of that run), closes the microphone, and returns the screen to
+     **Start recording** with one line: "Another app is using the microphone." (focus, silencing), "The microphone
+     stopped." (a lost input), or "The take stopped when you left the app." (leaving mid-cue or mid-take; leaving while
+     idle says nothing). Nothing reopens the microphone but the person's press, which records the room again.
+     **No microphone foreground service**: the app never records off screen (a take is a line read from the page), the
+     microphone closes at `ON_STOP`, and a `microphone` service could not be started from the background anyway.
+  4. **A dead input is not a take** (PLAYS-DESIGN §4.7 rule 2). A capture with no onset whose whole RMS is under -60 dBFS
+     (`LineEndDetector.DEAD_INPUT_RMS`, 0.001, the web's) is not written and the status line reads "The microphone heard
+     nothing." until the next cue or take. Sound with no onset (a quiet reader) is kept whole. An own sound (Sound board)
+     is refused by the same RMS.
+  5. **Discard the run asks first**: "Delete N takes?", Delete, Cancel, the dialog Delete unused takes uses.
+  6. **TalkBack.** The publish confirmations and "I agree" are whole rows with the `Checkbox` role, 48 dp tall. A room
+     session waits 1.2 s and shows "Your line" as a polite live region before its microphone opens, as the studio does,
+     and "Recording" is no longer a live region (it would be spoken into the take). The refusal and interruption lines
+     are polite live regions. The studio's listen control reads "Stop listening" while it plays.
+  7. **Not run on a device** (2026-12-18): all of the above is proven on the JVM only (`MicrophoneGuardTest`: the
+     session over an audio fake, the gate's transitions, the focus-change mapping). The focus request, the silencing
+     callback, the permission dialogs, the wake flag and every TalkBack utterance wait on the Pixel 8a.
 - **§4.21 Your parts and Relay across time** (T6, 2026-11-19; `ui/screens/PartsScreen.kt`, `plays/RelayAcrossTime.kt`). Binding rule: PLAYS-DESIGN §12.11 and Decision 083. **Your parts** is a text button on the room's join screen (`Route.Parts`; not on a TV): the class code, then the names; the key is sealed under an Android Keystore key in `noBackupFilesDir/seats`, the class and name in `home-seats.json`. Each class production shows a part's name and line count with **Record** (the reader's studio on a production kept on this device) and every line with its take's state, as on the web (WEB-DESIGN §4.20 item 2). `RelayHub` holds one `RelaySender` per linked production; the ask, the back-off (5, 10, 20, 40, then 60 s) and the states are RelayCore's. The class page holds each production's pickup while it is open (`ClassInbox`). Roborazzi `android-relay-*` draws the waiting and sent states (`RelayRenderTest`). NOT built: a WorkManager job to send while the app is closed (the sender runs while the app is open, as the ruling says). Free plan (2026-11-23, PLAYS-DESIGN §12.11 item 4): the class page's pickup runs only while the screen is STARTED, stops after 30 minutes with no take and shows **Keep receiving takes** (a `Button` above the page); a backgrounded app makes no retry ask.
 
 ## §5 The player
@@ -1268,7 +1370,10 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
 - **§7.3 TalkBack.** Section headers and the Detail title are
   `heading()`; rows carry `onClickLabel`s; the slider has a description
   and a state ("m:ss of m:ss"); speed and the sleep timer announce their
-  value; font scaling applies because every style is in `sp`.
+  value; font scaling applies because every style is in `sp`. On the
+  recording surfaces a checkbox is its whole labeled row, and "Your line"
+  is said before a microphone opens, never while it is open (§4.19b
+  item 6).
 
 ## §8 Values
 
@@ -1380,7 +1485,11 @@ file (`StandInNeverStoredTest`). No analytics.
   echo cancellation, the engine voices (and API 29's zero-volume
   collection), the AAC mix, and the share sheet are built from the
   documentation and wait on the Pixel 8a and one Samsung (PLAYS-DESIGN
-  §4.4). The bleed threshold is Apple's unmeasured 0.5.
+  §4.4). The bleed threshold is Apple's unmeasured 0.5. The microphone
+  guard of 2026-12-18 (§4.19b) is in the same state: exclusive audio
+  focus, the silenced-capture callback, a call or an alarm mid-take, the
+  screen staying awake, the permission prompt's two kinds of no, and
+  TalkBack's "Your line" have run only against fakes on the JVM.
 
 - **Shared ear dramas (§4.16) have not run on a device or against a
   deployed Worker.** `PlaysShare` is proven on the JVM against a fake

@@ -5,6 +5,8 @@ import { call, env, installProviderKeys, signIn } from "./helpers.js";
 import relaySource from "../src/plays-relay.js?raw";
 import MANIFEST from "../src/castable-manifest.json";
 import { CASTABLE_BUCKETS, FORMAT, KEPT_REVISIONS, ROW_FORMAT, manifestFor, validRow } from "../src/plays-manifest.js";
+import GOLDEN from "../../catalog/tests/golden/part_states.json";
+import * as Relay from "../src/plays-relay.js";
 import { CLAIM_TTL_MS, DIRECTIONS, SOUND, isSpeaking } from "../src/plays-relay.js";
 import { CONSENT_TEXT, CONSENT_VERSION, MAX_TAKES_PER_LINE, consentApproved, normalizeClassCode } from "../src/plays.js";
 import { nameRefusal } from "../src/plays-names.js";
@@ -32,6 +34,7 @@ import {
   relayed,
   seedChosen,
   upload,
+  waitForReceiver,
   wav,
 } from "./plays-helpers.js";
 
@@ -270,7 +273,7 @@ describe("invite links", () => {
   });
 });
 
-describe("the relay order (C7, owner 2026-10-23: any order, largest suggested)", () => {
+describe("the relay order (C7 as amended by Decision 098: any order, largest suggested, parts held and never locked)", () => {
   it("any open part may be claimed, and the largest stays the suggestion", async () => {
     const s = await person("order");
     const p = await createProduction(s);
@@ -289,14 +292,42 @@ describe("the relay order (C7, owner 2026-10-23: any order, largest suggested)",
     expect(await r.json()).toEqual({ error: "not_open" });
   });
 
-  it("no part may be claimed while another records, by invite or by a member", async () => {
+  it("a second member claims while the first holds a part, by invite and as a member, and the suggestion never goes quiet", async () => {
     const { director, p } = await recording("busy");
+    const third = order[2];
+    expect((await record(director, p.id)).next).toBe(secondPart);
     const inv = await invite(director, p.id);
+    const open = await call("GET", "/v1/plays/open/invite", { headers: { "x-invite": inv.token } });
+    expect((await open.json()).next).toBe(secondPart);
     const actor = await person("busy-actor");
-    const r = await claimByInvite(actor, inv.token, secondPart);
-    expect(r.status).toBe(409);
-    expect(await r.json()).toEqual({ error: "another_part_is_recording", detail: firstPart });
-    expect((await record(director, p.id)).members.map((m) => m.user_id)).toEqual([director.user_id]);
+    const view = await call("POST", "/v1/plays/invites/view", { token: actor.access_token, body: { token: inv.token } });
+    expect((await view.json()).next).toBe(secondPart);
+    const r = await claimByInvite(actor, inv.token, secondPart, { display_name: "Actor" });
+    expect(r.status, await r.clone().text()).toBe(200);
+    const rec = await r.json();
+    expect(rec.parts[firstPart]).toMatchObject({ status: "recording", user_id: director.user_id });
+    expect(rec.parts[secondPart]).toMatchObject({ status: "recording", user_id: actor.user_id });
+    expect(rec.next).toBe(third);
+    // A member may hold several, and a held part is refused to everyone, its holder included.
+    expect((await claim(actor, p.id, third)).status).toBe(200);
+    for (const who of [director, actor]) {
+      const taken = await claim(who, p.id, secondPart);
+      expect(taken.status).toBe(409);
+      expect(await taken.json()).toEqual({ error: "not_open" });
+    }
+  });
+
+  it("a part taken with every line already in is done at once; a silent part is taken", async () => {
+    const { director, p } = await recording("all-in");
+    await seedChosen(p.id, director.user_id, linesFor(secondPart), secondPart);
+    const r = await claim(director, p.id, secondPart);
+    expect(r.status).toBe(200);
+    expect((await r.json()).parts[secondPart]).toEqual({ status: "done", performer: "Director", user_id: director.user_id });
+    const quiet = order.find((x) => !isSpeaking(x));
+    expect((await partAction(director, p.id, quiet, "silent")).status).toBe(200);
+    const taken = await claim(director, p.id, quiet);
+    expect(taken.status).toBe(200);
+    expect((await taken.json()).parts[quiet]).toMatchObject({ status: "recording", user_id: director.user_id });
   });
 
   it("a speaking part is done only when every one of its lines has a take", async () => {
@@ -326,17 +357,46 @@ describe("the relay order (C7, owner 2026-10-23: any order, largest suggested)",
     expect((await partAction(s, p.id, quiet[0], "silent")).status).toBe(200);
   });
 
-  it("a finished part reopens only while nothing records, and only for its performer or the director", async () => {
+  it("a finished part reopens whatever else is held, and only for its performer or the director", async () => {
     const { director, p } = await recording("reopen");
     await finishFirstPart(director, p.id);
     const actor = await castMember(director, p.id, secondPart);
-    expect((await partAction(director, p.id, firstPart, "reopen")).status).toBe(409);
-    await seedChosen(p.id, actor.user_id, linesFor(secondPart), secondPart);
-    expect((await partAction(actor, p.id, secondPart, "done")).status).toBe(200);
     const r = await partAction(actor, p.id, firstPart, "reopen");
     expect(r.status).toBe(409);
     expect((await r.json()).error).toBe("not_your_part");
-    expect((await partAction(director, p.id, secondPart, "reopen")).status).toBe(200);
+    const own = await partAction(director, p.id, firstPart, "reopen");
+    expect(own.status).toBe(200);
+    const rec = await own.json();
+    expect(rec.parts[firstPart].status).toBe("recording");
+    expect(rec.parts[secondPart].status).toBe("recording");
+    const open = await partAction(director, p.id, order[2], "reopen");
+    expect(open.status).toBe(409);
+    expect((await open.json()).error).toBe("not_finished");
+  });
+
+  it("sound is left silent while a part is held", async () => {
+    const { director, p } = await recording("silent-held");
+    const quiet = order.find((x) => !isSpeaking(x));
+    const r = await partAction(director, p.id, quiet, "silent");
+    expect(r.status, await r.clone().text()).toBe(200);
+    expect((await r.json()).parts[quiet].status).toBe("silent");
+  });
+
+  it("done twice is 200 both times, and the second changes nothing", async () => {
+    const { director, p } = await recording("done-twice");
+    await seedChosen(p.id, director.user_id, linesFor(firstPart), firstPart);
+    const row = () => env.DB.prepare("SELECT status, user_id, claimed_at FROM play_parts WHERE production_id = ?1 AND part = ?2").bind(p.id, firstPart).first();
+    expect((await partAction(director, p.id, firstPart, "done")).status).toBe(200);
+    await env.DB.prepare("UPDATE play_parts SET claimed_at = 5 WHERE production_id = ?1 AND part = ?2").bind(p.id, firstPart).run();
+    const again = await partAction(director, p.id, firstPart, "done");
+    expect(again.status, await again.clone().text()).toBe(200);
+    expect((await again.json()).parts[firstPart]).toEqual({ status: "done", performer: "Director", user_id: director.user_id });
+    expect(await row()).toEqual({ status: "done", user_id: director.user_id, claimed_at: 5 });
+    // Not for someone else's done part.
+    const actor = await castMember(director, p.id, secondPart);
+    const other = await partAction(actor, p.id, firstPart, "done");
+    expect(other.status).toBe(409);
+    expect((await other.json()).error).toBe("not_your_claim");
   });
 
   it("a claim lapses after seven days, and the sweep reopens the part", async () => {
@@ -355,15 +415,111 @@ describe("the relay order (C7, owner 2026-10-23: any order, largest suggested)",
     expect((await claimByInvite(other, inv.token, firstPart)).status).toBe(200);
   });
 
-  it("only the claimant releases a claim", async () => {
+  it("a held part is put down by its holder or the director, by nobody else, and its takes stay", async () => {
     const { director, p } = await recording("release");
-    const other = await person("release-other");
-    await env.DB.prepare("INSERT INTO play_members (production_id, user_id, joined_at) VALUES (?1, ?2, ?3)").bind(p.id, other.user_id, Date.now()).run();
-    const r = await partAction(other, p.id, firstPart, "release");
-    expect(r.status).toBe(409);
-    expect((await r.json()).error).toBe("not_your_claim");
-    expect((await partAction(director, p.id, firstPart, "release")).status).toBe(200);
-    expect((await record(director, p.id)).next).toBe(firstPart);
+    const actor = await castMember(director, p.id, secondPart);
+    const third = await person("release-third");
+    await env.DB.prepare("INSERT INTO play_members (production_id, user_id, joined_at) VALUES (?1, ?2, ?3)").bind(p.id, third.user_id, Date.now()).run();
+    expect((await upload(director, p.id, linesFor(firstPart)[0])).status).toBe(201);
+    for (const [who, part] of [[third, firstPart], [third, secondPart], [actor, firstPart]]) {
+      const r = await partAction(who, p.id, part, "release");
+      expect(r.status).toBe(409);
+      expect((await r.json()).error).toBe("not_your_claim");
+    }
+    // The director, on a member's part.
+    const put = await partAction(director, p.id, secondPart, "release");
+    expect(put.status, await put.clone().text()).toBe(200);
+    expect((await put.json()).parts[secondPart]).toEqual({ status: "open" });
+    // The holder, on their own; the take stays and is still the line's chosen one.
+    const own = await partAction(director, p.id, firstPart, "release");
+    expect(own.status).toBe(200);
+    const rec = await own.json();
+    expect(rec.parts[firstPart]).toEqual({ status: "open" });
+    expect(rec.takes.length).toBe(1);
+    expect(rec.chosen[linesFor(firstPart)[0]]).toBe(rec.takes[0].id);
+    expect(rec.next).toBe(firstPart);
+    // Neither an open part nor a done one is put down.
+    expect((await partAction(director, p.id, firstPart, "release")).status).toBe(409);
+    await seedChosen(p.id, director.user_id, linesFor(firstPart), firstPart);
+    expect((await (await claim(director, p.id, firstPart)).json()).parts[firstPart].status).toBe("done");
+    const done = await partAction(director, p.id, firstPart, "release");
+    expect(done.status).toBe(409);
+    expect((await done.json()).error).toBe("not_your_claim");
+  });
+});
+
+/* ---- Decision 098: catalog/tests/golden/part_states.json, shared with the web, Swift and Kotlin ---- */
+
+/** One golden case through plays-relay.js, composed as plays.js composes it: `{ refused }` or `{ parts, next }`. */
+function runGolden(c) {
+  const now = 1_000_000;
+  const cast = GOLDEN.script.lines.map((l) => [l.id, Relay.partOfLine(l)]);
+  const rows = {};
+  for (const [part, s] of Object.entries(c.production.parts)) {
+    if (s.status !== "open") rows[part] = { status: s.status, user_id: s.by || GOLDEN.director, claimed_at: now };
+  }
+  const takes = Object.fromEntries(c.production.takes.map((t) => [t.id, t]));
+  const chosen = new Set(Object.entries(c.production.chosen).filter(([, id]) => !takes[id].bleed).map(([line]) => line));
+  const settle = (part) => {
+    if (Relay.settled(cast, rows, part, chosen, now)) rows[part].status = "done";
+  };
+  let refusal = null;
+  if (c.op === "take") {
+    refusal = Relay.claimRefusal(cast, rows, c.part, now);
+    if (!refusal) {
+      rows[c.part] = { status: "recording", user_id: c.by, claimed_at: now };
+      settle(c.part);
+    }
+  } else if (c.op === "putDown") {
+    refusal = Relay.releaseRefusal(rows, c.part, c.by, GOLDEN.director, now);
+    if (!refusal) delete rows[c.part];
+  } else if (c.op === "leaveSilent") {
+    refusal = Relay.silentRefusal(cast, rows, c.part, c.by, now);
+    if (!refusal) rows[c.part] = { status: "silent", user_id: c.by, claimed_at: now };
+  } else if (c.op === "addTake" || c.op === "choose") {
+    const line = c.op === "addTake" ? c.take.lineID : takes[c.takeID].lineID;
+    if (!Relay.isHolder(rows, Relay.partOf(cast, line), c.by, now)) refusal = { error: "not_your_claim" };
+    else {
+      chosen.add(line);
+      settle(Relay.partOf(cast, line));
+    }
+  } else if (c.op !== "next") throw new Error(`the Worker has no ${c.op}`);
+  if (refusal) return { refused: refusal.error };
+  const parts = {};
+  for (const { id } of Relay.castParts(cast)) {
+    const status = Relay.statusOf(rows, id, now);
+    parts[id] = ["recording", "done"].includes(status) ? { status, by: rows[id].user_id } : { status };
+  }
+  return { parts, next: Relay.next(cast, rows, now) };
+}
+
+describe("parts held, put down and done: the golden every platform runs (part_states.json)", () => {
+  const cases = GOLDEN.cases.filter((c) => c.only !== "device");
+
+  it("has the script's cast, and cases for the Worker", () => {
+    const cast = GOLDEN.script.lines.map((l) => [l.id, Relay.partOfLine(l)]);
+    expect(Relay.castParts(cast).map((p) => [p.id, p.lineCount])).toEqual(GOLDEN.cast);
+    expect(cases.length).toBeGreaterThan(25);
+    expect(cases.filter((c) => c.mutant).length).toBeGreaterThan(2);
+  });
+
+  for (const c of cases) {
+    it(c.name, () => {
+      const got = runGolden(c);
+      if (c.want.refused || c.want.workerRefused) {
+        expect(got).toEqual({ refused: c.want.workerRefused || GOLDEN.refusals.worker[c.want.refused] });
+      } else if (c.op === "next") expect(got.next).toBe(c.want.next);
+      else expect(got.parts).toEqual(c.want.parts);
+    });
+  }
+
+  it("the Worker's states and refusals are the file's, and nothing here locks a part", () => {
+    const codes = new Set([...relaySource.matchAll(/error: "(\w+)"/g)].map((m) => m[1]));
+    const want = [...Object.values(GOLDEN.refusals.worker), ...GOLDEN.refusals.workerOnly];
+    expect([...codes].sort()).toEqual(want.sort());
+    for (const gone of GOLDEN.refusals.retired.worker) expect(relaySource).not.toContain(gone);
+    for (const move of GOLDEN.retiredMoves) expect(Relay[move]).toBeUndefined();
+    expect(relaySource).not.toContain(GOLDEN.retiredPhrase);
   });
 });
 
@@ -477,6 +633,52 @@ describe("takes", () => {
     expect(rec.chosen[line]).toBe(a.takeId);
   });
 
+  it("the take that fills a part's last line makes the part done in the same write, its holder and claim time kept", async () => {
+    const { director, p } = await recording("t-fills");
+    const lines = linesFor(firstPart);
+    await seedChosen(p.id, director.user_id, lines.slice(1), firstPart);
+    await env.DB.prepare("UPDATE play_parts SET claimed_at = ?3 WHERE production_id = ?1 AND part = ?2").bind(p.id, firstPart, Date.now() - 5000).run();
+    const row = () => env.DB.prepare("SELECT status, user_id, claimed_at FROM play_parts WHERE production_id = ?1 AND part = ?2").bind(p.id, firstPart).first();
+    const before = await row();
+    expect(before.status).toBe("recording");
+    expect((await upload(director, p.id, lines[0])).status).toBe(201);
+    expect(await row()).toEqual({ ...before, status: "done" });
+    const rec = await record(director, p.id);
+    expect(rec.parts[firstPart]).toEqual({ status: "done", performer: "Director", user_id: director.user_id });
+    expect(rec.next).toBe(secondPart);
+    // A member's, through the relay; a take that does not fill the part leaves it held.
+    const actor = await castMember(director, p.id, secondPart);
+    const theirs = linesFor(secondPart);
+    await seedChosen(p.id, actor.user_id, theirs.slice(2), secondPart);
+    expect((await relayed(director, actor, p.id, theirs[0]))[0].status).toBe(201);
+    expect((await record(actor, p.id)).parts[secondPart].status).toBe("recording");
+    expect((await relayed(director, actor, p.id, theirs[1]))[0].status).toBe(201);
+    expect((await record(actor, p.id)).parts[secondPart]).toEqual({ status: "done", performer: "Actor", user_id: actor.user_id });
+  });
+
+  it("the holder of a done part sends another take and chooses an older one; nobody else does", async () => {
+    const { director, p } = await recording("t-done-holder");
+    const lines = linesFor(firstPart);
+    await seedChosen(p.id, director.user_id, lines.slice(1), firstPart);
+    const a = await upload(director, p.id, lines[0]);
+    expect((await record(director, p.id)).parts[firstPart].status).toBe("done");
+    const b = await upload(director, p.id, lines[0]);
+    expect(b.status, await b.clone().text()).toBe(201);
+    let rec = await record(director, p.id);
+    expect(rec.parts[firstPart].status).toBe("done");
+    expect(rec.chosen[lines[0]]).toBe(b.takeId);
+    const r = await call("POST", `/v1/plays/productions/${p.id}/chosen`, { token: director.access_token, body: { take_id: a.takeId } });
+    expect(r.status, await r.clone().text()).toBe(200);
+    rec = await r.json();
+    expect(rec.chosen[lines[0]]).toBe(a.takeId);
+    expect(rec.parts[firstPart].status).toBe("done");
+    const actor = await castMember(director, p.id, secondPart);
+    expect((await upload(actor, p.id, lines[0])).status).toBe(403);
+    const other = await call("POST", `/v1/plays/productions/${p.id}/chosen`, { token: actor.access_token, body: { take_id: b.takeId } });
+    expect(other.status).toBe(403);
+    expect((await other.json()).error).toBe("not_your_claim");
+  });
+
   it(`stop at ${MAX_TAKES_PER_LINE} a line`, async () => {
     const { director, p } = await recording("t-many");
     const line = linesFor(firstPart)[0];
@@ -519,6 +721,26 @@ describe("takes pass through to the director's device (Decision 082)", () => {
     const cols = (await env.DB.prepare("PRAGMA table_info(play_takes)").all()).results.map((c) => c.name);
     expect(cols).not.toContain("object_key");
     expect((await env.DB.prepare("SELECT bytes FROM play_takes WHERE id = ?1").bind(sent.takeId).first()).bytes).toBe(bytes.length);
+  });
+
+  it("two members sending takes at once both arrive (Decision 098: parts are recorded in parallel)", async () => {
+    const { director, p } = await recording("pt-two");
+    const one = await castMember(director, p.id, secondPart, "pt-two-a", "One");
+    const two = await castMember(director, p.id, order[2], "pt-two-b", "Two");
+    const pickups = [receive(director, p.id), receive(director, p.id)];
+    await waitForReceiver(p.id, 2);
+    const [a, b] = await Promise.all([
+      upload(one, p.id, linesFor(secondPart)[0], { bytes: wav(9600), meta: { frames: 9600 } }),
+      upload(two, p.id, linesFor(order[2])[0], { bytes: wav(4800), meta: { frames: 4800 } }),
+    ]);
+    expect(a.status, await a.clone().text()).toBe(201);
+    expect(b.status, await b.clone().text()).toBe(201);
+    const got = await Promise.all(pickups);
+    expect(got.map((g) => g.status)).toEqual([200, 200]);
+    expect(got.map((g) => g.take.id).sort()).toEqual([a.takeId, b.takeId].sort());
+    expect(got.find((g) => g.take.id === a.takeId).bytes).toEqual(wav(9600));
+    expect(got.find((g) => g.take.id === b.takeId).bytes).toEqual(wav(4800));
+    expect((await record(director, p.id)).takes.map((t) => t.id).sort()).toEqual([a.takeId, b.takeId].sort());
   });
 
   it("a reused take id is refused before any audio is read, receiver or not", async () => {
@@ -580,6 +802,106 @@ describe("takes pass through to the director's device (Decision 082)", () => {
     const { director, p } = await recording("pt-length");
     const r = await upload(director, p.id, linesFor(firstPart)[0], { headers: { "content-length": "" } });
     expect([400, 411]).toContain(r.status);
+  });
+});
+
+/*
+ * The 1.2.9 replay (Decision 098; BUILD-LEDGER "Verdict on the Worker and the versions in the stores").
+ * The calls iOS and Mac 1.2.9 make, in their order, read from the client at e7cd5e40 (the commit that
+ * set 1.2.9): SharedPlays.swift `share`, `join`, `act`, `upload`, `refresh`; PlaysShare.swift `upload`
+ * (GET /consent, one PUT a pending take, GET the record, POST /chosen for each line of a part it still
+ * holds where its own choice differs). js/plays-share.js and Android's PlaysShare.kt make the same calls.
+ * That client takes a part only while none records, so the director finishes before the member joins.
+ */
+describe("the 1.2.9 replay: a shipped client's calls against this Worker", () => {
+  const speaking = order.filter(isSpeaking);
+  const small = (min, not) => speaking.filter((x) => x !== not && linesFor(x).length >= min).sort((x, y) => linesFor(x).length - linesFor(y).length)[0];
+  const theirs = small(3);
+  const directors = small(1, theirs);
+
+  it("every answer is 2xx and the final record is what 1.2.9 draws", async () => {
+    expect(linesFor(theirs).length).toBeLessThanOrEqual(20);
+    const ok = async (r, status = 200) => {
+      expect(r.status, `${r.url} ${await r.clone().text()}`).toBe(status);
+      return r.status === 204 ? null : r.json();
+    };
+    const get = (s, pid) => call("GET", `/v1/plays/productions/${pid}`, { token: s.access_token });
+    const consentWords = (s) => call("GET", "/v1/plays/consent", { token: s.access_token });
+    const choose = (s, pid, take) => call("POST", `/v1/plays/productions/${pid}/chosen`, { token: s.access_token, body: { take_id: take } });
+    /** PlaysShare.upload: the consent, each take, the record, then "my choice wins" on the parts it still holds. */
+    const uploadBatch = async (s, pid, me, lines, local, send) => {
+      expect((await ok(await consentWords(s))).uploads).toBe(true);
+      for (const line of lines) local[line] = (await send(line)).takeId;
+      const fresh = await ok(await get(s, pid));
+      for (const [part, state] of Object.entries(fresh.parts)) {
+        if (state.status !== "recording" || state.user_id !== me) continue;
+        for (const line of linesFor(part)) {
+          if (local[line] && fresh.chosen[line] !== local[line] && fresh.takes.some((t) => t.id === local[line])) await ok(await choose(s, pid, local[line]));
+        }
+      }
+      return ok(await get(s, pid));
+    };
+
+    // The director: share, take a part, upload each take, Done with This Part.
+    const director = await person("replay-dir");
+    const made = await ok(await call("POST", "/v1/plays/productions", { token: director.access_token, body: createBody({ display_name: "Director" }) }), 201);
+    const pid = made.id;
+    await ok(await claim(director, pid, directors));
+    const dLocal = {};
+    const direct = async (line) => {
+      const r = await upload(director, pid, line);
+      await ok(r.clone(), 201);
+      return r;
+    };
+    await uploadBatch(director, pid, director.user_id, linesFor(directors), dLocal, direct);
+    let rec = await ok(await partAction(director, pid, directors, "done"));
+    expect(rec.parts[directors]).toEqual({ status: "done", performer: "Director", user_id: director.user_id });
+    await ok(await consent(director, pid), 204);
+
+    // The member: the invitation, Take Part, then takes sent while the director's app is open.
+    const inv = await ok(await call("POST", `/v1/plays/productions/${pid}/invites`, { token: director.access_token, body: {} }), 201);
+    const member = await person("replay-member");
+    const view = await ok(await call("POST", "/v1/plays/invites/view", { token: member.access_token, body: { token: inv.token } }));
+    expect(view.parts.find((x) => x.id === theirs).status).toBe("open");
+    rec = await ok(await claimByInvite(member, inv.token, theirs, { display_name: "Member" }));
+    expect(rec.parts[theirs]).toMatchObject({ status: "recording", performer: "Member", user_id: member.user_id });
+    const lines = linesFor(theirs);
+    const local = {};
+    const sent = async (line) => {
+      const [r, got] = await relayed(director, member, pid, line);
+      await ok(r.clone(), 201);
+      expect(got.take.id).toBe(r.takeId);
+      return r;
+    };
+    // Two lines, then the first again, then the older take of it chosen back while a line is still missing.
+    rec = await uploadBatch(member, pid, member.user_id, lines.slice(0, 2), local, sent);
+    expect(rec.parts[theirs].status).toBe("recording");
+    const first = local[lines[0]];
+    await uploadBatch(member, pid, member.user_id, [lines[0]], local, sent);
+    local[lines[0]] = first;
+    rec = await uploadBatch(member, pid, member.user_id, lines.slice(1, 2), local, sent);
+    expect(rec.chosen[lines[0]]).toBe(first);
+    expect(rec.parts[theirs].status).toBe("recording");
+    // The rest. The part is done with its last take; 1.2.9's own Done, pressed in that race, still succeeds.
+    rec = await uploadBatch(member, pid, member.user_id, lines.slice(2), local, sent);
+    expect(rec.parts[theirs]).toEqual({ status: "done", performer: "Member", user_id: member.user_id });
+    rec = await ok(await partAction(member, pid, theirs, "done"));
+    expect(rec.parts[theirs].status).toBe("done");
+
+    // Open Part, one line again, Done with This Part.
+    rec = await ok(await partAction(member, pid, theirs, "reopen"));
+    expect(rec.parts[theirs]).toMatchObject({ status: "recording", user_id: member.user_id });
+    rec = await uploadBatch(member, pid, member.user_id, [lines[1]], local, sent);
+    rec = await ok(await partAction(member, pid, theirs, "done"));
+
+    expect(rec.parts[theirs]).toEqual({ status: "done", performer: "Member", user_id: member.user_id });
+    expect(rec.parts[directors]).toEqual({ status: "done", performer: "Director", user_id: director.user_id });
+    for (const line of lines) expect(rec.chosen[line]).toBe(local[line]);
+    for (const line of linesFor(directors)) expect(rec.chosen[line]).toBe(dLocal[line]);
+    expect(rec.takes.length).toBe(linesFor(directors).length + lines.length + 3);
+    expect(Object.values(rec.parts).filter((x) => x.status === "recording")).toEqual([]);
+    expect(rec.next).toBe(order.find((x) => x !== theirs && x !== directors));
+    expect(rec).toMatchObject({ roomTone: [], listenedThrough: false, director: director.user_id, uploads: true });
   });
 });
 
@@ -765,6 +1087,25 @@ describe("publishing: the archive.org upload, queued for the cron", () => {
     expect(await flags(other)).toEqual({ [director.user_id]: [true, true], [other.user_id]: [false, false] });
     await env.DB.prepare("UPDATE play_consents SET version = 'cc0-old' WHERE production_id = ?1").bind(p.id).run();
     expect((await flags(director))[director.user_id]).toEqual([true, false]);
+  });
+
+  it("succeeds with sound never taken and a part still held, once every speech is in (Decision 098)", async () => {
+    const { director, p } = await recording("pub-lines");
+    expect(order.some((part) => !isSpeaking(part))).toBe(true);
+    for (const part of order.filter(isSpeaking)) await seedChosen(p.id, director.user_id, linesFor(part), part);
+    const rows = await env.DB.prepare("SELECT part, status FROM play_parts WHERE production_id = ?1").bind(p.id).all();
+    expect(rows.results).toEqual([{ part: firstPart, status: "recording" }]);
+    const r = await call("POST", `/v1/plays/productions/${p.id}/publish`, { token: director.access_token, envOverride: IA_KEYS });
+    expect(r.status, await r.clone().text()).toBe(201);
+  });
+
+  it("names the speaking lines still missing, and no part", async () => {
+    const { director, p } = await complete("pub-missing");
+    const line = linesFor(secondPart)[0];
+    await env.DB.prepare("DELETE FROM play_takes WHERE production_id = ?1 AND line_id = ?2").bind(p.id, line).run();
+    const r = await call("POST", `/v1/plays/productions/${p.id}/publish`, { token: director.access_token, envOverride: IA_KEYS });
+    expect(r.status).toBe(409);
+    expect(await r.json()).toEqual({ error: "incomplete", detail: { parts: [], lines: [line] } });
   });
 
   it("refuses an unfinished production", async () => {

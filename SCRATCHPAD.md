@@ -27,12 +27,11 @@
 - **Closed, checked 2026-12-17**: item 3, play the listening apps locally (1.0.13): the owner has since
   played shipping builds and sent feedback on them (2026-11-26 play-through, 2026-11-28 radios, BACKLOG-LOOP.md), and the apps are at
   1.2.x. Item 15, send the Generic Radio Workshop request: sent, and Larry Groebe answered 2026-11-24 (BACKLOG-LOOP.md, Round 4).
-- **Status (2026-11-25, 02:50)**: 1.1.1 (173) is on TestFlight (iOS, macOS, tvOS) and Play internal. Live: 1,194 plays, all recordable,
-  shareable, castable and read together; Add a script, cast by ear, and sharing your own script on web, Apple and Android; reports email
-  the owner; Worker 60821385, D1 0013. Merged, not shipped: CarPlay tabs (launch on the iPhone 12 first). Loop stopped for the night:
-  `BACKLOG-LOOP.md`, last entry. Waiting on the owner: deleting 11 old Release assets that hold the Workshop's texts (then their
-  email), the other third-party text in the public cache. App Store: iOS and macOS 1.0.137 still waiting since 2026-11-16; on
-  Monday 2026-11-30, if untouched, pull and submit 1.1.x with `docs/store/NEXT-VERSION.md` done.
+- **Status (2026-12-18)**: the December audit is running; its working file, with the tick log and the table of
+  branches in flight, is `docs/DESIGN-AUDIT-2026-12.md`. Live in the stores: iOS and Mac 1.2.9, tvOS 1.2.8. Main is
+  1.2.18 (200): nothing since 1.2.13 is on TestFlight or Play. The web deploys by itself (Join, the honest
+  microphone, the class page are live). Worker c2ab6130 (Decision 098, parts record at once) deployed 2026-12-18.
+  Owner's four rulings: Decisions 097 to 100.
 - **Catalog now**: published 2026-11-03 from the daily schedule; 6,794 series served, 1,708 with five
   or more episodes. Research database and caches: `catalog/README.md`.
 - **Open infrastructure**: `workflow-health.yml` and `retry-infra-failures.yml` run on schedule and

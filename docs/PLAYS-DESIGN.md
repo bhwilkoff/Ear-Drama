@@ -29,6 +29,8 @@ The device voice is a scene partner, never a performer.
 
 > **Owner, 2026-10-29** (DESIGN-LOOP): an invite link shows everything signed out (the play, parts, who is in, playable takes); claiming and recording need an account. Finished ear dramas are listed and credited on Ear Drama's own pages. Recording has three modes: Run through, Line by line, Step. These supersede any narrower rule below; §11.1, §11.5 and §11.7 rule 3 are rewritten for the first two (Worker side built 2026-10-29: docs/WORKER.md "Open reads"). The recording modes are written into §2.4 (D3-6, 2026-10-30).
 
+> **Owner, 2026-12-18** (the December audit, `docs/DESIGN-AUDIT-2026-12.md` R-A to R-D; Decisions 097 to 100). Four rulings, each the option the owner chose: **"Mic check once"** (one microphone check per session, the room sound taken then, headphones asked once, and without them no cue is played aloud: §4.3); **"Parallel, put down any time"** (one microphone open at a time on a device, any part put down unfinished and picked up again, different devices record different parts at once, a part done by itself when its last line has a take: §2.13); **"Class work is free; answers per person"** (a class seat's work never counts toward the account limit, the refusal names both ways on, the age answer belongs to the person: §2.3, §12.12 item 8); **"Recorded state + share-sized file"** (the page says Recorded and leads with Play, Share and Save a copy; an M4A with the play's name through the system share sheet: §2.14). The words on screen are §2.15's. These supersede every narrower rule below; each replaced sentence is marked where it stood. What each platform must change is `docs/audit/2026-12/BUILD-LEDGER.md`.
+
 ## §1. Why it should exist, and who it touches
 
 The `learning-orientation-design` skill asks three questions of the idea
@@ -125,7 +127,8 @@ Every platform does the same seven things, in its own idiom.
    able to start a new ear drama ... the content type doesn't matter"*).
    A play is found where anything is found: in Browse (with "Has a
    script" as a filter), in Search, and as a pick on Surprise. Its own
-   page offers **Start an ear drama**, which opens this flow; later any
+   page offers **Record this** (the button's word as built; the doc said
+   "Start an ear drama", audit A41), which opens this flow; later any
    episode whose record carries a usable script shows the same action.
    *Replaced, 2026-11-24 (Decision 088)*: every script the app can show is
    offered for recording, and a person may bring one (§13); rights decide
@@ -135,7 +138,7 @@ Every platform does the same seven things, in its own idiom.
    is written by a model. A play is marked only by facts from its record:
    its year when the record has one, its author (with their years), and its
    length ("12 parts · 840 lines"); never an age rating or any label we
-   invent (owner 2026-10-23, Decision 067). "Start an ear drama" takes any
+   invent (owner 2026-10-23, Decision 067). "Record this" takes any
    script the bundle carries, a radio episode's as well as a stage play's. The productions a person has recorded in or
    joined are **Ear dramas** in Library.
    - *Replaced*: "The Plays tab lists only scripts whose rights state is
@@ -148,24 +151,54 @@ Every platform does the same seven things, in its own idiom.
    table for the door.
 3. **Take a part.** The performer types a name (or not) and picks any open
    part, in any order (C7, owner 2026-10-23). The largest open part is
-   suggested first (its "Take part" is the prominent one), never forced; one
-   part records at a time on one device, because there is one microphone.
+   suggested first (its "Take part" is the prominent one), never forced.
+   **One microphone is open at a time on a device; parts are not locked**
+   (Decision 098, owner 2026-12-18: *"Parallel, put down any time"*): any
+   open part may be taken while others are held, a held part may be put
+   down unfinished with its takes kept, and the states, the buttons and who
+   may press them are §2.13. (*Replaced*: "one part records at a time on one
+   device, because there is one microphone", which was built as a lock on
+   the whole production.)
    **A first take needs no account** (Decision 079, owner 2026-11-15): a
    signed-out person records, and the takes stay on the device (§6). The
    account is asked for at the moment it is needed, in place of the act, with
-   the reason and the platform's sign-in: Share ("Sharing needs an
-   account."), Invite and Publish (behind Share), taking a part in someone
-   else's production ("Taking a part needs an account.", Decision 072), and
-   **a second production**: signed out, beginning a production (Record this,
-   Try a line, the cast sheet) while another production on this device
-   already holds a take shows "A second production needs an account." and
-   sign-in instead of opening the studio. A production with no take does not
-   count; it is reused or removed (rule 3a). Signed in, nothing is asked.
+   the reason and the platform's sign-in: Invite ("Inviting needs an
+   account."; it was Share then Invite, §2.15) and Publish, taking a part in
+   someone else's production ("Taking a part needs an account.", Decision 072), and
+   **a second ear drama of one's own**: signed out, beginning one (Record
+   this, Try a line, a scene card, the reader's Record when it would make
+   one) while another on this device counts shows the refusal and its two
+   ways on instead of opening the studio (rule 3b). A production with no
+   take does not count; it is reused or removed (rule 3a). Signed in,
+   nothing is asked.
    (*Replaced*, owner 2026-10-23: "Recording needs an account, always ... at
    Start recording a signed-out person sees "Recording needs an account."".)
-   Then the app checks the
-   audio route and asks for headphones (§4.3), records five seconds of room
-   tone with a visible countdown, and opens the script at their first scene.
+   Then, at the first press that opens the microphone in this session, the
+   microphone check (§4.3), and the script opens at their first scene.
+   (*Replaced* 2026-12-18, Decision 097: "Then the app checks the audio
+   route and asks for headphones (§4.3), records five seconds of room tone
+   with a visible countdown".)
+3b. **The account limit, and what never counts** (Decision 099, owner
+   2026-12-18: *"Class work is free; answers per person"*; amends Decision
+   079). One function on every platform, `secondNeedsAccount(productions,
+   signedIn, isLinked)`: true only when nobody is signed in and some
+   production on this device **counts**. A production counts when it holds a
+   take **and** has no share link (`share.json`: a shared production, a class
+   seat's, a member's) **and** has no `room` (a reading's). So a class seat's
+   work, a reading's takes and anything shared never count, on a cart iPad or
+   at home, and a seat or a room production never shows the refusal whatever
+   else the device holds.
+   - **The refusal** stands in the platform's sheet, at the press: the
+     sentence **"A second ear drama needs an account."**, the platform's
+     sign-in, and, when exactly one production counts, **Delete {title}**
+     (destructive, the error color), which asks with the production's own
+     delete confirmation and then goes on to what was pressed. With more than
+     one counting (after a sign-out) only sign-in is offered. Cancel closes
+     it. No other words.
+   - (*Replaced*: the sentence "A second production needs an account." with
+     sign-in alone; `secondProductionNeedsAccount(productions, signedIn)`,
+     Apple `needsAccount`, Android `secondNeedsAccount`, each of which counted
+     every production with a take.)
 3a. **A production with no take stays out of sight** (Decision 079, F10 of
    the 2026-11-15 review: "After Taps · 0 of 594 lines recorded" listed
    twice). Yours lists a production only once it holds a take; a shared one
@@ -190,6 +223,8 @@ Every platform does the same seven things, in its own idiom.
    and from a live device voice where not (never stored, §5), the speaking
    character's name and line on screen, then the device listens and voice
    detection ends the take; every take is a new take, chosen at once.
+   **Without headphones no cue plays in any mode**: the cue is shown, lit,
+   and the microphone opens (§4.3 rules 6 to 8; Decision 097).
    - **Step**: each cue waits for a tap. Record plays the line's cue and
      listens; the take's review offers Again, With cue (the take after its
      cue), and Keep, which moves to the next line, ready (it does not play
@@ -221,9 +256,15 @@ Every platform does the same seven things, in its own idiom.
    record color on the surface, newest at the right.
    - *Replaced*: "**Record line by line.** The previous line plays ... and
      mark the take they like."
-5. **Pass the phone.** "Done with this part" returns to the cast sheet, which
-   now shows that part as recorded. The next person takes another part and
-   hears the first performer's takes where the device voice used to be.
+5. **Pass the phone.** A part is done by itself when its last line has a
+   take (§2.13): its card reads "{name} · recorded" and nobody presses
+   anything to finish it. The studio's **Done** goes back to the cast sheet,
+   where the next person takes another part and hears the first performer's
+   takes where the device voice used to be. A part left unfinished stays
+   held under its name with **Put down** beside **Record**, and never stops
+   anyone taking another.
+   - *Replaced* 2026-12-18 (Decision 098): ""Done with this part" returns to
+     the cast sheet, which now shows that part as recorded."
 6. **Listen through, any time** (C5 and C6, owner 2026-10-23). Anyone can
    hear the whole play from the top: parts with a human take play that take,
    and speaking lines without one are read live by the listening device's own
@@ -232,17 +273,26 @@ Every platform does the same seven things, in its own idiom.
    can choose to add their voice. Unrecorded directions and sound are skipped.
    The plan is plain data (`listenPlan`): a take, or the words a device voice
    reads, never audio. Nothing of a live listen-through is stored, mixed,
-   exported, or uploaded (§5). Once every speaking line is human, the
-   listen-through plays the rendered mix instead, and hearing it to the end
-   marks the play finished.
+   exported, or uploaded (§5). Once every speaking line is human the play is
+   **Recorded** (§2.14) and **Play** plays the rendered mix instead.
+   - *Replaced* 2026-12-18 (Decision 100): "the listen-through plays the
+     rendered mix instead, and hearing it to the end marks the play
+     finished." No listen is needed for any state; `listenedThrough` is read
+     by nothing.
    - *Replaced*: "Pending owner, the apps take the conservative reading: no
      preview of a half-voiced play outside the recording flow ..."
-7. **Keep it and export it.** Export is offered whenever every speaking line
-   has a human take and no chosen take is flagged, at any time then, not only
-   after a full listen (owner 2026-10-23). The device renders the mix if it is
-   missing or stale. They can play it back on this device, send it by AirPlay
-   or Cast to a television, or export the file through the share sheet. An
-   export is the person's own act, not the app publishing.
+7. **Keep it and share it** (Decision 100, owner 2026-12-18: *"Recorded
+   state + share-sized file"*). When every speaking line has a human take
+   and no chosen take is flagged, the page says **Recorded** and leads with
+   **Play**, **Share** and **Save a copy** (§2.14): the device renders the
+   mix if it is missing or stale, plays it in place, hands the file to the
+   system share sheet, or saves it where the person chooses. They can still
+   send it by AirPlay or Cast to a television. Sharing or saving the file is
+   the person's own act, not the app publishing, and needs no account and no
+   network.
+   - *Replaced*: "**Keep it and export it.** Export is offered whenever
+     every speaking line has a human take ... or export the file through the
+     share sheet." The word Export is retired for the recording (§2.15).
 
 ### §2.7 Reading a script (Decision 076, phase S1; binding on every platform)
 
@@ -516,11 +566,12 @@ three modes) is unchanged in what the engine does; this section is where it happ
 1. **Recording happens in the script.** The studio is the reader (§2.7) with "I'm playing" set
    to the part and the studio attached; every page of the play stays readable, turnable and
    searchable while recording, and the page keeps the Ear Drama page (§2.7 rule 10) unchanged.
-   It opens two ways: from the cast sheet (Take part, Record, Open part), at the part's first
+   It opens two ways: from the cast sheet (Take part, Record, Record again), at the part's first
    line with no take, else the line asked for; and from the reader itself, where a chosen part
    offers **Record**. The reader's Record continues this device's newest unshared production of
-   the play in which that part is recording, else takes the part in the newest one where it is
-   open and no other part records, else makes a new production and takes the part. One seam on
+   the play (§2.13 rule 4; *replaced* 2026-12-18: "in which that part is recording, else takes the
+   part in the newest one where it is open and no other part records, else makes a new production
+   and takes the part"). One seam on
    every platform: `open(scriptID, at: lineID?, studio: (production, part)?)`.
 2. **The current line.** One of my lines is current: outlined in ink on the page. A tap on any of
    my lines makes it current; Next and Previous (`J` / `K` on a keyboard) move to my next and
@@ -548,7 +599,7 @@ three modes) is unchanged in what the engine does; this section is where it happ
 5. **The three modes are three ways the reader moves** (owner ruling 4, Q11 (a)), the same
    native segmented control as §2.4, disabled while a cue plays, the microphone is open, or a
    run is on screen; the last mode is kept per device, as before.
-   - **Run through**: Record (labeled "From here") plays the play from the current line's cue,
+   - **Run through**: Record (labeled "From here"; named "Record from here" to assistive technology and in its tooltip, §4.7 rule 7) plays the play from the current line's cue,
      other parts in their human takes or their cast voices (§2.8), the microphone opening on each
      of my lines as it comes and the line-end detector closing it; the reader follows the line
      being heard or recorded, turning its own pages. Pause ends the run; its review is §2.4's
@@ -572,7 +623,8 @@ three modes) is unchanged in what the engine does; this section is where it happ
 7. **Wide: the script on one side, the studio on the other.** When the reader has 860 pt (px,
    dp) or more, the studio's panel stands beside the script: the current line's take list, the
    cast with each part's voice (§2.8's chips and picker), or, for a part another member holds in a shared production, that person's chosen name in place of the chip, **Listen through from
-   here**, Delete unused takes, Done with this part, and the keys. The script keeps the rest of
+   here**, Delete unused takes, **Microphone** (the check again, §4.3 rule 4), and the keys. (*Replaced*
+   2026-12-18: "Done with this part" stood here; the dock's **Done** is §2.13 rule 5, on every width.) The script keeps the rest of
    the width (two facing pages when it still holds 860). On the open iPhone Duo this is the
    reader's wide layout, later an `ArrangementView` (S4); on a Mac the window's inspector; on an
    Android tablet or open foldable a supporting pane.
@@ -580,13 +632,15 @@ three modes) is unchanged in what the engine does; this section is where it happ
    starts or pauses); `J` / `K` my next and previous line; `R` records the current line again
    (Again in a review); Return keeps (Step's review, a run's review); the arrows and Page keys
    keep turning pages.
-9. **Before the first take** (§2.3, Decision 079): headphones (§4.3), the microphone asked for at
-   Start recording, five seconds of room tone, each shown in the dock. No account is asked here,
-   signed in or out, online or off: the dock says one thing, and the record control and an account
-   line never share a screen (F11). A refused microphone, a missing one and a take that did not
-   save each say so in the dock. (*Replaced* 2026-11-15: "the account (signed out: "Recording needs
+9. **Before the first take** (§2.3, Decision 079; §4.3, Decision 097): the microphone is asked for at the
+   first press that would open it, then the microphone check, once a session, drawn in the dock in place of
+   the status line and the transport. No account is asked here, signed in or out, online or off: the dock
+   says one thing, and the record control and an account line never share a screen (F11). A refused
+   microphone, a missing one, a silent one and a take that did not save each say so in the dock.
+   (*Replaced* 2026-12-18: "headphones (§4.3), the microphone asked for at Start recording, five seconds of
+   room tone, each shown in the dock". *Replaced* 2026-11-15: "the account (signed out: "Recording needs
    an account." and sign-in, nothing else) ... being offline while signed out each say so".)
-10. **Nothing new is stored.** Takes, the chosen map, room tone and the production record are
+10. **Nothing new is stored.** Takes, the chosen map and the production record are
     §6's; device voices stay live and unstored (§5); take upload and publish rules are Decisions
     072 and 073's, unchanged. The reader's position and marks stay the reader's.
 11. **A fold or a resize never stops a take** (Decision 080; owner 2026-11-16, Q4: *"Keep
@@ -802,7 +856,7 @@ first line (the catalog's `scenes[].line`), `to` the last line before the next s
    when a cue row is there, Stage directions when a direction is); its voice count and minutes are the range's.
 2. **Done is the range's.** A part is done when each of its lines in the range has a chosen take, and the play is
    complete when every speaking line in the range has one: never the whole play.
-3. **Listen Through, the mix and export hold only the range**, and so do Read together and Share (the Worker keeps
+3. **Listen through, the mix and the shared or saved file hold only the range**, and so do Read together and Invite (the Worker keeps
    the range and the range's cast sheet, docs/WORKER.md). A sound cue placed on a line outside the range is out of
    the mix, never missing (Decision 091). A range production's title is the play's with the scene's heading as
    printed: **"Adelphi, Scene II"**.
@@ -811,7 +865,7 @@ first line (the catalog's `scenes[].line`), `to` the last line before the next s
 
 - **The door.** A scene card (B31 §3.4) opens this scene's production, making it on the first tap: the newest of
   this device's productions of the play with the same range and not shared, else a new one (a signed-out person's
-  second production asks for an account, §2.3). A scene with no `to` (a library built before it) opens the reader at
+  second ear drama asks for an account, §2 rule 3b; a class's never does). A scene with no `to` (a library built before it) opens the reader at
   its line, as before. Read (the book icon on the card's corner) opens the reader at the scene's first line. Not on a
   TV.
 - **The record.** `format: 2` on every production written from now on; a record with no `format` is format 1 and is
@@ -828,6 +882,162 @@ first line (the catalog's `scenes[].line`), `to` the last line before the next s
   `android` `ProductionRangeTest`, each with mutants that must fail it.
 - **Export my data** carries `range` on a production's row (docs/EXPORT.md).
 
+### §2.13 Parts: held, put down, done (Decision 098, owner 2026-12-18; binding on every platform and the Worker)
+
+The owner, 2026-12-18, chose *"Parallel, put down any time"*: one microphone open at a time per device, any
+part put down unfinished and picked up again, people on different devices recording different parts at once,
+and a part done by itself when its last line has a take. Audit: M4, M6, M11 (`docs/DESIGN-AUDIT-2026-12.md`);
+research 11, E16 to E18. This replaces C7's "while no other part records" everywhere (§2 item 3, §11.2, §11.7
+rules 3 to 5, §12.4); C7's "any order, the largest suggested, never forced" and C6 stand.
+
+1. **Four stored states, the same strings as before**, in `production.json` (`parts[part].status`) and on the
+   Worker (`play_parts.status`; no row is `open`): `open`, `recording`, `done`, `silent`. No record changes
+   shape and nothing migrates. What changed is what `recording` means and who moves a part.
+
+   | Stored | Means | The card says | Who may act, and the button |
+   |---|---|---|---|
+   | `open` | nobody holds it | its line count; with takes already in, "12 of 44" | anyone here (a shared one: any member): **Take part**; sound and directions also **Leave silent** |
+   | `recording` | held by one person, a line still without a usable take | "{name} · 12 of 44" (no name typed: "12 of 44") | its holder: **Record** (the one ink button on the card), **Put down**; sound and directions also **Leave silent**. A shared production's director: **Put down** on anyone's. Everyone else: nothing, the name is the reason |
+   | `done` | held, and every one of its lines has a usable take | "{name} · recorded" | its holder: **Record again** |
+   | `silent` | sound or directions, left silent by choice | "Left silent" | whoever may take a part: **Take part** |
+
+   On one device with nobody signed in there is no identity, so "its holder" is whoever has the device. In a
+   shared production the holder is the account on the part's row (`user_id`). A class seat holds what the teacher
+   cast and has no Take part, Put down or Leave silent (§12.4).
+2. **The moves**, one pure function each, named alike in `js/plays-core.js`, `Relay.swift`, `Relay.kt` and
+   `worker/src/plays-relay.js`:
+   - `take(part, performer)`: `open` or `silent` to `recording`. Allowed at any time, whatever else is held; one
+     person may hold several. Refused only when the part is held or done: **"This part is taken."**
+   - `putDown(part)`: `recording` to `open`. Every take and the chosen map stay; the name leaves the card. No
+     confirmation: nothing is lost and Take part undoes it.
+   - `leaveSilent(part)`: `open` or `recording` to `silent`, sound and directions only (C6).
+   - `settle(production, script)`: after every take added, chosen or deleted, when a production loads, and
+     whenever a shared record is read: a `recording` part with no line missing becomes `done`; a `done` part
+     with a line missing (a flagged chosen take, a script revision that added a line) becomes `recording`. It
+     keeps the holder, never touches `open` or `silent`, and is the only thing that writes `done`. A part that is
+     taken with every line already in is `done` at once.
+   - **Retired**: `finish` ("Done with this part") and `reopen` ("Open part"). No client calls them. Recording a
+     line again in a `done` part is a new take like any other and the part stays `done`. `current` (the one
+     part recording) is gone; `next` is the largest `open` part whatever else is held.
+3. **One microphone.** A device runs one recording session. While a cue plays, the microphone is open, or a run
+   or its review is on screen, any other door into a studio on this device is refused where it was pressed with
+   **"{Part} is still recording."** (the part whose session holds the microphone). Nothing else about one part
+   stops another.
+4. **The reader's Record** (§2.9 rule 1) continues this device's newest unshared production of the play with
+   the same range: where the part is `recording` or `done` it opens it; where it is `open` or `silent` it takes
+   it; only when the device has no such production does it make one. Another part being held never makes a
+   second production. (*Replaced*: "else takes the part in the newest one where it is open and no other part
+   records, else makes a new production".)
+5. **When my part's last line gets its take** the studio does three things and nothing else: the dock's status
+   line reads "44 of 44", the transport's primary control becomes **Done** (ink; it closes the studio to the
+   cast sheet and changes no state), and the live region says "{Part} recorded" with the `success` haptic.
+   Record, Next and Previous stay beside it. Closing the studio any other way leaves the same states.
+6. **A shared production** (§11.2, §11.7 rule 4) follows the same table from the Worker's record, and:
+   - Any number of parts are `recording` at once, on as many devices. The Worker refuses a claim only with
+     `no_such_part` or `not_open`.
+   - **Takes send themselves.** Each kept take of a part I hold goes by §12.11's sender (its three states on the
+     line: "On this device · sends when {name} is in Ear Drama", "Sending", "Sent"), starting when the take is
+     saved. The Worker marks the part `done` in the same write as the take that fills its last line. Until
+     then my card reads "{name} · recorded" from this device's takes with the fact **"{n} takes on this
+     device"** under it. **Upload N takes** and both **Done with this part** buttons are retired; while the
+     record's `uploads` is false the one line "Uploads are off." stands where the fact would.
+   - The holder of a `done` part still sends a new take and chooses among its takes; nothing is reopened first.
+   - A claim on a `recording` part still lapses after 7 days (P7); a `done` part never lapses.
+   - **An invitation never goes quiet** (M6): every open part offers **Take part** whatever else is held; a
+     held part shows its holder's name and count.
+7. **Old app versions** (iOS and Mac 1.2.9, tvOS 1.2.8, Play internal) keep working against the changed Worker:
+   they still hide Take part while any part records and still send `done` and `reopen`, which the Worker
+   answers as before (`done` on a part already `done` for its holder is `200` with the record). The ledger's
+   Worker section lists each route's old and new answer.
+8. **Tests**: one golden file, `catalog/tests/golden/part_states.json` (a six-line script with two speaking
+   parts and sound: each move from each state, the refusals, `settle` in both directions, two parts held at
+   once, a take deleted from a `done` part, taking a part whose lines are all in), run by `js/plays.test.js`,
+   `apple/Tests`, `android` and `worker/test`, each with the mutant "a claim is refused while another part
+   records" that must fail it.
+
+### §2.14 Recorded: the finished block and the file (Decision 100, owner 2026-12-18; binding on every platform)
+
+The owner, 2026-12-18, chose *"Recorded state + share-sized file"*. Audit: M10; research 11, E40 to E45.
+
+1. **Recorded is a fact of the takes, never a stored flag.** A production is Recorded when `isComplete` is
+   true: every speaking line in its range has a usable human take and no chosen take is flagged (§5 rule 4).
+   A shared production's members read it from the Worker's record (every speaking line has a chosen take).
+   A line that loses its take makes the production unrecorded again and the block below goes. `listenedThrough`
+   stays in the record for old readers and nothing reads or sets it; `isFinished` is retired.
+2. **Three states a production shows, one at a time**: "{n} of {m} lines recorded" (the progress line, as
+   built); **Recorded**; and, once its archive job is `published`, **On archive.org** (§11.7 rule 9). The same
+   word stands in the cast sheet's head board, in Record's Yours and in Library's Making rows. "Finished" is
+   retired as a state.
+3. **The finished block** is the first thing on a Recorded production's cast sheet, above the parts, with no
+   heading: **Play** (the one ink button; it becomes **Pause**, with a scrubber that seeks freely), **Share**
+   and **Save a copy**. A shared, publishable production's **Publish** follows them under §11.7's rules,
+   unchanged. Until then the cast sheet keeps **Listen through** in that place (§2 item 6).
+4. **The moment it happens**: when the last speaking line gets its take, the studio's live region says
+   "Recorded" after rule 5 of §2.13, and Done lands on the cast sheet with the finished block on screen.
+5. **Mixing** is made at the first Play, Share or Save a copy and again whenever the takes have changed
+   (`mixedFrom` against the fingerprint, as built). While it runs the block shows the word **Mixing** and a
+   determinate progress bar, and its three buttons wait. A failed mix leaves every take as it was and says
+   why in one line with **Try again**. Completing a play shares nothing.
+6. **The file.**
+   - **Name**: the production's title and the extension: `Adelphi, Scene II.m4a`. From the title, the characters
+     `\ / : * ? " < > |` and control characters are removed, the rest trimmed to 80 characters; an empty result
+     is `Ear Drama`. One function per platform, `mixFileName(title, ext)`, with shared cases in
+     `catalog/tests/golden/mix_file_name.json`.
+   - **Format**: M4A, AAC-LC, mono, 48 kHz, 96 kbps (the figures Apple and Android already write, §4.4, §4.5).
+   - **Loudness**: §4.2's, unchanged: -16 LUFS integrated, -1 dBTP ceiling (as built, each take's gain targets
+     -16 LUFS and the sample peak is held at -1 dBFS).
+   - **The web** encodes with the browser's own `AudioEncoder` (WebCodecs) and a container written in
+     `js/plays-encode.js`, no package (AGENTS.md). In order: `mp4a.40.2` into MP4 as `.m4a` where
+     `AudioEncoder.isConfigSupported` says yes (Chrome on Windows, macOS and Android; Safari 26); else `opus` at
+     64 kbps into Ogg as `.ogg` (Firefox 130 and later, Chrome on desktop Linux, neither of which encodes AAC);
+     else the 16-bit WAV. ChromeOS is not yet measured and decides how soon the Ogg rung is built (ledger). The
+     render stays `mix.wav`; the encoded file is kept beside it under the same fingerprint.
+   - **WAV** (16-bit mono 48 kHz, `{title}.wav`) stays as the web's second choice: a quiet **WAV** button after
+     Save a copy. Apple and Android have never written a WAV mix and offer none.
+7. **Where it goes**, by the platform's own means:
+
+   | Platform | Share | Save a copy |
+   |---|---|---|
+   | Web | `navigator.share({ files })` where `navigator.canShare` allows files; where it does not, the button is absent, never dead | a download; then the status line "Saved to your downloads." |
+   | iPhone, iPad | `ShareLink` on the file (the system share sheet) | `fileExporter` (Files) |
+   | Mac | `ShareLink` (the sharing picker) | `fileExporter` (the save panel) |
+   | Android | `ACTION_SEND` through the `FileProvider` (the chooser) | `ACTION_CREATE_DOCUMENT` with the file's name; then a snackbar "Saved" |
+   | Apple TV and the other TVs | none: a TV has no share sheet and writes no files | none |
+
+8. **A device that does not hold every take** (a member of a shared production, a class seat) shows **Recorded**
+   and, where the block would be, one fact: **"The recording is on {name}'s device."** ({name}: the director's
+   or teacher's chosen name; without one, "the director's" or "your teacher's").
+9. **Sounds this device lacks** (B32) still refuse the mix by naming them; the button beside Cancel repeats
+   the act that was asked: **Play without them**, **Share without them** or **Save without them**. A mix made
+   that way is never recorded as current.
+10. **A class.** The finished block is the teacher's device's (the receiver holds the takes, §12.5), for a class
+    of any age; an under-13 class has Share and Save a copy and never Publish (§12.10 item 5).
+
+### §2.15 The words (Decisions 098 and 100; binding on every platform)
+
+One name for one thing (audit A26, A41, A17, W11, W33; `learner-experience-design`, 2026-11-12 lesson). The
+words are the same on every platform; Apple sets buttons in title case ("Put Down", "Save a Copy") and the web
+and Android in sentence case, and that is the only difference. A parity guard reads these from each platform's
+source (ledger, "The words guard").
+
+| The thing | The word on screen | Retired |
+|---|---|---|
+| What a person makes | **ear drama** | "production" in any sentence, heading or button ("Delete production", "A second production needs an account.", "This production is full.", Library's "Productions"). It stays the name in code and in these docs |
+| Giving a held part back | **Put down** | Release (for a part; a teacher still **Release**s a seat, §12.4) |
+| A part whose lines are all in | "{name} · recorded" | Finished, Done (as a part's state) |
+| Leaving the studio | **Done** | Done with this part, Done With This Part, Done with This Part |
+| Recording in a part that is done | **Record again** | Open part |
+| Removing spare takes | **Delete unused takes** (asks first, with the count) | Discard unused takes |
+| Undoing a run | **Discard the run** (unchanged) | |
+| Hearing an unfinished play | **Listen through**; in the studio, **Listen from here** | Listen through from here, Hear the cast (for a production) |
+| Hearing a Recorded play | **Play** | Listen to the mix; Listen through once Recorded |
+| The state of a complete play | **Recorded** | Finished, Ready, Ready to mix |
+| Handing the file to another app | **Share** | Export |
+| Keeping the file | **Save a copy** | Export, Download |
+| Putting an ear drama on the Worker and handing out its link | **Invite** (one button: it asks the name once, shares, makes the link, opens the share sheet; afterwards it makes another link) | Share as the cast sheet's first step; its refusal is "Inviting needs an account." |
+| The check before the first take | the microphone check; its menu row is **Microphone** | Headphones gate, "My headphones are on", Record without headphones |
+| A sentence that names the thing | "A second ear drama needs an account.", "Delete ear drama", "This ear drama is full.", "This ear drama is not shared with you.", "You have too many shared ear dramas.", "This ear drama is the whole play now." | the same sentences with "production" |
+
 ### The platform idioms
 
 Same verbs, native idioms (`cross-platform-parity-discipline`).
@@ -838,7 +1048,7 @@ Same verbs, native idioms (`cross-platform-parity-discipline`).
 | iPad, open iPhone Duo | Yes | The script and the studio side by side once the reader holds 860 pt (§2.9 rule 7), so the person waiting their turn can follow along on the same screen |
 | Mac | Yes | A production is a window: the reader with the studio as the window's inspector, and the keyboard drives it (Space to record or stop, Return to keep a take, J and K to move by my lines); the best seat for listening through and fixing timing |
 | Android phone, tablet, foldable | Yes | Material 3: the reader with a bottom dock on a phone, a supporting pane when expanded; recording quality varies by device (§4.2) |
-| Web | Yes, with headphones only | The reader with a dock under the page, a studio column from 860 px; "wait for me" pacing only, no sample-accurate cues, and no bleed check beyond level, because a browser cannot capture synthesized speech (08a §3) |
+| Web | Yes | The reader with a dock under the page, a studio column from 860 px; "wait for me" pacing only, no sample-accurate cues, and no bleed check beyond level, because a browser cannot capture synthesized speech (08a §3). It cannot see the audio route, so the microphone check asks (§4.3 rule 3). (*Replaced* 2026-12-18: "Yes, with headphones only".) |
 | Apple TV, Google TV, Fire TV, Roku | No | Play back only (research 08 §5). In phase 1 a finished play reaches a TV by AirPlay or Cast from the device that made it |
 
 ---
@@ -996,8 +1206,8 @@ compile-time gate (Decision 048).
 | Stand-in voice | `AVSpeechSynthesizer.write(_:toBufferCallback:)` into `AVAudioPCMBuffer`s one to three lines ahead, released after playing; `usesApplicationAudioSession = true` on iOS | `TextToSpeech.synthesizeToFile` to a pipe (`ParcelFileDescriptor`, API 30) collecting `onAudioAvailable` chunks; on API 29 a cache file deleted the moment it is read | `speechSynthesis.speak`, whose audio the page cannot see |
 | One clock | One `AVAudioEngine`: a player node for human takes, one for stand-in buffers, an input tap for the microphone, every event stamped in sample time | `AudioTrack` and `AudioRecord` (or Oboe/AAudio) with `getTimestamp()` on both | One `AudioContext`; stand-in timing from `speechSynthesis` events, which is coarse |
 | Capture | `.playAndRecord` with `.allowBluetoothA2DP`, never `.allowBluetoothHFP`; 5-10 ms I/O buffer | `VOICE_PERFORMANCE` (API 29), `UNPROCESSED` where offered | `getUserMedia` into an `AudioWorklet` writing PCM |
-| Route check | `currentRoute.outputs` includes `.headphones`, `.bluetoothA2DP`, or `.usbAudio`; AirPlay is refused for recording | `AudioManager.getDevices(GET_DEVICES_OUTPUTS)` for a wired, A2DP, or USB headset | Asks for headphones and cannot verify |
-| Without headphones | Voice processing (`setVoiceProcessingEnabled`), or `setPrefersEchoCancelledInput` on 2024 and later iPhones (iOS 18.2); the take is marked `capture: "aec"` | `VOICE_COMMUNICATION` with `AcousticEchoCanceler`, device by device | Refused |
+| Route check | `currentRoute.outputs` includes `.headphones`, `.bluetoothA2DP`, or `.usbAudio`; AirPlay is refused for recording | `AudioManager.getDevices(GET_DEVICES_OUTPUTS)` for a wired, A2DP, or USB headset | Cannot see the route; the microphone check asks (§4.3 rule 3) |
+| Without headphones (§4.3, Decision 097) | No cue is played; the plain capture path; the take is marked `capture: "room"`. (*Replaced* 2026-12-18: voice processing with the cue played aloud, `capture: "aec"`) | The same: `VOICE_PERFORMANCE`, no cue, `capture: "room"`. (*Replaced*: `VOICE_COMMUNICATION` with `AcousticEchoCanceler`) | The same: no cue, `capture: "room"`. (*Replaced*: "Refused") |
 | End of a line | `SpeechDetector` (26, gated); an energy and zero-crossing detector on iOS 18-25 | An energy detector, or WebRTC's (BSD) | The same detector in the worklet |
 | "Did they say the line?" (optional, never a rejection) | `SpeechTranscriber` (26, gated), `SFSpeechRecognizer` with `requiresOnDeviceRecognition` below it | `SpeechRecognizer` on device where offered (UNVERIFIED by API level) | `SpeechRecognition` where `available()` says so |
 | Bleed check before a take is kept | Correlate the microphone against the exact stand-in buffer played, delayed by the route latency | The same, against the `onAudioAvailable` PCM | Level only, in the stand-in windows |
@@ -1029,6 +1239,11 @@ after; −6 dB effects, −12 dB music, a cue's own value or Off) times its fade
 peak sits at −1 dBFS. A play with no sound keeps its timeline byte for byte. One function per language, golden
 `catalog/tests/golden/mix_sound.json`.
 
+> §4.4 to §4.6 say what the code did when each was written. Where they speak of the headphones gate, room tone
+> at every entry, echo-cancelled capture with a cue, or a WAV-only web export, Decisions 097 and 100 (§4.3,
+> §2.14) are the rule and `docs/audit/2026-12/BUILD-LEDGER.md` lists the change; each is rewritten when its
+> platform is built.
+
 ### §4.4 As built on Apple (2026-10-22)
 
 - One `AVAudioEngine` per recording session (`Core/Plays/LiveAudio.swift`): one
@@ -1049,6 +1264,53 @@ peak sits at −1 dBFS. A play with no sound keeps its timeline byte for byte. O
   rendered mix, which holds only human takes, and reaching its end without
   skipping ahead finishes the play.
 - Gaps are 0.4 s; overlaps, room-tone fill, and per-role pan are not built.
+
+#### §4.4a An honest microphone as built on Apple (2026-12-18; §4.7; December audit A5, A6; research 11 E3, E5, E29, E30, E32)
+
+§4.7 is the rule; this is what the Apple apps do, and where they differ.
+
+1. **Rule 2, a dead input.** A capture with no onset whose RMS over the whole
+   capture is under -60 dBFS (`LineEndDetector.deadInputRMS`, the web's
+   `DEAD_INPUT_RMS`) writes no take and the status line says "The microphone
+   heard nothing." Sound with no onset is kept whole. A sound recorded for Mine
+   is judged by the same floor. In a reading room the recorder also disarms, so
+   a dead microphone is not opened line after line.
+2. **Rules 3 and 4, the microphone taken away.** An interruption (a call, Siri,
+   an alarm) says "Another app is using the microphone." The input going away,
+   headphones leaving a take recorded without echo cancelling, a media-services
+   reset, and the app going to the background (which a lock is) say "The
+   microphone stopped." (Apple has no separate sentence for leaving: the
+   studio is still on screen on return.) In each case an open take ends at once
+   and is kept unless it is a dead input, a cue stops, a run ends at its review
+   with the lines it took, and a sound for Mine is saved as far as it went.
+   Nothing resumes by itself: the next take is the person's press. The session
+   stays started (the web ends it), so that press is the record control, with
+   no second gate. A reading room disarms and shows Start Recording again with
+   the sentence. With nothing under way a studio says nothing. A fold or a
+   change of hardware format is not a loss: the take goes on (Decision 080). On
+   a Mac the loss is the default input device changing under an open take; a
+   window in the background keeps recording.
+3. **The sentence stays until the next press** that records, in the status row
+   where "Line 3 of 44" stands (the room: under Start Recording; the sound
+   board: under Record a Sound), and is announced to VoiceOver once.
+4. **Rule 1, a refused microphone.** The record control stays, with one
+   sentence and **Open Settings** beside it (studio, room, sound board); Apple
+   keeps the control's own name and does not rename it Try again. Coming back
+   to the app with the microphone allowed removes the sentence without leaving
+   the screen. The system prompt appears only on a press that records.
+5. **Rule 5, the screen.** Awake while a studio session is started, a
+   read-along or the cast reading is running, a reading room is joined, or a
+   shared screen shows a room (wider than the web's rule: a reader's page in a
+   room is read untouched). One counted holder (`ScreenAwake`) owns the system
+   setting, so a surface that lets go never darkens another's screen; radio
+   mode uses the same holder. iPhone, iPad and Apple TV: the idle timer. Mac:
+   an activity that keeps the display from sleeping.
+
+Not built on Apple: rule 6 (the overrun pulse and the 3-minute cut), "No
+microphone found." as its own sentence, the level meter during the check; the
+engine is not rebuilt after a media-services reset (the take ends and says so;
+the next press may need the studio reopened); pulling the headphones does not
+return the studio to the headphones check.
 
 ### §4.5 As built on Android (2026-10-23)
 
@@ -1071,6 +1333,10 @@ peak sits at −1 dBFS. A play with no sound keeps its timeline byte for byte. O
   `MediaCodec` (AAC-LC, 96 kbps mono) into `MediaMuxer` as `mix.m4a`, not
   Media3 Transformer. The listen-through plays it with `MediaPlayer`.
 - Export is the share sheet through a `FileProvider` scoped to `Plays/`.
+- 2026-12-18 (§4.7): the open microphone holds
+  `AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE`; focus loss, `AudioRecordingCallback`
+  reporting the client silenced, a failed read and `ON_STOP` close it. No
+  foreground service: nothing records off screen. UNVERIFIED on a device.
 
 ### §4.6 As built on the web (2026-10-23)
 
@@ -1082,6 +1348,8 @@ peak sits at −1 dBFS. A play with no sound keeps its timeline byte for byte. O
   outputs; Chrome's device labels do not say which route is in use), so it
   states the refusal and Start recording stays disabled until the person
   checks "My headphones are on", every session.
+- The microphone's failures, a silent take, a dead input, leaving the page,
+  the wake lock and the long line are §4.7, as built 2026-12-18.
 - Capture is an `AudioWorklet` tap posting PCM to the page, so the same
   line-end detector as Apple's reads 20 ms frames live; takes are resampled
   to 48 kHz in an `OfflineAudioContext` and stored as 24-bit WAV.
@@ -1104,14 +1372,142 @@ Recording quality varies on Android by manufacturer (echo cancellation,
 `UNPROCESSED` support, and engine voices all differ), so the bench needs the
 Pixel 8a and one Samsung before Android is called done.
 
-### §4.3 Headphones
+### §4.3 The microphone check, headphones, and the cue (Decision 097, owner 2026-12-18; binding on every platform that records)
 
-Headphones are asked for before every recording session, and the request is a
-refusal with its reason, which the essential-words rule allows. They do two
-jobs: they keep the stand-in out of the microphone, and they let the
-performer hear the scene without the room hearing it. Bluetooth microphones
-are refused for takes (HFP is narrowband), so the route is headphone output
-with the built-in or a wired microphone.
+The owner, 2026-12-18, chose *"Mic check once"*: one microphone check per session with a moving level meter,
+the room sound taken then; headphones asked once; and without them the app records with no cue played aloud
+(you read your cue on the page). Audit: M8 (W14, A16, A20, A39); research 11, E4, E31 and classroom constraint
+3 ("Rooms are loud and there are no headphones"). Headphones still do two jobs where there are some: they keep
+the stand-in out of the microphone, and they let the performer hear the scene without the room hearing it.
+
+- *Replaced* 2026-12-18: "Headphones are asked for before every recording session, and the request is a
+  refusal with its reason". A class with no headphones could only tick a box that was untrue.
+
+1. **One check a session.** A session is one run of the app: the process on Apple and Android, the page load
+   on the web. One check serves every production, the studio, a reading's Record mode (§12.10) and the sound
+   board, until the session ends or rule 4 brings it back.
+2. **When.** At the first press in the session that would open the microphone (Record, From here, Start
+   recording, Perform it). The system's permission is asked at that press and never earlier (E1); then the
+   check takes the dock, in place of the status line and the transport.
+3. **What it shows, and nothing else:**
+   - **The input's name** as the system gives it ("iPhone Microphone", "Built-in Audio"). On the web and the Mac,
+     the platform's own menu of inputs when there is more than one.
+   - **The level meter, live, in ink.** Red is a take being kept, and nothing here is kept.
+   - **The way on.** Apple and Android read the route: the fact **"Headphones"** or **"No headphones"** beside
+     the platform's headphones icon, then one button, **Start recording**. The web cannot see the route, so it
+     asks: two buttons of equal weight, **Headphones on** and **No headphones**, and either one ends the check.
+   - **One caption, only without headphones: "Cues are shown, not played."** (a fact nobody could discover by
+     looking).
+   - The way-on buttons wait until the meter has moved: one second of input with a 20 ms frame above the
+     silence line (`MIN_THRESHOLD`). A microphone that gives nothing above it for 3 seconds shows the refusal
+     **"No sound from this microphone."** and the buttons stay off.
+4. **It comes back** only when: a new session starts; the input device changed since the check (a route change
+   with a new input; on the web a `devicechange` that ended the track), at the next press; the microphone was
+   refused and has since been allowed; or the person presses **Microphone** in the studio's panel or sheet. It
+   never comes back for another production, another part, another visit to the studio, or a page turn.
+5. **The room sound is taken during the check**, with no countdown and no request for quiet:
+   `roomFloor(frames)` is the mean RMS of the quietest fifth of the check's 20 ms frames (the last 5 seconds at
+   most), so a person speaking to see the meter move does not raise it. It sets the line-end detector's floor
+   and the bleed threshold (`thresholdFor`) for the session. One function per language, golden
+   `catalog/tests/golden/room_floor.json` (speech over a quiet room, a loud steady room, silence, under one
+   second).
+   - **Stored: nothing.** The floor is a number in memory until the session ends or the check runs again, and
+     so is the web's headphones answer; Apple and Android read the route again on every route change. No room
+     tone file is written. `roomTone` stays in `production.json`, empty on a new production, and the files old
+     versions wrote stay until their production is deleted. (*Replaced*: five seconds of room tone recorded
+     and filed at every entry, behind "Quiet, please. Recording the room." and a countdown.)
+6. **What a cue is.** The cue of one of my lines is `cueLines`: the speech line before it when another part
+   speaks it, or with Run-up the two before. What it sounds like depends on who has that line and on the
+   headphones:
+
+   | The cue line's part has | With headphones | Without headphones |
+   |---|---|---|
+   | a usable human take | that take plays | nothing plays; the line is lit under its speaker's name |
+   | no take, and a cast voice (§2.8) | the live stand-in reads it, labeled "Device voice" (§5) | nothing plays; the line is lit |
+   | no take and no voice (a direction or sound nobody reads, a browser with no voice) | shown, not spoken | shown |
+
+7. **Without headphones, nothing sounds while a microphone is open or about to open.** Step and Line by line:
+   Record lights the cue and opens the microphone at once, after "Your line" (§7). Run through: the microphone
+   opens on my next line as the take before it ends, its cue lit above it; other parts' lines never play, and
+   Pause ends the run as always. Each such take records `capture: "room"` with `heard` empty and can never be
+   flagged by the bleed check. With the microphone closed everything may sound from the speaker: a take, With
+   cue, Listen from here, Listen through.
+8. **Headphones that change mid-session** (Apple and Android): pulled out while a cue plays, the cue stops, the
+   microphone does not open, and the session goes on without headphones; a take being recorded is kept as far
+   as it went. Nothing ever starts playing from the speaker into an open microphone (E29). Plugged in, cues
+   play from the next line. On the web the answer changes only through **Microphone**.
+9. **Bluetooth.** A2DP output counts as headphones. A Bluetooth microphone is still refused for takes (HFP is
+   narrowband), so the route is headphone output with the built-in or a wired microphone.
+10. **A reading's Record mode and the sound board** use the same check without the headphones question, since
+    no cue ever plays there: the name, the meter, **Start recording**. Their takes are `capture: "room"`, as
+    before.
+11. **Retired**: the gate before every recording session; the web's "My headphones are on" checkbox and its
+    "This browser cannot tell whether they are on."; "Plug in headphones." with Check again and Record without
+    headphones; the room countdown; and echo-cancelled capture with the cue played aloud on Apple and Android.
+    `capture: "aec"` stays a value old takes carry, and the web still writes it with headphones on when the
+    browser's canceller is on (§4.6).
+
+### §4.7 An honest microphone (audit 2026-12, W12 W13 W15 W26 W29 W30 W31; binding on every platform that records)
+
+The recorder never shows a state that is not true of the microphone. These
+rules hold in the studio (§2.9), Record in the room (§12.10) and the Sound
+part's own recordings. Built on the web 2026-12-18 (`js/plays-core.js`
+`micRefusal`, `lineOverrunSeconds`; `js/plays-session.js`; `js/plays-audio.js`
+`guard`); Apple 2026-12-18, rules 1 to 5 and 7 (§4.4a says how, and what is
+not built). Android 2026-12-18 (ANDROID-DESIGN §4.19b, not yet
+run on a device): rules 2 to 5 and rule 7's "Your line"; rule 1 in Android's
+idiom (the control stays as **Start recording** beside **Open settings**, and
+only Open settings once Android will not show its prompt again; a microphone
+another app holds reads "Another app is using the microphone."); rule 6 not
+yet. Two differences, both because Android closes the microphone when the app
+leaves the foreground: the sentence is "The take stopped when you left the
+app.", and a run that is interrupted or left ends with its takes kept, without
+its review.
+
+1. **A microphone that does not start is named.** One sentence, the same on
+   every recording surface, in the status place, and the start control stays
+   where it is, reading **Try again**:
+   - refused (the permission, or a policy): the surface's own sentence
+     ("Ear Drama needs the microphone to record your part. Allow it for this
+     site in the browser's settings."; in the room bar "Allow the microphone
+     for this site.");
+   - none on the device: "No microphone found.";
+   - held by something else: "Another app or tab is using the microphone.";
+   - anything else: "Recording did not start."
+2. **A take the microphone heard nothing in is not a take.** A capture whose
+   level never rises above -60 dBFS (RMS over the whole capture: a dead, muted
+   or unplugged input) keeps nothing, the line stays as it was, and the
+   status says "The microphone heard nothing." until the next take starts. A
+   capture that holds sound but no onset (a quiet reader in a loud room, where
+   the threshold set from the room is high) is kept whole, as before: losing a
+   child's take is worse than keeping an untrimmed one. So that a dead input is
+   seen before the first line, the check shows the level meter.
+3. **An input that dies ends the take.** When the input ends or the system
+   mutes it mid-take (unplugged, taken by a call, switched off), the take
+   ends, what it heard is kept when it holds an onset, the session ends, and
+   the start control returns with "The microphone stopped." Nothing opens the
+   microphone again but the performer's press. A line never opens on an input
+   that is not live.
+4. **Leaving ends the take and keeps it.** When the page or app is hidden or
+   closed while the microphone is open, the take ends there and is written; a
+   run ends at its review; in the room the device stops recording until
+   **Start recording** is pressed again. Back on the page the status says
+   "The take stopped when you left this page." The browser's own leave prompt
+   is asked only while the microphone is open.
+5. **The screen stays awake** while a recording session is started (the
+   studio, a room that is recording on this device, a sound being recorded),
+   and is let go when it ends.
+6. **No line records forever.** A line still open at twice its expected
+   length after its onset (its words at 2.5 a second, doubled, and 3 s) makes
+   the Stop control pulse (a still, wider ring under reduced motion) and
+   announces "Press Stop when you finish."; the microphone stays open. A take
+   is cut at 3 minutes and kept. A performed sound cue has no expected length
+   and only the cut.
+7. **While the microphone is open, the elapsed time and a moving level are
+   both on screen**, and "Your line" is announced to assistive technology as
+   it opens ("Recording" for a performed sound cue). Every transport control has a name that says what it does now
+   (Record, Record from here, Stop, Cancel, Pause) and a tooltip where there
+   is a pointer; no control on a recording surface is under 44 px.
 
 ---
 
@@ -1135,8 +1531,8 @@ So, on every platform:
    (`learning-orientation-design`, the honesty checklist). Every platform has a
    guard test that fails if a synthetic buffer reaches a take write, the mix,
    an export, or an upload, and each was seen to fail once.
-4. A play cannot be finished or exported with a stand-in in it; Export
-   appears only when every speaking line is human.
+4. A play cannot be Recorded, shared or saved with a stand-in in it; the
+   finished block (§2.14) appears only when every speaking line is human.
 5. Only local voices are offered: `localService` on the web and
    `!isNetworkConnectionRequired()` on Android, so a script line is never sent
    to a speech server.
@@ -1158,7 +1554,7 @@ does the identifying, and the picker points to Settings for more.
 ## §6. What is stored where on the device
 
 Phase 1 keeps everything on the device that made it. Nothing is uploaded, and
-no record leaves the device unless the person exports the finished play.
+no record leaves the device unless the person shares or saves the Recorded play (§2.14).
 Recording needs no account (§8 rule 4); an account, when there is one, holds
 no take.
 
@@ -1166,10 +1562,11 @@ no take.
 |---|---|---|---|
 | The script as cast (the parsed model, with its line ids and revision) | Application Support, `Plays/<production>/script.json` | `filesDir/Plays/<production>/script.json` | IndexedDB `ed-plays`, key `<production>/script.json` |
 | Takes, one file per kept take, never overwritten | `Plays/<production>/takes/` as FLAC (if the floor OS cannot write FLAC, ALAC in CAF; to measure) | `filesDir/Plays/<production>/takes/` as 24-bit WAV (§4.5) | IndexedDB, `<production>/takes/`, 24-bit WAV, written with `add()` |
-| Room tone, per session | `Plays/<production>/roomtone/` | the same | IndexedDB, `<production>/roomtone/` |
+| Room tone | None written since Decision 097 (§4.3 rule 5: the floor is a number in memory for the session). Files from older versions stay in `Plays/<production>/roomtone/` until the production is deleted | the same | the same, IndexedDB `<production>/roomtone/` |
+| The age answer (§12.12 item 8) | `UserDefaults` `ed.over13.<account id>`, removed at sign-out | preferences `ed.over13.<account id>`, removed at sign-out | `localStorage` `ed.over13.<account id>`, removed at sign-out |
 | The production record (parts, who took which part by the name they typed, what each take heard, the timeline) | `Plays/<production>/production.json` | the same | IndexedDB, `<production>/production.json`, the same fields |
 | A script the person added (§13): its castable shape, the working copy it is corrected in (cast by ear: its lines' times, the parts, the place), and the text as pasted | `Scripts/<id>/script.json`, `doc.json`, `row.json`, swapped in together; `Scripts/draft.json` (never on the TV) | ⏳ (R4-7) `filesDir/Scripts/<id>/` | IndexedDB `ed-plays`, object store `scripts`, keys `scripts/<id>/script.json`, `doc.json` and `row.json`; the text being added, `scripts/draft.json` |
-| The rendered mix of a finished play | `Plays/<production>/mix.m4a`, rebuilt from the takes whenever they change | the same | IndexedDB, `<production>/mix.wav`; `navigator.storage.persist()` is asked when a play is cast |
+| The rendered mix of a Recorded play | `Plays/<production>/mix.m4a`, rebuilt from the takes whenever they change | the same | IndexedDB, `<production>/mix.wav`, and beside it the share-sized `<production>/mix.m4a` or `mix.ogg` made from it (§2.14 rule 6); `navigator.storage.persist()` is asked when a play is cast |
 | Stand-in audio, transcripts of takes, analytics | Never stored | Never stored | Never stored |
 | Apple TV | Nothing: it records nothing and stores no plays in phase 1 (tvOS writes only to Caches) | | |
 
@@ -1182,7 +1579,7 @@ existing key, which is the never-overwritten rule in one call.
 Takes are in Application Support rather than Caches because they are the
 person's own work and the system may purge Caches; they go into the device
 backup like any other document. A line check keeps only its score, not the
-words it heard. Deleting a production deletes its folder, and "discard
+words it heard. Deleting a production deletes its folder, and "Delete
 unused takes" removes every take that is not a part's chosen one. Because
 nothing leaves the device, phase 1 collects nothing under COPPA, which is
 why it is open to everyone, children included (08c §6.2).
@@ -1226,9 +1623,10 @@ why it is open to everyone, children included (08c §6.2).
 3. A synthetic voice is never written to a stored file, never part of a mix,
    and always labeled as a device voice where it plays (§5).
 4. Phase 1 uploads nothing. A first take needs no account (Decision 079,
-   owner 2026-11-15); sharing, inviting, publishing, joining someone else's
-   production and a second production do (§2.3). Listening and reading
-   along never do.
+   owner 2026-11-15); inviting, publishing, joining someone else's
+   production and a second ear drama of one's own do (§2 rules 3 and 3b; a
+   class seat's work and a reading's never count, Decision 099). Listening,
+   reading along, and sharing or saving a Recorded play's file never do.
 5. A take is immutable; choosing a different take never deletes the old one
    until the person discards it. A take is deleted only by the person's own act
    (its Delete, Delete unused takes, Discard the run), and never the chosen one
@@ -1236,6 +1634,15 @@ why it is open to everyone, children included (08c §6.2).
 6. The app never scores or rejects a performance.
 7. Every platform that records ships the same seven verbs (§2) in the same
    change set, or carries a ⏳ cell in PARITY.md with its reason.
+8. A part's state is one of four stored strings and moves only by §2.13's
+   functions; nothing but `settle` writes `done`, and nothing about one part
+   refuses another except an open microphone on the same device (Decision 098).
+9. The microphone check runs once a session and stores nothing; without
+   headphones no cue sounds while a microphone is open (§4.3, Decision 097).
+10. Recorded is computed from the takes and never stored; the file a person
+    shares or saves carries the play's name (§2.14, Decision 100).
+11. On screen the thing made is an ear drama, never a production, and each
+    act has the one word §2.15 gives it.
 
 ---
 
@@ -1307,17 +1714,26 @@ record's fields, and the schema are in `docs/WORKER.md`, "Shared plays".
 
 The owner's answers in §9 hold on the server, word for word:
 
-- **C7.** Any open part may be claimed, in any order; the largest speaking part
-  is the suggestion (`next`), then sound, then directions; nothing is claimed
-  while a part records; a finished
-  part reopens only while nothing records, for its performer or the director.
-  A claim lapses after **7 days** (the figure §9 names), the part is open
-  again, and its takes stay.
+- **C7, as amended 2026-12-18** (Decision 098, §2.13). Any open part may be
+  claimed, in any order, **whatever else is held**; the largest open speaking
+  part is the suggestion (`next`), then sound, then directions. A claim is
+  refused only when the part is not in the play or not open. Its holder, or
+  the director, puts a held part down and it is open again with its takes. A
+  claim lapses after **7 days** (the figure §9 names), the part is open again,
+  and its takes stay. A part is `done` in the same write as the take that
+  fills its last line; `done` and `reopen` stay as routes for app versions
+  that still send them. (*Replaced*: "nothing is claimed while a part
+  records; a finished part reopens only while nothing records, for its
+  performer or the director.")
 - **C6.** A speaking part is done only when every line has a take; only
   sound and directions may be left silent.
-- A take is uploaded only by the part's claimant, only for a line of that
-  part, and is immutable (§8 rule 5). The newest take becomes the line's
-  chosen one; the claimant can choose an older one back.
+- A take is uploaded only by the part's holder (while it is `recording` or
+  `done`), only for a line of that part, and is immutable (§8 rule 5). The
+  newest take becomes the line's chosen one; the holder can choose an older
+  one back.
+- **Complete** means every speaking line has a chosen take; a sound or
+  directions part nobody took no longer stands in the way of Publish.
+  (*Replaced*: every part `done` or `silent` first.)
 
 ### §11.3 Takes on the server
 
@@ -1433,14 +1849,17 @@ phase 1's, on the device, line by line; phase 2 adds only the link to the
 Worker. Every call goes through the platform's one API client, refreshed
 first (AGENTS.md hard rules). Words on screen are these, on every platform.
 
-1. **Share.** A production's cast sheet offers **Share** to a signed-in
-   person (signed out: "Sharing needs an account." and the platform's
-   sign-in). It sends the script id, revision, and cast sheet
-   (`POST /productions`, an optional display name) and keeps the Worker's id
-   beside the record: `share.json` (`{ pid, consented }`) in the production's
-   folder (web: IndexedDB `{id}/share.json`). The caller directs. A shared
-   production's parts, claims, and chosen takes are the Worker's from then on.
-2. **Invite.** The director's **Invite** makes a link,
+1. **Invite puts it on the Worker** (2026-12-18, §2.15; it was a separate
+   **Share** first, which on every platform means the system share sheet and
+   is now §2.14's). The first **Invite** on a cast sheet, signed in (signed
+   out: "Inviting needs an account." and the platform's sign-in; then the age
+   question, §12.12 item 8), asks the optional name once, sends the script
+   id, revision, and cast sheet (`POST /productions`) and keeps the Worker's
+   id beside the record: `share.json` (`{ pid, consented }`) in the
+   production's folder (web: IndexedDB `{id}/share.json`). The caller
+   directs. A shared production's parts, claims, and chosen takes are the
+   Worker's from then on. Then it goes straight on to rule 2.
+2. **The link.** The director's **Invite** makes a link,
    `https://eardrama.org/invite#{token}` (twin `eardrama://invite#{token}`,
    DEEP_LINKS.md), handed to the share sheet; the caption under it is the
    fact "Works for N days." The token rides the fragment, so no server log
@@ -1449,29 +1868,35 @@ first (AGENTS.md hard rules). Words on screen are these, on every platform.
    Library's Ear dramas, which shows **Invitation**: the play's title, its
    parts with their states, who is in by chosen name, and the takes, which play
    (`GET /open/invite`; owner, 2026-10-29: signed out, everything is visible).
-   Signed out, "Sign in to join" stands where **Take part** would; claiming and
+   Signed out, "Sign in to join" stands where **Take part** would, with the caption
+   "Taking a part needs an account." on the page before any press (W28); claiming and
    recording need an account. A revoked or expired invite reads "This invite does not work."
    (the Worker's 410). Signed in,
-   every open part offers **Take part** with an optional name field while no
-   part records, the suggested one (`next`) as the accent (C7: any order);
-   a member already in it sees **Open**. Joining makes the production on this
+   every open part offers **Take part** with an optional name field, whatever else
+   is held (§2.13 rule 6; *replaced* 2026-12-18: "while no part records"), the
+   suggested one (`next`) as the accent (C7: any order); a held part shows its
+   holder's name and count; a member already in it sees **Open**. Joining makes the production on this
    device from the bundle's script at the same revision; a revision the
    bundle no longer has is "This play has changed since it was cast." and
    offers nothing. "Not now" drops the token.
-4. **The shared cast sheet.** Each part with the Worker's state and the
-   performer's chosen name. Mine and recording: **Record** (phase 1's
-   recorder, §2.4). Open while none records: **Take part**; sound and
-   directions also **Leave silent**. Finished, mine or I direct: **Open part**
-   while none records. Mine: **Release** gives it back.
-5. **Upload.** After recording, **Upload N takes** sends the chosen take of
-   each line of a part this person holds that the Worker lacks, never a
-   flagged one (§5; the Worker refuses one anyway). **The owner's switch**
-   (P1): the record and `GET /consent` carry `uploads`; while it is false
-   the button is disabled and the warning "Uploads are off." stands in its
-   place, before anyone records, so nobody learns it after an evening's work.
-   Takes stay on the device either way. **Done with this part** finishes it
-   on the Worker once every line's take is up. Uploading asks for no
-   consent: the take reaches only the members (rule 6).
+4. **The shared cast sheet** is the local one's cards and head board (one
+   page, not two; W10), each part with the Worker's state and the holder's
+   chosen name, and §2.13 rule 1's buttons: open, **Take part** (sound and
+   directions also **Leave silent**); mine and held, **Record** and **Put
+   down**; held by another, the director has **Put down**; mine and done,
+   **Record again**. (*Replaced* 2026-12-18: "Open while none records: Take
+   part ... Finished, mine or I direct: Open part while none records. Mine:
+   Release gives it back.")
+5. **Takes send themselves** (§2.13 rule 6, §12.11 items 1 to 3): the chosen
+   take of each line of a part this person holds that the Worker lacks, never
+   a flagged one (§5; the Worker refuses one anyway), each with its one state
+   on the line. **The owner's switch** (P1): the record and `GET /consent`
+   carry `uploads`; while it is false the warning "Uploads are off." stands
+   on the cast sheet before anyone records, so nobody learns it after an
+   evening's work. Takes stay on the device either way. Sending asks for no
+   consent: the take reaches only the members (rule 6). (*Replaced*
+   2026-12-18: the **Upload N takes** button, and **Done with this part**,
+   which finished the part on the Worker once every line's take was up.)
 6. **Consent before anything leaves the members** (Decisions 059 and 072).
    Invite-only takes on the Worker need an account and nothing more. The
    CC0 consent screen, with its warning that a published recording is
@@ -1507,8 +1932,9 @@ first (AGENTS.md hard rules). Words on screen are these, on every platform.
    members' chosen takes are fetched into the
    production on this device (an imported take is a file like any other,
    never overwritten), then phase 1's listen-through plays: human takes,
-   and the device voice live for the rest (§5). Export once every speaking
-   line is human, as in §2.7. A take hidden from this person (blocked or
+   and the device voice live for the rest (§5). Once every speaking line is
+   human it is Recorded, with §2.14's block on the device that holds every
+   take and §2.14 rule 8's line on the others. A take hidden from this person (blocked or
    reported) never arrives; "N takes are hidden from you." says so.
 8. **People: report and block** (guideline 1.2). The members by display
    name, "You" and "Director" as tags. Everyone else has **Report** (a reason:
@@ -1555,7 +1981,7 @@ first (AGENTS.md hard rules). Words on screen are these, on every platform.
     **Remove** on every line, and **Replace** on their own. **Replace**
     opens phase 1's recorder on that one line, with the existing flow (its
     takes, "Use this take"); the new take is a pending take of a finished
-    part, so **Upload N takes** appears as in rule 5, and the upload
+    part, so it sends itself as in rule 5, and the upload
     overwrites the line on the item. **Remove** asks first with the
     platform's own destructive confirmation ("Remove this line from
     archive.org?" and **Remove**), then `POST
@@ -1571,11 +1997,19 @@ first (AGENTS.md hard rules). Words on screen are these, on every platform.
 
 Each refusal the Worker can give maps to one line (web
 `PlaysShare.line`, the same strings on Apple and Android): `storage_not_configured`
-"Uploads are off.", `not_open` "This part is taken.", `another_part_is_recording`
-"{Part} is still recording.", `lines_missing` "N lines still need a take.",
-`invite_not_found` "This invite does not work.", `not_found` "This production is
-not shared with you.", `consent_version_mismatch` "The consent changed. Read
-it again.", and the rest as written there.
+"Uploads are off.", `not_open` "This part is taken.", `lines_missing` "N lines still
+need a take.", `invite_not_found` "This invite does not work.", `not_found` "This ear
+drama is not shared with you.", `production_full` "This ear drama is full.",
+`too_many_productions` "You have too many shared ear dramas.", `not_your_claim`
+"This part is not yours to record.", `needs_account` "Inviting needs an account."
+at Invite and "Sharing needs an account." where a script or a reading is shared,
+`consent_version_mismatch` "The consent changed. Read it again.", and the rest as
+written there. `another_part_is_recording` is no longer sent by the Worker
+(Decision 098); its sentence "{Part} is still recording." is the device's own, for
+an open microphone (§2.13 rule 3). `incomplete` reads "Some lines still need a
+take." (*replaced*: "Every part must be done or left silent first."). The codes
+never change; only these sentences do, and the words guard (ledger) holds the
+three clients to this list.
 
 ### §11.8 The learning test for phase 2 (2026-10-28, M8a)
 
@@ -1694,8 +2128,8 @@ student. Among adults the reader present longest takes the lead after 2 minutes 
    line records**; every other device is silent and shows who is reading. The take ends on
    one second of silence or a tap (§2.9), the line is marked done, and the cursor moves to
    the next line someone holds (lines nobody holds are skipped and stay open). The leader
-   may stop, go back, or call **Again** on any line. No headphones: no device plays during a
-   take. Each take records `capture: "room"`. *Quiet while others record* is a refusal-class
+   may stop, go back, or call **Again** on any line. No headphones are asked about: no device
+   plays during a take (§4.3 rule 10). Each take records `capture: "room"`. *Quiet while others record* is a refusal-class
    instruction and passes the essential-words rule. Variant, **one microphone**: the
    leader's device records every line and the cursor credits each take to its part and
    seat (the default for a class under 13 and any room with one good device).
@@ -1717,12 +2151,38 @@ else. The **casting board** lists parts largest first with facts from the script
 words, scenes, the longest speech) and totals per seat; **Fill evenly** is a deterministic
 proposal the teacher accepts, edits or ignores; a large part can be **split by scene**, a
 seat can **double** small parts. The app never suggests who should read what and never
-labels a reader's level. Parts the teacher assigns may record at once; elsewhere the
-one-part relay (C7) stays.
+labels a reader's level. Parts the teacher assigns record at once, as every part now does
+(Decision 098; *replaced* 2026-12-18: "elsewhere the one-part relay (C7) stays"). A seat
+holds what it was cast and has no Take part, Put down or Leave silent: the casting board
+is where a part changes hands, and its takes stay when it does (E17). A seat's part reads
+"{seat} · 12 of 14" and then "{seat} · recorded" by §2.13's `settle`, over its assigned
+lines.
+
+**A class's work is free of the account limit and the age question** (Decision 099, owner
+2026-12-18: *"Class work is free; answers per person"*). A seat's production, and a reading's,
+never count toward §2 rule 3b's limit and never show its refusal, so a cart iPad that held
+period 1's play takes period 2's. Seats and classes are never asked their age (§12.12 item 8).
+Without headphones a seat records with no cue played (§4.3), which is the classroom's case.
 
 **Review**: the teacher listens line by line and marks **Approve** or **Again**, with an
 optional typed note to that seat. The student chooses which of their takes is offered; the
-teacher approves what is offered. Counts and links, never a ranking.
+teacher approves what is offered. Counts and links, never a ranking. A take is reviewed
+where it can be heard: the teacher's device **keeps every take it receives** in its own
+production of that class play (the one the cast sheet opens), so Review, Listen through and
+export hold it after a reload; a take that device does not hold says so and cannot be
+approved there (December 2026 audit W03).
+
+**The class page follows the period** (December 2026 audit R5; built on the web, WEB-DESIGN
+§4.19): (1) how the class gets in: the address, the code, the QR code, and Show code for
+the projector; (2) **Now**: the play, the mode (Table read, Rehearse, **Record**) and Start
+a reading, or Rejoin while the device is still in one; (3) each play as a card: Cast, Open
+(its cast sheet), the lines recorded by seat, and **Listen through** leading once every
+line is in; (4) Review; (5) Seats; (6) the class itself. A play is **made, then cast, then
+read**: making one lands on its casting board, and starting a reading never makes a
+production. The class door is on Record above the plays, signed out too, where Make a
+class asks for the account with its reason. On a **shared device** a seat is headed by its
+name with **Not you**, which forgets it there, and a seat left by an earlier session asks
+who is here before it shows anything.
 
 ### §12.5 Where takes go (pass-through, nothing at rest)
 
@@ -1854,9 +2314,12 @@ WEB-DESIGN §4.17 to §4.19 hold the web's idiom; what the other ports need to k
    opens its microphone. The engine is the studio's (`RecordingSession`) with no cue played: the
    microphone opens when the cursor reaches the line, the take ends on one second of silence (the
    line-end detector) or the reader's **Stop**, is trimmed, and is written on the device first with
-   `capture: "room"`. The reader taps **Start recording** once per room (the microphone permission
-   and five seconds of room tone); there is no headphones gate, because no device plays during a
-   take (§12.3). The take ended, the device sends `line-done` and the cursor moves to the next held
+   `capture: "room"`. A microphone that fails, hears nothing, dies or is left follows §4.7: its one
+   sentence in the row, and after a death or a leave the device records again only at **Start
+   recording**. The reader meets the microphone check once a session (§4.3 rule 10: the
+   input's name, the meter, **Start recording**; no headphones question, because no device plays
+   during a take, §12.3). (*Replaced* 2026-12-18: "taps Start recording once per room (the
+   microphone permission and five seconds of room tone)".) The take ended, the device sends `line-done` and the cursor moves to the next held
    line. It sends it whatever the cursor is by then: when the leader moved the cursor during the
    take, the line is still marked done and the cursor stays where the leader put it, so the line
    does not open a microphone again when the cursor comes back; only the leader's **Again** reopens
@@ -1886,12 +2349,13 @@ WEB-DESIGN §4.17 to §4.19 hold the web's idiom; what the other ports need to k
    their device is there.
 5. **Listen through and the file.** The receiver's **Listen through** plays its room production
    (the takes on this device; open lines read live by the device voice, never stored or mixed).
-   **Export** when every speaking line has a take. **Publish under my name** only in a class
+   When every speaking line has a take it is Recorded, with §2.14's **Play**, **Share** and **Save a
+   copy** (*replaced* 2026-12-18: "Export"). **Publish under my name** only in a class
    marked 13 and over, with a production: the credit name (the account's chosen name to start),
    the CC0 consent, `POST /v1/plays/productions/:pid/publish { credit_name }`, then the device
    sends each line's chosen take to `archive/files` one at a time (`409 not_ready` waits for the
-   cron and tries again; `409 already_sent` is skipped). An under-13 class shows **Export** and the
-   refusal "An under-13 class never publishes."; an adult room without a production exports.
+   cron and tries again; `409 already_sent` is skipped). An under-13 class shows Share and Save a copy and the
+   refusal "An under-13 class never publishes."; an adult room without a production shares or saves.
 6. **One microphone** (the leader's **Record every line here**, in the Reading menu; on by default
    in an under-13 class): the leader's device records the line at the cursor whoever holds it,
    credits it to that line's part (and seat), keeps it in its room production, and moves the
@@ -1930,8 +2394,9 @@ WEB-DESIGN §4.17 to §4.19 hold the web's idiom; what the other ports need to k
 **Relay across time** is mode 4 of §12.3 made concrete. A class seat (no account) or an adult
 production's member who holds a part records their lines at home, whenever they like, in the
 studio inside the reader (§2.9), each against the device voice (another performer's take passed
-through the Worker to the receiver and is never fetched again, so it is not here to hear). Parts
-that are assigned record at once.
+through the Worker to the receiver and is never fetched again, so it is not here to hear). Every
+held part records at once (§2.13); a member's takes are sent this way too, with no Upload button
+(§11.7 rule 5).
 
 1. **On the device first.** Each take is written on the performer's device, as every take is, and
    stays there until it has passed through. Nothing waits on the Worker: a take the receiver is
@@ -2017,13 +2482,24 @@ and has no class page). Words are exactly these; a refusal is `ReadCore.refusal(
    **"Delete {title} for everyone in it? Its takes leave the server."** and the button **Delete for everyone**,
    then `DELETE /productions/:id`, and the local copy goes too. A submitted production is not offered it (its
    lines are removed one by one, P12).
-8. **The age question** comes before a person's first **Share** (making a production shared), **Invite**, **Take
-   part** from an invite, **Publish**, or **I agree to publish**, outside a class: **"What year were you born?"**,
-   a year picker with no default (this year back 120 years), **Continue** and **Cancel**. Only "under 13 or not" is
-   kept, on the device (web `localStorage` `ed.over13`; Apple `UserDefaults` `ed.over13`; Android preferences
-   `ed.over13`), never sent. The year a 12-year-old shares with a 13-year-old counts as under 13 (`year - birth
-   year <= 13`); an under-13 answer shows **"Sharing is for 13 and over. Your teacher can add you to a class."** and
-   that device keeps sharing off. Seats and classes never ask: the school decides there.
+8. **The age question** comes before a person's first **Invite** (which makes a production
+   shared), **Take part** from an invite, **Publish**, or **I agree to publish**, outside a class, and
+   always after the account ask those acts already make: **"What year were you born?"**, a year picker
+   with no default (this year back 120 years), **Continue** and **Cancel**. Only "under 13 or not" is
+   kept, and **the answer belongs to the person, never the device** (Decision 099, owner 2026-12-18:
+   *"answers per person"*; audit M16): it is kept on the device under the signed-in account's id (web
+   `localStorage`, Apple `UserDefaults`, Android preferences, each `ed.over13.{account id}`), never
+   sent, removed at sign-out and at account deletion, and asked again at that account's next gated act
+   after signing in again. With nobody signed in (no gated act is reachable that way today) an answer
+   would last for the session only and nothing is written. The old device-wide `ed.over13` is deleted
+   unread at the first launch of the version that ships this. The year a 12-year-old shares with a
+   13-year-old counts as under 13 (`year - birth year <= 13`); an under-13 answer shows **"Sharing is
+   for 13 and over. Your teacher can add you to a class."** each time that account tries a gated act
+   on this device. Seats and classes never ask: the school decides there.
+   - *Replaced* 2026-12-18: "kept, on the device (web `localStorage` `ed.over13`; Apple `UserDefaults`
+     `ed.over13`; Android preferences `ed.over13`) ... and that device keeps sharing off", under which
+     one 12-year-old's answer turned sharing off for everyone who used that iPad or family computer,
+     and one 15-year-old's let every younger child after them through.
 9. **Refusal words**, added to every `ReadCore` table: `confirmations_required` "Check both boxes first.",
    `reference_required` "Name the school or district.", `pending_owner_policy` "Not open yet.", `bad_end_date`
    "That is not a date.", `end_date_past` "Pick a later date.", `end_date_too_far` "Pick an earlier date.",
@@ -2063,7 +2539,7 @@ anything you want with your own casting."* Research and frames:
 sharing, classes and reading together (R4-5, over R4-4's Worker routes); on iPhone, iPad,
 the Duo and the Mac (R4-6's on-device half) and on Android (R4-7's), adding and casting by
 ear. Until sharing is built on one of them, an own script and its productions there offer
-no Share, no Read together, no Invite and no Publish: the buttons are absent, never dead.
+no Read together, no Invite and no Publish: the buttons are absent, never dead.
 
 1. **An own script** is a script a person brought or cast by ear. It has the castable shape, an
    id `own-<uuid>`, line ids given once and never reused, and the catalog's
@@ -2102,8 +2578,8 @@ no Share, no Read together, no Invite and no Publish: the buttons are absent, ne
    text): each takes the new lines and revision, keeps its takes, and gains or
    loses parts with them. Sharing ends that (item 12).
 6. **It never publishes.** "This script can't be published." stands on its page.
-   Export stays: a finished recording, the script as text (Save as text, readable
-   as Fountain), and `scripts[]` in Export my data.
+   What leaves stays the person's: a Recorded play's file (Share, Save a copy, §2.14), the script as
+   text (Save as text, readable as Fountain), and `scripts[]` in Export my data.
 7. **Delete** asks: "Delete {title}?", and with productions "Delete {title}? Its
    productions keep their copy." Its marks and voice choices go with it unless a
    production is left to read them in. A script not yet Done has Delete in the sheet its
@@ -2148,8 +2624,8 @@ no Share, no Read together, no Invite and no Publish: the buttons are absent, ne
      is a Xing table (100 places, each to 1/256 of the file) it plays 0.6 to 4.7 s
      early after a seek, and is right when played from its start. Nothing corrects for
      either: the page only lights a line.
-11. **Sharing** (Decisions 079 and 088.4; docs/WORKER.md "Own scripts"; R4-5). **Share** on a production asks
-   for an account, then makes the production on the Worker (`own: true`) and sends the script's lines once, as
+11. **Sharing** (Decisions 079 and 088.4; docs/WORKER.md "Own scripts"; R4-5). **Invite** on a production
+   (§11.7 rule 1; it was **Share**) asks for an account, then makes the production on the Worker (`own: true`) and sends the script's lines once, as
    canonical JSON. One line says who can read it, where it is pressed and after: **"Only people you invite can
    read this script."** (a class: **"Only this class can read this script."**). Nothing lists, searches, links
    or recommends a shared script, on any platform.
@@ -2178,7 +2654,7 @@ no Share, no Read together, no Invite and no Publish: the buttons are absent, ne
      export read that copy.
 12. **A shared script is frozen**: its page and its production offer **Edit a copy** (a new script with a new id, no
    takes, and the same source) where Edit was, and its parts and casting pages open its page instead. Read together
-   and a class freeze it as Share does.
+   and a class freeze it as Invite does.
 13. **Read together shares first.** On an own script's page it asks once ("Share {title}? People who join the
    reading can read it."), shares a production of it (or uses the one already shared), and opens a room that
    carries that production; signed out, "Sharing needs an account." A shared production's page has it too, for its director.

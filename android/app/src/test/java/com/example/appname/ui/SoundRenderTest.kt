@@ -127,7 +127,7 @@ class SoundRenderTest {
             SoundDock(
                 headline = "Cue 2 of 3 · Thunder, close · After", hasCue = true, recording = false, gate = StudioGate.Ready, started = false,
                 roomTone = false, roomToneLeft = 0, failure = null, onBoard = {}, onPrevious = {}, onNext = {}, onRecord = {},
-                onSettings = {}, onCheckHeadphones = {}, onWithout = {},
+                onCheckHeadphones = {}, onWithout = {},
             )
         }
     }

@@ -27,11 +27,14 @@ final class SoundStudio {
     var pickingUntil: String?
     var detent: PresentationDetent = .medium
     var refusal: String?
+    /// The refusal is the microphone's: the way to Settings stands beside it.
+    var microphoneRefused = false
     var importing = false
     var recordingOwn = false
     var ownStarted: Date?
     @ObservationIgnored let audition = SoundAudition()
     @ObservationIgnored private var ownLimit: Task<Void, Never>?
+    @ObservationIgnored private var ownName = ""
 
     init(model: StudioModel, own: OwnSoundStore, pack: SoundPackStore) {
         self.model = model
@@ -39,6 +42,11 @@ final class SoundStudio {
         self.pack = pack
         currentKey = slots.first { $0.sounds.isEmpty && !$0.silent }?.key ?? slots.first?.key
         query = seedQuery
+        // The microphone taken away mid-sound ends the recording, keeping what was heard (research 11 E29).
+        model.session.onLoss = { [weak self] _ in
+            guard let self, recordingOwn else { return }
+            finishOwn(name: ownName)
+        }
         #if DEBUG
         let env = ProcessInfo.processInfo.environment
         if env["APP_SOUND_DEMO"] == "1", LaunchDoors.scratchRoot != nil { seedDemo() }
@@ -263,9 +271,16 @@ final class SoundStudio {
         Task { [weak self] in
             guard let self else { return }
             if !model.stubbed {
-                guard await AVAudioApplication.requestRecordPermission() else { refusal = "Ear Drama needs the microphone to record a sound."; return }
+                guard await AVAudioApplication.requestRecordPermission() else {
+                    refusal = "Ear Drama needs the microphone to record a sound."
+                    microphoneRefused = true
+                    return
+                }
             }
             guard model.session.beginOwnSound() else { return }
+            refusal = nil
+            microphoneRefused = false
+            ownName = name
             recordingOwn = true
             ownStarted = .now
             ownLimit = Task { [weak self] in
@@ -281,6 +296,7 @@ final class SoundStudio {
         recordingOwn = false
         ownStarted = nil
         let samples = model.session.endOwnSound(maxSeconds: SoundBoard.ownRecordMaxSeconds)
+        refusal = model.session.notice?.text
         guard !samples.isEmpty else { return }
         do {
             let n = own.sounds.filter { $0.from == "recorded" }.count + 1
@@ -289,6 +305,13 @@ final class SoundStudio {
         } catch {
             refusal = "This sound was not saved."
         }
+    }
+
+    /// Back from Settings with the microphone allowed: the refusal goes.
+    func microphoneMayBeAllowed() {
+        guard microphoneRefused, MicrophoneAccess.granted else { return }
+        microphoneRefused = false
+        refusal = nil
     }
 
     func bring(_ result: Result<URL, any Error>) {
@@ -650,11 +673,14 @@ struct SoundBoardView: View {
             }
             .disabled(model.session.isBusy)
             .accessibilityIdentifier("sound-record-own")
+            .onReturnToApp { sound.microphoneMayBeAllowed() }
             Button { sound.importing = true } label: { Label("Bring a File", systemImage: "doc.badge.plus") }
                 .disabled(sound.recordingOwn)
                 .accessibilityIdentifier("sound-bring")
             if let refusal = sound.refusal {
                 Text(verbatim: refusal).font(TypeRamp.caption).foregroundStyle(Color.semanticError)
+                    .accessibilityIdentifier("sound-refusal")
+                if sound.microphoneRefused { OpenSettingsButton() }
             }
         } header: {
             Text("Mine")

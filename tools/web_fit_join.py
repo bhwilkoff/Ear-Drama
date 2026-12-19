@@ -226,7 +226,8 @@ def main():
                 open(out, 'wb').write(png)
                 if link and zbar:
                     r = subprocess.run([zbar, '--quiet', '--raw', out], capture_output=True, text=True)
-                    if r.stdout.strip() != link:
+                    # The class page's own card can stand behind Show code: every code in the frame must read the one link.
+                    if set(r.stdout.split()) != {link}:
                         bad(f'{name}: the QR code in the frame reads "{r.stdout.strip()}", not {link}')
 
             def wait(js, what, secs=25):

@@ -99,6 +99,8 @@ jobs:
           python3 tools/test_js_null_children.py
           python3 tools/test_us_english.py
           python3 tools/test_radio_parity.py
+          python3 tools/test_part_states_parity.py
+          python3 tools/test_make_words.py
           python3 tools/test_radio_honesty.py
 
       - name: Assemble the site

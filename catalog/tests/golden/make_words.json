@@ -1,0 +1,27 @@
+{
+ "about": "The words, PLAYS-DESIGN §2.15 (Decisions 098 and 100) and §11.7's list of refusal sentences. Read by tools/test_make_words.py over each platform's string literals. `sentences`: `key` is the Worker's code where there is one; `{part}`, `{name}`, `{n}`, `{title}` are slots (the platform's own interpolation). `buttons` (and the state word Recorded) are whole strings in sentence case, as the web and Android set them; Apple sets the same words in title case, so Apple is compared without case. `only` limits an entry to the platforms that show it. `retired`: `is` is a whole string, compared without case; `has` is found anywhere in a string. `retiredWord` is §2.15's first row: the word never stands in a sentence, heading or button (it stays the name in code). Only what the two sections say word for word is here; a sentence they do not give is not, and neither is a retired word that is right somewhere else (Export, Download, Release, Finished, Done, Share).",
+ "sentences": [
+  {"key": "storage_not_configured", "text": "Uploads are off."},
+  {"key": "not_open", "text": "This part is taken."},
+  {"key": "lines_missing", "text": "{n} lines still need a take."},
+  {"key": "invite_not_found", "text": "This invite does not work."},
+  {"key": "not_found", "text": "This ear drama is not shared with you."},
+  {"key": "production_full", "text": "This ear drama is full."},
+  {"key": "too_many_productions", "text": "You have too many shared ear dramas."},
+  {"key": "not_your_claim", "text": "This part is not yours to record."},
+  {"key": "needs_account", "text": "Inviting needs an account."},
+  {"key": "incomplete", "text": "Some lines still need a take."},
+  {"key": "consent_version_mismatch", "text": "The consent changed. Read it again."},
+  {"key": "microphone", "text": "{part} is still recording."},
+  {"key": "second", "text": "A second ear drama needs an account."},
+  {"key": "rangeDropped", "text": "This ear drama is the whole play now."},
+  {"key": "waiting", "text": "{n} takes on this device"},
+  {"key": "cues", "text": "Cues are shown, not played."},
+  {"key": "noSound", "text": "No sound from this microphone."},
+  {"key": "elsewhere", "text": "The recording is on {name}'s device."},
+  {"key": "saved", "text": "Saved to your downloads.", "only": ["web"]}
+ ],
+ "buttons": [{"text": "Take part"}, {"text": "Put down"}, {"text": "Leave silent"}, {"text": "Record again"}, {"text": "Done"}, {"text": "Delete unused takes"}, {"text": "Discard the run"}, {"text": "Listen through"}, {"text": "Listen from here"}, {"text": "Play"}, {"text": "Share"}, {"text": "Save a copy"}, {"text": "Invite"}, {"text": "Delete ear drama"}, {"text": "Microphone"}, {"text": "Start recording"}, {"text": "Recorded"}, {"text": "Headphones on", "only": ["web"]}, {"text": "No headphones", "only": ["web"]}, {"text": "WAV", "only": ["web"]}],
+ "retired": [{"is": "Done with this part"}, {"is": "Open part"}, {"is": "Discard unused takes"}, {"is": "Listen through from here"}, {"is": "Listen to the mix"}, {"is": "Ready to mix"}, {"is": "My headphones are on"}, {"is": "Record without headphones"}, {"is": "Delete production"}, {"has": "A second production needs an account."}, {"has": "This production is full."}, {"has": "This production is not shared with you."}, {"has": "You have too many shared productions."}, {"has": "This production is the whole play now."}, {"has": "Every part must be done or left silent first."}],
+ "retiredWord": "production"
+}

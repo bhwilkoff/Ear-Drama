@@ -2182,6 +2182,11 @@ internal fun ReaderBody(
         }
     }
 
+    // The performer and the follower read without touching the glass (research 11 E30): awake while the microphone is open,
+    // a room is joined, or the page follows a reading.
+    val studioOpen = studio?.session?.open?.collectAsState()?.value == true
+    KeepScreenOn(studioOpen || studio?.listen != null || (room != null && roomSnap != null) || (alongActive && alongPlaying))
+
     val pickVoice: (PartID) -> Unit = { pickingVoice = it }
     val heardIdx = alongLine?.let { id -> script.lines.indexOfFirst { it.id == id }.takeIf { it >= 0 } }
     val heard = heardIdx?.let { Heard(it, alongWord) }

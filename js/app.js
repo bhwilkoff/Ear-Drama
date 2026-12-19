@@ -1341,7 +1341,7 @@
     const playsBox = el('div');
     const madeBox = el('div');
     const classBox = el('div');
-    body.replaceChildren(yours, ownBox, todayBox, playsBox, classBox, madeBox);
+    body.replaceChildren(yours, ownBox, classBox, todayBox, madeBox, playsBox);
     const join = ReadUI.joinForm(playsHelpers);
     $('record-join').replaceChildren(...(join ? [join] : []));
     PlaysUI.renderMine(yoursList, playsHelpers, { classes: false, onEmpty: () => yours.remove() });

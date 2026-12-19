@@ -1088,7 +1088,7 @@ button.rx-ctl { border-radius: 10px; cursor: pointer; }
   font: 600 12px/1 var(--font-mono); cursor: pointer; }
 .pl-take-n.on { background: var(--on-board); color: var(--board); border-color: var(--on-board); }
 .pl-take { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
-.pl-play-dot { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%;
+.pl-play-dot { display: inline-grid; place-items: center; flex: none; width: var(--tap); height: var(--tap); border-radius: 50%;
   border: 1.5px solid currentColor; background: transparent; color: inherit; cursor: pointer; }
 .pl-play-dot svg { width: 18px; height: 18px; fill: currentColor; }
 .pl-take-len { flex: 1; font: 600 14px/1 var(--font-mono); }
@@ -1835,6 +1835,9 @@ body.reading #main-content { overflow: hidden; }
 .rd-vc-ring { display: inline-flex; align-items: center; justify-content: center; width: 1.25em; height: 1.25em; border: 1.5px dashed var(--hue); border-radius: 50%; box-sizing: border-box; }
 .rd-vc-ring svg { width: 0.85em; height: 0.85em; fill: var(--hue); }
 .rd[data-gutter="true"] .rd-vc { display: flex; width: max-content; margin: 0.2em 0 0 auto; }
+/* The take state and the voice ring are small in the line; their hit area is the tap floor, and the line does not move. */
+.rd-take, .rd-vc { position: relative; }
+.rd-take::after, .rd-vc::after { content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, var(--tap)); height: var(--tap); transform: translate(-50%, -50%); }
 /* In the studio a line of mine never splits across pages, so the line being recorded is always whole on screen. */
 .rd.rd-studio .rd-line.rd-mine { break-inside: avoid; }
 /* Room at each page's head and foot for the current line's outline (the page clips what overflows it). */
@@ -1847,13 +1850,13 @@ body.reading #main-content { overflow: hidden; }
 /* The dock: the mode, then one status row (or the gate before the first take). */
 .st-dock { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-2) var(--space-2) var(--space-1); border-top: 1px solid var(--color-border); }
 .st-mode { width: 100%; max-width: 30rem; margin: 0 auto; box-sizing: border-box; }
-.st-mode label { min-height: 34px; font-size: var(--type-caption-size); }
+.st-mode label { min-height: var(--tap); font-size: var(--type-caption-size); }
 .st-status { display: flex; align-items: center; gap: var(--space-2); min-height: 32px; width: 100%; max-width: 30rem; margin: 0 auto; flex-wrap: wrap; }
 .st-status > .tabular:first-child { flex: 1; }
-.st-takes-btn { min-height: 32px; padding: 0 var(--space-2); border: 1px solid var(--color-border); border-radius: 999px; background: transparent;
+.st-takes-btn { min-height: var(--tap); padding: 0 var(--space-2); border: 1px solid var(--color-border); border-radius: 999px; background: transparent;
   color: var(--color-text); font: inherit; cursor: pointer; white-space: nowrap; }
 .st-takes-btn:hover { background: var(--color-surface-alt); }
-.st-again-line { min-height: 32px; padding: 0 var(--space-3); }
+.st-again-line { min-height: var(--tap); padding: 0 var(--space-3); }
 .st-warn-t { color: var(--color-warning); }
 .st-who { color: var(--hue); font-weight: var(--type-body-strong-weight); }
 .st-muted { color: var(--color-text-muted); }
@@ -1861,6 +1864,9 @@ body.reading #main-content { overflow: hidden; }
 .st-rec .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--color-record); }
 .st-meter { flex: 1; min-width: 80px; height: 28px; margin: 0; padding: 0 var(--space-2); }
 .st-count { font-weight: var(--type-body-strong-weight); margin-left: auto; }
+/* The room tone's level (PLAYS-DESIGN §4.7 rule 2): its own line, wide enough for every bar. */
+.st-tone .st-meter, .sb-dock .st-tone .st-meter { flex: 1 1 100%; order: 2; }
+.sb-dock .st-status.st-tone { flex-wrap: wrap; }
 .st-gate { display: flex; flex-direction: column; gap: var(--space-2); width: 100%; max-width: 30rem; margin: 0 auto; padding: var(--space-1) 0; }
 .st-gate > .body { margin: 0; }
 .st-gate > .btn { align-self: flex-start; }
@@ -1872,6 +1878,8 @@ body.reading #main-content { overflow: hidden; }
 .st-gate-go .pl-check { flex: 1 1 14rem; padding: var(--space-2) var(--space-3); }
 .st-go { flex: 1 1 10rem; min-height: var(--tap); }
 .st-gate .refusal { margin: 0; }
+/* A refusal in the status row takes its own line under it (PLAYS-DESIGN §4.7 rule 1). */
+.st-status .refusal { flex: 1 1 100%; margin: 0; }
 /* The transport: the bottom bar while the studio is attached. */
 .rd-studio .rd-bottom { min-height: 64px; }
 .st-transport { flex: 1; display: flex; align-items: center; justify-content: center; gap: var(--space-2); min-width: 0; }
@@ -1880,6 +1888,10 @@ body.reading #main-content { overflow: hidden; }
 .st-recbtn { flex: none; width: 52px; height: 52px; box-shadow: 0 0 0 3px var(--color-background), 0 0 0 5px var(--color-record); }
 @supports (color: color-mix(in srgb, red 50%, blue)) { .st-recbtn { box-shadow: 0 0 0 3px var(--color-background), 0 0 0 5px color-mix(in srgb, var(--color-record) 40%, transparent); } }
 .st-recbtn svg { width: 22px; height: 22px; }
+/* A line past twice its length (PLAYS-DESIGN §4.7 rule 6): Stop asks to be pressed. */
+.st-nudge { animation: st-nudge 1.2s ease-in-out infinite; }
+@keyframes st-nudge { 50% { box-shadow: 0 0 0 3px var(--color-background), 0 0 0 10px var(--color-record); } }
+@media (prefers-reduced-motion: reduce) { .st-nudge { animation: none; box-shadow: 0 0 0 3px var(--color-background), 0 0 0 8px var(--color-record); } }
 .st-hear[aria-pressed="true"] { color: var(--color-text); background: var(--color-surface-alt); }
 .rd[data-studio="wide"] .st-open { display: none; }
 /* A review's three buttons take the phone's whole bar. */
@@ -1901,7 +1913,6 @@ body.reading #main-content { overflow: hidden; }
 .st-take-pick input { width: 20px; height: 20px; margin: 0; accent-color: var(--color-secondary); flex: none; }
 .st-take.on .st-take-pick .body-strong { color: var(--hue); }
 .st-flag { width: 18px; height: 18px; fill: var(--color-warning); flex: none; }
-.st-take .pl-play-dot { width: 36px; height: 36px; }
 .st-cue { flex: none; padding-left: var(--space-2); padding-right: var(--space-2); }
 .st-del, .st-del-gap { flex: none; width: 40px; }
 .st-del svg { width: 20px; height: 20px; fill: currentColor; }
@@ -2085,6 +2096,10 @@ body.reading #main-content { overflow: hidden; }
 /* Record in the room (§4.17 item 9): red only while this device records (Decision 064). */
 .rr-rec[hidden] { display: none; }
 .rr-rec-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--color-record); flex-shrink: 0; }
+.rr-rec .btn { min-height: var(--tap); }
+.rr-rec-time { margin: 0; color: var(--color-record); white-space: nowrap; }
+.rr-meter { flex: 1 1 140px; min-width: 140px; max-width: 14rem; }
+.rr-rec .refusal { margin: 0; flex: 1 1 12rem; }
 .rr-quiet { margin: 0; color: var(--color-text-muted); }
 .rr-name-field { display: flex; flex-direction: column; max-width: 320px; }
 .rr-name-field[hidden] { display: none; }
@@ -2149,7 +2164,6 @@ body.read-screen .tabbar, body.read-screen .sidebar, body.read-screen .site-foot
 .cl-modes legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .cl-seat-tools { margin-left: auto; display: flex; gap: var(--space-1); }
 #class-body .cast-main { flex: 1 1 0; min-width: 0; }
-.cl-play .cast-row { flex-wrap: nowrap; }
 .cl-add { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-2); }
 .cl-auth { display: flex; flex-direction: column; gap: var(--space-3); max-width: 32rem; }
 .cl-auth .field { display: flex; flex-direction: column; gap: var(--space-1); }
@@ -2157,7 +2171,19 @@ body.read-screen .tabbar, body.read-screen .sidebar, body.read-screen .site-foot
 .cl-names { width: 100%; resize: vertical; font: inherit; }
 .cl-refused { margin: 0; padding: 0; list-style: none; }
 .cl-plays { list-style: none; margin: 0 0 var(--space-3); padding: 0; }
-.cl-play .cast-row { justify-content: space-between; }
+.cl-play { padding: var(--space-3) 0; border-bottom: 1px solid var(--color-border); display: flex; flex-direction: column; gap: var(--space-2); }
+.cl-play-title, .cl-play-acts { margin: 0; }
+.cl-play > .caption:empty, .cl-listen:empty { display: none; }
+.cl-listen .listen { margin: 0; }
+.cl-head .share-card { flex: 1 1 16rem; align-items: center; }
+.cl-head .sc-row .qr { width: 96px; }
+.cl-live { border-bottom: 0; padding-top: 0; }
+.cl-modes { flex-wrap: wrap; }
+.rr-mode[hidden] { display: none; }
+.rr-modes { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); margin: 0; }
+.rr-modes legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.parts-head { align-items: center; }
+.parts-head .section-header { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .cl-prog { list-style: none; margin: 0; padding: 0 0 var(--space-2); }
 .cl-prog-row { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-1) 0; }
 .cl-review-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--color-border); }
@@ -2424,6 +2450,7 @@ button.pl-scard:disabled { opacity: 0.6; cursor: progress; }
 .rd-line.sb-bed::after { content: ""; position: absolute; top: -0.35em; bottom: -0.35em; left: -13px; width: 3px; background: var(--color-text-muted); }
 .sb-dock-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sb-dock .st-status { flex-wrap: nowrap; }
+.sb-dock .st-status:has(.refusal) { flex-wrap: wrap; }
 .sb-dock .st-status > .tabular:first-child { flex: none; }
 .sb-panel { gap: var(--space-3); }
 .sb-part { color: var(--color-text); }
@@ -2436,7 +2463,6 @@ button.pl-scard:disabled { opacity: 0.6; cursor: progress; }
 .sb-silent { align-self: flex-start; min-height: 36px; }
 .sb-list-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .sb-row { display: flex; align-items: center; gap: var(--space-2); min-height: 56px; border-bottom: 1px solid var(--color-border); }
-.sb-row .pl-play-dot { width: 36px; height: 36px; }
 .sb-row-t { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: var(--space-1) 0; border: 0; background: transparent;
   color: inherit; font: inherit; text-align: left; cursor: pointer; line-height: 1.25; }
 span.sb-row-t { cursor: default; }
@@ -2455,7 +2481,7 @@ span.sb-row-t { cursor: default; }
 .sb-place label { min-height: 40px; }
 .sb-set { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: var(--tap); border-bottom: 1px solid var(--color-border); }
 .sb-step { display: inline-flex; align-items: center; gap: var(--space-2); }
-.sb-pm { min-width: 40px; min-height: 36px; padding: 0; justify-content: center; font-size: 1.1em; }
+.sb-pm { min-width: var(--tap); min-height: var(--tap); padding: 0; justify-content: center; font-size: 1.1em; }
 .sb-until { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .sb-until svg { width: 20px; height: 20px; fill: var(--color-text-muted); }
 .sb-more { border-bottom: 1px solid var(--color-border); }
