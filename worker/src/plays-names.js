@@ -19,6 +19,8 @@ const STRONG = [
   "fuck", "shit", "cunt", "nigger", "nigga", "faggot", "retard", "whore", "slut",
   "bitch", "dickhead", "motherfucker", "wanker", "twat", "rape", "nazi", "hitler",
 ];
+/** Kept as substrings: no real name holds them inside another word. The rest of STRONG ("rape") is judged as a word: "Draper", "Grape" and "Scrape" hold it. */
+const SLURS = ["fuck", "shit", "cunt", "nigger", "nigga", "faggot", "retard", "whore", "slut", "bitch", "dickhead", "motherfucker", "wanker", "twat", "nazi", "hitler"];
 const WORD = ["ass", "asshole", "cock", "fag", "piss", "tits", "porn", "sex", "kys", "kill yourself"];
 /** Names that would pass as the service speaking. */
 const RESERVED = ["eardrama", "ear drama", "admin", "moderator", "official", "staff", "support"];
@@ -33,6 +35,8 @@ function fold(name) {
 const UNSEEN = /[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e]/;
 const LINK = /https?:|www\.|\.(com|net|org|io|ly|gg)\b/i;
 
+const wholeWord = (words, t) => words.trim().split(" ").some((w) => w.startsWith(t) && ENDING.test(w.substring(t.length)));
+
 /** null when the name may be shown, or the refusal's code. */
 export function nameRefusal(raw) {
   if (raw === undefined || raw === null || raw === "") return null;
@@ -44,7 +48,8 @@ export function nameRefusal(raw) {
   const folded = fold(name);
   const squashed = folded.replace(/[^a-z]/g, "");
   const words = ` ${folded.replace(/[^a-z]+/g, " ").trim()} `;
-  if (STRONG.some((t) => squashed.includes(t))) return "name_not_allowed";
+  if (SLURS.some((t) => squashed.includes(t))) return "name_not_allowed";
+  if (STRONG.some((t) => !SLURS.includes(t) && (squashed === t || wholeWord(words, t)))) return "name_not_allowed";
   if (WORD.some((t) => words.includes(` ${t} `) || squashed === t.replace(/ /g, ""))) return "name_not_allowed";
   if (RESERVED.some((t) => squashed.includes(t.replace(/ /g, "")))) return "name_reserved";
   return null;

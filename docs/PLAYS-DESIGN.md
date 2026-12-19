@@ -2209,7 +2209,7 @@ file.
 | A reader's device drops mid-read | Its seat stays assigned. At that reader's line the leader sees "Lucy's phone is away" with **Skip**, **Read it from the screen** (a stand-in, never stored) and **Wait**. On reconnect the device rejoins with its key and jumps to the cursor |
 | The leader's device drops | Class: the room holds still, every device says "Waiting for Ms. Ortiz"; the leader rejoins with the key or hands the lead from another of their devices. Adults: the reader present longest leads after 2 minutes |
 | A late joiner | The snapshot: the page at the cursor, their parts, their next line. In Record, lines already passed show open, recordable later |
-| Two devices claim one seat | The second sees "Lucy is already in on another device" with **Move here**; the first device leaves the seat. The teacher can always Release |
+| Two devices claim one seat | The second sees "Lucy is already in on another device" with **Move here**; the first device leaves the seat. A held seat moves only by the teacher's Release; the class code never moves it, and an under-13 class without school consent names no seat to a code holder (Worker, 1.3.0). The teacher can rotate the code |
 | Two adults claim one part | The first claim wins (the server decides); the other sees who holds it |
 | The leader's device is not there to receive a take | The take stays on the recording device, marked "on Lucy's device", and sends when the leader's device is present; nothing waits on the Worker |
 | The network drops during a take | The take finishes and is written on the device, then passes through when the network returns; the leader can still move the cursor |
@@ -2237,8 +2237,10 @@ break in `worker/test/mutations.mjs`.
 1. **Seats.** The teacher pastes a list (one name a line; duplicates once; the name
    filter applies; at most 64). A student lists the seats by class code and claims one,
    with no account, and gets a seat key once (stored as its hash). A held seat is refused
-   to a second device until it asks to **Move here**; the first device's key then stops
-   working. **Release** frees a seat for the next device; removing a seat drops its
+   to a second device whatever it asks (the class code is not a secret that moves a
+   seat); only the teacher's **Release** frees it for the next device. An under-13 class
+   without recorded school consent names no seat to anyone but its teacher. The teacher
+   can rotate the code; removing a seat drops its
    casting and keeps its takes (the teacher's).
 2. **Class production.** Made by the class's teacher; every seat of the class sees it
    without an invite. A class read room takes its roster and casting from the class and

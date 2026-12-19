@@ -70,7 +70,7 @@ async function withheld(env, pid, inviter) {
       .all()
       .then((r) => r.results),
   ]);
-  const takes = new Set(reports.filter((r) => r.take_id).map((r) => r.take_id));
+  const takes = new Set(reports.filter((r) => r.take_id && r.status !== "dismissed").map((r) => r.take_id));
   const people = new Set(reports.filter((r) => !r.take_id && !r.script && r.status === "open" && r.target_user_id).map((r) => r.target_user_id));
   for (const b of blocks) people.add(b.user_id === inviter ? b.blocked_id : b.user_id);
   return (t) => takes.has(t.id) || people.has(t.user_id);

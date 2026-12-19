@@ -292,6 +292,19 @@ describe("the relay order (C7 as amended by Decision 098: any order, largest sug
     expect(await r.json()).toEqual({ error: "not_open" });
   });
 
+  it("two members claiming the same open part at once: one wins, the loser is told not_open (WK-02)", async () => {
+    const { director, p } = await recording("race");
+    const [a, b] = [await signIn("race-a"), await signIn("race-b")];
+    for (const s of [a, b]) await env.DB.prepare("INSERT INTO play_members (production_id, user_id, display_name, joined_at) VALUES (?1, ?2, 'R', 1)").bind(p.id, s.user_id).run();
+    const both = await Promise.all([claim(a, p.id, secondPart), claim(b, p.id, secondPart)]);
+    expect(both.map((r) => r.status).sort()).toEqual([200, 409]);
+    const loser = both.find((r) => r.status === 409);
+    expect(await loser.json()).toEqual({ error: "not_open" });
+    const holder = (await env.DB.prepare("SELECT user_id FROM play_parts WHERE production_id = ?1 AND part = ?2").bind(p.id, secondPart).first()).user_id;
+    const winner = [a, b][both.findIndex((r) => r.status === 200)];
+    expect(holder).toBe(winner.user_id);
+  });
+
   it("a second member claims while the first holds a part, by invite and as a member, and the suggestion never goes quiet", async () => {
     const { director, p } = await recording("busy");
     const third = order[2];
@@ -977,13 +990,13 @@ describe("blocks and reports (App Store guideline 1.2)", () => {
 
 describe("display names (the deny list)", () => {
   it("refuses denied words, their look-alikes, links, and the service's own name", () => {
-    for (const bad of ["fuck", "Sh1t Head", "5h!t", "F.U.C.K.", "ass", "Mr Ass", "www.example", "see https://x", "Ear Drama", "EarDrama Staff", "x".repeat(41)]) {
+    for (const bad of ["fuck", "Sh1t Head", "5h!t", "F.U.C.K.", "Rape", "Shithead", "ass", "Mr Ass", "www.example", "see https://x", "Ear Drama", "EarDrama Staff", "x".repeat(41)]) {
       expect(nameRefusal(bad), bad).not.toBeNull();
     }
   });
 
   it("CONTROL: passes ordinary names, including ones that contain a short denied word", () => {
-    for (const ok of ["Pat", "Cassandra", "Hancock", "Dick Whittington", "Zoë", "Mrs. Malaprop", "", undefined]) {
+    for (const ok of ["Pat", "Cassandra", "Hancock", "Dick Whittington", "Draper", "Raper", "Grape", "Scrape", "Mrs. Draper", "Drapery", "Essex", "Zoë", "Mrs. Malaprop", "", undefined]) {
       expect(nameRefusal(ok), ok).toBeNull();
     }
   });

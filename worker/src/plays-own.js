@@ -41,6 +41,8 @@ export const MAX_OWN_PARTS = 200;
 export const MAX_OWN_SCRIPTS = 20;
 /** All the text kept: half of D1's free 500 MB. */
 export const SCRIPTS_CAP_BYTES = 250 * 1000 * 1000;
+/** What one account may keep of it, so a few accounts cannot fill the shared cap (WK-05). */
+export const ACCOUNT_CAP_BYTES = 2 * 1000 * 1000;
 export const SCRIPT_HEADER = "x-script";
 
 export const isOwn = (p) => p.script_id.startsWith("own-");
@@ -161,7 +163,7 @@ export async function putScript(auth, request, env, p, now) {
   if (!isOwn(p)) return missing();
   if (p.user_id !== auth.userId) return problem(403, "director_only");
   const before = await env.DB.prepare(
-    "SELECT s.bytes, s.held_at, (SELECT bytes FROM play_script_total WHERE id = 1) AS total, EXISTS (SELECT 1 FROM play_removed_scripts WHERE key = ?2) AS gone " +
+    "SELECT s.bytes, s.held_at, (SELECT COALESCE(SUM(bytes), 0) FROM play_scripts WHERE user_id = s.user_id) AS mine, (SELECT bytes FROM play_script_total WHERE id = 1) AS total, EXISTS (SELECT 1 FROM play_removed_scripts WHERE key = ?2) AS gone " +
       "FROM play_scripts s WHERE s.production_id = ?1",
   )
     .bind(p.id, `revision:${p.script_revision}`)
@@ -172,6 +174,7 @@ export async function putScript(auth, request, env, p, now) {
   if (declared === null || !/^\d{1,12}$/.test(declared)) return problem(411, "length_required");
   const length = Number(declared);
   if (length > MAX_SCRIPT_BYTES) return problem(413, "script_too_long");
+  if (before.mine + length > ACCOUNT_CAP_BYTES) return problem(409, "too_many_scripts", ACCOUNT_CAP_BYTES);
   if (before.total + length > SCRIPTS_CAP_BYTES) return problem(503, "scripts_full");
   const bytes = await readExactly(request, length);
   if (!bytes) return problem(400, "bad_request", "the body is not its Content-Length");
@@ -189,9 +192,10 @@ export async function putScript(auth, request, env, p, now) {
   if (/[\u0000-\u001f]/.test(text)) return problem(400, "bad_request", "the body is not canonical JSON");
   const kept = await env.DB.prepare(
     "UPDATE play_scripts SET body = ?2, bytes = ?3, created_at = ?4 WHERE production_id = ?1 AND bytes = 0 AND held_at IS NULL " +
-      "AND (SELECT bytes FROM play_script_total WHERE id = 1) + ?3 <= ?5",
+      "AND (SELECT bytes FROM play_script_total WHERE id = 1) + ?3 <= ?5 " +
+      "AND (SELECT COALESCE(SUM(bytes), 0) FROM play_scripts WHERE user_id = (SELECT user_id FROM play_scripts WHERE production_id = ?1)) + ?3 <= ?6",
   )
-    .bind(p.id, text, length, now, SCRIPTS_CAP_BYTES)
+    .bind(p.id, text, length, now, SCRIPTS_CAP_BYTES, ACCOUNT_CAP_BYTES)
     .run();
   if (kept.meta.changes) return new Response(null, { status: 204 });
   const after = await env.DB.prepare("SELECT bytes, held_at FROM play_scripts WHERE production_id = ?1").bind(p.id).first();
