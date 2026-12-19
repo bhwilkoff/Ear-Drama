@@ -78,6 +78,9 @@ JS = r"""(() => {
   if (!on || on.dataset.side !== side) bad.push(`the ${asked ? 'asked' : 'remembered'} side is not chosen: ${on && on.dataset.side}`);
   const body = document.getElementById('library-body');
   const heads = [...body.querySelectorAll('h2')].map(h => h.textContent);
+  // Parts are held, put down and done (PLAYS-DESIGN 2.13): no row says a part is being opened, finished by hand or uploaded.
+  const retired = /Done with this part|Open part(?!s)|Upload \d+ takes?/.exec(body.textContent);
+  if (retired) bad.push('a retired word is drawn: ' + retired[0]);
   if (!heavy) {
     if (heads.length) bad.push('an empty section drew a header: ' + heads.join(', '));
     const st = body.querySelectorAll('.state');

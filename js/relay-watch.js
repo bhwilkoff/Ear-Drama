@@ -136,6 +136,9 @@ const RelayWatch = (() => {
       senders.clear();
     }
 
+    // Takes send themselves (PLAYS-DESIGN §2.13 rule 6): a take saved or chosen in a linked production starts its sender.
+    if (store.onChosen) store.onChosen((id) => { if (!stopped && (link(id).seat || link(id).pid)) timers.setTimeout(() => kick(id), 0); });
+
     /** One take's state for the screen: 'sent', 'sending', 'waiting' (or 'refused' with its code). */
     function takeState(id, takeId, remoteIds = []) {
       const lk = link(id);

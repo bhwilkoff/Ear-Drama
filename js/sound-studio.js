@@ -290,7 +290,7 @@ const SoundStudio = (() => {
       } }, icon('record', 'i-inline'), session && session.phase.kind === 'failed' ? 'Try again' : 'Start recording');
       const check = el('input', { type: 'checkbox', id: 'sb-headphones', checked: ss.headphones,
                                   onchange: () => { ss.headphones = check.checked; start.disabled = !check.checked; } });
-      const failed = session && session.phase.kind === 'failed' ? C.micRefusal(session.phase.reason) : null;
+      const failed = session && session.phase.kind === 'failed' ? C.micRefusal(session.phase.reason, undefined, session.phase.part) : null;
       box.append(...[
         el('div', { class: 'st-gate-h' }, icon('headphones', 'st-gate-icon'),
           el('span', {}, el('span', { class: 'body-strong' }, 'Headphones on'), el('span', { class: 'caption st-why' }, 'This browser cannot tell whether they are on.'))),
@@ -344,7 +344,7 @@ const SoundStudio = (() => {
         if (x) row.append(el('span', { class: 'body-strong sb-dock-t' }, titleOf(x)), el('span', { class: 'caption st-muted' }, placeShort(x)));
         else if (cur && cur.silent) row.append(el('span', { class: 'caption st-muted' }, 'Silent'));
       }
-      const said = ss.err || (session && (session.phase.kind === 'failed' ? C.micRefusal(session.phase.reason) : C.micRefusal(session.notice)));
+      const said = ss.err || (session && (session.phase.kind === 'failed' ? C.micRefusal(session.phase.reason, undefined, session.phase.part) : C.micRefusal(session.notice)));
       if (said) row.append(el('span', { class: 'caption refusal', role: 'alert' }, said));
       dock.replaceChildren(row);
     }
@@ -771,22 +771,14 @@ const SoundStudio = (() => {
         slot ? cueSection(slot) : null,
         el('section', { class: 'st-sec sb-find' }, search, chipsRow, results),
         el('section', { class: 'st-sec st-acts' },
-          el('button', { type: 'button', class: 'btn', disabled: busy(), onclick: () => done() }, 'Done with this part'),
-          el('p', { class: 'caption refusal st-done-err', role: 'alert' })),
+          el('button', { type: 'button', class: 'btn', disabled: busy(), onclick: () => done() }, 'Done')),
       ].filter(Boolean));
       (ss.wide ? api.side : sheet).scrollTop = keepScroll;
     }
 
     function done() {
       const back = `?production=${encodeURIComponent(id)}`;
-      if (!store.share(id)) {
-        try { store.update(C.finish(prod(), script, C.SOUND)); } catch (err) {
-          const r = panel.querySelector('.st-done-err');
-          if (r) r.textContent = err instanceof C.Refusal ? C.refusalText(err) : String(err.message || err);
-          return;
-        }
-      }
-      sheet.close();
+      if (sheet.open) sheet.close();
       if (api.navigate) api.navigate(back, true); else location.href = back;
     }
 

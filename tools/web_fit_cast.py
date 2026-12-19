@@ -22,6 +22,10 @@ largest part the best voice, a missing voice without its warning, or Hear the ca
 The play is picked from the bundled castable scripts, never named: the first with four or more speaking
 parts and stage directions.
 
+It also holds the largest part (as "Pat") through the page's own store and checks the cast sheet of PLAYS-DESIGN
+2.13: the held card reads "Pat · 0 of N" with Record and Put down, every open part still offers Take part, no
+card has two ink buttons, no retired button is drawn, and Put down opens the part again with every take kept.
+
 Negative control: make VoiceCast.autoCast take `pool.slice().reverse()`; "the largest part is not read by
 the best voice" fails.
 """
@@ -164,6 +168,37 @@ def main():
             here = ev('location.href')
             cdp.call('Page.navigate', {'url': here + ('' if 'mute=1' in here else '&mute=1')}, timeout=30)
             if not wait("document.querySelector('.vc-chip[data-state=missing]')", 'the missing-voice chip'): return
+            # Parts are held, put down and done (PLAYS-DESIGN 2.13, WEB-DESIGN 4.10d item 1): the largest part held by Pat
+            # sits beside open parts that all still offer Take part; Put down gives it back and loses nothing.
+            ev("(async () => { const st = await PlaysUI.openStore(); const p = st.productions[0]; const sc = await st.script(p);"
+               " await st.save(PlaysCore.take(st.production(p.id), sc, PlaysCore.castParts(sc)[0].id, 'Pat')); })()", True)
+            cdp.call('Page.navigate', {'url': here + ('' if 'mute=1' in here else '&mute=1')}, timeout=30)
+            if not wait("document.querySelector('.pl-part[data-state=recording]')", 'the held part'): return
+            settle()
+            CARDS = ("JSON.stringify([...document.querySelectorAll('.pl-part')].map(c => ({ state: c.dataset.state, who: c.querySelector('.pl-part-who').textContent,"
+                     " acts: [...c.querySelectorAll('.pl-part-acts .btn')].map(b => b.textContent.trim()), ink: c.querySelectorAll('.pl-part-acts .btn-primary').length,"
+                     " out: [...c.querySelectorAll('.pl-part-acts .btn')].some(b => { const r = b.getBoundingClientRect(), k = c.getBoundingClientRect(); return r.right > k.right + 1 || r.left < k.left - 1 || r.height < 40; }) })))")
+            cards = json.loads(ev(CARDS))
+            held = cards[0]
+            if held['state'] != 'recording' or not held['who'].startswith('Pat \u00b7 0 of '): bad(f'the held part does not read "Pat \u00b7 0 of N": {held}')
+            if held['acts'][:2] != ['Record', 'Put down']: bad(f'the held part\'s buttons are {held["acts"]}, want Record and Put down')
+            opens = [c for c in cards if c['state'] == 'open']
+            if not opens or any('Take part' not in c['acts'] for c in opens): bad(f'an open part beside a held one lost Take part: {[c for c in opens if "Take part" not in c["acts"]][:2]}')
+            if any(c['ink'] > 1 for c in cards): bad(f'a card has more than one ink button: {[c for c in cards if c["ink"] > 1][:1]}')
+            if any(c['out'] for c in cards): bad('a part card\'s button spills out of its card or is under 40 px')
+            gone = ev("['Open part', 'Done with this part', 'Discard unused takes'].filter(t => [...document.querySelectorAll('#plays-body button, #plays-body a')].some(b => b.textContent.trim() === t)).join()")
+            if gone: bad(f'a retired button is drawn: {gone}')
+            if not ev("!!document.querySelector('#pl-performer')"): bad('Recording as is hidden while a part is held')
+            if ev(sideways): bad('the cast sheet with a held part scrolls sideways')
+            shot('held')
+            before = ev("(async () => { const st = await PlaysUI.openStore(); const p = st.productions[0]; return JSON.stringify([p.takes.map(t => t.id), p.chosen]); })()", True)
+            ev("[...document.querySelectorAll('.pl-part[data-state=recording] .pl-part-acts button')].find(b => b.textContent.trim() === 'Put down').click()")
+            if not wait("!document.querySelector('.pl-part[data-state=recording]') && document.querySelector('.vc-chip')", 'the part put down'): return
+            after = ev("(async () => { const st = await PlaysUI.openStore(); const p = st.productions[0]; return JSON.stringify([p.takes.map(t => t.id), p.chosen]); })()", True)
+            if before != after: bad(f'Put down changed the takes: {before} -> {after}')
+            first = json.loads(ev(CARDS))[0]
+            if first['state'] != 'open' or 'Take part' not in first['acts'] or 'Pat' in first['who']: bad(f'a part put down is not open again without its name: {first}')
+            if not wait("document.querySelector('.vc-chip[data-state=missing]')", 'the missing-voice chip, after Put down'): return
             label = ev("document.querySelector('.vc-chip[data-state=missing]').getAttribute('aria-label')")
             if 'Allison (Enhanced) is not in this browser' not in (label or ''): bad(f'the fallback is not named: {label!r}')
             if w in (375, 1440): shot('fallback')
@@ -215,6 +250,41 @@ def main():
                 if ev(sideways): bad('the reader scrolls sideways while reading')
                 shot('reader-hearing')
             ev("document.querySelector('.rd-hear').click()")
+            # The same production shared (W10, W11; PLAYS-DESIGN 2.13 rule 6): the Worker's record is a stub in the page. My
+            # held part, another person's held part and their done part sit beside open parts that all offer Take part;
+            # my take waits to send itself, and no Upload, Release or Done with this part is drawn.
+            cdp.call('Page.navigate', {'url': here + ('' if 'mute=1' in here else '&mute=1')}, timeout=30)
+            if not wait("document.querySelector('#plays-body') && typeof PlaysUI !== 'undefined' && document.querySelector('#plays-body').children.length", 'the sheet before sharing'): return
+            ev("(async () => { const st = await PlaysUI.openStore(); const p = st.productions[0]; const sc = await st.script(p); const ps = PlaysCore.castParts(sc);"
+               " const lid = PlaysCore.linesFor(sc, ps[0].id)[0].id; await st.importTake(p.id, 'fit-mine.wav', PlaysCore.encodeWav(new Float32Array(4800), 48000, 24));"
+               " await st.save(PlaysCore.addTake(st.production(p.id), { id: 'fit-mine', lineID: lid, part: ps[0].id, file: 'fit-mine.wav', created: PlaysCore.now(), frames: 4800,"
+               "   sampleRate: 48000, capture: 'direct', heard: {}, peak: 0.1, bleed: false }));"
+               " const parts = {}; ps.forEach((x, i) => { parts[x.id] = i === 0 ? { status: 'recording', user_id: 'u-me', performer: 'Pat' } : i === 1 ? { status: 'recording', user_id: 'u-2', performer: 'Sam' }"
+               "   : i === 2 ? { status: 'done', user_id: 'u-2', performer: 'Sam' } : { status: 'open' }; });"
+               " window.__rec = { id: 'PX', title: p.title, scriptID: sc.id, scriptRevision: sc.revision, director: 'u-2', parts, takes: [], chosen: {}, uploads: true, next: ps[3].id, archive: null,"
+               "   members: [{ user_id: 'u-2', display_name: 'Sam', director: true, performer: true, consented: false }, { user_id: 'u-me', display_name: 'Pat', director: false, performer: true, consented: false }] };"
+               " API.account.signedIn = () => true; API.account.state = () => ({ user_id: 'u-me', provider: 'google' }); API.plays.available = () => true;"
+               " API.plays.get = async () => window.__rec; API.plays.receiver = async () => ({ receiving: false, name: 'Sam' });"
+               " await st.setShare(p.id, { pid: 'PX' }); dispatchEvent(new PopStateEvent('popstate')); })()", True)
+            if wait("document.querySelector('#plays-body .pl-part[data-state=recording] .pl-part-fact')", 'the shared sheet with my held part', 15):
+                settle()
+                sh = json.loads(ev(CARDS))
+                fact = ev("document.querySelector('#plays-body .pl-part .pl-part-fact').textContent")
+                if not sh[0]['who'].startswith('Pat \u00b7 1 of ') or sh[0]['acts'] != ['Record', 'Put down']: bad(f'shared, my held part: {sh[0]}')
+                if fact != '1 take on this device': bad(f'shared, the fact under my card reads {fact!r}')
+                if sh[1]['state'] != 'recording' or not sh[1]['who'].startswith('Sam \u00b7 0 of ') or sh[1]['acts']: bad(f'shared, another person\'s held part: {sh[1]}')
+                if sh[2]['state'] != 'done' or sh[2]['who'] != 'Sam \u00b7 recorded' or sh[2]['acts']: bad(f'shared, another person\'s done part: {sh[2]}')
+                speaking_open = [c for c in sh[3:] if c['state'] == 'open']
+                if not speaking_open or any('Take part' not in c['acts'] for c in speaking_open): bad('shared: an open part has no Take part while two parts are held (W04)')
+                if any(c['ink'] > 1 or c['out'] for c in sh): bad('shared: a card has two ink buttons or a button outside it')
+                gone = ev("[...document.querySelectorAll('#plays-body button, #plays-body a')].map(b => b.textContent.trim()).filter(t => /^Upload |^Release$|^Open part$|^Done with this part$/.test(t)).join()")
+                if gone: bad(f'shared: a retired button is drawn: {gone}')
+                if not ev("!!document.querySelector('#plays-body .g-head-name') && !document.querySelector('#plays-body .cast-list[aria-label=Parts]')"): bad('shared: the sheet is not the local sheet\'s board and cards (W10)')
+                sending = ev("(document.querySelector('#plays-body .parts-line [role=status]') || {}).textContent")
+                if not (sending or '').startswith('On this device'): bad(f'shared: my take does not show its state: {sending!r}')
+                if ev(sideways): bad('the shared cast sheet scrolls sideways')
+                shot('shared')
+            ev("PlaysUI.openStore().then((st) => st.unshare(st.productions[0].id))", True)
         except Exception as e:  # a blind instrument says so
             problems.append(f'{tag}: harness error {e!r}')
         finally:

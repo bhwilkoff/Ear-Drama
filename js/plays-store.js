@@ -127,6 +127,7 @@ const PlayStore = (() => {
     const sharePath = (id) => `${id}/share.json`;
     const shares = new Map();
     const dropped = new Set();
+    const chosenListeners = new Set();
 
     const store = {
       backend,
@@ -150,6 +151,11 @@ const PlayStore = (() => {
             // An abandoned try never becomes a row (Decision 079, PLAYS-DESIGN §2.3 rule 3a).
             for (const p of productions.filter(x => C.isEmptyProduction(x) && !shares.has(x.id) && !pendingTakes.has(x.id))) {
               await store.delete(p.id).catch(() => {});
+            }
+            // A part is done by its takes alone (PLAYS-DESIGN §2.13 rule 2): an older record is settled as it is read.
+            for (const p of productions.filter(x => !shares.has(x.id))) {
+              const whole = await store.wholeScript(p).catch(() => null);
+              if (whole && C.settle(p, whole) !== p) await store.save(p).catch(() => {});
             }
             return productions;
           })();
@@ -194,7 +200,14 @@ const PlayStore = (() => {
 
       /** The in-memory record changes now; its write follows in order, one per production. */
       save(p) {
+        // The one sink every take, choice and deletion passes: no caller settles for itself (§2.13 rule 2).
+        // A shared production's parts mirror the Worker's record, which settles them.
+        if (!shares.has(p.id) && scripts.has(p.id) && !C.rangeDrifted(p, scripts.get(p.id))) p = C.settle(p, scripts.get(p.id));
         const i = productions.findIndex(x => x.id === p.id);
+        const was = i >= 0 ? productions[i].chosen : null;
+        if (was && chosenListeners.size && C.stableStringify(was) !== C.stableStringify(p.chosen)) {
+          for (const f of chosenListeners) { try { f(p.id); } catch (e) { console.error(e); } }
+        }
         if (i >= 0) productions[i] = p; else productions.unshift(p);
         const text = C.stableStringify(p);
         const prev = writes.get(p.id) || Promise.resolve();
@@ -202,6 +215,9 @@ const PlayStore = (() => {
         writes.set(p.id, w);
         return w;
       },
+
+      /** `fn(id)` whenever a production's chosen takes change (a take kept, chosen or undone); returns the way to stop. */
+      onChosen(fn) { chosenListeners.add(fn); return () => chosenListeners.delete(fn); },
 
       /** Saves, keeping the error for the screen rather than throwing into a view. */
       update(p) {

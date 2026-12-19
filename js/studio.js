@@ -63,7 +63,7 @@ const Studio = (() => {
   }
 
   /**
-   * The reader's Record (§2.9 rule 1): the production to record this part in, taking the part or
+   * The reader's Record (§2.13 rule 4): the production to record this part in, taking the part or
    * making the production when it must. Resolves to the production's id; rejects with `account` set
    * when making one would be a signed-out person's second.
    */
@@ -95,6 +95,11 @@ const Studio = (() => {
       onChange: () => { if (ready) paint(); },
     });
     if (typeof Store !== 'undefined') s.setMode(Store.recorderMode());
+    // A shared part's takes send themselves from the moment they are saved (PLAYS-DESIGN §2.13 rule 6).
+    if (store.share(id) && typeof RelayWatch !== 'undefined') {
+      RelayWatch.flag();
+      RelayWatch.shared({ api: API, store, me: () => (API.account.state() || {}).user_id || null });
+    }
     const core = SC.create({ session: s, script, part, store, line: line || null });
     const ss = { headphones: false, clock: null, listen: null, preview: null, wide: false, detached: false, open: null, t0: 0 };
     // The screen stays awake for the session; leaving the page ends an open take and keeps it (§4.7 rules 4 and 5).
@@ -192,7 +197,7 @@ const Studio = (() => {
     api.footer.insertBefore(sheetBtn, api.footer.firstChild);
     api.studioMode(true);
 
-    const failure = () => (s.phase.kind === 'failed' ? C.micRefusal(s.phase.reason) : null);
+    const failure = () => (s.phase.kind === 'failed' ? C.micRefusal(s.phase.reason, undefined, s.phase.part) : null);
 
     /** The headphones, then Start recording (PLAYS-DESIGN §2.9 rule 9, §4.3), in place of the status row.
         No account is asked: a first take needs none (Decision 079). */
@@ -256,7 +261,8 @@ const Studio = (() => {
         return row;
       }
       const i = core.mine.indexOf(core.current);
-      row.append(el('span', { class: 'tabular' }, `Line ${num.format(i + 1)} of ${num.format(core.mine.length)}`));
+      row.append(el('span', { class: 'tabular' }, core.whole() ? `${num.format(core.kept())} of ${num.format(core.mine.length)}`
+        : `Line ${num.format(i + 1)} of ${num.format(core.mine.length)}`));
       // Run through's round control runs on from here; a line gone back to is re-taken alone (§2.9 rule 5).
       if (s.mode === 'run' && !s.run && core.lineState(core.current).state !== 'none') {
         row.append(el('button', { type: 'button', class: 'btn btn-again st-again-line', dataset: { act: 'again-line' }, disabled: s.isBusy(),
@@ -305,6 +311,7 @@ const Studio = (() => {
     function paintTransport() {
       const ph = s.phase;
       api.footer.classList.toggle('st-reviewing', (s.mode === 'step' && ph.kind === 'review') || ph.kind === 'runReview');
+      api.footer.classList.remove('st-whole');
       if (!s.started || ph.kind === 'roomTone') { transport.replaceChildren(); return; }
       const busy = s.isBusy();
       if (s.mode === 'step' && ph.kind === 'review') {
@@ -340,7 +347,12 @@ const Studio = (() => {
       const locked = busy || !!s.run;
       const hearing = !!(ss.listen && ss.listen.playing);
       center.addEventListener('click', quiet, true);
+      // My part's last line has its take (§2.13 rule 5): Done closes the studio and changes no state.
+      const first = [];
+      api.footer.classList.toggle('st-whole', core.whole());
+      if (core.whole()) first.push(el('button', { type: 'button', class: 'btn btn-primary st-done', dataset: { act: 'done' }, disabled: locked, onclick: () => done() }, 'Done'));
       transport.replaceChildren(
+        ...first,
         el('button', { type: 'button', class: 'icon-btn', dataset: { act: 'prev' }, 'aria-label': 'Previous line', title: 'Previous line',
                        disabled: locked || i <= 0, onclick: () => { core.move(-1); revealCurrent(); } }, icon('prev')),
         center,
@@ -349,6 +361,12 @@ const Studio = (() => {
         el('button', { type: 'button', class: 'icon-btn st-hear', dataset: { act: 'listen' }, 'aria-label': hearing ? 'Stop' : 'Listen from here',
                        title: hearing ? 'Stop' : 'Listen from here', 'aria-pressed': hearing ? 'true' : 'false',
                        disabled: !hearing && locked, onclick: () => listenFromHere() }, icon(hearing ? 'stop' : 'play')));
+    }
+    /** "{Part} recorded", said once when the last line gets its take (§2.13 rule 5). */
+    function paintWhole() {
+      const whole = core.whole();
+      if (whole && ss.whole === false) LiveAudio.announce(`${C.partTitle(part)} recorded`);
+      ss.whole = whole;
     }
     /** Recording and listening never overlap: a record press stops the listen-through first. */
     function quiet() { if (ss.listen && ss.listen.playing) ss.listen.stop(); }
@@ -463,11 +481,7 @@ const Studio = (() => {
             if (!confirm(`Delete ${unused === 1 ? '1 unused take' : `${num.format(unused)} unused takes`} of ${C.partTitle(part)}?`)) return;
             await core.deleteUnused();
           } }, 'Delete unused takes') : null,
-          // Stage directions never block (B32 §2 item 3): Done from the first take, the rest silent.
-          el('button', { type: 'button', class: 'btn', disabled: locked || (C.isSpeaking(part) ? missing > 0 : core.kept() === 0), onclick: () => done() }, 'Done with this part'),
-          missing && C.isSpeaking(part) ? el('p', { class: 'caption st-muted' }, missing === 1 ? '1 line to go' : `${num.format(missing)} lines to go`) : null,
-          missing && !C.isSpeaking(part) && core.kept() ? el('p', { class: 'caption st-muted' }, 'The rest silent') : null,
-          el('p', { class: 'caption refusal st-done-err', role: 'alert' })),
+          missing && C.isSpeaking(part) ? el('p', { class: 'caption st-muted' }, missing === 1 ? '1 line to go' : `${num.format(missing)} lines to go`) : null),
         el('dl', { class: 'pl-keys st-keys' }, keys.flatMap(([k, v]) => [el('dt', {}, el('kbd', {}, k)), el('dd', {}, v)])));
     }
 
@@ -476,17 +490,10 @@ const Studio = (() => {
       if (!sheet.open) sheet.showModal();
     }
 
-    /** "Done with this part" (§2.5): the cast sheet, where a shared part is finished and uploaded. */
+    /** Done: back to the cast sheet. The part's state is its takes' (§2.13 rule 5). */
     function done() {
       const back = `?production=${encodeURIComponent(id)}`;
-      if (!store.share(id)) {
-        try { store.update(C.finish(store.production(id), script, part)); } catch (err) {
-          const r = panel.querySelector('.st-done-err');
-          if (r) r.textContent = err instanceof C.Refusal ? C.refusalText(err) : String(err.message || err);
-          return;
-        }
-      }
-      sheet.close();
+      if (sheet.open) sheet.close();
       if (api.navigate) api.navigate(back, true); else location.href = back;
     }
 
@@ -515,6 +522,7 @@ const Studio = (() => {
       paintDock();
       paintTransport();
       paintPanel();
+      paintWhole();
       guard.sync();
       if (had) { const b = api.root.querySelector(`[data-act="${had}"]:not(:disabled)`); if (b) b.focus({ preventScroll: true }); }
     }

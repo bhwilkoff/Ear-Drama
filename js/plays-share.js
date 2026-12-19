@@ -21,30 +21,22 @@ const PlaysShare = (() => {
   /** The cast sheet the Worker checks against its manifest: every line in script order. */
   const castSheet = (script) => script.lines.map(l => ({ id: l.id, part: C.linePart(l) }));
 
+  /** A part this person holds, recording or done: its takes are theirs to send and to choose among (§2.13 rule 6). */
   const isMine = (rec, part, me) => {
     const s = rec.parts[part];
-    return !!s && s.status === 'recording' && !!me && s.user_id === me;
+    return !!s && (s.status === 'recording' || s.status === 'done') && !!me && s.user_id === me;
   };
-  const recordingPart = (rec) => Object.keys(rec.parts).find(k => rec.parts[k].status === 'recording') || null;
-  const myParts = (rec, me) => Object.keys(rec.parts).filter(k => isMine(rec, k, me));
   const published = (rec) => !!rec && !!rec.archive && rec.archive.status === 'published';
-  /**
-   * The parts whose takes this person may send: the part they record now, and, once the
-   * item is on archive.org, the parts they finished, whose lines they may replace (P12).
-   */
-  const ownParts = (rec, me) => Object.keys(rec.parts).filter(k => isMine(rec, k, me)
-    || (published(rec) && !!me && rec.parts[k].status === 'done' && rec.parts[k].user_id === me));
+  const ownParts = (rec, me) => Object.keys(rec.parts).filter(k => isMine(rec, k, me));
   /** The owner's switch (Decision 066, P1): false until the take store exists. */
   const uploadsOpen = (rec) => !!rec && rec.uploads !== false;
-  /** Any open part may be taken while no part records (C7). */
-  const canClaim = (rec, part) => !recordingPart(rec) && (!rec.parts[part] || rec.parts[part].status === 'open');
+  /** An open or silent part may be taken, whatever else is held (§2.13 rule 2). */
+  const canClaim = (rec, part) => !rec.parts[part] || ['open', 'silent'].includes(rec.parts[part].status);
   /** Speaking lines with no chosen take this person can see. */
   const unvoiced = (rec, script) => C.speechLineIDs(script).filter(id => !rec.chosen[id]);
   /** The one line shown while the Worker cannot upload to archive.org (P6). */
   const PUBLISH_WAITS = 'Publishing opens when the Ear Drama archive account is connected.';
-  const complete = (rec, script) => !recordingPart(rec)
-    && Object.values(rec.parts).every(s => s.status === 'done' || s.status === 'silent')
-    && unvoiced(rec, script).length === 0;
+  const complete = (rec, script) => unvoiced(rec, script).length === 0;
 
   /**
    * The local record follows the Worker's parts: only this person's live claim
@@ -611,7 +603,7 @@ const PlaysShare = (() => {
   }
 
   return {
-    consentBlocks, PUBLISH_WAITS, archiveStatus, canPublishAgain, changeableLines, published, ownParts, canPublish, publishPlay, performers, needsMyConsent, waitingOn, agreeToPublish, castSheet, isMine, recordingPart, myParts, uploadsOpen, canClaim, unvoiced, complete, mirror, follow, pending, metaOf,
+    consentBlocks, PUBLISH_WAITS, archiveStatus, canPublishAgain, changeableLines, published, ownParts, canPublish, publishPlay, performers, needsMyConsent, waitingOn, agreeToPublish, castSheet, isMine, uploadsOpen, canClaim, unvoiced, complete, mirror, follow, pending, metaOf,
     upload, mergedChosen, missingHere, inStep, bringHome, share, makeBody, sendScript, sendOrUndo, passes, isOwnId, ownState, publishable, neverPublishes, fits, scriptOf, forgetFetched, reconcileOwed, scriptLine, join, localFor, scriptFor, libraryRows, inviteLink, inviteToken, pendingInvite, holdInvite, pickAudio, line,
   };
 })();

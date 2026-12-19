@@ -8,7 +8,6 @@
  *   node js/plays.test.js
  *
  * Broken controls, 2026-10-23, each against a mutated copy of js/plays-*.js:
- *   Relay take() without the "another part is recording" guard: the relay test fails.
  *   addTake() appending without moving `chosen`: the take-replacement test fails.
  *   buildTimeline() without the gap: the timeline test fails.
  *   The session keeping the whole capture (no lineWindow): the stand-in test fails on take length.
@@ -137,35 +136,104 @@ test('the relay takes parts in any order, the largest suggested (C7)', () => {
   let p = C.newProduction(script);
   eq(C.next(p, script), R('MOLLY'), 'the largest part is suggested');
   const doc = C.take(p, script, R('DOC'), '');
-  eq(C.current(doc, script), R('DOC'), 'a smaller part can be taken first');
+  eq(C.stateOf(doc, R('DOC')).status, 'recording', 'a smaller part can be taken first');
   const silent = C.leaveSilent(p, script, C.SOUND);
   eq(C.stateOf(silent, C.SOUND).status, 'silent', 'sound can be left silent before any voice');
-  throwsKind(() => C.take(silent, script, C.SOUND), 'notOpen', C.SOUND, 'a part that is not open cannot be taken');
+  eq(C.stateOf(C.take(silent, script, C.SOUND, ''), C.SOUND).status, 'recording', 'a silent part is taken');
   p = C.take(p, script, R('MOLLY'), '  Ada ');
   eq(C.stateOf(p, R('MOLLY')), { status: 'recording', performer: 'Ada' }, 'the name is trimmed and kept');
-  eq(C.next(p, script), null, 'nothing is offered while a part records');
-  throwsKind(() => C.take(p, script, R('FIBBER')), 'anotherPartIsRecording', R('MOLLY'), 'one part at a time');
+  eq(C.next(p, script), R('FIBBER'), 'the next largest is offered while a part is held');
+  throwsKind(() => C.take(p, script, R('MOLLY')), 'notOpen', R('MOLLY'), 'a held part is taken');
 
   const molly = C.linesFor(script, R('MOLLY')).map(l => l.id);
-  throwsKind(() => C.finish(p, script, R('MOLLY')), 'linesMissing', molly, 'a part is done only with every line taken');
-  for (const id of molly) p = C.addTake(p, take(`t-${id}`, id, R('MOLLY'), 100));
-  p = C.finish(p, script, R('MOLLY'));
-  eq(C.next(p, script), R('FIBBER'), 'the next largest open part is suggested');
+  for (const id of molly) {
+    eq(C.stateOf(p, R('MOLLY')).status, 'recording', 'held while a line is missing');
+    p = C.addTake(p, take(`t-${id}`, id, R('MOLLY'), 100), script);
+  }
+  eq(C.stateOf(p, R('MOLLY')), { status: 'done', performer: 'Ada' }, 'the last take makes the part done, its holder kept');
   throwsKind(() => C.leaveSilent(p, script, R('FIBBER')), 'speakingPartCannotBeSilent', undefined, 'a speaking part needs a voice (C6)');
   for (const part of [R('FIBBER'), R('DOC')]) {
     p = C.take(p, script, part, '');
     eq(C.stateOf(p, part), { status: 'recording' }, 'no name, no performer field');
-    for (const l of C.linesFor(script, part)) p = C.addTake(p, take(`t-${l.id}`, l.id, part, 100));
-    p = C.finish(p, script, part);
+    for (const l of C.linesFor(script, part)) p = C.addTake(p, take(`t-${l.id}`, l.id, part, 100), script);
+    eq(C.stateOf(p, part).status, 'done', 'done by its last take');
   }
   ok(C.isComplete(p, script), 'every speaking line has a human take');
   eq(C.next(p, script), C.SOUND, 'sound comes after the speaking parts');
   p = C.leaveSilent(p, script, C.SOUND);
   eq(C.next(p, script), C.DIRECTIONS, 'then directions');
-  p = C.reopen(p, script, R('DOC'));
-  eq(C.current(p, script), R('DOC'), 'a finished part can be reopened');
-  throwsKind(() => C.reopen(p, script, R('MOLLY')), 'anotherPartIsRecording', R('DOC'), 'but only while no part records');
-  eq(C.refusalText(new C.Refusal('linesMissing', ['a', 'b'])), '2 lines still need a take.', 'refusals have their words');
+  const flagged = C.addTake(p, { ...take('t-flag', molly[0], R('MOLLY'), 100), bleed: true }, script);
+  eq(C.stateOf(flagged, R('MOLLY')), { status: 'recording', performer: 'Ada' }, 'a flagged chosen take makes a done part held again');
+  eq(C.refusalText(new C.Refusal('notOpen', R('DOC'))), 'This part is taken.', 'refusals have their words');
+  eq(C.settle(p, null), p, 'no script: nothing to settle against');
+});
+
+/* ---- Parts: held, put down, done (PLAYS-DESIGN §2.13): catalog/tests/golden/part_states.json, shared with Swift, Kotlin and the Worker ---- */
+
+const PARTS = JSON.parse(fs.readFileSync(path.join(ROOT, 'catalog/tests/golden/part_states.json'), 'utf8'));
+/** One case of the golden against `core` (PlaysCore or a mutant); returns what failed. */
+function partCase(core, c) {
+  const g = PARTS, bad = [];
+  const name = (by) => g.people[by] || '';
+  const p = core.newProduction(g.script);
+  p.parts = {};
+  for (const [id, st] of Object.entries(c.production.parts)) p.parts[id] = st.by ? { status: st.status, performer: name(st.by) } : { status: st.status };
+  p.takes = c.production.takes.map(t => ({ ...take(t.id, t.lineID, C.linePart(g.script.lines.find(l => l.id === t.lineID)), 100), ...(t.bleed ? { bleed: true } : {}) }));
+  p.chosen = { ...c.production.chosen };
+  const before = JSON.stringify([p.takes.map(t => t.id), p.chosen]);
+  let out = p, refused = null, next;
+  try {
+    if (c.op === 'take') out = core.take(p, g.script, c.part, name(c.by));
+    else if (c.op === 'putDown') out = core.putDown(p, g.script, c.part);
+    else if (c.op === 'leaveSilent') out = core.leaveSilent(p, g.script, c.part);
+    else if (c.op === 'addTake') out = core.addTake(p, { ...take(c.take.id, c.take.lineID, c.part, 100), ...(c.take.bleed ? { bleed: true } : {}) }, g.script);
+    else if (c.op === 'choose') out = core.choose(p, c.takeID, g.script);
+    else if (c.op === 'deleteTake') out = core.deleteTake(p, c.takeID, g.script).production;
+    else if (c.op === 'settle') out = core.settle(p, g.script);
+    else if (c.op === 'next') next = core.next(p, g.script);
+    else bad.push(`unknown op ${c.op}`);
+  } catch (err) { if (!(err instanceof C.Refusal)) throw err; refused = err.kind; }
+  const w = c.want;
+  const want = (got, exp, what) => { if (JSON.stringify(got) !== JSON.stringify(exp)) bad.push(`${c.name}: ${what}: got ${JSON.stringify(got)}, want ${JSON.stringify(exp)}`); };
+  want(refused, w.refused || null, 'refused');
+  if (w.parts) {
+    const got = {};
+    for (const id of Object.keys(w.parts)) {
+      const st = core.stateOf(out, id);
+      got[id] = ['recording', 'done'].includes(w.parts[id].status) && w.parts[id].by
+        ? { status: st.status, by: Object.keys(g.people).find(k => g.people[k] === st.performer) || null } : { status: st.status };
+      if (!['recording', 'done'].includes(st.status) && st.performer) bad.push(`${c.name}: ${id} keeps a name while ${st.status}`);
+    }
+    want(got, w.parts, 'parts');
+  }
+  if ('next' in w) want(next, w.next, 'next');
+  if (w.chosen) want(out.chosen, w.chosen, 'chosen');
+  if (w.takes) want(out.takes.map(t => t.id), w.takes, 'takes');
+  if (!w.chosen && !w.takes) want(JSON.stringify([out.takes.map(t => t.id), out.chosen]), before, 'takes and chosen untouched');
+  return bad;
+}
+const deviceCases = PARTS.cases.filter(c => c.only !== 'worker');
+
+test('parts: the golden every platform runs (part_states.json)', () => {
+  ok(deviceCases.length >= 30, `the device cases are read (${deviceCases.length})`);
+  for (const c of deviceCases) for (const b of partCase(C, c)) ok(false, b);
+  eq(C.order(PARTS.script).map(id => [id, C.linesFor(PARTS.script, id).length]), PARTS.cast, 'the cast the file names');
+  for (const gone of PARTS.retiredMoves) ok(!(gone in C), `${gone} is retired`);
+});
+
+test('parts: the mutant "a claim is refused while another part records" fails the golden', () => {
+  const held = (p, script) => C.order(script, p).find(id => C.stateOf(p, id).status === 'recording') || null;
+  const lock = (p, script) => { const cur = held(p, script); if (cur) throw new C.Refusal('anotherPartIsRecording', cur); };
+  const mutant = {
+    ...C,
+    take: (p, script, part, by) => { lock(p, script); return C.take(p, script, part, by); },
+    leaveSilent: (p, script, part) => { if (C.stateOf(p, part).status !== 'recording') lock(p, script); return C.leaveSilent(p, script, part); },
+    next: (p, script) => (held(p, script) ? null : C.next(p, script)),
+  };
+  const named = deviceCases.filter(c => c.mutant);
+  ok(named.length >= 4, `the file names the cases the mutant must fail (${named.length})`);
+  for (const c of named) ok(partCase(mutant, c).length > 0, `the mutant fails: ${c.name}`);
+  ok(deviceCases.every(c => partCase(C, c).length === 0), 'control: the shipped core passes them');
 });
 
 test('the cue is the line before when someone else speaks it', () => {
@@ -497,6 +565,57 @@ function fakeAudio(room, leaky) {
   };
 }
 
+test('one microphone: a second session cannot begin while the first holds it, and names the part (§2.13 rule 3)', async () => {
+  const script = fixtureScript();
+  const store = PlayStore.open(PlayStore.memoryBackend());
+  await store.load();
+  let p = await store.create(script);
+  const [a, b] = C.order(script).filter(C.isSpeaking);
+  p = C.take(C.take(p, script, a, ''), script, b, '');
+  await store.save(p);
+  const room = { speaker: null };
+  const mk = (part) => RecordingSession.create({ production: store.production(p.id), script, part, store, audio: fakeAudio(room, false),
+                                                 voice: signatureVoice(room), sleep: async () => {} });
+  const first = mk(a), second = mk(b);
+  await first.begin();
+  ok(first.started, 'the first session opens the microphone');
+  await second.begin();
+  eq([second.started, second.phase.kind, second.phase.reason, second.phase.part], [false, 'failed', 'busy', a], 'the second is refused, with the part that holds it');
+  eq(C.micRefusal(second.phase.reason, undefined, second.phase.part), `${C.partTitle(a)} is still recording.`, 'in the rule\'s words');
+  first.end();
+  await second.begin();
+  ok(second.started, 'and begins once the first has ended');
+  second.end();
+  const third = mk(a);
+  await third.begin();
+  ok(third.started, 'ending gives the microphone back');
+  third.end();
+});
+
+test('a stored production is settled as it is read: nothing migrates (§2.13, ledger "Stored state")', async () => {
+  const script = fixtureScript();
+  const backend = PlayStore.memoryBackend();
+  const first = PlayStore.open(backend);
+  await first.load();
+  const p = await first.create(script);
+  const [a, b] = C.order(script).filter(C.isSpeaking);
+  const old = JSON.parse(JSON.stringify(p));
+  old.parts[a] = { status: 'recording', performer: 'Ada' };
+  old.parts[b] = { status: 'recording' };
+  for (const l of C.linesFor(script, a)) { old.takes.push(take(`t-${l.id}`, l.id, a, 100)); old.chosen[l.id] = `t-${l.id}`; }
+  const one = C.linesFor(script, b)[0];
+  old.takes.push(take(`t-${one.id}`, one.id, b, 100));
+  old.chosen[one.id] = `t-${one.id}`;
+  await backend.put(`${p.id}/production.json`, C.stableStringify(old));
+  const second = PlayStore.open(backend);
+  await second.load();
+  const got = second.production(p.id);
+  eq([got.parts[a].status, got.parts[a].performer], ['done', 'Ada'], 'a held part whose lines are all in is done on load, its holder kept');
+  eq(got.parts[b], { status: 'recording' }, 'a held part with a line missing stays held, beside it');
+  eq([got.format, got.takes.length], [old.format, old.takes.length], 'the record keeps its format and its takes');
+  eq(JSON.parse(await backend.get(`${p.id}/production.json`)).parts[a].status, 'done', 'and is written back settled');
+});
+
 async function recordWholePlay(leaky) {
   const script = fixtureScript();
   const backend = PlayStore.memoryBackend();
@@ -513,15 +632,12 @@ async function recordWholePlay(leaky) {
     await s.begin();
     for (const l of s.lines) await s.record(l.id);
     s.end();
+    p = store.production(p.id);
     if (leaky) {
-      let refused = null;
-      try { C.finish(store.production(p.id), script, part); } catch (e) { refused = e.kind; }
-      eq(refused, 'linesMissing', 'a part whose takes are flagged is not done');
-      p = store.production(p.id);
+      eq(C.stateOf(p, part).status, 'recording', 'a part whose takes are flagged is not done');
       break;
     }
-    p = C.finish(store.production(p.id), script, part);
-    await store.save(p);
+    eq(C.stateOf(p, part).status, 'done', 'the session\'s last take makes the part done, nothing pressed');
   }
   if (leaky) {
     ok(!C.isComplete(p, script), 'flagged takes leave the play unfinished');
@@ -1240,7 +1356,7 @@ function rangeAnswers(core) {
     want((t.sounds || []).map(x => x.lineID), g.export.soundLines, 'export sound lines');
   } catch (err) { bad.push(`export threw ${err.kind || err.message}`); }
   let rec = core.take(rangeProduction(core, g.done.after.chosen), g.script, 'role:DEMEA', '');
-  try { rec = core.finish(rec, g.script, 'role:DEMEA'); want(rec.parts['role:DEMEA'].status, 'done', 'finish in range'); } catch (err) { bad.push(`finish threw ${err.kind}`); }
+  want(rec.parts['role:DEMEA'].status, 'done', 'a part whose lines in the range are all in is done when taken');
   try { core.take(p0, g.script, 'role:SYRUS', ''); bad.push('a part outside the range was taken'); } catch (err) { want(err.kind, 'notOpen', 'a part outside the range'); }
   for (const c of g.drift) {
     const script = { ...g.script, revision: 'r2', lines: g.script.lines.filter(l => !(c.remove || []).includes(l.id)) };

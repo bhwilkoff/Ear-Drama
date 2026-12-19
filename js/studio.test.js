@@ -286,7 +286,7 @@ test('PlaysCore.deleteTake refuses the chosen take and discardUnused takes a lin
 
 /* ---- Where the reader's Record records ---- */
 
-test('the reader\'s Record continues the part, else takes it where it is open, else makes a production', async () => {
+test('the reader\'s Record continues this device\'s newest production of the play, whatever else is held (§2.13 rule 4)', async () => {
   const script = fixtureScript();
   const mk = (id, created, parts = {}) => ({ ...C.newProduction(script), id, created, parts });
   const notShared = () => false;
@@ -294,14 +294,17 @@ test('the reader\'s Record continues the part, else takes it where it is open, e
   const open = mk('p1', 1);
   eq(SC.productionFor([open], notShared, script, MOLLY), { id: 'p1', take: true }, 'an open part is taken');
   const busy = mk('p2', 2, { [FIBBER]: { status: 'recording' } });
-  eq(SC.productionFor([busy, open], notShared, script, MOLLY), { id: 'p1', take: true }, 'not where another part records');
-  const mine = mk('p3', 0, { [MOLLY]: { status: 'recording' } });
-  eq(SC.productionFor([busy, open, mine], notShared, script, MOLLY), { id: 'p3', take: false }, 'the part already recording wins');
-  eq(SC.productionFor([busy, open, mine], (id) => id === 'p3', script, MOLLY), { id: 'p1', take: true }, 'never a shared production');
+  eq(SC.productionFor([busy, open], notShared, script, MOLLY), { id: 'p2', take: true }, 'a second part continues the same production while another is held');
+  eq(SC.productionFor([busy], notShared, script, MOLLY), { id: 'p2', take: true }, 'and never makes a second production for it');
+  const mine = mk('p3', 5, { [MOLLY]: { status: 'recording' } });
+  eq(SC.productionFor([busy, open, mine], notShared, script, MOLLY), { id: 'p3', take: false }, 'a part held in the newest is opened, not taken');
+  eq(SC.productionFor([busy, open, mine], (id) => id === 'p3', script, MOLLY), { id: 'p2', take: true }, 'never a shared production');
+  const silent = mk('p7', 9, { [C.SOUND]: { status: 'silent' } });
+  eq(SC.productionFor([silent], notShared, script, C.SOUND), { id: 'p7', take: true }, 'a silent part is taken');
   const other = { ...mk('p4', 9), scriptID: 'gut-9' };
   eq(SC.productionFor([other], notShared, script, MOLLY), { make: true }, 'never another play\'s');
   const done = mk('p5', 9, { [MOLLY]: { status: 'done' } });
-  eq(SC.productionFor([done], notShared, script, MOLLY), { make: true }, 'a part already done is not reopened from the reader');
+  eq(SC.productionFor([done], notShared, script, MOLLY), { id: 'p5', take: false }, 'a done part is opened to record again');
   const scene = { ...C.newProduction(script, { range: { from: 'L0006', to: 'L0009' }, heading: 'Scene II' }), id: 'p6', created: 20 };
   eq(SC.productionFor([scene, open], notShared, script, MOLLY), { id: 'p1', take: true }, 'the reader never records into a scene\'s production');
   eq(SC.productionFor([scene, open], notShared, script, MOLLY, { from: 'L0006', to: 'L0009' }), { id: 'p6', take: true }, 'a scene\'s door records into that scene\'s');

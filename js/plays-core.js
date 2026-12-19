@@ -354,21 +354,21 @@ const PlaysCore = (() => {
   const usableTake = (p, lineID) => { const t = chosenTake(p, lineID); return t && !t.bleed ? t : null; };
 
   /** A new take becomes the line's chosen one; the older takes stay (§8 rule 5). */
-  function addTake(p, take) {
+  function addTake(p, take, script = null) {
     const next = clone(p);
     next.takes.push(clone(take));
     next.chosen[take.lineID] = take.id;
     next.listenedThrough = false;
-    return next;
+    return settle(next, script);
   }
 
-  function choose(p, takeID) {
+  function choose(p, takeID, script = null) {
     const take = takeById(p, takeID);
     if (!take) return p;
     const next = clone(p);
     if (next.chosen[take.lineID] !== takeID) next.listenedThrough = false;
     next.chosen[take.lineID] = takeID;
-    return next;
+    return settle(next, script);
   }
 
   /** Takes a sound slot plays (a performed cue, B32 §3.1 item 6): kept like a chosen take, never in `chosen`. */
@@ -390,22 +390,22 @@ const PlaysCore = (() => {
    * studio's Delete unused takes is one part's, PLAYS-DESIGN §2.9 rule 4); returns them so the
    * store deletes their files.
    */
-  function discardUnused(p, lineIDs = null) {
+  function discardUnused(p, lineIDs = null, script = null) {
     const only = lineIDs ? new Set(lineIDs) : null;
     const gone = unusedTakes(p).filter(t => !only || only.has(t.lineID));
     const ids = new Set(gone.map(t => t.id));
     const next = clone(p);
     next.takes = next.takes.filter(t => !ids.has(t.id));
-    return { production: next, gone };
+    return { production: settle(next, script), gone };
   }
 
   /** One take deleted by the person (§2.9 rule 4); never a line's chosen take, which the play uses. */
-  function deleteTake(p, takeID) {
+  function deleteTake(p, takeID, script = null) {
     const t = takeById(p, takeID);
     if (!t || p.chosen[t.lineID] === takeID || soundTakeIDs(p).has(takeID)) return { production: p, gone: [] };
     const next = clone(p);
     next.takes = next.takes.filter(x => x.id !== takeID);
-    return { production: next, gone: [t] };
+    return { production: settle(next, script), gone: [t] };
   }
 
   /** The chosen takes, and the sound block when it places any sound (B32): a change to either makes the mix stale. */
@@ -425,22 +425,18 @@ const PlaysCore = (() => {
     return JSON.stringify(value);
   }
 
-  /* ---- The relay (§2.3-2.5) ----
-     C7 (owner 2026-10-23): parts in any order, the largest open part suggested first
-     (`next`), never forced. One part records at a time on one device (one microphone).
-     Sound and directions may be left silent; a speaking part may not (C6). */
+  /* ---- The relay (PLAYS-DESIGN §2.13, Decision 098) ----
+     Parts in any order, the largest open part suggested first (`next`), never forced (C7).
+     Any number of parts are held at once; a part is done by `settle` alone, when its last
+     line has a usable take. Sound and directions may be left silent; a speaking part may not (C6). */
 
   class Refusal extends Error {
     constructor(kind, detail) { super(kind); this.kind = kind; this.detail = detail; }
   }
 
   const order = (script, p = null) => castParts(scoped(p, script)).map(x => x.id);
-  const current = (p, script) => order(script, p).find(id => stateOf(p, id).status === 'recording') || null;
-  /** The suggested part: the largest open one, or null while a part records. */
-  function next(p, script) {
-    if (current(p, script)) return null;
-    return order(script, p).find(id => stateOf(p, id).status === 'open') || null;
-  }
+  /** The suggested part: the largest open one, whatever else is held. */
+  const next = (p, script) => order(script, p).find(id => stateOf(p, id).status === 'open') || null;
 
   function withState(p, part, state) {
     const n = clone(p);
@@ -448,43 +444,42 @@ const PlaysCore = (() => {
     return n;
   }
 
-  function take(p, script, part, performer) {
-    const cur = current(p, script);
-    if (cur) throw new Refusal('anotherPartIsRecording', cur);
-    if (!order(script, p).includes(part) || stateOf(p, part).status !== 'open') throw new Refusal('notOpen', part);
-    const name = (performer || '').trim();
-    return withState(p, part, name ? { status: 'recording', performer: name } : { status: 'recording' });
-  }
-
   /** Lines of the part with no chosen take, or whose chosen take the bleed check flagged. */
   const missingLines = (p, script, part) => linesFor(scoped(p, script), part).map(l => l.id).filter(id => !usableTake(p, id));
 
-  /** "Done with this part": a speaking part is done only when every one of its lines has a take (§5 rule 4). */
-  function finish(p, script, part) {
-    if (stateOf(p, part).status !== 'recording') throw new Refusal('notOpen', part);
-    if (isSpeaking(part)) {
-      const missing = missingLines(p, script, part);
-      if (missing.length) throw new Refusal('linesMissing', missing);
+  /**
+   * The only writer of `done`: a held part with no line missing is done, a done part with a line
+   * missing is held again by the same person. Open and silent parts are never touched. Returns `p`
+   * itself when nothing moves, and when there is no script to count lines against.
+   */
+  function settle(p, script) {
+    if (!script) return p;
+    let out = p;
+    for (const part of order(script, p)) {
+      const st = stateOf(p, part);
+      if (st.status !== 'recording' && st.status !== 'done') continue;
+      const want = missingLines(p, script, part).length ? 'recording' : 'done';
+      if (want !== st.status) out = withState(out, part, { ...st, status: want });
     }
-    return withState(p, part, { ...stateOf(p, part), status: 'done' });
+    return out;
+  }
+
+  function take(p, script, part, performer) {
+    if (!order(script, p).includes(part) || !['open', 'silent'].includes(stateOf(p, part).status)) throw new Refusal('notOpen', part);
+    const name = (performer || '').trim();
+    return settle(withState(p, part, name ? { status: 'recording', performer: name } : { status: 'recording' }), script);
+  }
+
+  /** The part is open again; every take and the chosen map stay, the name leaves. */
+  function putDown(p, script, part) {
+    if (stateOf(p, part).status !== 'recording') throw new Refusal('notOpen', part);
+    return withState(p, part, { status: 'open' });
   }
 
   function leaveSilent(p, script, part) {
     if (isSpeaking(part)) throw new Refusal('speakingPartCannotBeSilent');
-    const st = stateOf(p, part).status;
-    if (st !== 'recording') {
-      const cur = current(p, script);
-      if (cur) throw new Refusal('anotherPartIsRecording', cur);
-      if (st !== 'open' || !order(script, p).includes(part)) throw new Refusal('notOpen', part);
-    }
-    return withState(p, part, { ...stateOf(p, part), status: 'silent' });
-  }
-
-  function reopen(p, script, part) {
-    const cur = current(p, script);
-    if (cur) throw new Refusal('anotherPartIsRecording', cur);
-    if (!['done', 'silent'].includes(stateOf(p, part).status)) throw new Refusal('notOpen', part);
-    return withState(p, part, { ...stateOf(p, part), status: 'recording' });
+    if (!order(script, p).includes(part) || !['open', 'recording'].includes(stateOf(p, part).status)) throw new Refusal('notOpen', part);
+    return withState(p, part, { status: 'silent' });
   }
 
   /** Speaking lines with no unflagged human take. */
@@ -544,7 +539,7 @@ const PlaysCore = (() => {
    * take it had before (§8 rule 5 holds: only the person's own act removes a take).
    * `run` is [{ lineID, prior, takes }]; returns the takes so the store deletes their files.
    */
-  function discardRun(p, run) {
+  function discardRun(p, run, script = null) {
     const ids = new Set(run.flatMap(e => e.takes));
     const gone = p.takes.filter(t => ids.has(t.id));
     const next = clone(p);
@@ -554,7 +549,7 @@ const PlaysCore = (() => {
       else delete next.chosen[e.lineID];
     }
     if (gone.length) next.listenedThrough = false;
-    return { production: next, gone };
+    return { production: settle(next, script), gone };
   }
 
   /**
@@ -781,9 +776,7 @@ const PlaysCore = (() => {
 
   function refusalText(r) {
     switch (r.kind) {
-      case 'anotherPartIsRecording': return `${partTitle(r.detail)} is still recording.`;
-      case 'notOpen': return `${partTitle(r.detail)} is not open.`;
-      case 'linesMissing': return r.detail.length === 1 ? '1 line still needs a take.' : `${r.detail.length} lines still need a take.`;
+      case 'notOpen': return 'This part is taken.';
       case 'speakingPartCannotBeSilent': return 'A speaking part needs a voice.';
       default: return String(r.message || r);
     }
@@ -1234,8 +1227,9 @@ const PlaysCore = (() => {
    * The one sentence for a microphone that did not start, stopped, or heard nothing (§4.7 rules 1 to 4), on every
    * recording surface. `denied` is the surface's own sentence for a refused permission.
    */
-  function micRefusal(reason, denied = 'Ear Drama needs the microphone to record your part. Allow it for this site in the browser\'s settings.') {
+  function micRefusal(reason, denied = 'Ear Drama needs the microphone to record your part. Allow it for this site in the browser\'s settings.', part = '') {
     if (!reason) return null;
+    if (reason === 'busy') return part ? `${partTitle(part)} is still recording.` : 'Another part is still recording.';
     if (reason === 'NotAllowedError' || reason === 'SecurityError') return denied;
     if (reason === 'NotFoundError' || reason === 'OverconstrainedError') return 'No microphone found.';
     if (reason === 'NotReadableError' || reason === 'AbortError') return 'Another app or tab is using the microphone.';
@@ -1354,7 +1348,7 @@ const PlaysCore = (() => {
     PRODUCTION_FORMAT, rangeSpan, scoped, wholeOf, rangeDrifted, dropRange, rangeTitle, sameRange, migrateProduction, productionTooNew,
     newProduction, isEmptyProduction, secondProductionNeedsAccount, madeHereLeads, stateOf, takeById, chosenTake, usableTake, takesFor, addTake, choose, unusedTakes, soundTakeIDs, discardUnused, deleteTake,
     fingerprint, isFinished, stableStringify,
-    Refusal, order, current, next, take, finish, leaveSilent, reopen, missingLines, missingSpeech, needsRetake, isComplete,
+    Refusal, order, next, settle, take, putDown, leaveSilent, missingLines, missingSpeech, needsRetake, isComplete,
     cueLines, sectionLevel, sectionTitle, actKey, sectionsOf, contentsOf, placeOf, lineText, fold, searchScript,
     lineIndexesOf, nextLineOf, openSpeakingParts, refusalText, listenPlan, runPlan, discardRun, PART_HUES, partHue, MODES, lengthLine, authorFacts, lifeYears,
     MixFailure, gain, buildTimeline, renderMix,

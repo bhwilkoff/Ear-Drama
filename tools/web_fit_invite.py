@@ -27,14 +27,17 @@ def fixtures(scripts):
     speech = [l for l in s['lines'] if l['kind'] == 'speech']
     held = {'EBEN': 'Pat', 'CLAP': 'Sam', 'HOR': 'Ada'}
     chosen, takes = {}, []
+    # One part is held and half recorded: every open part must still offer Take part beside it (PLAYS-DESIGN 2.13 rule 6, W04).
+    hor = [l['id'] for l in speech if l['role'] == 'HOR']
+    skip = set(hor[len(hor) // 2:])
     for l in speech:
-        if l['role'] in held:
+        if l['role'] in held and l['id'] not in skip:
             chosen[l['id']] = f"t-{l['id']}"
             takes.append({'id': f"t-{l['id']}", 'lineID': l['id'], 'part': 'role:' + l['role'], 'frames': 24000, 'sampleRate': 24000, 'audio': 'wav'})
     parts = []
     for p in PARTS:
         n = 24 if p == 'directions' else sum(1 for l in speech if l['role'] == p)
-        parts.append({'id': p if p == 'directions' else 'role:' + p, 'lineCount': n, 'status': 'done' if p in held else 'open', **({'performer': held[p]} if p in held else {})})
+        parts.append({'id': p if p == 'directions' else 'role:' + p, 'lineCount': n, 'status': 'recording' if p == 'HOR' else 'done' if p in held else 'open', **({'performer': held[p]} if p in held else {})})
     invite = {'id': 'p1', 'scriptID': SCRIPT, 'scriptRevision': REVISION, 'title': s['title'], 'parts': parts,
               'members': [{'name': 'Pat', 'director': True}, {'name': 'Sam', 'director': False}, {'name': 'Ada', 'director': False}],
               'takes': takes, 'chosen': chosen, 'next': 'TIM', 'archive': None, 'uploads': True}
@@ -85,6 +88,15 @@ CHECK = r"""(() => {
     if (q('#invite-body .pl-play-dot')) bad.push('a play control: takes pass through to the director (Decision 082)');
     const take = [...document.querySelectorAll('#invite-body .pl-part-acts .btn')].filter(b => b.textContent.trim() === 'Take part').length;
     if (take !== 5) bad.push('Take part buttons: ' + take);
+    const heldCard = document.querySelector('#invite-body .pl-part[data-state=recording]');
+    if (!heldCard) bad.push('no held part drawn');
+    else {
+      if (!/^Ada \u00b7 \d+ of \d+$/.test(heldCard.querySelector('.pl-part-who').textContent)) bad.push('the held part does not show its holder and count: ' + heldCard.querySelector('.pl-part-who').textContent);
+      if (heldCard.querySelector('.btn')) bad.push('a held part offers a button to a visitor');
+    }
+    const doneCard = document.querySelector('#invite-body .pl-part[data-state=done] .pl-part-who');
+    if (!doneCard || !/ \u00b7 recorded$/.test(doneCard.textContent)) bad.push('a done part does not read "{name} \u00b7 recorded": ' + (doneCard && doneCard.textContent));
+    if ([...document.querySelectorAll('#invite-body .pl-part[data-state=open]')].some(c => !c.querySelector('.btn'))) bad.push('an open part has no Take part while another is held');
     if (q('dialog[open]')) bad.push('a dialog sits in front of the page');
     if (!document.querySelector('#invite-body .g-head-name')) bad.push('no head board');
     if (!out && !document.getElementById('pl-performer')) bad.push('signed in has no name field');
