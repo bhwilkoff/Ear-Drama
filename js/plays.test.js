@@ -28,7 +28,7 @@ const vm = require('node:vm');
 const ROOT = path.resolve(__dirname, '..');
 /** tools/sound_mutants.mjs points this at a broken copy of js/. */
 const JS = process.env.PLAYS_JS_DIR || __dirname;
-for (const f of ['plays-core.js', 'plays-store.js', 'voice-cast.js', 'plays-voice.js', 'mic-check.js', 'plays-session.js']) {
+for (const f of ['plays-core.js', 'plays-store.js', 'plays-encode.js', 'voice-cast.js', 'plays-voice.js', 'mic-check.js', 'plays-session.js']) {
   vm.runInThisContext(fs.readFileSync(path.join(JS, f), 'utf8'), { filename: f });
 }
 const C = vm.runInThisContext('PlaysCore');
@@ -356,13 +356,29 @@ test('a re-take is chosen, and the old take stays until discarded (§8 rule 5)',
   eq(reloaded.productions.length, 0, 'and its record');
 });
 
-test('a new take resets the listen-through, and a finished play needs a fresh mix', () => {
+test('a re-take makes the old mix stale: the fingerprint moves, so a new mix is made (Decision 100)', () => {
   const script = fixtureScript();
   let p = complete(script);
-  p = { ...p, mixedFrom: C.fingerprint(p), listenedThrough: true };
-  ok(C.isFinished(p), 'heard through and mixed from these takes');
+  const before = C.fingerprint(p);
   p = C.addTake(p, take('again', 'L0003', C.role('MOLLY'), 4800));
-  ok(!C.isFinished(p), 'a re-take un-finishes it');
+  ok(C.fingerprint(p) !== before, 'a re-take changes what the mix is made from');
+  ok(!('isFinished' in C), 'Finished, which needed a listen, is gone');
+});
+
+test('mixFileName follows the golden cases (Decision 100, PLAYS-DESIGN 2.14 item 6), and a mutant fails them', () => {
+  const golden = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'catalog', 'tests', 'golden', 'mix_file_name.json'), 'utf8'));
+  const failing = (fn) => golden.cases.filter((c) => fn(c.title, c.ext) !== c.want).map((c) => c.name);
+  eq(failing(C.mixFileName), [], 'every case');
+  const replaceOnly = (t, e) => `${t.replace(/[\\/:*?"<>|]+/g, '').trim() || 'Play'}.${e}`;
+  ok(failing(replaceOnly).length > 0, 'the old replace-only rule fails the cases');
+});
+
+test('PlaysEncode.encode hands back the WAV with its name and type (the swap to M4A is this one file)', async () => {
+  const samples = new Float32Array(480).fill(0.25);
+  const f = await PlaysEncode.encode(samples, 48000, 'Adelphi: Scene II');
+  eq([f.ext, f.type, f.name], ['wav', 'audio/wav', 'Adelphi Scene II.wav'], 'extension, mime type, name');
+  const back = C.decodeWav(await f.blob.arrayBuffer());
+  eq([back.sampleRate, back.samples.length], [48000, 480], 'a 16-bit WAV of the samples given');
 });
 
 test('a take is the line window only (onset less 250 ms to end plus 250 ms)', () => {
@@ -958,7 +974,7 @@ test('the service worker treats the castable scripts as data and ships the plays
   handlers.fetch({ request: { url: `${scope}data/plays/castable-scripts.json`, destination: '', mode: 'cors', method: 'GET',
                               headers: new Headers() }, respondWith: () => { answered = true; } });
   ok(answered, 'data/plays/castable-scripts.json is answered as data');
-  for (const f of ['js/plays-core.js', 'js/plays-store.js', 'js/plays-voice.js', 'js/plays-audio.js',
+  for (const f of ['js/plays-core.js', 'js/plays-store.js', 'js/plays-voice.js', 'js/plays-audio.js', 'js/plays-encode.js',
                    'js/plays-session.js', 'js/plays-ui.js', 'js/plays-worklet.js']) {
     ok(ctx.__shell.includes(f), `${f} is in the shell`);
   }
@@ -1386,7 +1402,7 @@ function rangeAnswers(core) {
     [g.dropped.title, g.dropped.range, g.dropped.listenedThrough, g.dropped.parts], 'dropped range');
   const old = g.old.record;
   const migrated = core.migrateProduction(JSON.parse(JSON.stringify(old)));
-  want([core.fingerprint(old), core.fingerprint(migrated), migrated.format, core.isFinished(migrated)], [g.old.fingerprint, g.old.fingerprint, 2, true], 'old record migrated, fingerprint unchanged');
+  want([core.fingerprint(old), core.fingerprint(migrated), migrated.format], [g.old.fingerprint, g.old.fingerprint, 2], 'old record migrated, fingerprint unchanged');
   want(pairs(core.castParts(core.scoped(migrated, g.script))), g.old.cast, 'an old production is the whole play');
   want(core.listenPlan(migrated, g.script).length, g.script.lines.filter(l => l.kind === 'speech').length, 'an old production listens through the whole play');
   want(core.productionTooNew({ ...old, ...g.tooNew }), true, 'a newer format is refused');

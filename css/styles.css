@@ -1088,6 +1088,7 @@ button.rx-ctl { border-radius: 10px; cursor: pointer; }
 .pl-take-n { width: var(--tap); height: var(--tap); border-radius: 50%; border: 1.5px solid currentColor; background: transparent; color: inherit;
   font: 600 12px/1 var(--font-mono); cursor: pointer; }
 .pl-take-n.on { background: var(--on-board); color: var(--board); border-color: var(--on-board); }
+.pl-mixing { display: block; width: 100%; height: 8px; margin-top: var(--space-2); accent-color: var(--color-text); }
 .pl-take { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
 .pl-play-dot { display: inline-grid; place-items: center; flex: none; width: var(--tap); height: var(--tap); border-radius: 50%;
   border: 1.5px solid currentColor; background: transparent; color: inherit; cursor: pointer; }

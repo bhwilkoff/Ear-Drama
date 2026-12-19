@@ -414,7 +414,14 @@ const PlaysCore = (() => {
     const takes = Object.keys(p.chosen).sort().map(k => `${k}=${p.chosen[k]}`).join(',');
     return hasSound(p) ? `${takes}|sound=${stableStringify(p.sound)}` : takes;
   }
-  const isFinished = (p) => !!p.listenedThrough && p.mixedFrom === fingerprint(p);
+  /**
+   * The finished file's name (Decision 100, PLAYS-DESIGN 2.14 item 6): the title without \ / : * ? " < > | and control
+   * characters, cut to 80 characters, `Ear Drama` when nothing is left, then a dot and the extension.
+   */
+  function mixFileName(title, ext) {
+    const clean = String(title || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').slice(0, 80);
+    return `${clean || 'Ear Drama'}.${ext}`;
+  }
 
   /** JSON with sorted keys, as Apple's encoder writes production.json. */
   function stableStringify(value) {
@@ -1027,7 +1034,7 @@ const PlaysCore = (() => {
    * refused, never mixed (§8 rule 3). With sound, the mix renders twice: the first
    * pass measures the sum's peak, the second writes it with one scalar (B32 §4.3).
    */
-  async function renderMix(timeline, loadTake, makeContext, { chunkSeconds = 30 } = {}) {
+  async function renderMix(timeline, loadTake, makeContext, { chunkSeconds = 30, onProgress = null } = {}) {
     const flagged = timeline.placements.find(x => x.bleed);
     if (flagged) throw new MixFailure('bleed', [flagged.lineID]);
     const rate = timeline.sampleRate;
@@ -1036,8 +1043,12 @@ const PlaysCore = (() => {
     const points = new Map();
     const pointsFor = (depth) => { if (!points.has(depth)) points.set(depth, duckEnvelope(timeline.voice || [], depth, rate)); return points.get(depth); };
     const keyOf = (x) => (x.takeID ? `t:${x.takeID}` : `s:${x.soundID}`);
+    const chunks = Math.max(1, Math.ceil(timeline.totalFrames / chunk));
+    const passes = sounds.length ? 2 : 1;
+    let passNo = 0;
     const pass = async (write) => {
       const loaded = new Map();
+      const base = passNo++ * chunks;
       const load = async (x) => { const k = keyOf(x); if (!loaded.has(k)) loaded.set(k, await loadTake(x)); return loaded.get(k); };
       for (let c0 = 0; c0 < timeline.totalFrames; c0 += chunk) {
         const c1 = Math.min(timeline.totalFrames, c0 + chunk);
@@ -1076,6 +1087,7 @@ const PlaysCore = (() => {
         }
         const rendered = await ctx.startRendering();
         write(rendered.getChannelData(0));
+        if (onProgress) onProgress(base + Math.round(c0 / chunk) + 1, chunks * passes);
         for (const k of [...loaded.keys()]) {
           const done = [...timeline.placements, ...sounds].filter(x => keyOf(x) === k).every(x => x.start + x.frames <= c1);
           if (done) loaded.delete(k);
@@ -1361,7 +1373,7 @@ const PlaysCore = (() => {
     linesFor, speechLineIDs, castParts,
     PRODUCTION_FORMAT, rangeSpan, scoped, wholeOf, rangeDrifted, dropRange, rangeTitle, sameRange, migrateProduction, productionTooNew,
     newProduction, isEmptyProduction, limitHolders, secondNeedsAccount, madeHereLeads, stateOf, takeById, chosenTake, usableTake, takesFor, addTake, choose, unusedTakes, soundTakeIDs, discardUnused, deleteTake,
-    fingerprint, isFinished, stableStringify,
+    fingerprint, mixFileName, stableStringify,
     Refusal, order, next, settle, take, putDown, leaveSilent, missingLines, missingSpeech, needsRetake, isComplete,
     cueLines, sectionLevel, sectionTitle, actKey, sectionsOf, contentsOf, placeOf, lineText, fold, searchScript,
     lineIndexesOf, nextLineOf, openSpeakingParts, refusalText, listenPlan, runPlan, discardRun, PART_HUES, partHue, MODES, lengthLine, authorFacts, lifeYears,

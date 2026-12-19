@@ -829,7 +829,8 @@ web app follows today.
      copy** (`btn`), then a ghost **WAV**. While the mix renders: "Mixing" and a `<progress>` with a value.
      After Save a copy: "Saved to your downloads." in the block's `aria-live` line. A shared ear drama on a
      device without every take shows "The recording is on {name}'s device." there.
-  8. **The file** is `{title}.m4a`, AAC-LC 96 kbps mono 48 kHz, made in `js/plays-encode.js` from `mix.wav` with
+  8. **The file** (until the encoder lands, `PlaysEncode.encode(samples, rate, title)` in `js/plays-encode.js` returns the
+     16-bit WAV as `{title}.wav` with `audio/wav`; `PlaysCore.mixFileName` names it, golden-tested) is `{title}.m4a`, AAC-LC 96 kbps mono 48 kHz, made in `js/plays-encode.js` from `mix.wav` with
      `AudioEncoder` (`mp4a.40.2`) and an MP4 written by hand (`ftyp`, `moov` with one `mp4a`/`esds` track,
      `mdat`); where `AudioEncoder.isConfigSupported` refuses AAC (Firefox; Chrome on desktop Linux; ChromeOS to be
      measured), `{title}.ogg`, Opus 64 kbps in Ogg, by the same module; where there is no `AudioEncoder`, the

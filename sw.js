@@ -50,6 +50,7 @@ const SHELL = [
   'js/voice-cast.js',
   'js/plays-voice.js',
   'js/plays-audio.js',
+  'js/plays-encode.js',
   'js/mic-check.js',
   'js/plays-session.js',
   'js/kokoro-diag.js',
