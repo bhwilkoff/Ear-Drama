@@ -14,7 +14,7 @@ final class ContentProvider: TVTopShelfContentProvider {
             if let art = item.artURL {
                 entry.setImageURL(art, for: [.screenScale1x, .screenScale2x])
             }
-            entry.playAction = TVTopShelfAction(url: item.link)
+            entry.playAction = TVTopShelfAction(url: TopShelfSnapshot.link(playing: item.id))
             entry.displayAction = TVTopShelfAction(url: item.link)
             return entry
         }

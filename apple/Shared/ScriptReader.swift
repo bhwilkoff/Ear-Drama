@@ -163,6 +163,9 @@ final class ReaderModel {
     var markNotice: String?
     /// What the last Delete took, for the Undo bar.
     var removedMarks: [Mark] = []
+    /// What the last ink Delete took (a line's ink, or ink that is not placed), for the same bar.
+    var removedInks: [LineInk] = []
+    @ObservationIgnored var removedLostIDs: Set<String> = []
     @ObservationIgnored var undoManager: UndoManager?
     @ObservationIgnored let markStore = MarkStore()
     @ObservationIgnored var removedTask: Task<Void, Never>?
@@ -963,7 +966,12 @@ private struct ReaderScreen: View {
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         #if os(iOS)
         ToolbarItem(placement: .cancellationAction) {
-            if model.room == nil { Button { app.reading = nil } label: { Label("Close", systemImage: "xmark") } }
+            if model.room == nil {
+                Button {
+                    if studio?.session.stopForClose() == true { return }
+                    app.reading = nil
+                } label: { Label("Close", systemImage: "xmark") }
+            }
         }
         ToolbarItemGroup(placement: .primaryAction) {
             Button { sheet = .contents } label: { Label("Contents", systemImage: "list.bullet") }

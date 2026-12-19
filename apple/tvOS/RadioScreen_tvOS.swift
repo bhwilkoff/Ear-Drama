@@ -245,6 +245,7 @@ private struct StationCard_tvOS: View {
                        foot: isLive ? "Listening live" : startOver && canListen ? "Replay from the start" : episode?.title)
         }
         .buttonStyle(.card)
+        .disabled(!canListen && !isLive)
         .accessibilityValue(isLive ? "Listening live" : "")
         .accessibilityHint(isLive ? "Stops listening live" : startOver ? "Replays from the start" : "Listens live")
         .task(id: key) {
@@ -319,11 +320,9 @@ private struct SlotCard_tvOS: View {
             }
             .buttonStyle(.card)
         } else {
-            Button {} label: {
-                GapCard_tvOS(time: label.local, title: slot.knownSeries ?? RadioClock.gapNote(slot),
-                             foot: slot.knownSeries == nil ? length : RadioClock.gapNote(slot), isNow: isNow)
-            }
-            .buttonStyle(.card)
+            GapCard_tvOS(time: label.local, title: slot.knownSeries ?? RadioClock.gapNote(slot),
+                         foot: slot.knownSeries == nil ? length : RadioClock.gapNote(slot), isNow: isNow)
+                .focusable()
         }
     }
 }

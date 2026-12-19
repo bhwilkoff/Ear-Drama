@@ -95,7 +95,7 @@ nonisolated enum WorkerError: Error, Equatable, Sendable {
 
     var message: String {
         switch self {
-        case .notConfigured: "Sign-in is not available in this build."
+        case .notConfigured: "Sign-in is not available."
         case .signedOut, .sessionEnded: "Signed out. Sign in again to sync."
         case .http(401, _): "The server did not accept this sign-in."
         case .http(429, _): "Too many requests. Try again in a minute."

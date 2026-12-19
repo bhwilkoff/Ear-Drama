@@ -4,7 +4,7 @@ import Foundation
 /// Link continuation post the answer to the inbox and never route themselves.
 nonisolated enum DeepLink {
     /// Every `eardrama://` link and its `https://eardrama.org` twin share a path:
-    /// `series/{key}`, `episode/{id}`, `person/{id}`, `drama/{pid}`, `search?q=&genre=&decade=&network=&script=1&sort=`
+    /// `series/{key}`, `episode/{id}` (`?play=1` resumes it; `play/{id}` is the app link Top Shelf's Play uses), `person/{id}`, `drama/{pid}`, `search?q=&genre=&decade=&network=&script=1&sort=`
     /// (and `browse` with the same parameters, Decision 092), `library`, `parts`,
     /// `read/{CODE}` (`?screen` for the shared screen), `read/pair` (a screen's pairing code), `invite#{token}`. Anything else (another host, the OAuth callback, an
     /// unknown path) opens nothing, so the app stays where it was. `read` with no code is the Join field; `#class={CODE}`
@@ -15,7 +15,10 @@ nonisolated enum DeepLink {
         let value = segments.count > 1 && !segments[1].isEmpty ? segments[1] : nil
         switch head {
         case "series": return value.map { .series($0) }
-        case "episode": return value.map { .episode($0) }
+        case "episode":
+            let plays = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.contains { $0.name == "play" && $0.value == "1" } ?? false
+            return value.map { plays ? .play($0) : .episode($0) }
+        case "play": return value.map { .play($0) }
         case "person": return value.map { .person($0) }
         case "drama": return value.map { .drama($0) }
         case "search", "browse":

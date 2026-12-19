@@ -14,7 +14,7 @@ struct AccountScreen_tvOS: View {
         List {
             switch account.status {
             case .unavailable:
-                Text("Sign-in is not available in this build.")
+                Text("Sign-in is not available.")
                     .foregroundStyle(Color.brandTextMuted)
             case .signedOut:
                 Section {

@@ -110,6 +110,8 @@ final class AudioPlayer {
     @ObservationIgnored var localFile: (String, Recording) -> URL? = { _, _ in nil }
     /// Told of each load, pause, end, sleep, and stop; the live radio listens.
     @ObservationIgnored var onTransport: (TransportEvent) -> Void = { _ in }
+    /// The few seconds heard again after a call are not the listener leaving live.
+    @ObservationIgnored private var rewindingForInterruption = false
     /// Told when this player's episode, play state, position, or speed changes
     /// by its own hand, so a SharePlay host can publish it.
     @ObservationIgnored var onRoomChange: () -> Void = {}
@@ -561,6 +563,7 @@ final class AudioPlayer {
         guard !isFollowing else { return }
         seekExactly(to: seconds)
         onRoomChange()
+        if !rewindingForInterruption { onTransport(.seeked) }
     }
 
     private func seekExactly(to seconds: Double) {
@@ -963,7 +966,9 @@ final class AudioPlayer {
             MainActor.assumeIsolated {
                 guard let self, type == .ended, options.contains(.shouldResume), self.item != nil else { return }
                 // Spoken word: hear the last line again before going on.
+                self.rewindingForInterruption = true
                 self.skip(by: -PlayerNumbers.interruptionRewindSeconds)
+                self.rewindingForInterruption = false
                 self.resume()
             }
         })

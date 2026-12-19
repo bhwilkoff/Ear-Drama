@@ -50,6 +50,13 @@ class DeepLinkTest {
         assertEquals(InboxRequest.Series("suspense"), DeepLink.parse("https://www.eardrama.org/series/suspense/"))
     }
 
+    @Test fun `play resumes the episode and its https twin is the episode with play=1`() {
+        assertEquals(InboxRequest.Item("sus|1943-05-25", autoplay = true), DeepLink.parse("eardrama://play/sus%7C1943-05-25"))
+        assertEquals(InboxRequest.Item("sus|1943-05-25", autoplay = true), DeepLink.parse("https://eardrama.org/episode/sus%7C1943-05-25?play=1"))
+        assertEquals(InboxRequest.Item("sus|1943-05-25"), DeepLink.parse("https://eardrama.org/episode/sus%7C1943-05-25"))
+        assertNull(DeepLink.parse("eardrama://play/"))
+    }
+
     @Test fun `an episode id is percent-decoded`() {
         assertEquals(InboxRequest.Item("sus|1943-05-25"), DeepLink.parse("eardrama://episode/sus%7C1943-05-25"))
         assertEquals(InboxRequest.Item("sus|1943-05-25"), DeepLink.parse("https://eardrama.org/episode/sus%7C1943-05-25"))

@@ -226,6 +226,8 @@ struct OnAirTests {
         let on = try #require(OnAirNow.pick(day: Self.evening, stations: [Self.station], now: Date(timeIntervalSince1970: 1500)))
         #expect(on.kicker == "Tonight in 1942" && on.episode.id == "a|1" && on.note == nil)
         #expect(on.minutesIn(Date(timeIntervalSince1970: 1000 + 600)) == 10)
+        #expect(on.minutesInText(Date(timeIntervalSince1970: 1000 + 600)) == "10 min in")
+        #expect(on.minutesInText(Date(timeIntervalSince1970: 1000 + 30)) == "Just started")
     }
 
     @Test func aWithheldSlotFallsThroughToTheFirstStationWithOne() throws {

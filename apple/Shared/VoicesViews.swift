@@ -93,11 +93,13 @@ struct VoicesBrowse: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .task(id: catalog.loadKey) {
+        .task(id: "\(catalog.loadKey)#\(typing)") {
             guard catalog.state == .ready else { return }
-            loaded = await catalog.voices()
+            loaded = await catalog.voices(limit: typing ? 100_000 : 300)
         }
     }
+
+    private var typing: Bool { !matching.trimmingCharacters(in: .whitespaces).isEmpty }
 }
 
 /// Home's "Most heard voices": a row of faces that scrolls sideways, All opening Browse's scope.

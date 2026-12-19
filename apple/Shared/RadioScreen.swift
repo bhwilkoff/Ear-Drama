@@ -160,6 +160,7 @@ private struct VStackOnMac<Rows: View>: View {
 /// station, each with what is on now and one Listen live. A genre station's
 /// episodes are resolved only when someone tunes in.
 private struct StationsSection: View {
+    @State private var tuning = false
     let evening: RadioEvening?
     let stations: [Station]
     let now: Date
@@ -206,12 +207,15 @@ private struct StationsSection: View {
         return StationRow(name: station.name, genre: station.genre, slot: on?.slot,
                           note: on.flatMap { $0.slot.playableEpisode == nil ? RadioClock.gapNote($0.slot) : nil },
                           isLive: live.station == station.genre,
-                          canListen: on?.slot.playableEpisode != nil) {
+                          canListen: on?.slot.playableEpisode != nil && !tuning) {
+            guard !tuning else { return }
+            tuning = true
             Task {
                 let slots = StationClock.ahead(station.slots, from: Date())
                 let details = await StationsLoad.details(slots, catalog: catalog)
                 player.isMuted = store.isMuted
                 live.tuneIn(station: station, slots: slots, details: details)
+                tuning = false
             }
         } stop: { stopLive() }
     }

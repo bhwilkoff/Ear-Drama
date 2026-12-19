@@ -77,7 +77,7 @@ struct LevelToggle: View {
         @Bindable var player = player
         #if os(tvOS)
         Button { player.isLeveling.toggle() } label: {
-            Label(player.isLeveling ? "Level: On" : "Level: Off", systemImage: "waveform")
+            Label(player.isLeveling ? "Level: On" : "Level: Off", systemImage: "dial.medium")
                 .lineLimit(1)
         }
         .accessibilityLabel("Level volume")
@@ -86,7 +86,7 @@ struct LevelToggle: View {
         .help("Level volume")
         #else
         Toggle(isOn: $player.isLeveling) {
-            Label("Level volume", systemImage: "waveform")
+            Label("Level volume", systemImage: "dial.medium")
         }
         .toggleStyle(.button)
         .accessibilityLabel("Level volume")
@@ -156,7 +156,8 @@ struct TimeLabels: View {
         .font(TypeRamp.caption.monospacedDigit())
         .foregroundStyle(Color.brandTextMuted)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Elapsed \(EpisodeRow.clock(player.elapsed))")
+        .accessibilityLabel(player.duration.map { "Elapsed \(EpisodeRow.clock(player.elapsed)), \(EpisodeRow.clock(max(0, $0 - player.elapsed))) remaining" }
+                ?? "Elapsed \(EpisodeRow.clock(player.elapsed))")
     }
 }
 

@@ -80,6 +80,12 @@ struct TopShelfTests {
         }
     }
 
+    @Test func playOnAContinueItemResumesIt() {
+        for id in ["gangbusters|1954-08-02", "a/b|c d"] {
+            #expect(DeepLink.parse(TopShelfSnapshot.link(playing: id)) == .play(id))
+        }
+    }
+
     @Test func theLabelNamesSeriesThenEpisode() {
         let items = TopShelfSnapshot.make(from: [episode("a|1"), episode("b|2", series: "Dragnet", title: nil)]).items
         #expect(items[0].label == "Suspense: Cabin B-13")

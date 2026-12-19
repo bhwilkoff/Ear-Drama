@@ -102,8 +102,12 @@ struct UpNextScreen: View {
     var body: some View {
         Group {
             if let started {
-                List { UpNextRows(started: started, queued: queued, limit: nil) }
-                    .pageMargins()
+                if started.isEmpty && queued.isEmpty {
+                    EmptyState("Nothing up next", systemImage: "text.badge.plus")
+                } else {
+                    List { UpNextRows(started: started, queued: queued, limit: nil) }
+                        .pageMargins()
+                }
             } else {
                 List { SkeletonRows() }.pageMargins()
             }
@@ -180,7 +184,9 @@ struct HistoryScreen: View {
 
     var body: some View {
         Group {
-            if let played {
+            if let played, played.isEmpty {
+                EmptyState("Nothing played yet", systemImage: "clock")
+            } else if let played {
                 List {
                     ForEach(played) { episode in
                         NavigationLink(value: Route.episode(episode.id)) {
@@ -197,7 +203,7 @@ struct HistoryScreen: View {
             }
         }
         .navigationTitle("History")
-        .task(id: "\(history.entries.count)#\(catalog.loadKey)") {
+        .task(id: "\(history.entries.filter(\.value.finished).keys.sorted().joined(separator: ","))#\(catalog.loadKey)") {
             let ids = history.entries.filter(\.value.finished)
                 .sorted { $0.value.updatedAt > $1.value.updatedAt }.map(\.key)
             played = await catalog.episodes(ids)
@@ -225,16 +231,22 @@ struct PlayProductionsScreen: View {
     var body: some View {
         let group = LibraryPlayGroup.groups(PlaysShare.libraryRows(plays.store, remote: account.isSignedIn ? shared.remote : []))
             .first { $0.key == key }
-        List {
-            ForEach(group?.rows ?? []) { row in
-                if let production = row.local {
-                    ProductionLink(production: production)
-                } else if let remote = row.remote {
-                    RemoteProductionRow(remote: remote, open: open)
+        Group {
+            if group?.rows.isEmpty ?? true {
+                EmptyState("Nothing recorded yet", systemImage: "mic")
+            } else {
+                List {
+                    ForEach(group?.rows ?? []) { row in
+                        if let production = row.local {
+                            ProductionLink(production: production)
+                        } else if let remote = row.remote {
+                            RemoteProductionRow(remote: remote, open: open)
+                        }
+                    }
                 }
+                .pageMargins()
             }
         }
-        .pageMargins()
         .navigationTitle(group?.title ?? "")
     }
 

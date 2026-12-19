@@ -145,7 +145,7 @@ struct OnAirHeroBoard: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("on-air-row")
-            EventLine(facts: [HomeShows.heroTitle(episode.title, id: episode.id), "\(on.minutesIn(now)) min in"], color: ink)
+            EventLine(facts: [HomeShows.heroTitle(episode.title, id: episode.id), on.minutesInText(now)], color: ink)
             if let note = on.note {
                 Text(verbatim: note).font(TypeRamp.caption)
             }

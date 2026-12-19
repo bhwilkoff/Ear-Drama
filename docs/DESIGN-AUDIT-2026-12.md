@@ -587,6 +587,25 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
 - Refreshed fix list (`FIX-LIST-1.3.0.md`): 470 findings, 244 fixed in code (none seen on a device), 34
   partial, 161 open: 196 still to do (2 blocker-fix, 27 feature, 79 design, 50 fix, 38 hygiene).
 
+### Tick 38, 2026-12-19: Apple listening, the rest (P09b; 1.2.43), H4 and H6 in part
+- The Mac bar folds Level, queue, Share, On the air and Transcript into More below 1240 pt (F6); counted Genre
+  and a visible set decade on the TV (F9); a seek or skip ends Listening Live (F13); a pushed page that cannot
+  load says so with Try Again (F14); empty states for Up next, History and a play's ear dramas (F21); Surprise
+  and Show Radio on the Mac, Option-Space, voices search every voice, "Just started", VoiceOver hears the time
+  remaining, an "All voices" tile; a failed download says why ("Not enough space", "No longer available",
+  "Connection lost") and a bulk plan on cellular asks ("Download on Cellular"); CarPlay gets speed, a sleep
+  timer and Up next (G13); a Top Shelf Play resumes (G15); a TV play tile opens its facts and Show a Reading
+  (I067); Close in the iOS reader mid-take stops and keeps the take (I068); "Recast all voices?" asks (I073);
+  notebook deletes have Undo drawn inside the notebook.
+- **A resuming `play` link on all three platforms** (H6's first piece): `eardrama://play/{id}` and
+  `/episode/{id}?play=1` open the episode and start it (Apple `DeepLink.parse`; Android `DeepLink.kt`;
+  DEEP_LINKS.md; `tools/test_deep_links.mjs` green). Cloud at 2def6a25: Apple build, radio and plays checks
+  (with the mutant stage), Android Build and web-fit all green. The cloud only COMPILES the new Swift tests
+  (ListenFixes, SleepTimer, DeepLink, TopShelf, PlayBrowse, RadioTests): they have not been run.
+- Not done: the TV year picker, stale CarPlay lists and a folder at depth five, the blank-art Top Shelf tile,
+  the Mac studio window closing during a take, the class page's Open button; the watch is not embedded
+  (owner decision). Siri and App Intents are still not built.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

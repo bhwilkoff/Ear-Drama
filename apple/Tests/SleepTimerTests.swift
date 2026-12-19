@@ -21,6 +21,17 @@ struct SleepTimerTests {
         #expect(SleepTimer.options.dropFirst().allSatisfy { if case .minutes = $0 { true } else { false } })
     }
 
+    @Test func theCarsOneButtonCyclesEveryOptionThenOff() {
+        var timer = SleepTimer()
+        var seen: [SleepTimer.Option?] = []
+        for _ in 0..<(SleepTimer.options.count + 1) {
+            let next = timer.nextOption()
+            seen.append(next)
+            if let next { timer.set(next, now: t0) } else { timer.cancel() }
+        }
+        #expect(seen == SleepTimer.options.map { Optional($0) } + [nil])
+    }
+
     @Test func offNeverTouchesPlayback() {
         var timer = SleepTimer()
         let r1 = timer.tick(now: t0, remainingInEpisode: 2)

@@ -13,6 +13,8 @@ nonisolated enum TransportEvent: Equatable, Sendable {
     case sleepFired
     /// The player was stopped and emptied.
     case stopped
+    /// The listener moved the playhead, so they are no longer where the clock is.
+    case seeked
 }
 
 /// Listening live as a state machine, the web's `liveTick` and its
@@ -68,7 +70,7 @@ nonisolated struct LiveListening: Sendable {
         case .ended:
             waiting = true
             return .none
-        case .paused, .sleepFired, .stopped: return end()
+        case .paused, .sleepFired, .stopped, .seeked: return end()
         }
     }
 

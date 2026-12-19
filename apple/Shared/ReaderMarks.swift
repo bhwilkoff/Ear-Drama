@@ -237,18 +237,49 @@ extension ReaderModel {
     }
 
     func restoreMarks(_ gone: [Mark]) {
-        let have = Set(marks.map(\.id))
-        let back = gone.filter { !have.contains($0.id) }
+        let have = Set(marks.map(\.id)).union(lostMarks.map(\.id))
+        let all = gone.filter { !have.contains($0.id) }
         removedMarks = []
+        let lost = all.filter { removedLostIDs.contains($0.id) }
+        let back = all.filter { !removedLostIDs.contains($0.id) }
+        removedLostIDs = []
+        if !lost.isEmpty {
+            lostMarks += lost
+            persistMarks()
+        }
         guard !back.isEmpty else { return }
         marks += back
         persistMarks()
         relayoutIfPoints(back)
     }
 
+    /// A mark that is not placed is deleted with the same Undo as a placed one.
     func deleteLost(_ id: String) {
+        guard let gone = lostMarks.first(where: { $0.id == id }) else { return }
         lostMarks.removeAll { $0.id == id }
         persistMarks()
+        removedLostIDs.insert(gone.id)
+        removedMarks = [gone]
+        scheduleRemovedClear()
+        undoManager?.registerUndo(withTarget: self) { target in MainActor.assumeIsolated { target.restoreMarks([gone]) } }
+        undoManager?.setActionName("Delete")
+    }
+
+    func scheduleRemovedClear() {
+        removedTask?.cancel()
+        removedTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(6))
+            if !Task.isCancelled {
+                self?.removedMarks = []
+                self?.removedInks = []
+            }
+        }
+    }
+
+    /// The bar's one Undo: whatever the last Delete took.
+    func restoreRemoved() {
+        restoreInks(removedInks)
+        restoreMarks(removedMarks)
     }
 
     /// A tap on a mark opens it (its popover) and never turns the page or changes the studio's line.
@@ -653,6 +684,7 @@ struct MarksNotebook: View {
             }
         }
         .listStyle(.plain)
+        .overlay(alignment: .bottom) { MarkUndoBar(model: model) }
         .accessibilityIdentifier("marks-notebook")
     }
 
@@ -791,10 +823,10 @@ struct MarkUndoBar: View {
                     .font(TypeRamp.caption)
                     .foregroundStyle(Color.semanticWarning)
                     .accessibilityIdentifier("marks-notice")
-            } else if !model.removedMarks.isEmpty {
+            } else if !model.removedMarks.isEmpty || !model.removedInks.isEmpty {
                 HStack(spacing: Spacing.s3) {
                     Text("Deleted").font(TypeRamp.caption)
-                    Button("Undo") { model.restoreMarks(model.removedMarks) }
+                    Button("Undo") { model.restoreRemoved() }
                         .font(TypeRamp.caption.weight(.semibold))
                         .accessibilityIdentifier("marks-undo")
                 }
@@ -804,8 +836,8 @@ struct MarkUndoBar: View {
         .padding(.vertical, Spacing.s2)
         .background(.regularMaterial, in: Capsule())
         .padding(.bottom, 64)
-        .opacity(model.markNotice != nil || !model.removedMarks.isEmpty ? 1 : 0)
-        .allowsHitTesting(model.markNotice != nil || !model.removedMarks.isEmpty)
+        .opacity(model.markNotice != nil || !model.removedMarks.isEmpty || !model.removedInks.isEmpty ? 1 : 0)
+        .allowsHitTesting(model.markNotice != nil || !model.removedMarks.isEmpty || !model.removedInks.isEmpty)
         .sensoryFeedback(Haptic.error.feedback, trigger: model.markNotice)
     }
 }

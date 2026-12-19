@@ -490,6 +490,20 @@ final class RecordingSession {
         return true
     }
 
+    /// Close while a take is on: the take is kept as far as it went and the review shows, and the caller stays open
+    /// this once. False when nothing was being taken.
+    func stopForClose() -> Bool {
+        if run != nil, phase != .runReview {
+            pause()
+            return true
+        }
+        if case .listening = phase {
+            finishListening()
+            return true
+        }
+        return false
+    }
+
     /// The one control's second press: stop listening now.
     func stopListening() {
         guard case .listening = phase else { return }

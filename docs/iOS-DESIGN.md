@@ -1746,6 +1746,29 @@ device. Audit frames: `build/qa/duo-audit/` (local).
 
 Listed, not fixed. Each item names where it is.
 
+Closed 2026-12-19 (P09b unit 2 and 3): CarPlay Now Playing carries a speed button (cycles `AudioPlayer.speeds`), a
+sleep button (`SleepTimer.nextOption()`: each option, then off) and Up next (the player's `upNext` as a list); a link
+`eardrama://play/{id}` or `/episode/{id}?play=1` resumes the episode (all three platforms). Recast All asks first ("Recast
+all voices?", "Voices you picked by hand are cleared."). Deleting a mark, a not-placed mark or ink in the reader's notebook
+has the same Undo bar, drawn inside the notebook. Close in the reader, while a take is on, stops the take and keeps it
+(`RecordingSession.stopForClose()`); the Mac studio window still ends a take when it closes. Not done: CarPlay lists
+going stale while driving, a folder at the audio depth limit, the notebook's Not Placed delete confirmation.
+
+Closed 2026-12-19 (P09b unit 1, apple-listen F9 TV, F13, F14, F17, F21, F22, F26 to F28, F30 to F32, F34, G9, G13):
+a seek or skip ends Listening Live (`TransportEvent.seeked`; the few seconds
+heard again after a call do not); a page opened with no catalog draws
+`CatalogUnavailableView` with Try Again (`CatalogWait`); Search never offers
+"Add a Script" (Record's finder does); Up next, History and a play's
+productions have empty states, and History follows the finished ids; Surprise
+is a toolbar button on the Mac too; "Sign-in is not available."; Stations
+tuning takes one tap while it resolves; Level is `dial.medium`, `waveform`
+stays "sounding now"; Home's hero says "Just started" in its first minute;
+VoiceOver hears the time remaining; the empty Search result is a row under
+the field; Voices typed in the field search every voice; a failed download
+names its cause (Not enough space, No longer available, Connection lost), a
+single download larger than the free space fails with that cause, and a bulk
+plan on cellular says so and asks with "Download on Cellular".
+
 - **Listening live drifts at a speed other than 1x**: the offset is
   taken at join, and the player's speed is the listener's.
 
@@ -1765,10 +1788,9 @@ Listed, not fixed. Each item names where it is.
   (§5.7), not these two.
 - **An untitled episode falls back to its date, then the series name**
   (`EpisodeRow.displayTitle`); the web says "Untitled".
-- **Series browse facets are not counted against one another**
-  (`catalog.browseFacets()` takes no selection), so an offered choice
-  can yield zero rows; the web forbids that (`WEB-DESIGN` §10.5). Plays
-  follow the series under every sort; the web interleaves them.
+- **Plays follow the series under every sort**; the web interleaves them.
+  (Browse's facets are counted against one another since December 2026,
+  on the phone and the TV: `SearchNarrowing.browseCounts`.)
 - **Seasons are sections, not a scope** (`SeriesScreen`); the web and
   Android show one season at a time.
 - **The series link on Detail is a push**, so Home, Episode, Series
