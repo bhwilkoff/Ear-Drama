@@ -359,6 +359,17 @@ def build(src, dst, clean_only=False, loudness=None, transcripts=None, scripts=N
         for eid in rest:
             withheld["episodes"][eid] = bags[sk]
         served.difference_update(rest)
+    # DECISIONS 053: an undated recording served as a series of its own, which no program source names, from an item
+    # the build filed under many served series, is a piece of a grab bag (032) and goes with the bag's reason.
+    first_item = dict(s.execute("SELECT episode_id, archive_id FROM recordings WHERE rank = 0"))
+    programs = (set(names) - own_key) | set(DT.program_witnesses(s))
+    rows = [r for r in s.execute("SELECT id, series_key, air_date FROM episodes") if r[0] in served]
+    pieces = DT.bag_pieces(rows, first_item, programs, RA.BAG_FEEDS)
+    for eid, sk in s.execute("SELECT id, series_key FROM episodes"):
+        if sk in pieces and eid in served:
+            withheld["series"][sk] = "series_is_a_grab_bag"
+            withheld["episodes"][eid] = "series_is_a_grab_bag"
+            served.discard(eid)
     script_of, script_report = ES.links(s, served, ES.load_bundle() if scripts is None else scripts)
     script_out = ES.link_outs(s, served)
     print(json.dumps({"episodeScripts": script_report}), file=sys.stderr)
@@ -814,21 +825,10 @@ def split_productions(s, by_series_eps, served, got, series, shown_name, eps_fol
             units.append((rest_name or parent, rest, None, None, []))
         if keep is None:
             keep = len(prods) if rest and rest_name is None else max(range(len(prods)), key=lambda i: (len(prods[i]["eps"]), -i))
-        for i, (name, es, first, last, wits) in enumerate(units):
-            if i == keep:
-                key = k
-                shown_name[k] = name
-            elif rest and i == len(prods) and DT.name_tokens(name) == DT.name_tokens(shown_name.get(k) or parent):
-                key = k   # CT-05: the broadcasts the evidence does not place stay in the show they were filed under
-            else:
-                key = RA.P.norm_series(name)
-                if key in used:
-                    dated = sorted(eps[e][0] for e in es if eps[e][0] and DT.FULL_DATE.match(eps[e][0]))
-                    key = f"{key}{(first or (dated[0] if dated else ''))[:4] or 'undated'}"
-                n = 2
-                while key in used:
-                    key, n = f"{key.rstrip('0123456789')}{n}", n + 1
-                used.add(key)
+        shown_name[k] = units[keep][0]
+        keys = unit_keys(k, [(u[0], [eps[e][0] for e in u[1]], u[2]) for u in units], keep, used)
+        for i, ((name, es, first, last, wits), key) in enumerate(zip(units, keys)):
+            if key != k:
                 shown_name[key] = name
                 for eid in es:
                     moved[eid] = key
@@ -837,6 +837,31 @@ def split_productions(s, by_series_eps, served, got, series, shown_name, eps_fol
                                              "witnesses": [f"{n} ({c})" for n, c in wits],
                                              "unplaced": first is None and i == len(prods)})
     return moved, report
+
+
+def unit_keys(k, units, keep, used):
+    """The series key of each production a split finds in series `k` (DECISIONS 035, 053). `units`: [(name, its air
+    dates, first date)]; the unit at `keep` keeps `k`; `used`: the keys already taken (grows). Productions under one
+    name are one show and share one key (Lights Out's 1936-43 and 1945-47 runs, Chandu's two serials); a production
+    under another name takes the key of its name, with its first year when that key is taken."""
+    by_name = {tuple(DT.name_tokens(units[keep][0])): k}
+    out = []
+    for i, (name, dates, first) in enumerate(units):
+        t = tuple(DT.name_tokens(name))
+        if i == keep or t in by_name:
+            out.append(by_name.get(t, k))
+            continue
+        key = RA.P.norm_series(name)
+        if key in used:
+            dated = sorted(d for d in dates if d and DT.FULL_DATE.match(d))
+            key = f"{key}{(first or (dated[0] if dated else ''))[:4] or 'undated'}"
+        n = 2
+        while key in used:
+            key, n = f"{key.rstrip('0123456789')}{n}", n + 1
+        used.add(key)
+        by_name[t] = key
+        out.append(key)
+    return out
 
 
 def production_inputs(s, eps_of, members_of, shown_name, eps_fold=None):
@@ -1000,6 +1025,15 @@ def fold_same_broadcasts(s, by_series_eps, served, series, got, display, compose
             break
         rules.update({k: [r, "shared"] for k, r in gone.items()})
         cur = DT.resolve_chains({**cur, **gone})
+    # DECISIONS 053: an upload-named single whose night and title a program source's record names is that program's.
+    as_copies, _shared = DT.same_broadcasts(broadcast_rows(cur), info(cur))   # another series' broadcast folds as a copy
+    witnessed = DT.witnessed_singles(*single_witness_inputs(s, eps_of, series, cur, display, shown_name, set(as_copies)),
+                                     shown_name)
+    witnessed = {k: v for k, v in witnessed.items() if k not in cur and not series.get(v[0], {}).get("bag")}
+    if witnessed:
+        rules.update({k: [p, "witness"] for k, (p, _src) in witnessed.items()})
+        report["witnessed"] = {k: [p, src] for k, (p, src) in sorted(witnessed.items())}
+        cur = DT.resolve_chains({**cur, **{k: p for k, (p, _src) in witnessed.items()}})
     folds, _shared = DT.same_broadcasts(broadcast_rows(cur), info(cur))
     moved = {eid for eid, (k0, _a, _n) in eps_of.items() if cur.get(k0, k0) != k0}
     rows = {eid: (cur.get(k0, k0), air, display.get(eid) or "", eid in composed, k0, eid in clean)
@@ -1025,6 +1059,41 @@ def fold_same_broadcasts(s, by_series_eps, served, series, got, display, compose
     report["series"] = {k: [cur[k], rules[k][1] if k in rules else "merge_into"] for k in sorted(cur)}
     report["episodes"] = folds
     return cur
+
+
+def single_witness_inputs(s, eps_of, series, cur, display, shown_name, as_copies=()):
+    """DECISIONS 053: the (singles, witnesses) display_text.witnessed_singles reads. Singles: each upload-named,
+    non-LibriVox series (after the folds so far) serving one broadcast with a full air date, with its own texts (the
+    display title, the research title, the series name). Witnesses: each night's records that name a program, from
+    RadioGOLDINdex (goldin_records) and the logs (episode_witnesses), each under the served key its series folded into.
+    A single whose broadcast another series serves (`as_copies`, same_broadcasts) is left to fold there as a copy."""
+    count = {}
+    for eid, (k0, air, _n) in eps_of.items():
+        count.setdefault(cur.get(k0, k0), []).append((eid, air))
+    raw = dict(s.execute("SELECT id, title FROM main.episodes"))
+    singles = {}
+    for k, eps in count.items():
+        v = series.get(k) or {}
+        if len(eps) != 1 or k in cur or not v.get("own") or v.get("bag") or v.get("librivox"):
+            continue
+        eid, air = eps[0]
+        if air and DT.FULL_DATE.match(air) and eid not in as_copies:
+            singles[k] = (air, [display.get(eid), raw.get(eid), shown_name.get(k)])
+    nights = {a for a, _t in singles.values()}
+    witnesses = {}
+    def add(k, air, title, src):
+        k = cur.get(k, k)
+        if air in nights and k in series and k in count:
+            witnesses.setdefault(air, []).append((k, title, src))
+    if has_table(s, "goldin_records"):
+        for k, air, title, c in s.execute("SELECT series_key, air_date, title, catalognum FROM goldin_records "
+                                          "WHERE series_key IS NOT NULL AND title IS NOT NULL"):
+            add(k, air, title, f"goldin:{c}")
+    if has_table(s, "episode_witnesses"):
+        for k, air, title, src in s.execute("SELECT series_key, air_date, title, source FROM episode_witnesses "
+                                            "WHERE series_key IS NOT NULL AND title IS NOT NULL"):
+            add(k, air, title, src)
+    return singles, witnesses
 
 
 def write_forwarding(d, previous, forwarding_from):

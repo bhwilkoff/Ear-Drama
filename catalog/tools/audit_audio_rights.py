@@ -286,6 +286,15 @@ def foreign_language(ep, item_language, item_text=None):
     return ev
 
 
+US_SERVICE_COLLECTIONS = {"armedforcesradioservice"}
+
+
+def us_service_item(collections):
+    """An archive.org item in the Armed Forces Radio Service collection: a US government service broadcasting abroad
+    (DECISIONS 033's exemption), whose description's history of the BBC or the CBC names no producer (DECISIONS 053)."""
+    return bool(US_SERVICE_COLLECTIONS & set(collections or ()))
+
+
 def foreign_series(item_texts):
     """Evidence that a series is a non-US production, or None: its items' own metadata names a non-US broadcaster
     on two recordings and half of them, or on its only recording (DECISIONS 032: the two-recording floor let every

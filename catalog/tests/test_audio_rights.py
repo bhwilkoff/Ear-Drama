@@ -254,6 +254,12 @@ def foreign_series_needs_its_items_to_name_the_broadcaster():
 
 
 @case
+def an_armed_forces_radio_item_is_a_us_service_and_its_bbc_history_names_no_producer():
+    assert A.us_service_item(["oldtimeradio", "armedforcesradioservice", "radioprograms"])   # DECISIONS 053
+    assert not A.us_service_item(["oldtimeradio"]) and not A.us_service_item(None)   # control: any other item is read
+
+
+@case
 def a_modern_date_in_its_own_name_is_post_1972_and_a_bracketed_note_is_not():
     j = A.judge(ep(date=None, title="A Slow Air", recordings=[rec(file="BBC R4 SD - A Slow Air 20121201.mp3")]), ctx())
     assert (j["rec_bucket"], j["evidence"][0]["date_in_name"]) == ("rec_post_1972", "2012-12-01"), j

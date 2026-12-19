@@ -157,6 +157,12 @@ check("control: nothing to compare", DT.repair_apostrophe("Dads Army", None), "D
 # P-7 job E: scope reasons and music records.
 check("a V-Disc is a music record", DT.episode_out_of_scope("048 V-Disc A Chorus and Organ - Joy To The World"), "out_of_scope_music_record")
 check("control: a radio show", DT.episode_out_of_scope("Suspense, April 26, 1952"), None)
+check("an AFRS Music Transcription Library disc is a music record (DECISIONS 053)",
+      [DT.episode_out_of_scope(t) for t in ("AFRS P-1805 - Music Transcription Library - Ralph Marterie",
+                                            "AFRS P-899 - Basic Music Library - Louis Armstrong & Jack Teagarden")],
+      ["out_of_scope_music_record"] * 2)
+check("control: a variety show's first song names no music record",
+      DT.episode_out_of_scope("Double Feature - first Song What a Difference a Day Makes"), None)
 check("scope kinds map to reason codes", sorted(DT.SCOPE_REASONS.values()),
       ["out_of_scope_concert", "out_of_scope_lecture", "out_of_scope_music_set", "out_of_scope_sports"])
 
