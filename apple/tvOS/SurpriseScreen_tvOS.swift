@@ -26,7 +26,7 @@ struct SurpriseScreen_tvOS: View {
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: TV.rowGap) {
                 if !loaded {
-                    ProgressView().frame(maxWidth: .infinity).padding(.top, 200)
+                    CatalogWait { ProgressView().frame(maxWidth: .infinity).padding(.top, 200) }
                 } else if episode == nil && evening == nil && script == nil {
                     EmptyState("Nothing to pick from yet", systemImage: "shuffle")
                 }

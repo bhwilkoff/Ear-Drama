@@ -24,7 +24,7 @@ struct SurpriseScreen: View {
         ScrollView {
             picks {
                 if !loaded {
-                    SkeletonRows(count: 3)
+                    CatalogWait { SkeletonRows(count: 3) }
                 } else if episode == nil && evening == nil && script == nil {
                     EmptyState("Nothing to pick from yet", systemImage: "shuffle")
                 }

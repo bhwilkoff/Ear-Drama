@@ -14,6 +14,7 @@ struct SiteLinkRows: View {
             }
             .lineLimit(1)
             .fixedSize()
+            .focusable()
         }
         #else
         Link("Acknowledgments", destination: SiteLinks.credits)

@@ -170,9 +170,8 @@ private struct ListenScreen_tvOS: View {
                         HomeChipShelf_tvOS(title: "By length", chips: rows.length)
                         if !voices.isEmpty {
                             TVShelf(title: "Most heard voices") {
-                                Button("All") { app.openBrowseVoices() }
-                            } content: {
                                 ForEach(voices) { VoiceLink(row: $0) }
+                                Button("All voices") { app.openBrowseVoices() }
                             }
                         }
                         nightShelf(skipping: rows.above)
@@ -237,7 +236,7 @@ private struct ListenScreen_tvOS: View {
             let label = heroLabel(on)
             TVHero(kicker: "On the air \u{00B7} \(on.kicker)", title: onAirSeries?.name ?? on.episode.series,
                    subtitle: HomeShows.heroTitle(on.episode.title, id: on.episode.id),
-                   facts: ["\(on.minutesIn(now)) min in"],
+                   facts: [on.minutesInText(now)],
                    genre: onAirSeries?.genre, art: onAirSeries?.windowArt, pictureName: on.episode.series,
                    years: onAirSeries?.yearCounts, clearance: TV.rootClearance, label: label) {
                 Button {
@@ -611,11 +610,15 @@ private struct SearchScreen_tvOS: View {
     }
 
     private var filters: some View {
-        HStack(spacing: Spacing.s6) {
+        let counts = fieldBase.isEmpty ? nil : SearchNarrowing.browseCounts(fieldBase, filtersNow, scripted: [])
+        return HStack(spacing: Spacing.s6) {
             if !genres.isEmpty {
                 Picker("Genre", selection: $genre) {
                     Text("Any genre").tag(String?.none)
-                    ForEach(genres, id: \.self) { Text(GenreDisplay.name($0)).tag(String?.some($0)) }
+                    ForEach(genres.filter { g in counts.map { ($0.genres[g] ?? 0) > 0 } ?? true || g == genre }, id: \.self) { g in
+                        let n = counts?.genres[g]
+                        Text(n.map { "\(GenreDisplay.name(g)) (\($0.formatted()))" } ?? GenreDisplay.name(g)).tag(String?.some(g))
+                    }
                 }
                 .pickerStyle(.menu)
             }
@@ -623,6 +626,9 @@ private struct SearchScreen_tvOS: View {
                 ForEach(SeriesSort.allCases, id: \.self) { Text($0.title).tag($0) }
             }
             .pickerStyle(.menu)
+            if let decade {
+                Button("\(String(decade))s") { self.decade = nil }
+            }
             if genre != nil || decade != nil {
                 Button("Clear") { genre = nil; decade = nil }
             }
@@ -705,7 +711,7 @@ private struct SeriesScreen_tvOS: View {
     var body: some View {
         Group {
             switch page {
-            case .none: ProgressView()
+            case .none: CatalogWait { ProgressView() }
             case .some(.none): EmptyState("Series not found", systemImage: "questionmark.square.dashed")
             case let .some(.some(page)): content(page)
             }
@@ -783,7 +789,7 @@ private struct PersonScreen_tvOS: View {
     var body: some View {
         Group {
             switch page {
-            case .none: ProgressView()
+            case .none: CatalogWait { ProgressView() }
             case .some(.none): EmptyState("Person not found", systemImage: "questionmark.square.dashed")
             case let .some(.some(page)):
                 let groups = page.groups(newestFirst: newestFirst)
@@ -797,11 +803,11 @@ private struct PersonScreen_tvOS: View {
                                label: LabelItem(kind: .person, name: page.person.name, first: PersonShows.span(page.episodes).first,
                                                 last: PersonShows.span(page.episodes).last)) {
                             if page.episodes.count > 1 {
-                                Button {
-                                    newestFirst.toggle()
-                                } label: {
-                                    Label(newestFirst ? "Newest first" : "Oldest first", systemImage: "arrow.up.arrow.down")
+                                Picker("Order", selection: $newestFirst) {
+                                    Text("Oldest first").tag(false)
+                                    Text("Newest first").tag(true)
                                 }
+                                .pickerStyle(.menu)
                             }
                         }
                         if groups.count > 1 {
@@ -861,7 +867,7 @@ private struct EpisodeScreen_tvOS: View {
     var body: some View {
         Group {
             switch detail {
-            case .none: ProgressView()
+            case .none: CatalogWait { ProgressView() }
             case .some(.none): EmptyState("Episode not found", systemImage: "questionmark.square.dashed")
             case let .some(.some(detail)): content(detail)
             }

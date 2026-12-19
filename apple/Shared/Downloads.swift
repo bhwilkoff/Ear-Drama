@@ -67,7 +67,7 @@ struct DownloadControl: View {
             }
         case .failed:
             HStack(spacing: Spacing.s3) {
-                Label("Download failed", systemImage: "exclamationmark.triangle")
+                Label(downloads.record(for: id)?.failureLine ?? "Download failed", systemImage: "exclamationmark.triangle")
                     .foregroundStyle(Color.semanticError)
                 Spacer(minLength: 0)
                 if detail.episode.isDownloadable {
@@ -234,13 +234,13 @@ struct SeriesDownloadMenu: View {
             presenting: plan
         ) { plan in
             if DownloadSpace.refusal(needed: plan.estimatedBytes, free: DownloadSpace.freeBytes()) == nil {
-                Button("Download") { downloads.download(plan) }
+                Button(catalog.isExpensive ? "Download on Cellular" : "Download") { downloads.download(plan) }
             }
         } message: { plan in
             if let line = DownloadSpace.refusal(needed: plan.estimatedBytes, free: DownloadSpace.freeBytes()) {
                 Text(verbatim: line)
             } else if let bytes = plan.estimatedBytes {
-                Text(verbatim: "About \(bytes.byteText).")
+                Text(verbatim: catalog.isExpensive ? "About \(bytes.byteText). You are on cellular." : "About \(bytes.byteText).")
             }
         }
         .confirmationDialog("Remove this series' downloads?", isPresented: $confirmingRemove) {
@@ -282,7 +282,7 @@ struct DownloadRowLabel: View {
                         .frame(maxWidth: 80)
                         .accessibilityLabel("Downloading")
                 case .failed:
-                    Text("Download failed").foregroundStyle(Color.semanticError)
+                    Text(record.failureLine).foregroundStyle(Color.semanticError)
                 }
             }
             .font(TypeRamp.caption)

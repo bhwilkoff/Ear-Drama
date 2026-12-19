@@ -73,6 +73,30 @@ struct DownloadAndExportFixesTests {
         #expect(DownloadSpace.refusal(needed: 5, free: nil) == nil)
     }
 
+    @Test func aFailedDownloadNamesTheCauseThePersonCanActOn() {
+        #expect(DownloadRecord.failureCause(status: 200, error: CocoaError(.fileWriteOutOfSpace)) == .noSpace)
+        #expect(DownloadRecord.failureCause(status: 404, error: CocoaError(.fileReadCorruptFile)) == .notFound)
+        #expect(DownloadRecord.failureCause(status: nil, error: URLError(.networkConnectionLost)) == .network)
+        #expect(DownloadRecord.failureCause(status: 200, error: CocoaError(.fileReadCorruptFile)) == nil)
+        let line = { (c: DownloadRecord.Cause?) in
+            DownloadRecord(episodeID: "a|1", title: "T", seriesName: "S", seriesKey: "a",
+                           remoteURL: URL(string: "https://archive.org/x.mp3")!, fileName: "f", state: .failed,
+                           addedAt: Date(), token: "t", cause: c).failureLine
+        }
+        #expect(line(.noSpace) == "Download failed: not enough space")
+        #expect(line(nil) == "Download failed")
+    }
+
+    @Test @MainActor func aSingleDownloadLargerThanTheFreeSpaceFailsWithItsCauseAndStartsNothing() {
+        let transport = FakeTransport()
+        let store = DownloadStore(directory: dir, transport: transport)
+        store.freeBytes = { 1_000 }
+        store.download(episodeID: "s|1", title: "T", seriesName: "S", seriesKey: "s",
+                       url: URL(string: "https://archive.org/download/x/1.mp3")!, estimatedBytes: 50_000_000)
+        #expect(store.record(for: "s|1")?.state == .failed && store.record(for: "s|1")?.cause == .noSpace)
+        #expect(transport.begun.isEmpty)
+    }
+
     @Test @MainActor func retryFailedRestartsEveryInterruptedDownloadOnce() async {
         let transport = FakeTransport()
         let store = DownloadStore(directory: dir, transport: transport)

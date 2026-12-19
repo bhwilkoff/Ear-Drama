@@ -35,9 +35,7 @@ struct ContinueView_watchOS: View {
                     Text("Waiting on the phone")
                         .foregroundStyle(.secondary)
                 } else {
-                    ForEach(history.inProgressIDs, id: \.self) { id in
-                        Text(id)
-                    }
+                    Text(history.inProgressIDs.count == 1 ? "1 episode started" : "\(history.inProgressIDs.count) episodes started")
                 }
             }
             .navigationTitle("Continue")

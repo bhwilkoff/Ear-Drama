@@ -11,6 +11,7 @@ struct RadioScreen: View {
     @State private var load: RadioLoad = .loading
     @State private var stations: StationsLoad = .loading
     @State private var attempt = 0
+    @State private var tuning = false
     /// The year the listener picked for today, or nil for the published one.
     @State private var picked: String?
 
@@ -206,12 +207,15 @@ private struct StationsSection: View {
         return StationRow(name: station.name, genre: station.genre, slot: on?.slot,
                           note: on.flatMap { $0.slot.playableEpisode == nil ? RadioClock.gapNote($0.slot) : nil },
                           isLive: live.station == station.genre,
-                          canListen: on?.slot.playableEpisode != nil) {
+                          canListen: on?.slot.playableEpisode != nil && !tuning) {
+            guard !tuning else { return }
+            tuning = true
             Task {
                 let slots = StationClock.ahead(station.slots, from: Date())
                 let details = await StationsLoad.details(slots, catalog: catalog)
                 player.isMuted = store.isMuted
                 live.tuneIn(station: station, slots: slots, details: details)
+                tuning = false
             }
         } stop: { stopLive() }
     }

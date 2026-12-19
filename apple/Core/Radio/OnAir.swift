@@ -32,8 +32,11 @@ nonisolated struct OnAirNow: Equatable, Sendable {
     /// Whole minutes since the slot started.
     func minutesIn(_ now: Date) -> Int { max(0, Int(now.timeIntervalSince(slot.utcStart) / 60)) }
 
+    /// "Just started" in the first minute, so the line never reads "0 min in".
+    func minutesInText(_ now: Date) -> String { minutesIn(now) == 0 ? "Just started" : "\(minutesIn(now)) min in" }
+
     /// "{episode title} · {N} min in".
-    func eventFacts(_ now: Date) -> [String?] { [episode.title, "\(minutesIn(now)) min in"] }
+    func eventFacts(_ now: Date) -> [String?] { [episode.title, minutesInText(now)] }
 
     static func pick(day: TonightDay?, stations: [Station], now: Date) -> OnAirNow? {
         if let day {

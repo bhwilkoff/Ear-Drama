@@ -28,6 +28,31 @@ nonisolated struct DownloadRecord: Codable, Hashable, Sendable, Identifiable {
     /// before this record was re-created carries a different token and is
     /// ignored, so it can never fill the new record with the old bytes.
     var token: String
+    /// Why a failed download failed, when the system said: the one thing the person can act on.
+    var cause: Cause?
+
+    enum Cause: String, Codable, Sendable {
+        case noSpace, notFound, network
+
+        var line: String {
+            switch self {
+            case .noSpace: "Not enough space"
+            case .notFound: "No longer available"
+            case .network: "Connection lost"
+            }
+        }
+    }
+
+    /// "Download failed", then the cause when it is known.
+    var failureLine: String { cause.map { "Download failed: \($0.line.lowercased())" } ?? "Download failed" }
+
+    /// What a finished transfer's error and HTTP status say about why it failed.
+    nonisolated static func failureCause(status: Int?, error: Error) -> Cause? {
+        if (error as? CocoaError)?.code == .fileWriteOutOfSpace { return .noSpace }
+        if status == 404 || status == 410 { return .notFound }
+        if error is URLError { return .network }
+        return nil
+    }
 
     var id: String { episodeID }
     var isActive: Bool { state == .queued || state == .downloading }
@@ -39,7 +64,7 @@ nonisolated struct DownloadRecord: Codable, Hashable, Sendable, Identifiable {
 extension DownloadRecord {
     private enum CodingKeys: String, CodingKey {
         case episodeID, title, seriesName, seriesKey, remoteURL, fileName, state
-        case receivedBytes, expectedBytes, addedAt, token
+        case receivedBytes, expectedBytes, addedAt, token, cause
     }
 
     /// A record written before the key was stored has none: it reads the key out of its id
@@ -58,6 +83,7 @@ extension DownloadRecord {
         expectedBytes = try c.decodeIfPresent(Int64.self, forKey: .expectedBytes) ?? 0
         addedAt = try c.decode(Date.self, forKey: .addedAt)
         token = try c.decode(String.self, forKey: .token)
+        cause = try c.decodeIfPresent(Cause.self, forKey: .cause)
     }
 
     /// Only for a record with no stored key (see `init(from:)`).
@@ -168,6 +194,8 @@ final class DownloadStore {
     @ObservationIgnored private let transport: DownloadTransport
     @ObservationIgnored private var lastPublish: [String: Date] = [:]
     @ObservationIgnored private let fileManager = FileManager.default
+    /// What the device has free; a test sets it.
+    @ObservationIgnored var freeBytes: () -> Int64? = { DownloadSpace.freeBytes() }
 
     static let indexName = "index.json"
     static let partialExtension = "partial"
@@ -252,22 +280,24 @@ final class DownloadStore {
     func download(_ detail: EpisodeDetail) {
         guard detail.episode.isDownloadable, let recording = detail.defaultRecording else { return }
         download(episodeID: detail.episode.id, title: detail.episode.displayTitle,
-                 seriesName: detail.episode.seriesName, seriesKey: detail.episode.seriesKey, url: recording.url)
+                 seriesName: detail.episode.seriesName, seriesKey: detail.episode.seriesKey, url: recording.url,
+                 estimatedBytes: DownloadRequest(detail)?.estimatedBytes)
     }
 
     func download(episodeID: String, title: String, seriesName: String, seriesKey: String, url: URL,
-                  now: Date = Date()) {
+                  estimatedBytes: Int64? = nil, now: Date = Date()) {
         if let existing = records[episodeID], existing.state != .failed { return }
         if let stale = records[episodeID] { deleteFiles(of: stale) }
+        let refused = DownloadSpace.refusal(needed: estimatedBytes, free: freeBytes()) != nil
         let ext = url.pathExtension.isEmpty ? "mp3" : url.pathExtension.lowercased()
         let record = DownloadRecord(
             episodeID: episodeID, title: title, seriesName: seriesName, seriesKey: seriesKey,
             remoteURL: url,
-            fileName: "\(Self.fileStem(episodeID)).\(ext)", state: .queued, addedAt: now,
-            token: UUID().uuidString)
+            fileName: "\(Self.fileStem(episodeID)).\(ext)", state: refused ? .failed : .queued, addedAt: now,
+            token: UUID().uuidString, cause: refused ? .noSpace : nil)
         records[episodeID] = record
         saveIndex()
-        transport.begin(token: record.token, url: url)
+        if !refused { transport.begin(token: record.token, url: url) }
     }
 
     /// The downloads that ended in failure (a relaunch that lost them counts), oldest first.
@@ -431,6 +461,7 @@ final class DownloadStore {
             print("[DownloadStore] \(r.episodeID) did not save: status \(httpStatus ?? 0), \(error.localizedDescription)")
             deleteFiles(of: r)
             r.state = .failed
+            r.cause = DownloadRecord.failureCause(status: httpStatus, error: error)
         }
         records[r.episodeID] = r
         saveIndex()
@@ -444,6 +475,7 @@ final class DownloadStore {
         lastPublish[token] = nil
         deleteFiles(of: r)
         r.state = .failed
+        r.cause = .network
         records[r.episodeID] = r
         saveIndex()
     }

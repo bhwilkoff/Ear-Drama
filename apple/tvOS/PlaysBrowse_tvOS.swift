@@ -3,7 +3,7 @@ import SwiftUI
 
 // Browse's Plays scope on the TV (B31 §3.7, tvOS-DESIGN §4.2): the library's data shelves as focus shelves of play
 // tiles, each headed by the rule that fills it, with the count. No facets, no scenes, no search by line and no record
-// door: the TV records nothing. A tile is a focus stop with no page to open until the reader reaches the TV (B21). The
+// door: the TV records nothing. A tile opens a small page naming the play and where it is read and recorded (B21). The
 // index and the collections come through the one APIClient and are kept only in the URL cache (Caches).
 
 struct PlaysBrowse_tvOS: View {
@@ -62,10 +62,12 @@ struct PlaysBrowse_tvOS: View {
 }
 
 /// A play as the grammar's tile at ten feet: its window (a picture of the play, else its label), the name, the cast
-/// fingerprint, "N voices" and "About M min", on the form's board. It lifts under focus and opens nothing yet.
+/// fingerprint, "N voices" and "About M min", on the form's board. It lifts under focus; Select opens the play's
+/// board and the one fact that a play is read and recorded on a phone, tablet or Mac.
 struct PlayTile_tvOS: View {
     let row: PlayRow
     @FocusState private var focused: Bool
+    @State private var about = false
 
     var body: some View {
         // The card style's lift by hand: `.hoverEffect(.highlight)` drew no mark on Ben Bedroom (2026-11-26), so the
@@ -77,7 +79,31 @@ struct PlayTile_tvOS: View {
             .brightness(focused ? 0 : -0.06)
             .shadow(color: .black.opacity(focused ? 0.45 : 0), radius: focused ? 24 : 0, y: focused ? 14 : 0)
             .animation(.easeOut(duration: 0.15), value: focused)
+            .onTapGesture { about = true }
+            .sheet(isPresented: $about) { PlayAbout_tvOS(row: row) }
             .accessibilityIdentifier("tv-play-tile")
+    }
+}
+
+private struct PlayAbout_tvOS: View {
+    let row: PlayRow
+
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: Spacing.s6) {
+                Text(verbatim: row.title).font(TypeRamp.sectionHeader)
+                if !row.authorLine.isEmpty {
+                    Text(verbatim: row.authorLine).foregroundStyle(Color.brandTextMuted)
+                }
+                EventLine(facts: [row.voicesText, row.minutesText])
+                Text("Read and record on iPhone, iPad or Mac.")
+                NavigationLink { ReadPairHost() } label: {
+                    Label("Show a Reading", systemImage: "tv")
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .padding(80)
+        }
     }
 }
 #endif

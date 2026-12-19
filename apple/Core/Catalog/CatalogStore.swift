@@ -20,6 +20,8 @@ final class CatalogStore {
     /// True when the open catalog is the bundled seed, not a full download.
     private(set) var isSeed = true
     private(set) var isOnline = true
+    /// True on cellular or a hotspot, where a bulk download asks first.
+    private(set) var isExpensive = false
 
     /// A view's `.task(id:)` key: changes when the catalog becomes ready and
     /// again on every swap, so a screen loads once the data is there.
@@ -90,7 +92,11 @@ final class CatalogStore {
         if forced { isOnline = false }
         monitor.pathUpdateHandler = { @Sendable [weak self] path in
             let online = Connectivity.isOnline(pathSatisfied: path.status == .satisfied, forcedOffline: forced)
-            Task { @MainActor in self?.isOnline = online }
+            let expensive = path.isExpensive
+            Task { @MainActor in
+                self?.isOnline = online
+                self?.isExpensive = expensive
+            }
         }
         monitor.start(queue: DispatchQueue(label: "app.eardrama.network"))
     }

@@ -151,15 +151,13 @@ struct ListenScreen: View {
             }
         }
         .navigationTitle("Ear Drama")
-        #if os(iOS)
-        // The way to Surprise (iOS-DESIGN §3.1, §4.1): a push, never a section.
+        // The way to Surprise (iOS-DESIGN §3.1, §4.1; macOS-DESIGN §3.1): a push, never a section.
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button { store.push(Route.surprise) } label: { Label("Surprise", systemImage: "shuffle") }
                     .accessibilityIdentifier("surprise")
             }
         }
-        #endif
         .task(id: catalog.loadKey) {
             guard catalog.state == .ready else { return }
             let loadedDay = await HomeDay.load(catalog)
@@ -401,12 +399,6 @@ struct SearchScreen: View {
             }
         }
         .pageMargins()
-        .overlay {
-            if scope == .shows, catalog.state != .unavailable, let series, shownSeries(series).isEmpty {
-                EmptyState("Nothing matches", systemImage: "line.3.horizontal.decrease.circle",
-                           action: .init(title: "Clear Filters") { clear() })
-            }
-        }
         #if os(iOS)
         // The pinned controls already stand off the list; the grouped List's own 35 pt on top of them read as a hole.
         .contentMargins(.top, Spacing.s2, for: .scrollContent)
@@ -541,6 +533,11 @@ struct SearchScreen: View {
                                 .font(TypeRamp.caption)
                                 .multilineTextAlignment(.trailing)
                         }
+                    }
+                    if listed.isEmpty, catalog.state != .unavailable {
+                        EmptyState("Nothing matches", systemImage: "line.3.horizontal.decrease.circle",
+                                   action: .init(title: "Clear Filters") { clear() })
+                            .frame(maxWidth: .infinity)
                     }
                     if sort == .name && !items.isEmpty {
                         fieldColumn(field)
@@ -779,7 +776,7 @@ struct SeriesScreen: View {
         Group {
             switch page {
             case .none:
-                List { SkeletonRows(count: 10) }
+                CatalogWait { List { SkeletonRows(count: 10) } }
             case .some(.none):
                 EmptyState("Series not found", systemImage: "questionmark.square.dashed")
             case let .some(.some(page)):
@@ -932,7 +929,7 @@ struct EpisodeScreen: View {
         Group {
             switch detail {
             case .none:
-                List { SkeletonRows(count: 4) }
+                CatalogWait { List { SkeletonRows(count: 4) } }
             case .some(.none):
                 EmptyState("Episode not found", systemImage: "questionmark.square.dashed")
             case let .some(.some(detail)):
@@ -1175,7 +1172,7 @@ struct PersonScreen: View {
         Group {
             switch page {
             case .none:
-                List { SkeletonRows(count: 10) }
+                CatalogWait { List { SkeletonRows(count: 10) } }
             case .some(.none):
                 EmptyState("Person not found", systemImage: "questionmark.square.dashed")
             case let .some(.some(page)):
@@ -1334,7 +1331,6 @@ struct SearchResultsList: View {
     var onCounts: (SearchFacetCounts?) -> Void = { _ in }
     @Environment(CatalogStore.self) private var catalog
     @Environment(PlaysLibrary.self) private var plays
-    @Environment(AppStore.self) private var app
     @State private var results: SearchResults?
     @State private var searchedFor: Key?
 
@@ -1358,8 +1354,7 @@ struct SearchResultsList: View {
                     EmptyState("No matches for “\(query)”", systemImage: "line.3.horizontal.decrease.circle",
                                action: onClear.map { clear in EmptyState.Action(title: "Clear Filters") { clear() } })
                 } else if results.isEmpty && !foundPlays && mine.isEmpty {
-                    EmptyState("No matches for “\(query)”", systemImage: "magnifyingglass",
-                               action: .init(title: "Add a Script") { app.wantsAddScript = true })
+                    EmptyState("No matches for “\(query)”", systemImage: "magnifyingglass")
                 } else {
                     PageBody {
                         if !mine.isEmpty {
@@ -1404,13 +1399,6 @@ struct SearchResultsList: View {
                                     .pageRow()
                                     .playContextMenu(episode.id)
                                 }
-                            }
-                        }
-                        // A search that found no play: the person may have the words themselves.
-                        if !filtered && !foundPlays && mine.isEmpty {
-                            PageSection {
-                                Button { app.wantsAddScript = true } label: { Label("Add a Script", systemImage: "plus") }
-                                    .gridRow(.words)
                             }
                         }
                         if !results.transcript.isEmpty {

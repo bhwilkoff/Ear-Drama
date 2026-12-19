@@ -79,6 +79,16 @@ struct CatalogUnavailableView: View {
     }
 }
 
+/// A page's wait: its placeholder while the catalog opens, the unavailable view with Try Again when it cannot.
+struct CatalogWait<Placeholder: View>: View {
+    @Environment(CatalogStore.self) private var catalog
+    @ViewBuilder var placeholder: Placeholder
+
+    var body: some View {
+        if catalog.state == .unavailable { CatalogUnavailableView() } else { placeholder }
+    }
+}
+
 /// Shown where playback needs the network and there is none: a warning the
 /// listener cannot otherwise discover until Play fails.
 struct OfflineNotice: View {

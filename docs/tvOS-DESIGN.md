@@ -585,6 +585,14 @@ The rights line, the transcript label, and volume leveling are as in
 
 ## §12 Open (what the code does not yet meet)
 
+Closed 2026-12-19 (P09b unit 1): the Genre menu offers counted choices and a
+set decade is a button naming it ("1960s") before Clear; the person page's order
+is a menu (Oldest first, Newest first); About's addresses take focus; a
+station with nothing playable is disabled and a gap slot is a focus stop
+without a press; a play tile opens a page with its facts, "Read and record on
+iPhone, iPad or Mac." and Show a Reading; Home's voices shelf ends with an All
+voices tile; pages opened with no catalog show Try Again.
+
 - **Focus is claimed by `defaultFocus` alone**, which the template's §6.2
   calls unreliable on tvOS; pressed on the set 2026-11-04 it held on every page.
 - **Search's browse has only a Genre menu and the decade field**, no network or script

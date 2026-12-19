@@ -189,8 +189,8 @@ struct RadioTests {
         #expect(live.tick(now: Self.t("2026-10-22T23:45:01Z")) == .none)
     }
 
-    @Test func aPauseAnotherEpisodeOrTheSleepTimerEndsListeningLive() {
-        for event in [TransportEvent.paused, .loaded("other|1"), .sleepFired, .stopped] {
+    @Test func aPauseAnotherEpisodeASeekOrTheSleepTimerEndsListeningLive() {
+        for event in [TransportEvent.paused, .loaded("other|1"), .sleepFired, .stopped, .seeked] {
             var live = LiveListening(slots: Self.evening, lengths: ["a|1": 1770, "b|1": 1790])
             _ = live.tick(now: Self.t("2026-10-22T23:10:00Z"))
             #expect(live.handle(event) == .stop, "\(event)")
