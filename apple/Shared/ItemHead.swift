@@ -28,6 +28,7 @@ struct ItemHeadBoard: View {
     /// A window of the caller's own (a play's opening drawn as a page), given its side.
     var customWindow: ((CGFloat) -> AnyView)? = nil
     @State private var failed = false
+    @State private var loaded = false
 
     private var shown: Artwork? { failed ? nil : ItemLead.shown(art) }
     private var hasMark: Bool { cast != nil || first != nil || last != nil || !(years ?? []).isEmpty }
@@ -47,7 +48,7 @@ struct ItemHeadBoard: View {
             .accessibilityIdentifier(shown == nil && customWindow == nil ? "head-board-block" : "head-board")
             if let art = shown, art.credit != nil { PictureCredit(arts: [art], slot: 1) }
         }
-        .onChange(of: art?.url) { failed = false }
+        .onChange(of: art?.url) { failed = false; loaded = false }
     }
 
     /// The window fills the frame the layout gives it: a picture at its own shape, the label, or the caller's own.
@@ -57,7 +58,14 @@ struct ItemHeadBoard: View {
                 if let customWindow {
                     customWindow(geo.size.width)
                 } else if let shown {
-                    HeadPicture(art: shown, size: geo.size) { failed = true }
+                    ZStack {
+                        if !loaded {
+                            LabelView(item: label, side: max(geo.size.width, geo.size.height), tierSide: geo.size.width)
+                                .frame(width: geo.size.width, height: geo.size.height)
+                                .clipShape(RoundedRectangle(cornerRadius: 4))
+                        }
+                        HeadPicture(art: shown, size: geo.size, onFail: { failed = true }, onLoad: { loaded = true })
+                    }
                 } else {
                     let side = round ? max(geo.size.width - 2 * Spacing.s4, 1) : geo.size.width
                     LabelView(item: label, side: side, tierSide: geo.size.width)
@@ -160,10 +168,11 @@ private struct HeadPicture: View {
     let art: Artwork
     let size: CGSize
     let onFail: () -> Void
+    var onLoad: () -> Void = {}
     @Environment(\.displayScale) private var scale
 
     var body: some View {
-        GradedImage(url: art.url(pixels: Double(size.width * scale)), grade: Grammar.gradeOf(art), onFail: onFail)
+        GradedImage(url: art.url(pixels: Double(size.width * scale)), grade: Grammar.gradeOf(art), onFail: onFail, onLoad: onLoad)
             .frame(width: size.width, height: size.height)
             .clipShape(RoundedRectangle(cornerRadius: 4))
             .accessibilityHidden(true)

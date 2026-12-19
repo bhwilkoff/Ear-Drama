@@ -23,6 +23,7 @@ struct SharedProductionSection: View {
     @State private var notNow = false
     @State private var age = AgeQuestion()
     @State private var deleting = false
+    @State private var sharing: InviteLink?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -41,6 +42,7 @@ struct SharedProductionSection: View {
                     } label: {
                         Label("Invite", systemImage: "envelope")
                     }
+                    .buttonStyle(.play(.way))
                     if script.isOwn { Text(OwnShare.readers).font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted) }
                 } else {
                     Text("Inviting needs an account.")
@@ -62,6 +64,7 @@ struct SharedProductionSection: View {
                         if let rec = shared.record(for: production, in: plays.store),
                            OwnShare.state(rec.ownScript, me: shared.userID).map({ $0.state == "kept" }) ?? true {
                             await shared.invite(production.id, store: plays.store)
+                            present(shared.lastInvite[production.id])
                         }
                     }
                 }
@@ -70,6 +73,11 @@ struct SharedProductionSection: View {
             .sheet(isPresented: $people) {
                 PeopleSheet(production: production, script: script)
             }
+            #if os(iOS)
+            .sheet(item: $sharing) { link in
+                ActivitySheet(items: [link.url]).presentationDetents([.medium, .large])
+            }
+            #endif
             .task { consent = await shared.consent() }
             .sheet(isPresented: $asking) {
                 if let consent {
@@ -81,12 +89,19 @@ struct SharedProductionSection: View {
         }
     }
 
+    /// The first Invite opens the system share sheet once the link is made; the link row stays when it is dismissed.
+    private func present(_ invite: MadeInvite?) {
+        #if os(iOS)
+        if let invite { sharing = InviteLink(url: PlaysShare.inviteLink(invite.token)) }
+        #endif
+    }
+
     @ViewBuilder private func sharedRows(_ rec: SharedRecord) -> some View {
         let me = shared.userID
         // No invitation is made until an own script's text is there (docs/WORKER.md "Own scripts"): `kept`, or no own script at all.
         let ownState = OwnShare.state(rec.ownScript, me: me)
         if rec.director == me, ownState == nil || ownState?.state == "kept" {
-            InviteRow(productionID: production.id, age: age)
+            InviteRow(productionID: production.id, age: age, present: present)
         }
         if script.isOwn { OwnShareRows(production: production, script: script, rec: rec) }
         uploadRow(rec, me: me)
@@ -250,20 +265,24 @@ struct ChangeLinesSection: View {
     }
 }
 
-/// The director's Invite: the Worker makes the link once, and the share sheet
-/// carries it; the caption is the fact of how long it works.
+/// The director's Invite: the Worker makes the link once. The link row stands first (the link, Share Link, how long it
+/// works) and the system share sheet carries it; dismissing the sheet leaves the link on screen.
 private struct InviteRow: View {
     let productionID: String
     let age: AgeQuestion
+    let present: (MadeInvite?) -> Void
     @Environment(PlaysLibrary.self) private var plays
     @Environment(SharedPlays.self) private var shared
 
     var body: some View {
         if let invite = shared.lastInvite[productionID] {
+            let link = PlaysShare.inviteLink(invite.token)
             VStack(alignment: .leading, spacing: Spacing.s1) {
-                ShareLink(item: PlaysShare.inviteLink(invite.token)) {
-                    Label("Invite", systemImage: "square.and.arrow.up")
+                Text(verbatim: link.absoluteString).font(TypeRamp.caption).textSelection(.enabled).lineLimit(2)
+                ShareLink(item: link) {
+                    Label("Share Link", systemImage: "square.and.arrow.up")
                 }
+                .buttonStyle(.play(.way))
                 let days = PlaysShare.inviteDays(invite)
                 Text(days == 1 ? "Works for 1 day." : "Works for \(days) days.")
                     .font(TypeRamp.caption)
@@ -271,13 +290,37 @@ private struct InviteRow: View {
             }
         } else {
             Button {
-                age.ask { Task { await shared.invite(productionID, store: plays.store) } }
+                age.ask {
+                    Task {
+                        await shared.invite(productionID, store: plays.store)
+                        present(shared.lastInvite[productionID])
+                    }
+                }
             } label: {
                 Label("Invite", systemImage: "envelope")
             }
+            .buttonStyle(.play(.way))
         }
     }
 }
+
+struct InviteLink: Identifiable {
+    let url: URL
+    var id: String { url.absoluteString }
+}
+
+#if os(iOS)
+/// The system share sheet over one link (a ShareLink cannot be opened by code).
+private struct ActivitySheet: UIViewControllerRepresentable {
+    let items: [Any]
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: items, applicationActivities: nil)
+    }
+
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+}
+#endif
 
 // MARK: - A shared part's row
 
@@ -289,6 +332,7 @@ struct SharedPartRow: View {
     let script: PlayScript
     let part: CastPart
     let rec: SharedRecord
+    var lead: PlayLead = .listen
     let open: (PartID) -> Void
     @Environment(PlaysLibrary.self) private var plays
     @Environment(SharedPlays.self) private var shared
@@ -308,13 +352,13 @@ struct SharedPartRow: View {
                     DonePartActions(again: { open(part.id) })
                 } else if mine {
                     HeldPartActions(silent: part.id.isSpeaking ? nil : { act("silent") }, putDown: { act("release") },
-                                    record: { open(part.id) })
+                                    leads: lead.leadsRecord(part.id), record: { open(part.id) })
                 } else if PlaysShare.canClaim(rec, part.id) {
                     HStack(spacing: Spacing.s2) {
                         if !part.id.isSpeaking, state.status == .open {
                             Button("Leave Silent") { act("silent") }.buttonStyle(.play(.way))
                         }
-                        Button("Take Part") { claim() }.buttonStyle(.play(rec.next == part.id.rawValue ? .ink : .way))
+                        Button("Take Part") { claim() }.buttonStyle(.play(lead.leadsTake(part.id) ? .ink : .way))
                     }
                 } else if state.status == .recording, rec.director == me, me != nil {
                     Menu {
@@ -711,6 +755,7 @@ struct ConsentSheet: View {
                     Text("I agree to publish my recording under CC0.").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
+                .tint(Color.brandPrimary)
                 .padding()
             }
         }

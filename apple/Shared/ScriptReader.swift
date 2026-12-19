@@ -807,7 +807,7 @@ private struct ReaderScreen: View {
                 case .search: ReaderSearch(model: model, dismiss: { sheet = nil })
                         .presentationDetents([.medium, .large])
                 case .text: EmptyView()
-                case .voices: ReaderVoices(model: model.voices, script: model.script, dismiss: { sheet = nil })
+                case .voices: ReaderVoices(model: model.voices, script: model.script, dismiss: { sheet = nil }, recasts: !(studio?.isSeat ?? false))
                         .presentationDetents([.medium, .large])
                 case .marks: MarksNotebook(model: model, dismiss: { sheet = nil })
                         .presentationDetents([.medium, .large])
@@ -951,7 +951,7 @@ private struct ReaderScreen: View {
             switch which {
             case .search: ReaderSearch(model: model, dismiss: { sheet = nil }).frame(width: 340, height: 420)
             case .text: ReaderTextSettings(model: model).frame(width: 300)
-            case .voices: ReaderVoices(model: model.voices, script: model.script).frame(width: 380, height: 460)
+            case .voices: ReaderVoices(model: model.voices, script: model.script, recasts: !(studio?.isSeat ?? false)).frame(width: 380, height: 460)
             case .contents, .marks: EmptyView()
             }
         }

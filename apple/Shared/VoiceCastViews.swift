@@ -294,6 +294,8 @@ struct ReaderVoices: View {
     let model: VoiceCastModel
     let script: PlayScript
     var dismiss: (() -> Void)?
+    /// A seat is not the director: it hears the cast and never recasts (PLAYS-DESIGN §2.16 rule 4).
+    var recasts = true
     #if os(iOS)
     @State private var picking: PartID?
     #endif
@@ -311,7 +313,7 @@ struct ReaderVoices: View {
                     }
                 }
                 Section {
-                    Button("Recast All") { model.recast() }
+                    if recasts { Button("Recast All") { model.recast() } }
                     BetterVoicesLink()
                 }
             }

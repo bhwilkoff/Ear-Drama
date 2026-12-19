@@ -41,6 +41,7 @@ struct KokoroControls: View {
     var cancel: () -> Void = {}
     var retry: () -> Void = {}
     var delete: () -> Void = {}
+    @State private var confirming = false
 
     var body: some View {
         switch state {
@@ -60,7 +61,12 @@ struct KokoroControls: View {
                 .foregroundStyle(Color.semanticWarning)
             Button("Try Again", action: retry)
         case .ready:
-            Button("Delete Downloaded Voices (\(Kokoro.megabytes(bytes)))", role: .destructive, action: delete)
+            Button("Delete Downloaded Voices (\(Kokoro.megabytes(bytes)))", role: .destructive) { confirming = true }
+                .confirmationDialog("Delete downloaded voices?", isPresented: $confirming, titleVisibility: .visible) {
+                    Button("Delete Downloaded Voices", role: .destructive, action: delete)
+                } message: {
+                    Text("\(Kokoro.megabytes(bytes)) comes down again to bring them back.")
+                }
         }
     }
 }
@@ -71,6 +77,8 @@ struct VoiceDefaultRow: View {
     @Binding var used: Bool
     var playing = false
     var canHear = true
+    /// The last voice in use stays on: with none, every voice casts (`VoiceCasting.pool`), so the switch would lie.
+    var locked = false
     var hear: () -> Void = {}
 
     var body: some View {
@@ -90,7 +98,7 @@ struct VoiceDefaultRow: View {
             .buttonStyle(.borderless)
             .disabled(!canHear)
             .accessibilityLabel(playing ? "Stop \(name)" : "Hear \(name)")
-            Toggle("Use \(name)", isOn: $used).labelsHidden()
+            Toggle("Use \(name)", isOn: $used).labelsHidden().disabled(locked)
         }
         .accessibilityElement(children: .contain)
     }
@@ -111,6 +119,7 @@ struct VoicesSection: View {
         let _ = revision
         let all = Self.voices(ready: kokoro.ready && KokoroFlag.enabled)
         let ordered = VoiceCasting.ordered(all, defaults)
+        let lastOn = ordered.filter { VoiceCasting.uses($0, defaults) }.count <= 1
         let hifi = ordered.filter { $0.engine == .kokoro }
         let device = ordered.filter { $0.engine == .system }
         Group {
@@ -125,12 +134,12 @@ struct VoicesSection: View {
             }
             if !hifi.isEmpty {
                 Section("Downloaded") {
-                    ForEach(hifi) { row($0) }
+                    ForEach(hifi) { row($0, lastOn: lastOn) }
                         .onMove { move(hifi, .kokoro, $0, $1) }
                 }
             }
             Section {
-                ForEach(device) { row($0) }
+                ForEach(device) { row($0, lastOn: lastOn) }
                     .onMove { move(device, .system, $0, $1) }
             } header: {
                 Text("On This Device")
@@ -192,13 +201,13 @@ struct VoicesSection: View {
 
     // MARK: A voice's row
 
-    private func row(_ v: CastVoice) -> some View {
+    private func row(_ v: CastVoice, lastOn: Bool) -> some View {
         VoiceDefaultRow(voice: v, used: Binding(
             get: { VoiceCasting.uses(v, defaults) },
             set: { on in
                 defaults.off[v.key] = !on
                 VoiceDefaultsStore.save(defaults)
-            }), playing: playing == v.id, canHear: sample != nil) {
+            }), playing: playing == v.id, canHear: sample != nil, locked: lastOn && VoiceCasting.uses(v, defaults)) {
             guard let sample else { return }
             preview.toggle(sample.text, voice: v, rate: defaults.rate, pitch: 1, playID: sample.playID)
         }

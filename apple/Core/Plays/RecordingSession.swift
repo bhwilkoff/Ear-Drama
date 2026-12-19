@@ -35,9 +35,9 @@ final class RecordingSession {
 
         static let key = "recorder.mode"
 
-        /// The person's last mode on this device; Run through the first time.
+        /// The person's last mode on this device; Step the first time (PLAYS-DESIGN §2.16 rule 5).
         static func remembered(in defaults: UserDefaults = .standard) -> Mode {
-            defaults.string(forKey: key).flatMap(Mode.init(rawValue:)) ?? .run
+            defaults.string(forKey: key).flatMap(Mode.init(rawValue:)) ?? .step
         }
 
         func remember(in defaults: UserDefaults = .standard) {

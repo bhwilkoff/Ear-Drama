@@ -420,6 +420,13 @@ nonisolated enum ReadCore {
         return out
     }
 
+    /// Seats left with no line, said plainly where a cast is drawn; the teacher decides what to do (PLAYS-DESIGN §12.4).
+    static func noLinesLine(_ totals: [SeatTotal]) -> String? {
+        let n = totals.filter { $0.lines == 0 }.count
+        guard n > 0 else { return nil }
+        return n == 1 ? "1 seat has no lines." : "\(n) seats have no lines."
+    }
+
     /// Fill evenly: every part nobody holds goes, largest by words first, to the seat with the fewest words so far.
     static func fillEvenly(parts: [PartFacts], seats: [Seat], assignments: [Assignment], cast: [(String, String)], words: [Int]) -> [Assignment] {
         guard !seats.isEmpty else { return assignments }

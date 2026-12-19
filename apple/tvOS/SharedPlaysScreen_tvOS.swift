@@ -18,6 +18,8 @@ struct SharedEarDramasSection_tvOS: View {
     @State private var rows: [RemoteProduction]?
     @State private var refusal: String?
     @State private var load = 0
+    /// Set when the list has something to show (rows or a refusal), so Library draws no empty state above it.
+    var shows: Binding<Bool> = .constant(false)
 
     var body: some View {
         VStack(alignment: .leading, spacing: TV.rowGap) {
@@ -44,8 +46,10 @@ struct SharedEarDramasSection_tvOS: View {
                 let list = try await WorkerPlays(api: .shared).list()
                 rows = list.sorted { ($0.updatedAt ?? 0) > ($1.updatedAt ?? 0) }
                 refusal = nil
+                shows.wrappedValue = !(rows ?? []).isEmpty
             } catch {
                 refusal = PlaysShare.line(error)
+                shows.wrappedValue = true
             }
         }
     }

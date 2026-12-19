@@ -279,6 +279,9 @@ only here:
   3. **The microphone check** names the input (Core Audio's device name, `MacInput.name`) and,
      when the Mac has more than one input, offers them in a `Picker` (a pop-up menu); the route is read from
      the default output device (headphones or not). The rest is iOS's.
+  3a. **What leads** is iOS-DESIGN §4.12d item 6a: Record on a held part is ink only when it leads, otherwise
+     outlined. The first Invite draws the link row (Share Link is a `ShareLink`); a Mac does not open the picker by
+     itself.
   4. **The finished block**: Play, Share (`ShareLink`, the sharing picker) and **Save a Copy…**
      (`.fileExporter`, the save panel, `{title}.m4a` proposed). File > **Save a Copy…** (Shift-Command-S) and
      File > **Share…** are enabled in a Recorded production's window.

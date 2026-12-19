@@ -1102,6 +1102,7 @@ private struct LibraryScreen_tvOS: View {
     @State private var queued: [EpisodeRow] = []
     @State private var following: [SeriesRow] = []
     @FocusState private var emptyFocused: Bool
+    @State private var earDramasShow = false
 
     private struct Key: Equatable { let ids: [String]; let queue: [String]; let load: Int }
 
@@ -1114,7 +1115,7 @@ private struct LibraryScreen_tvOS: View {
                         // foot. An empty part is absent; a Library with nothing heads with Browse and takes the focus
                         // (tvOS-DESIGN §7.3a).
                         let upNext = LibraryModel.upNext(started: inProgress.map(\.id), queued: queued.map(\.id))
-                        if upNext.isEmpty && following.isEmpty {
+                        if upNext.isEmpty && following.isEmpty && !earDramasShow {
                             EmptyState("Nothing played yet", systemImage: "books.vertical",
                                        action: .init(title: "Search") { app.selectResettingPrevious(.search) },
                                        focus: $emptyFocused)
@@ -1141,7 +1142,7 @@ private struct LibraryScreen_tvOS: View {
                                 ForEach(following) { TileLink(value: Route.series($0.key), series: $0) }
                             }
                         }
-                        SharedEarDramasSection_tvOS()
+                        SharedEarDramasSection_tvOS(shows: $earDramasShow)
                         VStack(alignment: .leading, spacing: Spacing.s4) {
                             SectionHead(title: "Account and preferences") { EmptyView() }
                             AccountRow()

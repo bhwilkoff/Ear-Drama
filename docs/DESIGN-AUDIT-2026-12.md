@@ -398,6 +398,18 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   scene-card flow, A20, A26 to A30, A33 to A39, A42, A44; "Rejoin reading" shows only while the room is
   held this run. "A second production needs an account." is a retired word (Apple already says ear drama).
 
+### Tick 25, 2026-12-19: what leads, and the class page, on Apple (P06; 1.2.34)
+- The redesign's rules on iPhone, iPad and Mac (`PlayLead.of`; a seat in Step with "{n} of {m} sent"; the
+  first Invite opens the share sheet; the picture window held), the class page in the web's order
+  (Choose a Play casts before any reading; progress by seat; "{n} seats have no lines."; Remove asks;
+  takes kept while the app is in front), and am G5, G6, G7, G10, G11, G23, G24 with "Delete Production"
+  now "Delete Ear Drama". Cloud: build green on iOS, macOS, tvOS; the plays check's test step green; its
+  mutant stage and the radio check had not finished when the agent handed back (watch main's runs).
+- Not done on Apple (listed by the agent): I073 (Recast All beside destructive buttons, no confirm), I072,
+  G5's "Add a Sound Here", G13 (undoable notebook deletes), the class page's Open button, TV play-tile
+  focus and reader close during a take (I067, I068), I161 to I172 except three, the Mac's three-window
+  recording (I075). No mutant covers `PlayLead.of`.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit
