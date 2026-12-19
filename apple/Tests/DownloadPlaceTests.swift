@@ -64,9 +64,11 @@ struct DownloadPlaceTests {
 
     @Test func pausedReadsPausedOnlyWhileSomethingIsActive() throws {
         let rows = [record("a", .downloaded, received: 10, expected: 10), record("b", .queued)]
-        #expect(try #require(DownloadRun.of(rows, runStart: t0, paused: true)).headline == "Paused \u{00B7} 1 of 2")
+        let paused = try #require(DownloadRun.of(rows, runStart: t0, paused: true))
+        #expect(paused.headline == "Paused \u{00B7} 1 of 2")
         let failedOnly = [record("a", .failed)]
-        #expect(try #require(DownloadRun.of(failedOnly, runStart: t0, paused: true)).paused == false)
+        let failing = try #require(DownloadRun.of(failedOnly, runStart: t0, paused: true))
+        #expect(failing.paused == false)
     }
 
     // MARK: Rows

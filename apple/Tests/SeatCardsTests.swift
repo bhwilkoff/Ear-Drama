@@ -48,19 +48,24 @@ struct SeatCardsTests {
         await #expect(throws: ReadFailure.self) { try await WayWire(answer: "class_not_found").classWay(code: "ABCD2345") }
     }
 
+    private func pages(_ data: Data) throws -> Int {
+        let provider = try #require(CGDataProvider(data: data as CFData))
+        let doc = try #require(CGPDFDocument(provider))
+        return doc.numberOfPages
+    }
+
     @Test func tenCardsAreTwoPagesOnA4AndOnLetter() throws {
         let cards = (1...10).map { SeatCard(id: "s\($0)", label: "Seat \($0)", pin: String(format: "%04d", $0 * 37)) }
         for metric in [true, false] {
             let paper = SeatCardsLayout.paper(metric: metric)
             #expect(SeatCardsLayout.fits(paper))
             let data = try #require(SeatCardsPDF.render(className: "Ms. Ortiz", code: "ABCD2345", cards: cards, paper: paper))
-            let doc = try #require(CGPDFDocument(try #require(CGDataProvider(data: data as CFData))))
-            #expect(doc.numberOfPages == 2)
+            #expect(try pages(data) == 2)
         }
         let one = try #require(SeatCardsPDF.render(className: "Ms. Ortiz", code: "ABCD2345", cards: Array(cards.prefix(8)), paper: SeatCardsLayout.paper(metric: true)))
-        #expect(CGPDFDocument(try #require(CGDataProvider(data: one as CFData)))?.numberOfPages == 1)
+        #expect(try pages(one) == 1)
         let single = try #require(SeatCardsPDF.render(className: "Ms. Ortiz", code: "ABCD2345", cards: [cards[0]], paper: SeatCardsLayout.paper(metric: false)))
-        #expect(CGPDFDocument(try #require(CGDataProvider(data: single as CFData)))?.numberOfPages == 1)
+        #expect(try pages(single) == 1)
         #expect(SeatCardsPDF.render(className: "x", code: "ABCD2345", cards: [], paper: SeatCardsLayout.paper(metric: true)) == nil)
     }
 
