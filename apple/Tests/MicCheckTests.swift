@@ -81,7 +81,7 @@ private final class DeviceVoice: StandInVoice {
 nonisolated private enum FloorGolden {
     static let file = "catalog/tests/golden/room_floor.json"
 
-    static let json: [String: Any] = {
+    nonisolated(unsafe) static let json: [String: Any] = {
         var dir = URL(fileURLWithPath: #filePath).resolvingSymlinksInPath().deletingLastPathComponent()
         for _ in 0..<8 {
             let url = dir.appendingPathComponent(file)
