@@ -30,7 +30,7 @@ concurrency:
 jobs:
   test:
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v5
       - name: Select a released Xcode
@@ -58,7 +58,7 @@ jobs:
             -only-testing:EarDramaTests/PlaysShareMirrorTests -only-testing:EarDramaTests/FinishedDramasTests \
             -only-testing:EarDramaTests/ProductionRangeTests -only-testing:EarDramaTests/SoundPartTests \
             -only-testing:EarDramaTests/RoomFloorTests -only-testing:EarDramaTests/MicCheckTests \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 120 CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log \
             | grep -E "error:|warning:|Test (Suite|Case|run)|✔|✘|passed|failed|TEST (SUCCEEDED|FAILED)" | tail -200
       # Applied to the checkout only, never committed. The first is the code as it was before the audit.
       - name: Negative controls (each mutant must fail its suite)
@@ -69,7 +69,7 @@ jobs:
             sed -i '' "$M" "$F"
             if cmp -s "$F" "$RUNNER_TEMP/keep.swift"; then echo "::error::mutant $M did not apply"; exit 1; fi
             xcodebuild test -project EarDrama.xcodeproj -scheme EarDrama -destination 'platform=macOS' \
-              -only-testing:EarDramaTests/$SUITE CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/mutant.log" 2>&1 || true
+              -only-testing:EarDramaTests/$SUITE -test-timeouts-enabled YES -default-test-execution-time-allowance 120 CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/mutant.log" 2>&1 || true
             cp "$RUNNER_TEMP/keep.swift" "$F"
             if grep -E "✘ Test .*issue" "$RUNNER_TEMP/mutant.log" | head -8 | grep .; then
               echo "mutant $M: failed $SUITE as it must"

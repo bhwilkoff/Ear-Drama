@@ -213,7 +213,7 @@ struct MicCheckTests {
             let (s, store) = try session(mic, MicCheck())
             defer { try? FileManager.default.removeItem(at: store.root) }
             s.setMode(mode)
-            let recording = Task { mode == .run ? await s.runThrough(from: "L3") : await s.record("L4") }
+            let recording = Task { mode == .run ? await s.runThrough(from: "L4") : await s.record("L4") }
             await until { mic.isOpen }
             mic.hear(hush(seconds: 0.2) + voice() + hush(seconds: 1.5))
             await recording.value
