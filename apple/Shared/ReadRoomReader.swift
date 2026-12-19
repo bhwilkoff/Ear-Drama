@@ -223,37 +223,47 @@ struct RoomRecordRow: View {
         if on {
             let receives = room.receives
             let records = (room.holdsAny && !receives) || (receives && recorder.oneMic)
-            HStack(spacing: Spacing.s3) {
-                if recorder.recording != nil {
-                    Circle().fill(StudioPalette.record).frame(width: 10, height: 10).accessibilityHidden(true)
-                    Text("Recording").font(TypeRamp.bodyStrong).accessibilityAddTraits(.updatesFrequently)
-                    Button("Stop") { recorder.stop() }.buttonStyle(.bordered)
-                } else if case let .roomTone(left) = recorder.engine?.phase ?? .idle {
-                    Text("Quiet for \(left) s").font(TypeRamp.bodyStrong)
-                } else if records && !recorder.armed {
-                    Button {
-                        pause()
-                        Task { await recorder.arm { await Self.microphone() } }
-                    } label: { Label("Start Recording", systemImage: "mic.fill") }
-                        .buttonStyle(.borderedProminent)
-                        .tint(StudioPalette.record)
-                        .accessibilityIdentifier("room-start-recording")
-                    if let why = recorder.failed {
-                        Text(verbatim: why == "microphone" ? "Allow the microphone." : "Recording did not start.")
-                            .font(TypeRamp.caption).foregroundStyle(Color.semanticError)
+            VStack(alignment: .leading, spacing: Spacing.s2) {
+                HStack(spacing: Spacing.s3) {
+                    if recorder.recording != nil {
+                        Circle().fill(StudioPalette.record).frame(width: 10, height: 10).accessibilityHidden(true)
+                        Text("Recording").font(TypeRamp.bodyStrong).accessibilityAddTraits(.updatesFrequently)
+                        Button("Stop") { recorder.stop() }.buttonStyle(.bordered)
+                    } else if case let .roomTone(left) = recorder.engine?.phase ?? .idle {
+                        Text("Quiet for \(left) s").font(TypeRamp.bodyStrong)
+                    } else if records && !recorder.armed {
+                        Button {
+                            pause()
+                            Task { await recorder.arm { await Self.microphone() } }
+                        } label: { Label("Start Recording", systemImage: "mic.fill") }
+                            .buttonStyle(.borderedProminent)
+                            .tint(StudioPalette.record)
+                            .accessibilityIdentifier("room-start-recording")
+                    } else if let r = snap.readsNow, (snap.kind == "class" ? r.seat != nil : r.holder != nil),
+                              snap.nextMine?.in != 0, !snap.done.contains(snap.cursor) {
+                        Text("Quiet while others record").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
                     }
-                } else if let r = snap.readsNow, (snap.kind == "class" ? r.seat != nil : r.holder != nil),
-                          snap.nextMine?.in != 0, !snap.done.contains(snap.cursor) {
-                    Text("Quiet while others record").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
+                    if !recorder.outbox.isEmpty {
+                        Text(recorder.outbox.count == 1 ? "1 take on this device" : "\(recorder.outbox.count) takes on this device")
+                            .font(TypeRamp.caption).monospacedDigit().foregroundStyle(Color.brandTextMuted)
+                    }
+                    Spacer(minLength: 0)
+                    if receives { Button("Takes") { room.sheet = .takes }.buttonStyle(.bordered).accessibilityIdentifier("room-takes") }
                 }
-                if !recorder.outbox.isEmpty {
-                    Text(recorder.outbox.count == 1 ? "1 take on this device" : "\(recorder.outbox.count) takes on this device")
-                        .font(TypeRamp.caption).monospacedDigit().foregroundStyle(Color.brandTextMuted)
+                // Why recording did not start, or stopped and waits for another press: one sentence under the control,
+                // and the way to Settings when the microphone was refused (research 11 E3, E29).
+                if records, !recorder.armed, recorder.recording == nil, let why = recorder.failed {
+                    HStack(spacing: Spacing.s3) {
+                        Text(verbatim: ReadRoomRecorder.failureText(why))
+                            .font(TypeRamp.caption).foregroundStyle(Color.semanticError)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("room-record-refusal")
+                        if why == "microphone" { OpenSettingsButton() }
+                    }
                 }
-                Spacer(minLength: 0)
-                if receives { Button("Takes") { room.sheet = .takes }.buttonStyle(.bordered).accessibilityIdentifier("room-takes") }
             }
             .accessibilityIdentifier("room-record-row")
+            .onReturnToApp { if MicrophoneAccess.granted { recorder.microphoneAllowed() } }
         }
     }
 

@@ -1,0 +1,70 @@
+name: Apple plays check
+
+# The recording rules' Swift tests on a cloud runner, so nothing builds on the owner's Mac (apple-build.yml only
+# compiles the app; it runs no tests). December 2026 audit, A1/A5/A6: a dead input keeps nothing and a quiet reader is kept, a microphone
+# taken away ends the take and never reopens it, a seat's Record reaches the studio, the wake holder counts. Each
+# rule has a mutant that must fail (docs/ENGINEERING-PROCESS.md: a test is not a test until seen to fail).
+
+on:
+  push:
+    paths: ['apple/Core/Plays/MicWatch.swift', 'apple/Core/Plays/RecordingSession.swift', 'apple/Core/Plays/LiveAudio.swift',
+            'apple/Core/Plays/PlayAudioMath.swift', 'apple/Core/Plays/ReadRecord.swift', 'apple/Core/Plays/RelayAcrossTime.swift',
+            'apple/Tests/MicWatchTests.swift', 'apple/Tests/PlaysTests.swift', 'apple/Tests/ReadRecordTests.swift',
+            'apple/Tests/FoldContinuityTests.swift', '.github/workflows/apple-plays-check.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: apple-plays-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - name: Select a released Xcode
+        run: |
+          XC="$(ls -d /Applications/Xcode_27.*.app 2>/dev/null | grep -iv beta | sort -V | tail -1)"
+          [ -n "$XC" ] || XC="$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -iv beta | sort -V | tail -1)"
+          sudo xcode-select -s "$XC"
+          echo "DEVELOPER_DIR=$XC/Contents/Developer" >> "$GITHUB_ENV"
+      - name: Generate the project
+        run: |
+          command -v xcodegen >/dev/null || brew install xcodegen
+          xcodegen generate
+      - name: Recording tests (macOS)
+        run: |
+          set -o pipefail
+          xcodebuild test -project EarDrama.xcodeproj -scheme EarDrama -destination 'platform=macOS' \
+            -only-testing:EarDramaTests/SilentTakeTests -only-testing:EarDramaTests/MicrophoneLossTests \
+            -only-testing:EarDramaTests/SeatStudioTests -only-testing:EarDramaTests/ScreenAwakeTests \
+            -only-testing:EarDramaTests/RecordingModeTests -only-testing:EarDramaTests/StandInNeverStoredTests \
+            -only-testing:EarDramaTests/FlaggedTakeTests -only-testing:EarDramaTests/StudioTests \
+            -only-testing:EarDramaTests/FoldContinuityTests -only-testing:EarDramaTests/ReadRecordTests \
+            -only-testing:EarDramaTests/RelayAcrossTimeTests \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log \
+            | grep -E "error:|warning:|Test (Suite|Case|run)|✔|✘|passed|failed|TEST (SUCCEEDED|FAILED)" | tail -200
+      # Applied to the checkout only, never committed. The first is the code as it was before the audit.
+      - name: Negative controls (each mutant must fail its suite)
+        run: |
+          run_mutant() {
+            F="$1"; M="$2"; SUITE="$3"
+            cp "$F" "$RUNNER_TEMP/keep.swift"
+            sed -i '' "$M" "$F"
+            if cmp -s "$F" "$RUNNER_TEMP/keep.swift"; then echo "::error::mutant $M did not apply"; exit 1; fi
+            xcodebuild test -project EarDrama.xcodeproj -scheme EarDrama -destination 'platform=macOS' \
+              -only-testing:EarDramaTests/$SUITE CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/mutant.log" 2>&1 || true
+            cp "$RUNNER_TEMP/keep.swift" "$F"
+            if grep -E "✘ Test .*issue" "$RUNNER_TEMP/mutant.log" | head -8 | grep .; then
+              echo "mutant $M: failed $SUITE as it must"
+            else
+              tail -30 "$RUNNER_TEMP/mutant.log"
+              echo "::error::mutant $M passed $SUITE"; exit 1
+            fi
+          }
+          run_mutant apple/Core/Plays/RecordingSession.swift 's/let dead = detector?.onset == nil \&\& LineEndDetector.isDead(capture.samples)/let dead = false/' SilentTakeTests
+          run_mutant apple/Core/Plays/RecordingSession.swift 's/let dead = detector?.onset == nil \&\& LineEndDetector.isDead(capture.samples)/let dead = detector?.onset == nil/' SilentTakeTests
+          run_mutant apple/Core/Plays/RecordingSession.swift 's/if isBusy || capturingOwn || (run != nil \&\& phase != .runReview) {/if ended {/' MicrophoneLossTests
+          run_mutant apple/Core/Plays/RelayAcrossTime.swift 's/            update(taken)/            _ = taken/' SeatStudioTests
+          run_mutant apple/Core/Plays/MicWatch.swift 's/guard holders.remove(id) != nil, holders.isEmpty else { return }/guard holders.remove(id) != nil else { return }/' ScreenAwakeTests

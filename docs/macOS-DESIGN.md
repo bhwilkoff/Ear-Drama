@@ -326,6 +326,16 @@ only here:
     Return keep, ⌥⌘I the inspector). Each of my lines shows its take state after
     the name, clickable. A window too narrow for inspector and page shows the
     inspector over the page (the system's own behavior).
+    **A take that ends some other way** (2026-12-18, PLAYS-DESIGN §4.7, §4.4a): the
+    status line says "The microphone heard nothing." for a dead input (under
+    -60 dBFS, no onset), and "The microphone stopped." when the default input device changes
+    or disappears under an open take (the take ends and keeps what it heard; a
+    change of format alone does not end it). After the microphone is refused the
+    gate keeps **Start Recording** with its sentence and **Open Settings**, and
+    the sentence goes when the app becomes active with it allowed. The display
+    does not sleep while a studio is started, a read-along runs or a room is
+    joined. A window in the background keeps recording, as a Mac app does.
+    Your Parts > **Record** opens the Studio window on the seat's part.
   - **Stage directions and Sound; the sound board** (B32, 2026-11-26; iOS-DESIGN
     §4.15 "Stage directions and Sound as parts; the sound board" is the same
     view and its rules hold here; web sibling WEB-DESIGN §4.16 item 14a). The

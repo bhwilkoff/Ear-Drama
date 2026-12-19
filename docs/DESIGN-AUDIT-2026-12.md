@@ -171,6 +171,13 @@ opens on a large blank square where its label should be (to trace). No app code 
   `take_exists`. Open: the cast sheet's own pickup still drops a take that lands after its run changed;
   "Not you" does not release the seat on the Worker; a reading closed by its teacher cannot be rejoined.
 
+### Tick 6, 2026-12-18: an honest microphone on Apple, and a seat can record (1.2.18)
+- A1 (a class student's Record opened a list with no recorder), A5, A6 closed in code. iOS, macOS and
+  tvOS compile in the cloud with no warnings; a new `apple-plays-check.yml` runs the recording tests
+  there (71 passed, five mutants each failed). **Not seen on any device.**
+- To see: folding the Duo mid-take (if it posts a background event the take now ends, against Decision
+  080); a USB microphone pulled on a Mac; the review row at the largest text size (A35, open).
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit
@@ -178,7 +185,6 @@ keeps its worktree under `.claude/worktrees/`; resume it or finish its branch by
 
 | Unit | Branch | State |
 |---|---|---|
-| Apple: honest microphone, a seat can record (A1, A5, A6) | `worktree-agent-ae2a5021271948424` (pushed) | waiting on the cloud Apple build; must take §4.7 rule 2 (dead input only) |
 | Android: honest microphone (A04, A05, A08) | `worktree-agent-a43203ef94de5a355` (pushed) | waiting on the cloud Android build; same rule |
 | Apple: Join and the share card | `worktree-agent-a9680ba94e5fc946b` (pushed) | waiting on the cloud Apple build |
 | Android: Join and the share card | `worktree-agent-a355fe3bef0ca5729` (pushed) | waiting on the cloud Android build |

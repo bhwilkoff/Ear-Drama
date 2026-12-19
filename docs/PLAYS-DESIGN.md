@@ -1265,6 +1265,53 @@ peak sits at −1 dBFS. A play with no sound keeps its timeline byte for byte. O
   skipping ahead finishes the play.
 - Gaps are 0.4 s; overlaps, room-tone fill, and per-role pan are not built.
 
+#### §4.4a An honest microphone as built on Apple (2026-12-18; §4.7; December audit A5, A6; research 11 E3, E5, E29, E30, E32)
+
+§4.7 is the rule; this is what the Apple apps do, and where they differ.
+
+1. **Rule 2, a dead input.** A capture with no onset whose RMS over the whole
+   capture is under -60 dBFS (`LineEndDetector.deadInputRMS`, the web's
+   `DEAD_INPUT_RMS`) writes no take and the status line says "The microphone
+   heard nothing." Sound with no onset is kept whole. A sound recorded for Mine
+   is judged by the same floor. In a reading room the recorder also disarms, so
+   a dead microphone is not opened line after line.
+2. **Rules 3 and 4, the microphone taken away.** An interruption (a call, Siri,
+   an alarm) says "Another app is using the microphone." The input going away,
+   headphones leaving a take recorded without echo cancelling, a media-services
+   reset, and the app going to the background (which a lock is) say "The
+   microphone stopped." (Apple has no separate sentence for leaving: the
+   studio is still on screen on return.) In each case an open take ends at once
+   and is kept unless it is a dead input, a cue stops, a run ends at its review
+   with the lines it took, and a sound for Mine is saved as far as it went.
+   Nothing resumes by itself: the next take is the person's press. The session
+   stays started (the web ends it), so that press is the record control, with
+   no second gate. A reading room disarms and shows Start Recording again with
+   the sentence. With nothing under way a studio says nothing. A fold or a
+   change of hardware format is not a loss: the take goes on (Decision 080). On
+   a Mac the loss is the default input device changing under an open take; a
+   window in the background keeps recording.
+3. **The sentence stays until the next press** that records, in the status row
+   where "Line 3 of 44" stands (the room: under Start Recording; the sound
+   board: under Record a Sound), and is announced to VoiceOver once.
+4. **Rule 1, a refused microphone.** The record control stays, with one
+   sentence and **Open Settings** beside it (studio, room, sound board); Apple
+   keeps the control's own name and does not rename it Try again. Coming back
+   to the app with the microphone allowed removes the sentence without leaving
+   the screen. The system prompt appears only on a press that records.
+5. **Rule 5, the screen.** Awake while a studio session is started, a
+   read-along or the cast reading is running, a reading room is joined, or a
+   shared screen shows a room (wider than the web's rule: a reader's page in a
+   room is read untouched). One counted holder (`ScreenAwake`) owns the system
+   setting, so a surface that lets go never darkens another's screen; radio
+   mode uses the same holder. iPhone, iPad and Apple TV: the idle timer. Mac:
+   an activity that keeps the display from sleeping.
+
+Not built on Apple: rule 6 (the overrun pulse and the 3-minute cut), "No
+microphone found." as its own sentence, the level meter during the check; the
+engine is not rebuilt after a media-services reset (the take ends and says so;
+the next press may need the studio reopened); pulling the headphones does not
+return the studio to the headphones check.
+
 ### §4.5 As built on Android (2026-10-23)
 
 - `AudioRecord` at 48 kHz mono float from `VOICE_PERFORMANCE` with
@@ -1402,7 +1449,8 @@ The recorder never shows a state that is not true of the microphone. These
 rules hold in the studio (§2.9), Record in the room (§12.10) and the Sound
 part's own recordings. Built on the web 2026-12-18 (`js/plays-core.js`
 `micRefusal`, `lineOverrunSeconds`; `js/plays-session.js`; `js/plays-audio.js`
-`guard`); Apple and Android: not yet.
+`guard`); Apple 2026-12-18, rules 1 to 5 and 7 (§4.4a says how, and what is
+not built); Android: not yet.
 
 1. **A microphone that does not start is named.** One sentence, the same on
    every recording surface, in the status place, and the start control stays
