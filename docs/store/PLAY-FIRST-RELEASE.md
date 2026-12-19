@@ -1,17 +1,18 @@
 # Google Play: the first public release
 
-**Read from the Console, 2026-12-19 (read-only, in the owner's Chrome, signed in as benwilkoff@gmail.com): the developer account "Learning is Change, Inc." (id 7973176709446146294) is an ORGANIZATION account, so the closed-test gate (12 testers for 14 days) does NOT apply; `app.eardrama` is on Internal testing and was last updated 2026-12-18; the Console also offers a "Teacher Approved" program (Policy and programs > Programs) that suits a classroom app and is worth reading before launch.**
+Ear Drama has never been on Google Play for anyone but me. The Console shows it on Internal testing, last touched December 18, with one device using it. Nothing has ever gone to Google for review.
 
-**Status, 2026-12-19.** The Play Console app (`app.eardrama`) was made 2026-10-24. Internal-track uploads have
-happened (versionCode 33 is the last in the repo, `android/app/build.gradle.kts:142`, Android 1.2.8). Nothing has
-ever been sent to Google for review. This page is every line a first public release needs. Each line is one of:
+I want that to change this month. This page is everything a first public release needs, in the order I will do it, and it says plainly which lines only I can do.
 
-- **DONE-IN-REPO**: true now; the file and line is the proof.
-- **REPO-TODO**: the repo needs a change; the line says whether this branch made it.
-- **OWNER**: only the owner can do it, with where in the Console and why.
+The account is not the obstacle. I read it from the Console on 2026-12-19, read-only, in my own Chrome: Learning is Change, Inc. (id 7973176709446146294) is an Organization account. So the closed test with twelve testers for fourteen days, the gate a personal account faces, does not apply. The Console also offers a "Teacher Approved" program under Policy and programs. A classroom app should read what it asks before launch.
 
-Nothing here was uploaded, dispatched, or entered in the Console. No secret value was read. "NOT VERIFIED" means this
-pass could not read or measure it from the repo.
+Each line below is one of three things:
+
+- **DONE-IN-REPO**: true now. The file and line is the proof.
+- **REPO-TODO**: the repo needs a change. The line says whether this branch made it.
+- **OWNER**: only I can do it. It says where in the Console, and why.
+
+Nothing here has been uploaded, dispatched or entered in the Console, and no secret value was read. "NOT VERIFIED" means the repo could not tell me, so I check the Console myself.
 
 ## 1. The release artifact
 
