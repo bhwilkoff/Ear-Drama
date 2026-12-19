@@ -516,6 +516,14 @@ fun ProductionScreen(
     Scaffold(topBar = { BackBar(onBack, production?.title.orEmpty()) }) { padding ->
         if (production == null || script == null) {
             if (production == null) EmptyMessage("This production is not on this device.", Modifier.padding(padding))
+            else {
+                var late by remember { mutableStateOf(false) }
+                LaunchedEffect(Unit) { delay(5000); late = true }
+                androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+                    if (late) Text("This script could not be read.", color = MaterialTheme.colorScheme.error)
+                    else CircularProgressIndicator(Modifier.semantics { contentDescription = "Loading" })
+                }
+            }
             return@Scaffold
         }
         val next = Relay.next(production, script)
@@ -915,7 +923,7 @@ internal fun ListenThrough(production: Production, script: PlayScript, shared: S
                         }
                     }
                 }
-            }, colors = playButtonColors()) {
+            }, enabled = voices != null, colors = playButtonColors()) {
                 Icon(Icons.Filled.PlayArrow, contentDescription = null)
                 Text("Listen through", Modifier.padding(start = Spacing.S2.dp))
             }

@@ -1003,7 +1003,18 @@ fun CastingBoardContent(
     onSave: () -> Unit,
     onShowCode: (() -> Unit)? = null,
 ) {
-    Scaffold(topBar = { BackBar(onBack, "Casting") }) { padding ->
+    var leaving by remember { mutableStateOf(false) }
+    val tryBack = { if (dirty) leaving = true else onBack() }
+    androidx.activity.compose.BackHandler(enabled = dirty) { leaving = true }
+    if (leaving) {
+        DestructiveConfirm(
+            message = "Leave without saving the casting?",
+            action = "Leave",
+            onConfirm = { leaving = false; onBack() },
+            onDismiss = { leaving = false },
+        )
+    }
+    Scaffold(topBar = { BackBar(tryBack, "Casting") }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(Spacing.S4.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
             failure?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
@@ -1038,7 +1049,7 @@ private fun PartRow(
     Column(Modifier.fillMaxWidth()) {
         ListItem(
             headlineContent = { Text(com.example.appname.plays.PartID(f.part).title, style = MaterialTheme.typography.titleMedium) },
-            supportingContent = { Text("${n(f.lines, "line")}, ${n(f.words, "word")}, ${n(f.scenes, "scene")}, longest ${f.longest}") },
+            supportingContent = { Text("${n(f.lines, "line")}, ${n(f.words, "word")}, ${n(f.scenes, "scene")}, longest ${n(f.longest, "word")}") },
             trailingContent = {
                 Box {
                     OutlinedButton(onClick = { open = true }) { Text(seats.firstOrNull { it.id == whole?.seat }?.label ?: "None") }
@@ -1050,10 +1061,10 @@ private fun PartRow(
             },
         )
         if (ranges.size > 1 && whole == null) {
-            ranges.forEach { r ->
+            ranges.forEachIndexed { index, r ->
                 val a = assignments.firstOrNull { it.part == f.part && it.from == r.from }
                 Row(Modifier.padding(start = Spacing.S4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Scene from ${r.from}: ${n(r.lines, "line")}", style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
+                    Text("Scene ${index + 1}: ${n(r.lines, "line")}", style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
                     Box {
                         TextButton(onClick = { split = r }) { Text(seats.firstOrNull { it.id == a?.seat }?.label ?: "Pick") }
                         DropdownMenu(split == r, { split = null }) {
