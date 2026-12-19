@@ -14,6 +14,53 @@ const RecordingSession = (() => {
   'use strict';
   const C = PlaysCore;
 
+  /* One microphone a device (PLAYS-DESIGN §2.13 rule 3): one session a tab, and one tab at a time through
+     a Web Lock. A second lock, named for the part, is how another tab learns which part holds it. */
+  const MIC = 'ed-microphone';
+  let holder = null;
+  const lockManager = () => (typeof navigator !== 'undefined' && navigator.locks) || null;
+  let letGo = Promise.resolve();
+  /** Resolves to `{ free, gone }` once the lock is held (`gone` settles when it is released), or null when another holds it. */
+  const heldLock = (locks, name) => new Promise((resolve) => {
+    let free;
+    const gone = locks.request(name, { ifAvailable: true }, (lock) => {
+      if (!lock) { resolve(null); return undefined; }
+      return new Promise((f) => { free = f; resolve({ free: () => free(), gone: () => gone }); });
+    }).catch(() => resolve(null));
+  });
+  /** Null when `s` now holds the microphone; else the part that does ('' when another tab's part is unknown). */
+  async function claim(s) {
+    if (holder && holder.session !== s) return holder.session.part;
+    if (holder) return null;
+    const mine = holder = { session: s, locks: [] };
+    const locks = lockManager();
+    if (!locks) return null;
+    await letGo;
+    const got = await heldLock(locks, MIC);
+    if (!got) {
+      if (holder === mine) holder = null;
+      const q = await locks.query().catch(() => null);
+      const named = ((q && q.held) || []).find(l => l.name.startsWith(`${MIC}:`));
+      return named ? named.name.slice(MIC.length + 1) : '';
+    }
+    mine.locks.push(got);
+    const name = await heldLock(locks, `${MIC}:${s.part}`);
+    if (name) mine.locks.push(name);
+    if (holder !== mine) unlock(mine);
+    return null;
+  }
+  function unlock(mine) {
+    const all = mine.locks.splice(0);
+    all.forEach(l => l.free());
+    letGo = Promise.all([letGo, ...all.map(l => l.gone())]).then(() => {}, () => {});
+  }
+  function release(s) {
+    if (!holder || holder.session !== s) return;
+    const mine = holder;
+    holder = null;
+    unlock(mine);
+  }
+
   function create({ production, script, part, store, audio, voice,
                     sleep = (ms) => new Promise(r => setTimeout(r, ms)),
                     announce = async () => {}, onChange = () => {} }) {
@@ -59,6 +106,7 @@ const RecordingSession = (() => {
       const latest = store.production(s.production.id) || s.production;
       s.production = change(latest);
       store.update(s.production);
+      s.production = store.production(s.production.id) || s.production;
     }
 
     function level(chunk) {
@@ -93,6 +141,7 @@ const RecordingSession = (() => {
       audio.stop();
       s.started = false;
       s.run = null;
+      release(s);
       set({ kind: 'failed', reason: 'stopped' });
     }
 
@@ -107,15 +156,18 @@ const RecordingSession = (() => {
     s.begin = async () => {
       if (s.started || ended) return;
       s.notice = null;
+      const busy = await claim(s);
+      if (busy !== null) { set({ kind: 'failed', reason: 'busy', part: busy }); return; }
       audio.onLost = (why) => { if (why !== 'mute' || s.phase.kind === 'listening') lose(); };
       try {
         await audio.start();
       } catch (e) {
         audio.stop();
+        release(s);
         set({ kind: 'failed', reason: (e && e.name) || 'Error' });
         return;
       }
-      if (ended) { audio.stop(); return; }
+      if (ended) { audio.stop(); release(s); return; }
       s.started = true;
       s.levels = [];
       audio.beginCapture(level);
@@ -418,6 +470,7 @@ const RecordingSession = (() => {
       stop();
       voice.cancel();
       audio.stop();
+      release(s);
       s.started = false;
       s.phase = { kind: 'idle' };
     };

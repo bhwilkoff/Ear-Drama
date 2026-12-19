@@ -1024,6 +1024,7 @@ button.rx-ctl { border-radius: 10px; cursor: pointer; }
 .pl-part-link:hover .pl-part-name { text-decoration: underline; }
 .pl-part-len, .pl-part-who { color: var(--color-text-muted); }
 .pl-part-who { align-self: start; }
+.pl-part-fact { display: block; }
 .pl-part-acts, .pl-part-acts .take-form { display: flex; flex-direction: column; gap: var(--space-2); }
 .pl-part-acts .btn { width: 100%; min-height: 40px; padding: 0 10px; }
 .pl-as { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; margin-top: var(--space-3);
@@ -1894,6 +1895,9 @@ body.reading #main-content { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .st-nudge { animation: none; box-shadow: 0 0 0 3px var(--color-background), 0 0 0 8px var(--color-record); } }
 .st-hear[aria-pressed="true"] { color: var(--color-text); background: var(--color-surface-alt); }
 .rd[data-studio="wide"] .st-open { display: none; }
+/* Done beside the transport (PLAYS-DESIGN §2.13 rule 5): on a phone it takes the page count's and the mark tool's room. */
+.st-transport > .st-done { flex: none; }
+@media (max-width: 559px) { .st-whole .rd-page, .st-whole .rd-tool[aria-pressed] { display: none; } }
 /* A review's three buttons take the phone's whole bar. */
 @media (max-width: 559px) { .st-reviewing .rd-page, .st-reviewing .st-open, .st-reviewing .rd-tool[aria-pressed] { display: none; } }
 /* The panel: beside the script from the spread width, else the Studio sheet. */

@@ -510,11 +510,11 @@ web app follows today.
     (kicker "Ear drama", "N of M lines recorded"), Listen through, one
     optional "Recording as" name field, and the part cards, each with its
     state ("Pat · 12 of 44", "Pat · recorded", "Device voice", "Left
-    silent"). Every open part offers "Take part" while no part records;
-    the largest open part's button is ink, the others blue (C7, owner 2026-10-23: any order, largest suggested);
-    sound and directions may "Leave silent"; a finished part offers "Open
-    part" only while no part records. A refusal is one line in the error
-    color. Below: Listen through, any time (§2.6, C5), with no heading
+    silent"). Every open or silent part offers "Take part" whatever else is held;
+    the largest open part's button is ink, the others `btn` (C7, owner 2026-10-23: any order, largest suggested);
+    sound and directions may "Leave silent"; a held part offers Record and "Put down",
+    a done one "Record again" (§4.10d item 1). The name field stays while any part can be taken.
+    A refusal is one line in the error color. Below: Listen through, any time (§2.6, C5), with no heading
     above its button (it said the same thing twice): until every
     speaking line is human, one Listen through / Stop button runs
     `ListenThrough` (`js/plays-session.js`), the current line shown as the
@@ -730,13 +730,14 @@ web app follows today.
     "Inviting needs an account." An own script's says who can read it there, and
     its shared cast sheet adds §4.21 item 10's rows.
   - **A shared cast sheet** (`?production=` with a `share.json`): the
-    Worker's parts and names; Record and Release on my claim; Take part on
-    every open part while none records (the suggested one the accent);
-    Leave silent on open sound and directions; Open part on a finished one
-    of mine or as director. Below, on my claim, **Upload N takes** (while a take waits) and
-    **Done with this part**, with one line under them: "Uploads are off."
-    while the record's `uploads` is false (the button disabled), or the
-    bleed warning when a chosen take is flagged. Uploading asks no consent
+    local sheet's head board and part cards (`sheetCard`, §4.10d item 1) from the
+    Worker's parts and names: Record and Put down on a part I hold, Record again on
+    one of mine that is done, Take part on every open or silent part whatever else is held
+    (the suggested one ink), Leave silent on open sound and directions, Put down
+    on anyone's held part for the director, and no button on another person's.
+    Under my card, "{n} takes on this device" while any wait to be sent, or
+    "Uploads are off." while the record's `uploads` is false; my takes are listed
+    below the cards, each with its one state (§4.10d item 4). Sending asks no consent
     (Decision 072). (*Replaced* 2026-12-18, §4.10d items 1 and 4: "Record and Release on my claim; Take part on
     every open part while none records", Open part, **Upload N takes** and **Done with this part**. The
     shared sheet draws the local sheet's cards.) Then Listen through (§4.10's, over the takes on this
@@ -1140,7 +1141,7 @@ web app follows today.
      `js/studio.test.js`; gate and frames `tools/web_fit_studio.py`.
      - **Address**: `?read={script}&production={id}&part={part}` (the
        reader's `&line=` still opens at a line). The cast sheet's Take part,
-       Record and Open part go there (`?production=&part=` is replaced in
+       Record and Record again go there (`?production=&part=` is replaced in
        the history by it, so old links land in the studio); a shared
        production's part that is not this person's keeps its read-along
        (§4.10a). The script is the production's own copy (its revision), so
@@ -1148,7 +1149,8 @@ web app follows today.
      - **The reader's Record**: with a speaking part chosen and no studio,
        the bottom bar shows **Record** (a mic icon, red outline, its label from
        560 px) after Hear the cast; it picks the production by PLAYS-DESIGN
-       §2.9 rule 1 (`StudioCore.productionFor`), takes the part if it must,
+       §2.13 rule 4 (`StudioCore.productionFor`: this device's newest unshared production of the play,
+       whatever else is held there), takes the part if it is open or silent,
        and attaches the studio in place (the address replaced, never a new
        history entry).
      - **On the page**: each line of my part carries its take state in the

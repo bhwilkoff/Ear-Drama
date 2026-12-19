@@ -224,6 +224,14 @@ opens on a large blank square where its label should be (to trace). No app code 
 - Differs from §2.13 and to settle on a device: Invite makes the link but opens the share sheet only on
   a second tap; the one-microphone refusal shows in the studio rather than on the cast card.
 
+### Tick 12, 2026-12-18: parts on the web (unit 4, Decision 098; 1.2.24)
+- W04, W07, W08, W10, W11 closed. The golden part states gave 19 failures on the old code. 42 web
+  suites; the cast, studio, invite, class and library gates pass; the held-part frame read at 375 px.
+- Open: the offline shared sheet still draws the old rows; an open studio sees another tab's takes only
+  after its next take; `web_fit_invite.py` ignores `--widths`, so the invitation is unseen at 1440.
+- Seen in the frame, for the words and design sweep: a cast sheet now shows three ink buttons at once
+  (Listen through, Record, Take part); one should lead.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit
@@ -232,7 +240,7 @@ keeps its worktree under `.claude/worktrees/`; resume it or finish its branch by
 | Unit | Branch | State |
 |---|---|---|
 | Worker: parallel parts (Decision 098) | on main, deployed 2026-12-18 17:20 Mountain, version c2ab6130 | two accounts claiming at once on the live Worker is not yet seen (unit 8) |
-| Web: parts held, put down, done (098) | a builder's worktree branch, started 2026-12-18 18:35 | building |
+| Android: parts held, put down, done (098) | a builder's worktree branch, started 2026-12-18 19:20 | building |
 
 Units 1 (Join) and 2 (an honest microphone) are on main for web, Apple and Android; unit 3 (the class
 page) for the web only. Two builders at most at a time (owner, 2026-12-18).

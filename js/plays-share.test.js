@@ -146,11 +146,13 @@ test('the mirror: only my live claim records here; another person\'s claim is op
   eq(S.mirror(local, record(), ME).parts[MOLLY], { status: 'recording', performer: 'Me' }, 'my claim records here');
 });
 
-test('any open part may be taken while none records (C7)', () => {
+test('any open or silent part may be taken, whatever else is held (§2.13)', () => {
   const idle = record({ parts: { ...record().parts, [MOLLY]: { status: 'open' } } });
   ok(S.canClaim(idle, 'role:DOC'), 'a part that is not next is claimable');
   ok(S.canClaim(idle, FIBBER), 'next is claimable');
-  ok(!S.canClaim(record(), 'role:DOC'), 'nothing is claimable while a part records');
+  ok(S.canClaim(record(), 'role:DOC'), 'an open part is claimable while another part is held');
+  ok(!S.canClaim(record(), MOLLY), 'a held part is not');
+  ok(S.canClaim(record({ parts: { ...record().parts, sound: { status: 'silent' } } }), 'sound'), 'a silent part is');
   const done = record({ parts: { ...idle.parts, [FIBBER]: { status: 'done', user_id: THEM } } });
   ok(!S.canClaim(done, FIBBER), 'a finished part is not claimable');
 });
@@ -211,7 +213,8 @@ test('each performer agrees for their own recording; Publish waits for every one
   eq(S.needsMyConsent(open, script, ME), false, 'the director is asked by Publish, not here');
   eq(S.needsMyConsent(open, script, 'quiet'), false, 'a member who performs nothing is not asked');
   eq(S.needsMyConsent(record({ ...base, members: [mem(ME, false), mem(THEM, true)] }), script, THEM), false, 'not twice');
-  eq(S.needsMyConsent(record({ ...base, parts: record().parts }), script, THEM), false, 'not before the play is complete');
+  eq(S.needsMyConsent(record({ ...base, chosen: {} }), script, THEM), false, 'not before the play is complete');
+  eq(S.complete(record({ ...base, parts: record().parts }), script), true, 'complete is every speaking line, whatever a part\'s state');
   eq(S.waitingOn(open).map(m => m.user_id), [THEM], 'Publish waits on the other performer');
   eq(S.waitingOn(record({ ...base, members: [mem(ME, false), mem(THEM, true)] })).length, 0, 'and not on the director');
   const calls = [];
@@ -243,8 +246,11 @@ test('a flagged take is never uploaded (§5), and an uploaded one is not sent tw
   ok(api.calls.filter(c => c[0] === 'upload').every(c => c[2].bleed === false), 'no sent take claims bleed');
   const rec2 = record({ takes: [{ id: 'T-L0003' }], chosen: { L0003: 'T-L0003' } });
   eq(S.pending(local, script, rec2, ME).map(t => t.id), ['T-L0006'], 'the uploaded take is not pending');
-  eq(S.pending(local, script, record({ parts: { ...record().parts, [MOLLY]: { status: 'done', user_id: ME } } }), ME), [],
-     'nothing pending for a part I no longer hold');
+  eq(S.pending(local, script, record({ parts: { ...record().parts, [MOLLY]: { status: 'done', user_id: ME } } }), ME).map(t => t.id), ['T-L0003', 'T-L0006'],
+     'a done part I hold still sends its new takes');
+  eq(S.pending(local, script, record({ parts: { ...record().parts, [MOLLY]: { status: 'done', user_id: THEM } } }), ME), [],
+     'nothing pending for a part another holds');
+  ok(!('myParts' in S) && !('recordingPart' in S), 'no lock on one recording part is left to ask');
 });
 
 test('bringing takes home: theirs arrive, my unsent choice stands, a hidden take never plays', async () => {
@@ -370,7 +376,7 @@ test('replace and remove (P12): a performer\'s own lines, the director\'s every 
   eq(S.changeableLines({ ...pub, archive: { status: 'queued' } }, script, ME), [], 'nothing before the item is published');
   eq(S.changeableLines(pub, script, 'stranger'), [], 'a stranger changes nothing');
   eq(S.ownParts(pub, ME), [MOLLY], 'a finished part is theirs to send again once published');
-  eq(S.ownParts({ ...pub, archive: null }, ME), [], 'not before');
+  eq(S.ownParts({ ...pub, archive: null }, ME), [MOLLY], 'and before it is published too');
 });
 
 test('a replacement take is sent and the Worker\'s old choice does not overwrite it', async () => {

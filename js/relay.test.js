@@ -249,6 +249,43 @@ test('a member of an adult production: the same queue over the member routes, an
   eq(watch.takeState(id, 'T-L0003').name, 'Dee', 'names the director');
 });
 
+test('a shared take is sent when it is saved, with no button pressed (PLAYS-DESIGN §2.13 rule 6)', async () => {
+  const calls = [];
+  const rec = { id: 'pid-1', takes: [], chosen: {}, uploads: true, parts: { [MOLLY]: { status: 'recording', user_id: 'me' } }, director: 'dee' };
+  const api = { plays: {
+    get: async () => rec,
+    receiver: async () => ({ receiving: true, name: 'Dee' }),
+    upload: async (pid, takeId, bytes, meta) => { calls.push(meta.lineID); rec.takes.push({ id: takeId }); return {}; },
+  } };
+  const { script, store, id } = await localWith({ pid: 'pid-1' }, []);
+  const t = fakeTimers();
+  W.make({ api, store, me: () => 'me', timers: t, online: () => true });
+  const keep = async (lineID, takeID = `T-${lineID}`) => {
+    const file = await store.writeTake({ samples: new Float32Array(480), sampleRate: 48000 }, store.production(id), lineID);
+    await store.save(C.addTake(store.production(id), { id: takeID, lineID, part: MOLLY, file, created: 1, frames: 480, sampleRate: 48000,
+                                                        capture: 'direct', heard: {}, peak: 0.1, bleed: false }));
+    await t.advance(0);
+    for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
+  };
+  await store.save({ ...store.production(id), parts: { ...store.production(id).parts, [MOLLY]: { status: 'recording' } } });
+  await keep('L0003');
+  eq(calls, ['L0003'], 'the first take goes as it is saved');
+  await keep('L0006');
+  eq(calls, ['L0003', 'L0006'], 'and the next');
+  rec.parts[MOLLY].status = 'done';
+  await keep('L0003', 'T-again');
+  eq(calls, ['L0003', 'L0006', 'L0003'], 'a new take in a done part I hold is sent too, nothing reopened');
+  for (const l of C.linesFor(script, MOLLY)) if (!store.production(id).chosen[l.id]) await keep(l.id);
+  eq([C.missingLines(store.production(id), script, MOLLY).length, C.stateOf(store.production(id), MOLLY).status], [0, 'recording'],
+    'a shared record\'s parts are the Worker\'s: this device settles none of them');
+  const other = await localWith({}, []);
+  const quiet = W.make({ api, store: other.store, me: () => 'me', timers: t, online: () => true });
+  await other.store.save(C.addTake(other.store.production(other.id), { id: 'T-x', lineID: 'L0003', part: MOLLY, file: 'x.wav', created: 1, frames: 480,
+                                                                       sampleRate: 48000, capture: 'direct', heard: {}, peak: 0.1, bleed: false }));
+  await t.advance(0);
+  eq(quiet.state(other.id), null, 'control: a production that is not shared starts no sender');
+});
+
 test('a credited maker blocks Publish and is listed; the director\'s own agreement does not stand in for them', () => {
   const rec = { director: 'dee', archive: null,
     members: [{ user_id: 'dee', display_name: 'Dee', director: true, performer: false, consented: true }],

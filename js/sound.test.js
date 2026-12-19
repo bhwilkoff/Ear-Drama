@@ -139,7 +139,7 @@ test('stage directions read by a person never block: "N of M recorded · the res
   p = C.addTake(p, TAKE('d1', 'L0006'));
   eq(S.directionsLine(s, p), '1 of 1 recorded', 'all recorded');
   eq(C.missingSpeech(p, s).length, 6, 'only speaking lines decide completeness: the six speeches, never the direction');
-  ok(C.finish(p, s, C.DIRECTIONS).parts.directions.status === 'done', 'Done with directions at any count');
+  eq(C.settle(p, s).parts.directions.status, 'done', 'directions are done when every one has a take');
 });
 
 /* ---- Slots and the board's edits ---- */

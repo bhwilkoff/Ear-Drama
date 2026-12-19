@@ -251,7 +251,7 @@ const PartsUI = (() => {
           relay.kick(lp.id);
           // A seat holds its parts by the class's casting, never by a claim, so Record goes to the studio itself (§4.20 item 1).
           const p = store.production(lp.id);
-          if (C.stateOf(p, part).status === 'open' && !C.current(p, script)) await store.save(C.take(p, script, part, seat.label));
+          if (['open', 'silent'].includes(C.stateOf(p, part).status)) await store.save(C.take(p, script, part, seat.label));
           h.navigate(`?read=${encodeURIComponent(script.id)}&production=${encodeURIComponent(lp.id)}&part=${encodeURIComponent(part)}`);
         } }, 'Record');
         return h.el('div', { class: 'parts-part' },

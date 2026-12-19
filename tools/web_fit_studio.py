@@ -425,6 +425,43 @@ def main():
                 key(' ')
                 if not wait("!document.querySelector('.st-rec')", 'the long line stopped', 10): return
                 time.sleep(0.4)
+            # My part's last line gets its take (PLAYS-DESIGN 2.13 rule 5, WEB-DESIGN 4.10d item 3): the status line counts
+            # the part, Done leads the transport, the live region says so, and nothing says Done with this part.
+            if ev("!!document.querySelector('.st-transport [data-act=done]')"): bad('Done is offered before the part is whole')
+            filled = ev("(async () => { const q = new URLSearchParams(location.search), id = q.get('production'), part = q.get('part');"
+                        " const st = await PlaysUI.openStore(); const sc = await st.script(st.production(id)); let n = 0;"
+                        " for (const lid of PlaysCore.missingLines(st.production(id), sc, part)) {"
+                        "   const file = 'fit-' + lid + '.wav'; await st.importTake(id, file, PlaysCore.encodeWav(new Float32Array(4800), 48000, 24));"
+                        "   await st.save(PlaysCore.addTake(st.production(id), { id: 'fit-' + lid, lineID: lid, part, file, created: PlaysCore.now(), frames: 4800,"
+                        "     sampleRate: 48000, capture: 'direct', heard: {}, peak: 0.1, bleed: false })); n++; }"
+                        " return [n, PlaysCore.stateOf(st.production(id), part).status].join(); })()", True)
+            if not (filled or '').endswith(',done'): bad(f'the last take did not make the part done by itself: {filled!r}')
+            # The studio reads the record again at its next take: one more take of the current line, kept.
+            key('r')
+            if not wait("document.querySelector('.st-rec')", 'the microphone open for the part\'s last take', 10): return
+            ev("window.__micGain.gain.value = 0.3")
+            time.sleep(0.8)
+            key(' ')
+            if not wait("!document.querySelector('.st-rec')", 'the last take stopped', 10): return
+            ev("window.__micGain.gain.value = 0.0005")
+            time.sleep(0.4)
+            ev("(() => { const k = document.querySelector('.st-transport [data-act=keep]'); if (k) k.click(); })()")
+            if wait("document.querySelector('.st-transport [data-act=done]')", 'Done in the dock when the part is whole', 8):
+                whole = json.loads(ev("JSON.stringify({ first: document.querySelector('.st-transport').firstElementChild.dataset.act, ink: document.querySelector('.st-transport [data-act=done]').classList.contains('btn-primary'),"
+                                      " status: document.querySelector('.st-status .tabular').textContent, said: document.getElementById('announcer').textContent,"
+                                      " acts: [...document.querySelectorAll('.st-transport [data-act]')].map(b => b.dataset.act),"
+                                      " old: [...document.querySelectorAll('.st-panel button, .st-side button, dialog button')].some(b => /Done with this part/.test(b.textContent)) })"))
+                if whole['first'] != 'done' or not whole['ink']: bad(f'Done is not the transport\'s first, ink control: {whole}')
+                if whole['status'] != f'{largest["lines"]} of {largest["lines"]}': bad(f'the whole part\'s status line reads {whole["status"]!r}')
+                if not whole['said'].endswith(' recorded'): bad(f'the live region says {whole["said"]!r}, want "{{Part}} recorded"')
+                if not all(a in whole['acts'] for a in ('prev', 'record', 'next', 'listen')): bad(f'Record, Previous and Next do not stay beside Done: {whole["acts"]}')
+                if whole['old']: bad('Done with this part is still drawn')
+                clipped = ev("(() => { const b = document.querySelector('.st-transport [data-act=done]'), t = document.querySelector('.rd-bottom').getBoundingClientRect(), r = b.getBoundingClientRect();"
+                             " const rec = document.querySelector('.st-transport [data-act=record]').getBoundingClientRect();"
+                             " return b.scrollWidth > b.clientWidth + 1 || r.width < 56 || r.left < t.left || r.right > t.right || rec.right > t.right || [...document.querySelectorAll('.st-transport [data-act]')].some(x => x.getBoundingClientRect().width < 36); })()")
+                if clipped: bad('Done or a control beside it is clipped in the bottom bar')
+                fit('whole')
+                shot('whole')
             # The input dies mid-take: the take is kept, the session ends at the gate, and nothing reopens (W12, E29).
             before = int(ev(f"(document.querySelector('#{cur} .rd-take-n') || {{ textContent: '0' }}).textContent") or 0)
             key('r')
@@ -442,6 +479,18 @@ def main():
                 if w in (375, 1440): shot('stopped')
                 time.sleep(0.3)
                 if ev("window.__wake.held") != 0: bad('the wake lock is still held after the session ended')
+            # Done changes no state and returns to the cast sheet, where the part reads recorded and records again.
+            back = ev("(() => { const q = new URLSearchParams(location.search); return '/?production=' + encodeURIComponent(q.get('production')) + '&mute=1'; })()")
+            cdp.call('Page.navigate', {'url': f'http://127.0.0.1:{port}{back}'}, timeout=30)
+            if wait("document.querySelector('.pl-part[data-state=done]')", 'the done part on the cast sheet', 15):
+                settle()
+                card = json.loads(ev("JSON.stringify((() => { const c = document.querySelector('.pl-part[data-state=done]');"
+                                     " return { who: c.querySelector('.pl-part-who').textContent, acts: [...c.querySelectorAll('.pl-part-acts .btn')].map(b => b.textContent.trim()),"
+                                     " open: [...document.querySelectorAll('.pl-part[data-state=open]')].every(o => [...o.querySelectorAll('.btn')].some(b => b.textContent.trim() === 'Take part')) }; })())"))
+                if card['who'] != 'Recorded' or card['acts'] != ['Record again']: bad(f'a done part reads {card["who"]!r} with {card["acts"]}, want Recorded and Record again')
+                if not card['open']: bad('an open part beside the done one has no Take part')
+                if ev("document.documentElement.scrollWidth > innerWidth"): bad('the cast sheet with a done part scrolls sideways')
+                if w in (375, 1440): shot('sheet-done')
             # Sync runs against the stubbed account and fails; that is the stub, not the studio.
             errs = [e for e in json.loads(ev("JSON.stringify(window.__errors)")) if not e.startswith('sync ')]
             if errs: bad(f'page errors: {errs}')

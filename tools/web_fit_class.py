@@ -384,6 +384,9 @@ def main():
             press('Lucy', "document.getElementById('readroom-body')")
             if not wait("(document.querySelector('#readroom-body .parts-head .section-header') || {}).textContent === 'Lucy · Room 7'", "the seat's block, headed by the name"): return
             if not ev(has('Not you', "document.querySelector('#readroom-body .parts-head')")): bad('the seat block has no Not you')
+            # A seat holds what the teacher cast: no Take part, Put down or Leave silent, and no retired button (PLAYS-DESIGN 2.13 rule 1).
+            moves = ev("['Take part', 'Put down', 'Leave silent', 'Open part', 'Done with this part'].filter(t => [...document.querySelectorAll('#readroom-body button, #readroom-body a')].some(b => b.textContent.trim() === t)).join()")
+            if moves: bad(f'a seat is offered a move that is the teacher\'s: {moves}')
             shot('parts')
             press('Not you', "document.querySelector('#readroom-body .parts-head')")
             if not wait("document.querySelector('#readroom-body .class-code-input')", 'the class code, after Not you'): return

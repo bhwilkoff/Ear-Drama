@@ -27,19 +27,15 @@ const StudioCore = (() => {
   }
 
   /**
-   * Where the reader's Record records (§2.9 rule 1): this device's newest unshared production of the
-   * play in which the part is recording; else the newest where it is open and no other part records
-   * (the part is taken); else a new production. Only a production of the same `range` (none: the whole play,
-   * PLAYS-DESIGN §2.12) is ever picked.
+   * Where the reader's Record records (§2.13 rule 4): this device's newest unshared production of the
+   * play with the same `range` (none: the whole play, PLAYS-DESIGN §2.12). A part held or done there is
+   * opened, an open or silent one is taken; only a device with no such production makes one.
    */
   function productionFor(productions, isShared, script, part, range = null) {
     const own = productions.filter(p => p.scriptID === script.id && !isShared(p.id) && C.sameRange(p.range, range))
       .sort((a, b) => b.created - a.created);
-    const going = own.find(p => C.stateOf(p, part).status === 'recording');
-    if (going) return { id: going.id, take: false };
-    const open = own.find(p => C.stateOf(p, part).status === 'open' && !C.current(p, script));
-    if (open) return { id: open.id, take: true };
-    return { make: true };
+    if (!own.length) return { make: true };
+    return { id: own[0].id, take: ['open', 'silent'].includes(C.stateOf(own[0], part).status) };
   }
 
   /**
@@ -162,6 +158,8 @@ const StudioCore = (() => {
 
     /** How many of my lines have a usable take. */
     st.kept = () => mine.length - C.missingLines(session.production, script, part).length;
+    /** No line of the part missing (§2.13 rule 5): the dock offers Done. */
+    st.whole = () => mine.length > 0 && st.kept() === mine.length;
 
     return st;
   }
