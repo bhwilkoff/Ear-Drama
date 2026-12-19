@@ -146,14 +146,40 @@ extension ReaderModel {
     }
 
     func deleteLostInk(_ id: String) {
+        guard let gone = lostInks.first(where: { $0.id == id }) else { return }
         lostInks.removeAll { $0.id == id }
         persistInks()
+        removedLostIDs.insert(gone.id)
+        announceRemoved(inks: [gone])
     }
 
     func deleteInk(_ line: String) {
+        guard let gone = inks[line] else { return }
         inks[line] = nil
         inkVersion += 1
         inkEpoch += 1
+        persistInks()
+        announceRemoved(inks: [gone])
+    }
+
+    private func announceRemoved(inks gone: [LineInk]) {
+        removedInks = gone
+        scheduleRemovedClear()
+        undoManager?.registerUndo(withTarget: self) { target in MainActor.assumeIsolated { target.restoreInks(gone) } }
+        undoManager?.setActionName("Delete")
+    }
+
+    func restoreInks(_ gone: [LineInk]) {
+        removedInks = []
+        for ink in gone {
+            if removedLostIDs.remove(ink.id) != nil {
+                if !lostInks.contains(where: { $0.id == ink.id }) { lostInks.append(ink) }
+            } else if inks[ink.line] == nil {
+                inks[ink.line] = ink
+                inkVersion += 1
+                inkEpoch += 1
+            }
+        }
         persistInks()
     }
 }

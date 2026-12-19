@@ -464,6 +464,7 @@ struct CastSheet: View {
     @State private var taking: PartID?
     @State private var performer = ""
     @State private var deletingUnused = false
+    @State private var recasting = false
     @State private var refusal: String?
     @State private var voices: VoiceCastModel
     @State private var pickerPart: PartID?
@@ -540,7 +541,12 @@ struct CastSheet: View {
                             Text("The chosen take of each line stays.")
                         }
                 }
-                Button("Recast All") { voices.recast() }
+                Button("Recast All") { recasting = true }
+                    .confirmationDialog("Recast all voices?", isPresented: $recasting, titleVisibility: .visible) {
+                        Button("Recast All") { voices.recast() }
+                    } message: {
+                        Text("Voices you picked by hand are cleared.")
+                    }
                     #if os(iOS)
                     .sensoryFeedback(Haptic.selection.feedback, trigger: voices.revision)
                     #endif

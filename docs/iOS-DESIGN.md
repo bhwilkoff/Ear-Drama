@@ -1746,6 +1746,14 @@ device. Audit frames: `build/qa/duo-audit/` (local).
 
 Listed, not fixed. Each item names where it is.
 
+Closed 2026-12-19 (P09b unit 2 and 3): CarPlay Now Playing carries a speed button (cycles `AudioPlayer.speeds`), a
+sleep button (`SleepTimer.nextOption()`: each option, then off) and Up next (the player's `upNext` as a list); a link
+`eardrama://play/{id}` or `/episode/{id}?play=1` resumes the episode (all three platforms). Recast All asks first ("Recast
+all voices?", "Voices you picked by hand are cleared."). Deleting a mark, a not-placed mark or ink in the reader's notebook
+has the same Undo bar, drawn inside the notebook. Close in the reader, while a take is on, stops the take and keeps it
+(`RecordingSession.stopForClose()`); the Mac studio window still ends a take when it closes. Not done: CarPlay lists
+going stale while driving, a folder at the audio depth limit, the notebook's Not Placed delete confirmation.
+
 Closed 2026-12-19 (P09b unit 1, apple-listen F9 TV, F13, F14, F17, F21, F22, F26 to F28, F30 to F32, F34, G9, G13):
 a seek or skip ends Listening Live (`TransportEvent.seeked`; the few seconds
 heard again after a call do not); a page opened with no catalog draws
