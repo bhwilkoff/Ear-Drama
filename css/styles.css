@@ -772,20 +772,21 @@ a.g-face:hover .g-face-name { text-decoration: underline; }
 .radio-set { position: relative; container-type: inline-size; aspect-ratio: var(--ar); height: var(--rh, 300px); touch-action: none;
   -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 .radio-art { display: block; width: 100%; height: 100%; overflow: visible; isolation: isolate; }
-.radio-controls { position: absolute; inset: 0; }
+.radio-controls { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
 .rx-ctl { position: absolute; left: var(--x); top: var(--y); width: max(44px, var(--w)); height: max(44px, var(--h)); transform: translate(-50%, -50%);
   margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: grab; }
 .rx-ctl:active { cursor: grabbing; }
 button.rx-ctl { border-radius: 10px; cursor: pointer; }
 .rx-eye, .rx-clock { cursor: default; }
-.rx-ctl:focus-visible, .rx-ctl:has(:focus-visible) { outline: 3px solid var(--color-link); outline-offset: 2px; }
+.rx-ctl:focus-visible { outline: 3px solid var(--color-link); outline-offset: 2px; }
+.rx-ctl:has(:focus-visible) { outline: 3px solid var(--color-link); outline-offset: 2px; }
 .rx-t { font-family: var(--font-body); font-weight: 600; letter-spacing: 0.02em; }
 .rx-display { font-family: var(--font-display); }
 .rx-dial { font-family: "Dial Gothic", var(--font-body); font-weight: 400; }
 .rx-dial-geo { font-family: "Dial Geometric", var(--font-body); font-weight: 500; }
 @media (prefers-reduced-motion: no-preference) { .radio-set { animation: rx-in 250ms ease-out; } }
 @keyframes rx-in { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-contrast: more) { .rx-ctl:focus-visible, .rx-ctl:has(:focus-visible) { outline-width: 6px; } }
+@media (prefers-contrast: more) { .rx-ctl:focus-visible { outline-width: 6px; } .rx-ctl:has(:focus-visible) { outline-width: 6px; } }
 @media (forced-colors: active) { .np-art.has-radio { display: block; } .np-radio-set:not([hidden]) { display: none; } }
 .now-playing.radio-mode {
   width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; overflow: hidden;
@@ -801,7 +802,7 @@ button.rx-ctl { border-radius: 10px; cursor: pointer; }
 .radio-mode .np-art, .radio-mode .np-verbs, .radio-mode #np-next, .radio-mode #np-story, .radio-mode .np-people { display: none; }
 /* Nothing of the chrome lies over the set (§4.2 rule 4): js/app.js gives the set the room the chrome leaves, a block
    at the bottom (stacked) or a band at the right (.chrome-side), and the whole screen when the chrome fades. */
-.radio-mode .np-radio-set:not([hidden]) { position: absolute; inset: var(--rtop, 0) var(--rright, 0) var(--rbottom, 0) 0; padding: var(--rpad, 0);
+.radio-mode .np-radio-set:not([hidden]) { position: absolute; top: var(--rtop, 0); right: var(--rright, 0); bottom: var(--rbottom, 0); left: 0; padding: var(--rpad, 0);
   align-items: var(--ralign, center); margin: 0; }
 .radio-mode.set-tucked .np-radio-set { visibility: hidden; }
 .radio-mode .np-top { position: absolute; top: 0; left: 0; right: 0; z-index: 2; margin: 0; padding: var(--space-2) var(--space-4); }
@@ -1230,7 +1231,7 @@ li.pl-lx.sel .pl-mine { margin-left: 0; }
 .np-panel { display: contents; }
 /* The Radio menu (RADIOS-DESIGN §8.1): the radio icon is the face of a native <select>, laid invisibly over it. */
 .np-radio-pick { position: relative; }
-.np-radio-pick select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; }
+.np-radio-pick select { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; }
 .np-radio-pick:has(select:focus-visible) { outline: 2px solid var(--color-link); outline-offset: 2px; }
 .np-radio-pick.is-on { color: var(--color-secondary); }
 /* In radio mode the menu names the set drawn, so it reads as the switch (owner 2026-12-03: switching radios was hard to find). */
@@ -2396,7 +2397,7 @@ body.casting .player { display: none; }
 .ec-num, .ec-who .pl-face, .ec-n { display: none; }
 @media (max-width: 859px) and (max-height: 500px) {
   .ec-dock { max-height: 50vh; overflow-y: auto; }
-  .ec-transport { padding-block: 0; }
+  .ec-transport { padding-top: 0; padding-bottom: 0; }
   .ec-play { width: var(--tap); height: var(--tap); }
 }
 .ec-transport { display: grid; grid-template-columns: 1fr auto 64px auto 1fr; align-items: center; padding: var(--space-2) var(--space-3); }
@@ -2568,4 +2569,5 @@ span.sb-row-t { cursor: default; }
   background: var(--color-background); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18); }
 .sb-menu-item { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); padding: 0 var(--space-3); border: 0; border-radius: var(--radius-control);
   background: transparent; color: var(--color-text); font: inherit; cursor: pointer; white-space: nowrap; }
-.sb-menu-item:hover, .sb-menu-item:focus-visible { background: var(--color-surface-alt); }
+.sb-menu-item:hover { background: var(--color-surface-alt); }
+.sb-menu-item:focus-visible { background: var(--color-surface-alt); }

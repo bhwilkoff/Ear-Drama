@@ -29,7 +29,7 @@ def css_problems(name, s):
     for m in re.finditer(r'color-mix\(', s):
         if not any(m.start() > d for d in depth_supports):
             out.append(f'{name}: color-mix() outside @supports (Chromium 111)')
-    if re.search(r'overflow\s*:\s*clip', s) and not re.search(r'@supports\s*\(overflow:\s*clip\)', s):
+    if re.search(r'(?<![-\w])overflow\s*:\s*clip', s) and not re.search(r'@supports\s*\(overflow:\s*clip\)', s):
         out.append(f'{name}: overflow: clip outside @supports (Chromium 90)')
     return out
 
