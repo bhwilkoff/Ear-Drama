@@ -260,6 +260,30 @@ opens on a large blank square where its label should be (to trace). No app code 
   clean main with the same data too). A red gate nobody runs is no gate. Next Sonnet job: make each
   gate green or delete what it cannot prove, then run them all on every push that touches the site.
 
+## Release 1.3.0, the year's last (plan 2026-12-19; owner: "ready with the final version of the year")
+
+New since the last released version (iOS and Mac 1.2.9, tvOS 1.2.8) in a way a person would call new: a
+Join door and share card, an honest microphone, parts that record in parallel, the class page, the
+microphone check, a Recorded play you can share. So this is a MINOR bump to 1.3.0 (AppVersion.xcconfig).
+Dates are Mountain time. Apple review took weeks in November; submit by 12-26 and expect to miss
+the year if Apple stalls, but the web (live) and Play (days) do not wait on it.
+
+| By | What | Who |
+|---|---|---|
+| 12-19 | 097 microphone check on Apple (running) and Android; Android listening package; G1 gates | Sonnet, three at once |
+| 12-20 | 100 Recorded and the file: web encoder (Opus, one task), then Apple and Android | Opus then Sonnet |
+| 12-21 | 099 shared devices on web, Apple, Android; the class page on Apple and Android | Sonnet |
+| 12-22 | Play page and cast sheet redesign from frames (three ink buttons, blank picture square) | Opus, one task |
+| 12-22 | Apple listening package (F1 to F12); the words sweep on all three | Sonnet |
+| 12-23 | Release candidate: version 1.3.0, `docs/store/NEXT-VERSION.md`, TestFlight (`appstore-build-x27.yml`) and Play internal | main session |
+| 12-23 to 25 | Device passes (unit 8) on the Pixel 8a, iPhone 12, Duo, iPad, Mac, both TVs; fix what they find | Sonnet, the owner's devices per the standing rule |
+| 12-23 | Fable allowance returns: one cold-start review of the make flow as a new teacher, student and friend | Fable, one task |
+| 12-26 | Submit to the App Store (iOS, Mac, tvOS) and promote Play | main session, per the ship runbook |
+
+**Exit criteria for submitting**: every fit gate green and running in CI; `tools/prepush.sh` clear;
+the make flow walked on a real iPhone and a real Pixel by a Sonnet device pass with frames read; no
+blocker left in the three make lists (`web-make`, `apple-make`, `android-make`) without a written reason.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit
