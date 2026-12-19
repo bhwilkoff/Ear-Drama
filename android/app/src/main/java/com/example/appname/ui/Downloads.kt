@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import com.example.appname.data.DownloadPlan
 import com.example.appname.data.DownloadRequest
+import com.example.appname.data.isDownloadable
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -78,10 +79,12 @@ fun DownloadButton(detail: EpisodeDetail, folded: Boolean, modifier: Modifier = 
     val record = records[id]
     val start = { downloads.download(detail, episodeTitle(detail.episode)) }
     when (record?.state) {
-        null -> FoldButton(
-            Icons.Outlined.Download, "Download", folded, start,
-            modifier, enabled = detail.recordings.isNotEmpty(),
-        )
+        null -> if (detail.isDownloadable) {
+            FoldButton(
+                Icons.Outlined.Download, "Download", folded, start,
+                modifier, enabled = detail.recordings.isNotEmpty(),
+            )
+        }
         DownloadRecord.State.Queued, DownloadRecord.State.Downloading -> {
             val fraction = record.fraction
             IconButton(onClick = { downloads.cancel(id) }, modifier = modifier.size(48.dp).tvFocusMark()) {
@@ -136,11 +139,7 @@ private fun DownloadProgress(record: DownloadRecord, modifier: Modifier = Modifi
  * rest of Library (§4.6).
  */
 fun LazyListScope.downloadsSection(records: Map<String, DownloadRecord>, totalBytes: Long, onOpen: () -> Unit) {
-    if (records.isEmpty()) {
-        item(key = "downloads-h") { SectionHeader("Downloads") }
-        item(key = "downloads-empty") { SectionCaption("Downloaded episodes play with no network.") }
-        return
-    }
+    if (records.isEmpty()) return
     item(key = "downloads") {
         val count = if (records.size == 1) "1 episode" else "${records.size} episodes"
         ListItem(
@@ -160,6 +159,7 @@ fun DownloadsScreen(onBack: () -> Unit, onOpenEpisode: (String) -> Unit) {
     val records by downloads.records.collectAsState()
     var confirmingAll by rememberSaveable { mutableStateOf(false) }
     var removingSeries by rememberSaveable { mutableStateOf<String?>(null) }
+    var removingEpisode by rememberSaveable { mutableStateOf<String?>(null) }
     val groups = remember(records) { downloads.seriesGroups }
     Scaffold(
         topBar = {
@@ -198,7 +198,11 @@ fun DownloadsScreen(onBack: () -> Unit, onOpenEpisode: (String) -> Unit) {
                         record,
                         showSeries = false,
                         onOpen = { onOpenEpisode(record.episodeId) },
-                        onRemove = { downloads.remove(record.episodeId) },
+                        onRemove = {
+                            if (record.state == DownloadRecord.State.Downloaded) removingEpisode = record.episodeId
+                            else downloads.remove(record.episodeId)
+                        },
+                        onRetry = { downloads.retry(record.episodeId) },
                     )
                 }
             }
@@ -208,6 +212,9 @@ fun DownloadsScreen(onBack: () -> Unit, onOpenEpisode: (String) -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Meta("${byteText(downloads.totalBytes)} on this device", Modifier.weight(1f))
+                    if (records.values.any { it.state == DownloadRecord.State.Failed }) {
+                        TextButton(onClick = { downloads.retryAll() }) { Text("Try Again") }
+                    }
                     TextButton(onClick = { confirmingAll = true }) {
                         Text("Remove All Downloads", color = MaterialTheme.colorScheme.error)
                     }
@@ -218,6 +225,11 @@ fun DownloadsScreen(onBack: () -> Unit, onOpenEpisode: (String) -> Unit) {
     if (confirmingAll) {
         ConfirmRemove("Remove all downloads?", "Remove All Downloads", onDismiss = { confirmingAll = false }) {
             downloads.removeAll()
+        }
+    }
+    removingEpisode?.let { id ->
+        ConfirmRemove("Remove this download?", "Remove Download", onDismiss = { removingEpisode = null }) {
+            downloads.remove(id)
         }
     }
     removingSeries?.let { key ->
@@ -244,6 +256,9 @@ internal fun ConfirmRemove(title: String, action: String, onDismiss: () -> Unit,
 /** The words of a bulk download's question: the count, then about how much space (Decision 071). */
 fun downloadPlanTitle(plan: DownloadPlan): String =
     if (plan.count == 1) "Download 1 episode?" else "Download ${plan.count} episodes?"
+
+/** The warning when a run would not fit; Apple's own words for the same fact (VoicesOffer). */
+fun notEnoughSpace(freeText: String): String = "Not enough space: $freeText free."
 
 /**
  * A series page's Download action (§4.3): the whole run, the selected season,
@@ -293,12 +308,21 @@ fun SeriesDownloadAction(seriesKey: String, allIds: List<String>, season: String
             }
         }
     }
+    val context = LocalContext.current
     plan?.let { p ->
+        val free = context.filesDir.usableSpace
+        val fits = p.fits(free)
         AlertDialog(
             onDismissRequest = { plan = null },
             title = { Text(downloadPlanTitle(p)) },
-            text = p.estimatedBytes?.let { bytes -> { Text("About ${byteText(bytes)}.") } },
-            confirmButton = { TextButton(onClick = { plan = null; downloads.download(p) }) { Text("Download") } },
+            text = if (!fits) {
+                { Text(notEnoughSpace(byteText(free))) }
+            } else {
+                p.estimatedBytes?.let { bytes -> { Text("About ${byteText(bytes)}.") } }
+            },
+            confirmButton = {
+                if (fits) TextButton(onClick = { plan = null; downloads.download(p) }) { Text("Download") }
+            },
             dismissButton = { TextButton(onClick = { plan = null }) { Text("Cancel") } },
         )
     }
@@ -311,7 +335,13 @@ fun SeriesDownloadAction(seriesKey: String, allIds: List<String>, season: String
 
 /** A download row: the record's own title and series, so it stays readable with no network and across catalog swaps. */
 @Composable
-private fun DownloadItem(record: DownloadRecord, showSeries: Boolean = true, onOpen: () -> Unit, onRemove: () -> Unit) {
+private fun DownloadItem(
+    record: DownloadRecord,
+    showSeries: Boolean = true,
+    onOpen: () -> Unit,
+    onRemove: () -> Unit,
+    onRetry: () -> Unit = {},
+) {
     ListItem(
         modifier = Modifier.clickable(onClickLabel = "Open episode", onClick = onOpen),
         headlineContent = { Text(record.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
@@ -324,18 +354,33 @@ private fun DownloadItem(record: DownloadRecord, showSeries: Boolean = true, onO
                     DownloadRecord.State.Downloaded -> Text(byteText(record.receivedBytes))
                     DownloadRecord.State.Queued, DownloadRecord.State.Downloading ->
                         DownloadProgress(record, Modifier.width(80.dp))
-                    DownloadRecord.State.Failed -> Text("Download failed", color = AppSemantics.colors.error)
+                    DownloadRecord.State.Failed -> Text(failureText(record.failure), color = AppSemantics.colors.error)
                 }
             }
         },
         trailingContent = {
             val active = record.isActive
-            IconButton(onClick = onRemove) {
-                Icon(
-                    if (active) Icons.Outlined.Close else Icons.Outlined.Delete,
-                    contentDescription = if (active) "Cancel Download" else "Remove Download",
-                )
+            Row {
+                if (record.state == DownloadRecord.State.Failed) {
+                    IconButton(onClick = onRetry) {
+                        Icon(Icons.Outlined.Refresh, contentDescription = "Try Again")
+                    }
+                }
+                IconButton(onClick = onRemove) {
+                    Icon(
+                        if (active) Icons.Outlined.Close else Icons.Outlined.Delete,
+                        contentDescription = if (active) "Cancel Download" else "Remove Download",
+                    )
+                }
             }
         },
     )
+}
+
+/** What a failed download says about itself; a cause nobody can tell is "Download failed". */
+fun failureText(failure: DownloadRecord.Failure?): String = when (failure) {
+    DownloadRecord.Failure.Space -> "Not enough space"
+    DownloadRecord.Failure.Unavailable -> "Not available"
+    DownloadRecord.Failure.Network -> "Connection lost"
+    null -> "Download failed"
 }

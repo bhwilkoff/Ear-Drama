@@ -34,9 +34,14 @@ data class DownloadRecord(
      * record was re-created carries a different token and is ignored.
      */
     val token: String,
+    val failure: Failure? = null,
 ) {
     @Serializable
     enum class State { Queued, Downloading, Downloaded, Failed }
+
+    /** Why a [State.Failed] download failed, so its row can say so. */
+    @Serializable
+    enum class Failure { Network, Space, Unavailable }
 
     val isActive: Boolean get() = state == State.Queued || state == State.Downloading
 
@@ -50,6 +55,17 @@ data class DownloadRecord(
         get() = if (expectedBytes > 0) (receivedBytes.toFloat() / expectedBytes).coerceAtMost(1f) else null
 }
 
+/**
+ * Android downloads only an episode with documented rights (Decision 071, amended 2026-12-01
+ * after a Guideline 5.2.3 rejection), as Apple does: "clean" saves, "unclaimed" streams only.
+ * Downloads made earlier stay listed.
+ */
+object DownloadRights {
+    fun allows(rights: String): Boolean = rights == "clean"
+}
+
+val EpisodeDetail.isDownloadable: Boolean get() = DownloadRights.allows(rights)
+
 /** One episode's default recording, ready to download. */
 data class DownloadRequest(
     val episodeId: String,
@@ -62,6 +78,7 @@ data class DownloadRequest(
 ) {
     companion object {
         fun from(detail: EpisodeDetail, title: String): DownloadRequest? {
+            if (!detail.isDownloadable) return null
             val recording = detail.recordings.firstOrNull() ?: return null
             val seconds = recording.lengthSeconds ?: detail.episode.lengthSeconds
             val kbps = recording.kbps
@@ -88,6 +105,9 @@ class DownloadPlan(candidates: List<DownloadRequest>, records: Map<String, Downl
     /** The sum of the estimates the catalog could make; null when it could make none. */
     val estimatedBytes: Long? = requests.mapNotNull { it.estimatedBytes }.takeIf { it.isNotEmpty() }?.sum()
     val count: Int get() = requests.size
+
+    /** False only when the catalog could size the run and the room left is smaller. */
+    fun fits(freeBytes: Long): Boolean = estimatedBytes?.let { it <= freeBytes } ?: true
 }
 
 /** What the player opens: the finished file when there is one, else the network copy. */
@@ -191,6 +211,7 @@ open class DownloadStore(
 
     /** Downloads the episode's default recording. A queued, running, or finished one is left alone; a failed one starts over. */
     fun download(detail: EpisodeDetail, title: String) {
+        if (!detail.isDownloadable) return
         val recording = detail.recordings.firstOrNull() ?: return
         download(detail.episode.id, title, detail.episode.seriesName, detail.episode.seriesKey, recording.url)
     }
@@ -216,6 +237,18 @@ open class DownloadStore(
         put(record)
         saveIndex()
         transport.begin(record.token, url)
+    }
+
+    /** Starts a failed download over from its own record. */
+    fun retry(episodeId: String) {
+        val r = record(episodeId)?.takeIf { it.state == DownloadRecord.State.Failed } ?: return
+        download(r.episodeId, r.title, r.seriesName, r.seriesKey, r.remoteUrl)
+    }
+
+    /** Starts every failed download over. */
+    fun retryAll() {
+        _records.value.values.filter { it.state == DownloadRecord.State.Failed }.sortedBy { it.addedAtMs }
+            .forEach { retry(it.episodeId) }
     }
 
     /** Starts every request of a plan, in order; each is added a millisecond after the last so the place keeps that order. */
@@ -357,19 +390,26 @@ open class DownloadStore(
         } catch (e: IllegalStateException) {
             println("[DownloadStore] ${r.episodeId} did not save: ${e.message}")
             deleteFiles(r)
-            r.copy(state = DownloadRecord.State.Failed)
+            r.copy(
+                state = DownloadRecord.State.Failed,
+                failure = if (httpStatus in 400..499) DownloadRecord.Failure.Unavailable else DownloadRecord.Failure.Network,
+            )
         }
         put(saved)
         saveIndex()
     }
 
     /** A transfer ended with an error. A deliberate cancel already removed its record, so this only marks a live download failed. */
-    fun transferFailed(token: String, message: String?) = synchronized(lock) {
+    fun transferFailed(
+        token: String,
+        message: String?,
+        failure: DownloadRecord.Failure = DownloadRecord.Failure.Network,
+    ) = synchronized(lock) {
         val r = byToken(token)?.takeIf { it.isActive } ?: return@synchronized
         println("[DownloadStore] ${r.episodeId} failed: ${message ?: "unknown"}")
         lastPublish.remove(token)
         deleteFiles(r)
-        put(r.copy(state = DownloadRecord.State.Failed))
+        put(r.copy(state = DownloadRecord.State.Failed, failure = failure))
         saveIndex()
     }
 

@@ -97,9 +97,14 @@ fun SeriesScreen(key: String, onBack: () -> Unit, onOpenEpisode: (String) -> Uni
         if (ready == null) emptyList() else db.seasonEpisodes(seriesKey, season)
     }
     val following by rememberCatalogQuery(seriesKey, watchUser = true) { container.user.isFollowing(seriesKey) }
-    // Every episode id of the run, for the Download action (§4.3).
+    // Every downloadable episode id of the run, for the Download action (§4.3, Decision 071).
     val allIds by rememberCatalogQuery(seriesKey, ready != null) { db ->
-        ready?.seasons?.flatMap { s -> db.seasonEpisodes(seriesKey, s.season).map { it.id } }.orEmpty()
+        if (ready == null) {
+            emptyList()
+        } else {
+            val clean = db.cleanEpisodeIds(seriesKey)
+            ready.seasons.flatMap { s -> db.seasonEpisodes(seriesKey, s.season).map { it.id } }.filter { it in clean }
+        }
     }
     val scope = rememberCoroutineScope()
     Scaffold(
@@ -113,12 +118,13 @@ fun SeriesScreen(key: String, onBack: () -> Unit, onOpenEpisode: (String) -> Uni
                 },
                 actions = {
                     if (ready != null) {
-                        val seasonIds = (episodes as? Loadable.Ready)?.value?.map { it.id }
+                        val cleanIds = (allIds as? Loadable.Ready)?.value.orEmpty().toSet()
+                        val seasonIds = (episodes as? Loadable.Ready)?.value?.map { it.id }?.filter { it in cleanIds }
                         SeriesDownloadAction(
                             seriesKey = seriesKey,
                             allIds = (allIds as? Loadable.Ready)?.value.orEmpty(),
                             season = season,
-                            seasonIds = seasonIds.takeIf { ready.seasons.size > 1 },
+                            seasonIds = seasonIds?.takeIf { ready.seasons.size > 1 && it.isNotEmpty() },
                         )
                     }
                 },

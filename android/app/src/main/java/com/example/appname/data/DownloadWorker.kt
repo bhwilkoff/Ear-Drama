@@ -1,6 +1,7 @@
 package com.example.appname.data
 
 import android.content.Context
+import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
@@ -12,6 +13,7 @@ import androidx.work.workDataOf
 import com.example.appname.app.AppNameApplication
 import java.io.File
 import java.io.IOException
+import java.time.Duration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -24,7 +26,7 @@ import okhttp3.Request
 
 /**
  * The store's transport on WorkManager: a persisted job per download, run when
- * any network is up (cellular too: episodes are 15 to 30 MB), carried across
+ * any network is up (cellular too: episodes are 15 to 30 MB, as on Apple), carried across
  * process death and reboot by WorkManager itself.
  */
 class WorkManagerDownloadTransport(private val context: Context) : DownloadTransport {
@@ -41,6 +43,7 @@ class WorkManagerDownloadTransport(private val context: Context) : DownloadTrans
         val request = OneTimeWorkRequestBuilder<DownloadWorker>()
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .setInputData(workDataOf(KEY_TOKEN to token, KEY_URL to url))
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, Duration.ofSeconds(30))
             .addTag(TAG)
             .addTag(TOKEN_TAG + token)
             .build()
@@ -73,6 +76,12 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
     companion object {
         /** A whole run is hundreds of jobs; archive.org gets four at a time (Decision 071). */
         private val slots = Semaphore(4)
+
+        /** A dropped connection is tried again this many times, each resuming the partial file. */
+        const val MAX_ATTEMPTS = 3
+
+        fun isOutOfSpace(e: IOException): Boolean =
+            e.message?.let { it.contains("ENOSPC") || it.contains("No space left", ignoreCase = true) } == true
     }
 
     override suspend fun doWork(): Result {
@@ -93,17 +102,22 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
         // Cancelled or removed while it waited for a slot.
         if (!store.isActive(token)) return Result.success()
         val temp = store.transferFile(token)
+        var retrying = false
         try {
             val status = fetch(container.api.okHttp, url, temp) { received, expected ->
                 store.transferProgressed(token, received, expected)
             }
             store.transferFinished(token, temp, status)
         } catch (e: IOException) {
-            store.transferFailed(token, e.message)
+            when {
+                isOutOfSpace(e) -> store.transferFailed(token, e.message, DownloadRecord.Failure.Space)
+                runAttemptCount + 1 < MAX_ATTEMPTS -> retrying = true
+                else -> store.transferFailed(token, e.message)
+            }
         } finally {
-            temp.delete()
+            if (!retrying) temp.delete()
         }
-        return Result.success()
+        return if (retrying) Result.retry() else Result.success()
     }
 
     /** Writes the body to [into] when the status is 2xx; returns the status either way. */
@@ -113,14 +127,21 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
         into: File,
         progress: (Long, Long) -> Unit,
     ): Int = withContext(Dispatchers.IO) {
-        into.delete()
-        client.newCall(Request.Builder().url(url).build()).execute().use { response ->
+        val have = if (into.isFile) into.length() else 0L
+        val request = Request.Builder().url(url).apply { if (have > 0) header("Range", "bytes=$have-") }.build()
+        client.newCall(request).execute().use { response ->
+            if (response.code >= 500 || response.code == 416) {
+                into.delete()
+                throw IOException("status ${response.code}")
+            }
             if (!response.isSuccessful) return@use response.code
             val body = response.body
-            val expected = body.contentLength()
-            var received = 0L
+            val resumed = response.code == 206 && have > 0
+            val start = if (resumed) have else 0L
+            val expected = body.contentLength().let { if (it > 0) start + it else it }
+            var received = start
             body.byteStream().use { input ->
-                into.outputStream().use { output ->
+                java.io.FileOutputStream(into, resumed).use { output ->
                     val buffer = ByteArray(64 * 1024)
                     while (true) {
                         currentCoroutineContext().ensureActive()

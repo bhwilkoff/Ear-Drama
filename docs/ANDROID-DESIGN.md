@@ -425,7 +425,7 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   count and about how much space it takes, from each copy's bitrate and
   length ("Download 52 episodes?", "About 640 MB."); an item whose
   episodes are all downloaded or downloading is disabled; removing a
-  series' downloads asks first (iOS-DESIGN §4.3, R17).
+  series' downloads asks first (iOS-DESIGN §4.3, R17). Only a clean episode (rights `clean`, Decision 071 as amended 2026-12-01) can be downloaded, as on Apple: an unclaimed one has no Download control and no caption, a series or season with no clean episode has no Download item, and a run counts and sizes only the clean ones (`DownloadRights`; earlier downloads stay listed). When the run's estimate is larger than the room left the dialog says "Not enough space: N free." with only Cancel. A failed row names its cause ("Not enough space", "Not available", "Connection lost") with a Try Again icon beside Remove, and the foot offers Try Again for all; the worker retries a dropped connection three times with exponential backoff, resuming the partial with `Range`.
 - **§4.4 Episode detail**, the web's order (web §4.5): the series as a
   link, the title as a heading, the date, one facts line ("Undated" when
   there is no date, then network, sponsor, length: `detailFacts`), Play
@@ -474,7 +474,7 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
     follow** is the shelf of the grammar's show tiles (`ShowShelf`, newest follow first; a long press offers Unfollow,
     which asks; a follow the open catalog does not serve is kept for sync and not listed). **History** is one line with
     its count, opening `Route.LibraryList("history")`. **Downloads** is one line with the count and storage held,
-    opening `Route.Downloads`: downloads grouped by series, each removable, a series' Remove and Remove All asking first, the storage held at the foot.
+    opening `Route.Downloads`: downloads grouped by series, each removable, a series' Remove and Remove All asking first, the storage held at the foot. Removing a finished download asks first; the section is absent when there are none.
   - **Making** (not on a TV): **Waiting on you** (shared productions someone else directs with a speaking part open, as
     Home's Open parts), **Productions** grouped by play (`LibraryModel.groups`: one row per play, "9 productions ·
     newest finished", opening `Route.PlayProductions(scriptId)`; a play with one production is that production's row,
