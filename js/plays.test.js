@@ -373,10 +373,12 @@ test('mixFileName follows the golden cases (Decision 100, PLAYS-DESIGN 2.14 item
   ok(failing(replaceOnly).length > 0, 'the old replace-only rule fails the cases');
 });
 
-test('PlaysEncode.encode hands back the WAV with its name and type (the swap to M4A is this one file)', async () => {
+test('PlaysEncode.encode without a browser encoder hands back the WAV rung with its name and type', async () => {
   const samples = new Float32Array(480).fill(0.25);
-  const f = await PlaysEncode.encode(samples, 48000, 'Adelphi: Scene II');
-  eq([f.ext, f.type, f.name], ['wav', 'audio/wav', 'Adelphi Scene II.wav'], 'extension, mime type, name');
+  const seen = [];
+  const f = await PlaysEncode.encode(samples, 48000, 'Adelphi: Scene II', { onProgress: (d, t) => seen.push(d / t) });
+  eq([f.kind, f.mime, f.name, f.blob.type], ['wav', 'audio/wav', 'Adelphi Scene II.wav', 'audio/wav'], 'kind, mime type, name');
+  eq(seen[seen.length - 1], 1, 'progress reaches the end');
   const back = C.decodeWav(await f.blob.arrayBuffer());
   eq([back.sampleRate, back.samples.length], [48000, 480], 'a 16-bit WAV of the samples given');
 });
@@ -515,6 +517,11 @@ test('the mix puts each take where the timeline says', async () => {
   });
   eq(store.production(p.id).mixedFrom, C.fingerprint(p), 'the record says which takes it was made from');
   ok((await backend.get(`${p.id}/mix.wav`)) !== null, 'mix.wav is kept with the production');
+  const seen = [];
+  const file = await store.mixFile(p.id, fakeOffline, { onProgress: (d, t) => seen.push(d / t) });
+  eq([file.kind, file.wav.kind, file.wav.name, file.wav.blob.size], ['wav', 'wav', `${p.title.replace(/[\\/:*?"<>|]/g, '').slice(0, 80) || 'Ear Drama'}.wav`, blob.size],
+     'the file, and beside it the render as the WAV second choice');
+  ok(seen.length > 0 && seen[seen.length - 1] === 1 && seen.every((v, i) => !i || v >= seen[i - 1]), 'mixing and encoding report one rising progress to the end');
 
   const chunked = await C.renderMix(timeline, async (x) => C.decodeWav(await store.readTake(p.id, x.file)).samples,
                                     fakeOffline, { chunkSeconds: 0.25 });
