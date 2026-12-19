@@ -205,7 +205,7 @@ class RecordingSession(
         heldStandIns = ArrayList()
         if (!started && salvaged == null) return null
         // A dead input is never a take; sound with no onset is kept whole (PLAYS-DESIGN §4.7 rule 2).
-        if (kept.samples.isEmpty()) {
+        if (kept.samples.isEmpty() || (onset == null && LineEndDetector.isDead(capture.samples))) {
             if (salvaged == null) _notice.value = HEARD_NOTHING
             return null
         }
@@ -468,7 +468,7 @@ class RecordingSession(
         val busy = isBusy
         runToken += 1
         cueToken += 1
-        salvage = null
+        salvage = why.takeIf { _phase.value is Phase.Listening }
         started = false
         finishListening()
         audio.stopPlayback()
