@@ -282,13 +282,21 @@ test('API exposes the data verbs', () => {
 });
 
 test('homeShows: a show at most once per Home, in each row\'s own order (WEB-DESIGN §4.2r rule 5)', () => {
-  const ep = (id, series) => ({ id, series });
+  const ep = (n, series) => ({ id: `${series}|${n}`, series });
   const seen = new Set(['gunsmoke']);
   const start = API.homeShows([ep(1, 'gunsmoke'), ep(2, 'dragnet'), ep(3, 'dragnet'), ep(4, 'suspense')], seen);
-  assert(start.map(e => e.id).join() === '2,4', `start kept ${start.map(e => e.id)}`);
+  assert(start.map(e => e.id).join() === 'dragnet|2,suspense|4', `start kept ${start.map(e => e.id)}`);
   const length = API.homeShows([ep(5, 'dragnet'), ep(6, 'suspense'), ep(7, 'xminusone'), ep(8, 'gunsmoke')], seen);
-  assert(length.map(e => e.id).join() === '7', `by length kept ${length.map(e => e.id)}`);
+  assert(length.map(e => e.id).join() === 'xminusone|7', `by length kept ${length.map(e => e.id)}`);
   assert([...seen].join() === 'gunsmoke,dragnet,suspense,xminusone', 'seen grows in draw order');
+});
+
+test('homeShows: one show under two series keys is still one show (id prefix lightsout, series lightsout1945)', () => {
+  const ep = (id, series) => ({ id, series });
+  const row = API.homeShows([ep('lightsout|1937-03-10', 'lightsout'), ep('lightsout|1945-09-01', 'lightsout1945'), ep('suspense|1940-07-21', 'suspense')], new Set());
+  assert(row.map(e => e.id).join() === 'lightsout|1937-03-10,suspense|1940-07-21', `kept ${row.map(e => e.id)}`);
+  const below = API.homeShows([ep('lightsout|1945-09-01', 'lightsout1945')], new Set(['lightsout']));
+  assert(below.length === 0, 'a row below keeps no show the hero (which adds the id prefix) drew');
 });
 
 test('uploadTagged: an upload\'s catalog number or an identifier is raw text; a story title is not', () => {

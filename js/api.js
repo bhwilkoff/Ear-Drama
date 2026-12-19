@@ -707,15 +707,19 @@ const API = (() => {
 
   /**
    * A show at most once per Home (WEB-DESIGN §4.2r rule 5, contract §5.1): Home draws its rows in order,
-   * and a row keeps an episode only when its series is not in `seen` (the shows drawn higher up) and not
-   * already kept in this row. Returns the kept episodes, in the shelf's own order, and adds their series to `seen`.
+   * and a row keeps an episode only when neither of its show keys is in `seen` (the shows drawn higher up
+   * or already kept in this row). A show has two keys: its series, and the show part of its id, which
+   * the hero adds and which the catalog does not always keep equal (lightsout|1945-09-01 is series
+   * lightsout1945). Returns the kept episodes, in the shelf's own order, and adds both keys to `seen`.
    */
   function homeShows(episodes, seen) {
     const out = [];
     for (const ep of episodes || []) {
       const k = ep && ep.series;
-      if (!k || seen.has(k)) continue;
-      seen.add(k);
+      if (!k) continue;
+      const keys = [k, String(ep.id || '').split('|')[0]].filter(Boolean);
+      if (keys.some(x => seen.has(x))) continue;
+      keys.forEach(x => seen.add(x));
       out.push(ep);
     }
     return out;
