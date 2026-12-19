@@ -42,4 +42,15 @@ class FollowStoreTest {
         assertFalse("an unfollow is sent as following = false, never dropped", marker.following)
         assertEquals(3_000L, marker.updatedAt)
     }
+
+    @Test fun `a merge after a sign-out sends only the rows changed since, and Clear empties the device`() = runBlocking {
+        user.setFollowing("suspense", true)
+        clock = 5_000
+        user.setFollowing("lux", true)
+        assertEquals("all of it for the same account", 2, user.localChanges(all = true).follows.size)
+        assertEquals("only what changed after the sign-out for another", listOf("lux"), user.localChanges(all = true, after = 3_000).follows.map { it.seriesId })
+        user.clearListening()
+        assertTrue(user.followed().isEmpty())
+        assertTrue(user.localChanges(all = true).follows.isEmpty())
+    }
 }
