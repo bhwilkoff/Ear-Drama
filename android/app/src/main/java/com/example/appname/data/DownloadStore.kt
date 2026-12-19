@@ -115,7 +115,7 @@ data class PlaybackSource(val location: String, val isLocal: Boolean)
 
 /** What moves the bytes. Production is WorkManager; the tests drive the store's callbacks themselves. */
 interface DownloadTransport {
-    fun begin(token: String, url: String)
+    fun begin(token: String, url: String, wifiOnly: Boolean)
     fun cancel(token: String)
     fun cancelAll()
     /** The transfers the system is still carrying, by token. */
@@ -137,6 +137,7 @@ interface DownloadTransport {
 open class DownloadStore(
     val directory: File,
     private val transport: DownloadTransport,
+    private val settings: DownloadSettings = MemoryDownloadSettings(),
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     companion object {
@@ -158,6 +159,14 @@ open class DownloadStore(
     private val lastPublish = mutableMapOf<String, Long>()
     private val _records = MutableStateFlow<Map<String, DownloadRecord>>(emptyMap())
     val records: StateFlow<Map<String, DownloadRecord>> = _records
+    private val _wifiOnly = MutableStateFlow(settings.wifiOnly)
+    private val _paused = MutableStateFlow(settings.paused)
+    private val _runStart = MutableStateFlow(settings.runStartMs)
+
+    /** Cellular is used only when the listener turns this off. */
+    val wifiOnly: StateFlow<Boolean> = _wifiOnly
+    val paused: StateFlow<Boolean> = _paused
+    val runStartMs: StateFlow<Long> = _runStart
 
     init {
         directory.mkdirs()
@@ -227,6 +236,11 @@ open class DownloadStore(
         val existing = _records.value[episodeId]
         if (existing != null && existing.state != DownloadRecord.State.Failed) return@synchronized
         existing?.let { deleteFiles(it) }
+        if (_records.value.values.none { it.isActive }) {
+            _runStart.value = addedAtMs
+            settings.runStartMs = addedAtMs
+        }
+        if (_paused.value) resume()
         val ext = url.substringAfterLast('/').substringAfterLast('.', "").lowercase()
             .takeIf { it.isNotEmpty() && it.length <= 5 && it.all(Char::isLetterOrDigit) } ?: "mp3"
         val record = DownloadRecord(
@@ -236,7 +250,7 @@ open class DownloadStore(
         )
         put(record)
         saveIndex()
-        transport.begin(record.token, url)
+        transport.begin(record.token, url, _wifiOnly.value)
     }
 
     /** Starts a failed download over from its own record. */
@@ -255,6 +269,40 @@ open class DownloadStore(
     fun download(plan: DownloadPlan) {
         val start = clock()
         plan.requests.forEachIndexed { i, r -> download(r.episodeId, r.title, r.seriesName, r.seriesKey, r.url, addedAtMs = start + i) }
+    }
+
+    /** Holds every queued or running transfer where it is; the partial files stay for [resume]. */
+    fun pause() = synchronized(lock) {
+        if (_paused.value) return@synchronized
+        setPaused(true)
+        _records.value.values.filter { it.isActive }.forEach { transport.cancel(it.token) }
+    }
+
+    /** Carries on from the partial files. */
+    fun resume() = synchronized(lock) {
+        if (!_paused.value) return@synchronized
+        setPaused(false)
+        _records.value.values.filter { it.isActive }.forEach { transport.begin(it.token, it.remoteUrl, _wifiOnly.value) }
+    }
+
+    /** Wi-Fi only on or off, for what is waiting now and for what comes next. */
+    fun setWifiOnly(value: Boolean) = synchronized(lock) {
+        if (_wifiOnly.value == value) return@synchronized
+        _wifiOnly.value = value
+        settings.wifiOnly = value
+        if (!_paused.value) {
+            _records.value.values.filter { it.isActive }.forEach { transport.begin(it.token, it.remoteUrl, value) }
+        }
+    }
+
+    /** Stops everything queued or running and forgets it; finished downloads stay. */
+    fun cancelRun() {
+        _records.value.values.filter { it.isActive }.map { it.episodeId }.forEach(::remove)
+    }
+
+    private fun setPaused(value: Boolean) {
+        _paused.value = value
+        settings.paused = value
     }
 
     /** Every download of one series, gone: transfers, files, records. */
@@ -333,7 +381,7 @@ open class DownloadStore(
                     DownloadRecord.State.Downloaded ->
                         if (file(r.fileName).isFile) claimed += r.fileName else next.remove(id)
                     DownloadRecord.State.Queued, DownloadRecord.State.Downloading ->
-                        if (r.token in asked && r.token !in live) {
+                        if (r.token in asked && r.token !in live && !_paused.value) {
                             next[id] = r.copy(state = DownloadRecord.State.Failed)
                         } else {
                             claimed += transferFile(r.token).name

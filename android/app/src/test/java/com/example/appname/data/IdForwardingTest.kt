@@ -124,7 +124,7 @@ class IdForwardingTest {
 
 class DownloadForwardingTest {
     private class NoTransport : DownloadTransport {
-        override fun begin(token: String, url: String) {}
+        override fun begin(token: String, url: String, wifiOnly: Boolean) {}
         override fun cancel(token: String) {}
         override fun cancelAll() {}
         override suspend fun liveTokens() = emptySet<String>()

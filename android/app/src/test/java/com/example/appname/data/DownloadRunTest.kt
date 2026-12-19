@@ -19,7 +19,7 @@ class DownloadRunTest {
     private class FakeTransport : DownloadTransport {
         val begun = mutableListOf<String>()
         val cancelled = mutableListOf<String>()
-        override fun begin(token: String, url: String) { begun += url }
+        override fun begin(token: String, url: String, wifiOnly: Boolean) { begun += url }
         override fun cancel(token: String) { cancelled += token }
         override fun cancelAll() {}
         override suspend fun liveTokens() = emptySet<String>()

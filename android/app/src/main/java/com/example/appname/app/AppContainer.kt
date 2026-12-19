@@ -11,6 +11,7 @@ import com.example.appname.data.ApiClient
 import com.example.appname.data.CatalogRepository
 import com.example.appname.data.DownloadStore
 import com.example.appname.data.UserStore
+import com.example.appname.data.PrefsDownloadSettings
 import com.example.appname.data.WorkManagerDownloadTransport
 import com.example.appname.kokoro.KokoroModelStore
 import com.example.appname.kokoro.KokoroModule
@@ -43,7 +44,7 @@ class AppContainer(context: Context, scope: CoroutineScope) {
     val api = ApiClient().also { it.homeCache = File(context.cacheDir, "home") }
     val catalog = CatalogRepository(context, api)
     val user: UserStore by lazy { UserStore.open(File(context.filesDir, "user.sqlite").path) }
-    val downloads = DownloadStore(File(context.filesDir, "downloads"), WorkManagerDownloadTransport(context))
+    val downloads = DownloadStore(File(context.filesDir, "downloads"), WorkManagerDownloadTransport(context), PrefsDownloadSettings(context))
     val playback = PlaybackEngine(context, api, catalog, user, downloads)
     val queue by lazy { QueueVerbs(user, playback) }
     val plays = PlaysLibrary(context, KtorLibraryTransport(api.client), com.example.appname.plays.KtorSoundFetch(api.client)).also { p -> p.signedIn = { accounts.account.value != null } }

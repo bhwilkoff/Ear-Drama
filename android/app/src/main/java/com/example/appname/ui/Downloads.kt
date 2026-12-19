@@ -2,6 +2,29 @@ package com.example.appname.ui
 
 import android.text.format.Formatter
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Switch
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.stateDescription
+import com.example.appname.data.DownloadRunState
+import com.example.appname.data.StorageShares
+import com.example.appname.data.runHeadline
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
@@ -120,19 +143,6 @@ fun DownloadButton(detail: EpisodeDetail, folded: Boolean, modifier: Modifier = 
     }
 }
 
-@Composable
-private fun DownloadProgress(record: DownloadRecord, modifier: Modifier = Modifier) {
-    val fraction = record.fraction
-    val label = Modifier.semantics {
-        contentDescription = if (fraction != null) "Downloading, ${(fraction * 100).toInt()} percent" else "Downloading"
-    }
-    if (fraction != null) {
-        LinearProgressIndicator(progress = { fraction }, modifier = modifier.then(label))
-    } else {
-        LinearProgressIndicator(modifier = modifier.then(label))
-    }
-}
-
 /**
  * Library's Downloads row: the count and the storage held, opening the
  * Downloads place. A bulk download is hundreds of rows, which would bury the
@@ -151,16 +161,54 @@ fun LazyListScope.downloadsSection(records: Map<String, DownloadRecord>, totalBy
     }
 }
 
-/** The Downloads place: by series, each removable; a series' Remove and Remove All ask first; the storage at the foot. */
+/** Free and total bytes on the device's data volume. */
+private fun deviceStorage(context: android.content.Context): Pair<Long, Long> = runCatching {
+    val stat = android.os.StatFs(context.filesDir.path)
+    stat.availableBytes to stat.totalBytes
+}.getOrDefault(0L to 0L)
+
+private fun waitingForWifi(context: android.content.Context): Boolean = runCatching {
+    context.getSystemService(android.net.ConnectivityManager::class.java).isActiveNetworkMetered
+}.getOrDefault(false)
+
+/**
+ * The Downloads place (ANDROID-DESIGN §4.6): what the device holds and what is free, the Wi-Fi rule,
+ * the queue as one run (count, bytes, pause, cancel), the run's rows, then the finished downloads newest first.
+ * A single Remove is undoable; Remove all asks first. A TV shows it read-only as a rail.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DownloadsScreen(onBack: () -> Unit, onOpenEpisode: (String) -> Unit) {
-    val downloads = LocalAppContainer.current.downloads
+fun DownloadsScreen(onBack: () -> Unit, onOpenEpisode: (String) -> Unit, onFind: () -> Unit) {
+    val container = LocalAppContainer.current
+    val downloads = container.downloads
+    val television = container.isTelevision
+    val context = LocalContext.current
     val records by downloads.records.collectAsState()
+    val wifiOnly by downloads.wifiOnly.collectAsState()
+    val paused by downloads.paused.collectAsState()
+    val runStart by downloads.runStartMs.collectAsState()
     var confirmingAll by rememberSaveable { mutableStateOf(false) }
-    var removingSeries by rememberSaveable { mutableStateOf<String?>(null) }
-    var removingEpisode by rememberSaveable { mutableStateOf<String?>(null) }
-    val groups = remember(records) { downloads.seriesGroups }
+    var confirmingCancel by rememberSaveable { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val hidden = remember { mutableStateListOf<String>() }
+    DisposableEffect(Unit) { onDispose { hidden.toList().forEach(downloads::remove) } }
+    val removeWithUndo: (String) -> Unit = { id ->
+        hidden += id
+        scope.launch {
+            val result = snackbar.showSnackbar("Removed", actionLabel = "Undo", duration = SnackbarDuration.Short)
+            if (result != SnackbarResult.ActionPerformed) downloads.remove(id)
+            hidden -= id
+        }
+    }
+    val visible = records.values.filter { it.episodeId !in hidden }
+    val running = visible.filter { it.state != DownloadRecord.State.Downloaded }.sortedBy { it.addedAtMs }
+    val finished = visible.filter { it.state == DownloadRecord.State.Downloaded }.sortedByDescending { it.addedAtMs }
+    val run = DownloadRunState.of(visible, runStart, paused)
+    val (free, total) = remember(records) { deviceStorage(context) }
+    val used = finished.sumOf { it.receivedBytes }
+    val storageText = "${byteText(used)} used by Ear Drama · ${byteText(free)} free"
+    val waiting = if (wifiOnly && waitingForWifi(context)) "Waiting for Wi-Fi" else "Waiting"
     Scaffold(
         topBar = {
             TopAppBar(
@@ -172,69 +220,164 @@ fun DownloadsScreen(onBack: () -> Unit, onOpenEpisode: (String) -> Unit) {
                 },
             )
         },
+        snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
-        if (groups.isEmpty()) {
-            EmptyMessage("No downloads.", Modifier.padding(padding))
+        if (television) {
+            DownloadsRail(running, finished, run, storageText, waiting, onOpenEpisode, onFind, Modifier.padding(padding))
             return@Scaffold
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
-            groups.forEach { (key, rows) ->
-                item(key = "h:$key") {
-                    Row(
-                        Modifier.fillMaxWidth().padding(end = Spacing.S2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        SectionHeader(rows.first().seriesName, Modifier.weight(1f))
-                        TextButton(
-                            onClick = { removingSeries = key },
-                            modifier = Modifier.tvFocusMark().semantics { contentDescription = "Remove ${rows.first().seriesName} downloads" },
-                        ) {
-                            Text("Remove", color = MaterialTheme.colorScheme.error)
+            item(key = "storage") {
+                Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp)) {
+                    StorageBar(StorageShares.of(used, free, total), "$storageText of ${byteText(total)}")
+                    Meta(storageText, Modifier.padding(top = Spacing.S1.dp))
+                }
+            }
+            item(key = "wifi") {
+                ListItem(
+                    modifier = Modifier.tvFocusMark().toggleable(value = wifiOnly, role = Role.Switch, onValueChange = downloads::setWifiOnly),
+                    headlineContent = { Text("Wi-Fi only") },
+                    trailingContent = { Switch(checked = wifiOnly, onCheckedChange = null) },
+                )
+            }
+            if (records.isEmpty()) {
+                item(key = "empty") { EmptyMessage("No downloads.", action = EmptyAction("Find episodes", onFind)) }
+                return@LazyColumn
+            }
+            if (run != null) {
+                item(key = "run") {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp)) {
+                        Text(runHeadline(run), style = MaterialTheme.typography.titleMedium)
+                        run.totalBytes?.let { Meta("${byteText(run.receivedBytes)} of ${byteText(it)}") }
+                        LinearProgressIndicator(
+                            progress = { run.fraction },
+                            modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.S2.dp)
+                                .semantics { contentDescription = "${runHeadline(run)}, ${(run.fraction * 100).toInt()} percent" },
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
+                            if (run.active > 0) {
+                                TextButton(
+                                    onClick = { if (run.paused) downloads.resume() else downloads.pause() },
+                                    modifier = Modifier.tvFocusMark(),
+                                ) { Text(if (run.paused) "Resume" else "Pause") }
+                            }
+                            if (run.failed > 0) {
+                                TextButton(onClick = { downloads.retryAll() }, modifier = Modifier.tvFocusMark()) { Text("Try again") }
+                            }
+                            if (run.active > 0) {
+                                TextButton(onClick = { confirmingCancel = true }, modifier = Modifier.tvFocusMark()) { Text("Cancel") }
+                            }
                         }
                     }
                 }
-                items(rows, key = { "d:" + it.episodeId }) { record ->
-                    DownloadItem(
-                        record,
-                        showSeries = false,
+            }
+            items(running, key = { "r:" + it.episodeId }) { record ->
+                DownloadRow(
+                    record, paused, waiting,
+                    onOpen = { onOpenEpisode(record.episodeId) },
+                    onRemove = { downloads.remove(record.episodeId) },
+                    onRetry = { downloads.retry(record.episodeId) },
+                )
+            }
+            if (finished.isNotEmpty()) {
+                item(key = "h:done") { SectionHeader("Downloaded") }
+                items(finished, key = { "d:" + it.episodeId }) { record ->
+                    DownloadRow(
+                        record, paused, waiting,
                         onOpen = { onOpenEpisode(record.episodeId) },
-                        onRemove = {
-                            if (record.state == DownloadRecord.State.Downloaded) removingEpisode = record.episodeId
-                            else downloads.remove(record.episodeId)
-                        },
-                        onRetry = { downloads.retry(record.episodeId) },
+                        onRemove = { removeWithUndo(record.episodeId) },
+                        onRetry = {},
                     )
                 }
             }
             item(key = "foot") {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = Spacing.S4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                TextButton(
+                    onClick = { confirmingAll = true },
+                    modifier = Modifier.padding(horizontal = Spacing.S2.dp).tvFocusMark(),
                 ) {
-                    Meta("${byteText(downloads.totalBytes)} on this device", Modifier.weight(1f))
-                    if (records.values.any { it.state == DownloadRecord.State.Failed }) {
-                        TextButton(onClick = { downloads.retryAll() }, modifier = Modifier.tvFocusMark()) { Text("Try again") }
-                    }
-                    TextButton(onClick = { confirmingAll = true }, modifier = Modifier.tvFocusMark()) {
-                        Text("Remove all downloads", color = MaterialTheme.colorScheme.error)
-                    }
+                    Text("Remove all (${records.size})", color = MaterialTheme.colorScheme.error)
                 }
             }
         }
     }
     if (confirmingAll) {
-        ConfirmRemove("Remove all downloads?", "Remove all downloads", onDismiss = { confirmingAll = false }) {
+        val n = records.size
+        ConfirmRemove(if (n == 1) "Remove 1 download?" else "Remove $n downloads?", "Remove all", onDismiss = { confirmingAll = false }) {
             downloads.removeAll()
         }
     }
-    removingEpisode?.let { id ->
-        ConfirmRemove("Remove this download?", "Remove download", onDismiss = { removingEpisode = null }) {
-            downloads.remove(id)
+    if (confirmingCancel) {
+        ConfirmRemove("Cancel the remaining downloads?", "Cancel downloads", onDismiss = { confirmingCancel = false }) {
+            downloads.cancelRun()
         }
     }
-    removingSeries?.let { key ->
-        ConfirmRemove("Remove this series' downloads?", "Remove downloads", onDismiss = { removingSeries = null }) {
-            downloads.removeSeries(key)
+}
+
+/** Used by Ear Drama over what else is used, on a track of the whole device. */
+@Composable
+private fun StorageBar(shares: StorageShares, description: String) {
+    val ours = MaterialTheme.colorScheme.primary
+    val other = MaterialTheme.colorScheme.outline
+    val rest = MaterialTheme.colorScheme.surfaceVariant
+    val oursWeight = if (shares.ours > 0f) maxOf(shares.ours, 0.01f) else 0f
+    val restWeight = (1f - oursWeight - shares.other).coerceAtLeast(0.001f)
+    Row(
+        Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(rest)
+            .semantics { contentDescription = description },
+    ) {
+        if (oursWeight > 0f) Box(Modifier.weight(oursWeight).fillMaxHeight().background(ours))
+        if (shares.other > 0f) Box(Modifier.weight(shares.other).fillMaxHeight().background(other))
+        Box(Modifier.weight(restWeight).fillMaxHeight())
+    }
+}
+
+/** What a row says its state is, for TalkBack and for the rail. */
+private fun stateWords(record: DownloadRecord, paused: Boolean, waiting: String, size: String): String = when (record.state) {
+    DownloadRecord.State.Downloaded -> "Downloaded, $size"
+    DownloadRecord.State.Queued -> if (paused) "Paused" else waiting
+    DownloadRecord.State.Downloading ->
+        if (paused) "Paused" else record.fraction?.let { "Downloading, ${(it * 100).toInt()} percent" } ?: "Downloading"
+    DownloadRecord.State.Failed -> "Failed, ${failureText(record.failure)}"
+}
+
+/** The TV's Downloads: read-only, a rail of what is on the device and what is on its way, focus on the first. */
+@Composable
+private fun DownloadsRail(
+    running: List<DownloadRecord>,
+    finished: List<DownloadRecord>,
+    run: DownloadRunState?,
+    storageText: String,
+    waiting: String,
+    onOpenEpisode: (String) -> Unit,
+    onFind: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Spacing.S3.dp)) {
+        Meta(storageText, Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp))
+        if (running.isEmpty() && finished.isEmpty()) {
+            EmptyMessage("No downloads.", action = EmptyAction("Find episodes", onFind))
+            return@Column
+        }
+        run?.let { Meta(runHeadline(it), Modifier.padding(horizontal = Spacing.S4.dp)) }
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = Spacing.S4.dp),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.S3.dp),
+        ) {
+            items(running + finished, key = { it.episodeId }) { record ->
+                val size = byteText(record.receivedBytes)
+                val state = stateWords(record, false, waiting, size)
+                Column(
+                    Modifier.width(260.dp).tvFocusMark()
+                        .clickable(onClickLabel = "Open episode") { onOpenEpisode(record.episodeId) }
+                        .padding(Spacing.S3.dp)
+                        .semantics { stateDescription = state },
+                    verticalArrangement = Arrangement.spacedBy(Spacing.S1.dp),
+                ) {
+                    Text(record.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Meta(record.seriesName)
+                    Meta(state)
+                }
+            }
         }
     }
 }
@@ -341,41 +484,62 @@ fun SeriesDownloadAction(seriesKey: String, allIds: List<String>, season: String
 
 /** A download row: the record's own title and series, so it stays readable with no network and across catalog swaps. */
 @Composable
-private fun DownloadItem(
+private fun DownloadRow(
     record: DownloadRecord,
-    showSeries: Boolean = true,
+    paused: Boolean,
+    waiting: String,
     onOpen: () -> Unit,
     onRemove: () -> Unit,
-    onRetry: () -> Unit = {},
+    onRetry: () -> Unit,
 ) {
+    val size = byteText(record.receivedBytes)
+    val failed = record.state == DownloadRecord.State.Failed
     ListItem(
-        modifier = Modifier.tvFocusMark().clickable(onClickLabel = "Open episode", onClick = onOpen),
+        modifier = Modifier.tvFocusMark()
+            .clickable(onClickLabel = "Open episode", onClick = onOpen)
+            .semantics { stateDescription = stateWords(record, paused, waiting, size) },
+        leadingContent = {
+            when (record.state) {
+                DownloadRecord.State.Downloaded -> Icon(Icons.Filled.CheckCircle, contentDescription = null)
+                DownloadRecord.State.Queued -> Icon(Icons.Outlined.Schedule, contentDescription = null)
+                DownloadRecord.State.Downloading -> {
+                    val fraction = record.fraction
+                    if (fraction != null && !paused) {
+                        CircularProgressIndicator(progress = { fraction }, modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                    } else if (paused) {
+                        Icon(Icons.Outlined.Schedule, contentDescription = null)
+                    } else {
+                        CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                    }
+                }
+                DownloadRecord.State.Failed -> Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = AppSemantics.colors.error)
+            }
+        },
         headlineContent = { Text(record.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         supportingContent = {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
-                if (showSeries) {
-                    Text(record.seriesName, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                }
-                when (record.state) {
-                    DownloadRecord.State.Downloaded -> Text(byteText(record.receivedBytes))
-                    DownloadRecord.State.Queued, DownloadRecord.State.Downloading ->
-                        DownloadProgress(record, Modifier.width(80.dp))
-                    DownloadRecord.State.Failed -> Text(failureText(record.failure), color = AppSemantics.colors.error)
-                }
+            val detail = when (record.state) {
+                DownloadRecord.State.Downloaded -> size
+                DownloadRecord.State.Failed -> failureText(record.failure)
+                DownloadRecord.State.Queued -> if (paused) "Paused" else waiting
+                DownloadRecord.State.Downloading ->
+                    if (paused) "Paused" else if (record.expectedBytes > 0) "$size of ${byteText(record.expectedBytes)}" else null
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
+                Text(record.seriesName, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                if (detail != null) Text(detail, color = if (failed) AppSemantics.colors.error else Color.Unspecified)
             }
         },
         trailingContent = {
-            val active = record.isActive
             Row {
-                if (record.state == DownloadRecord.State.Failed) {
+                if (failed) {
                     IconButton(onClick = onRetry, modifier = Modifier.tvFocusMark()) {
                         Icon(Icons.Outlined.Refresh, contentDescription = "Try again")
                     }
                 }
                 IconButton(onClick = onRemove, modifier = Modifier.tvFocusMark()) {
                     Icon(
-                        if (active) Icons.Outlined.Close else Icons.Outlined.Delete,
-                        contentDescription = if (active) "Cancel download" else "Remove download",
+                        if (record.isActive) Icons.Outlined.Close else Icons.Outlined.Delete,
+                        contentDescription = if (record.isActive) "Cancel download" else "Remove download",
                     )
                 }
             }

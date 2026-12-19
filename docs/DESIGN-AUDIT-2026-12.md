@@ -615,6 +615,13 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
 - Not done on Android: A26, A28 to A30, A34 to A36, A38, A39, A42, "The recording is on {name}'s device.",
   the invitation's signed-out reason and the invite link row, Library's "Shared · n lines to go".
 
+### Tick 40, 2026-12-19 15:45 Mountain: Android Downloads is a place (H5; 1.2.45)
+- Library > Downloads on Android: a storage bar, one run with progress, pause and resume, a Wi-Fi only switch,
+  Remove all with a confirm, newest first with sizes, Undo after a Remove, an ongoing notification with Cancel
+  (never on a TV), a TV rail. Cloud green (run 50546893650); no frames rendered; the "mutant" is in-test
+  controls, not a failing-first run. Apple's gap list is `docs/audit/2026-12/H5-APPLE-NOTES.md`: the place, the
+  storage bar, Wi-Fi only, pause and resume, Undo.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit
