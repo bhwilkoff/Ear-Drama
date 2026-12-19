@@ -148,9 +148,10 @@ private struct MiniPlayerInset: ViewModifier {
         content
             .contentMargins(.bottom, bottomMargin, for: .scrollContent)
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                if playerHere || !catalog.isOnline {
+                if playerHere || !catalog.isOnline || (player.item == nil && store.playNotice != nil) {
                     VStack(spacing: 0) {
                         OfflineLine()
+                        PlayNoticeLine_iOS()
                         if playerHere {
                             MiniPlayer_iOS()
                                 .padding(.vertical, Spacing.s2)
@@ -183,6 +184,10 @@ private struct HapticFeedback_iOS: ViewModifier {
             .sensoryFeedback(trigger: player.errorMessage) { old, new in
                 Haptic.forError(from: old, to: new)?.feedback
             }
+            .sensoryFeedback(trigger: store.playNotice) { old, new in
+                Haptic.forError(from: old, to: new)?.feedback
+            }
+            .onChange(of: player.item?.episode.id) { _, _ in store.playNotice = nil }
     }
 }
 

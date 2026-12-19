@@ -51,6 +51,12 @@ nonisolated struct SleepTimer: Equatable, Sendable {
 
     var isActive: Bool { mode != .off && mode != .fired }
 
+    /// A countdown whose deadline passed while nothing played: the listener pressing Play is awake.
+    func hasLapsed(now: Date) -> Bool {
+        if case let .until(deadline) = mode { return deadline <= now }
+        return mode == .fired
+    }
+
     mutating func set(_ option: Option, now: Date) {
         switch option {
         case .endOfEpisode: mode = .endOfEpisode; minutes = nil
@@ -99,7 +105,7 @@ nonisolated struct SleepTimer: Equatable, Sendable {
     func label(now: Date) -> String? {
         switch mode {
         case .off, .fired: return nil
-        case .endOfEpisode: return "End of episode"
+        case .endOfEpisode: return "End of this episode"
         case let .until(deadline):
             return EpisodeRow.clock(max(0, deadline.timeIntervalSince(now)))
         }

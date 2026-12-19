@@ -130,7 +130,7 @@ struct PlayerQueuePane: View {
 
     @ViewBuilder private var upNext: some View {
         if let arc = player.arc, arc.nextPart != nil, let next = player.upNext.first {
-            Section("Up Next") {
+            Section("Next part") {
                 EpisodeRowLabel(episode: next, showSeries: true, note: "Part \(arc.part + 1) of \(arc.parts)")
             }
         }

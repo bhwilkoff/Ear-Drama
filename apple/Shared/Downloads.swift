@@ -15,6 +15,7 @@ extension Int64 {
 struct DownloadControl: View {
     let detail: EpisodeDetail
     @Environment(DownloadStore.self) private var downloads
+    @State private var confirmingRemove = false
 
     var body: some View {
         let id = detail.episode.id
@@ -37,6 +38,8 @@ struct DownloadControl: View {
                 #if os(iOS)
                 // In an iPhone List row the hidden title still took the row's height.
                 .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+                .frame(minWidth: Hit.minimum, minHeight: Hit.minimum)
                 #endif
             }
         case .downloaded:
@@ -48,14 +51,19 @@ struct DownloadControl: View {
                 }
                 .foregroundStyle(Color.brandTextMuted)
                 Spacer(minLength: 0)
-                Button(role: .destructive) { downloads.remove(id) } label: {
+                Button(role: .destructive) { confirmingRemove = true } label: {
                     Label("Remove Download", systemImage: "trash")
                 }
                 .fixedSize()
                 #if os(iOS)
                 // In an iPhone List row the hidden title still took the row's height.
                 .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+                .frame(minWidth: Hit.minimum, minHeight: Hit.minimum)
                 #endif
+                .confirmationDialog("Remove this download?", isPresented: $confirmingRemove) {
+                    Button("Remove Download", role: .destructive) { downloads.remove(id) }
+                }
             }
         case .failed:
             HStack(spacing: Spacing.s3) {

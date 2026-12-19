@@ -229,7 +229,7 @@ struct HelpCommands_macOS: Commands {
             Divider()
             Button("Acknowledgments") { openURL(SiteLinks.credits) }
             Button("Privacy") { openURL(SiteLinks.privacy) }
-            Button("Take-Down Requests") { openURL(SiteLinks.takedown) }
+            Button("Take-down requests") { openURL(SiteLinks.takedown) }
         }
     }
 }

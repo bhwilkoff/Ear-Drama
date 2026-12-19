@@ -104,6 +104,8 @@ final class AppStore {
     var paths: [AppTab: NavigationPath] = [:]
     /// The full player is showing (iPhone sheet, TV full screen).
     var isPlayerPresented = false
+    /// Why a Play did nothing (PlayRefusal), shown by the mini player until something plays.
+    var playNotice: String?
     /// The sleep timer's choices are showing (a door can open them).
     var isSleepMenuPresented = false
     /// The script reader is open on this play (iPhone and iPad, a full-screen cover; the Mac opens a window).
@@ -262,6 +264,10 @@ final class AppStore {
         inbox.removeAll()
         var toPlay: [String] = []
         for request in pending {
+            if case .play = request {} else {
+                isPlayerPresented = false
+                reading = nil
+            }
             switch request {
             case .tab(let raw):
                 if let found = AppTab(door: raw) {

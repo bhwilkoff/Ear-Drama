@@ -513,7 +513,7 @@ final class AudioPlayer {
         }
         guard let current = item else { return }
         // A listener pressing Play after the timer stopped them is awake.
-        if sleep.mode == .fired { sleep.cancel() }
+        if sleep.hasLapsed(now: Date()) { sleep.cancel() }
         player.volume = appVolume
         activateSession()
         wantsPlay = true

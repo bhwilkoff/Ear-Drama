@@ -19,7 +19,7 @@ final class ContentProvider: TVTopShelfContentProvider {
             return entry
         }
         let section = TVTopShelfItemCollection(items: shelf)
-        section.title = "Continue listening"
+        section.title = "Continue"
         return TVTopShelfSectionedContent(sections: [section])
     }
 }

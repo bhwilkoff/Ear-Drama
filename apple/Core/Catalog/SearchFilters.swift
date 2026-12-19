@@ -134,6 +134,21 @@ nonisolated enum SearchNarrowing {
         return out
     }
 
+    /// Browse's counts with the field empty: each facet counted over the series the other facets leave, so a choice
+    /// that would land on nothing is never offered.
+    static func browseCounts(_ all: [SeriesRow], _ f: SearchFilters, scripted: Set<String>) -> SearchFacetCounts {
+        var counts = SearchFacetCounts()
+        func each(_ facet: SearchFilters.Facet, _ add: (SeriesRow) -> Void) {
+            let g = f.clearing(facet)
+            for s in all where seriesMatches(s, g, scripted: scripted) { add(s) }
+        }
+        each(.genre) { if let genre = $0.genre { counts.genres[genre, default: 0] += 1 } }
+        each(.network) { for n in $0.networks { counts.networks[n, default: 0] += 1 } }
+        each(.decade) { for d in decades(of: $0) { counts.decades[d, default: 0] += 1 } }
+        each(.script) { if scripted.contains($0.key) { counts.script += 1 } }
+        return counts
+    }
+
     /// Each facet's choices counted over every result the other facets leave (series and episodes, each once).
     static func counts(_ r: SearchResults, _ f: SearchFilters, seriesByKey: [String: SeriesRow],
                        scripted: Set<String>) -> SearchFacetCounts {

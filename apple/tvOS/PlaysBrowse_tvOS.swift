@@ -8,13 +8,16 @@ import SwiftUI
 
 struct PlaysBrowse_tvOS: View {
     @Environment(CatalogStore.self) private var catalog
+    var matching = ""
     @State private var rows: [PlayRow]?
     @State private var collections: PlayCollections?
     @State private var failed = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s4) {
-            if let rows {
+            if let all = rows {
+                let typed = matching.trimmingCharacters(in: .whitespaces)
+                let rows = typed.isEmpty ? all : SearchResultsList.plays(all, matching: typed)
                 let rails = FindCore.rails(rows, collections, scenes: false, ids: FindCore.tvIDs(collections))
                 if rows.isEmpty || rails.isEmpty {
                     EmptyState("No plays yet", systemImage: "theatermasks")

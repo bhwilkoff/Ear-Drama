@@ -256,6 +256,7 @@ struct SearchScreen: View {
     @State private var series: [SeriesRow]?
     /// The same list with the genre and decade filters off: the field counts over it (R11c).
     @State private var fieldBase: [SeriesRow] = []
+    @State private var allSeries: [SeriesRow] = []
     @State private var facets: (genres: [String], networks: [String], decades: [Int]) = ([], [], [])
     /// Series key -> the castable script ids its episodes link (contract §3.1).
     @State private var scripted: [String: [String]] = [:]
@@ -305,7 +306,7 @@ struct SearchScreen: View {
     private var isFiltered: Bool { hasScript || genre != nil || network != nil || decade != nil }
     private var heading: String {
         switch sort {
-        case .popular: "Most downloaded first"
+        case .popular: "Popular"
         case .name: "A to Z"
         case .episodes: "Most episodes"
         case .firstAired: "Oldest first"
@@ -423,6 +424,10 @@ struct SearchScreen: View {
         .task(id: Filter(genre: genre, network: network, decade: decade, sort: sort, generation: catalog.loadKey)) {
             guard catalog.state == .ready else { return }
             series = await catalog.seriesBrowse(genre: genre, network: network, decade: decade, sort: sort)
+        }
+        .task(id: catalog.loadKey) {
+            guard catalog.state == .ready else { return }
+            allSeries = await catalog.seriesBrowse(genre: nil, network: nil, decade: nil, sort: .name)
         }
         .task(id: Filter(genre: nil, network: network, decade: nil, sort: sort, generation: catalog.loadKey)) {
             guard catalog.state == .ready else { return }
@@ -610,8 +615,13 @@ struct SearchScreen: View {
 
     /// A facet's choices: every one with the field empty; with words in it, only those the query's matches and the
     /// other filters leave (Decision 092), each with its count, the chosen one always.
+    private var activeCounts: SearchFacetCounts? {
+        if searching { return counts }
+        return allSeries.isEmpty ? nil : SearchNarrowing.browseCounts(allSeries, filters, scripted: scriptedKeys)
+    }
+
     private func choices<T: Hashable>(_ all: [T], _ count: [T: Int]?, chosen: T?) -> [(value: T, count: Int?)] {
-        guard searching, let count else { return all.map { ($0, nil) } }
+        guard let count else { return all.map { ($0, nil) } }
         return all.compactMap { v in
             let n = count[v] ?? 0
             return n > 0 || v == chosen ? (v, n) : nil
@@ -633,7 +643,7 @@ struct SearchScreen: View {
                 chip(genre.map(GenreDisplay.name) ?? "Genre", on: genre != nil) {
                     Picker("Genre", selection: $filters.genre) {
                         Text("Any genre").tag(String?.none)
-                        ForEach(choices(facets.genres, counts?.genres, chosen: genre), id: \.value) {
+                        ForEach(choices(facets.genres, activeCounts?.genres, chosen: genre), id: \.value) {
                             Text(verbatim: counted(GenreDisplay.name($0.value), $0.count)).tag(String?.some($0.value))
                         }
                     }
@@ -641,7 +651,7 @@ struct SearchScreen: View {
                 chip(decade.map { "\($0)s" } ?? "Decade", on: decade != nil) {
                     Picker("Decade", selection: $filters.decade) {
                         Text("Any decade").tag(Int?.none)
-                        ForEach(choices(facets.decades, counts?.decades, chosen: decade), id: \.value) {
+                        ForEach(choices(facets.decades, activeCounts?.decades, chosen: decade), id: \.value) {
                             Text(verbatim: counted("\($0.value)s", $0.count)).tag(Int?.some($0.value))
                         }
                     }
@@ -649,12 +659,12 @@ struct SearchScreen: View {
                 chip(network ?? "Network", on: network != nil) {
                     Picker("Network", selection: $filters.network) {
                         Text("Any network").tag(String?.none)
-                        ForEach(choices(facets.networks, counts?.networks, chosen: network), id: \.value) {
+                        ForEach(choices(facets.networks, activeCounts?.networks, chosen: network), id: \.value) {
                             Text(verbatim: counted($0.value, $0.count)).tag(String?.some($0.value))
                         }
                     }
                 }
-                if !searching || hasScript || (counts?.script ?? 1) > 0 {
+                if hasScript || (activeCounts?.script ?? 1) > 0 {
                     Button { filters.hasScript.toggle() } label: { chipLabel("Has a script", on: hasScript) }
                         .buttonStyle(.plain)
                         .fixedSize()
@@ -691,6 +701,8 @@ struct SearchScreen: View {
             .padding(.vertical, Spacing.s1)
             .foregroundStyle(on ? Color.brandOnSecondary : Color.brandText)
             .background(on ? Color.brandSecondary : Color.brandSurfaceAlt, in: Capsule())
+            .frame(minHeight: Hit.minimum)
+            .contentShape(Rectangle())
     }
 }
 
@@ -1342,7 +1354,7 @@ struct SearchResultsList: View {
                             PageRows("Your Scripts") { ForEach(mine) { OwnScriptLink(row: $0).pageRow() } }
                         }
                         if !results.series.isEmpty {
-                            PageRows("Series") {
+                            PageRows("Shows") {
                                 ForEach(results.series) { row in
                                     NavigationLink(value: Route.series(row.key)) { SeriesRowLabel(series: row) }
                                         .pageRow()
