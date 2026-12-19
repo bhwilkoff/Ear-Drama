@@ -128,7 +128,7 @@ struct ProductionLink: View {
     var body: some View {
         link
             .contextMenu {
-                Button("Delete Production", role: .destructive) { confirming = true }
+                Button("Delete Ear Drama", role: .destructive) { confirming = true }
             }
             #if os(iOS)
             .swipeActions {
@@ -427,7 +427,7 @@ struct ProductionScreen: View {
             }
             .navigationTitle(production.title)
         } else {
-            EmptyState("Production not found", systemImage: "questionmark.square.dashed")
+            EmptyState("Ear drama not found", systemImage: "questionmark.square.dashed")
         }
     }
 }
@@ -801,7 +801,7 @@ struct DeleteProductionButton: View {
     @State private var confirming = false
 
     var body: some View {
-        Button("Delete Production", role: .destructive) { confirming = true }
+        Button("Delete Ear Drama", role: .destructive) { confirming = true }
             .deleteProductionDialog(production, isPresented: $confirming) { dismiss() }
     }
 }
@@ -822,7 +822,7 @@ private struct DeleteProductionDialog: ViewModifier {
 
     func body(content: Content) -> some View {
         content.confirmationDialog("Delete \(production.title)?", isPresented: $isPresented) {
-            Button("Delete Production and Its Recordings", role: .destructive) {
+            Button("Delete Ear Drama and Its Recordings", role: .destructive) {
                 try? plays.store.delete(production.id)
                 VoiceCast.forget(production: production.id)
                 done()
@@ -844,7 +844,7 @@ struct PartScreen: View {
         if let production = plays.store.production(productionID), let script = plays.castScript(for: production) {
             PartDetail(production: production, script: script, part: part, replacing: replacing, dismissWhenDone: true)
         } else {
-            EmptyState("Production not found", systemImage: "questionmark.square.dashed")
+            EmptyState("Ear drama not found", systemImage: "questionmark.square.dashed")
         }
     }
 }

@@ -31,7 +31,7 @@ on:
             'apple/Core/Plays/DeviceWork.swift', 'apple/Shared/TodaysScene.swift', 'apple/Shared/ClassPrivacyViews.swift',
             'apple/Shared/ClearDeviceViews.swift', 'apple/Tests/AgeGateTests.swift', 'apple/Tests/AccountSyncTests.swift',
             'apple/Tests/DeviceWorkTests.swift', 'apple/Tests/PlayBrowseTests.swift',
-            'apple/Core/Plays/PlayLead.swift', 'apple/Tests/PlayLeadTests.swift', 'apple/Tests/RecorderModeMemoryTests.swift',
+            'apple/Core/Plays/PlayLead.swift', 'apple/Core/Plays/ReadScreenView.swift', 'apple/Core/Plays/ReadCore.swift', 'apple/Core/Plays/PlaysLibrary.swift', 'apple/Tests/PlayLeadTests.swift', 'apple/Tests/RecorderModeMemoryTests.swift',
             '.github/workflows/apple-plays-check.yml']
   workflow_dispatch:
 

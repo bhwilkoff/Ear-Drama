@@ -264,6 +264,10 @@ final class ReadPairingModel {
     @ObservationIgnored private let wire: any ReadWire
     @ObservationIgnored private let sleep: (Duration) async -> Void
     static let pollSeconds = 2
+    @ObservationIgnored private var failures = 0
+
+    /// Seconds before the next ask: 2, then 4, 8, 16 and 30 after refusals, back to 2 at the first answer.
+    static func delay(failures: Int) -> Int { min(30, pollSeconds << min(failures, 4)) }
 
     init(wire: any ReadWire, sleep: @escaping (Duration) async -> Void = { try? await Task.sleep(for: $0) }) {
         self.wire = wire
@@ -278,18 +282,22 @@ final class ReadPairingModel {
             guard let pairing else {
                 pairing = try await wire.pair()
                 status = ""
+                failures = 0
                 return
             }
             if let room = try await wire.pairWait(pairing) { joined = room }
             status = ""
+            failures = 0
         } catch let f as ReadFailure {
             if f.code == "pair_expired" || f.code == "no_such_pair" {
                 pairing = nil
                 await step()
             } else {
+                failures += 1
                 status = ReadCore.refusal(f.code)
             }
         } catch {
+            failures += 1
             status = ReadCore.refusal("error")
         }
     }
@@ -298,7 +306,7 @@ final class ReadPairingModel {
         while joined == nil, !Task.isCancelled {
             await step()
             if joined != nil { break }
-            await sleep(.seconds(Self.pollSeconds))
+            await sleep(.seconds(Self.delay(failures: failures)))
         }
     }
 }

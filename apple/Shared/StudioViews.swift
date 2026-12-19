@@ -978,7 +978,7 @@ struct StudioWindow_macOS: View {
             } else if let production = plays.store.production(value.target.production) {
                 ScriptReaderView(scriptID: production.scriptID, startLine: value.line, studio: value.target)
             } else {
-                EmptyState("Production not found", systemImage: "questionmark.square.dashed")
+                EmptyState("Ear drama not found", systemImage: "questionmark.square.dashed")
             }
         }
         .frame(minWidth: 720, minHeight: 520)

@@ -119,10 +119,10 @@ final class LayoutSweepUITests: DeviceTestCase {
         let close = app.buttons["Close"]
         XCTAssertTrue(close.waitForExistence(timeout: 3), "Close on the reader")
         close.tap(); sleep(2)
-        for _ in 0..<12 where !app.buttons["Delete Production"].isHittable { app.scrollUp() }
-        if app.buttons["Delete Production"].isHittable {
-            app.buttons["Delete Production"].tap()
-            let confirm = app.buttons["Delete Production and Its Recordings"]
+        for _ in 0..<12 where !app.buttons["Delete Ear Drama"].isHittable { app.scrollUp() }
+        if app.buttons["Delete Ear Drama"].isHittable {
+            app.buttons["Delete Ear Drama"].tap()
+            let confirm = app.buttons["Delete Ear Drama and Its Recordings"]
             if confirm.waitForExistence(timeout: 3) { confirm.tap() }
         }
         sleep(2)

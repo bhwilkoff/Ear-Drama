@@ -1302,6 +1302,11 @@ device. Audit frames: `build/qa/duo-audit/` (local).
      pickups for the teacher's classes are held by `PlaysLibrary.classInbox`, not by the page, so takes that arrive
      while the app is in front are kept on this device. The casting board says "{n} seats have no lines." when Fill
      Evenly (or the teacher) leaves seats with none; the teacher decides (PLAYS-DESIGN §12.4).
+  6c. **Smaller guards (P06).** Deleting a sound of your own, and Delete Downloaded Voices, ask first; the last Use switch
+     in Library Voices is disabled (with none on, every voice casts); the sound board's glyph buttons are 44 pt and
+     named for their sound ("Remove Thunder"); the Sound part's dock reads "No sound yet" where it read "Cue 1 of 0";
+     "Delete Production" is **Delete Ear Drama**. tvOS: Library draws no "Nothing played yet" above ear dramas it
+     lists, and the pairing screen asks 2, 4, 8, 16, then every 30 seconds while the answers are refusals.
   7. **Recorded.** The head board's fact, Yours and Library's Making rows read "Recorded" when
      `Relay.isComplete` (`ProductionProgress`, in Core); `Production.isFinished`, "Finished", the
      uninterrupted-listen rule and `MixPlayback` (a private `AVAudioPlayer`) are removed: **Play** is

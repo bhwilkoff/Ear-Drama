@@ -48,4 +48,8 @@ struct PlayLeadTests {
         #expect(RelayCore.sentCount(lines: lines, remote: remote) == 1)
         #expect(RelayCore.sentLine(1, of: 3) == "1 of 3 sent")
     }
+
+    @Test func theTVPairingBacksOffAfterRefusals() {
+        #expect((0...6).map { ReadPairingModel.delay(failures: $0) } == [2, 4, 8, 16, 30, 30, 30])
+    }
 }
