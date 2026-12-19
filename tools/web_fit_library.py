@@ -130,7 +130,7 @@ JS = r"""(() => {
     if (![...body.querySelectorAll('.lib-line')].some(l => /^History/.test(l.textContent))) bad.push('no History line');
     if (body.querySelector('.state')) bad.push('a heavy side drew an empty state');
   } else {
-    for (const h of ['Waiting on you', 'Productions', 'Classes']) if (!heads.includes(h)) bad.push('Making has no ' + h);
+    for (const h of ['Waiting on you', 'Ear dramas', 'Classes']) if (!heads.includes(h)) bad.push('Making has no ' + h);
     const titles = [...body.querySelectorAll('.play-list .play-row .body-strong')].map(t => t.textContent);
     if (new Set(titles).size !== titles.length) bad.push('two production rows for one play: ' + titles.join(' | '));
     if (![...body.querySelectorAll('.lib-line')].some(l => /^Marks/.test(l.textContent))) bad.push('no Marks line');

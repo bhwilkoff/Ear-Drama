@@ -540,10 +540,10 @@ web app follows today.
     teleprompter draws it, labeled "Device voice" when `speechSynthesis`
     reads it; once complete, the rendered mix in its own `<audio>`, and
     Export beside it at any time (it renders the mix if needed). Then
-    Discard unused takes, Delete production (asks first).
+    Discard unused takes, Delete ear drama (asks first).
     - *Replaced* 2026-12-18 (§4.10d items 1, 7 and 11): "Every open part offers "Take part" while no part
       records", "a finished part offers "Open part" only while no part records", the Export button, and
-      the words Discard unused takes and Delete production. Parts are never locked by one another; a
+      the words Discard unused takes and Delete ear drama. Parts are never locked by one another; a
       Recorded play leads with Play, Share and Save a copy.
     - *Replaced*: "Only the relay's next part offers "Take part" ..." and
       "Listen through (§2.6, C5: offered only when every speaking line has
@@ -582,14 +582,14 @@ web app follows today.
     "Low, warm · US" where its id carries one of Google's eight US codes (§2.8 rule 12; nothing
     is measured on the web); a person's name stays; duplicates are listed once (`VoiceCast.label`). No voice at all:
     "This browser has no voice on this device." **Recast all** (every part
-    back to its Default) sits with Discard unused takes and Delete production,
+    back to its Default) sits with Discard unused takes and Delete ear drama,
     and, while this browser can run Kokoro voices and they are not here, one
     quiet **Better voices** (a ghost button opening Library at Voices, §4.11a);
     the reader's and the studio's Voices list carry the same one offer. The cast lives in this
     browser only (`localStorage` `ed.cast`, keyed `p:<production>` and, for
     the reader, `s:<script>`; newest 80 kept; only the person's choices are
     written, never the Defaults), is never synced or shared
-    (Q8), and leaves with Delete production. Voices arrive late in Chrome
+    (Q8), and leaves with Delete ear drama. Voices arrive late in Chrome
     (`getVoices()` is empty until `voiceschanged`): chips draw once the list
     lands, and auto-cast waits for a non-empty list. Code:
     `js/voice-cast.js` (the model, auto-cast, fallback, storage; no speech
@@ -770,7 +770,7 @@ web app follows today.
     **People** (Report opens an inline
     form with a reason select and a note; Block asks with `confirm`), Invite
     for the director (the link in a read-only field, Share link through
-    `shareTarget`, "Works for N days."), and Delete production (this
+    `shareTarget`, "Works for N days."), and Delete ear drama (this
     browser's copy only). Showing the tab again (`visibilitychange`)
     redraws a shared production unless a take records or something plays,
     so parts recorded elsewhere arrive (PLAYS-DESIGN §11.7 rule 7).
@@ -987,7 +987,7 @@ web app follows today.
        *Replaced* 2026-11-26 ("it opens the reader at the scene's first line"): the card opens **that scene's
        production**, made on the first tap (`?production=`, its cast sheet), and **Read**, a book icon on the card's
        corner outside the link, opens the reader at the scene's first line; a scene with no `to` opens the reader as
-       before. the four rules of a scene's production (PLAYS-DESIGN §2.12, binding here): (1) its cast sheet lists only the parts with a line in the range, and its voices and minutes are the range's; (2) Done means every line of those parts in the range has a chosen take, never the whole play; (3) Listen Through, export, Read together and Share hold only the range, a cue outside it is out of the mix, and its title is the play's with the heading ("Adelphi, Scene II"); (4) a revision that moves either bound drops the range and says so ("The scene's lines changed. This production is the whole play now."). A production without a range is unchanged. Not on a TV.
+       before. the four rules of a scene's production (PLAYS-DESIGN §2.12, binding here): (1) its cast sheet lists only the parts with a line in the range, and its voices and minutes are the range's; (2) Done means every line of those parts in the range has a chosen take, never the whole play; (3) Listen Through, export, Read together and Share hold only the range, a cue outside it is out of the mix, and its title is the play's with the heading ("Adelphi, Scene II"); (4) a revision that moves either bound drops the range and says so ("The scene's lines changed. This ear drama is the whole play now."). A production without a range is unchanged. Not on a TV.
      - **The grid** under the sort's name with the count beside it ("Fewest voices 1,194"); with a facet chosen it is
        the only thing below the facets, and with `&collection=` it is that collection, in its own order, under its
        title and credit. Sorts: Fewest voices (ties shortest, then A to Z), Shortest, A to Z.

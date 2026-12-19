@@ -206,7 +206,7 @@ Every platform does the same seven things, in its own idiom.
    deleted when the person leaves the studio without recording, and every
    time the store loads (which also clears those made before this rule), so
    an abandoned try never becomes a row. Try a line and Record this reuse it
-   while it lasts. Deleting one removes its folder, as Delete production does.
+   while it lasts. Deleting one removes its folder, as Delete ear drama does.
 4. **Record, in one of three modes** (owner ruling 4, 2026-10-29: *"One
    option should let you record and have the other parts play (either human
    voices or generated voices for parts that haven't been taken yet) and it
@@ -617,7 +617,7 @@ three modes) is unchanged in what the engine does; this section is where it happ
    microphone is open, "Recording 0:03" and the live level meter); and the transport (Previous,
    the one round record control, Next, then **Listen from here**), with the take list, the cast
    and the rest in a sheet. The record control is always on screen (Q9 (a)). Listen from here
-   (2026-11-15, F2) is the panel's Listen through from here, one tap from the page on every width:
+   (2026-11-15, F2) is the panel's Listen from here, one tap from the page on every width:
    a play icon that becomes Stop while it plays, disabled while a cue, the microphone or a run is
    on; any record press stops it first.
 7. **Wide: the script on one side, the studio on the other.** When the reader has 860 pt (px,
@@ -2567,7 +2567,7 @@ and has no class page). Words are exactly these; a refusal is `ReadCore.refusal(
    `performers_agreed: true, media_release: true`; with either unchecked it is refused on the device with
    **Check both boxes first.** This replaces §12.11 item 6's "the teacher consents" for a class: the teacher's
    CC0 consent covers their own credit and the item, the two confirmations cover the students.
-7. **Delete production** is offered to a shared production's director, and only while it has no archive job:
+7. **Delete ear drama** is offered to a shared production's director, and only while it has no archive job:
    **"Delete {title} for everyone in it? Its takes leave the server."** and the button **Delete for everyone**,
    then `DELETE /productions/:id`, and the local copy goes too. A submitted production is not offered it (its
    lines are removed one by one, P12).
@@ -2750,7 +2750,7 @@ no Read together, no Invite and no Publish: the buttons are absent, never dead.
 14. **A class**: the teacher's own scripts stand after the plays in Pick a play. A seat fetches the text with its
    seat key and never sends text. The class export adds each own script's lines from the teacher's device.
 15. **Report script** (in the production, for a member who did not bring it): the reasons of every report, and
-   Copyright. The production is hidden from its reporter at once ("Reported. This production is hidden from
-   you."), with Delete production for this device's copy.
+   Copyright. The production is hidden from its reporter at once ("Reported. This ear drama is hidden from
+   you."), with Delete ear drama for this device's copy.
 16. **Publish is absent** where the record says `publishable: false`, and the reason stands there: "This script can't
    be published." (an own script), "This play cannot be published." (any other).

@@ -506,7 +506,7 @@ const Studio = (() => {
     }
     function paintListen() {
       const on = !!(ss.listen && ss.listen.playing);
-      listenBtn.replaceChildren(icon(on ? 'stop' : 'play', 'i-inline'), on ? 'Stop' : 'Listen through from here');
+      listenBtn.replaceChildren(icon(on ? 'stop' : 'play', 'i-inline'), on ? 'Stop' : 'Listen from here');
       listenBtn.disabled = !on && (s.isBusy() || !!s.run);
     }
 

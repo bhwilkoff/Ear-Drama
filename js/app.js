@@ -1102,7 +1102,7 @@
         tryBtn.disabled = false;
         if (Studio.askAccount(e)) return;
         console.error(e);
-        err.textContent = 'This browser could not save a production.';
+        err.textContent = 'This browser could not save an ear drama.';
       }
     });
     const hear = el('button', { type: 'button', class: 'btn btn-ghost pl-scene-hear', hidden: true }, 'Hear it');
@@ -1254,7 +1254,7 @@
         card.disabled = false;
         if (Studio.askAccount(err)) return;
         console.error(err);
-        announce('This browser could not save a production.', true);
+        announce('This browser could not save an ear drama.', true);
       }
     });
     return el('li', { class: 'pl-scard-li' }, card, PlaysUI.readLink(row.id, { icon: true, line: scene.line }));
@@ -2730,7 +2730,7 @@
       } catch (err) {
         if (Studio.askAccount(err)) return;
         console.error(err);
-        announce('This browser could not save a production.', true);
+        announce('This browser could not save an ear drama.', true);
       }
     };
     const load = fin && along
@@ -3011,7 +3011,7 @@
         ul.append(el('li', { class: 'play-row' },
           el('button', { type: 'button', class: 'play-link play-remote', onclick: () => PlaysUI.openShared(p.remote, status) }, ...text), status));
       }
-      out.push(libSection('lib-productions', 'Productions', null, ul));
+      out.push(libSection('lib-productions', 'Ear dramas', null, ul));
     }
     const marked = typeof MarksCore !== 'undefined' ? MarksCore.scripts(localStorage) : [];
     if (marked.length) {
@@ -3084,7 +3084,7 @@
     body.replaceChildren();
     if (play) {
       const rows = el('div');
-      libPage(body, 'make', 'Productions', rows);
+      libPage(body, 'make', 'Ear dramas', rows);
       PlaysUI.renderMine(rows, playsHelpers, { play, classes: false }).then(() => {
         const t = rows.querySelector('.play-link .body-strong');
         if (my === libToken && t) $('lib-page-h').textContent = t.textContent;

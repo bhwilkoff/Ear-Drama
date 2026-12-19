@@ -656,7 +656,7 @@ const ReadUI = (() => {
         } }, listen && listen.playing ? 'Stop' : 'Listen through');
         kids.push(lis);
         if (C.isComplete(p, script)) {
-          kids.push(el('button', { type: 'button', class: 'btn', onclick: () => PlaysUI.openStore().then((store) => store.exportMix(p.id, LiveAudio.offlineContext)).catch(() => { line.textContent = 'The mix did not export.'; }) }, 'Export'));
+          kids.push(el('button', { type: 'button', class: 'btn', onclick: () => PlaysUI.openStore().then((store) => store.exportMix(p.id, LiveAudio.offlineContext)).catch(() => { line.textContent = 'The mix did not save.'; }) }, 'Save a copy'));
         }
       }
       if (s.kind === 'class' && s.production_id) {
