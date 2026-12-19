@@ -141,6 +141,13 @@ final class ListeningHistory {
         return min(1, e.position / d)
     }
 
+    func clear() {
+        entries = [:]
+        removals = [:]
+        pending = []
+        trimAndSave()
+    }
+
     private func trimAndSave() {
         if entries.count > Self.capacity {
             let keep = entries.sorted { $0.value.updatedAt > $1.value.updatedAt }.prefix(Self.capacity)

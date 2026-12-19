@@ -8,6 +8,7 @@ import SwiftUI
 struct AccountScreen_tvOS: View {
     @Environment(AccountStore.self) private var account
     @State private var confirmDelete = false
+    @State private var confirmSignOut = false
 
     var body: some View {
         List {
@@ -29,7 +30,8 @@ struct AccountScreen_tvOS: View {
             case .signedIn(let provider):
                 AccountStatusSection(provider: provider)
                 Section {
-                    Button("Sign Out") { Task { await account.signOut() } }
+                    Button("Sign Out") { confirmSignOut = true }
+                        .modifier(SignOutModifier(isPresented: $confirmSignOut))
                     Button("Delete Account", role: .destructive) { confirmDelete = true }
                 }
                 .disabled(account.isWorking)

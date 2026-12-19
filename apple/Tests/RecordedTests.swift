@@ -148,7 +148,7 @@ struct RecordedTests {
     }
 }
 
-private final class Seen: @unchecked Sendable {
+nonisolated private final class Seen: @unchecked Sendable {
     private let lock = NSLock()
     private var stored: [Double] = []
     func add(_ value: Double) { lock.lock(); stored.append(value); lock.unlock() }

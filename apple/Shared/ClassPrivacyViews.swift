@@ -165,15 +165,20 @@ struct PublishFormFields: View {
 
 // MARK: - The age question
 
-/// Asks once per device, before a first Share, Invite, Take Part or Publish outside a class. Only "under 13 or not" is kept.
+/// Asks once per person, before a first Share, Invite, Take Part or Publish outside a class. Only "under 13 or not" is kept.
 @MainActor @Observable
 final class AgeQuestion {
     var asking = false
     var refused = false
     fileprivate var then: (() -> Void)?
+    /// The answer of nobody signed in: this screen's, never written (Decision 099).
+    private var session: Bool?
+
+    private var account: String? { APIClient.shared.storedSession()?.userId }
 
     func ask(_ proceed: @escaping () -> Void) {
-        switch AgeGate.stored() {
+        let known = account == nil ? session : AgeGate.stored(account: account)
+        switch known {
         case true: proceed()
         case false: refused = true
         case nil:
@@ -184,7 +189,7 @@ final class AgeQuestion {
 
     func answer(birthYear: Int, year: Int = Calendar.current.component(.year, from: .now)) {
         let over = !AgeGate.isUnder13(birthYear: birthYear, year: year)
-        AgeGate.keep(over13: over)
+        if account == nil { session = over } else { AgeGate.keep(over13: over, account: account) }
         asking = false
         let go = then
         then = nil

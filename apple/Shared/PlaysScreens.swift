@@ -76,7 +76,7 @@ struct StartEarDramaButton: View {
                 Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(Color.semanticError)
             }
         }
-        .sheet(isPresented: $asking) { SecondProductionSheet() }
+        .sheet(isPresented: $asking) { SecondProductionSheet { Task { await start() } } }
     }
 
     /// A production with no take of this play is reused; signed out, a new one while another holds a take asks for an
@@ -89,7 +89,8 @@ struct StartEarDramaButton: View {
             open(empty.id)
             return
         }
-        if StudioCore.needsAccount(productions: store.productions, signedIn: account.status != .signedOut, makingNew: true) {
+        if StudioCore.needsAccount(productions: store.productions, signedIn: account.status != .signedOut, makingNew: true,
+                                   isShared: { store.share($0) != nil }) {
             asking = true
             return
         }
@@ -157,16 +158,6 @@ struct ProductionLink: View {
             }
         }
         .accessibilityElement(children: .combine)
-    }
-}
-
-enum ProductionProgress {
-    static func line(_ production: Production, script: PlayScript?) -> String {
-        guard let script else { return "" }
-        if Relay.isComplete(production, script) { return "Recorded" }
-        let total = script.speechLineIDs.count
-        let voiced = total - Relay.missingSpeech(production, script).count
-        return "\(voiced) of \(total) lines recorded"
     }
 }
 

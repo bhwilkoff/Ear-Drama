@@ -15,13 +15,33 @@ struct AgeGateTests {
         #expect(years.last == 1907)
     }
 
-    @Test func onlyTheBooleanIsKept() throws {
+    /// Decision 099: the answer belongs to the person. The break: one device-wide key.
+    @Test func theAnswerBelongsToTheAccountNotTheDevice() throws {
         let defaults = try #require(UserDefaults(suiteName: "AgeGateTests.\(UUID().uuidString)"))
-        #expect(AgeGate.stored(defaults) == nil)
-        AgeGate.keep(over13: false, defaults)
-        #expect(AgeGate.stored(defaults) == false)
-        AgeGate.keep(over13: true, defaults)
-        #expect(AgeGate.stored(defaults) == true)
+        #expect(AgeGate.stored(account: "A", defaults) == nil)
+        AgeGate.keep(over13: false, account: "A", defaults)
+        #expect(AgeGate.stored(account: "A", defaults) == false)
+        #expect(AgeGate.stored(account: "B", defaults) == nil, "account B is asked, and passes")
+        AgeGate.keep(over13: true, account: "B", defaults)
+        #expect(AgeGate.stored(account: "A", defaults) == false, "A signs in again and is still under 13")
+        AgeGate.forget(account: "A", defaults)
+        #expect(AgeGate.stored(account: "A", defaults) == nil, "sign-out removes the answer")
+        #expect(AgeGate.stored(account: "B", defaults) == true)
+    }
+
+    @Test func nobodySignedInKeepsNothing() throws {
+        let defaults = try #require(UserDefaults(suiteName: "AgeGateTests.\(UUID().uuidString)"))
+        AgeGate.keep(over13: true, account: nil, defaults)
+        #expect(AgeGate.stored(account: nil, defaults) == nil)
+        #expect(defaults.dictionaryRepresentation().keys.filter { $0.hasPrefix(AgeGate.key) }.isEmpty, "nothing is written")
+    }
+
+    @Test func theOldDeviceWideAnswerIsDeletedUnread() throws {
+        let defaults = try #require(UserDefaults(suiteName: "AgeGateTests.\(UUID().uuidString)"))
+        defaults.set(true, forKey: AgeGate.key)
+        #expect(AgeGate.stored(account: "A", defaults) == nil, "never read as a default")
+        AgeGate.discardLegacy(defaults)
+        #expect(defaults.object(forKey: AgeGate.key) == nil)
     }
 
     @Test func theSevenRefusalsHaveTheirWords() {

@@ -297,6 +297,53 @@ struct AccountSyncTests {
         #expect(history.entry(for: "suspense|1948-03-11") != nil)
     }
 
+    /// Decision 099: Sign Out asks. The break: Clear leaves the listening in place.
+    @Test func signOutWithClearEmptiesTheListeningAndTheAgeAnswer() async throws {
+        worker.grant(access: "access-0", refresh: "refresh-0")
+        vault.save(session(expiresIn: 3600))
+        let history = ListeningHistory(defaults: defaults)
+        history.record("suspense|1948-03-11", position: 612, duration: 1795)
+        let follows = FollowedSeries(defaults: defaults)
+        follows.setFollowing("suspense", true)
+        let queue = ListeningQueue(defaults: defaults)
+        queue.add("lux|1938-01-01")
+        let store = AccountStore(api: api, history: history, follows: follows, queue: queue, defaults: defaults, device: "mac")
+        AgeGate.keep(over13: true, account: "u1", defaults)
+
+        await store.signOut(keepingListening: false)
+        #expect(store.status == .signedOut && vault.load() == nil)
+        #expect(history.entries.isEmpty && follows.followedKeys.isEmpty && queue.items.isEmpty)
+        #expect(history.syncRows(all: true).isEmpty && follows.syncRows(all: true).isEmpty && queue.syncState(all: true) == nil,
+                "nothing is left to send to the next account")
+        #expect(AgeGate.stored(account: "u1", defaults) == nil, "the answer left with the account")
+    }
+
+    /// The break: Keep clears, or forgets which account the listening was synced to.
+    @Test func signOutWithKeepLeavesTheListeningAndRemembersTheAccount() async throws {
+        worker.grant(access: "access-0", refresh: "refresh-0")
+        vault.save(session(expiresIn: 3600))
+        let history = ListeningHistory(defaults: defaults)
+        history.record("suspense|1948-03-11", position: 612, duration: 1795)
+        let store = makeStore(history: history)
+        await store.signOut(keepingListening: true)
+        #expect(history.entry(for: "suspense|1948-03-11") != nil)
+        #expect(defaults.string(forKey: "account.keptFor") == "u1")
+        #expect(defaults.object(forKey: "account.signedOutAt") as? Date != nil)
+    }
+
+    /// The break: a merge that sends everything to whichever account signs in next.
+    @Test func keptListeningGoesOnlyToTheSameAccount() {
+        let at = Date(timeIntervalSince1970: 500)
+        #expect(AccountStore.mergeAfter(kept: "A", signedOutAt: at, signingIn: "A") == nil, "the same account gets everything")
+        #expect(AccountStore.mergeAfter(kept: "A", signedOutAt: at, signingIn: "B") == at, "another gets rows changed after")
+        #expect(AccountStore.mergeAfter(kept: nil, signedOutAt: nil, signingIn: "B") == nil, "nothing kept for anyone: the first merge")
+        let history = ListeningHistory(defaults: UserDefaults(suiteName: "account-after-\(UUID().uuidString)")!)
+        history.record("old", position: 60, duration: 600, now: Date(timeIntervalSince1970: 100))
+        history.record("new", position: 60, duration: 600, now: Date(timeIntervalSince1970: 900))
+        #expect(history.syncRows(all: true, after: at).map(\.episodeId) == ["new"])
+        #expect(history.syncRows(all: true).count == 2)
+    }
+
     @Test func aFailedDeletionKeepsTheAccount() async throws {
         worker.grant(refresh: "refresh-0")
         worker.rejectEveryAccessToken = true

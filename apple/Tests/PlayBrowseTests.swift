@@ -264,16 +264,33 @@ struct FirstTakeTests {
         FileManager.default.temporaryDirectory.appending(path: "first-take-\(UUID().uuidString)", directoryHint: .isDirectory)
     }
 
-    @Test func aSecondProductionAsksForAnAccountSignedOutOnly() {
+    @Test func aSecondEarDramaAsksForAnAccountSignedOutOnly() {
         let empty = Production(script: Self.script())
         var taken = Production(script: Self.script())
         taken.add(Self.take("t"))
-        #expect(!StudioCore.needsAccount(productions: [], signedIn: false, makingNew: true), "the first production needs none")
-        #expect(!StudioCore.needsAccount(productions: [empty], signedIn: false, makingNew: true), "an empty one does not count")
-        #expect(StudioCore.needsAccount(productions: [empty, taken], signedIn: false, makingNew: true))
-        #expect(!StudioCore.needsAccount(productions: [taken], signedIn: true, makingNew: true), "signed in, nothing is asked")
-        #expect(!StudioCore.needsAccount(productions: [taken], signedIn: false, makingNew: false), "continuing one asks nothing")
+        let none: (String) -> Bool = { _ in false }
+        #expect(!StudioCore.needsAccount(productions: [], signedIn: false, makingNew: true, isShared: none), "the first needs none")
+        #expect(!StudioCore.needsAccount(productions: [empty], signedIn: false, makingNew: true, isShared: none), "an empty one does not count")
+        #expect(StudioCore.needsAccount(productions: [empty, taken], signedIn: false, makingNew: true, isShared: none))
+        #expect(!StudioCore.needsAccount(productions: [taken], signedIn: true, makingNew: true, isShared: none), "signed in, nothing is asked")
+        #expect(!StudioCore.needsAccount(productions: [taken], signedIn: false, makingNew: false, isShared: none), "continuing one asks nothing")
         #expect(!empty.hasTake && taken.hasTake)
+    }
+
+    /// Decision 099: class work is free. The break: every production with a take counts, as it did.
+    @Test func aClassSeatsAndAReadingsWorkNeverCounts() {
+        var seat = Production(script: Self.script())
+        seat.add(Self.take("s"))
+        var reading = Production(script: Self.script())
+        reading.add(Self.take("r"))
+        reading.room = "ABC123"
+        var mine = Production(script: Self.script())
+        mine.add(Self.take("m"))
+        let linked: (String) -> Bool = { $0 == seat.id }
+        #expect(!StudioCore.needsAccount(productions: [seat, reading], signedIn: false, makingNew: true, isShared: linked),
+                "a device holding a seat's ear drama and a reading's takes opens the studio")
+        #expect(StudioCore.counting([seat, reading, mine], isShared: linked).map(\.id) == [mine.id], "one personal ear drama counts")
+        #expect(StudioCore.needsAccount(productions: [seat, mine], signedIn: false, makingNew: true, isShared: linked))
     }
 
     @Test func anEmptyProductionOfThePlayIsReused() {
