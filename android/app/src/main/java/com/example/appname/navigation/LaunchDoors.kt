@@ -42,7 +42,7 @@ sealed interface InboxRequest {
     /** `read` with no code (`eardrama.org/read`, the address a share card names): Record's Join field. A TV says where to open it. */
     data object Join : InboxRequest {
         /** Where the field is: Record, never Home (Decision 089). */
-        val tab = Tab.Record
+        val tab = com.example.appname.navigation.Tab.Record
     }
 
     /** `read/pair` or the DEBUG door `appname_start_read_pair`: a TV's pairing screen. */
