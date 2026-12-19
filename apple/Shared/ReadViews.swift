@@ -313,9 +313,10 @@ struct ClassPageScreen: View {
     @State private var showCode = false
     @State private var newCode = false
     @State private var choosing = false
+    @State private var reading: String?
+    @State private var removing: (id: String, label: String)?
     @State private var pickQuery = ""
     @State private var starting = false
-    @State private var inbox: ClassInbox?
     @State private var waiting: [ClassReviewItem] = []
     @State private var reviewScripts: [String: PlayScript] = [:]
     @State private var recordScripts: [String: String] = [:]
@@ -334,8 +335,8 @@ struct ClassPageScreen: View {
     var body: some View {
         List {
             if let failure { Label(failure, systemImage: "exclamationmark.triangle").foregroundStyle(Color.semanticError) }
-            if inbox?.idle == true {
-                Section { Button("Keep receiving takes") { inbox?.keepReceiving() } }
+            if plays.classInbox.idle {
+                Section { Button("Keep receiving takes") { plays.classInbox.keepReceiving() } }
             }
             if detail?.under13 == true, detail?.schoolConsent != true {
                 Section("School approval") {
@@ -355,24 +356,8 @@ struct ClassPageScreen: View {
                         }
                 }
             }
-            Section("Seats") {
-                ForEach(detail?.seats ?? []) { s in
-                    HStack {
-                        Text(verbatim: s.label).font(TypeRamp.body)
-                        Spacer()
-                        if s.claimed { Text("In").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted) }
-                    }
-                    .swipeActions {
-                        Button("Remove", role: .destructive) { act { try await wire.removeSeat(id, seat: s.id) } }
-                        if s.claimed { Button("Release") { act { try await wire.releaseSeat(id, seat: s.id) } }.tint(Color.brandSecondary) }
-                    }
-                }
-                TextField("Paste names, one a line", text: $paste, axis: .vertical).lineLimit(1...6)
-                Button("Add Names") { let text = paste; paste = ""; act { try await wire.addSeats(id, text: text) } }.disabled(paste.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            }
-            Section {
-                Button("Start a Reading") { choosing = true }
-            }
+            nowSection
+            playsSection
             if !waiting.isEmpty {
                 Section("Review") {
                     ForEach(waiting) { item in
@@ -383,21 +368,20 @@ struct ClassPageScreen: View {
                     }
                 }
             }
-            if let progress, !progress.productions.isEmpty {
-                ForEach(progress.productions) { p in
-                    Section(p.title) {
-                        ForEach(p.seats) { row in
-                            let lines = row.parts.reduce(0) { $0 + $1.lines }
-                            let done = row.parts.reduce(0) { $0 + $1.recorded }
-                            HStack {
-                                Text(verbatim: row.label).font(TypeRamp.body)
-                                Spacer()
-                                Text("\(done) of \(lines)").font(TypeRamp.tabular).foregroundStyle(Color.brandTextMuted)
-                            }
-                        }
-                        PushLink(value: Route.classCasting(id, p.id)) { Text("Casting") }
+            Section("Seats") {
+                ForEach(detail?.seats ?? []) { s in
+                    HStack {
+                        Text(verbatim: s.label).font(TypeRamp.body)
+                        Spacer()
+                        if s.claimed { Text("In").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted) }
+                    }
+                    .swipeActions {
+                        Button("Remove", role: .destructive) { removing = (s.id, s.label) }
+                        if s.claimed { Button("Release") { act { try await wire.releaseSeat(id, seat: s.id) } }.tint(Color.brandSecondary) }
                     }
                 }
+                TextField("Paste names, one a line", text: $paste, axis: .vertical).lineLimit(1...6)
+                Button("Add Names") { let text = paste; paste = ""; act { try await wire.addSeats(id, text: text) } }.disabled(paste.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
             if let detail {
                 Section("Class") {
@@ -411,10 +395,75 @@ struct ClassPageScreen: View {
         .navigationTitle(detail?.name ?? "Class")
         .task { await load() }
         .refreshable { await load() }
-        .onDisappear { inbox?.release() }
-        .onChange(of: scenePhase) { _, phase in inbox?.setActive(phase == .active) }
+        .onDisappear { plays.classInbox.onArrival = nil }
+        .onChange(of: scenePhase) { _, phase in plays.classInbox.setActive(phase == .active) }
+        .confirmationDialog(removing.map { "Remove \($0.label)?" } ?? "", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+                            titleVisibility: .visible) {
+            Button("Remove", role: .destructive) {
+                if let gone = removing { act { try await wire.removeSeat(id, seat: gone.id) } }
+                removing = nil
+            }
+        } message: {
+            Text("Their casting goes; their takes stay.")
+        }
         .sheet(isPresented: $choosing) { playPicker }
         .sheet(isPresented: $showCode) { ClassCodeSheet(name: detail?.name ?? "", code: detail?.code ?? "") }
+    }
+
+    /// Now: the reading. One button over the play it opens on (PLAYS-DESIGN §12.4).
+    @ViewBuilder private var nowSection: some View {
+        let productions = progress?.productions ?? []
+        if !productions.isEmpty {
+            Section("Now") {
+                if productions.count > 1 {
+                    Picker("Play", selection: Binding(get: { reading ?? productions[0].id }, set: { reading = $0 })) {
+                        ForEach(productions) { Text(verbatim: $0.title).tag($0.id) }
+                    }
+                }
+                Button("Start a Reading") { startReading(reading ?? productions[0].id) }
+                    .buttonStyle(.play(.ink))
+            }
+        }
+    }
+
+    /// Each play is a card: Cast, the lines recorded by seat, Listen Through once every line is in; then Choose a Play,
+    /// which lands on the casting (the cast comes before the reading).
+    @ViewBuilder private var playsSection: some View {
+        Section("Plays") {
+            ForEach(progress?.productions ?? []) { p in
+                VStack(alignment: .leading, spacing: Spacing.s2) {
+                    Text(verbatim: p.title).font(TypeRamp.bodyStrong)
+                    if p.seats.isEmpty || p.seats.allSatisfy({ $0.parts.isEmpty }) {
+                        Text("Nobody cast yet.").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
+                    }
+                    ForEach(p.seats.filter { !$0.parts.isEmpty }) { row in
+                        let lines = row.parts.reduce(0) { $0 + $1.lines }
+                        let done = row.parts.reduce(0) { $0 + $1.recorded }
+                        HStack {
+                            Text(verbatim: row.label).font(TypeRamp.body)
+                            Spacer()
+                            Text("\(done) of \(lines)").font(TypeRamp.tabular).foregroundStyle(Color.brandTextMuted)
+                        }
+                    }
+                    if whole(p), let local = plays.store.findShared(p.id), let script = reviewScripts[recordScripts[p.id] ?? ""] {
+                        ListenThrough(production: local, script: script)
+                    }
+                    PushLink(value: Route.classCasting(id, p.id)) { Text("Cast") }
+                        .buttonStyle(.play(.way))
+                }
+                .padding(.vertical, Spacing.s1)
+            }
+            Button("Choose a Play") { choosing = true }
+                .buttonStyle(.play((progress?.productions ?? []).isEmpty ? .ink : .way))
+        }
+    }
+
+    /// Every line of every cast seat has a take (the Worker's count).
+    private func whole(_ p: ReadProgress.Production) -> Bool {
+        let rows = p.seats.filter { !$0.parts.isEmpty }
+        let lines = rows.reduce(0) { $0 + $1.parts.reduce(0) { $0 + $1.lines } }
+        let done = rows.reduce(0) { $0 + $1.parts.reduce(0) { $0 + $1.recorded } }
+        return lines > 0 && done >= lines
     }
 
     private func recordApproval(_ reference: String) {
@@ -474,12 +523,9 @@ struct ClassPageScreen: View {
     /// Relay across time (PLAYS-DESIGN §12.11): while this page is open the teacher's app holds each production's pickup, so
     /// takes recorded at home pass through; the progress list moves on every arrival.
     private func holdPickups() {
-        let box = inbox ?? ClassInbox(store: plays.store, script: { pid, id, rev in await plays.resolved(id: id, revision: rev, who: .member(pid: pid)).script })
-        if inbox == nil {
-            box.onArrival = { Task { @MainActor in progress = try? await wire.progress(id); await loadReviews() } }
-            box.setActive(scenePhase == .active)
-            inbox = box
-        }
+        let box = plays.classInbox
+        box.onArrival = { Task { @MainActor in progress = try? await wire.progress(id); await loadReviews() } }
+        box.setActive(scenePhase == .active)
         for p in progress?.productions ?? [] {
             Task {
                 guard let info = try? await wire.production(p.id) else { return }
@@ -536,12 +582,12 @@ struct ClassPageScreen: View {
         NavigationStack {
             List {
                 ForEach(PlayBrowse.pickList(plays.rows).filter { pickQuery.isEmpty || $0.label.localizedStandardContains(pickQuery) }) { pick in
-                    Button(pick.label) { choosing = false; start(pick.id) }
+                    Button(pick.label) { choosing = false; choose(pick.id) }
                 }
                 let mine = plays.own.rows.filter { $0.done && (pickQuery.isEmpty || $0.title.localizedStandardContains(pickQuery)) }
                 if !mine.isEmpty {
                     Section {
-                        ForEach(mine) { row in Button(row.title) { choosing = false; start(row.id) } }
+                        ForEach(mine) { row in Button(row.title) { choosing = false; choose(row.id) } }
                     } header: {
                         Text("Your Scripts")
                     } footer: {
@@ -551,13 +597,13 @@ struct ClassPageScreen: View {
             }
             .searchable(text: $pickQuery)
             .task { await plays.load() }
-            .navigationTitle("Start a Reading")
+            .navigationTitle("Choose a Play")
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { choosing = false } } }
         }
     }
 
-    /// The class's production for this play (made on first use), then a class room over its casting.
-    private func start(_ scriptID: String) {
+    /// The class's production for this play (made on first use), then its casting: the cast comes before the reading.
+    private func choose(_ scriptID: String) {
         Task {
             do {
                 guard let script = try await plays.script(id: scriptID) else { failure = ReadCore.refusal("not_castable"); return }
@@ -572,8 +618,19 @@ struct ClassPageScreen: View {
                 } else {
                     prod = try await wire.classProduction(id, scriptID: script.id, revision: script.revision, cast: PlaysShare.castSheet(script))
                 }
+                app.push(Route.classCasting(id, prod.id))
+            } catch let f as ReadFailure { failure = ReadCore.refusal(f.code) } catch let r as PlaysRefusal { failure = PlaysShare.line(r) } catch { failure = ReadCore.refusal("error") }
+        }
+    }
+
+    /// A class room over a production already cast.
+    private func startReading(_ pid: String) {
+        Task {
+            do {
+                let info = try await wire.production(pid)
+                guard let script = try await plays.script(id: info.scriptID) else { failure = ReadCore.refusal("not_castable"); return }
                 let session = ReadSession.system()
-                try await session.open(ReadOpening.body(script, classID: id, productionID: prod.id), teacher: true)
+                try await session.open(ReadOpening.body(script, classID: id, productionID: pid), teacher: true)
                 if let code = session.code { ReadHandover.hold(session); app.push(Route.readRoom(code)) }
             } catch let f as ReadFailure { failure = ReadCore.refusal(f.code) } catch let r as PlaysRefusal { failure = PlaysShare.line(r) } catch { failure = ReadCore.refusal("error") }
         }
@@ -629,6 +686,9 @@ struct CastingBoardScreen: View {
             if let facts {
                 Section("Seats") {
                     let totals = ReadCore.seatTotals(cast: facts.cast, words: facts.words, assignments: assignments, seats: seats)
+                    if let none = ReadCore.noLinesLine(totals) {
+                        Text(verbatim: none).font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
+                    }
                     ScrollView(.horizontal) {
                         HStack {
                             ForEach(seats) { s in

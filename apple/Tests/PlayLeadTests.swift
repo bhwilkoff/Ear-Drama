@@ -33,6 +33,14 @@ struct PlayLeadTests {
         #expect(lead.leadsRecord(a) && !lead.leadsRecord(b) && !lead.leadsTake(b))
     }
 
+    @Test func seatsWithNoLinesAreSaidPlainly() {
+        let totals = [ReadCore.SeatTotal(seat: "a", lines: 4, words: 20), ReadCore.SeatTotal(seat: "b", lines: 0, words: 0),
+                      ReadCore.SeatTotal(seat: "c", lines: 0, words: 0)]
+        #expect(ReadCore.noLinesLine(totals) == "2 seats have no lines.")
+        #expect(ReadCore.noLinesLine(Array(totals.prefix(2))) == "1 seat has no lines.")
+        #expect(ReadCore.noLinesLine(Array(totals.prefix(1))) == nil)
+    }
+
     @Test func aSeatCountsTheLinesTheWorkerHolds() {
         let lines = ["l1", "l2", "l3"].map { ScriptLine(id: $0, kind: .speech, role: "A", parts: [.say("Words of \($0) and a few more.")]) }
         let remote = ["l1": SeatHome.Take(id: "t1", lineID: "l1", chosen: true, review: nil),

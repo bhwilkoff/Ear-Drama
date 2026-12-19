@@ -1295,6 +1295,13 @@ device. Audit frames: `build/qa/duo-audit/` (local).
      system share sheet (a `UIActivityViewController` sheet) once the link is made; the link row (the link, Share
      Link, "Works for {n} days.") stays when it closes. The play's picture window shows its label until the
      picture loads. A first session starts in Step.
+  6b. **The class page** reads in the web's order: the share card (Show Code, New Code), **Now** (Start a Reading, with a
+     Picker over the plays when there are several), **Plays** (each a card: its name, the lines recorded by seat,
+     Listen Through once every line is in, **Cast**; then **Choose a Play**, which makes the class production and
+     opens its casting, so the cast comes before the reading), Review, Seats (Remove asks first), Class. The
+     pickups for the teacher's classes are held by `PlaysLibrary.classInbox`, not by the page, so takes that arrive
+     while the app is in front are kept on this device. The casting board says "{n} seats have no lines." when Fill
+     Evenly (or the teacher) leaves seats with none; the teacher decides (PLAYS-DESIGN §12.4).
   7. **Recorded.** The head board's fact, Yours and Library's Making rows read "Recorded" when
      `Relay.isComplete` (`ProductionProgress`, in Core); `Production.isFinished`, "Finished", the
      uninterrupted-listen rule and `MixPlayback` (a private `AVAudioPlayer`) are removed: **Play** is
