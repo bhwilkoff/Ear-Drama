@@ -142,8 +142,8 @@ class CarLibrary(
 
     /**
      * What "play X on Ear Drama" plays: a station named, else an episode the search finds, else a
-     * show's episode in progress or first one, else where the listener left off; never nothing while
-     * the catalog has anything.
+     * show's episode in progress or first one; a name that matches nothing is null (the car says it found
+     * nothing); with no name, where the listener left off, else any broadcast.
      */
     suspend fun voiceTarget(query: String?): String? {
         val q = query?.trim().orEmpty()
@@ -157,6 +157,8 @@ class CarLibrary(
                 (inProgress ?: seriesEpisodes(s.key).firstOrNull()?.id)?.let { return it }
             }
             found?.episodes?.firstOrNull()?.let { return it.id }
+            // A named show the catalog lacks is said so, never answered with another broadcast.
+            return null
         }
         resumeTarget()?.let { return it }
         return withTimeoutOrNull(budgetMs) { db()?.randomEpisode()?.id }

@@ -7,6 +7,8 @@
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
+    <!-- Asked once, at the first playback on Android 13+ (NotificationAsk); playback works when it is denied. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <!-- Plays (PLAYS-DESIGN §2.3): asked when a performer presses Start recording, never at launch. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
 
@@ -36,7 +38,7 @@
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|keyboard|navigation|density"
             android:theme="@style/Theme.AppName.Splash"
             android:windowSoftInputMode="adjustResize">
 
@@ -65,6 +67,7 @@
                 <data android:path="/read"/>
                 <data android:path="/read/"/>
                 <data android:path="/search"/>
+                <data android:path="/browse"/>
                 <data android:path="/library"/>
                 <data android:path="/library/"/>
                 <data android:path="/parts"/>
