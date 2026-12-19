@@ -597,12 +597,31 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   An episode offers Download only when its rights are clean; an unclaimed
   one streams, with no download control and no caption (Decision 071,
   2026-12-01). Earlier downloads stay listed.
-  The Downloads place (`DownloadsScreen`) groups downloads by series,
-  by name, each in the order it was asked for; a row swipes or
-  long-presses to Remove Download (Cancel Download while it runs), a
-  series' Remove asks first, and the foot of the list carries the
-  storage held on this device and Remove All Downloads, which asks
-  first. Empty, it says "No downloads". Playback prefers the finished
+  The Downloads place (`DownloadsScreen`; H5, December 2026, Android's
+  `DownloadsScreen` is the model) top to bottom: a storage bar (Ear Drama's
+  downloads, everything else used, the rest free; `StorageBar`,
+  `StorageShares`) over "N used by Ear Drama · N free"; **Wi-Fi only**, a
+  switch, on by default (`allowsCellularAccess` and
+  `allowsConstrainedNetworkAccess` follow it; flipping it stops the
+  transfers with their resume data, makes the background session again and
+  carries on); the queue as one run (`DownloadRun`: "3 of 12", "3 of 12 · 2
+  failed" or "Paused · 3 of 12", the bytes when every size is known, one
+  progress bar), then **Pause** or **Resume** for the whole run (partials
+  kept as the system's resume data, on disk so a relaunch keeps them),
+  **Try again** for the failed, **Cancel**, which asks "Cancel the remaining
+  downloads?"; asking for a download while paused resumes the run. Rows group
+  by series, each in the order it was asked for; a row's one line is its size,
+  "N percent", "Waiting", "Waiting for Wi-Fi", "Paused" or the failure's
+  cause with **Try again**, and VoiceOver reads state and size ("Downloaded,
+  41 MB", "Downloading, 40 percent", "Failed, Connection lost"). A single
+  Remove (swipe or long-press) acts at once and offers **Undo** in a "Removed"
+  banner (the file is deleted when it passes, at the next Remove, on leaving
+  the place, or at launch); Cancel Download on a running row is final. A
+  series' Remove asks first. At the foot **Remove all (N)** asks "Remove N
+  downloads?". Empty, it says "No downloads." with one button, **Find
+  episodes**, which opens Search. Every target is 44 pt. NOT built: the
+  ongoing notification for a run (Android has it), and none of this is seen on
+  a device yet. Playback prefers the finished
   file (`AudioPlayer.localFile`); a queued, running, failed, or partial
   download never plays, and the lock screen's picture is the one Now
   Playing draws, so with no network it is the typographic card.
@@ -1358,6 +1377,7 @@ device. Audit frames: `build/qa/duo-audit/` (local).
 - **§4.19b Join, and the share card** (December 2026 audit unit 1, A2, A4, A12, A14; binding rule PLAYS-DESIGN §12.1 rules 2 and 2a; web sibling WEB-DESIGN §4.15 item 0 and §4.17 item 12; `apple/Core/Plays/JoinCore.swift`, `ShareCard.swift`, `apple/Shared/JoinField.swift`). Built 2026-12-18, compiled in the cloud, **not seen on a device**.
   1. **Join** is the first row of Record (iPhone, iPad, Mac; signed out too; never on Home, Decision 089): one `TextField` "Code or link" with **Join** (`JoinField`; Return joins). The rule is `JoinCore.target`, the web's `js/join-core.js` case for case (`JoinCoreTests`): a reading's six characters (the room is asked for first, so its refusal is said here, then `Route.readRoom`), a class's eight (the class is asked for, then Your Parts at that class's names, no account), or a pasted eardrama.org link (a reading's or a class's opens in place; any other page goes through `DeepLink.parse` to the inbox). Case, spaces and dashes are forgiven. Refusals, one sentence under the field, the field kept: "That is not a code or an Ear Drama link.", "No reading with that code.", "This reading has ended.", "No class has that code.", "You are offline." A link to a page the app has no screen for (Listen Together's `?room=`) is the first of these. Hidden while Record's search has words.
   2. **The share card** (`ShareCard`, one view): a QR code of the link (CoreImage's generator through `ShareCode.image`, black on a white plate in both appearances, the plate its quiet zone), the address to type (`eardrama.org/read` or `eardrama.org/parts`, body strong), the code at the page-title size in its groups (3 + 3, 4 + 4), and **Share Link** (`ShareLink`). It heads the room's **Here** sheet, which "N here" opens for everyone (it was a button only for whoever may remove a member) and which opens by itself once for whoever opens a room alone (`JoinHold.firstSight`, once a run; never under a launch door); it is the class page's **Show Code** sheet at 320 pt (the code is no longer revealed in the row: *replaced* "the code behind Show Code" as an inline reveal with Hide Code) and the casting board's **Show Code** row, which also opens by itself after the first Save of a visit that leaves someone cast; and it sits in the shared screen's corner as a row with no button. On the teacher's device a class reading's link and QR code gain `#class={CLASS CODE}`.
+  2b. **Seat cards** (H7, December 2026; PLAYS-DESIGN §12.4, §12.12 item 11; web sibling WEB-DESIGN §4.19 item 9; `apple/Core/Plays/SeatCards.swift`, `apple/Shared/SeatPinStep.swift`, `SeatCardsViews.swift`; the notes are `docs/audit/2026-12/H7-PORT-NOTES.md`). A class code is asked its way in first, a join with no PIN (`classWay`): `seat_pin_required` is Seat cards, `seat_required` is Code and name (the names list as before). **The student's PIN step** (`SeatPinStep`, in Join's class path, Your Parts and a class room's seat step): one field "PIN" on the number pad, four digits at most with spaces dropped (`SeatPin.clean` is the web's `cleanPin`), and **Join**; no class name and no list is drawn before the PIN is right; a `#class=` link asks only for the PIN. States, one line under the field, the field kept and focused: fewer than four digits "Type the PIN on your card." (no request), "You are offline." (no request), a spinner in Join while it runs, "No card has that PIN." (the field empties), "Too many wrong PINs. Ask your teacher.", "Someone is already in on another device. Your teacher can free it.", "No class has that code.", "Too many tries. Try again in a minute."; `error` haptic with each line, `success` on the seat. The PIN is never stored on the device; the seat is kept as before plus the class code, so a second open of the same link skips the door. **The teacher's class page**: in a Seat cards class each seat gains **New PIN** (swipe or long-press) and under the rows **Print Seat Cards**; the Class section gains **Way In** (menu: Seat cards, Code and name; absent for an under-13 class, which is always Seat cards); **New Code** asks "Give the class a new code?" ("The old code stops working."). Both open the card sheet (a list of name and PIN, `.monospacedDigit()`) with **Print** (`UIPrintInteractionController` over the PDF), **Share** (a `ShareLink` of "{class} seat cards.pdf", deleted on Done) and **Done**, which drops the PINs; an empty sheet says "Every seat is on a device." The PDF (`SeatCardsPDF`, Core Graphics and Core Text) is 8 cards a page, two across and four down, 62 mm tall on 12 mm margins, A4 or Letter by locale, black on white whatever the theme, each card holding the class, the seat's name, the PIN large, the QR code of `eardrama.org/parts#class=CODE` (`ShareCode.image`), the address and the code in 4 + 4. Make a Class sends `access: "card"`. Compiled in the cloud, not seen on a device.
   3. **Links**: `read` with no code opens Record at its root with the field focused (`InboxRequest.join`); `parts#class={CODE}` and `read/{CODE}#class={CODE}` hold the class code for the run (`JoinHold`, memory only: a shared device keeps nothing at rest) and go to that class's names, in Your Parts or in the reading (`InboxRequest.seat`). A code typed by hand in a class reading still asks for the class code (PLAYS-DESIGN §12.1 rule 2a).
   4. **A class reading asks for no name** (A14): before a form is drawn the room is asked which it is, without joining (a join naming a seat is refused `adult_rooms_have_no_seats` by an adult room and `seat_key_required` by a class's; `ReadRoomScreen.ask`). A class room shows Class code and Show Names at once, or the names when a link carried the code; an adult room shows Your name and Join as before; a locked, full or ended room says so first. A taken name is a row with one **Move Here** button, no longer a button inside a button.
   5. **The class door** (A12, A4): Record's Classes stands signed out too. It lists each class the person teaches (a link to its page), then **Make a Class**; signed out that opens a sheet, "Classes need an account.", with the sign-in buttons. Make opens the new class's page. The account-based **Join a Class** is retired as on the web: it added a roster row and no seat. A class a person belongs to is a link to Your Parts in Library.

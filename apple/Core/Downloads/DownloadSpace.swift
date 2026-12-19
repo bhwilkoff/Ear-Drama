@@ -9,6 +9,15 @@ nonisolated enum DownloadSpace {
         return "Not enough space: needs \(needed.formatted(.byteCount(style: .file))), \(free.formatted(.byteCount(style: .file))) free"
     }
 
+    /// The whole volume, for the Downloads place's storage bar.
+    static func totalBytes(at url: URL = URL(fileURLWithPath: NSHomeDirectory())) -> Int64? {
+        #if os(tvOS)
+        nil
+        #else
+        (try? url.resourceValues(forKeys: [.volumeTotalCapacityKey]))?.volumeTotalCapacity.map(Int64.init)
+        #endif
+    }
+
     /// What this device has free for the person's own use.
     static func freeBytes(at url: URL = URL(fileURLWithPath: NSHomeDirectory())) -> Int64? {
         #if os(tvOS)

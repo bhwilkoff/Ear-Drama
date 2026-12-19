@@ -26,6 +26,8 @@ struct ReadRoomScreen: View {
     @State private var name = ReadName.remembered
     @State private var classCode = ""
     @State private var seatList: ReadSeatList?
+    @State private var way: SeatDoor.Way?
+    @State private var fromLink = false
     @State private var attempt = 0
     @State private var scriptFailure = ""
 
@@ -98,6 +100,7 @@ struct ReadRoomScreen: View {
                 needsSeat = true
                 if let held = JoinHold.classCode {
                     classCode = held
+                    fromLink = true
                     await loadSeats()
                 }
             case "joining_locked", "room_full", "room_ended", "no_such_room":
@@ -174,13 +177,18 @@ struct ReadRoomScreen: View {
 
     private var seatPicker: some View {
         Form {
-            Section {
-                TextField("Class code", text: $classCode)
-                    #if os(iOS)
-                    .textInputAutocapitalization(.characters)
-                    #endif
-                    .autocorrectionDisabled()
-                Button("Show Names") { Task { await loadSeats() } }.disabled(classCode.isEmpty)
+            if way == nil, !fromLink {
+                Section {
+                    TextField("Class code", text: $classCode)
+                        #if os(iOS)
+                        .textInputAutocapitalization(.characters)
+                        #endif
+                        .autocorrectionDisabled()
+                    Button("Next") { Task { await loadSeats() } }.disabled(classCode.isEmpty)
+                }
+            }
+            if way == .card {
+                Section { SeatPinStep(code: classCode) { got in await seated(got) } }
             }
             if let seatList {
                 Section(seatList.class.name) {
@@ -210,7 +218,22 @@ struct ReadRoomScreen: View {
 
     private func loadSeats() async {
         failure = nil
-        do { seatList = try await classWire.seatList(code: classCode) } catch let f as ReadFailure { failure = ReadCore.refusal(f.code); JoinHold.hold(nil) } catch { failure = ReadCore.refusal("error"); JoinHold.hold(nil) }
+        seatList = nil
+        way = nil
+        do {
+            switch try await classWire.classWay(code: classCode) {
+            case .card: way = .card
+            case .names:
+                seatList = try await classWire.seatList(code: classCode)
+                way = .names
+            }
+        } catch let f as ReadFailure { failure = ReadCore.refusal(f.code); fromLink = false; JoinHold.hold(nil) } catch { failure = ReadCore.refusal("error"); fromLink = false; JoinHold.hold(nil) }
+    }
+
+    private func seated(_ got: ReadSeatJoin) async {
+        ReadSeatKeys.set(got.seatKey, forSeat: got.seat.id)
+        JoinHold.hold(nil)
+        await join(seatKey: got.seatKey, seatID: got.seat.id, move: false)
     }
 
     private func claim(_ s: ReadSeatList.Seat, move: Bool) async {
@@ -312,6 +335,7 @@ struct ClassPageScreen: View {
     @State private var paste = ""
     @State private var showCode = false
     @State private var newCode = false
+    @State private var cardsPage: SeatCardsPage?
     @State private var choosing = false
     @State private var reading: String?
     @State private var removing: (id: String, label: String)?
@@ -348,11 +372,11 @@ struct ClassPageScreen: View {
                     Button("Show Code") { showCode = true }.accessibilityIdentifier("class-show-code")
                     Button("New Code") { newCode = true }
                         .accessibilityIdentifier("class-new-code")
-                        .confirmationDialog("Make a new code?", isPresented: $newCode, titleVisibility: .visible) {
+                        .confirmationDialog(SeatDoor.newCodeTitle, isPresented: $newCode, titleVisibility: .visible) {
                             Button("New Code", role: .destructive) { act { _ = try await wire.rotateCode(id); showCode = true } }
                             Button("Cancel", role: .cancel) {}
                         } message: {
-                            Text("The old code opens nothing. Names already in keep their place.")
+                            Text(SeatDoor.newCodeMessage)
                         }
                 }
             }
@@ -378,13 +402,31 @@ struct ClassPageScreen: View {
                     .swipeActions {
                         Button("Remove", role: .destructive) { removing = (s.id, s.label) }
                         if s.claimed { Button("Release") { act { try await wire.releaseSeat(id, seat: s.id) } }.tint(Color.brandSecondary) }
+                        if detail?.access == "card" { Button("New PIN") { newPin(s) }.tint(Color.brandSecondary) }
                     }
+                    .contextMenu {
+                        if detail?.access == "card" { Button("New PIN") { newPin(s) } }
+                    }
+                }
+                if detail?.access == "card", !(detail?.seats ?? []).isEmpty {
+                    Button("Print Seat Cards") { printCards() }
+                        .disabled(working)
+                        .accessibilityIdentifier("class-print-cards")
                 }
                 TextField("Paste names, one a line", text: $paste, axis: .vertical).lineLimit(1...6)
                 Button("Add Names") { let text = paste; paste = ""; act { try await wire.addSeats(id, text: text) } }.disabled(paste.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
             if let detail {
                 Section("Class") {
+                    if detail.under13 != true {
+                        Picker("Way In", selection: Binding(get: { detail.access == "card" ? "card" : "name" },
+                                                            set: { way in act { try await wire.setAccess(id, access: way) } })) {
+                            Text("Seat cards").tag("card")
+                            Text("Code and name").tag("name")
+                        }
+                        .pickerStyle(.menu)
+                        .accessibilityIdentifier("class-way-in")
+                    }
                     ClassSectionRows(name: detail.name, endsOn: detail.endsOn, failure: classFailure, busy: working,
                                      change: changeDate, export: exportClass, delete: deleteClass)
                 }
@@ -408,6 +450,31 @@ struct ClassPageScreen: View {
         }
         .sheet(isPresented: $choosing) { playPicker }
         .sheet(isPresented: $showCode) { ClassCodeSheet(name: detail?.name ?? "", code: detail?.code ?? "") }
+        .sheet(item: $cardsPage) { page in
+            SeatCardsSheet(page: page) { cardsPage = nil; Task { await load() } }
+        }
+    }
+
+    private func printCards() {
+        working = true
+        Task {
+            defer { working = false }
+            do {
+                let r = try await wire.seatCards(id)
+                cardsPage = SeatCardsPage(className: r.class.name, code: r.class.code, cards: r.cards)
+            } catch let f as ReadFailure { failure = ReadCore.refusal(f.code) } catch { failure = ReadCore.refusal("error") }
+        }
+    }
+
+    private func newPin(_ seat: ReadClassDetail.Seat) {
+        working = true
+        Task {
+            defer { working = false }
+            do {
+                let r = try await wire.newPin(id, seat: seat.id)
+                cardsPage = SeatCardsPage(className: detail?.name ?? "", code: detail?.code ?? "", cards: [SeatCard(id: r.seat.id, label: r.seat.label, pin: r.pin)])
+            } catch let f as ReadFailure { failure = ReadCore.refusal(f.code) } catch { failure = ReadCore.refusal("error") }
+        }
     }
 
     /// Now: the reading. One button over the play it opens on (PLAYS-DESIGN §12.4).

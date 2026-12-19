@@ -51,6 +51,8 @@ struct PartsScreen: View {
     @State private var failure: String?
     @State private var classCode = ""
     @State private var seatList: ReadSeatList?
+    @State private var way: SeatDoor.Way?
+    @State private var fromLink = JoinHold.classCode != nil
     /// A class code from a link or the Join field goes to that class's names, unless this device already holds a seat in it.
     @State private var asked = JoinHold.classCode != nil
 
@@ -69,13 +71,18 @@ struct PartsScreen: View {
     var body: some View {
         List {
             if asked || HomeSeats.load().isEmpty {
-                Section {
-                    TextField("Class code", text: $classCode)
-                        #if os(iOS)
-                        .textInputAutocapitalization(.characters)
-                        #endif
-                        .autocorrectionDisabled()
-                    Button("Show Names") { Task { await loadSeats() } }.disabled(classCode.isEmpty)
+                if way == nil, !fromLink {
+                    Section {
+                        TextField("Class code", text: $classCode)
+                            #if os(iOS)
+                            .textInputAutocapitalization(.characters)
+                            #endif
+                            .autocorrectionDisabled()
+                        Button("Next") { Task { await loadSeats() } }.disabled(classCode.isEmpty)
+                    }
+                }
+                if way == .card {
+                    Section { SeatPinStep(code: classCode) { got in await seated(got) } }
                 }
                 if let seatList {
                     Section(seatList.class.name) {
@@ -181,11 +188,20 @@ struct PartsScreen: View {
 
     private func loadSeats() async {
         failure = nil
+        seatList = nil
+        way = nil
         do {
-            let list = try await classWire.seatList(code: classCode)
-            if asked, HomeSeats.load().contains(where: { $0.classID == list.class.id }) { settle(); return }
-            seatList = list
-        } catch let f as ReadFailure { failure = ReadCore.refusal(f.code); JoinHold.hold(nil) } catch { failure = ReadCore.refusal("error"); JoinHold.hold(nil) }
+            switch try await classWire.classWay(code: classCode) {
+            case .card:
+                if asked, HomeSeats.load().contains(where: { $0.code != nil && $0.code == JoinCore.clean(classCode) }) { settle(); return }
+                way = .card
+            case .names:
+                let list = try await classWire.seatList(code: classCode)
+                if asked, HomeSeats.load().contains(where: { $0.classID == list.class.id }) { settle(); return }
+                seatList = list
+                way = .names
+            }
+        } catch let f as ReadFailure { failure = ReadCore.refusal(f.code); fromLink = false; JoinHold.hold(nil) } catch { failure = ReadCore.refusal("error"); fromLink = false; JoinHold.hold(nil) }
     }
 
     /// The asked class is answered: the held code is let go and the page is this device's parts again.
@@ -193,7 +209,16 @@ struct PartsScreen: View {
         JoinHold.hold(nil)
         asked = false
         seatList = nil
+        way = nil
+        fromLink = false
         classCode = ""
+    }
+
+    private func seated(_ got: ReadSeatJoin) async {
+        vault.set(got.seatKey, forClass: got.class.id)
+        HomeSeats.add(SeatLink(classID: got.class.id, label: got.seat.label, code: JoinCore.clean(classCode)))
+        settle()
+        await load()
     }
 
     private func claim(_ s: ReadSeatList.Seat, _ classID: String) async {
@@ -201,7 +226,7 @@ struct PartsScreen: View {
         do {
             let r = try await classWire.seatClaim(code: classCode, seat: s.id, move: false)
             vault.set(r.seatKey, forClass: classID)
-            HomeSeats.add(SeatLink(classID: classID, label: s.label))
+            HomeSeats.add(SeatLink(classID: classID, label: s.label, code: JoinCore.clean(classCode)))
             settle()
             await load()
         } catch let f as ReadFailure { failure = ReadCore.refusal(f.code) } catch { failure = ReadCore.refusal("error") }

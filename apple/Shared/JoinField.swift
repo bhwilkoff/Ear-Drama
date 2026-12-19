@@ -67,7 +67,7 @@ struct JoinField: View {
             switch target {
             case .klass(let code):
                 do {
-                    _ = try await WorkerReadClass(api: .shared).seatList(code: code)
+                    _ = try await WorkerReadClass(api: .shared).classWay(code: code)
                     JoinHold.hold(code)
                     text = ""
                     app.push(Route.parts)
