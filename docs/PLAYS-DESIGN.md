@@ -1038,6 +1038,88 @@ source (ledger, "The words guard").
 | The check before the first take | the microphone check; its menu row is **Microphone** | Headphones gate, "My headphones are on", Record without headphones |
 | A sentence that names the thing | "A second ear drama needs an account.", "Delete ear drama", "This ear drama is full.", "This ear drama is not shared with you.", "You have too many shared ear dramas.", "This ear drama is the whole play now." | the same sentences with "production" |
 
+### §2.16 What leads, at each stage (December 2026 audit P13; binding on every platform that records)
+
+The aim, in the owner's words for 1.3.0: *"everything to work easily and for it to be as intuitive as possible for
+teachers, students, and any individual who would like to cast and record a play with others."* The audit found
+the opposite on screen (I020, I024, I027, I070, I087; walk WK-05 to WK-08, WK-14, WK-17 to WK-19, WK-21): three
+ink buttons on one cast sheet, a student shown the director's studio with no "sent", a friend's first Invite
+showing no link, an invitation that asks for an account in words about listening, and a play's page that opened
+on an empty grey window. The rules below are how each screen says what to do next. §2.13 says what the states
+are, §2.14 what Recorded is and §2.15 what each thing is called; this section says which one control leads.
+
+1. **One lead.** A screen of making shows exactly one filled button at a time, in ink: the next thing that moves
+   this person's play forward. Everything else is outlined (a choice) or a link (a way elsewhere). Where the next
+   thing is the microphone, the lead is the red record control (§4.3, "Red means recording", Decision 064) and
+   nothing on that screen is ink. Blue fills no button anywhere in making; it marks a selected or checked
+   control only. A destructive act is outlined in the error color.
+2. **The order that picks the lead**, the first that applies, on the cast sheet (local or shared) and the
+   invitation alike:
+   1. the play is **Recorded** (§2.14): **Play** in the finished block;
+   2. a part I hold has a line without a usable take: **Record** on that card;
+   3. a part I may take is open: **Take part** on the suggested part (§2.13 `next`: the largest open part);
+   4. otherwise: **Listen through**.
+   Every other Take part, Record again, Listen through, Read along and **Invite** is outlined or a link. Invite
+   is never the lead: inviting is a choice, recording is the play.
+3. **Who sees what.** Rows are stages, columns the four people this app is for. "Hidden" means not drawn, never
+   drawn disabled.
+
+   | Stage | Someone alone | Director or teacher | Friend with an invitation | Student with a seat |
+   |---|---|---|---|---|
+   | A play's page | **Record this**; Read (link), Read together (outlined) | the same; a teacher's class door is on Record (§12.4) | not reached: the invitation is the page | not reached: Your parts is the page |
+   | Casting: the cast sheet, nothing held | **Take part** on the suggested part; Listen through outlined; Read along link | the same; **Invite** outlined | the invitation: **Take part** on the suggested part, the others outlined | Your parts: **Record** on the first part with a line not yet sent |
+   | Recording | sheet: **Record** on my held card; studio: the red record control | the same | the same | studio: the red record control, in Step (rule 5) |
+   | Review: my lines are in, the play is not Recorded | **Take part** on the next open part (the phone passes), else **Listen through** | **Listen through**; Invite outlined | **Listen through**; Record again outlined | no ink; each line says "Sent" |
+   | Recorded | **Play**; Share and Save a copy outlined | the same; Publish under §11.7 | "The recording is on {name}'s device." (§2.14 rule 8), no ink | the same as a friend |
+
+   **Hidden from a student with a seat**: Take part, Put down, Leave silent (§12.4), the Cast list and every
+   voice picker, **Recast all**, the ring that casts another part's line (§2.9 rule 3a: the voice's name still
+   shows), the recording mode control, Invite, Delete ear drama. **Hidden from a friend**: Delete for everyone,
+   Invite (the director's), Put down on another's part. Someone alone signed out keeps Invite with its refusal
+   "Inviting needs an account." (§2.15).
+4. **One line of status says where things stand and what is left**, in the head board under the title, from the
+   data and nothing else:
+
+   | Screen | The line |
+   |---|---|
+   | A play's page | its facts only (author, voices, minutes) |
+   | The cast sheet, local or shared | "{n} of {m} lines recorded", then **Recorded**, then **On archive.org** (§2.14 rule 2) |
+   | The invitation | "{n} of {m} parts taken" |
+   | Your parts (a seat), per part | "{n} of {m} sent"; each line's own state beside it ("Sent", "Sending", "On this device · sends when {name} is in Ear Drama", §12.11) |
+   | Library's Making row of a shared ear drama | "Shared · {n} lines to go" while I hold a part with lines left; "Shared · {Part} · recorded" when they are all in; else "Shared" |
+   | The studio's dock | "Line {i} of {m}" or "{n} of {m}" (§2.9, as built) |
+
+   A part card states its line count once: "40 lines", never "40 lines" twice (WK-19).
+5. **The first take is one guided path**, with no word a newcomer has to learn first:
+   1. **Start recording**, the red control, the full width of the dock at a phone's width (WK-17).
+   2. **The microphone check** (§4.3): the input's name, the meter, and the way on (the web's two answers; Apple
+      and Android's Start recording) shown at once. While they wait for sound they carry one line under the
+      meter, **"Say a few words."** (a refusal: why the buttons are off, WK-07); after three seconds with nothing
+      it gives way to "No sound from this microphone.".
+   3. **Read the line**: the line is lit; the record control records it and stops at its end.
+   4. **Hear it back, keep or retake**: the review's **Again** (outlined), **With cue** (outlined) and **Keep**
+      (ink), then my next line. This is Step (§2.9 rule 5), and Step is where a device's first studio session
+      starts; the mode a person picks afterwards is remembered. A seat records in Step and shows no mode
+      control: one line, hear it, keep it (WK-21). The mode names stay as ruled.
+   5. **Sent**: for a seat or a member of a shared ear drama, the line's take list says where the kept take is,
+      in §12.11's words, the moment it is kept, and **Record again** stands beside it as the re-take (WK-08).
+6. **Taking a part that needs an account** (an invitation opened signed out): Take part opens the sign-in sheet
+   with the reason **"Taking a part needs an account."**, never the sheet's listening sentence (WK-06).
+7. **Invite shows its link the first time**: after the first Invite the link field, **Share link** and "Works
+   for {n} days." stand in place on the sheet before any share sheet opens; when the browser copied the link
+   instead, **"Link copied"** is shown beside it, not only spoken (WK-05).
+8. **The age question** (§12.12, Decision 084: a birth year with no default) is a year field with the number
+   keypad, four digits, nothing filled in: no list to scroll from this year back. Continue waits for a year in
+   the last 120 (WK-18).
+9. **A play's page never opens on an empty window.** While the lead picture (`playLead`: title page, production,
+   author) loads, and if it never does, the play's own label (§6.4r of each platform doc) fills the window; the
+   picture replaces it when it has loaded. The space is held at the picture's shape, so nothing moves.
+10. **Record this** keeps its name: it opens the cast sheet, whose lead is Take part, which opens the studio at
+    the part's first line. Two presses from a play to a microphone; renaming the door (gw:G22, ga:G9) is the
+    owner's call and waits for it. A scene card's tap opens that scene's cast sheet (§2.12) and the card says so
+    before the tap: the microphone glyph leads its kicker and its accessible name begins "Record" (the web, as
+    built), unlike a play tile, whose tap opens the play's page (Apple's A27 adopts the same).
+
 ### The platform idioms
 
 Same verbs, native idioms (`cross-platform-parity-discipline`).
