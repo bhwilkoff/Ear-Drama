@@ -1962,7 +1962,7 @@
     const scopeBar = $('browse-scope');
     const hrefOf = (k) => { const x = new URLSearchParams({ view: 'search' }); if (q) x.set('q', q); if (k !== 'shows') x.set('scope', k); return `?${x}`; };
     scopeBar.replaceChildren(...[['shows', 'Shows'], ['voices', 'Voices'], ['dramas', 'Ear dramas']].map(([k, label]) =>
-      el('button', { type: 'button', 'aria-pressed': String(scope === k), onclick: () => { if (scope !== k) update(hrefOf(k)); } }, label)));
+      el('button', { type: 'button', class: k === 'dramas' ? 'ear-drama-only' : null, 'aria-pressed': String(scope === k), onclick: () => { if (scope !== k) update(hrefOf(k)); } }, label)));
     $('browse-filters').hidden = scope !== 'shows';
     $('search-form').hidden = scope === 'dramas';
     ++searchSeq;

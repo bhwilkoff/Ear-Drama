@@ -75,6 +75,7 @@ function matches(el, sel) {
     else if (base === 'button') hit = el.tagName === 'BUTTON';
     else if (base === 'input') hit = el.tagName === 'INPUT';
     else if (base === 'select') hit = el.tagName === 'SELECT';
+    else if (base === 'summary') hit = el.tagName === 'SUMMARY';
     else if (base === '[tabindex]') hit = 'tabindex' in el.attrs;
     else hit = false;
     if (!hit) return false;
@@ -319,6 +320,69 @@ for (const search of ['', '?view=home', '?view=listen']) {
 }
 check('FOCUSABLE honours tabindex="-1" on every row, not just the last',
       (src.match(/:not\(\[tabindex="-1"\]\)/g) || []).length >= 5, true);
+
+/* BACK ON EVERY PAGE THE ROUTER OPENS GOES BACK (GL-01). tv.js used to read only ?item and ?series, so a
+   person's page, a finished ear drama, the reader or a class answered Back with the exit question. The keys come
+   from js/app.js parseRoute() itself: a new route key the engine does not know fails here by name. */
+{
+  const app = read('js/app.js');
+  const body = app.slice(app.indexOf('function parseRoute()'), app.indexOf('let firstRoute'));
+  const keys = [...new Set([...body.matchAll(/p\.get\('([a-z-]+)'\)|p\.get\('([a-z-]+)'\) !== null/g)].map(m => m[1] || m[2]))]
+    .filter(k => !['view', 'kind', 'add'].includes(k));
+  check('the router reads the keys this test expects (a guard on the guard)', keys.includes('person') && keys.includes('read-room') && keys.length >= 10, true);
+  for (const key of keys) {
+    global._wentBack = false; doc._modal = null;
+    global.location.search = `?${key}=x`;
+    await new Promise(r => setTimeout(r, 350));
+    press(K.BACK_TIZEN);
+    check(`Back on ?${key}= goes back, not out`, global._wentBack === true && !doc._modal, true);
+  }
+  global.location.search = '';
+}
+
+/* A <summary> IS A STOP (GL-02), and Enter opens it. */
+{
+  const sum = new El('summary', { left: 96, top: 1000, width: 400, height: 56 }, { name: 'credits' });
+  nodes.push(sum);
+  doc.activeElement = rowB[0];
+  press(K.DOWN);
+  check('DOWN reaches a disclosure summary', doc.activeElement.attrs.name, 'credits');
+  press(13);
+  check('...and Enter opens it', sum.clicked === true, true);
+  nodes.pop();
+}
+
+/* A SLIDER KEEPS ITS OWN ARROWS (GL-06). A range input must be left to seek, a radio knob to step once; the
+   handler used to cancel the key and move focus. UP and DOWN still leave, so nobody is trapped. */
+{
+  const seek = new El('input', { left: 96, top: 800, width: 900, height: 40 }, { name: 'seek' });
+  seek.type = 'range';
+  const knob = new El('div', { left: 96, top: 800, width: 90, height: 90 }, { name: 'knob', role: 'slider', tabindex: '0' });
+  nodes.push(seek, knob);
+  for (const ctl of [seek, knob]) {
+    ctl.focus();
+    let cancelled = 0;
+    const ev = { keyCode: K.RIGHT, preventDefault() { cancelled++; } };
+    handlers.forEach(h => h(ev));
+    check(`RIGHT on ${ctl.attrs.name} is not cancelled and focus stays`, cancelled === 0 && doc.activeElement === ctl, true);
+    cancelled = 0;
+    handlers.forEach(h => h({ keyCode: K.LEFT, preventDefault() { cancelled++; } }));
+    check(`LEFT on ${ctl.attrs.name} is not cancelled`, cancelled, 0);
+  }
+  rowB[0].focus();
+  press(K.RIGHT);
+  check('...and an ordinary card still moves on RIGHT', doc.activeElement.attrs.name, 'B1');
+  nodes.splice(nodes.length - 2, 2);
+}
+
+/* THE TV TYPE BLOCK COVERS THE GRAMMAR (GL-03). Every class tools/tv_audit_sizes.mjs found under 24 px has a rule. */
+{
+  const css = read('tv.css');
+  for (const cls of ['.g-name', '.g-head-name', '.home-live-name', '.g-date-small', '.g-now', '.segmented button', '.field-input', 'select', '.np-slot-value', '.run-line']) {
+    check(`tv.css sizes ${cls}`, css.includes(`html.tv ${cls}`), true);
+  }
+  check('the Voices scope is not hidden on TV (GL-11)', !/id="browse-scope"[^>]*ear-drama-only/.test(read('index.html')), true);
+}
 
 /* MODERN CSS UNITS NEED AN OLDER-UNIT FALLBACK. Container-query units (cqi/cqw/cqh)
    and dvh/svh/lvh do not exist before Chromium 105/108 — every 2022-and-older

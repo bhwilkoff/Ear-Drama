@@ -77,6 +77,7 @@ html.tv a:focus,
 html.tv button:focus,
 html.tv select:focus,
 html.tv input:focus,
+html.tv summary:focus,
 html.tv [tabindex]:not([tabindex="-1"]):focus {
   outline: 3px solid var(--tv-focus-ring);
   outline-offset: 3px;
@@ -155,6 +156,24 @@ html.tv .body,
 html.tv .caption,
 html.tv .tabular,
 html.tv .btn { font-size: var(--tv-body); }
+
+/* The grammar of a show and the controls around it: nothing is drawn under the 24 px floor
+   (tools/tv_audit_sizes.mjs). A name steps down through the same three sizes its data-step does. */
+html.tv .g-name, html.tv .g-head-name, html.tv .home-live-name { font-size: var(--tv-title); }
+html.tv .g-name[data-step="1"], html.tv .g-head-name[data-step="1"], html.tv .home-live-name[data-step="1"] { font-size: var(--tv-body-lg); }
+html.tv .g-name[data-step="2"], html.tv .g-head-name[data-step="2"], html.tv .home-live-name[data-step="2"] { font-size: var(--tv-body); }
+html.tv .g-date-small,
+html.tv .g-now,
+html.tv .segmented button,
+html.tv .field-input,
+html.tv select,
+html.tv .filter-check,
+html.tv .np-slot-value,
+html.tv .station-go-lab,
+html.tv .run-line { font-size: var(--tv-body); }
+html.tv .segmented button,
+html.tv select,
+html.tv .field-input { min-height: 56px; }
 
 html.tv .block,
 html.tv .shelf { margin-bottom: 48px; }

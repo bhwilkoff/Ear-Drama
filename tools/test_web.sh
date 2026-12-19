@@ -125,6 +125,10 @@ fi
 if ! node tools/radio_dial_golden.mjs --check; then
   fail=1; failed+=("radio dial golden")
 fi
+# The smart-TV packages stage every font, radio script and radio art the app loads (GL-07).
+if ! python3 tools/test_tv_package.py; then
+  fail=1; failed+=("tv package")
+fi
 
 if [ "$fail" -ne 0 ]; then
   echo "FAIL: ${#failed[@]} failing (${failed[*]}); $n suites run, then the parse and brace checks"
