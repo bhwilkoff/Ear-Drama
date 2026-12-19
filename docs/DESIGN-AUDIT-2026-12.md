@@ -161,3 +161,37 @@ opens on a large blank square where its label should be (to trace). No app code 
   refused; sound with no onset is kept whole. Test seen to fail on the builder's code. **Apple and
   Android were briefed with the first wording and must take this rule** (§4.7 rule 2).
 - Not proven: a real `pagehide` finishing its write; any of it in a real noisy room.
+
+### Tick 5, 2026-12-18: the class page, on the web (unit 3; 1.2.17)
+- W03, W05, W20, W21, W25, W27, W36, W38 closed. Takes that reach a teacher are written to their device
+  and survive a reload; the page runs in the order of a period; Classes is above Plays and present
+  signed out; Record is a third mode. `tools/web_fit_class.py` gave 14 problems on the old code. Frames
+  read at 375 px (the class page, Record signed out). 42 web suites.
+- Takes lost before this cannot be sent again: the Worker keeps no bytes and answers a repeat with
+  `take_exists`. Open: the cast sheet's own pickup still drops a take that lands after its run changed;
+  "Not you" does not release the seat on the Worker; a reading closed by its teacher cannot be rejoined.
+
+### Tick 6, 2026-12-18: an honest microphone on Apple, and a seat can record (1.2.18)
+- A1 (a class student's Record opened a list with no recorder), A5, A6 closed in code. iOS, macOS and
+  tvOS compile in the cloud with no warnings; a new `apple-plays-check.yml` runs the recording tests
+  there (71 passed, five mutants each failed). **Not seen on any device.**
+- To see: folding the Duo mid-take (if it posts a background event the take now ends, against Decision
+  080); a USB microphone pulled on a Mac; the review row at the largest text size (A35, open).
+
+## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
+
+Work in flight lives on branches, never only in a session. A builder that stops on a usage limit
+keeps its worktree under `.claude/worktrees/`; resume it or finish its branch by hand.
+
+| Unit | Branch | State |
+|---|---|---|
+| Android: honest microphone (A04, A05, A08) | `worktree-agent-a43203ef94de5a355` (pushed) | waiting on the cloud Android build; same rule |
+| Apple: Join and the share card | `worktree-agent-a9680ba94e5fc946b` (pushed) | waiting on the cloud Apple build |
+| Android: Join and the share card | `worktree-agent-a355fe3bef0ca5729` (pushed) | waiting on the cloud Android build |
+| Worker: parallel parts (Decision 098) and the golden fixtures | `worktree-agent-aa9cc6716722bafaf` (local) | building; NOT deployed. Review, then `tools/cf.sh wrangler deploy`, then the 1.2.9 replay |
+
+Next, in the ledger's order (`docs/audit/2026-12/BUILD-LEDGER.md`), one or two builders at a time:
+web 098 parts, 097 microphone check, 100 Recorded and the file, 099 shared devices; then Apple and
+Android the same; the words sweep; the listening lists (`web-listen.md`, `apple-listen.md`,
+`android-listen.md`); G1 (fit gates in CI, `web_fit_own` red); the class page on Apple and Android;
+device passes (unit 8). Nothing since 1.2.13 is in TestFlight or on Play.

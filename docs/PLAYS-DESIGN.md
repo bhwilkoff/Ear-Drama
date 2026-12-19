@@ -1265,6 +1265,53 @@ peak sits at −1 dBFS. A play with no sound keeps its timeline byte for byte. O
   skipping ahead finishes the play.
 - Gaps are 0.4 s; overlaps, room-tone fill, and per-role pan are not built.
 
+#### §4.4a An honest microphone as built on Apple (2026-12-18; §4.7; December audit A5, A6; research 11 E3, E5, E29, E30, E32)
+
+§4.7 is the rule; this is what the Apple apps do, and where they differ.
+
+1. **Rule 2, a dead input.** A capture with no onset whose RMS over the whole
+   capture is under -60 dBFS (`LineEndDetector.deadInputRMS`, the web's
+   `DEAD_INPUT_RMS`) writes no take and the status line says "The microphone
+   heard nothing." Sound with no onset is kept whole. A sound recorded for Mine
+   is judged by the same floor. In a reading room the recorder also disarms, so
+   a dead microphone is not opened line after line.
+2. **Rules 3 and 4, the microphone taken away.** An interruption (a call, Siri,
+   an alarm) says "Another app is using the microphone." The input going away,
+   headphones leaving a take recorded without echo cancelling, a media-services
+   reset, and the app going to the background (which a lock is) say "The
+   microphone stopped." (Apple has no separate sentence for leaving: the
+   studio is still on screen on return.) In each case an open take ends at once
+   and is kept unless it is a dead input, a cue stops, a run ends at its review
+   with the lines it took, and a sound for Mine is saved as far as it went.
+   Nothing resumes by itself: the next take is the person's press. The session
+   stays started (the web ends it), so that press is the record control, with
+   no second gate. A reading room disarms and shows Start Recording again with
+   the sentence. With nothing under way a studio says nothing. A fold or a
+   change of hardware format is not a loss: the take goes on (Decision 080). On
+   a Mac the loss is the default input device changing under an open take; a
+   window in the background keeps recording.
+3. **The sentence stays until the next press** that records, in the status row
+   where "Line 3 of 44" stands (the room: under Start Recording; the sound
+   board: under Record a Sound), and is announced to VoiceOver once.
+4. **Rule 1, a refused microphone.** The record control stays, with one
+   sentence and **Open Settings** beside it (studio, room, sound board); Apple
+   keeps the control's own name and does not rename it Try again. Coming back
+   to the app with the microphone allowed removes the sentence without leaving
+   the screen. The system prompt appears only on a press that records.
+5. **Rule 5, the screen.** Awake while a studio session is started, a
+   read-along or the cast reading is running, a reading room is joined, or a
+   shared screen shows a room (wider than the web's rule: a reader's page in a
+   room is read untouched). One counted holder (`ScreenAwake`) owns the system
+   setting, so a surface that lets go never darkens another's screen; radio
+   mode uses the same holder. iPhone, iPad and Apple TV: the idle timer. Mac:
+   an activity that keeps the display from sleeping.
+
+Not built on Apple: rule 6 (the overrun pulse and the 3-minute cut), "No
+microphone found." as its own sentence, the level meter during the check; the
+engine is not rebuilt after a media-services reset (the take ends and says so;
+the next press may need the studio reopened); pulling the headphones does not
+return the studio to the headphones check.
+
 ### §4.5 As built on Android (2026-10-23)
 
 - `AudioRecord` at 48 kHz mono float from `VOICE_PERFORMANCE` with
@@ -1406,7 +1453,8 @@ The recorder never shows a state that is not true of the microphone. These
 rules hold in the studio (§2.9), Record in the room (§12.10) and the Sound
 part's own recordings. Built on the web 2026-12-18 (`js/plays-core.js`
 `micRefusal`, `lineOverrunSeconds`; `js/plays-session.js`; `js/plays-audio.js`
-`guard`); Apple: not yet. Android 2026-12-18 (ANDROID-DESIGN §4.19b, not yet
+`guard`); Apple 2026-12-18, rules 1 to 5 and 7 (§4.4a says how, and what is
+not built). Android 2026-12-18 (ANDROID-DESIGN §4.19b, not yet
 run on a device): rules 2 to 5 and rule 7's "Your line"; rule 1 in Android's
 idiom (the control stays as **Start recording** beside **Open settings**, and
 only Open settings once Android will not show its prompt again; a microphone
@@ -2117,7 +2165,23 @@ Without headphones a seat records with no cue played (§4.3), which is the class
 
 **Review**: the teacher listens line by line and marks **Approve** or **Again**, with an
 optional typed note to that seat. The student chooses which of their takes is offered; the
-teacher approves what is offered. Counts and links, never a ranking.
+teacher approves what is offered. Counts and links, never a ranking. A take is reviewed
+where it can be heard: the teacher's device **keeps every take it receives** in its own
+production of that class play (the one the cast sheet opens), so Review, Listen through and
+export hold it after a reload; a take that device does not hold says so and cannot be
+approved there (December 2026 audit W03).
+
+**The class page follows the period** (December 2026 audit R5; built on the web, WEB-DESIGN
+§4.19): (1) how the class gets in: the address, the code, the QR code, and Show code for
+the projector; (2) **Now**: the play, the mode (Table read, Rehearse, **Record**) and Start
+a reading, or Rejoin while the device is still in one; (3) each play as a card: Cast, Open
+(its cast sheet), the lines recorded by seat, and **Listen through** leading once every
+line is in; (4) Review; (5) Seats; (6) the class itself. A play is **made, then cast, then
+read**: making one lands on its casting board, and starting a reading never makes a
+production. The class door is on Record above the plays, signed out too, where Make a
+class asks for the account with its reason. On a **shared device** a seat is headed by its
+name with **Not you**, which forgets it there, and a seat left by an earlier session asks
+who is here before it shows anything.
 
 ### §12.5 Where takes go (pass-through, nothing at rest)
 

@@ -42,10 +42,7 @@ struct RadioMode_iOS: View {
         }
         .onKeyPress { _ in wake(.key); return .ignored }
         .onAppear { fader.start(at: Date()) }
-        .onDisappear {
-            fader.stop()
-            UIApplication.shared.isIdleTimerDisabled = false
-        }
+        .onDisappear { fader.stop() }
         .task(id: fader.deadline) {
             guard let due = fader.deadline else { return }
             try? await Task.sleep(for: .seconds(max(0, due.timeIntervalSinceNow)))
@@ -53,9 +50,7 @@ struct RadioMode_iOS: View {
             fader.tick(at: Date(), held: RadioChrome.holds(facts))
         }
         .onChange(of: RadioChrome.holds(facts)) { _, held in if held { fader.tick(at: Date(), held: true) } }
-        .onChange(of: RadioChrome.keepAwake(showing: true, playing: player.isPlaying), initial: true) { _, awake in
-            UIApplication.shared.isIdleTimerDisabled = awake
-        }
+        .keepsScreenAwake(RadioChrome.keepAwake(showing: true, playing: player.isPlaying))
         .onChange(of: player.speed) { menuOpen = false }
         .onChange(of: radioPrefs.prefs.pin) { menuOpen = false }
         .onReceive(NotificationCenter.default.publisher(for: .GCKeyboardDidConnect)) { _ in keyboard = true }

@@ -1,11 +1,12 @@
 /**
  * The teacher's class page and casting board (WEB-DESIGN §4.19; PLAYS-DESIGN §12.4; R3c §4).
- * Ordered by what needs the teacher now (learner-experience-design §2-§3): start a reading,
- * takes waiting for review, seats, plays with their counts. Counts and links, never a ranking;
+ * Ordered by the period (learner-experience-design §2-§3; December 2026 audit R5): the way in,
+ * the reading, each play, the takes to review, the seats, the class. Counts and links, never a ranking;
  * the casting board shows facts and proposes nothing about who should read what.
  *
  * Every call is API.plays (bearer, the JWT refreshed first); takes pass through to this device
- * while the page is open (Decision 082, the pickup) and are kept in this tab only.
+ * while the page is open (Decision 082, the pickup) and are kept in this browser's production of
+ * that class play, as the cast sheet keeps them: no route serves a take a second time.
  */
 const ClassUI = (() => {
   'use strict';
@@ -14,10 +15,49 @@ const ClassUI = (() => {
   const num = new Intl.NumberFormat('en-US');
   let h = null;
   let token = 0;
-  /** Takes that reached this device in this tab: take id to bytes. Never stored (nothing at rest). */
-  const heard = new Map();
   let pickups = [];
   let player = null;
+  let store = null;
+  /** The rooms this tab opened from the class page, production id to room code: Rejoin, while the tab holds the room's key. */
+  const ROOMS_KEY = 'ed.classRooms';
+  const rooms = () => { try { return JSON.parse(sessionStorage.getItem(ROOMS_KEY) || '{}') || {}; } catch { return {}; } };
+  const keepRoom = (pid, code) => { try { sessionStorage.setItem(ROOMS_KEY, JSON.stringify({ ...rooms(), [pid]: code })); } catch { /* a convenience only */ } };
+  /** The room this tab is still in, when the class page opened it for one of `productions`. */
+  function roomHeld(productions) {
+    let kept = null;
+    try { kept = JSON.parse(sessionStorage.getItem(ReadSession.KEY) || 'null'); } catch { kept = null; }
+    if (!kept || !kept.key || !kept.code) return null;
+    const p = productions.find((x) => rooms()[x.id] === kept.code);
+    return p ? { p, code: kept.code } : null;
+  }
+
+  /* ---- The network, read when it changes (W27): a write is disabled offline and live again when the network returns ---- */
+  const watched = new Map();
+  let onNet = null;
+  const paintOne = (b) => { if (!b.dataset.busy) b.disabled = API.isOffline() || !!(watched.get(b) && watched.get(b)()); };
+  /** `also()` true keeps the button disabled for its own reason. */
+  function net(btn, also = null) { watched.set(btn, also); paintOne(btn); return btn; }
+  const hold = (b) => { b.dataset.busy = '1'; b.disabled = true; };
+  const free = (b) => { delete b.dataset.busy; paintOne(b); };
+  function paintNet() {
+    for (const b of [...watched.keys()]) { if (b.isConnected) paintOne(b); else watched.delete(b); }
+    const line = document.getElementById('cl-offline');
+    if (line) line.hidden = !API.isOffline();
+  }
+  function watchNet(online) {
+    if (onNet) { window.removeEventListener('online', onNet); window.removeEventListener('offline', onNet); }
+    onNet = () => { paintNet(); if (!API.isOffline() && online) online(); };
+    window.addEventListener('online', onNet);
+    window.addEventListener('offline', onNet);
+  }
+  function unwatchNet() {
+    if (!onNet) return;
+    window.removeEventListener('online', onNet);
+    window.removeEventListener('offline', onNet);
+    onNet = null;
+    watched.clear();
+  }
+  const offlineLine = () => h.el('p', { class: 'caption refusal', id: 'cl-offline', role: 'status', hidden: !API.isOffline() }, WORDS.offline);
 
   const lines = (n) => (n === 1 ? '1 line' : `${num.format(n)} lines`);
   const words = (n) => (n === 1 ? '1 word' : `${num.format(n)} words`);
@@ -55,7 +95,7 @@ const ClassUI = (() => {
   function pickup(pid, onTake, onIdle) {
     pickups.push(RelayCore.receive({
       inbox: () => API.plays.inbox(pid),
-      onTake: (got) => { heard.set(got.take.id, got.bytes); onTake(got.take); return false; },
+      onTake: async (got) => { await onTake(got); return false; },
       stopOn: (err) => ['unauthorized', 'not_configured'].includes(codeOf(err)) || err.status === 409 || err.status === 503 || err.status === 403,
       onIdle,
     }));
@@ -64,6 +104,7 @@ const ClassUI = (() => {
   function render(r, helpers) {
     h = helpers;
     stopPickups();
+    unwatchNet();
     const my = ++token;
     const body = document.getElementById('class-body');
     const id = r.p.get('class');
@@ -71,7 +112,7 @@ const ClassUI = (() => {
     if (!API.account.signedIn()) {
       h.setTitle('Class');
       body.replaceChildren(h.el('div', { class: 'state' }, h.el('p', { class: 'caption' }, WORDS.unauthorized),
-        h.el('button', { type: 'button', class: 'btn', onclick: () => typeof AccountUI !== 'undefined' && AccountUI.openSheet() }, 'Sign in')));
+        h.el('button', { type: 'button', class: 'btn', onclick: () => typeof AccountUI !== 'undefined' && AccountUI.openSheet({ reason: WORDS.unauthorized }) }, 'Sign in')));
       return;
     }
     if (cast) return board(body, my, id, cast);
@@ -80,7 +121,12 @@ const ClassUI = (() => {
 
   /* ---- The class page ---- */
 
+  /**
+   * Ordered by the period (PLAYS-DESIGN §12.4; December 2026 audit R5): how the class gets in, the
+   * reading, each play, the takes to review, the names, the class itself.
+   */
   async function classPage(body, my, id) {
+    stopPickups();
     body.replaceChildren(h.stateBox('loading'));
     let cls, prog;
     try {
@@ -95,50 +141,64 @@ const ClassUI = (() => {
     h.setTitle(cls.name);
     const recs = await Promise.all((prog.productions || []).map((p) => API.plays.get(p.id).catch(() => null)));
     if (my !== token) return;
-    const productions = (prog.productions || []).map((p, i) => ({ ...p, rec: recs[i] }));
-    const offline = API.isOffline();
+    store = await PlaysUI.openStore().catch((err) => { console.error(err); return null; });
+    if (my !== token) return;
+    const me = API.account.state().user_id;
+    const productions = (prog.productions || []).map((p, i) => ({ ...p, rec: recs[i], local: store && recs[i] ? store.findShared(p.id) : null, script: null }));
     const redraw = () => classPage(body, my, id);
 
-    const code = cls.code || '';
-    const codeText = `${code.slice(0, 4)} ${code.slice(4)}`;
     const showCode = codeSheet(cls);
     const head = h.el('header', { class: 'cl-head' },
       h.el('h1', { class: 'view-heading', tabindex: '-1' }, cls.name),
-      h.el('p', { class: 'cl-code tabular body-strong', 'aria-label': `Code ${code.split('').join(' ')}` }, codeText),
-      h.el('button', { type: 'button', class: 'btn btn-ghost', onclick: () => showCode.showModal() }, 'Show code'),
+      ShareCard.make(h.el, { address: JoinCore.address(location.host, 'parts'), code: cls.code || '', url: JoinCore.partsLink(location.origin, cls.code || ''),
+        title: cls.name, row: true }),
+      h.el('button', { type: 'button', class: 'btn', onclick: () => showCode.showModal() }, 'Show code'),
       cls.under13 && !cls.school_consent ? h.el('p', { class: 'caption' }, 'Waits for the school’s consent') : null,
       showCode);
 
-    const out = [head];
-    if (cls.under13 && !cls.school_consent) out.push(authorizationBox(cls, offline, redraw));
-    if (productions.length) out.push(startBox(cls, productions, offline));
+    const out = [head, offlineLine()];
+    if (cls.under13 && !cls.school_consent) out.push(authorizationBox(cls, redraw));
+    if (productions.length) out.push(startBox(cls, productions));
     const reviewBox = h.el('section', { class: 'block', id: 'cl-review', 'aria-labelledby': 'cl-review-h' });
     const waitingRow = h.el('p', { class: 'cl-waiting' });
     out.push(waitingRow);
-    out.push(seatsBox(cls, offline, redraw));
-    out.push(playsBox(cls, productions, offline, redraw));
+    out.push(playsBox(cls, productions, redraw));
     out.push(reviewBox);
-    out.push(classBox(cls, offline, redraw));
+    out.push(seatsBox(cls, redraw));
+    out.push(classBox(cls, redraw));
     body.replaceChildren(...out);
-    const paintReview = () => reviewQueue(reviewBox, waitingRow, cls, productions, offline);
+    const paintReview = () => reviewQueue(reviewBox, waitingRow, cls, productions);
+    const paintPlays = () => { const old = body.querySelector('#cl-plays'); if (old) old.replaceWith(playsBox(cls, productions, redraw)); };
     paintReview();
     const keep = h.el('button', { type: 'button', class: 'btn', hidden: true, onclick: () => { keep.hidden = true; receiveAll(); } }, 'Keep receiving takes');
     reviewBox.before(keep);
     const idle = () => { if (my !== token) return; stopPickups(); keep.hidden = false; };
-    const receiveAll = () => { for (const p of productions) if (p.rec) receiveFor(p); };
+    const receiveAll = () => { for (const p of productions) if (p.local) receiveFor(p); };
+    watchNet(() => { if (my === token && keep.hidden && pickups.every((x) => x.stopped())) { stopPickups(); receiveAll(); } });
+    // A take is asked for only once this browser has the production that keeps it (W03): the script, then the production.
+    await Promise.all(productions.map(async (p) => {
+      if (!p.rec || !store) return;
+      try {
+        p.script = await scriptFor(p.rec);
+        if (!p.local) p.local = await PlaysShare.localFor(store, p.id, p.script, p.rec);
+      } catch (err) { console.error(err); }
+    }));
+    if (my !== token) return;
+    paintPlays();
+    paintReview();
     receiveAll();
     function receiveFor(p) {
-      pickup(p.id, async (take) => {
+      pickup(p.id, async (got) => {
+        try { p.rec = await API.plays.get(p.id); } catch { p.rec.takes = [...(p.rec.takes || []), got.take]; p.rec.chosen = { ...(p.rec.chosen || {}), [got.take.lineID]: got.take.id }; }
+        await PlaysShare.bringHome({ store, localId: p.local.id, rec: p.rec, script: p.script, me, delivered: new Map([[got.take.id, got.bytes]]) });
         if (my !== token) return;
-        try { p.rec = await API.plays.get(p.id); } catch { p.rec.takes = [...(p.rec.takes || []), take]; }
-        if (my === token) paintReview();
+        paintReview();
         try {
           const fresh = await API.plays.progress(id);
           if (my !== token) return;
           for (const q of productions) { const f = (fresh.productions || []).find((x) => x.id === q.id); if (f) q.seats = f.seats; }
-          const old = body.querySelector('#cl-plays');
-          if (old) old.replaceWith(playsBox(cls, productions, offline, redraw));
         } catch { /* the next arrival or a reload shows the counts */ }
+        if (my === token) paintPlays();
       }, idle);
     }
   }
@@ -156,20 +216,20 @@ const ClassUI = (() => {
    * An under-13 class: the school or district decides (FTC COPPA FAQ N.3; Decision 084). The teacher
    * confirms it and names who approved; until then no student's voice leaves their device.
    */
-  function authorizationBox(cls, offline, redraw) {
+  function authorizationBox(cls, redraw) {
     const line = h.el('p', { class: 'caption refusal', role: 'alert' });
     const ref = h.el('input', { class: 'field-input', type: 'text', maxlength: '120', id: 'cl-auth-ref', placeholder: 'School or district, and the approval',
       'aria-label': 'Approved by', required: true });
     const ok = h.el('input', { type: 'checkbox', id: 'cl-auth-ok' });
-    const go = h.el('button', { type: 'submit', class: 'btn btn-primary', disabled: offline }, 'Record');
+    const go = net(h.el('button', { type: 'submit', class: 'btn btn-primary' }, 'Confirm approval'));
     const form = h.el('form', { class: 'cl-auth', onsubmit: async (e) => {
       e.preventDefault();
       line.textContent = '';
       if (!ok.checked) { line.textContent = R.refusal('confirmations_required'); return; }
       if (!ref.value.trim()) { line.textContent = R.refusal('reference_required'); return; }
-      go.disabled = true;
+      hold(go);
       try { await API.plays.schoolConsent(cls.id, ref.value.trim()); redraw(); }
-      catch (err) { console.error(err); line.textContent = say(err); go.disabled = false; }
+      catch (err) { console.error(err); line.textContent = say(err); free(go); }
     } },
     h.el('label', { class: 'check', for: 'cl-auth-ok' }, ok, h.el('span', { class: 'body' }, 'My school or district approved Ear Drama for this class.')),
     h.el('label', { class: 'field', for: 'cl-auth-ref' }, h.el('span', { class: 'caption' }, 'Approved by'), ref),
@@ -179,21 +239,21 @@ const ClassUI = (() => {
   }
 
   /** The class itself (Decision 084): when it ends, Change date, Export class, Delete class. */
-  function classBox(cls, offline, redraw) {
+  function classBox(cls, redraw) {
     const line = h.el('p', { class: 'caption refusal', role: 'alert' });
     const ends = h.el('p', { class: 'body cl-ends' }, cls.ends_on ? `Ends ${dateText(cls.ends_on)}` : '');
     const date = h.el('input', { class: 'field-input', type: 'date', id: 'cl-end', value: cls.ends_on || '', min: today(), max: plusDays(400), 'aria-label': 'End date' });
-    const set = h.el('button', { type: 'submit', class: 'btn', disabled: offline }, 'Change date');
+    const set = net(h.el('button', { type: 'submit', class: 'btn' }, 'Change date'));
     const dateForm = h.el('form', { class: 'take-form cl-end-form', onsubmit: async (e) => {
       e.preventDefault();
       if (!date.value || date.value === cls.ends_on) return;
-      set.disabled = true; line.textContent = '';
+      hold(set); line.textContent = '';
       try { await API.plays.setClassEnd(cls.id, date.value); h.announce(`Ends ${dateText(date.value)}`); redraw(); }
-      catch (err) { console.error(err); line.textContent = say(err); set.disabled = false; }
+      catch (err) { console.error(err); line.textContent = say(err); free(set); }
     } }, date, set);
-    const exp = h.el('button', { type: 'button', class: 'btn', disabled: offline }, 'Export class');
+    const exp = net(h.el('button', { type: 'button', class: 'btn' }, 'Export class'));
     exp.addEventListener('click', async () => {
-      exp.disabled = true; line.textContent = '';
+      hold(exp); line.textContent = '';
       try {
         const data = await API.plays.exportClass(cls.id);
         const without = await withLines(data);
@@ -201,14 +261,14 @@ const ClassUI = (() => {
         DataExport.save(name, 'application/json', `${JSON.stringify(data, null, 2)}\n`);
         if (without.length) line.textContent = `The lines of ${without.join(', ')} did not load.`;
       } catch (err) { console.error(err); line.textContent = say(err); }
-      exp.disabled = offline;
+      free(exp);
     });
-    const del = h.el('button', { type: 'button', class: 'btn btn-ghost cl-remove', disabled: offline }, 'Delete class');
+    const del = net(h.el('button', { type: 'button', class: 'btn btn-ghost cl-remove' }, 'Delete class'));
     del.addEventListener('click', async () => {
       if (!confirm(`Delete ${cls.name}? Its names, casting and notes are deleted. Published plays stay.`)) return;
-      del.disabled = true; line.textContent = '';
+      hold(del); line.textContent = '';
       try { await API.plays.deleteClass(cls.id); h.navigate('?view=record', true); }
-      catch (err) { console.error(err); line.textContent = say(err); del.disabled = false; }
+      catch (err) { console.error(err); line.textContent = say(err); free(del); }
     });
     return h.el('section', { class: 'block', id: 'cl-class', 'aria-labelledby': 'cl-class-h' },
       h.el('h2', { class: 'section-header', id: 'cl-class-h' }, 'Class'),
@@ -227,74 +287,86 @@ const ClassUI = (() => {
     return without;
   }
 
-  function startBox(cls, productions, offline) {
+  /** Now: the reading. The room this tab is still in leads with Rejoin; else the play, the mode, Start a reading. */
+  function startBox(cls, productions) {
     const line = h.el('p', { class: 'caption refusal', role: 'alert' });
     const sel = productions.length > 1 ? h.el('select', { class: 'field-input', 'aria-label': 'Play' },
       productions.map((p) => h.el('option', { value: p.id }, p.title))) : null;
     const radio = (value, label, on) => h.el('label', { class: 'check' },
       h.el('input', { type: 'radio', name: 'cl-mode', value, checked: on }), h.el('span', { class: 'body' }, label));
     const modes = h.el('fieldset', { class: 'rd-choice cl-modes' }, h.el('legend', { class: 'caption' }, 'Mode'),
-      radio('read', 'Table read', true), radio('rehearse', 'Rehearse', false));
-    const go = h.el('button', { type: 'button', class: 'btn btn-primary', disabled: offline }, 'Start a reading');
+      radio('read', 'Table read', true), radio('rehearse', 'Rehearse', false), radio('record', 'Record', false));
+    const live = roomHeld(productions);
+    const go = net(h.el('button', { type: 'button', class: live ? 'btn' : 'btn btn-primary' }, 'Start a reading'));
     go.addEventListener('click', async () => {
-      go.disabled = true; line.textContent = '';
+      hold(go); line.textContent = '';
       const p = sel ? productions.find((x) => x.id === sel.value) : productions[0];
       try {
         if (!p.rec) throw { code: 'not_castable' };
         const script = await scriptFor(p.rec);
         const mode = modes.querySelector('input:checked').value;
-        await ReadUI.start(script, mode, { kind: 'class', class_id: cls.id, production_id: p.id }, h);
-      } catch (err) { console.error(err); line.textContent = say(err); go.disabled = false; }
+        const snap = await ReadUI.start(script, mode, { kind: 'class', class_id: cls.id, production_id: p.id }, h);
+        if (snap && snap.code) keepRoom(p.id, snap.code);
+      } catch (err) { console.error(err); line.textContent = say(err); free(go); }
     });
-    return h.el('section', { class: 'block', 'aria-labelledby': 'cl-now-h' },
+    return h.el('section', { class: 'block', id: 'cl-now', 'aria-labelledby': 'cl-now-h' },
       h.el('h2', { class: 'section-header', id: 'cl-now-h' }, 'Now'),
+      live ? h.el('div', { class: 'cast-row cl-live' }, h.el('span', { class: 'body-strong cast-main' }, live.p.title),
+        h.el('a', { class: 'btn btn-primary', href: `?read-room=${encodeURIComponent(live.code)}` }, 'Rejoin the reading')) : null,
       h.el('div', { class: 'take-form cl-start' }, sel, modes, go), line);
   }
 
-  function seatsBox(cls, offline, redraw) {
+  function seatsBox(cls, redraw) {
     const line = h.el('p', { class: 'caption refusal', role: 'alert' });
     const act = (btn, fn) => async () => {
-      btn.disabled = true; line.textContent = '';
-      try { await fn(); redraw(); } catch (err) { console.error(err); line.textContent = say(err); btn.disabled = false; }
+      hold(btn); line.textContent = '';
+      try { await fn(); redraw(); } catch (err) { console.error(err); line.textContent = say(err); free(btn); }
     };
     const rows = (cls.seats || []).map((s) => {
       const tools = h.el('div', { class: 'cl-seat-tools' });
       if (s.claimed) {
-        const rel = h.el('button', { type: 'button', class: 'btn btn-ghost', disabled: offline }, 'Release');
+        const rel = net(h.el('button', { type: 'button', class: 'btn btn-ghost' }, 'Release'));
         rel.addEventListener('click', act(rel, () => API.plays.releaseSeat(cls.id, s.id)));
         tools.append(rel);
       }
-      const rm = h.el('button', { type: 'button', class: 'btn btn-ghost cl-remove', disabled: offline }, 'Remove');
+      const rm = net(h.el('button', { type: 'button', class: 'btn btn-ghost cl-remove' }, 'Remove'));
       rm.addEventListener('click', () => { if (confirm(`Remove ${s.label}? Their casting goes; their takes stay.`)) act(rm, () => API.plays.removeSeat(cls.id, s.id))(); });
       tools.append(rm);
       return h.el('li', { class: 'cast-row' }, h.el('div', { class: 'cast-main' }, h.el('span', { class: 'body-strong' }, s.label),
         s.claimed ? h.el('span', { class: 'caption' }, 'On a device') : null), tools);
     });
     const area = h.el('textarea', { class: 'field-input cl-names', rows: '4', 'aria-label': 'Names, one a line', placeholder: 'Names, one a line' });
-    const add = h.el('button', { type: 'submit', class: rows.length ? 'btn' : 'btn btn-primary', disabled: offline }, 'Add');
+    const add = net(h.el('button', { type: 'submit', class: rows.length ? 'btn' : 'btn btn-primary' }, 'Add'));
     const refused = h.el('ul', { class: 'cl-refused' });
     const form = h.el('form', { class: 'cl-add', onsubmit: async (e) => {
       e.preventDefault();
       if (!area.value.trim()) return;
-      add.disabled = true; line.textContent = ''; refused.replaceChildren();
+      hold(add); line.textContent = ''; refused.replaceChildren();
       try {
         const r = await API.plays.addSeats(cls.id, area.value);
         if ((r.refused || []).length) {
           refused.replaceChildren(...r.refused.map((x) => h.el('li', { class: 'caption refusal' }, `${x.label}: ${WORDS[x.error] || 'not added'}`)));
-          add.disabled = false;
+          free(add);
           area.value = r.refused.map((x) => x.label).join('\n');
           if (!(r.seats || []).length) return;
         }
         redraw();
-      } catch (err) { console.error(err); line.textContent = say(err); add.disabled = false; }
+      } catch (err) { console.error(err); line.textContent = say(err); free(add); }
     } }, area, h.el('div', { class: 'actions' }, add), refused);
-    return h.el('section', { class: 'block', 'aria-labelledby': 'cl-seats-h' },
+    return h.el('section', { class: 'block', id: 'cl-seats', 'aria-labelledby': 'cl-seats-h' },
       h.el('h2', { class: 'section-header', id: 'cl-seats-h' }, 'Seats'),
       rows.length ? h.el('ul', { class: 'cast-list', 'aria-label': 'Seats' }, rows) : h.el('p', { class: 'caption' }, 'No names yet.'),
       form, line);
   }
 
-  function playsBox(cls, productions, offline, redraw) {
+  /** True once every speaking line of the play has a chosen take (the Worker's count; W21). */
+  const whole = (p) => !!(p.rec && p.script) && PlaysShare.unvoiced(p.rec, p.script).length === 0 && C.speechLineIDs(p.script).length > 0;
+
+  /**
+   * Each play is a card: Cast, Open (its cast sheet, where it is recorded, heard and saved), the lines
+   * recorded by seat, and Listen through leading once every line is in.
+   */
+  function playsBox(cls, productions, redraw) {
     const line = h.el('p', { class: 'caption refusal', role: 'alert' });
     const rows = productions.map((p) => {
       const per = (p.seats || []).map((s) => {
@@ -303,14 +375,29 @@ const ClassUI = (() => {
         const facts = [`${num.format(t.recorded)} of ${lines(t.lines)} recorded`, t.approved ? `${num.format(t.approved)} approved` : null, t.again ? `${num.format(t.again)} again` : null].filter(Boolean);
         return h.el('li', { class: 'cl-prog-row' }, h.el('span', { class: 'body' }, s.label), h.el('span', { class: 'caption tabular' }, facts.join(' · ')));
       });
-      return h.el('li', { class: 'cl-play' },
-        h.el('div', { class: 'cast-row' }, h.el('span', { class: 'body-strong' }, p.title),
-          h.el('a', { class: 'btn', href: `?class=${encodeURIComponent(cls.id)}&cast=${encodeURIComponent(p.id)}` }, 'Cast')),
-        ownRow(p, offline, redraw),
+      const status = h.el('span', { class: 'caption refusal', role: 'alert' });
+      const slot = h.el('div', { class: 'cl-listen' });
+      const done = whole(p) && !!p.local;
+      const listen = done ? h.el('button', { type: 'button', class: 'btn btn-primary cl-listen-btn', onclick: () => {
+        // One listen-through at a time (PlaysUI holds one); the box's own button is pressed for the person, so one press plays.
+        for (const b of document.querySelectorAll('.cl-listen-btn')) b.hidden = b === listen;
+        for (const x of document.querySelectorAll('.cl-listen')) if (x !== slot) x.replaceChildren();
+        const box = PlaysUI.listenBox(h, p.local.id, p.script, redraw);
+        slot.replaceChildren(box);
+        const play = box.querySelector('button.btn-primary');
+        if (play) play.click();
+      } }, h.icon('play'), 'Listen through') : null;
+      const open = h.el('button', { type: 'button', class: 'btn', disabled: !p.rec, onclick: () => PlaysUI.openShared({ id: p.id }, status) }, 'Open');
+      return h.el('li', { class: 'cl-play', dataset: { production: p.id, whole: done ? '1' : '0' } },
+        h.el('h3', { class: 'body-strong cl-play-title' }, p.title),
+        h.el('div', { class: 'actions cl-play-acts' }, listen,
+          h.el('a', { class: 'btn', href: `?class=${encodeURIComponent(cls.id)}&cast=${encodeURIComponent(p.id)}` }, 'Cast'), open),
+        status, slot,
+        ownRow(p, redraw),
         per.length ? h.el('ul', { class: 'cl-prog', 'aria-label': `${p.title}: recorded by seat` }, per) : h.el('p', { class: 'caption' }, 'Nobody cast yet.'));
     });
     const sel = h.el('select', { class: 'field-input', 'aria-label': 'Pick a play' }, h.el('option', { value: '' }, 'Pick a play'));
-    const make = h.el('button', { type: 'submit', class: productions.length ? 'btn' : 'btn btn-primary', disabled: true }, 'Make');
+    const make = net(h.el('button', { type: 'submit', class: productions.length ? 'btn' : 'btn btn-primary' }, 'Make'), () => !sel.value);
     API.playLibrary().then((rows) => {
       sel.append(...C.pickList(rows).map((x) => h.el('option', { value: x.id }, x.label)));
     }).catch((err) => { console.error(err); line.textContent = say(err); }).then(() => OwnScripts.shared().list()).then((rows) => {
@@ -318,11 +405,11 @@ const ClassUI = (() => {
       if (mine.length) sel.append(h.el('optgroup', { label: 'Your scripts' }, mine.map((x) => h.el('option', { value: x.id }, x.title))));
     }).catch((err) => console.error(err));
     const readers = h.el('p', { class: 'caption', hidden: true }, PlaysUI.CLASS_READERS);
-    sel.addEventListener('change', () => { make.disabled = offline || !sel.value; readers.hidden = !PlaysShare.isOwnId(sel.value); });
+    sel.addEventListener('change', () => { paintOne(make); readers.hidden = !PlaysShare.isOwnId(sel.value); });
     const form = h.el('form', { class: 'take-form', onsubmit: async (e) => {
       e.preventDefault();
       if (!sel.value) return;
-      make.disabled = true; line.textContent = '';
+      hold(make); line.textContent = '';
       try {
         const script = await API.playScript(sel.value);
         if (!script) throw { code: 'not_castable' };
@@ -332,8 +419,9 @@ const ClassUI = (() => {
           if (unsent && !PlaysShare.passes(unsent)) throw unsent;
           if (unsent) notSent.set(rec.id, unsent);
         }
-        redraw();
-      } catch (err) { console.error(err); line.textContent = say(err); make.disabled = false; }
+        // A new play lands on its casting (R5): the cast comes before the reading.
+        h.navigate(`?class=${encodeURIComponent(cls.id)}&cast=${encodeURIComponent(rec.id)}`);
+      } catch (err) { console.error(err); line.textContent = say(err); free(make); }
     } }, sel, make);
     return h.el('section', { class: 'block', id: 'cl-plays', 'aria-labelledby': 'cl-plays-h' },
       h.el('h2', { class: 'section-header', id: 'cl-plays-h' }, 'Plays'),
@@ -343,13 +431,13 @@ const ClassUI = (() => {
   /** Why a class's script was not sent, for this visit. */
   const notSent = new Map();
   /** A class play's own script when it is not there: owed (Try again, from this browser's copy) or removed. */
-  function ownRow(p, offline, redraw) {
+  function ownRow(p, redraw) {
     const own = p.rec ? PlaysShare.ownState(p.rec, API.account.state().user_id) : null;
     if (!own || own.state === 'kept') return null;
     if (own.state === 'removed') return h.el('p', { class: 'caption refusal' }, PlaysShare.line({ code: 'script_removed' }));
     const err = h.el('p', { class: 'caption refusal', role: 'alert' }, notSent.has(p.id) ? say(notSent.get(p.id)) : '');
-    const again = h.el('button', { type: 'button', class: 'btn', disabled: offline, onclick: async () => {
-      again.disabled = true;
+    const again = net(h.el('button', { type: 'button', class: 'btn', onclick: async () => {
+      hold(again);
       err.textContent = '';
       const script = await OwnScripts.shared().script(p.rec.scriptID).catch(() => null);
       const e = script && script.revision === p.rec.scriptRevision ? await PlaysShare.sendOrUndo({ api: API.plays, pid: p.id, script }) : { code: 'not_on_device', status: 0 };
@@ -357,13 +445,13 @@ const ClassUI = (() => {
       console.error(e);
       if (!PlaysShare.passes(e)) { redraw(); return; }
       err.textContent = say(e);
-      again.disabled = false;
-    } }, 'Try again');
+      free(again);
+    } }, 'Try again'));
     return h.el('div', { class: 'cl-own' }, h.el('p', { class: 'caption refusal' }, 'The script was not sent.'), err, again);
   }
 
   /** The seats' chosen takes with no review yet, in script order (PLAYS-DESIGN §12.4 Review). */
-  async function reviewQueue(box, waitingRow, cls, productions, offline) {
+  async function reviewQueue(box, waitingRow, cls, productions) {
     const label = (id) => { const s = (cls.seats || []).find((x) => x.id === id); return s ? s.label : 'A seat'; };
     const items = [];
     for (const p of productions) {
@@ -380,7 +468,7 @@ const ClassUI = (() => {
     box.hidden = false;
     const scripts = new Map();
     for (const { p } of items) {
-      if (!scripts.has(p.id)) scripts.set(p.id, await scriptFor(p.rec).catch((err) => { console.error(err); return null; }));
+      if (!scripts.has(p.id)) scripts.set(p.id, p.script || await scriptFor(p.rec).catch((err) => { console.error(err); return null; }));
     }
     const order = (x) => { const s = scripts.get(x.p.id); return s ? s.lines.findIndex((l) => l.id === x.t.lineID) : 0; };
     items.sort((a, b) => (a.p.title < b.p.title ? -1 : a.p.title > b.p.title ? 1 : order(a) - order(b)));
@@ -391,25 +479,32 @@ const ClassUI = (() => {
       const status = h.el('p', { class: 'caption refusal', role: 'alert' });
       const note = h.el('textarea', { class: 'field-input', rows: '2', maxlength: '500', 'aria-label': `Note to ${label(t.seat)}`, placeholder: `Note to ${label(t.seat)}` });
       const decide = (state, btn) => async () => {
-        btn.disabled = true; status.textContent = '';
-        try { await API.plays.review(p.id, t.id, state, note.value.trim()); li.remove(); } catch (err) { console.error(err); status.textContent = say(err); btn.disabled = false; }
+        hold(btn); status.textContent = '';
+        try { await API.plays.review(p.id, t.id, state, note.value.trim()); li.remove(); } catch (err) { console.error(err); status.textContent = say(err); free(btn); }
       };
-      const play = heard.has(t.id)
-        ? h.el('button', { type: 'button', class: 'btn btn-ghost', onclick: () => {
-          if (player) player.pause();
-          player = new Audio(URL.createObjectURL(new Blob([heard.get(t.id)], { type: 'audio/wav' })));
-          player.muted = new URLSearchParams(location.search).get('mute') === '1';
-          player.play().catch(() => {});
+      // A take is reviewed only where it can be heard: the one this browser keeps (W03).
+      const kept = p.local && store ? (store.production(p.local.id).takes || []).find((x) => x.id === t.id) : null;
+      const play = kept
+        ? h.el('button', { type: 'button', class: 'btn btn-ghost', dataset: { take: t.id }, onclick: async () => {
+          status.textContent = '';
+          try {
+            const bytes = await store.readTake(p.local.id, kept.file);
+            if (player) player.pause();
+            player = new Audio(URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' })));
+            player.muted = new URLSearchParams(location.search).get('mute') === '1';
+            play.dataset.played = '1';
+            player.play().catch(() => {});
+          } catch (err) { console.error(err); status.textContent = say(err); }
         } }, h.icon('play'), 'Play')
         : h.el('span', { class: 'caption' }, 'On another device');
-      const ok = h.el('button', { type: 'button', class: 'btn', disabled: offline }, 'Approve');
-      const again = h.el('button', { type: 'button', class: 'btn btn-way', disabled: offline }, 'Again');
+      const ok = net(h.el('button', { type: 'button', class: 'btn' }, 'Approve'), () => !kept);
+      const again = net(h.el('button', { type: 'button', class: 'btn btn-way' }, 'Again'), () => !kept);
       ok.addEventListener('click', decide('approved', ok));
       again.addEventListener('click', decide('again', again));
       const li = h.el('li', { class: 'cl-review-row' },
         h.el('p', { class: 'caption' }, `${label(t.seat)} · ${C.partTitle(t.part)} · ${p.title}`),
         h.el('p', { class: 'body cl-review-line' }, ln ? C.spokenText(ln) : ''),
-        h.el('div', { class: 'actions cl-review-acts' }, play, ok, again), note, status);
+        h.el('div', { class: 'actions cl-review-acts' }, play, ok, again), kept ? note : null, status);
       ul.append(li);
     }
     box.replaceChildren(h.el('h2', { class: 'section-header', id: 'cl-review-h' }, 'Review'), ul);
@@ -444,6 +539,8 @@ const ClassUI = (() => {
     const chips = h.el('ul', { class: 'cb-seats', 'aria-label': 'Seats' });
     const rows = h.el('ul', { class: 'cb-parts', 'aria-label': 'Parts' });
     const save = h.el('button', { type: 'button', class: 'btn btn-primary', disabled: true }, 'Save');
+    watchNet(null);
+    net(save, () => !dirty);
     const label = (sid) => { const s = seats.find((x) => x.id === sid); return s ? s.label : ''; };
 
     const set = (next) => { assignments = next; dirty = true; paint(); };
@@ -477,7 +574,7 @@ const ClassUI = (() => {
             h.el('span', { class: 'caption tabular' }, factLine)),
           h.el('div', { class: 'cb-part-acts' }, sel, splitBtn));
       }));
-      save.disabled = !dirty || API.isOffline();
+      paintOne(save);
     }
 
     function splitSheet(p) {
@@ -506,13 +603,13 @@ const ClassUI = (() => {
     }
 
     save.addEventListener('click', async () => {
-      save.disabled = true; line.textContent = '';
+      hold(save); line.textContent = '';
       try {
-        const r = await API.plays.assign(pid, R.toWire(assignments)); assignments = (r.assignments || []).map((a) => ({ part: a.part, seat: a.seat, from: a.from || null, to: a.to || null })); dirty = false; h.announce('Saved'); paint();
+        const r = await API.plays.assign(pid, R.toWire(assignments)); assignments = (r.assignments || []).map((a) => ({ part: a.part, seat: a.seat, from: a.from || null, to: a.to || null })); dirty = false; delete save.dataset.busy; h.announce('Saved'); paint();
         // The cast is saved; what the class needs next is the way in (W22). Once a visit, and only when someone is cast.
         if (!shown && assignments.length) { shown = true; showCode.showModal(); }
       }
-      catch (err) { console.error(err); line.textContent = say(err); save.disabled = false; }
+      catch (err) { console.error(err); line.textContent = say(err); free(save); }
     });
     const fill = h.el('button', { type: 'button', class: 'btn', disabled: !seats.length, onclick: () => set(R.fillEvenly(ordered.map((p) => p.f).filter((f) => C.isSpeaking(f.part)), seats, assignments, cast, w)) }, 'Fill evenly');
     const clear = h.el('button', { type: 'button', class: 'btn btn-ghost', onclick: () => set([]) }, 'Clear');
@@ -525,11 +622,12 @@ const ClassUI = (() => {
         h.el('h1', { class: 'view-heading', tabindex: '-1' }, rec.title || script.title)),
       seats.length ? chips : h.el('div', { class: 'state' }, h.el('p', { class: 'caption' }, 'No names yet.'),
         h.el('a', { class: 'btn', href: `?class=${encodeURIComponent(id)}` }, 'Add names')),
+      offlineLine(),
       h.el('div', { class: 'actions cb-tools' }, fill, clear, save, codeBtn), line, rows, showCode);
     paint();
   }
 
-  function leave() { stopPickups(); token += 1; }
+  function leave() { stopPickups(); unwatchNet(); token += 1; }
 
   return { render, leave, dateText };
 })();
