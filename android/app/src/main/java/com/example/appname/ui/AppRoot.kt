@@ -534,7 +534,7 @@ fun AppRoot(
         val askScope = rememberCoroutineScope()
         accountAsk?.let { why ->
             val clear = { container.plays.accountAsk.value = null; container.plays.accountAskRemove.value = null }
-            SignInSheet(why, clear, askRemove?.let { (id, title) -> title to { askScope.launch { container.plays.delete(id) }; clear() } })
+            SignInSheet(why, askRemove?.let { (id, title) -> title to { askScope.launch { container.plays.delete(id) }; clear() } }, clear)
         }
     }
 }

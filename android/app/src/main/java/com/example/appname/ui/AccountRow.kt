@@ -191,7 +191,7 @@ private fun syncLine(account: StoredAccount, running: Boolean): String {
 
 /** The sign-in sheet at the moment a signed-out person acts (taking a part): [why] is the heading. Closes itself once signed in. */
 @Composable
-fun SignInSheet(why: String, onDismiss: () -> Unit, remove: Pair<String, () -> Unit>? = null) {
+fun SignInSheet(why: String, remove: Pair<String, () -> Unit>? = null, onDismiss: () -> Unit) {
     val accounts = LocalAppContainer.current.accounts
     val account by accounts.account.collectAsState()
     LaunchedEffect(account != null) { if (account != null) onDismiss() }
