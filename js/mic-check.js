@@ -143,7 +143,9 @@ const MicCheck = (() => {
     const go = h('div', 'mc-go');
     const none = h('p', 'caption refusal', 'No sound from this microphone.');
     none.setAttribute('role', 'alert');
-    box.append(name, meter, none, go);
+    // Why the way on waits (PLAYS-DESIGN §2.16 rule 5): said until the meter has moved, unless the silence refusal stands.
+    const wait = h('p', 'caption mc-wait', 'Say a few words.');
+    box.append(name, meter, wait, none, go);
 
     let drawn = null;
     function paintName() {
@@ -169,6 +171,7 @@ const MicCheck = (() => {
       if (asked !== k.ask) { asked = k.ask; ways = k.ask ? askWays() : onlyWay(); go.replaceChildren(...ways); }
       for (const b of ways) b.disabled = !k.ready;
       none.hidden = !k.silent;
+      wait.hidden = !!k.ready || !!k.silent;
       const shown = k.levels.slice(-bars.length);
       bars.forEach((b, i) => { const v = shown[i - (bars.length - shown.length)]; b.style.height = `${Math.max(3, Math.round(22 * (v || 0)))}px`; });
     }

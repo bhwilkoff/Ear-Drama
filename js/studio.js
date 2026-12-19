@@ -94,11 +94,16 @@ const Studio = (() => {
       announce: async (text = 'Your line') => { LiveAudio.announce(text); },
       onChange: () => { if (ready) paint(); },
     });
-    if (typeof Store !== 'undefined') s.setMode(Store.recorderMode());
+    // A class seat records one line at a time and sees none of the director's tools (PLAYS-DESIGN §2.16 rules 3 and 5).
+    const shareLink = store.share ? store.share(id) : null;
+    const seat = !!(shareLink && shareLink.seat);
+    if (seat) s.setMode('step');
+    else if (typeof Store !== 'undefined') s.setMode(Store.recorderMode());
     // A shared part's takes send themselves from the moment they are saved (PLAYS-DESIGN §2.13 rule 6).
-    if (store.share(id) && typeof RelayWatch !== 'undefined') {
+    let relay = null;
+    if (shareLink && typeof RelayWatch !== 'undefined') {
       RelayWatch.flag();
-      RelayWatch.shared({ api: API, store, me: () => (API.account.state() || {}).user_id || null });
+      relay = RelayWatch.shared({ api: API, store, me: () => (API.account.state() || {}).user_id || null });
     }
     const core = SC.create({ session: s, script, part, store, line: line || null });
     const ss = { clock: null, listen: null, preview: null, wide: false, detached: false, open: null, t0: 0 };
@@ -141,7 +146,7 @@ const Studio = (() => {
         const pp = sp.dataset.part;
         const who = sp.querySelector('.rd-who');
         if (!who || pp === part || !C.isSpeaking(pp)) continue;
-        const b = el('button', { type: 'button', class: 'rd-vc', dataset: { part: pp, line: line.id } });
+        const b = seat ? el('span', { class: 'rd-vc', dataset: { part: pp, line: line.id } }) : el('button', { type: 'button', class: 'rd-vc', dataset: { part: pp, line: line.id } });
         who.append(b);
         rings.push(b);
       }
@@ -200,6 +205,12 @@ const Studio = (() => {
     api.footer.insertBefore(transport, api.hideBtn);
     api.footer.insertBefore(sheetBtn, api.footer.firstChild);
     api.studioMode(true);
+    // A seat casts nothing: the reader's Voices and its Recast all go too (PLAYS-DESIGN §2.16 rule 3).
+    if (seat) {
+      const vb = api.root.querySelector('.rd-top button[aria-label="Voices"]');
+      if (vb) vb.hidden = true;
+      api.root.querySelectorAll('dialog').forEach((d) => { if (d !== sheet && d.querySelector('.vc-cast')) d.remove(); });
+    }
 
     const failure = () => (s.phase.kind === 'failed' ? C.micRefusal(s.phase.reason, undefined, s.phase.part) : null);
 
@@ -301,7 +312,7 @@ const Studio = (() => {
       if (!s.started) { dock.replaceChildren(gate()); return; }
       // One take, one clock: a repaint while the microphone is open never starts the count again.
       if (ph.kind === 'listening' && ss.open !== ph) { ss.open = ph; ss.t0 = Date.now(); }
-      dock.replaceChildren(modes(), ...(ph.kind === 'listening' ? shownCues() : []), status());
+      dock.replaceChildren(...(seat ? [] : [modes()]), ...(ph.kind === 'listening' ? shownCues() : []), status());
       if (ph.kind === 'idle' && MicCheck.headphones === false) dock.append(el('p', { class: 'caption st-muted st-nocue' }, 'Cues are shown, not played.'));
       if (ph.kind === 'listening') {
         const out = dock.querySelector('.st-rec');
@@ -417,6 +428,12 @@ const Studio = (() => {
                                                                        disabled: busy, onclick: async () => { await core.deleteTake(t); } }, icon('trash')));
         })));
         const c = C.chosenTake(s.production, lid);
+        // Where the kept take is, for a seat or a member: the relay's own words (§12.11; PLAYS-DESIGN §2.16 rule 5).
+        if (c && relay && !c.bleed) {
+          const st = relay.takeState(id, c.id);
+          box.append(el('p', { class: 'caption st-sent', role: 'status' }, st.state === 'refused' ? PlaysShare.line({ code: st.code })
+            : RelayCore.wording(st.state, st.name, seat ? 'your teacher' : 'the director')));
+        }
         if (c && c.bleed) box.append(el('p', { class: 'pl-warn', role: 'alert' }, icon('warn'), 'The microphone heard the device voice. Re-take this line with headphones.'));
       }
       box.append(el('button', { type: 'button', class: 'btn btn-again st-again', dataset: { act: 'again-panel' }, disabled: !s.started || s.isBusy(),
@@ -478,10 +495,10 @@ const Studio = (() => {
       paintListen();
       castBox.paint();
       const keys = [['Space', s.mode === 'run' ? 'Start or pause' : 'Record or stop'], ['J K', 'My next, previous line'], ['R', 'Record again'], ['Return', 'Keep']];
-      panel.replaceChildren(
+      panel.replaceChildren(...[
         el('div', { class: 'st-head' }, el('span', { class: 'st-part' }, C.partTitle(part)), el('span', { class: 'caption tabular st-muted' }, `${num.format(core.kept())} of ${num.format(core.mine.length)}`)),
         s.phase.kind === 'runReview' ? runList() : takeList(),
-        el('section', { class: 'st-sec', 'aria-label': 'Cast' }, el('h3', { class: 'st-h' }, 'Cast'), castBox),
+        seat ? null : el('section', { class: 'st-sec', 'aria-label': 'Cast' }, el('h3', { class: 'st-h' }, 'Cast'), castBox),
         el('section', { class: 'st-sec st-acts' }, listenBtn,
           unused ? el('button', { type: 'button', class: 'btn', disabled: locked, onclick: async () => {
             // eslint-disable-next-line no-alert
@@ -493,7 +510,7 @@ const Studio = (() => {
           el('button', { type: 'button', class: 'btn btn-way', dataset: { act: 'microphone' }, disabled: locked,
                          onclick: () => { if (sheet.open) sheet.close(); if (typeof Player !== 'undefined' && Player.pause) Player.pause(); quiet(); s.checkAgain(); } }, 'Microphone'),
           MicCheck.checked ? el('span', { class: 'caption st-muted' }, [MicCheck.label, MicCheck.headphones ? 'Headphones' : 'No headphones'].filter(Boolean).join(' · ')) : null) : null,
-        el('dl', { class: 'pl-keys st-keys' }, keys.flatMap(([k, v]) => [el('dt', {}, el('kbd', {}, k)), el('dd', {}, v)])));
+        el('dl', { class: 'pl-keys st-keys' }, keys.flatMap(([k, v]) => [el('dt', {}, el('kbd', {}, k)), el('dd', {}, v)]))].filter(Boolean));
     }
 
     function openPanel() {
@@ -538,6 +555,7 @@ const Studio = (() => {
       if (had) { const b = api.root.querySelector(`[data-act="${had}"]:not(:disabled)`); if (b) b.focus({ preventScroll: true }); }
     }
     core.onChange = () => paint();
+    const relayOff = relay ? relay.subscribe((lid) => { if (lid === id && !ss.detached) paintPanel(); }) : null;
     // The line being heard or recorded is lit, and a run turns its own pages to it.
     core.onFollow = (lid) => api.follow(lid);
 
@@ -547,7 +565,7 @@ const Studio = (() => {
       /** A tap on the page (js/reader.js): true when the studio used it. */
       tap(target, lineNode) {
         const ring = target.closest && target.closest('.rd-vc');
-        if (ring) { castPart(ring.dataset.part); return true; }
+        if (ring) { if (!seat) castPart(ring.dataset.part); return true; }
         const badge = target.closest && target.closest('.rd-take');
         const lid = badge ? badge.dataset.line : lineNode && lineNode.dataset.line;
         if (!lid || !core.mine.includes(lid)) return false;
@@ -557,6 +575,7 @@ const Studio = (() => {
       },
       detach() {
         ss.detached = true;
+        if (relayOff) relayOff();
         clearInterval(ss.clock);
         window.removeEventListener('keydown', onKey, true);
         ro.disconnect();

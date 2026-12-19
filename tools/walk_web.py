@@ -411,8 +411,8 @@ def persona_F(c, port=9440):
     d.step("Record this: cast sheet", need=("Invite", "[...document.querySelectorAll('button')].some(b => b.innerText.trim() === 'Invite')"))
     d.click("Invite", within="main", settle=2)
     d.step("Invite pressed (age question or link)", need=("an invite link", "document.querySelector('input[aria-label=\"Invite link\"], dialog[open] button')"))
-    if d.js("!!document.querySelector('dialog[open] select')"):
-        d.choose("year", "1985", settle=0.5)
+    if d.js("!!document.querySelector('dialog[open] #age-year')"):
+        d.type_into("dialog[open] #age-year", "1985", submit=False)
         d.click("Continue", settle=4)
         d.step("Age question answered")
     link = d.wait("(document.querySelector('input[aria-label=\"Invite link\"]') || {}).value", 6)
@@ -439,8 +439,8 @@ def persona_F(c, port=9440):
         signed_in_teacher(w, c, sub=f"friend-guest-{int(time.time())}")
         w.goto(f"?view=invite#invite={token}")
         w.click("Take part", settle=3)
-        if w.js("!!document.querySelector('dialog[open] select')"):
-            w.choose("year", "1985", settle=0.5)
+        if w.js("!!document.querySelector('dialog[open] #age-year')"):
+            w.type_into("dialog[open] #age-year", "1985", submit=False)
             w.click("Continue", settle=4)
         w.step("Signed in (stand-in for the Apple sheet), Take part again", need=("my part and Record", "/Record/.test(document.body.innerText)"))
     w.click("Record", within="main", settle=3)

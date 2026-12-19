@@ -8,7 +8,9 @@ fixtures); the catalog reads are live. Muted; never presses Play.
     python3 tools/web_fit_invite.py              # exit 1 on any problem
     python3 tools/web_fit_invite.py --shots DIR  # also write a PNG per frame
 
-Negative control: `--break` leaves three parts in the fixture; the parts and Take part checks fail.
+Negative control: `--break` leaves three parts in the fixture; the parts and Take part checks fail. On the code
+before PLAYS-DESIGN 2.16 the invitation fails "a card says its count twice" and invite-take never shows its
+reason (seen 2026-12-19).
 """
 import json, os, subprocess, sys, tempfile, time
 
@@ -18,7 +20,6 @@ import web_run  # noqa: E402
 
 TOKEN = 'A' * 43
 SCRIPT = 'gut-47826'
-REVISION = 'd1bcacfd08c1'
 PARTS = ['EBEN', 'CLAP', 'HOR', 'TIM', 'OAK', 'PIC', 'LOOP', 'directions']
 
 
@@ -38,9 +39,9 @@ def fixtures(scripts):
     for p in PARTS:
         n = 24 if p == 'directions' else sum(1 for l in speech if l['role'] == p)
         parts.append({'id': p if p == 'directions' else 'role:' + p, 'lineCount': n, 'status': 'recording' if p == 'HOR' else 'done' if p in held else 'open', **({'performer': held[p]} if p in held else {})})
-    invite = {'id': 'p1', 'scriptID': SCRIPT, 'scriptRevision': REVISION, 'title': s['title'], 'parts': parts,
+    invite = {'id': 'p1', 'scriptID': SCRIPT, 'scriptRevision': s['revision'], 'title': s['title'], 'parts': parts,
               'members': [{'name': 'Pat', 'director': True}, {'name': 'Sam', 'director': False}, {'name': 'Ada', 'director': False}],
-              'takes': takes, 'chosen': chosen, 'next': 'TIM', 'archive': None, 'uploads': True}
+              'takes': takes, 'chosen': chosen, 'next': 'role:TIM', 'archive': None, 'uploads': True}
     names = ['Pat', 'Sam', 'Ada', 'Lou', 'Kim', 'Jo']
     dramas = []
     for i, sid in enumerate(['gut-47826', 'gut-28051', 'gut-7364', 'gut-2265', 'gut-49295']):
@@ -99,7 +100,21 @@ CHECK = r"""(() => {
     if ([...document.querySelectorAll('#invite-body .pl-part[data-state=open]')].some(c => !c.querySelector('.btn'))) bad.push('an open part has no Take part while another is held');
     if (q('dialog[open]')) bad.push('a dialog sits in front of the page');
     if (!document.querySelector('#invite-body .g-head-name')) bad.push('no head board');
+    if (!document.querySelector('#invite-body .pl-part-len')) bad.push('the invitation was drawn without its script (the fixture revision is stale)');
     if (!out && !document.getElementById('pl-performer')) bad.push('signed in has no name field');
+    // A card says its line count once (WK-19), and one ink leads (PLAYS-DESIGN 2.16 rules 1 and 4).
+    document.querySelectorAll('#invite-body .pl-part').forEach(c => {
+      const len = c.querySelector('.pl-part-len'), who = c.querySelector('.pl-part-who');
+      if (len && who && who.textContent.trim() && who.textContent.trim() === len.textContent.trim()) bad.push('a card says its count twice: ' + len.textContent);
+    });
+    const ink = [...document.querySelectorAll('#invite-body .btn-primary')].filter(b => b.getBoundingClientRect().width > 0).length;
+    if (ink !== 1) bad.push('ink buttons on the invitation: ' + ink);
+  }
+  if (kind === 'invite-take') {
+    const d = document.querySelector('dialog[open]');
+    const t = d ? d.textContent : '';
+    if (!/Taking a part needs an account\./.test(t)) bad.push('Take part signed out does not say why the account is needed: ' + t.slice(0, 80));
+    if (/What this device has played/.test(t)) bad.push('the sign-in sheet talks about listening at Take part (WK-06)');
   }
   if (kind === 'preparing' && document.querySelector('#drama-body .drama-listen .btn')) bad.push('a Play button with no file');
   if (kind === 'gone' && !/has ended/.test(document.getElementById('invite-body').textContent)) bad.push('gone not said');
@@ -124,6 +139,7 @@ FRAMES = [  # name, path, kind, ready, signed
     ('invite-out', '/?view=invite&mute=1', 'invite', r'Take part', False),
     ('invite-in', '/?view=invite&mute=1', 'invite', r'Take part', True),
     ('invite-gone', '/?view=invite&mute=1', 'gone', r'has ended', False),
+    ('invite-take', '/?view=invite&mute=1', 'invite-take', r'Taking a part needs an account', False),
     ('dramas', '/?view=search&scope=dramas&mute=1', 'dramas', r'Newest first', False),
     ('drama', '/?drama=d0&mute=1', 'drama', r'Play', False),
     ('drama-wait', '/?drama=d1&mute=1', 'preparing', r'still being prepared', False),
@@ -164,6 +180,10 @@ def main():
             orig(self, 'Emulation.setEmulatedMedia', {'features': [
                 {'name': 'prefers-color-scheme', 'value': 'dark' if state['dark'] else 'light'}]})
             account = "localStorage.setItem('ed.account', JSON.stringify({user_id:'u1'}));" if state['signed'] else ''
+            if state['kind'] == 'invite-take':
+                # Signed out, the suggested part's Take part is pressed once it is drawn.
+                account += ("const k = setInterval(() => { const b = [...document.querySelectorAll('#invite-body .pl-part-acts .btn')]"
+                            ".find(x => x.textContent.trim() === 'Take part'); if (b) { clearInterval(k); b.click(); } }, 100);")
             data = {'invite': invite, 'finished': finished, 'gone': state['kind'] == 'gone', 'signed': state['signed']}
             orig(self, 'Page.addScriptToEvaluateOnNewDocument',
                  {'source': STUB % (json.dumps(data), json.dumps(TOKEN), account)})

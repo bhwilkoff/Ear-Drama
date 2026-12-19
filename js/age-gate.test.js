@@ -25,8 +25,17 @@ mem.set(AgeGate.KEY, '0');
 assert.strictEqual(AgeGate.stored(), false);
 mem.set(AgeGate.KEY, '1');
 assert.strictEqual(AgeGate.stored(), true);
+// The year is typed (PLAYS-DESIGN 2.16 rule 8): four digits, no default, within the last 120 years.
+assert.strictEqual(AgeGate.yearOf('1985', 2026), 1985);
+assert.strictEqual(AgeGate.yearOf(' 2013 ', 2026), 2013);
+assert.strictEqual(AgeGate.yearOf('', 2026), null, 'nothing typed is no answer');
+assert.strictEqual(AgeGate.yearOf('85', 2026), null, 'two digits are not a year');
+assert.strictEqual(AgeGate.yearOf('2027', 2026), null, 'a year to come');
+assert.strictEqual(AgeGate.yearOf('1900', 2026), null, 'more than 120 years back');
+assert.strictEqual(AgeGate.yearOf('19a5', 2026), null);
 // Only the boolean is ever kept: the source writes no year.
 const src = fs.readFileSync(`${__dirname}/age-gate.js`, 'utf-8');
-assert.ok(!/setItem\([^)]*sel\.value/.test(src), 'the birth year is never stored');
+assert.ok(!/setItem\([^)]*(sel\.value|born)/.test(src), 'the birth year is never stored');
+assert.ok(!/<option|'option'/.test(src), 'no list of years to scroll (WK-18)');
 assert.ok(!/API\./.test(src), 'the answer is never sent');
 console.log('age-gate: PASS');

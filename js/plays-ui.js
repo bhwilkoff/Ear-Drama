@@ -119,6 +119,17 @@ const PlaysUI = (() => {
     return `${num.format(voiced)} of ${lines(total)} recorded`;
   }
 
+  /** A shared ear drama's Library row (PLAYS-DESIGN §2.16 rule 4): what is left of the parts this person holds,
+      from the local mirror (the Worker's list carries no parts). */
+  function sharedLine(p, script) {
+    if (!p || !script) return 'Shared';
+    const held = C.castParts(script).filter(part => C.isSpeaking(part.id) && C.stateOf(p, part.id).status === 'recording');
+    if (!held.length) return 'Shared';
+    const left = held.reduce((n, part) => n + C.missingLines(p, script, part.id).length, 0);
+    if (left) return `Shared · ${left === 1 ? '1 line to go' : `${num.format(left)} lines to go`}`;
+    return held.length === 1 ? `Shared · ${held[0].title} · recorded` : 'Shared';
+  }
+
   function partStatus(p, script, part) {
     const st = C.stateOf(p, part.id);
     const name = st.performer ? ` · ${st.performer}` : '';
@@ -139,6 +150,7 @@ const PlaysUI = (() => {
   /* ---- Library's Ear dramas (WEB-DESIGN §4.7; Decision 068): this browser's productions ---- */
 
   const canShare = () => API.plays.available() && API.account.signedIn();
+  const TAKE_NEEDS_ACCOUNT = 'Taking a part needs an account.';
   const signIn = () => { if (typeof AccountUI !== 'undefined') AccountUI.openSheet(); };
 
   /** This person's productions on the Worker; an own share whose creation answer was lost is adopted first (§13 item 11a), and the list read again. */
@@ -182,7 +194,7 @@ const PlaysUI = (() => {
           ul.append(h.el('li', { class: 'play-row' },
             h.el('a', { class: 'play-link', href: `?production=${encodeURIComponent(r.local.id)}` },
               h.el('span', { class: 'body-strong' }, r.local.title),
-              h.el('span', { class: 'caption' }, (r.pid ? 'Shared' : progressLine(r.local, script)) + when(r)))));
+              h.el('span', { class: 'caption' }, (r.pid ? sharedLine(r.local, script) : progressLine(r.local, script)) + when(r)))));
         } else {
           const status = h.el('span', { class: 'caption refusal', role: 'alert' });
           ul.append(h.el('li', { class: 'play-row' },
@@ -223,7 +235,8 @@ const PlaysUI = (() => {
     const plays = [];
     for (const [key, rs] of groups) {
       const top = rs[0];
-      const own = top.local ? (top.pid ? 'Shared' : progressLine(top.local, await store.script(top.local).catch(() => null))) : 'Shared';
+      const sc = top.local ? await store.script(top.local).catch(() => null) : null;
+      const own = top.local ? (top.pid ? sharedLine(top.local, sc) : progressLine(top.local, sc)) : 'Shared';
       plays.push({
         key, title: top.local ? top.local.title : top.remote.title, count: rs.length,
         state: rs.length > 1 ? `${num.format(rs.length)} productions · newest ${own.charAt(0).toLowerCase()}${own.slice(1)}` : own,
@@ -404,7 +417,7 @@ const PlaysUI = (() => {
   /**
    * One part of a cast sheet, local or shared (WEB-DESIGN §4.10d item 1; PLAYS-DESIGN §2.13 rule 1). `x`:
    * `status`, `who`, `kept`; `mine` (this person holds it), `director` (may put down another's), `free` (may
-   * take it); `isNext`; `open` (what an untouched open part shows), `line` (the whole status line, when the
+   * take it); `lead` (this card's move is the screen's one ink, PLAYS-DESIGN §2.16 rule 2); `open` (what an untouched open part shows), `line` (the whole status line, when the
    * part counts something else), `fact`; `href` (its studio); `take`, `putDown`, `silent`: the moves, each
    * resolving true when it happened; `redraw`.
    */
@@ -420,13 +433,13 @@ const PlaysUI = (() => {
     const st = x.status;
     const silent = () => (C.isSpeaking(part.id) || !x.silent ? [] : [press('Leave silent', 'btn btn-ghost', x.silent, x.redraw)]);
     if (st === 'recording' && x.mine) {
-      acts.append(h.el('a', { class: 'btn btn-primary', href: x.href }, 'Record'), press('Put down', 'btn btn-ghost', x.putDown, x.redraw), ...silent());
+      acts.append(h.el('a', { class: x.lead ? 'btn btn-primary' : 'btn', href: x.href }, 'Record'), press('Put down', 'btn btn-ghost', x.putDown, x.redraw), ...silent());
     } else if (st === 'recording' && x.director) {
       acts.append(press('Put down', 'btn btn-ghost', x.putDown, x.redraw));
     } else if (st === 'done' && x.mine) {
       acts.append(h.el('a', { class: 'btn', href: x.href }, 'Record again'));
     } else if ((st === 'open' || st === 'silent') && x.free) {
-      acts.append(press('Take part', x.isNext ? 'btn btn-primary' : 'btn', x.take, () => h.navigate(x.href), `Take part: ${part.title}`),
+      acts.append(press('Take part', x.lead ? 'btn btn-primary' : 'btn', x.take, () => h.navigate(x.href), `Take part: ${part.title}`),
         ...(st === 'open' ? silent() : []));
     }
     const count = `${num.format(x.kept)} of ${num.format(part.lineCount)}`;
@@ -466,7 +479,7 @@ const PlaysUI = (() => {
     h = h || helpers;
     const box = helpers.el('span', { class: 'start-drama' });
     const error = helpers.el('span', { class: 'caption refusal', role: 'alert' });
-    const start = helpers.el('button', { type: 'button', class: primary ? 'btn btn-primary' : 'btn btn-accent', onclick: async () => {
+    const start = helpers.el('button', { type: 'button', class: primary ? 'btn btn-primary' : 'btn', onclick: async () => {
       start.disabled = true;
       try {
         await openStore();
@@ -586,6 +599,12 @@ const PlaysUI = (() => {
 
   /* ---- The cast sheet (§2.2-2.5) ---- */
 
+  /** Which one move leads a cast sheet (PLAYS-DESIGN §2.16 rule 2): Play once Recorded, else Record on a part I hold
+      with a line left, else Take part on the suggested part, else Listen through. */
+  function leadOf({ recorded = false, record = false, take = false } = {}) {
+    return recorded ? 'play' : record ? 'record' : take ? 'take' : 'listen';
+  }
+
   /** Rule 4 of PLAYS-DESIGN §2.12, said once on the cast sheet when a revision moved a scene's bound. */
   const RANGE_DROPPED = 'The scene\u2019s lines changed. This production is the whole play now.';
 
@@ -641,6 +660,8 @@ const PlaysUI = (() => {
     const chips = [];
     if (voicesOff) voicesOff();
     voicesOff = StandInVoice.onVoices(() => chips.forEach(c => c.isConnected && c.paint()));
+    const recordingPart = C.castParts(script).map(part => part.id).find(pid => C.stateOf(p, pid).status === 'recording') || null;
+    const lead = leadOf({ recorded: C.isComplete(p, script), record: !!recordingPart, take: !!next });
     const cards = C.castParts(script).map(part => {
       const st = C.stateOf(p, part.id);
       const held = st.status === 'recording' || st.status === 'done';
@@ -655,7 +676,7 @@ const PlaysUI = (() => {
         : dirs && st.status === 'recording' ? (who ? `${who} · ` : '') + SoundCore.directionsLine(script, p) : null;
       return sheetCard(script, part, {
         status: st.status, who, kept: part.lineCount - C.missingLines(p, script, part.id).length,
-        mine: held, free: true, isNext: part.id === next, href: partHref(part.id), line, redraw: rerender,
+        mine: held, free: true, lead: (lead === 'record' && part.id === recordingPart) || (lead === 'take' && part.id === next), href: partHref(part.id), line, redraw: rerender,
         open: voiced ? voiceChip(script, cast, part.id, chips, () => {
           // A voice for directions or sound changes what the listen-through reads: plan it again.
           if (!C.isSpeaking(part.id) && !(listen && listen.playing)) rerender();
@@ -692,7 +713,7 @@ const PlaysUI = (() => {
     body.replaceChildren(...[
       playBoard(script, p.title, 'Ear drama', [progressLine(p, script)]),
       store.takeDropped(id) ? h.el('p', { class: 'caption refusal', role: 'status' }, RANGE_DROPPED) : null,
-      listenThrough(p, script, rerender),
+      listenThrough(p, script, rerender, { lead: lead === 'listen' || lead === 'play' }),
       cards.some(c => ['open', 'silent'].includes(c.dataset.state)) ? h.el('label', { class: 'pl-as', for: 'pl-performer' }, h.el('span', { class: 'body' }, 'Recording as'), performer) : null,
       h.el('ul', { class: 'pl-grid', 'aria-label': 'Parts' }, cards),
       refusal,
@@ -755,12 +776,19 @@ const PlaysUI = (() => {
     const url = S.inviteLink(made.token, location.origin);
     const field = h.el('input', { class: 'field-input', type: 'text', readonly: true, value: url, 'aria-label': 'Invite link' });
     const days = Math.max(1, Math.round((made.expires_at - Date.now()) / 86400000));
+    const said = h.el('p', { class: 'caption invite-status', role: 'status' });
     slot.replaceChildren(h.el('div', { class: 'take-form' }, field,
       h.el('button', { type: 'button', class: 'btn', onclick: async () => {
-        try { if ((await shareTarget({ title, text: title, url })) === 'copied') h.announce('Link copied'); } catch { field.select(); }
+        try { if ((await shareTarget({ title, text: title, url })) === 'copied') copied(slot); } catch { field.select(); }
       } }, 'Share link')),
-      h.el('p', { class: 'caption' }, days === 1 ? 'Works for 1 day.' : `Works for ${num.format(days)} days.`));
+      h.el('p', { class: 'caption' }, days === 1 ? 'Works for 1 day.' : `Works for ${num.format(days)} days.`), said);
     return url;
+  }
+  /** "Link copied" in view beside the link, not only to a screen reader (PLAYS-DESIGN §2.16 rule 7). */
+  function copied(slot) {
+    const said = slot && slot.querySelector('.invite-status');
+    if (said) said.textContent = 'Link copied';
+    else h.announce('Link copied');
   }
 
   /** Invite (PLAYS-DESIGN §2.15): one button asks the name once, shares, makes the link and opens the share sheet. Signed in only. */
@@ -789,8 +817,11 @@ const PlaysUI = (() => {
         else {
           const made = await API.plays.invite(rec.id);
           madeInvites.set(p.id, made);
+          // The link is drawn on the sheet first; the share sheet comes after, so a first Invite always shows it (WK-05).
+          await rerender();
           const url = S.inviteLink(made.token, location.origin);
-          try { if ((await shareTarget({ title: p.title, text: p.title, url })) === 'copied') h.announce('Link copied'); } catch { /* the link stands on the sheet */ }
+          try { if ((await shareTarget({ title: p.title, text: p.title, url })) === 'copied') copied(document.querySelector('.invite-slot')); } catch { /* the link stands on the sheet */ }
+          return;
         }
         rerender();
       } catch (err) {
@@ -891,18 +922,19 @@ const PlaysUI = (() => {
    * is read again when the network returns.
    */
   function offlineSheet(body, my, p, script, rerender) {
+    const first = C.castParts(script).find(part => C.stateOf(p, part.id).status === 'recording');
     const rows = C.castParts(script).filter(part => p.parts[part.id]).map(part => {
       const href = `?production=${encodeURIComponent(p.id)}&part=${encodeURIComponent(part.id)}`;
       return h.el('li', { class: 'cast-row', dataset: { status: C.stateOf(p, part.id).status } },
         h.el('a', { class: 'cast-main', href },
           h.el('span', { class: 'body-strong' }, part.title),
           h.el('span', { class: 'caption' }, partStatus(p, script, part))),
-        C.stateOf(p, part.id).status === 'recording' ? h.el('div', { class: 'cast-actions' }, h.el('a', { class: 'btn btn-accent', href }, 'Record')) : null);
+        C.stateOf(p, part.id).status === 'recording' ? h.el('div', { class: 'cast-actions' }, h.el('a', { class: first && first.id === part.id ? 'btn btn-primary' : 'btn', href }, 'Record')) : null);
     });
     body.replaceChildren(
       h.el('p', { class: 'caption refusal sheet-offline', role: 'status' }, 'You are offline.'),
       h.el('ul', { class: 'cast-list', 'aria-label': 'Cast' }, rows),
-      listenThrough(p, script, rerender));
+      listenThrough(p, script, rerender, { lead: !first }));
     window.addEventListener('online', () => { if (my === token) rerender(); }, { once: true });
   }
 
@@ -952,7 +984,11 @@ const PlaysUI = (() => {
     const waiting = S.pending(local, script, rec, me).filter(t => !t.bleed).length;
 
     // The Worker's cast lists Sound only where the script prints a sound line; the board's Sound part stays local (B32).
-    const cards = C.castParts(script).filter(part => part.id !== C.SOUND || rec.parts[C.SOUND]).map(part => {
+    const shown = C.castParts(script).filter(part => part.id !== C.SOUND || rec.parts[C.SOUND]);
+    const mineLeft = shown.find(part => S.isMine(rec, part.id, me) && part.lineCount - C.missingLines(local, script, part.id).length < part.lineCount) || null;
+    const suggested = !held && rec.next && shown.some(part => part.id === rec.next && S.canClaim(rec, part.id)) && !S.ownParts(rec, me).length ? rec.next : null;
+    const sharedLead = leadOf({ recorded: C.speechLineIDs(script).every(l => S.mergedChosen(local, script, rec, me)[l]), record: !!mineLeft, take: !!suggested });
+    const cards = shown.map(part => {
       const s = rec.parts[part.id] || { status: 'open' };
       const mine = S.isMine(rec, part.id, me);
       const sent = C.linesFor(script, part.id).filter(l => rec.chosen[l.id]).length;
@@ -961,7 +997,8 @@ const PlaysUI = (() => {
       const whole = mine && here === part.lineCount;
       return sheetCard(script, part, {
         status: whole ? 'done' : s.status, who: s.status === 'open' ? null : s.performer || null, kept: mine ? Math.max(here, sent) : sent,
-        mine, director: rec.director === me, free: !held && S.canClaim(rec, part.id), isNext: rec.next === part.id,
+        mine, director: rec.director === me, free: !held && S.canClaim(rec, part.id),
+        lead: (sharedLead === 'record' && mineLeft && part.id === mineLeft.id) || (sharedLead === 'take' && part.id === suggested),
         href: partHref(part.id), redraw: rerender,
         fact: !mine ? null : !open ? S.line({ code: 'uploads_off' })
           : waiting ? (waiting === 1 ? '1 take on this device' : `${num.format(waiting)} takes on this device`) : null,
@@ -978,7 +1015,7 @@ const PlaysUI = (() => {
       playBoard(script, p.title, 'Ear drama', [`${num.format(voiced)} of ${lines(total)} recorded`]),
       h.el('ul', { class: 'pl-grid', 'aria-label': 'Parts' }, cards),
       line, held ? null : relayList(rec, local, script, id, me), ownBox(rec, script, me, p, rerender),
-      sharedListen(rec, local, script, pid, me, rerender),
+      sharedListen(rec, local, script, pid, me, rerender, sharedLead === 'listen' || sharedLead === 'play'),
       changeBox(rec, script, pid, me, id),
       peopleBox(rec, me, p, pid, rerender),
       h.el('div', { class: 'actions' }, deleteButton(p), rec.director === me && !rec.archive ? deleteForEveryone(rec, p) : null)].filter(Boolean));
@@ -1133,8 +1170,8 @@ const PlaysUI = (() => {
       onIdle: () => { if (mine === pickupRun) keep.hidden = false; },
     });
   }
-  function sharedListen(rec, local, script, pid, me, rerender) {
-    const box = listenThrough(store.production(local.id), script, rerender);
+  function sharedListen(rec, local, script, pid, me, rerender, lead = true) {
+    const box = listenThrough(store.production(local.id), script, rerender, { lead });
     const own = S.ownState(rec, me);
     if (rec.director === me && !(own && own.held)) holdPickup(rec, local, script, pid, me, rerender, box);
     if (rec.hidden_takes) {
@@ -1310,11 +1347,11 @@ const PlaysUI = (() => {
    * labeled (ListenThrough); then the rendered mix plays, hearing it to the end
    * without seeking ahead finishes the play, and Export is offered.
    */
-  function listenThrough(p, script, rerender) {
+  function listenThrough(p, script, rerender, { lead = true } = {}) {
     const box = h.el('section', { class: 'block listen', 'aria-label': 'Listen through' });
     const along = h.el('a', { class: 'btn btn-ghost read-along', href: `?read=${encodeURIComponent(p.scriptID || script.id)}&production=${encodeURIComponent(p.id)}&along=1` }, 'Read along');
     if (!C.isComplete(p, script)) {
-      liveListen(box, p, script);
+      liveListen(box, p, script, lead);
       box.append(along);
       return box;
     }
@@ -1387,10 +1424,10 @@ const PlaysUI = (() => {
   }
 
   /** The live listen-through of a play not yet fully voiced. Writes nothing (§5). */
-  function liveListen(box, p, script) {
+  function liveListen(box, p, script, lead = true) {
     if (listen) listen.end();
     const slot = h.el('div', { class: 'listen-now', 'aria-live': 'polite' });
-    const control = h.el('button', { type: 'button', class: 'btn btn-primary' });
+    const control = h.el('button', { type: 'button', class: lead ? 'btn btn-primary' : 'btn' });
     const l = ListenThrough.create({
       production: p, script, store,
       audio: LiveAudio.create({ muted }), voice: StandInVoice.create({ muted, cast: CastUI.castFor({ script, production: p.id }) }),
@@ -1792,13 +1829,13 @@ const PlaysUI = (() => {
         const count = `${num.format(kept)} of ${num.format(part.lineCount)}`;
         const status = pt.status === 'recording' ? (who ? `${who} · ${count}` : count)
           : pt.status === 'done' ? (who ? `${who} · recorded` : 'Recorded')
-            : pt.status === 'silent' ? 'Left silent' : lines(part.lineCount);
+            : pt.status === 'silent' ? 'Left silent' : null;
         const acts = h.el('div', { class: 'pl-part-acts' });
         if (['open', 'silent'].includes(pt.status) && !member) {
           acts.append(h.el('button', { type: 'button', class: part.id === inv.next ? 'btn btn-primary' : 'btn',
             'aria-label': `Take part: ${part.title}`, onclick: async (e) => {
               line.textContent = '';
-              if (!signedIn) { line.textContent = 'Taking a part needs an account.'; signIn(); return; }
+              if (!signedIn) { line.textContent = TAKE_NEEDS_ACCOUNT; if (typeof AccountUI !== 'undefined') AccountUI.openSheet({ reason: TAKE_NEEDS_ACCOUNT }); return; }
               if (!script) { line.textContent = S.line({ code: 'revision_mismatch' }); return; }
               const go = e.currentTarget;
               if (!(await AgeGate.ask(h))) return;
@@ -1812,8 +1849,8 @@ const PlaysUI = (() => {
             } }, 'Take part'));
         }
         if (script) return partCard(script, part, { who, voice: !who, ok: pt.status === 'done', status, state: pt.status, actions: acts });
-        return h.el('li', { class: 'pl-part', dataset: { status, state: pt.status } },
-          h.el('span', { class: 'pl-part-name' }, part.title), h.el('span', { class: 'caption pl-part-who' }, status), acts);
+        return h.el('li', { class: 'pl-part', dataset: { status: status || lines(part.lineCount), state: pt.status } },
+          h.el('span', { class: 'pl-part-name' }, part.title), h.el('span', { class: 'caption pl-part-who' }, status || lines(part.lineCount)), acts);
       });
     const acts = h.el('div', { class: 'actions' });
     if (member && script) {
