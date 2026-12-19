@@ -560,6 +560,22 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
 - Stopped as headline work: gate fixtures, TV CSS compatibility (done as part of the smart-TV package), and
   the Apple and Android words sweeps (a mechanical tail, last).
 
+### Tick 36, 2026-12-19: H8, the first Google Play release is written down and the workflow can do it
+- `docs/store/PLAY-FIRST-RELEASE.md` (20 lines done in the repo, 8 repo to-dos, 18 owner-only), the Data
+  safety draft and the en-US listing (`docs/store/play/`): written to the owner's rules (dual purpose, no
+  "public domain", US English). `play-release.yml` now builds `:app:bundleRelease` (the Wear stub is out of the
+  phone bundle), builds to `alpha` (closed testing), and promotes the same artifact to alpha, beta or
+  production with `promote_to` (actionlint clean; `check_workflow_gates.py` passes in the venv).
+- Owner items that decide the schedule: (1) in the Console, Dashboard and Setup > Developer account: personal
+  or organization? A PERSONAL account must run a closed test with at least 12 testers for 14 days before
+  production access (the playbook's rule: Google's current text not verified): starting 2026-12-21 reaches
+  production access around 2027-01-04; (2) the Console's App signing key SHA-256 must equal
+  `.well-known/assetlinks.json` (App Links); (3) App content from the drafts; (4) the listing words and two
+  settings (the agent recommends keeping `allowBackup=false` and `minSdk=29`); (5) a feature graphic and at least
+  2 phone screenshots (none exist; they must come from the Pixel 8a: the repo's script uses emulators).
+- Not verified: Play's targetSdk requirement for a new app (the repo targets 36); native debug symbols and the
+  16 KB page-size alignment need a built AAB.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

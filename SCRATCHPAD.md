@@ -43,7 +43,7 @@
   | H5 Downloads as a managed place (rights, space, retry, Wi-Fi only) | partly (clean-only rule, retry); the place and storage bar open |
   | H6 A listening-entry layer: Siri, Handoff, Spotlight, car voice; Top Shelf that resumes | NOT built (Handoff only) |
   | H7 Children's safety in classes: teacher-approved seats instead of a code; "my work on this device"; clear on shared devices | Worker race and under-13 roster fixed; approved seats and the work place NOT built |
-  | H8 Android on Google Play: first release | readiness checklist being written; builds to Play internal at 15:37 |
+  | H8 Android on Google Play: first release | checklist, Data safety draft, listing and the workflow (closed test, promote) are in `docs/store/PLAY-FIRST-RELEASE.md`; OWNER first: personal or organization account? (a personal one needs a 14-day closed test with 12 testers: start by 12-21 for production access near 01-04); internal build dispatches at 15:37 |
   | H9 Real devices: TestFlight and Play internal builds, device passes with frames | not started (builds dispatch at 15:37) |
   | H10 Radio as an optional download; Home persisted and resumable; the TV contract | open |
 - **Owner calls still waiting**: minSdk 29 vs Fire OS 7, Android backup, the Apple Watch stub; Play's closed-test
