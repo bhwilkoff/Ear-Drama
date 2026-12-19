@@ -62,6 +62,7 @@ Cloudflare, Apple, or Google is the owner's.
 | `worker/migrations/0003_plays.sql` | the D1 schema for shared plays and classes |
 | `worker/migrations/0012_script_rows.sql` | `play_productions.script_row`: the manifest row a production was made from |
 | `worker/migrations/0004_archive_uploader.sql` | the uploader's job columns and `play_archive_files` |
+| `worker/migrations/0015_seat_cards.sql` | a class's way in (`access`), its wrong-PIN counts, and each seat's salted PIN hash (H7) |
 | `worker/test/*.test.js` | the suite (vitest inside workerd, a throwaway local D1) |
 | `worker/test/mutations.mjs` | negative controls: breaks each guarantee and expects the suite to fail |
 
@@ -518,16 +519,18 @@ All under `/v1/plays`, all bearer except the open reads below. `:pid` is a produ
 | `POST /productions/:pid/archive/lines/:lineId/remove` | the line's performer, or the director | `{ reason? }`: `withdrawn` (default) or a report reason | `202 { line_id, state }`; `404 not_published` before the item is |
 | `POST /reports` | a member | `{ production_id, take_id }`, `{ production_id, user_id }`, or `{ production_id, script: true }` (an own script; reason `copyright` too), `reason`, `note?` | `201 { id }` |
 | `POST /blocks`, `GET /blocks`, `DELETE /blocks/:userId` | anyone | `{ user_id }` | `204`; `{ blocked: [...] }`; `204` |
-| `POST /classes` | anyone (the teacher) | `{ name, under13? }` | `201 { id, name, code, under13, school_consent, ends_on, deletes_on }`; `ends_on` is the July 31 that closes the school year (August to July) it was made in |
-| `GET /classes` | anyone | | `{ teaching, member_of }`; each taught class carries `code`, `school_consent`, `ends_on`, and `deletes_on` (the date a 12-month idle notice runs out, else null) |
+| `POST /classes` | anyone (the teacher) | `{ name, under13?, access? }`: `access` is `"card"` (Seat cards; 1.3 clients send it) or `"name"` (Code and name), and is `"name"` when absent (a 1.2 client) except under 13 | `201 { id, name, code, under13, access, school_consent, ends_on, deletes_on }`; an under-13 class is always `"card"` (`422 seat_cards_required` for `"name"`); `ends_on` is the July 31 that closes the school year (August to July) it was made in |
+| `GET /classes` | anyone | | `{ teaching, member_of }`; each taught class carries `code`, `access`, `school_consent`, `ends_on`, and `deletes_on` (the date a 12-month idle notice runs out, else null) |
 | `POST /classes/join` | anyone with the code | `{ code, display_name? }` | `{ id, name, under13 }` |
-| `GET /classes/:id` | the teacher or a member | | the teacher sees the code, `ends_on`, `deletes_on`, the account members, and `seats: [{ id, label, claimed, claimed_at }]`; a student, the name. The teacher's read restarts the idle clock and ends a notice |
-| `PATCH /classes/:id` | the teacher | `{ ends_on: "YYYY-MM-DD" }` (the class's last day) | `{ id, ends_on, deletes_on: null }`; `422 bad_end_date`, `end_date_past` (before yesterday), `end_date_too_far` (more than 400 days ahead) |
+| `GET /classes/:id` | the teacher or a member | | the teacher sees the code, `access`, `ends_on`, `deletes_on`, the account members, and `seats: [{ id, label, claimed, claimed_at, pin }]` (`pin`: the seat has one; never the PIN or its hash); a student, the name. The teacher's read restarts the idle clock and ends a notice |
+| `PATCH /classes/:id` | the teacher | `{ ends_on: "YYYY-MM-DD" }` (the class's last day), or `{ access: "card" or "name" }` (the way in) | `{ id, ends_on, deletes_on: null }`; `422 bad_end_date`, `end_date_past` (before yesterday), `end_date_too_far` (more than 400 days ahead); for `access`, `{ id, access }`, `422 seat_cards_required` (an under-13 class) |
 | `DELETE /classes/:id` | the teacher | | `204`: see "Retention and deletion" |
 | `GET /classes/:id/export` | the teacher | | `{ format: "eardrama-class-export", version: 1, exported_at, audio, class: { id, name, under13, created_at, ends_on, school_authorization }, seats: [{ id, label }], productions: [{ id, title, script_id, script_revision, created_at, archive, assignments: [{ part, from, to, seat, seat_label }], progress, script? (an own script: `{ title, revision, source, episode_id, state }`; the teacher's app adds its lines from `GET /productions/:pid/script`), takes: [{ id, line_id, part, seat, seat_label, chosen, created, received_at, seconds, review }] }] }`; no audio (none is stored) |
-| `POST /classes/:id/seats` | the teacher | `{ labels: [...] }` or `{ text: "a pasted list" }` (one a line, or tab or semicolon apart) | `201 { seats, refused: [{ label, error }] }`; a name already there is skipped; `409 too_many_seats` past 64 |
+| `POST /classes/:id/seats` | the teacher | `{ labels: [...] }` or `{ text: "a pasted list" }` (one a line, or tab or semicolon apart) | `201 { seats, refused: [{ label, error }], pins: { seatId: "0427" } }`: each new seat's PIN, this once; a name already there is skipped; `409 too_many_seats` past 64 |
+| `POST /classes/:id/seats/:seat/pin` | the teacher | | `200 { seat: { id, label }, pin }` (New PIN): a new PIN, this once, and the device holding the seat is let go; `404 no_such_seat` |
+| `POST /classes/:id/cards` | the teacher | | `200 { class: { id, name, code }, cards: [{ id, label, pin }] }` (Print seat cards): a new PIN for every seat on no device, this once; earlier cards for those seats stop working; a seat on a device keeps its PIN and key and has no card |
 | `DELETE /classes/:id/seats/:seat` | the teacher | | `204`; the seat's casting goes, its takes stay the teacher's |
-| `POST /classes/:id/rotate-code` | the teacher | | `200 { id, code }`; the old code opens nothing, held seats keep their keys; `403 teacher_only` |
+| `POST /classes/:id/rotate-code` | the teacher | | `200 { id, code }`; the old code opens nothing, held seats keep their keys, the wrong-PIN counts start again (the card door opens); `403 teacher_only` |
 | `POST /classes/:id/seats/:seat/release` | the teacher | | `204`; the device holding it is let go and the next may take it |
 | `POST /classes/:id/productions` | the teacher | as `POST /productions` | `201` the record with `class_id`; every seat of the class is in it without an invite |
 | `GET /classes/:id/progress` | the teacher | | `{ class_id, productions: [{ id, title, seats: [{ seat, label, parts: [{ part, lines, recorded, approved, again }] }] }] }`: counts only, never a ranking |
@@ -600,15 +603,33 @@ reads them as absent.
 `/v1/plays/seat/...`, handled by `src/plays-seats.js` before the sign-in gate.
 A seat is a name the teacher typed; the student picks it with the class code
 and gets a **seat key** once (24 random bytes, stored as SHA-256), sent after
-that as `x-seat-key`. Listing and claiming count per address against
+that as `x-seat-key`. Listing, claiming and joining count per address against
 `SEAT_JOIN_LIMITER` (a class's size a minute, against code guessing); every
 call with a key counts against `SEAT_LIMITER` by its seat, and a seat's takes
 against `PLAY_UPLOAD_LIMITER` by its seat, never by address.
 
+**Two ways in** (PLAYS-DESIGN §12.4, H7 of 1.3; `play_classes.access`, migration 0015). A
+**Code and name** class (`"name"`) lists its names to its code and a seat is claimed by name. A
+**Seat cards** class (`"card"`) answers its code alone with nothing (`/seat/list` and `/seat/claim`
+answer `403 joining_locked`, the words every older client already shows: "Joining is locked."),
+and opens a seat with `/seat/join { code, pin }`. A PIN is four digits drawn uniformly
+(`drawPin`), different from every other PIN in the class and from its seat's last one, kept as
+`pin_hash` = SHA-256 of `pin_salt` (12 random bytes per seat) and the digits, and returned only by
+the three teacher routes that make one. The hash keeps a PIN out of a backup or an export read at
+a glance; it cannot protect four digits from someone holding the database, which would try all
+10,000, so the protection that matters is the door's: **wrong PINs** count on the class's row
+(`pin_window_at`/`pin_window_fails`, `pin_day`/`pin_day_fails`), one UPDATE each, and 12 in 10
+minutes or 30 in a UTC day close the card door (`429 seat_pin_locked`, `detail` the seconds until
+it opens); New code (`rotate-code`) resets both. Writes per join: a wrong PIN 1, a right PIN 1 (the
+seat's key), a missing PIN, a closed door or a PIN for a seat already on a device 0. CPU: one
+SHA-256 per seat with a PIN (at most 64) per join; making PINs compares each new one with the
+hashes of the seats keeping theirs (at most 64 x 64 digests for a full reprint, usually none).
+
 | Method and path | Body | Answer |
 |---|---|---|
-| `POST /seat/list` | `{ code }` | `{ class: { id, name }, seats: [{ id, label, taken }] }`; `403 school_consent_required` for an under-13 class with no school consent (no name is returned to a code holder) |
-| `POST /seat/claim` | `{ code, seat, move? }` | `201 { seat_key, seat, class: { id, name, under13 } }`; `403 school_consent_required` (under 13, no consent); `409 seat_in_use` whenever a device holds it: `move` is ignored, and only the teacher's Release frees the seat (1.3.0; before, `move: true` took it) |
+| `POST /seat/list` | `{ code }` | `{ class: { id, name }, seats: [{ id, label, taken }] }`; `403 school_consent_required` for an under-13 class with no school consent (no name is returned to a code holder); `403 joining_locked` for a Seat cards class |
+| `POST /seat/claim` | `{ code, seat, move? }` | `201 { seat_key, seat, class: { id, name, under13 } }`; `403 school_consent_required` (under 13, no consent); `403 joining_locked` (a Seat cards class); `409 seat_in_use` whenever a device holds it: `move` is ignored, and only the teacher's Release frees the seat (1.3.0; before, `move: true` took it) |
+| `POST /seat/join` | `{ code, pin }` | `201 { seat_key, seat, class: { id, name, under13 } }` for the right PIN of a seat on no device; `404 class_not_found`; `403 school_consent_required`; `409 seat_required` (a Code and name class: list, then claim); `400 seat_pin_required` (no PIN, or not four digits; nothing written, and a client sends this first to learn the way in); `403 seat_pin_wrong` (one write); `409 seat_in_use` (the right PIN, but a device holds the seat; no name is returned); `429 seat_pin_locked` |
 | `GET /seat` | | `{ seat, class, productions: [{ id, title, scriptID, scriptRevision, assignments (this seat's), takes: [{ ...the take, chosen, review: { state, note, reviewed_at } or null }] }] }`; a released or moved key is `401 seat_key_required` |
 | `PUT /seat/productions/:pid/takes/:takeId` | the audio with its `Content-Length`; `x-take` | passes through to the teacher's device as above; `403 not_assigned` for a line outside the seat's assignments (or in a production with none), `403 school_consent_required` in an under-13 class until the school's consent is recorded (Decision 059) |
 | `GET /seat/productions/:pid/receiver` | | `{ receiving, name }` as above, for the teacher's app: a seat asks before it sends, and shows "sends when {name} is in Ear Drama" until it is `true`; another class's production is `404` |

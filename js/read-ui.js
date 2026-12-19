@@ -218,7 +218,7 @@ const ReadUI = (() => {
       go.disabled = true;
       try {
         if (t.kind === 'class') {
-          await API.plays.seatList(t.code);
+          await classWay(t.code);
           holdClass(t.code);
           h.navigate('?read-room=parts');
         } else {
@@ -235,7 +235,57 @@ const ReadUI = (() => {
     } }, h.el('div', { class: 'join-row' }, input, go), line);
   }
 
-  /** A class room: the class code, then the class's names (no account, no typing a name). */
+  /**
+   * Which way a class lets a student in (PLAYS-DESIGN §12.4): 'card' (the code and the PIN on a seat
+   * card) or 'name' (the class's names). Asked as a join with no PIN, which names nobody and writes
+   * nothing; any other answer is thrown with its code.
+   */
+  async function classWay(classCode) {
+    try { await API.plays.seatJoin(classCode, ''); } catch (err) {
+      if (codeOf(err) === 'seat_pin_required') return 'card';
+      if (codeOf(err) === 'seat_required') return 'name';
+      throw err.status === 404 ? Object.assign(err, { code: 'class_not_found' }) : err;
+    }
+    return 'card';
+  }
+
+  /**
+   * The seat card door: the PIN, then the seat. `onSeat(got)` takes the Worker's answer (`seat_key`,
+   * `seat`, `class`); the seat's name is first seen there. Each state is one sentence in `line`.
+   */
+  function pinStep(box, classCode, { alive, onSeat, line, helpers = null }) {
+    if (helpers) h = helpers;
+    const input = h.el('input', { class: 'field-input pin-input tabular', type: 'text', inputmode: 'numeric', pattern: '[0-9]*', maxlength: '4',
+      autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'go', 'aria-label': 'PIN', placeholder: 'PIN', required: true });
+    const go = h.el('button', { type: 'submit', class: 'btn btn-primary' }, 'Join');
+    const form = h.el('form', { class: 'take-form pin-form', onsubmit: async (e) => {
+      e.preventDefault();
+      line.textContent = '';
+      const pin = R.cleanPin(input.value);
+      if (!pin) { line.textContent = R.refusal('seat_pin_required'); input.focus(); return; }
+      if (API.isOffline()) { line.textContent = R.refusal('offline'); return; }
+      go.disabled = true; form.setAttribute('aria-busy', 'true');
+      try {
+        const got = await API.plays.seatJoin(classCode, pin);
+        if (!alive()) return;
+        await onSeat(got);
+      } catch (err) {
+        if (!alive()) return;
+        const code = codeOf(err);
+        if (!['seat_pin_wrong', 'seat_pin_locked', 'seat_in_use', 'offline', 'rate_limited'].includes(code)) console.error(err);
+        line.textContent = code === 'seat_in_use' ? `${R.refusal('seat_in_use')} Your teacher can free it.` : R.refusal(code);
+        if (code === 'seat_pin_wrong') input.value = '';
+        input.focus();
+      } finally {
+        go.disabled = false; form.removeAttribute('aria-busy');
+      }
+    } }, input, go);
+    box.replaceChildren(form);
+    input.focus();
+    return form;
+  }
+
+  /** A class room: the class code, then the PIN on a seat card or the class's names (no account, no typing a name). */
   function classStep(slot, my, code, line) {
     const input = h.el('input', { class: 'field-input class-code-input', type: 'text', maxlength: '12', autocomplete: 'off',
       autocapitalize: 'characters', spellcheck: 'false', 'aria-label': 'Class code', placeholder: 'Class code', required: true });
@@ -244,6 +294,16 @@ const ReadUI = (() => {
     const form = h.el('form', { class: 'take-form', onsubmit: async (e) => {
       e.preventDefault(); next.disabled = true; line.textContent = '';
       try {
+        if ((await classWay(input.value)) === 'card') {
+          if (my !== token) return;
+          form.hidden = true;
+          pinStep(names, input.value, { line, alive: () => my === token, onSeat: async (got) => {
+            keepSeat({ class_id: got.class.id, seat: got.seat.id, seat_key: got.seat_key, label: got.seat.label, code: JoinCore.clean(input.value) });
+            await session.join(code, { seat: got.seat.id, seat_key: got.seat_key });
+            if (my === token) follow(document.getElementById('readroom-body'), my, false);
+          } });
+          return;
+        }
         const list = await API.plays.seatList(input.value);
         if (my !== token) return;
         form.hidden = true;
@@ -895,5 +955,5 @@ const ReadUI = (() => {
   /** Leaving the page pauses the room on this device; its key stays for coming back. */
   function pause() { token += 1; session.pause(); document.body.classList.remove('read-screen'); }
 
-  return { render, start, startButton, session, pause, keepSeat, dropSeat, seats, joinForm, takeClassLink, heldClass, holdClass };
+  return { render, start, startButton, session, pause, keepSeat, dropSeat, seats, joinForm, takeClassLink, heldClass, holdClass, classWay, pinStep };
 })();

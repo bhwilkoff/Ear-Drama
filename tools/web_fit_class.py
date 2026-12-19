@@ -30,6 +30,10 @@ No page scrolls sideways and no button wraps.
     python3 tools/web_fit_class.py --shots DIR           # also write a full-height PNG per frame
     python3 tools/web_fit_class.py --widths 375,1440 --themes light
 
+  seat cards a Code and name class offers no cards; a Seat cards class offers New PIN on every seat and Print seat
+             cards, whose page carries each seat's name, PIN, the class, the address, the code and the QR code of
+             /parts#class=, 8 to a page; printed it is the cards alone, two across, black on white, 2 pages of A4
+             and of Letter for 10 cards (Page.printToPDF); New PIN prints that seat's one card (H7).
 Seen to fail (2026-12-18) on the code before the change: "375 light: Classes on Record, signed out never appeared".
 """
 import base64, json, os, re, shutil, subprocess, sys, tempfile, time
@@ -42,6 +46,9 @@ WIDTHS = (375, 1440)
 BUNDLE = os.path.join(ROOT, 'catalog', 'plays', 'castable-scripts.json')
 OPENED = ['7K3M9Q', '9T4N8R', '2W6P3D', '5H8J4F']
 CLASS_CODE = 'ABCD2345'
+CARD_CODE = 'CARD2345'
+CARD_NAMES = ['Maya', 'Noah', 'Ivy', 'Leo', 'Zoe', 'Eli', 'Ada', 'Max', 'Kai', 'Bea']
+CARD_PINS = ['0427', '3816', '9052', '1174', '6630', '2408', '7791', '5263', '8845', '4019']
 WAV_BYTES = 44 + 9600
 
 STUB = r"""(() => {
@@ -109,6 +116,11 @@ STUB = r"""(() => {
     if (p === '/v1/plays/classes/C2') return json(F.young);
     if (p === '/v1/plays/classes/C1/progress') return json({ class_id: 'C1', productions: F.progress });
     if (p === '/v1/plays/classes/C2/progress') return json({ class_id: 'C2', productions: [] });
+    if (p === '/v1/plays/classes/C3' && method === 'GET') return json(F.cards);
+    if (p === '/v1/plays/classes/C3/progress') return json({ class_id: 'C3', productions: [] });
+    if (p === '/v1/plays/classes/C3/cards' && method === 'POST') return json({ class: { id: 'C3', name: F.cards.name, code: F.cards.code }, cards: F.cards.seats.map((x) => ({ id: x.id, label: x.label, pin: F.pins[x.id] })) });
+    const pin = /^\/v1\/plays\/classes\/C3\/seats\/([^/]+)\/pin$/.exec(p);
+    if (pin && method === 'POST') return json({ seat: { id: pin[1], label: F.cards.seats.find((x) => x.id === pin[1]).label }, pin: F.newPin });
     if (p === '/v1/plays/productions' && method === 'GET') return json({ productions: [] });
     if (p === '/v1/plays/productions/P1' && method === 'GET') return json(p1());
     if (p === '/v1/plays/productions/P2' && method === 'GET') return json(F.p2);
@@ -119,6 +131,7 @@ STUB = r"""(() => {
     }
     if (p === '/v1/plays/productions/P2/takes/inbox') return later(20000, () => new Response(null, { status: 204 }));
     if (p === '/v1/plays/finished') return json({ productions: [], next_cursor: null });
+    if (p === '/v1/plays/seat/join') return body.code === F.klass.code ? json({ error: 'seat_required' }, 409) : json({ error: 'class_not_found' }, 404);
     if (p === '/v1/plays/seat/list') return body.code === F.klass.code ? json({ class: { id: 'C1', name: F.klass.name }, seats: F.klass.seats.map((s) => ({ id: s.id, label: s.label, taken: !!s.claimed })) }) : json({ error: 'class_not_found' }, 404);
     if (p === '/v1/plays/seat') return json({ seat: { id: 'S1', label: F.klass.seats[0].label }, class: { id: 'C1', name: F.klass.name, under13: false }, productions: [] });
     return json({ error: 'not_found' }, 404);
@@ -210,7 +223,10 @@ def main():
     klass = {'id': 'C1', 'name': 'Room 7', 'code': CLASS_CODE, 'under13': False, 'school_consent': False, 'ends_on': '2027-07-31', 'deletes_on': None, 'members': [], 'seats': seats}
     data = {
         'opened': OPENED, 'wavBytes': WAV_BYTES, 'klass': klass,
-        'young': {**klass, 'id': 'C2', 'name': 'Room 2', 'code': 'WXYZ6789', 'under13': True, 'seats': []},
+        'young': {**klass, 'id': 'C2', 'name': 'Room 2', 'code': 'WXYZ6789', 'under13': True, 'access': 'card', 'seats': []},
+        'cards': {**klass, 'id': 'C3', 'name': 'Room 9', 'code': CARD_CODE, 'access': 'card',
+                  'seats': [{'id': f'K{i + 1}', 'label': n, 'claimed': False, 'claimed_at': None, 'pin': True} for i, n in enumerate(CARD_NAMES)]},
+        'pins': {f'K{i + 1}': p for i, p in enumerate(CARD_PINS)}, 'newPin': '5150',
         'take': take('T1', first(roles[0]), 'S1'),
         'p1': {**base_rec, 'id': 'P1', 'takes': [other], 'chosen': {other['lineID']: 'T2'}},
         'p2': {**base_rec, 'id': 'P2', 'title': script['title'] + ' (Period 2)', 'takes': whole, 'chosen': {t['lineID']: t['id'] for t in whole},
@@ -387,7 +403,64 @@ def main():
             # ---- Under 13: the approval button says what it does (W38) ----
             go('?class=C2&mute=1')
             if not wait(has('Confirm approval'), 'Confirm approval', 10): return
+            if ev("!!document.getElementById('cl-way')"): bad('an under-13 class offers a way in other than seat cards')
             shot('class-under13')
+
+            # ---- Seat cards (PLAYS-DESIGN 12.4, H7): Print seat cards, 8 to a page; New PIN; the way in ----
+            go('?class=C1&mute=1')
+            if not wait(has('Start a reading'), 'the Code and name class'): return
+            if ev(has('Print seat cards')) or ev(has('New PIN')): bad('a Code and name class offers seat cards')
+            if ev("(document.getElementById('cl-way') || {}).value") != 'name': bad('the Code and name class does not say so in Way in')
+            go('?class=C3&mute=1')
+            if not wait(has('Print seat cards'), 'Print seat cards on a Seat cards class'): return
+            n_pin = ev("[...document.querySelectorAll('#cl-seats .cl-new-pin')].length")
+            if n_pin != len(CARD_NAMES): bad(f'{n_pin} seats offer New PIN, not {len(CARD_NAMES)}')
+            if ev("(document.getElementById('cl-way') || {}).value") != 'card': bad('the Seat cards class does not say so in Way in')
+            if not ev(has('New code')): bad('the Class section has no New code')
+            shot('class-cards')
+            press('Print seat cards', "document.getElementById('class-body')")
+            if not wait(f"document.querySelectorAll('#seat-cards .seat-card').length === {len(CARD_NAMES)}", 'the seat cards page'): return
+            cards = json.loads(ev("""JSON.stringify((() => { const p = document.getElementById('seat-cards');
+              return { sheets: [...p.querySelectorAll('.cards-sheet')].map((s) => s.children.length),
+                cards: [...p.querySelectorAll('.seat-card')].map((c) => ({ name: c.querySelector('.seat-card-name').textContent, pin: c.querySelector('.seat-card-pin').textContent,
+                  klass: c.querySelector('.seat-card-class').textContent, where: c.querySelector('.seat-card-where').textContent, code: c.querySelector('.seat-card-code').textContent,
+                  link: (c.querySelector('svg.qr') || { dataset: {} }).dataset.link, qr: Math.round((c.querySelector('svg.qr') || { getBoundingClientRect: () => ({ width: 0 }) }).getBoundingClientRect().width),
+                  inside: c.getBoundingClientRect().right <= innerWidth + 0.5 })), covers: document.activeElement === p }; })())"""))
+            if cards['sheets'] != [8, 2]: bad(f'the cards are in pages of {cards["sheets"]}, not 8 and 2')
+            want = [{'name': n, 'pin': p} for n, p in zip(CARD_NAMES, CARD_PINS)]
+            if [{'name': c['name'], 'pin': c['pin']} for c in cards['cards']] != want: bad(f'the cards do not carry each seat and its PIN: {cards["cards"][:2]}')
+            for c in cards['cards']:
+                if c['klass'] != 'Room 9' or c['where'] != f'127.0.0.1:{port}/parts' or c['code'] != 'CARD 2345' or c['link'] != f'{base}/parts#class={CARD_CODE}' or c['qr'] < 80 or not c['inside']:
+                    bad(f'a card is missing its class, address, code or QR code: {c}'); break
+            # The frame is the whole card page.
+            settle()
+            for b in json.loads(ev(FIT)): bad(f'cards: {b}')
+            extra = ev("(() => { const p = document.getElementById('seat-cards'); return p.scrollHeight - p.clientHeight; })()") or 0
+            size(min(h + extra, 6000)); settle()
+            open(os.path.join(shots or work, f'class-cards-page-{"dark" if dark else "light"}-{w}.png'), 'wb').write(base64.b64decode(cdp.call('Page.captureScreenshot', {'format': 'png'}, timeout=30)['data']))
+            size(h)
+            # Printed: only the cards, two across and four down, on A4 and on Letter.
+            cdp.call('Emulation.setEmulatedMedia', {'media': 'print', 'features': [{'name': 'prefers-color-scheme', 'value': 'dark' if dark else 'light'}]})
+            pr = json.loads(ev("""JSON.stringify((() => { const s = document.querySelector('#seat-cards .cards-sheet'), c = document.querySelector('#seat-cards .seat-card');
+              return { bar: getComputedStyle(document.querySelector('#seat-cards .cards-bar')).display, main: (document.querySelector('main') || document.body.firstElementChild).getClientRects().length ? 'shown' : 'none',
+                cols: getComputedStyle(s).gridTemplateColumns.split(' ').length, ground: getComputedStyle(c).backgroundColor, ink: getComputedStyle(c.querySelector('.seat-card-pin')).color }; })())"""))
+            if pr['bar'] != 'none' or pr['main'] != 'none' or pr['cols'] != 2: bad(f'printed, the page is not the cards alone, two across: {pr}')
+            if pr['ground'] != 'rgb(255, 255, 255)' or pr['ink'] != 'rgb(0, 0, 0)': bad(f'printed, a card is not black on white: {pr}')
+            for paper, (pw, ph) in (('a4', (8.27, 11.69)), ('letter', (8.5, 11.0))):
+                pdf = base64.b64decode(cdp.call('Page.printToPDF', {'paperWidth': pw, 'paperHeight': ph, 'printBackground': True, 'marginTop': 0, 'marginBottom': 0, 'marginLeft': 0, 'marginRight': 0}, timeout=60)['data'])
+                pages = len(re.findall(rb'/Type\s*/Page[^s]', pdf))
+                if pages != 2: bad(f'{len(CARD_NAMES)} cards print on {pages} {paper} pages, not 2')
+                if shots and w == widths[0] and not dark:
+                    open(os.path.join(shots, f'class-cards-{paper}.pdf'), 'wb').write(pdf)
+            cdp.call('Emulation.setEmulatedMedia', {'media': '', 'features': [{'name': 'prefers-color-scheme', 'value': 'dark' if dark else 'light'}]})
+            press('Done', "document.getElementById('seat-cards')")
+            if not wait("!document.getElementById('seat-cards') && !document.documentElement.classList.contains('cards-open') && " + has('Print seat cards'), 'the class page after Done', 10): return
+            ev("[...document.querySelectorAll('#cl-seats .cast-row')].find((r) => r.textContent.includes('Noah')).querySelector('.cl-new-pin').click()")
+            if not wait("document.querySelectorAll('#seat-cards .seat-card').length === 1", 'the one card after New PIN'): return
+            one = ev("[...document.querySelectorAll('#seat-cards .seat-card p')].map((p) => p.textContent).slice(0, 3).join('|')")
+            if one != 'Room 9|Noah|5150': bad(f'New PIN printed {one!r}, not Noah and the new PIN')
+            shot('cards-new-pin')
+            press('Done', "document.getElementById('seat-cards')")
 
             # ---- Library, Making: a class waiting on the school says so whole; a class is told apart by its code (G07, WK-22) ----
             go('?view=library&side=make&mute=1')

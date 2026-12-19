@@ -29,6 +29,9 @@ No page scrolls sideways and no button wraps.
     python3 tools/web_fit_join.py --shots DIR           # also write a PNG per frame
     python3 tools/web_fit_join.py --widths 375,1440 --themes light
 
+  seat cards a Seat cards class's code (typed, or a card's link) shows the PIN field and no name; a short PIN, a
+             wrong PIN, a closed door and offline each have their sentence; the right PIN heads the seat with its own
+             name and Not you; the link asks for no class code (H7).
 Seen to fail (2026-12-18) on the code before the change: "375 light: the Join field never appeared".
 """
 import base64, json, os, shutil, subprocess, sys, tempfile, time
@@ -41,6 +44,7 @@ WIDTHS = (375, 1440)
 BUNDLE = os.path.join(ROOT, 'catalog', 'plays', 'castable-scripts.json')
 ADULT, CLASSROOM, OPENED = 'AD47KT', 'C4S5RM', ['7K3M9Q', '9T4N8R', '2W6P3D', '5H8J4F']
 CLASS_CODE = 'ABCD2345'
+CARD_CODE = 'CARD2345'
 
 STUB = r"""(() => {
   const F = __F__;
@@ -104,6 +108,16 @@ STUB = r"""(() => {
     if (p === '/v1/plays/productions/P1/assignments' && method === 'PUT') return json({ assignments: body.assignments });
     if (p === '/v1/plays/productions/P1/takes/inbox') return later(20000, () => new Response(null, { status: 204 }));
     if (p === '/v1/plays/finished') return json({ productions: [], next_cursor: null });
+    if (p === '/v1/plays/seat/join') {
+      if (body.code === F.klass.code) return json({ error: 'seat_required' }, 409);
+      if (body.code !== F.cards.code) return json({ error: 'class_not_found' }, 404);
+      if (!/^[0-9]{4}$/.test(body.pin || '')) return json({ error: 'seat_pin_required' }, 400);
+      if (body.pin === F.cards.locked) return json({ error: 'seat_pin_locked', detail: 300 }, 429);
+      if (body.pin !== F.cards.pin) return json({ error: 'seat_pin_wrong' }, 403);
+      return json({ seat_key: 'card-K1', seat: { id: 'K1', label: F.cards.label }, class: { id: 'C3', name: F.cards.name, under13: true } }, 201);
+    }
+    if (p === '/v1/plays/seat/list' && body.code === F.cards.code) return json({ error: 'joining_locked' }, 403);
+    if (p === '/v1/plays/seat' && headers['x-seat-key'] === 'card-K1') return json({ seat: { id: 'K1', label: F.cards.label }, class: { id: 'C3', name: F.cards.name, under13: true }, productions: [] });
     if (p === '/v1/plays/seat/list') return body.code === F.klass.code ? json({ class: { id: 'C1', name: F.klass.name }, seats: F.klass.seats.map((s) => ({ id: s.id, label: s.label, taken: false })) }) : json({ error: 'class_not_found' }, 404);
     if (p === '/v1/plays/seat/claim') return json({ seat_key: `seat-${body.seat}`, seat: { id: body.seat }, class: { id: 'C1', name: F.klass.name, under13: false } }, 201);
     if (p === '/v1/plays/seat') return json({ seat: { id: 'S1', label: F.klass.seats[0].label }, class: { id: 'C1', name: F.klass.name, under13: false }, productions: [] });
@@ -175,6 +189,7 @@ def main():
         'adult': ADULT, 'classroom': CLASSROOM, 'opened': OPENED,
         'script': {'id': script['id'], 'revision': script['revision'], 'title': script['title']},
         'cast': [{'id': l['id'], 'part': part(l)} for l in script['lines']],
+        'cards': {'code': CARD_CODE, 'name': 'Room 9', 'label': 'Maya', 'pin': '0427', 'locked': '9999'},
         'klass': {'id': 'C1', 'name': 'Room 7', 'code': CLASS_CODE, 'under13': False, 'school_consent': False, 'ends_on': '2027-07-31', 'deletes_on': None, 'members': [], 'seats': seats},
         'production': {'id': 'P1', 'scriptID': script['id'], 'scriptRevision': script['revision'], 'title': script['title'], 'class_id': 'C1', 'director': 'teacher',
                        'parts': {}, 'takes': [], 'chosen': {}, 'reviews': {}, 'assignments': [], 'members': [], 'next': None, 'uploads': True},
@@ -234,7 +249,7 @@ def main():
                 t0 = time.time()
                 while not ev(f"!!({js})"):
                     if time.time() - t0 > secs:
-                        bad(f'{what} never appeared (page errors: {ev("JSON.stringify(window.__errors)")})'); shot('timeout'); return False
+                        bad(f'{what} never appeared (page errors: {ev("JSON.stringify(window.__errors)")}; at {ev("location.search")}; calls {ev("JSON.stringify(window.__worker.slice(-4))")})'); shot('timeout'); return False
                     time.sleep(0.2)
                 return True
 
@@ -298,6 +313,41 @@ def main():
             join('#view-record', 'abcd 2345')
             if not wait("!document.getElementById('view-readroom').hidden && document.querySelectorAll('#readroom-body .rr-name').length === 6", "the class's names from a typed class code"): return
             shot('parts-names')
+
+            # ---- A Seat cards class (PLAYS-DESIGN 12.4, H7): the code lists nothing; the PIN opens one seat, and only then its name ----
+            ev("sessionStorage.removeItem('ed.seats'); ReadUI.holdClass(null); true")
+            go('?view=record&mute=1')
+            if not wait("document.querySelector('#view-record .join-form input')", 'the Join field'): return
+            join('#view-record', 'card 2345')
+            if not wait("!document.getElementById('view-readroom').hidden && document.querySelector('#readroom-body .pin-input')", 'the PIN field from a typed card class code'): return
+            alerts = "[...document.querySelectorAll('#readroom-body [role=alert]')].map((n) => n.textContent).join('|')"
+            listed = ev("document.querySelectorAll('#readroom-body .rr-name').length + (document.getElementById('readroom-body').textContent.includes('Maya') ? 100 : 0)")
+            if listed: bad('the code alone shows a name')
+            if ev("document.querySelector('#readroom-body .pin-input').inputMode") != 'numeric': bad('the PIN field does not ask for the number pad')
+            shot('cards-pin')
+            def pin(typed, words, what):
+                ev(f"(() => {{ const i = document.querySelector('#readroom-body .pin-input'); i.value = {json.dumps(typed)}; i.form.requestSubmit(); }})()")
+                return wait(f"{alerts}.includes({json.dumps(words)})", what, 8)
+            if not pin('12', 'Type the PIN on your card.', 'the sentence for a short PIN'): return
+            if not pin('1234', 'No card has that PIN.', 'the sentence for a wrong PIN'): return
+            if ev("document.querySelector('#readroom-body .pin-input').value"): bad('a wrong PIN stays in the field')
+            if ev("document.getElementById('readroom-body').textContent.includes('Maya')"): bad('a wrong PIN shows a name')
+            shot('cards-pin-wrong')
+            if not pin('9999', 'Too many wrong PINs. Ask your teacher.', 'the sentence for a closed card door'): return
+            ev("Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false }); dispatchEvent(new Event('offline')); true")
+            pin('0427', 'You are offline.', 'the sentence offline')
+            ev("Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true }); dispatchEvent(new Event('online')); true")
+            if not pin('0427', '', 'the PIN accepted'): return
+            if not wait("(document.querySelector('#readroom-body .parts-head .section-header') || {}).textContent === 'Maya · Room 9'", "the seat's own name, once the PIN is right"): return
+            if not ev("[...document.querySelectorAll('#readroom-body .parts-head button')].some((b) => b.textContent.trim() === 'Not you')"): bad('the seat has no Not you')
+            shot('cards-seat')
+            # A class link from a seat card asks only for the PIN.
+            ev("sessionStorage.removeItem('ed.seats'); ReadUI.holdClass(null); true")
+            go(f'?read-room=parts&mute=1#class={CARD_CODE}')
+            if not wait("document.querySelector('#readroom-body .pin-input')", "the PIN field from a seat card's link"): return
+            if ev("(() => { const f = document.querySelector('#readroom-body .class-code-input'); return !!f && !!f.getClientRects().length; })()"): bad("a seat card's link asks for the class code")
+            if ev('location.hash'): bad(f'the class code stayed in the address: {ev("location.hash")}')
+            shot('cards-link')
 
             # ---- The leader: the share card opens itself, once (W02) ----
             go(f'?play={script["id"]}&mute=1')

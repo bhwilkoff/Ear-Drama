@@ -651,6 +651,21 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   prefers shows) remains a client design item (gap-worker-catalog redesign 1). CT-07's music leftovers: about 20
   AFRS music-show episodes newly shown.
 
+### Tick 43, 2026-12-19 16:45 Mountain: seat cards, so a class code alone opens nothing (H7; 1.2.47; Worker 341fcae9)
+- The whole class-access redesign, built by an Opus agent: Seat cards for every class a 1.3 client makes and
+  always for an under-13 class; 4-digit PINs kept only as a salted SHA-256, returned once; wrong PINs close the
+  card door (12 in 10 minutes, 30 a UTC day; one D1 write each); New PIN, Print seat cards (QR to /parts#class=),
+  Way in, New code. Verified: 731 Worker tests, 26 mutants caught, the card page prints 2 pages for 10 cards on
+  A4 and Letter, frames read at 375 light and dark.
+- DEPLOYED IN ORDER: migration 0015 applied through the Cloudflare connector (the stored wrangler token cannot
+  reach D1: code 7403; the migration was run statement by statement and recorded in `d1_migrations`;
+  production held one class, no under-13 class and no seats, so nothing existing changed), then the Worker, then
+  the web. Probes: the new routes answer, the old seat route is unchanged.
+- Cost and limit: students on 1.2.x apps cannot join a class a teacher makes on the web until Apple and Android
+  ship the PIN step (`H7-PORT-NOTES.md`); they can join on the web. The leaked-code case: about a 9-in-100 daily
+  chance of finding a seat not yet on a device; New code is the answer. The TV-compat guard caught one `inset`
+  in the card page's CSS before it deployed.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

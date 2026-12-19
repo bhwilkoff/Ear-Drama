@@ -58,4 +58,25 @@ assert.strictEqual(Number(/CLASS_CODE_LENGTH = (\d+)/.exec(worker)[1]), J.CLASS_
 const normalizeClassCode = new Function(`return ${/export const normalizeClassCode = ([\s\S]*?);\n/.exec(worker)[1]}`)();
 for (const typed of ['abcd 2345', 'OIL0-1234', 'ABCD2345']) assert.strictEqual(J.classCode(typed), normalizeClassCode(typed), `class code: ${typed}`);
 
+// Seat cards (PLAYS-DESIGN §12.4): a PIN as typed, the refusal words, and 8 cards to a printed page.
+assert.strictEqual(R.cleanPin('0427'), '0427');
+assert.strictEqual(R.cleanPin(' 04 27 '), '0427', 'spaces forgiven');
+for (const bad of ['', '427', '04271', 'o427', '04-27', null, undefined]) assert.strictEqual(R.cleanPin(bad), null, `refused PIN: ${bad}`);
+const seats = fs.readFileSync(path.join(__dirname, '../worker/src/plays-seats.js'), 'utf8');
+assert.ok(/const PIN = \/\^\[0-9\]\{4\}\$\/;/.test(seats), "the Worker's PIN is four digits too");
+const words = {
+  seat_pin_required: 'Type the PIN on your card.',
+  seat_pin_wrong: 'No card has that PIN.',
+  seat_pin_locked: 'Too many wrong PINs. Ask your teacher.',
+  seat_cards_required: 'An under-13 class joins by seat card.',
+  joining_locked: 'Joining is locked.',
+};
+for (const [code, line] of Object.entries(words)) assert.strictEqual(R.refusal(code), line, `refusal ${code}`);
+for (const code of ['seat_pin_required', 'seat_pin_wrong', 'seat_pin_locked', 'seat_cards_required', 'joining_locked']) {
+  assert.ok(seats.includes(`"${code}"`) || fs.readFileSync(path.join(__dirname, '../worker/src/plays.js'), 'utf8').includes(`"${code}"`), `the Worker answers ${code}`);
+}
+const pages = R.cardPages(Array.from({ length: 17 }, (_, i) => i));
+assert.deepStrictEqual(pages.map((p) => p.length), [8, 8, 1], '8 cards a page');
+assert.deepStrictEqual(R.cardPages([]), []);
+
 console.log('join: PASS');

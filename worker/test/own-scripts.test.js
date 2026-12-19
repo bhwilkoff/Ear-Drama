@@ -91,18 +91,21 @@ async function sharedWithZoe(label, over = {}) {
   return { ...x, inv, zoe };
 }
 
-const claimThenLoseConsent = async (c, t, seat) => {
+const claimThenLoseConsent = async (c, t, seat, pin) => {
   // A class's code names no seat without consent; a key held from before is still stopped at its upload.
   if (c.under13) await env.DB.prepare("INSERT INTO play_school_consents (class_id, user_id, policy_version, reference, recorded_at) VALUES (?1, ?2, 'v', 'r', 1)").bind(c.id, t.user_id).run();
-  const r = await call("POST", "/v1/plays/seat/claim", { body: { code: c.code, seat } });
+  const r = c.under13
+    ? await call("POST", "/v1/plays/seat/join", { body: { code: c.code, pin } })
+    : await call("POST", "/v1/plays/seat/claim", { body: { code: c.code, seat } });
   if (c.under13) await env.DB.prepare("DELETE FROM play_school_consents WHERE class_id = ?1").bind(c.id).run();
   return r;
 };
 async function klass(label, { under13 = false } = {}) {
   const teacher = await person(`${label}-teacher`);
   const c = await (await call("POST", "/v1/plays/classes", { token: teacher.access_token, body: { name: "Room 9", under13 } })).json();
-  const seats = (await (await call("POST", `/v1/plays/classes/${c.id}/seats`, { token: teacher.access_token, body: { labels: ["Lucy", "Tom"] } })).json()).seats;
-  const seat = await made(await claimThenLoseConsent(c, teacher, seats[0].id));
+  const added = await (await call("POST", `/v1/plays/classes/${c.id}/seats`, { token: teacher.access_token, body: { labels: ["Lucy", "Tom"] } })).json();
+  const seats = added.seats;
+  const seat = await made(await claimThenLoseConsent(c, teacher, seats[0].id, added.pins[seats[0].id]));
   return { teacher, c, seats, key: seat.seat_key };
 }
 async function classScript(label, opts = {}) {

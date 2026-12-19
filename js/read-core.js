@@ -309,6 +309,10 @@ const ReadCore = (() => {
     seat_in_use: 'Someone is already in on another device.',
     seat_key_required: 'Pick your name again.',
     seat_required: 'Pick your name.',
+    seat_pin_required: 'Type the PIN on your card.',
+    seat_pin_wrong: 'No card has that PIN.',
+    seat_pin_locked: 'Too many wrong PINs. Ask your teacher.',
+    seat_cards_required: 'An under-13 class joins by seat card.',
     part_taken: 'Someone holds that part.',
     leader_only: 'Only the leader moves the reading.',
     stale: 'The reading moved on.',
@@ -333,6 +337,11 @@ const ReadCore = (() => {
     submitted: 'A published play stays.',
   };
   const refusal = (code) => REFUSALS[code] || 'Ear Drama could not be reached.';
+
+  /** A seat card's PIN as typed: four digits, spaces forgiven (PLAYS-DESIGN §12.4); null for anything else. */
+  const cleanPin = (typed) => { const d = String(typed == null ? '' : typed).replace(/\s+/g, ''); return /^[0-9]{4}$/.test(d) ? d : null; };
+  /** Seat cards in pages of `per` (8: two across, four down, on A4 or Letter). */
+  const cardPages = (cards, per = 8) => { const out = []; for (let i = 0; i < cards.length; i += per) out.push(cards.slice(i, i + per)); return out; };
 
   /* ---- The casting board (PLAYS-DESIGN §12.4) ---- */
 
@@ -460,7 +469,7 @@ const ReadCore = (() => {
     normalizeCode, codeFromBytes, clockOffset, canLead, partsOf, whoReads, nextMine, leaderGone, liveMembers,
     NAME_MAX, cleanName, receiverOf, recordRefusal, leaderName, readerName, shouldRecord, settleJustDid, takeRows,
     canRemove, removable, roomOf, newer, castOf, mineIndexes, step, sceneStart, nextLine, waitingFor, refusal,
-    partFacts, seatTotals, fillEvenly, seatsWithoutLines, shareLines, sceneRanges, toWire,
+    partFacts, seatTotals, fillEvenly, seatsWithoutLines, shareLines, sceneRanges, toWire, cleanPin, cardPages,
   };
 })();
 if (typeof module !== 'undefined') module.exports = ReadCore;

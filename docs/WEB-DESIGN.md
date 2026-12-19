@@ -931,7 +931,7 @@ web app follows today.
      tested by `js/join.test.js`). Beside Add a script from 720 px; its own row under the
      heading below that. It takes a reading's code (six characters: the room is asked for
      first, so "No reading with that code." is said here, then `?read-room={CODE}`), a class's
-     code (eight: the class's names at Your parts, §4.20, with no account), or a pasted
+     code (eight: the PIN field or the class's names at Your parts, §4.20, with no account), or a pasted
      eardrama.org link (a reading's or a class's is opened in place; any other page of the
      site is gone to; another site is refused). Case, spaces and dashes are forgiven.
      Refusals, one sentence under the field, the field kept: "That is not a code or an Ear
@@ -1637,11 +1637,19 @@ web app follows today.
      script was not sent." with **Try again**; a removed one, "This script was removed." Export class adds each own
      script's lines, from this browser or the Worker; one that does not load is said, and the rest is saved.
   5. **Review** (item 7).
-  5a. **Seats**: one row per name with "On a device" when claimed, **Release** (a claimed seat)
-     and **Remove** (`confirm()`, it drops the seat's casting); under them a `<textarea>`
-     "Names, one a line" and **Add**, its refusals listed under it by name. Empty: one fact,
-     "No names yet.", and the textarea is the one action.
-  5b. **Class**: when it ends, Change date, Export class, Delete class.
+  5a. **Seats**: one row per name with "On a device" when claimed, **New PIN** (a Seat cards
+     class: PLAYS-DESIGN §12.4; it opens item 9's page with that seat's one card), **Release** (a
+     claimed seat) and **Remove** (`confirm()`, it drops the seat's casting); then **Print seat
+     cards** (a Seat cards class with names; item 9); under them a `<textarea>` "Names, one a
+     line" and **Add**, its refusals listed under it by name. Empty: one fact, "No names yet.",
+     and the textarea is the one action.
+  5b. **Class**: when it ends, Change date, **Way in** (a native select, **Seat cards** or **Code
+     and name**, `PATCH { access }`; absent for an under-13 class, which is always Seat cards),
+     **New code** (`confirm()`: "Give the class a new code? The old code stops working."; it also
+     reopens a card door closed by wrong PINs), Export class, Delete class. A class made on the
+     web is a Seat cards class (`createClass` sends `access: "card"`); the choice is made here,
+     not at making, since one select is fewer words than a question nobody can answer before
+     the class exists.
   6. **The casting board** (`?class={id}&cast={production id}`): the seats as draggable chips
      with their totals (lines, words; tabular), then the parts largest first, each row the part
      name in its hue, its facts (lines, words, scenes, longest speech) and a native `<select>` of
@@ -1683,14 +1691,33 @@ web app follows today.
      changes, never once at draw (W27): on the browser's `offline` event "You are offline."
      stands under the head and every write is disabled; on `online` they come back and a
      stopped pickup starts again, with no reload. The casting board's Save follows the same rule.
+  9. **Seat cards** (H7, PLAYS-DESIGN §12.4): Print seat cards asks `POST /classes/:id/cards`
+     (a fresh PIN for each seat on no device) and opens a page above the app (`#seat-cards`, a
+     fixed section, Escape or **Done** closes it and forgets the PINs): the class name (h1),
+     **Print** (`window.print()`) and **Done**, then the cards, each black on white in both themes
+     as it prints, with a dashed cut line: the class, the seat's name, the PIN at the page-title
+     size, the QR code of `/parts#class={CODE}` (`ShareCard.qr`), the address and the code 4 + 4.
+     On screen the cards flow one to a row at 375 px and more across when wider; printed
+     (`@media print`), everything else in `<body>` is hidden and the cards are 8 to a page, two
+     across and four down, 62 mm tall on 12 mm margins, which fits A4 and Letter alike
+     (`ReadCore.cardPages`). Every seat on a device: "Every seat is on a device." No tracking, no
+     request beyond the one that made the PINs. Gate: `tools/web_fit_class.py` (prints 10 cards to
+     PDF on A4 and Letter and counts 2 pages each).
 
 
 - **§4.20 Your parts and Relay across time** (`?read-room=parts`, lighting Record; PLAYS-DESIGN §12.11;
   `native-platform-first`, `mobile-first-density-design`). Code: `js/parts-ui.js` (the page),
   `js/relay-core.js` (the sender's rules, no DOM), `js/relay-watch.js` (one sender per production,
   started with the app when this device has takes to pass through); every call is `API.plays`.
-  1. **Your parts** (a seat at home). No seat yet: the class code, then the class's names as buttons
-     (the join page's own two steps; no account, nothing typed but the code). **A seat only stored
+  1. **Your parts** (a seat at home). No seat yet: the class code, then the way the class lets a
+     student in (`ReadUI.classWay`: a join with no PIN, which names nobody). A **Seat cards** class
+     asks for the **PIN** (`ReadUI.pinStep`: four digits, `inputmode="numeric"`, **Join**; a class
+     link `#class=CODE` goes straight to it) and shows the seat's name only once the PIN is right;
+     its sentences are PLAYS-DESIGN §12.4's (`seat_pin_required`, `seat_pin_wrong`,
+     `seat_pin_locked`, `seat_in_use` with "Your teacher can free it.", offline). A **Code and
+     name** class shows its names as buttons (the join page's own two steps; no account, nothing
+     typed but the code). The join page's class step (a class room's seatless device) takes the
+     same two ways. **A seat only stored
      on the device** (a production linked to it, from an earlier tab) is not shown: the page
      asks who is here first, the stored names as buttons with **Not you** (December 2026 audit
      W20, the shared-cart rule of §4.17 item 2); the name's button takes the seat up again in
