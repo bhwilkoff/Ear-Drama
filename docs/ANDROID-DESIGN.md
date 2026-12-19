@@ -378,7 +378,9 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
 - **§4.2 Browse** (was Series) lists radio series; the plays moved to
   Record (§4.9a, Decision 075), so the Kind chip and every clause below
   about plays in Browse are replaced. A Kind chip (Any kind, Series, Plays) and a "Has a script"
-  chip lead its row of `FilterChip`s; a play carries no genre, decade, or
+  chip lead its row of `FilterChip`s (when any filter is on, **Clear** leads the row and the set chips stand next
+  to it, so none is off screen; "Has a script" and the show or single-recording switch are part of the query, so
+  the list, its counts and every facet agree: `BrowseFilter.seriesKeys`, `showLine`); a play carries no genre, decade, or
   network, so setting one narrows to series, and "Has a script" keeps the
   rows whose record carries a usable script: the plays, and the series
   with an episode whose `script` is set (contract §3.1). A play row
@@ -410,8 +412,8 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   name and the buttons stay on the first screen (Lux Radio Theater's 2:1 hero had filled it).
   A plate so capped (under 70% of the board's width, `ItemLead.cappedPlate`) stands left of the words, as an upright picture
   does, never alone at the top with an empty band beside it (V8 follow-up, 2026-11-20).
-- **§4.3 A series page** shows years and count, then Follow (Following
-  once followed, a tonal button), then its broadcast seasons as
+- **§4.3 A series page** shows years and count, then **Play** (the ink button: the first episode shown), Follow (Following
+  once followed, a tonal button; December audit F15), then its broadcast seasons as
   `FilterChip`s, a segmented scope and never a push, the oldest selected
   first; the episodes of that season run oldest first. Follow writes the
   store sync carries (`UserStore.setFollowing`, §2.3); an unfollow is a
@@ -728,7 +730,7 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   with "34 MB of 126 MB" and a
   Cancel `TextButton`; once here the 28 Kokoro voices as the same radio rows with play
   buttons ("Heart (Kokoro)", best grade first), a "Delete downloaded voices (107 MB)"
-  `TextButton`, and the attribution line in `labelMedium`. The model (`kokoro-v2-manifest.json`'s
+  `TextButton` (which asks first, with the size), and the attribution line in `labelMedium`. The model (`kokoro-v2-manifest.json`'s
   three files from the Release `kokoro-model`: the q8 model, since v1's q8f16 renders NaN on
   ONNX Runtime Android) is fetched by `kokoro/KokoroModelStore.kt`
   on the one Ktor client in the app's scope (leaving the sheet does not stop it), resumed
@@ -1120,8 +1122,8 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   5. **The microphone check** takes the dock's status row and transport at the first press of a process that
      would open the microphone, after the `RECORD_AUDIO` request: the input's name
      (`AudioRecord.getRoutedDevice().productName`); the level meter in `onSurface`, never the record color;
-     a fact row with the Material `Headphones` or `VolumeUp` icon and "Headphones" or "No
-     headphones", read from `AudioManager.getDevices(GET_DEVICES_OUTPUTS)` and again from an
+     a fact row with the Material `Headphones` icon and "Headphones on" or "No
+     headphones" (the web's words), read from `AudioManager.getDevices(GET_DEVICES_OUTPUTS)` and again from an
      `AudioDeviceCallback`; without headphones the caption "Cues are shown, not played." in
      `onSurfaceVariant`, never the error color; then one filled **Start recording**, disabled until the
      meter has moved for one second. Silence for 3 seconds: "No sound from this microphone." One `MicCheck`
@@ -1130,6 +1132,14 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
      `VOICE_COMMUNICATION` start with `AcousticEchoCanceler` are removed.
   6. **Without headphones** no cue plays while recording: `VOICE_PERFORMANCE`, `Take.Capture.Room`, `heard`
      empty. A headset removed mid-cue stops the cue and does not open the microphone.
+     *As built 2026-12-19* (`plays/MicCheck.kt`, `RoomFloor` and `LineLength` in `PlayAudioMath.kt`, `ui/screens/MicCheckView.kt`;
+     `MicCheckTest` runs `room_floor.json`, with a CI mutant that takes the mean of every frame): the route is read at
+     every cue, so a headset pulled mid-session changes the next line; the lit cue lines are `RecordingSession.lit`
+     (the cue card's edge in the recorder). A reading room's check asks nothing about headphones (no cue plays there),
+     and neither does the Sound part's. The studio sheet's **Microphone** row ends the session and asks the check again.
+     **A line that never ends** (§4.7 rule 6): at 2 x words/2.5 + 3 s after its onset the Stop control wears a pulsing
+     ring (a still, wider one when animation is off) and says "Press Stop when you finish."; a take is cut at 3 minutes
+     and kept. A performed sound cue has only the cut. The own-sound recorder's denial has **Open settings**.
   7. **Recorded.** The head board's fact, Yours and Library's Making rows read "Recorded" when
      `Relay.isComplete`; "Finished", `listenedThrough` as a state and the no-seek rule are removed. The cast
      sheet opens with the finished block above the parts: **Play** (filled; a `Slider` that seeks freely),

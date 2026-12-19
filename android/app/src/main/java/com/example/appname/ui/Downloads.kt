@@ -97,11 +97,19 @@ fun DownloadButton(detail: EpisodeDetail, folded: Boolean, modifier: Modifier = 
                 )
             }
         }
-        DownloadRecord.State.Downloaded -> IconButton(
-            onClick = { downloads.remove(id) },
-            modifier = modifier.size(48.dp).tvFocusMark(),
-        ) {
-            Icon(Icons.Filled.CheckCircle, contentDescription = "Remove Download, ${byteText(record.receivedBytes)}")
+        DownloadRecord.State.Downloaded -> {
+            var menu by remember { mutableStateOf(false) }
+            Box(modifier.size(48.dp)) {
+                IconButton(onClick = { menu = true }, modifier = Modifier.size(48.dp).tvFocusMark()) {
+                    Icon(Icons.Filled.CheckCircle, contentDescription = "Downloaded, ${byteText(record.receivedBytes)}. Options")
+                }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Remove download · ${byteText(record.receivedBytes)}") },
+                        onClick = { menu = false; downloads.remove(id) },
+                    )
+                }
+            }
         }
         DownloadRecord.State.Failed -> IconButton(onClick = start, modifier = modifier.size(48.dp).tvFocusMark()) {
             Icon(Icons.Outlined.Refresh, contentDescription = "Download failed. Try Again", tint = AppSemantics.colors.error)
@@ -220,7 +228,7 @@ fun DownloadsScreen(onBack: () -> Unit, onOpenEpisode: (String) -> Unit) {
 }
 
 @Composable
-private fun ConfirmRemove(title: String, action: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+internal fun ConfirmRemove(title: String, action: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },

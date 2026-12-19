@@ -14,6 +14,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
@@ -41,6 +43,7 @@ import com.example.appname.data.SeriesRow
 import com.example.appname.navigation.SiteLinks
 import com.example.appname.ui.AboutBlock
 import com.example.appname.ui.ActionRow
+import com.example.appname.ui.playButtonColors
 import com.example.appname.ui.ClaimTvFocus
 import com.example.appname.ui.EmptyMessage
 import com.example.appname.ui.EpisodeListItem
@@ -136,7 +139,7 @@ fun SeriesScreen(key: String, onBack: () -> Unit, onOpenEpisode: (String) -> Uni
                 LazyColumn(Modifier.widthIn(max = 720.dp).fillMaxSize(), contentPadding = padding) {
                     // §4.3: the web's Follow and Following; the store is the one sync carries (§2.3).
                     val on = (following as? Loadable.Ready)?.value == true
-                    seriesHead(series, on, onOpenGenre = onOpenGenre) {
+                    seriesHead(series, on, onOpenGenre = onOpenGenre, onPlay = rows.firstOrNull()?.let { first -> { container.playback.play(first) } }) {
                         haptics(Haptic.Selection)
                         scope.launch { container.user.setFollowing(seriesKey, !on) }
                     }
@@ -177,7 +180,7 @@ fun SeriesScreen(key: String, onBack: () -> Unit, onOpenEpisode: (String) -> Uni
 }
 
 /** The series page down to the pictures row: the head board, its credit, the one button row, About, the gallery. */
-fun LazyListScope.seriesHead(series: SeriesRow, following: Boolean, onOpenGenre: (String) -> Unit = {}, toggle: () -> Unit) {
+fun LazyListScope.seriesHead(series: SeriesRow, following: Boolean, onOpenGenre: (String) -> Unit = {}, onPlay: (() -> Unit)? = null, toggle: () -> Unit) {
     item(key = "head") {
         val genreKey = series.genre
         val genreName = genreKey?.let { DisplayVocabulary.genreName(it) }
@@ -202,6 +205,12 @@ fun LazyListScope.seriesHead(series: SeriesRow, following: Boolean, onOpenGenre:
             // §4.3: the web's Follow and Following; the store is the one sync carries (§2.3).
             ActionRow(Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S3.dp)) { fit ->
                 val grow = Modifier.weight(1f).tvFocusMark()
+                if (onPlay != null) {
+                    Button(onClick = onPlay, modifier = grow, colors = playButtonColors()) {
+                        Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                        Text("Play", Modifier.padding(start = Spacing.S2.dp), maxLines = 1)
+                    }
+                }
                 if (following) {
                     FilledTonalButton(onClick = toggle, modifier = grow) {
                         Icon(Icons.Filled.Check, contentDescription = null)

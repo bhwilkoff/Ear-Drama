@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,6 +42,9 @@ class SearchFilterState(
     var singles by mutableStateOf(singles)
 
     val filters: SearchFilters get() = SearchFilters(genre, network, decade, hasScript, sort)
+
+    /** A filter is on (the order is a way of listing, not a filter). */
+    val isSet: Boolean get() = genre != null || network != null || decade != null || hasScript
 
     fun apply(f: SearchFilters) {
         genre = f.genre; network = f.network; decade = f.decade; hasScript = f.hasScript; sort = f.sort
@@ -83,31 +87,29 @@ fun SearchFilterRow(
     onJump: (String) -> Unit = {},
 ) {
     val haptics = rememberHaptics()
-    LazyRow(
-        modifier = modifier,
-        contentPadding = PaddingValues(horizontal = Spacing.S4.dp),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp),
-    ) {
+    val number = NumberFormat.getIntegerInstance(Locale.US)
+    val named = genres.mapNotNull { g -> DisplayVocabulary.genreName(g)?.let { g to it } }
+    // Every chip in the row's order, each with whether it is set; when anything is, the set ones lead so none is off screen.
+    val chips = buildList<FilterEntry> {
         if (scriptAvailable) {
-            item(key = "script") {
+            add(FilterEntry("script", state.hasScript) {
                 FilterChip(
                     selected = state.hasScript,
                     onClick = { state.hasScript = !state.hasScript; haptics(Haptic.Selection) },
                     label = { Text("Has a script") },
                     modifier = Modifier.tvFocusMark(),
                 )
-            }
+            })
         }
-        item(key = "sort") {
+        add(FilterEntry("sort", false) {
             MenuChip(
                 label = state.sort.label,
                 selected = state.sort != SeriesSort.Popular,
                 choices = SeriesSort.entries.map { it to it.label },
                 onChoose = { if (it != state.sort) { state.sort = it; haptics(Haptic.Selection) } },
             )
-        }
-        item(key = "network") {
-            val number = NumberFormat.getIntegerInstance(Locale.US)
+        })
+        add(FilterEntry("network", state.network != null) {
             MenuChip(
                 label = state.network ?: "Network",
                 selected = state.network != null,
@@ -115,31 +117,55 @@ fun SearchFilterRow(
                     networks.map { it.first to "${it.first} (${number.format(it.second)})" },
                 onChoose = { if (it != state.network) { state.network = it; haptics(Haptic.Selection) } },
             )
+        })
+        for (l in letters) {
+            add(FilterEntry("az$l", false) {
+                FilterChip(
+                    selected = false,
+                    onClick = { onJump(l); haptics(Haptic.Selection) },
+                    label = { Text(l) },
+                    modifier = Modifier.tvFocusMark(),
+                )
+            })
         }
-        items(letters, key = { "az$it" }) { l ->
-            FilterChip(
-                selected = false,
-                onClick = { onJump(l); haptics(Haptic.Selection) },
-                label = { Text(l) },
-                modifier = Modifier.tvFocusMark(),
-            )
+        for (d in decades) {
+            add(FilterEntry("d$d", state.decade == d) {
+                FilterChip(
+                    selected = state.decade == d,
+                    onClick = { state.decade = if (state.decade == d) null else d; haptics(Haptic.Selection) },
+                    label = { Text("${d}s") },
+                    modifier = Modifier.tvFocusMark(),
+                )
+            })
         }
-        items(decades, key = { "d$it" }) { d ->
-            FilterChip(
-                selected = state.decade == d,
-                onClick = { state.decade = if (state.decade == d) null else d; haptics(Haptic.Selection) },
-                label = { Text("${d}s") },
-                modifier = Modifier.tvFocusMark(),
-            )
-        }
-        val named = genres.mapNotNull { g -> DisplayVocabulary.genreName(g)?.let { g to it } }
-        items(named, key = { "g${it.first}" }) { (g, name) ->
-            FilterChip(
-                selected = state.genre == g,
-                onClick = { state.genre = if (state.genre == g) null else g; haptics(Haptic.Selection) },
-                label = { Text(name) },
-                modifier = Modifier.tvFocusMark(),
-            )
+        for ((g, name) in named) {
+            add(FilterEntry("g$g", state.genre == g) {
+                FilterChip(
+                    selected = state.genre == g,
+                    onClick = { state.genre = if (state.genre == g) null else g; haptics(Haptic.Selection) },
+                    label = { Text(name) },
+                    modifier = Modifier.tvFocusMark(),
+                )
+            })
         }
     }
+    val ordered = if (state.isSet) chips.sortedByDescending { it.set } else chips
+    LazyRow(
+        modifier = modifier,
+        contentPadding = PaddingValues(horizontal = Spacing.S4.dp),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp),
+    ) {
+        if (state.isSet) {
+            item(key = "clear") {
+                AssistChip(
+                    onClick = { state.clear(); haptics(Haptic.Selection) },
+                    label = { Text("Clear") },
+                    modifier = Modifier.tvFocusMark(),
+                )
+            }
+        }
+        items(ordered, key = { it.key }) { it.content() }
+    }
 }
+
+private class FilterEntry(val key: String, val set: Boolean, val content: @Composable () -> Unit)

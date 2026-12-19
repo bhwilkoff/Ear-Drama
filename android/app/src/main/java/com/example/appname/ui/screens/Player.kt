@@ -34,6 +34,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -121,7 +122,9 @@ fun MiniPlayer(onExpand: () -> Unit) {
     val title = episodeTitle(episode)
     Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, tonalElevation = 2.dp) {
         Column {
-            if (now.durationMs > 0) {
+            if (now.playWhenReady && now.buffering && !now.isPlaying) {
+                LinearProgressIndicator(Modifier.fillMaxWidth().semantics { contentDescription = "Loading" }, color = OnAir.colors.play)
+            } else if (now.durationMs > 0) {
                 LinearProgressIndicator(
                     progress = { (now.positionMs.toFloat() / now.durationMs).coerceIn(0f, 1f) },
                     modifier = Modifier.fillMaxWidth(),
@@ -147,8 +150,9 @@ fun MiniPlayer(onExpand: () -> Unit) {
 
 @Composable
 internal fun PlayPauseButton(now: NowPlaying, engine: PlaybackEngine, filled: Boolean, enabled: Boolean, modifier: Modifier = Modifier) {
-    val icon = if (now.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow
-    val label = if (now.isPlaying) "Pause" else "Play"
+    val loading = now.playWhenReady && now.buffering && !now.isPlaying
+    val icon = if (now.isPlaying || loading) Icons.Filled.Pause else Icons.Filled.PlayArrow
+    val label = if (loading) "Loading" else if (now.isPlaying) "Pause" else "Play"
     if (filled) {
         FilledIconButton(
             onClick = engine::togglePlay,
@@ -159,11 +163,17 @@ internal fun PlayPauseButton(now: NowPlaying, engine: PlaybackEngine, filled: Bo
                 contentColor = OnAir.colors.onPlay,
             ),
         ) {
-            Icon(icon, contentDescription = label, modifier = Modifier.size(40.dp))
+            Box(contentAlignment = Alignment.Center) {
+                if (loading) CircularProgressIndicator(Modifier.size(60.dp), color = OnAir.colors.onPlay, strokeWidth = 3.dp)
+                Icon(icon, contentDescription = label, modifier = Modifier.size(40.dp))
+            }
         }
     } else {
         IconButton(onClick = engine::togglePlay, enabled = enabled) {
-            Icon(icon, contentDescription = label, tint = if (enabled) OnAir.colors.play else LocalContentColor.current)
+            Box(contentAlignment = Alignment.Center) {
+                if (loading) CircularProgressIndicator(Modifier.size(36.dp), color = OnAir.colors.play, strokeWidth = 2.dp)
+                Icon(icon, contentDescription = label, tint = if (enabled) OnAir.colors.play else LocalContentColor.current)
+            }
         }
     }
 }
@@ -267,14 +277,25 @@ fun PlayerSheet(
                     modifier = Modifier.padding(top = Spacing.S2.dp),
                 )
             }
-            PositionSlider(now, engine, enabled = !guest)
+            val live = LocalAppContainer.current.live
+            val liveDay by live.day.collectAsState()
+            val liveStation by live.station.collectAsState()
+            val onAir = liveDay != null || liveStation != null
+            if (onAir) {
+                Text(
+                    listOfNotNull("On the air", liveStation?.let { com.example.appname.data.DisplayVocabulary.genreName(it) }).joinToString(" \u00B7 "),
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(top = Spacing.S2.dp),
+                )
+            }
+            PositionSlider(now, engine, enabled = !guest && !onAir)
             // On a TV the sheet takes the D-pad on Play or Pause (§9.2); every control wears the ring.
             ClaimTvFocus(playPause, episode.id)
             Row(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.S6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onClick = engine::skipBack, enabled = !guest, modifier = Modifier.size(56.dp).tvFocusMark()) {
+                IconButton(onClick = engine::skipBack, enabled = !guest && !onAir, modifier = Modifier.size(56.dp).tvFocusMark()) {
                     Icon(
                         painterResource(androidx.media3.session.R.drawable.media3_icon_skip_back_15),
                         contentDescription = "Back 15 seconds",
@@ -282,7 +303,7 @@ fun PlayerSheet(
                     )
                 }
                 PlayPauseButton(now, engine, filled = true, enabled = true, modifier = Modifier.focusRequester(playPause).tvFocusMark())
-                IconButton(onClick = engine::skipForward, enabled = !guest, modifier = Modifier.size(56.dp).tvFocusMark()) {
+                IconButton(onClick = engine::skipForward, enabled = !guest && !onAir, modifier = Modifier.size(56.dp).tvFocusMark()) {
                     Icon(
                         painterResource(androidx.media3.session.R.drawable.media3_icon_skip_forward_30),
                         contentDescription = "Forward 30 seconds",

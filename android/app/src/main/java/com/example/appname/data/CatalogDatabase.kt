@@ -287,8 +287,8 @@ class CatalogDatabase internal constructor(private val connection: SQLiteConnect
      * The genres the catalog names; with [decade] or [network], only those
      * with a series under that selection (web §10.5).
      */
-    suspend fun genres(decade: Int? = null, network: String? = null): List<String> = read {
-        val (clause, binds) = facetClause(BrowseFilter(decade = decade, network = network))
+    suspend fun genres(decade: Int? = null, network: String? = null, showLine: Boolean? = null, seriesKeys: Set<String>? = null): List<String> = read {
+        val (clause, binds) = facetClause(BrowseFilter(decade = decade, network = network, showLine = showLine, seriesKeys = seriesKeys))
         queryRaw(
             "SELECT DISTINCT s.genre FROM series s WHERE s.genre IS NOT NULL AND s.genre <> ''$clause ORDER BY s.genre",
             binds,
@@ -300,8 +300,8 @@ class CatalogDatabase internal constructor(private val connection: SQLiteConnect
      * a fixed list; with [genre] or [network], only that selection's (each
      * facet counted against the others, so no chip offered yields zero rows).
      */
-    suspend fun seriesDecades(genre: String? = null, network: String? = null): List<Int> = read {
-        val (clause, binds) = facetClause(BrowseFilter(genre = genre, network = network))
+    suspend fun seriesDecades(genre: String? = null, network: String? = null, showLine: Boolean? = null, seriesKeys: Set<String>? = null): List<Int> = read {
+        val (clause, binds) = facetClause(BrowseFilter(genre = genre, network = network, showLine = showLine, seriesKeys = seriesKeys))
         queryRaw(
             "SELECT DISTINCT substr(s.first_date, 1, 4), substr(COALESCE(s.last_date, s.first_date), 1, 4) " +
                 "FROM series s WHERE s.first_date IS NOT NULL$clause",
@@ -315,8 +315,8 @@ class CatalogDatabase internal constructor(private val connection: SQLiteConnect
      * with the series it would list against the genre and decade picked,
      * most first, at most [limit] (the web's 40).
      */
-    suspend fun networks(genre: String? = null, decade: Int? = null, limit: Int = 40): List<FacetCount<String>> = read {
-        val (clause, binds) = facetClause(BrowseFilter(genre = genre, decade = decade))
+    suspend fun networks(genre: String? = null, decade: Int? = null, limit: Int = 40, showLine: Boolean? = null, seriesKeys: Set<String>? = null): List<FacetCount<String>> = read {
+        val (clause, binds) = facetClause(BrowseFilter(genre = genre, decade = decade, showLine = showLine, seriesKeys = seriesKeys))
         queryRaw(
             "SELECT j.value, COUNT(DISTINCT s.key) FROM series s, json_each($NETWORKS_JSON) j " +
                 "WHERE j.type = 'text' AND j.value <> ''$clause " +
@@ -340,6 +340,10 @@ class CatalogDatabase internal constructor(private val connection: SQLiteConnect
             binds += "$it-01-01"
         }
         filter.showLine?.let { where.append(if (it) " AND s.episodes >= $SHOW_MIN" else " AND s.episodes < $SHOW_MIN") }
+        filter.seriesKeys?.let { keys ->
+            where.append(" AND s.key IN (SELECT value FROM json_each(?))")
+            binds += keys.joinToString(",", "[", "]") { "\"" + it.replace("\\", "\\\\").replace("\"", "\\\"") + "\"" }
+        }
         return where.toString() to binds
     }
 
@@ -354,8 +358,8 @@ class CatalogDatabase internal constructor(private val connection: SQLiteConnect
     }
 
     /** Every show under [network], as the decade field counts it (genre and decade are the field's own axes). */
-    suspend fun fieldShows(network: String? = null): List<FieldShow> = read {
-        val (clause, binds) = facetClause(BrowseFilter(network = network, showLine = true))
+    suspend fun fieldShows(network: String? = null, showLine: Boolean? = true, seriesKeys: Set<String>? = null): List<FieldShow> = read {
+        val (clause, binds) = facetClause(BrowseFilter(network = network, showLine = showLine, seriesKeys = seriesKeys))
         queryRaw("SELECT s.genre, s.first_date, s.last_date FROM series s WHERE 1 = 1$clause", binds) {
             FieldShow(it.textOrNull(0), it.textOrNull(1), it.textOrNull(2))
         }
@@ -624,13 +628,15 @@ class CatalogDatabase internal constructor(private val connection: SQLiteConnect
         return SearchResults(series, episodes, searchPeopleBlocking(query), aired, transcriptBlocking(query, all, transcriptLimit))
     }
 
+    private val WIDE_EPISODES = 10_000
+
     /**
      * Search with its filters (Decision 092): the query's matches read wide, then narrowed by [SearchNarrowing] and cut to
      * each section's usual length, the Series in the Sort's catalog order; the facet counts are over the same wide
      * matches. [scripted] is the series keys "Has a script" keeps (a script this device holds).
      */
     suspend fun searchFiltered(query: String, filters: SearchFilters, scripted: Set<String>): FilteredSearch = read {
-        val wide = searchBlocking(query, limit = 1000, seriesLimit = 1000, transcriptLimit = 500)
+        val wide = searchBlocking(query, limit = WIDE_EPISODES, seriesLimit = 1000, transcriptLimit = 500)
         val index = seriesBrowseBlocking(BrowseFilter(sort = filters.sort), Int.MAX_VALUE, 0)
         val byKey = index.associateBy { it.key }
         val order = index.withIndex().associate { (i, s) -> s.key to i }

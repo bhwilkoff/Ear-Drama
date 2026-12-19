@@ -345,6 +345,8 @@ data class BrowseFilter(
     val sort: SeriesSort = SeriesSort.Name,
     /** True: only shows (the show line, `isShow`); false: only single recordings; null: both. */
     val showLine: Boolean? = null,
+    /** Only these series (the keys with a linked script this bundle holds, "Has a script"); null: any. */
+    val seriesKeys: Set<String>? = null,
 )
 
 /** Series browse's orders (WEB-DESIGN §4.3) with its labels; Popular is Browse's default (ANDROID-DESIGN §4.2). */
