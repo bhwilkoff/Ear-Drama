@@ -1,5 +1,7 @@
 # Google Play: the first public release
 
+**Read from the Console, 2026-12-19 (read-only, in the owner's Chrome, signed in as benwilkoff@gmail.com): the developer account "Learning is Change, Inc." (id 7973176709446146294) is an ORGANIZATION account, so the closed-test gate (12 testers for 14 days) does NOT apply; `app.eardrama` is on Internal testing and was last updated 2026-12-18; the Console also offers a "Teacher Approved" program (Policy and programs > Programs) that suits a classroom app and is worth reading before launch.**
+
 **Status, 2026-12-19.** The Play Console app (`app.eardrama`) was made 2026-10-24. Internal-track uploads have
 happened (versionCode 33 is the last in the repo, `android/app/build.gradle.kts:142`, Android 1.2.8). Nothing has
 ever been sent to Google for review. This page is every line a first public release needs. Each line is one of:

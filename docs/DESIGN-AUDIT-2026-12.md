@@ -576,6 +576,17 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
 - Not verified: Play's targetSdk requirement for a new app (the repo targets 36); native debug symbols and the
   16 KB page-size alignment need a built AAB.
 
+### Tick 37, 2026-12-19 15:30 Mountain: the Play account, read from the Console (not asked)
+- The owner's Chrome holds the Console: the profile has three Google accounts; the developer account is under
+  benwilkoff@gmail.com (the `learningischange.com` account asks for a password: not entered). "Learning is
+  Change, Inc." is an **Organization account**: no 12-tester, 14-day closed test. `app.eardrama` is on
+  Internal testing, updated 2026-12-18, 1 monthly active device; Tidbits Trivia and Archive Watch are in
+  production. The first Play release can go internal, device check, then production review once App content
+  and the listing are done (owner-only forms, drafts are in `docs/store/PLAY-FIRST-RELEASE.md`). The Console's
+  "Teacher Approved" program is worth reading for the classroom positioning.
+- Refreshed fix list (`FIX-LIST-1.3.0.md`): 470 findings, 244 fixed in code (none seen on a device), 34
+  partial, 161 open: 196 still to do (2 blocker-fix, 27 feature, 79 design, 50 fix, 38 hygiene).
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit
