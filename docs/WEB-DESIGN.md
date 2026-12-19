@@ -839,8 +839,10 @@ web app follows today.
      the sentence, the sign-in buttons, and, when exactly one production counts, **Delete {title}** (the
      error color), which runs the production's own `confirm` and then goes on. `PlaysCore.secondNeedsAccount`
      skips any production with a `share.json` or a `room`.
-  10. **The age answer** is `localStorage` `ed.over13.{account id}`, read and written only signed in, removed by
-     `Sync.signOut` and account deletion; `ed.over13` is removed unread at load.
+  10. **The age answer** is `localStorage` `ed.over13.{account id}` signed in and `sessionStorage` `ed.over13.session`
+     signed out, removed by `Sync.signOut` and account deletion; `ed.over13` is removed unread at load. **Sign out**
+     asks Keep or Clear (`.account-sheet` with `#signout-h`); Library's foot carries **Clear this device**, which
+     asks with counts and then removes every ear drama, own script, own sound, mark, note and voice choice.
   11. **Words** (PLAYS-DESIGN §2.15): "ear drama" wherever a sentence said "production" ("Delete ear drama",
      Library's **Ear dramas** heading, "9 ear dramas · newest ..."); **Invite** where the cast sheet said
      Share; **Delete unused takes**, with the studio's confirmation, on the cast sheet too.

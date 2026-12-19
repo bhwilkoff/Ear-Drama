@@ -339,7 +339,9 @@ const PlaysCore = (() => {
   /* A first take needs no account; a second production does (Decision 079, PLAYS-DESIGN §2.3). A
      production with no take is never listed and does not count. */
   const isEmptyProduction = (p) => !(p.takes && p.takes.length);
-  const secondProductionNeedsAccount = (productions, signedIn) => !signedIn && (productions || []).some(p => !isEmptyProduction(p));
+  /** The productions that count toward the signed-out limit: one with a take that is not a class seat's, a reading's or shared (Decision 099). */
+  const limitHolders = (productions, isLinked = null) => (productions || []).filter(p => !isEmptyProduction(p) && !p.room && !(isLinked && isLinked(p.id)));
+  const secondNeedsAccount = (productions, signedIn, isLinked = null) => !signedIn && limitHolders(productions, isLinked).length > 0;
   /** Made here leads Home under the doors while there are one to five finished ear dramas (WEB-DESIGN §4.2 item 7a). */
   const madeHereLeads = (count, more) => !more && count > 0 && count < 6;
 
@@ -1358,7 +1360,7 @@ const PlaysCore = (() => {
     WORDS_PER_MINUTE, voicesOf, minutesOf, castOf, partCountOf, VOICE_BANDS, LENGTH_BANDS, voiceBand, lengthBand, pickList, fnv1a64, todaysPlay, scenePool, todaysScene, openingOf,
     linesFor, speechLineIDs, castParts,
     PRODUCTION_FORMAT, rangeSpan, scoped, wholeOf, rangeDrifted, dropRange, rangeTitle, sameRange, migrateProduction, productionTooNew,
-    newProduction, isEmptyProduction, secondProductionNeedsAccount, madeHereLeads, stateOf, takeById, chosenTake, usableTake, takesFor, addTake, choose, unusedTakes, soundTakeIDs, discardUnused, deleteTake,
+    newProduction, isEmptyProduction, limitHolders, secondNeedsAccount, madeHereLeads, stateOf, takeById, chosenTake, usableTake, takesFor, addTake, choose, unusedTakes, soundTakeIDs, discardUnused, deleteTake,
     fingerprint, isFinished, stableStringify,
     Refusal, order, next, settle, take, putDown, leaveSilent, missingLines, missingSpeech, needsRetake, isComplete,
     cueLines, sectionLevel, sectionTitle, actKey, sectionsOf, contentsOf, placeOf, lineText, fold, searchScript,

@@ -454,6 +454,36 @@ def main():
             press('Not you', "document.querySelector('#readroom-body .parts-head')")
             if not wait("document.querySelector('#readroom-body .class-code-input')", 'the class code, after Not you'): return
             if ev("PlaysUI.openStore().then((s) => PartsUI.seatKeys(s).length)", True) != 0: bad('Not you left the seat on the device')
+            # ---- Shared devices (Decision 099): sign-out asks Keep or Clear; Clear this device wipes the last student's work ----
+            go('?view=library&mute=1')
+            if not wait("[...document.querySelectorAll('#export-row button')].some(b => b.textContent.trim() === 'Clear this device')", 'Clear this device in the Library foot'): return
+            ev("AccountUI.openSheet(); true")
+            if wait("[...document.querySelectorAll('dialog[open] button')].some(b => b.textContent.trim() === 'Sign out')", 'the account sheet', 6):
+                ev("[...document.querySelectorAll('dialog[open] button')].find(b => b.textContent.trim() === 'Sign out').click()")
+                if wait("document.querySelector('#signout-h')", 'the sign-out question', 4):
+                    asks = ev("[...document.querySelectorAll('#signout-h ~ .actions button')].map(b => b.textContent.trim()).join()")
+                    if asks != 'Keep,Clear,Cancel': bad(f'sign-out offers {asks!r}, want Keep, Clear, Cancel')
+                    shot('sign-out')
+                    ev("[...document.querySelectorAll('#signout-h ~ .actions button')].find(b => b.textContent.trim() === 'Cancel').click()")
+                ev("document.querySelectorAll('dialog[open]').forEach(d => d.close())")
+            if not ev("API.account.signedIn()"): bad('Cancel at the sign-out question signed the person out')
+            ev(f"PlaysUI.openStore().then(async (s) => {{ await s.create(await API.playScript({json.dumps(script['id'])})); localStorage.setItem('ed.marks.fit-x', JSON.stringify({{ script: 'fit-x', marks: [] }})); window.confirm = () => true; return true; }})", True)
+            if ev("PlaysUI.openStore().then((s) => s.productions.length)", True) < 1: bad('the harness made no ear drama to clear')
+            ev("document.querySelectorAll('#export-row').forEach(r => { let d = r.closest('details'); while (d) { d.open = true; d = d.parentElement.closest('details'); } }); true")
+            settle()
+            shot('library-foot')
+            # Export my data and History (CSV) work, say Preparing while they do, and the CSV needs no sounds (G04).
+            ev("window.__saved = []; DataExport.save = (n, t, x) => window.__saved.push([n, t, x.length]); true")
+            for label, kind in (('Export my data', 'application/json'), ('History (CSV)', 'text/csv')):
+                press(label, "document.getElementById('export-row')")
+                if not wait("window.__saved.some(x => x[1] === " + json.dumps(kind) + ")", f'{label} writing its file', 10): break
+                if ev("!!document.querySelector('#export-row [aria-busy]') || !!document.querySelector('#export-row .refusal:not([hidden])')"): bad(f'{label}: the button is still busy or a failure is shown')
+            press('Clear this device', "document.getElementById('export-row')")
+            time.sleep(3)
+            if not wait("document.readyState === 'complete' && !localStorage.getItem('ed.marks.fit-x')", 'the marks gone after Clear this device', 10): return
+            time.sleep(1.5)
+            left = ev("PlaysUI.openStore().then((s) => s.productions.length)", True)
+            if left != 0: bad(f'Clear this device left {left} ear dramas')
             errs = json.loads(ev('JSON.stringify(window.__errors)'))
             if errs: bad(f'page errors: {errs}')
         except Exception as e:  # a blind instrument says so

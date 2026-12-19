@@ -49,16 +49,17 @@ const Studio = (() => {
   const openStore = () => PlaysUI.openStore();
 
   /** Signed out, a second production asks for an account at the press (Decision 079, PLAYS-DESIGN §2.3). */
-  const SECOND = 'A second production needs an account.';
-  function accountNeeded() {
+  const SECOND = 'A second ear drama needs an account.';
+  function accountNeeded(store) {
     const e = new Error(SECOND);
     e.account = true;
+    e.limit = PlaysUI.limitOffer(store);
     return e;
   }
   /** True when the press stopped for the account: the sign-in sheet opens with the reason. */
   function askAccount(e) {
     if (!e || !e.account) return false;
-    if (typeof AccountUI !== 'undefined') AccountUI.openSheet({ reason: e.message });
+    if (typeof AccountUI !== 'undefined') AccountUI.openSheet({ reason: e.message, ...(e.limit || {}) });
     return true;
   }
 
@@ -71,7 +72,7 @@ const Studio = (() => {
     const store = await openStore();
     const whole = Array.isArray(script.lines) ? script : await API.playScript(script.id);
     const pick = SC.productionFor(store.productions, (id) => !!store.share(id), whole, part);
-    if (pick.make && C.secondProductionNeedsAccount(store.productions, API.account.signedIn())) throw accountNeeded();
+    if (pick.make && C.secondNeedsAccount(store.productions, API.account.signedIn(), (id) => !!store.share(id))) throw accountNeeded(store);
     let p = pick.make ? await store.create(whole) : store.production(pick.id);
     if (pick.make && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     if (pick.make || pick.take) {

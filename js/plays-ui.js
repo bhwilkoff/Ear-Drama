@@ -466,11 +466,18 @@ const PlaysUI = (() => {
     if (have) return have.id;
     const whole = await API.playScript(row.id);
     if (!whole) throw new Error('script not found');
-    if (C.secondProductionNeedsAccount(store.productions, API.account.signedIn())) {
-      throw Object.assign(new Error('A second production needs an account.'), { account: true });
+    if (C.secondNeedsAccount(store.productions, API.account.signedIn(), (id) => !!store.share(id))) {
+      throw Object.assign(new Error('A second ear drama needs an account.'), { account: true, limit: limitOffer(store) });
     }
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     return (await store.create(whole, { range, heading: scene.heading })).id;
+  }
+
+  /** The refusal's second way on (Decision 099): when exactly one ear drama counts, Delete {title} frees the place. */
+  function limitOffer(s) {
+    const mine = C.limitHolders(s.productions, (id) => !!s.share(id));
+    if (mine.length !== 1) return {};
+    return { remove: { title: mine[0].title, run: () => s.delete(mine[0].id) } };
   }
 
   /* ---- Start an ear drama (§2.1): a play's page and Surprise both offer it ---- */
@@ -488,9 +495,9 @@ const PlaysUI = (() => {
         const whole = Array.isArray(script.lines) ? script : await API.playScript(script.id);
         if (!whole) throw new Error('script not found');
         // Signed out, a second production asks for an account here, with the reason (Decision 079).
-        if (C.secondProductionNeedsAccount(store.productions, API.account.signedIn())) {
+        if (C.secondNeedsAccount(store.productions, API.account.signedIn(), (id) => !!store.share(id))) {
           start.disabled = false;
-          if (typeof AccountUI !== 'undefined') AccountUI.openSheet({ reason: 'A second production needs an account.' });
+          if (typeof AccountUI !== 'undefined') AccountUI.openSheet({ reason: 'A second ear drama needs an account.', ...limitOffer(store) });
           return;
         }
         const p = await store.create(whole);
@@ -1919,7 +1926,7 @@ const PlaysUI = (() => {
     return renderScript(body, my, r.p.get('play'));
   }
 
-  return { openStore, render, renderInvite, renderDrama, dramaAlongFor, renderDramas, newDramas, openParts, recordScene, renderMine: (body, helpers, opts) => { watchAccount(); return renderMine(body, helpers, opts); }, making, classDoor, CLASS_READERS, openShared: openRemote,
+  return { limitOffer, openStore, render, renderInvite, renderDrama, dramaAlongFor, renderDramas, newDramas, openParts, recordScene, renderMine: (body, helpers, opts) => { watchAccount(); return renderMine(body, helpers, opts); }, making, classDoor, CLASS_READERS, openShared: openRemote,
     /** A production's Listen through box for another page (the class page's play card); one at a time, as here. */
     listenBox: (helpers, localId, script, rerender) => { h = h || helpers; return listenThrough(store.production(localId), script, rerender); }, startButton, readLink, leave, fingerprint, BOARD };
 })();

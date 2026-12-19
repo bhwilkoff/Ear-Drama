@@ -2866,7 +2866,7 @@
     };
     const said = el('p', { class: 'caption refusal', role: 'alert', hidden: true });
     // A button that works says so and cannot be pressed twice; a failure says so in view (G04).
-    const working = (btn, was, fn) => async () => {
+    const working = (btn, fn) => async () => {
       said.hidden = true;
       btn.disabled = true; btn.setAttribute('aria-busy', 'true');
       const kids = btn.childNodes.length ? [...btn.childNodes] : null;
@@ -2878,13 +2878,29 @@
     };
     const json = el('button', { type: 'button', class: 'btn btn-ghost' }, icon('download'), 'Export my data');
     const csv = el('button', { type: 'button', class: 'btn btn-ghost' }, 'History (CSV)');
-    json.addEventListener('click', working(json, null, async () => {
+    json.addEventListener('click', working(json, async () => {
       DataExport.save(`ear-drama-${stamp}.json`, 'application/json', JSON.stringify(await gather()));
     }));
-    csv.addEventListener('click', working(csv, null, async () => {
+    csv.addEventListener('click', working(csv, async () => {
       DataExport.save(`ear-drama-history-${stamp}.csv`, 'text/csv', DataExport.historyCsv(DataExport.build(Store)));
     }));
-    row.replaceChildren(json, csv, said);
+    const wipe = el('button', { type: 'button', class: 'btn btn-ghost' }, 'Clear this device');
+    wipe.addEventListener('click', working(wipe, async () => {
+      const s = PlayStore.open();
+      await s.load();
+      let sounds = 0;
+      try { sounds = (await SoundStore.create({ backend: s.backend, api: null }).mine()).length; } catch { /* none */ }
+      const marked = typeof MarksCore !== 'undefined' ? MarksCore.scripts(localStorage).length : 0;
+      const parts = [plural(s.productions.length, 'ear drama', 'ear dramas'), plural(sounds, 'sound', 'sounds'), `${plural(marked, 'marked script', 'marked scripts')}`];
+      if (!confirm(`Clear this device? ${parts.join(', ')} and every script, note and voice choice are removed from it.`)) return;
+      for (const k of await s.backend.keys()) await s.backend.remove(k);
+      const gone = [];
+      for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && (k.startsWith('ed.marks.') || k === 'ed.cast' || k === 'ed.seats' || k === 'ed.readName')) gone.push(k); }
+      gone.forEach((k) => localStorage.removeItem(k));
+      try { sessionStorage.removeItem('ed.seats'); } catch { /* none */ }
+      location.reload();
+    }));
+    row.replaceChildren(json, csv, wipe, said);
   }
 
   /** A section of a side: its heading, an optional "All N" link, its contents. */

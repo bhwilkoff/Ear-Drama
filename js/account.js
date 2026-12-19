@@ -178,16 +178,18 @@ const AccountUI = (() => {
 
   let sheet = null;
   let reason = null;
+  let removeOffer = null;
   function ensureSheet() {
     if (sheet) return sheet;
     sheet = el('dialog', { class: 'account-sheet', 'aria-labelledby': 'account-h' });
-    sheet.addEventListener('close', () => { sheet.replaceChildren(); reason = null; });
+    sheet.addEventListener('close', () => { sheet.replaceChildren(); reason = null; removeOffer = null; });
     document.body.append(sheet);
     return sheet;
   }
   /** `{ reason }`: why the account is asked at this moment ("Sharing needs an account."), said in place of the caption. */
   function openSheet(opts) {
     reason = opts && typeof opts.reason === 'string' ? opts.reason : null;
+    removeOffer = opts && opts.remove && typeof opts.remove.run === 'function' ? opts.remove : null;
     const d = ensureSheet();
     paintSheet();
     if (!d.open) d.showModal();
@@ -203,7 +205,12 @@ const AccountUI = (() => {
         el('h2', { id: 'account-h', class: 'section-header' }, 'Sign in'),
         reason ? el('p', { class: 'body account-reason' }, reason)
           : el('p', { class: 'caption' }, 'What this device has played is kept and added to your account.'),
-        signInButtons(() => { paintSheet(); if (hasSync) syncNow(); }));
+        signInButtons(() => { paintSheet(); if (hasSync) syncNow(); }),
+        ...(removeOffer ? [el('div', { class: 'actions' }, el('button', { type: 'button', class: 'btn btn-way account-remove', onclick: async () => {
+          if (!confirm(`Delete ${removeOffer.title}? Its takes go with it.`)) return;
+          await removeOffer.run();
+          sheet.close();
+        } }, `Delete ${removeOffer.title}`))] : []));
       return;
     }
     const err = s.last_error;
@@ -221,13 +228,29 @@ const AccountUI = (() => {
       el('div', { class: 'actions' },
         el('button', { type: 'button', class: 'btn', disabled: busy || !hasSync, onclick: syncNow },
           svg(SYNC), 'Sync now'),
-        el('button', { type: 'button', class: 'btn', onclick: async () => {
-          await (hasSync ? Sync.signOut() : acct.signOut());
-          paintSheet();
-        } }, 'Sign out')),
+        el('button', { type: 'button', class: 'btn', onclick: () => leave(() => paintSheet()) }, 'Sign out')),
       el('button', { type: 'button', class: 'btn btn-ghost account-delete', onclick: () => deleteFlow(msg, () => sheet.close()) },
         'Delete account'),
       msg);
+  }
+
+  /** Sign out asks what this device keeps of the listening: Keep, or Clear (Decision 099). `after` runs once it is done. */
+  function leave(after) {
+    const d = el('dialog', { class: 'account-sheet', 'aria-labelledby': 'signout-h' });
+    const go = (keep) => async () => {
+      d.close();
+      if (hasSync) await Sync.signOut(keep); else await acct.signOut();
+      after();
+    };
+    d.addEventListener('close', () => d.remove());
+    d.append(el('h2', { id: 'signout-h', class: 'section-header' }, 'Sign out'),
+      el('p', { class: 'body' }, 'Keep or clear what this device has played?'),
+      el('div', { class: 'actions' },
+        el('button', { type: 'button', class: 'btn btn-primary', onclick: go(true) }, 'Keep'),
+        el('button', { type: 'button', class: 'btn', onclick: go(false) }, 'Clear'),
+        el('button', { type: 'button', class: 'btn btn-ghost', onclick: () => d.close() }, 'Cancel')));
+    document.body.append(d);
+    d.showModal();
   }
 
   /** Asks first; for an Apple account, asks Apple for a fresh code so the Worker can revoke Apple's token. */
@@ -282,7 +305,7 @@ const AccountUI = (() => {
         el('p', {}, `Signed in with ${PROVIDER[s.provider] || s.provider}.`),
         el('div', { class: 'actions' },
           el('button', { type: 'button', class: 'btn btn-destructive', onclick: () => deleteFlow(msg, paint) }, 'Delete account'),
-          el('button', { type: 'button', class: 'btn', onclick: async () => { await acct.signOut(); paint(); } }, 'Sign out')),
+          el('button', { type: 'button', class: 'btn', onclick: () => leave(() => paint()) }, 'Sign out')),
         msg);
     };
     paint();

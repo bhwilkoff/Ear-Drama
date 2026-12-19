@@ -13,7 +13,16 @@ Object.defineProperty(globalThis, 'localStorage', {
   value: { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => { mem.set(k, String(v)); } },
   configurable: true, writable: true,
 });
+const session = new Map();
+const sessionStorage = { getItem: (k) => (session.has(k) ? session.get(k) : null), setItem: (k, v) => { session.set(k, String(v)); }, removeItem: (k) => { session.delete(k); } };
+globalThis.localStorage.removeItem = (k) => { mem.delete(k); };
+globalThis.sessionStorage = sessionStorage;
+globalThis.window = { localStorage: globalThis.localStorage, sessionStorage };
+let account = null;
+globalThis.API = { account: { signedIn: () => !!account, state: () => account } };
+mem.set('ed.over13', '0');
 const AgeGate = require('./age-gate.js');
+assert.strictEqual(mem.has('ed.over13'), false, 'the old device-wide answer is deleted at load');
 
 // The year a 12-year-old may share with a 13-year-old counts as under 13.
 assert.strictEqual(AgeGate.isUnder13(2013, 2026), true, 'born 2013: may be 12 in 2026');
@@ -21,10 +30,24 @@ assert.strictEqual(AgeGate.isUnder13(2012, 2026), false, 'born 2012: 13 or 14 in
 assert.strictEqual(AgeGate.isUnder13(2020, 2026), true);
 assert.strictEqual(AgeGate.isUnder13(1960, 2026), false);
 assert.strictEqual(AgeGate.stored(), null, 'nothing kept before the question');
+// The answer is the person's (Decision 099): the session's when signed out, an account's own when signed in.
 mem.set(AgeGate.KEY, '0');
+assert.strictEqual(AgeGate.stored(), null, 'a device-wide answer is never read');
+session.set(`${AgeGate.KEY}.session`, '0');
+assert.strictEqual(AgeGate.stored(), false, 'signed out: the session\'s answer');
+account = { user_id: 'A' };
+assert.strictEqual(AgeGate.stored(), null, 'account A is asked, though the session answered');
+mem.set(`${AgeGate.KEY}.A`, '0');
 assert.strictEqual(AgeGate.stored(), false);
-mem.set(AgeGate.KEY, '1');
+account = { user_id: 'B' };
+assert.strictEqual(AgeGate.stored(), null, 'account B is asked after A answered under 13 on the same device');
+mem.set(`${AgeGate.KEY}.B`, '1');
 assert.strictEqual(AgeGate.stored(), true);
+AgeGate.forget('A');
+assert.strictEqual(mem.has(`${AgeGate.KEY}.A`), false, 'sign-out takes A\'s answer');
+assert.strictEqual(session.size, 0, 'and the session\'s');
+account = { user_id: 'A' };
+assert.strictEqual(AgeGate.stored(), null, 'A signs in again and is asked again');
 // The year is typed (PLAYS-DESIGN 2.16 rule 8): four digits, no default, within the last 120 years.
 assert.strictEqual(AgeGate.yearOf('1985', 2026), 1985);
 assert.strictEqual(AgeGate.yearOf(' 2013 ', 2026), 2013);
@@ -37,5 +60,5 @@ assert.strictEqual(AgeGate.yearOf('19a5', 2026), null);
 const src = fs.readFileSync(`${__dirname}/age-gate.js`, 'utf-8');
 assert.ok(!/setItem\([^)]*(sel\.value|born)/.test(src), 'the birth year is never stored');
 assert.ok(!/<option|'option'/.test(src), 'no list of years to scroll (WK-18)');
-assert.ok(!/API\./.test(src), 'the answer is never sent');
+assert.ok(!/fetch|XMLHttpRequest|API\.plays|API\.read/.test(src), 'the answer is never sent');
 console.log('age-gate: PASS');

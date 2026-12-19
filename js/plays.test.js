@@ -273,10 +273,14 @@ test('signed out, a second production asks for an account; an empty one does not
   const script = fixtureScript();
   const empty = C.newProduction(script);
   const taken = { ...C.newProduction(script), takes: [{ id: 't', lineID: 'L0003' }] };
-  eq(C.secondProductionNeedsAccount([], false), false, 'the first production needs none');
-  eq(C.secondProductionNeedsAccount([empty], false), false, 'a production with no take does not count');
-  eq(C.secondProductionNeedsAccount([empty, taken], false), true, 'one with a take makes the next a second');
-  eq(C.secondProductionNeedsAccount([taken], true), false, 'signed in, nothing is asked');
+  eq(C.secondNeedsAccount([], false), false, 'the first production needs none');
+  eq(C.secondNeedsAccount([empty], false), false, 'a production with no take does not count');
+  eq(C.secondNeedsAccount([empty, taken], false), true, 'one with a take makes the next a second');
+  eq(C.secondNeedsAccount([taken], true), false, 'signed in, nothing is asked');
+  const seatLinked = { ...taken, id: 'seat1' };
+  eq(C.secondNeedsAccount([seatLinked], false, (id) => id === 'seat1'), false, 'a class seat\'s or shared production never counts (Decision 099)');
+  eq(C.secondNeedsAccount([{ ...taken, room: 'ABCD' }], false), false, 'nor does a reading\'s');
+  eq(C.limitHolders([taken, seatLinked, empty], (id) => id === 'seat1').length, 1, 'one ear drama counts, so the refusal can offer to delete it');
   eq([C.isEmptyProduction(empty), C.isEmptyProduction(taken)], [true, false], 'empty means no take');
 });
 

@@ -57,7 +57,7 @@ function stubWorker(clock) {
     await new Promise(r => setTimeout(r, 1));
     if (path === '/v1/auth/google' || path === '/v1/auth/apple') {
       if (!body.nonce) return json(401, { error: 'invalid_token' });
-      return json(200, { ...session('u1'), created: true });
+      return json(200, { ...session(body.id_token === 'idB' ? 'u2' : 'u1'), created: true });
     }
     if (path === '/v1/auth/refresh') {
       const r = w.refreshTokens.get(body.refresh_token);
@@ -247,6 +247,40 @@ test('the signed-out history is merged once, then only changes are sent', async 
   const reads = w.calls.filter(x => x.path === '/v1/sync' && x.method === 'GET').map(x => x.search);
   eq(reads[0], '?since=0', 'first read since 0');
   assert(reads[reads.length - 1] !== '?since=0', 'later reads since the last server_time');
+});
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+test('sign out with Keep: the same account merges everything, another account only what was played after (Decision 099)', async () => {
+  for (const other of [false, true]) {
+    mem.clear();
+    const { w } = fresh();
+    await acct.signIn('google', 'id', acct.newNonce());
+    await Sync.run();
+    Store.addHistory({ id: 'old|1948', title: 'Old', series: 'o', url: 'https://a/o.mp3' });
+    await wait(5);
+    await Sync.signOut(true);
+    await wait(5);
+    Store.addHistory({ id: 'new|1949', title: 'New', series: 'n', url: 'https://a/n.mp3' });
+    await acct.signIn('google', other ? 'idB' : 'id', acct.newNonce());
+    await Sync.run();
+    const m = w.calls.filter(x => x.path === '/v1/sync/merge').pop().body;
+    const ids = (m.history || []).map(r => r.episode_id).sort();
+    eq(JSON.stringify(ids), JSON.stringify(other ? ['new|1949'] : ['new|1949', 'old|1948']), other ? 'another account receives only what was played after the sign-out' : 'the same account receives everything');
+  }
+});
+
+test('sign out with Clear: history, queue and follows are empty and nothing is marked removed for the account', async () => {
+  const { w } = fresh();
+  await acct.signIn('google', 'id', acct.newNonce());
+  Store.addHistory({ id: 'a|1948', title: 'A', series: 'a', url: 'https://a/a.mp3' });
+  Store.toggleFollow({ key: 'a', name: 'A' });
+  Store.enqueue({ id: 'q|1950', title: 'Q', url: 'https://a/q.mp3' });
+  await Sync.run();
+  const before = w.calls.length;
+  await Sync.signOut(false);
+  eq(Store.history().length + Store.queue().length + Store.follows().length, 0, 'the device is empty');
+  eq(Store.hasPending(), false, 'no removal marker is waiting');
+  eq(w.calls.slice(before).filter(x => x.path.startsWith('/v1/sync')).length, 0, 'nothing was sent for the clearing');
 });
 
 test('a failed merge stays owed, and the error is recorded', async () => {
