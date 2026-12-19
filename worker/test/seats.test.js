@@ -88,6 +88,7 @@ async function cast2(label, opts) {
   const c = await klass(teacher, opts);
   const p = await classProduction(teacher, c.id);
   expect((await assign(teacher, p.id, [{ part: partA, seat: c.seats.Lucy }, { part: partB, seat: c.seats.Tom }])).status).toBe(200);
+  if (opts?.under13) return { teacher, c, p };
   const lucy = await claimSeat(c.code, c.seats.Lucy);
   const tom = await claimSeat(c.code, c.seats.Tom);
   return { teacher, c, p, lucy, tom };
@@ -153,9 +154,29 @@ describe("seats: names the teacher typed, no accounts", () => {
     const second = await call("POST", "/v1/plays/seat/claim", { body: { code: c.code, seat: c.seats.Tom } });
     expect(second.status).toBe(409);
     expect((await second.json()).error).toBe("seat_in_use");
-    const moved = await claimSeat(c.code, c.seats.Tom, { move: true });
+    const moved = await call("POST", "/v1/plays/seat/claim", { body: { code: c.code, seat: c.seats.Tom, move: true } });
+    expect(moved.status).toBe(409);
+    expect((await moved.json()).error).toBe("seat_in_use");
+    expect((await seatHome(first)).status).toBe(200);
+    expect((await call("POST", `/v1/plays/classes/${c.id}/seats/${c.seats.Tom}/release`, { token: t.access_token })).status).toBe(204);
     expect((await seatHome(first)).status).toBe(401);
-    expect((await seatHome(moved)).status).toBe(200);
+    expect((await seatHome(await claimSeat(c.code, c.seats.Tom))).status).toBe(200);
+  });
+
+  it("a class code is rotated by its teacher alone; the old code opens nothing and held seats keep their keys", async () => {
+    const t = await person("rot");
+    const c = await klass(t);
+    const key = await claimSeat(c.code, c.seats.Lucy);
+    const stranger = await person("rot-x");
+    expect((await call("POST", `/v1/plays/classes/${c.id}/rotate-code`, { token: stranger.access_token })).status).toBe(403);
+    const r = await call("POST", `/v1/plays/classes/${c.id}/rotate-code`, { token: t.access_token });
+    expect(r.status).toBe(200);
+    const { code } = await r.json();
+    expect(code).not.toBe(c.code);
+    expect((await call("POST", "/v1/plays/seat/list", { body: { code: c.code } })).status).toBe(404);
+    expect((await (await call("POST", "/v1/plays/seat/list", { body: { code } })).json()).seats).toHaveLength(3);
+    expect((await seatHome(key)).status).toBe(200);
+    expect((await (await call("GET", `/v1/plays/classes/${c.id}`, { token: t.access_token })).json()).code).toBe(code);
   });
 
   it("Release lets the device go and the next one take the seat; removing a seat drops its casting", async () => {
@@ -275,11 +296,15 @@ describe("a seat's take passes through to the teacher's device", () => {
     expect((await inFlight).status).toBe(201);
   });
 
-  it("an under-13 class passes no seat's voice through until the school's consent is recorded (Decision 059)", async () => {
-    const { p, lucy } = await cast2("seat-u13", { under13: true });
-    const r = await seatUpload(lucy, p.id, linesFor(partA)[0]);
-    expect(r.status).toBe(403);
-    expect((await r.json()).error).toBe("school_consent_required");
+  it("an under-13 class without the school's consent names no seat to anyone holding the code (Decision 059, WK-01)", async () => {
+    const { c } = await cast2("seat-u13", { under13: true });
+    for (const path of ["list", "claim"]) {
+      const r = await call("POST", `/v1/plays/seat/${path}`, { body: { code: c.code, seat: c.seats.Lucy } });
+      expect(r.status).toBe(403);
+      const text = await r.text();
+      expect(JSON.parse(text).error).toBe("school_consent_required");
+      expect(text).not.toContain("Lucy");
+    }
   });
 
   it("the teacher's own device records any line (one microphone) and may credit it to a seat; it is recorded, not relayed", async () => {

@@ -340,7 +340,16 @@ async function claim(env, p, userId, part, now) {
   // A part taken with every line already in is done at once (§2.13 rule 2).
   const mine = { ...rows, [part]: { status: "recording", user_id: userId, claimed_at: now } };
   const status = settled(p.cast, mine, part, await chosenLines(env, p.id), now) || "recording";
-  await env.DB.batch([setPart(env, p.id, part, status, userId, now), touch(env, p.id, now)]);
+  // One conditional write decides the winner: the read above can be stale by the time two claimers both reach here (Decision 098).
+  const won = await env.DB.prepare(
+    "INSERT INTO play_parts (production_id, part, status, user_id, claimed_at) VALUES (?1, ?2, ?3, ?4, ?5) " +
+      "ON CONFLICT (production_id, part) DO UPDATE SET status = excluded.status, user_id = excluded.user_id, claimed_at = excluded.claimed_at " +
+      "WHERE play_parts.status = 'silent' OR (play_parts.status = 'recording' AND ?5 - play_parts.claimed_at > ?6)",
+  )
+    .bind(p.id, part, status, userId, now, CLAIM_TTL_MS)
+    .run();
+  if (!won.meta.changes) return problem(409, "not_open");
+  await touch(env, p.id, now).run();
   return null;
 }
 
@@ -886,6 +895,21 @@ async function createClass(auth, request, env, now) {
   return problem(503, "try_again");
 }
 
+/** POST /v1/plays/classes/:id/rotate-code: a new code; the old one stops opening the class (WK-01). Held seats keep their keys. */
+async function rotateClassCode(auth, env, classId) {
+  const c = await env.DB.prepare("SELECT user_id FROM play_classes WHERE id = ?1").bind(classId).first();
+  if (!c) return problem(404, "class_not_found");
+  if (c.user_id !== auth.userId) return problem(403, "teacher_only");
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const bytes = new Uint8Array(CLASS_CODE_LENGTH);
+    crypto.getRandomValues(bytes);
+    const code = classCode(bytes);
+    const r = await env.DB.prepare("UPDATE play_classes SET code = ?2 WHERE id = ?1 AND NOT EXISTS (SELECT 1 FROM play_classes WHERE code = ?2)").bind(classId, code).run();
+    if (r.meta.changes) return json({ id: classId, code });
+  }
+  return problem(503, "try_again");
+}
+
 async function joinClass(auth, request, env, now) {
   if (await limited(env.PLAY_JOIN_LIMITER, auth.userId)) return problem(429, "rate_limited");
   const { body, error } = await readJson(request, 4 * 1024);
@@ -1017,6 +1041,7 @@ export async function handlePlays(url, request, env, auth) {
     if (b && !c && m === "GET") return getClass(auth, env, b, now);
     if (b && b !== "join" && !c && m === "DELETE") return deleteClassRoute(auth, env, b);
     if (b && b !== "join" && !c && m === "PATCH") return setEndDate(auth, request, env, b, now);
+    if (b && b !== "join" && c === "rotate-code" && !d && m === "POST") return rotateClassCode(auth, env, b);
     if (b && c === "export" && !d && m === "GET") return exportClass(auth, env, b, now);
     if (b && c === "school-consent" && !d && m === "POST") return schoolConsent(auth, request, env, b, now);
     if (b && c === "members" && d && !e && m === "DELETE") return removeClassMember(auth, env, b, d);

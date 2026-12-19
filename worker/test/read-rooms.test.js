@@ -211,6 +211,7 @@ describe("read rooms over the Durable Object", () => {
     const pid = (await made.json()).id;
     expect((await call("PUT", `/v1/plays/productions/${pid}/assignments`, { token: t.access_token, body: { assignments: [{ part: speaking[0], seat: s1 }] } })).status).toBe(200);
     const seatKey = async (seat, move) => {
+      if (move) expect((await call("POST", `/v1/plays/classes/${c.id}/seats/${seat}/release`, { token: t.access_token })).status).toBe(204);
       const r = await call("POST", "/v1/plays/seat/claim", { body: { code: c.code, seat, move } });
       expect(r.status, await r.clone().text()).toBe(201);
       return (await r.json()).seat_key;
@@ -234,7 +235,7 @@ describe("read rooms over the Durable Object", () => {
     expect(lucy.next_mine.line).toBe(linesFor(speaking[0])[0]);
     const second = await read("POST", `/${h.code}/join`, { body: { seat: s1, seat_key: lucyKey } });
     expect((await second.json()).error).toBe("seat_in_use");
-    // Move here: a second device takes the seat with a new key, and the first device's key stops opening it.
+    // The teacher releases it, and a second device takes the seat with a new key, and the first device's key stops opening it.
     const movedKey = await seatKey(s1, true);
     expect((await read("POST", `/${h.code}/join`, { body: { seat: s1, seat_key: lucyKey, move: true } })).status).toBe(403);
     const moved = await enter(h.code, { seat: s1, seat_key: movedKey, move: true });

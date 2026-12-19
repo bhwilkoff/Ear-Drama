@@ -116,7 +116,7 @@ const M = [
   ["blocked person invited", "src/plays.js", "  if (blocked.has(inv.user_id) || blockedBy.has(inv.user_id)) return null;\n", ""],
   ["blocker invites blocked", "src/plays.js", "blocked.has(inv.user_id) || blockedBy.has(inv.user_id)", "blocked.has(inv.user_id)"],
   ["outsiders report", "src/plays.js", 'if (typeof body.production_id !== "string" || !(await member(env, body.production_id, auth.userId))) {', 'if (typeof body.production_id !== "string") {'],
-  ["name filter off", "src/plays-names.js", '  if (STRONG.some((t) => squashed.includes(t))) return "name_not_allowed";\n', ""],
+  ["name filter off", "src/plays-names.js", '  if (SLURS.some((t) => squashed.includes(t))) return "name_not_allowed";\n', ""],
   ["look-alikes pass", "src/plays-names.js", "  return [...plain].map((c) => LOOK_ALIKE[c] || c).join(\"\");", "  return plain;"],
   ["filter skips claims", "src/plays.js", "  if (shut) return shut;\n  const refusal = nameRefusal(body.display_name);\n  if (refusal) return problem(422, refusal);", "  if (shut) return shut;"],
   ["publish incomplete", "src/plays.js", '  if (left) return problem(409, "incomplete", left);\n', ""],
@@ -128,7 +128,7 @@ const M = [
   ["job claims to have run", "src/plays.js", "VALUES (?1, ?2, 'queued', ?3, ?4, ?4, ?5, ?5)", "VALUES (?1, ?2, 'published', ?3, ?4, ?4, ?5, ?5)"],
   ["under-13 join without consent", "src/plays.js", '  if (c.under13 && !c.consent) return problem(403, "school_consent_required");\n', ""],
   ["consent without the policy", "src/plays.js", '  if (!env.SCHOOL_CONSENT_POLICY) return problem(503, "pending_owner_policy");\n', ""],
-  ["students record school consent", "src/plays.js", '  if (c.user_id !== auth.userId) return problem(403, "teacher_only");\n', ""],
+  ["students record school consent", "src/plays.js", '  if (c.user_id !== auth.userId) return problem(403, "teacher_only");\n  // The record is a placeholder', "  // The record is a placeholder"],
   ["students see the roster", "src/plays.js", "  if (c.user_id === auth.userId) {\n    await touchClass", "  if (true) {\n    await touchClass"],
   // The archive.org uploader (P14) and published takes (P12)
   ["uploader never runs", "src/index.js", "Promise.all([sweepSessions(env), sweepRooms(env), sweepReadRooms(env), sweepPlays(env), sweepTakedowns(env), sweepRetention(env), runArchive(env)])", "Promise.all([sweepSessions(env), sweepRooms(env), sweepReadRooms(env), sweepPlays(env), sweepTakedowns(env), sweepRetention(env)])"],
@@ -172,7 +172,7 @@ const M = [
   ["expired invites never forgotten", "src/plays.js", "bind(now - EXPIRED_INVITE_KEPT_MS)", "bind(0)"],
   ["reported takes heard anonymously", "src/plays-open.js", "return (t) => takes.has(t.id) || people.has(t.user_id);", "return (t) => people.has(t.user_id);"],
   ["reported people heard anonymously", "src/plays-open.js", "return (t) => takes.has(t.id) || people.has(t.user_id);", "return (t) => takes.has(t.id);"],
-  ["closed reports forgotten", "src/plays-open.js", 'const takes = new Set(reports.filter((r) => r.take_id).map', 'const takes = new Set(reports.filter((r) => r.take_id && r.status === "open").map'],
+  ["closed reports forgotten", "src/plays-open.js", 'const takes = new Set(reports.filter((r) => r.take_id && r.status !== "dismissed").map', 'const takes = new Set(reports.filter((r) => r.take_id && r.status === "open").map'],
   ["inviter's blocks ignored", "src/plays-open.js", "  for (const b of blocks) people.add(b.user_id === inviter ? b.blocked_id : b.user_id);\n", ""],
   ["open blocks one way only", "src/plays-open.js", "people.add(b.user_id === inviter ? b.blocked_id : b.user_id);", "if (b.user_id === inviter) people.add(b.blocked_id);"],
   ["open view shows every take", "src/plays-open.js", 'SELECT * FROM play_takes WHERE production_id = ?1 AND chosen = 1 ORDER BY uploaded_at', 'SELECT * FROM play_takes WHERE production_id = ?1 ORDER BY uploaded_at'],
@@ -246,7 +246,7 @@ const M = [
   ["read: D1 rooms never swept", "src/index.js", "sweepRooms(env), sweepReadRooms(env), ", "sweepRooms(env), "],
   // Classes, seats and takes that pass through (Decision 082, T2)
   ["t2: seat key stored raw", "src/plays-seats.js", ".bind(c.id, s.id, await sha256Hex(key), now, s.key_hash)", ".bind(c.id, s.id, key, now, s.key_hash)"],
-  ["t2: a held seat taken without Move here", "src/plays-seats.js", '  if (s.key_hash && body.move !== true) return problem(409, "seat_in_use");\n', ""],
+  ["t2: a held seat taken without Move here", "src/plays-seats.js", '  if (s.key_hash) return problem(409, "seat_in_use");\n', ""],
   ["t2: a released seat's key still works", "src/plays-seats.js", "UPDATE play_class_seats SET key_hash = NULL, claimed_at = NULL WHERE", "UPDATE play_class_seats SET claimed_at = NULL WHERE"],
   ["t2: anyone runs a class", "src/plays-seats.js", '  if (c.user_id !== userId) return { error: problem(403, "teacher_only") };\n', ""],
   ["t2: no seat limit", "src/plays-seats.js", '  if (have.length + fresh.length > MAX_SEATS) return problem(409, "too_many_seats", MAX_SEATS);\n', ""],
@@ -463,7 +463,7 @@ const M = [
   ["own: no size cap", "src/plays-own.js", "if (length > MAX_SCRIPT_BYTES) return problem(413, \"script_too_long\");", ""],
   ["own: one byte over", "src/plays-own.js", "length > MAX_SCRIPT_BYTES", "length > MAX_SCRIPT_BYTES + 1"],
   ["own: no look at the total", "src/plays-own.js", "if (before.total + length > SCRIPTS_CAP_BYTES) return problem(503, \"scripts_full\");", ""],
-  ["own: no global cap in the write", "src/plays-own.js", "\"AND (SELECT bytes FROM play_script_total WHERE id = 1) + ?3 <= ?5\",", "\"AND ?3 <= ?5\","],
+  ["own: no global cap in the write", "src/plays-own.js", "\"AND (SELECT bytes FROM play_script_total WHERE id = 1) + ?3 <= ?5 \" +", "\"AND ?3 <= ?5 \" +"],
   ["own: a short body", "src/plays-own.js", "return at === length ? out : null;", "return out.subarray(0, at);"],
   ["own: a long body", "src/plays-own.js", "      await reader.cancel().catch(() => {});\n      return null;\n", "      return out;\n"],
   ["own: no digest", "src/plays-own.js", "if (revision !== p.script_revision) return problem(422, \"revision_mismatch\", p.script_revision);", ""],
@@ -546,6 +546,15 @@ const M = [
   ["098: publish waits for every part", "src/plays-relay.js", "  const parts = [];\n  const lines = cast.filter", "  const parts = castParts(cast)\n    .map((p) => p.id)\n    .filter((id) => ![\"done\", \"silent\"].includes(statusOf(rows, id, now)));\n  const lines = cast.filter"],
   ["098: leave silent refused while a part is held", "src/plays-relay.js", "  if (isClaimant(rows, part, userId, now)) return null;\n  return", "  if (isClaimant(rows, part, userId, now)) return null;\n  if (Object.keys(rows).some((id) => statusOf(rows, id, now) === \"recording\")) return { error: \"another_part_is_recording\" };\n  return"],
   ["098: reopen refused while a part is held", "src/plays-relay.js", "export function reopenRefusal(cast, rows, part, userId, directorId, now) {\n", "export function reopenRefusal(cast, rows, part, userId, directorId, now) {\n  if (Object.keys(rows).some((id) => statusOf(rows, id, now) === \"recording\")) return { error: \"another_part_is_recording\" };\n"],
+  // Worker audit 2026-12 (P01)
+  ["101: claim is read then written and the race returns", "src/plays.js", "\"WHERE play_parts.status = 'silent' OR (play_parts.status = 'recording' AND ?5 - play_parts.claimed_at > ?6)\",", "\"WHERE ?6 > 0\","],
+  ["101: a code holder moves a held seat", "src/plays-seats.js", "  if (s.key_hash) return problem(409, \"seat_in_use\");", "  if (s.key_hash && body.move !== true) return problem(409, \"seat_in_use\");"],
+  ["101: roster of an unconsented under-13 class listed", "src/plays-seats.js", "  if (c.under13 && !c.consent) return problem(403, \"school_consent_required\");\n  return json({ class", "  return json({ class"],
+  ["101: seat claim of an unconsented under-13 class", "src/plays-seats.js", "  if (c.under13 && !c.consent) return problem(403, \"school_consent_required\");\n  const s = typeof", "  const s = typeof"],
+  ["101: anyone rotates a class code", "src/plays.js", "  if (c.user_id !== auth.userId) return problem(403, \"teacher_only\");\n  for (let attempt", "  for (let attempt"],
+  ["101: no per-account script cap", "src/plays-own.js", "  if (before.mine + length > ACCOUNT_CAP_BYTES) return problem(409, \"too_many_scripts\", ACCOUNT_CAP_BYTES);\n", ""],
+  ["101: a dismissed report hides a take", "src/plays-open.js", "r.take_id && r.status !== \"dismissed\"", "r.take_id"],
+  ["101: rape matched inside a name", "src/plays-names.js", "!SLURS.includes(t) && (squashed === t || wholeWord(words, t))", "squashed.includes(t)"],
 ];
 
 // --check: confirm every mutation still matches its file exactly once, and run nothing.

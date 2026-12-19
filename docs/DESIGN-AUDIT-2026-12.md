@@ -327,6 +327,17 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   are added to it. Roku is left out of 1.3.0 and Wear stays unpublished.
 - Owner rulings on the catalog recorded (Decision to follow with its pipeline change).
 
+### Tick 19, 2026-12-19: the Worker's privacy and race fixes (P01; deployed)
+- WK-02 (the part-claim race): a claim is one conditional write; two interleaved claims give one 200 and
+  one 409 `not_open`. WK-01: a held seat is never moved by the class code (Move here gets `seat_in_use`;
+  only the teacher releases it); an under-13 class with no school consent returns no names and
+  `403 school_consent_required`; new teacher route `rotate-code`. WK-05: one account is capped at 2 MB
+  of scripts. WK-06: "rape" is judged as a word, so Draper and Grape pass. WK-07: only a dismissed
+  report stops hiding a take. 721 Worker tests; 8 new mutants and 5 older ones caught; the 1.2.9 replay
+  still passes. Clients already carry sentences for each code.
+- Open: WK-03 and WK-04 (suspected cost) need a measurement, not a guess; the seat UIs on Apple and
+  Android should drop "Move here" and add a rotate-code action (Package P06/P07).
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

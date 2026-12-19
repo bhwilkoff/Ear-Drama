@@ -119,6 +119,15 @@ describe("the owner's answers (worker/ops/reports.json)", () => {
     expect((await record(zoe, p.id)).takes.map((t) => t.id)).toContain(zoeTake);
   });
 
+  it("a dismissed report of a take no longer hides it from an open-invite viewer (WK-07)", async () => {
+    const { director, p, zoeTake, inv } = await setup("dismiss-open");
+    const heard = async () => (await openInvite(inv.token)).body.takes.map((t) => t.id);
+    const id = await report(director, { production_id: p.id, take_id: zoeTake });
+    expect(await heard()).not.toContain(zoeTake);
+    await answer("dismiss", id);
+    expect(await heard()).toContain(zoeTake);
+  });
+
   it("remove-take takes one take out of the record for everyone and closes every report of it", async () => {
     const { director, zoe, p, inv, patTake, zoeTake } = await setup("take");
     const a = await report(director, { production_id: p.id, take_id: zoeTake });

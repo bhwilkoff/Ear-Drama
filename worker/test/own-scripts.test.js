@@ -91,11 +91,18 @@ async function sharedWithZoe(label, over = {}) {
   return { ...x, inv, zoe };
 }
 
+const claimThenLoseConsent = async (c, t, seat) => {
+  // A class's code names no seat without consent; a key held from before is still stopped at its upload.
+  if (c.under13) await env.DB.prepare("INSERT INTO play_school_consents (class_id, user_id, policy_version, reference, recorded_at) VALUES (?1, ?2, 'v', 'r', 1)").bind(c.id, t.user_id).run();
+  const r = await call("POST", "/v1/plays/seat/claim", { body: { code: c.code, seat } });
+  if (c.under13) await env.DB.prepare("DELETE FROM play_school_consents WHERE class_id = ?1").bind(c.id).run();
+  return r;
+};
 async function klass(label, { under13 = false } = {}) {
   const teacher = await person(`${label}-teacher`);
   const c = await (await call("POST", "/v1/plays/classes", { token: teacher.access_token, body: { name: "Room 9", under13 } })).json();
   const seats = (await (await call("POST", `/v1/plays/classes/${c.id}/seats`, { token: teacher.access_token, body: { labels: ["Lucy", "Tom"] } })).json()).seats;
-  const seat = await made(await call("POST", "/v1/plays/seat/claim", { body: { code: c.code, seat: seats[0].id } }));
+  const seat = await made(await claimThenLoseConsent(c, teacher, seats[0].id));
   return { teacher, c, seats, key: seat.seat_key };
 }
 async function classScript(label, opts = {}) {
@@ -173,7 +180,8 @@ describe("making a production of an own script", () => {
     for (const t of ["Shits", "sh1t", "$hit", "Bitchy", "B I T C H", "Sexing", "go kill yourself", "Fück", "porn", "don't fuck"]) expect(wordsRefusal(t, 300), t).toBe("name_not_allowed");
     expect(wordsRefusal("eardrama.org", 300)).toBe("name_has_link");
     expect(nameRefusal("Staff")).toBe("name_reserved");
-    expect(nameRefusal("Grape")).toBe("name_not_allowed");
+    expect(nameRefusal("Grape")).toBeNull();
+    expect(nameRefusal("Rape")).toBe("name_not_allowed");
   });
 
   it("refuses a cast sheet no own script has: 6,001 lines, other line ids, no part, 201 parts, a bad episode", async () => {
@@ -360,7 +368,7 @@ describe("sending the text", () => {
     expect(b.written).toBe(2);
     expect(c.written).toBe(0);
     // The total is one row, however many scripts are kept.
-    expect(b.read).toBeLessThanOrEqual(12);
+    expect(b.read).toBeLessThanOrEqual(14);
     expect(c.read).toBeLessThanOrEqual(8);
   });
 });
@@ -902,5 +910,26 @@ describe("a class: the teacher brings the script", () => {
     // Its seats read what the teacher brought, under 13 or not; no voice leaves without the school's consent, as before.
     expect((await seatCall("GET", `/productions/${p.id}/script`, key)).status).toBe(200);
     expect((await get(teacher, p.id)).status).toBe(200);
+  });
+});
+
+describe("one account's share of the shared script store (WK-05)", () => {
+  it("stops one account at its own cap while the shared cap has room", async () => {
+    const pat = await person("acct-cap");
+    const s = await scriptOf();
+    const p = await made(await post(pat, bodyOf(s)));
+    const row = await rowOf(p.id);
+    const kept = await expectTotal();
+    try {
+      await env.DB.prepare("UPDATE play_scripts SET bytes = ?2 WHERE production_id = ?1").bind(p.id, own.ACCOUNT_CAP_BYTES - s.bytes.length + 1).run();
+      await env.DB.prepare("UPDATE play_scripts SET bytes = 0 WHERE production_id = ?1").bind(p.id).run();
+      const other = await made(await post(pat, bodyOf(await scriptOf())));
+      await env.DB.prepare("UPDATE play_scripts SET bytes = ?2 WHERE production_id = ?1").bind(other.id, own.ACCOUNT_CAP_BYTES - s.bytes.length + 1).run();
+      expect(await errorOf(await put(pat, p.id, s.bytes))).toEqual([409, "too_many_scripts"]);
+      expect(row.bytes).toBe(0);
+    } finally {
+      await env.DB.prepare("UPDATE play_scripts SET bytes = 0 WHERE user_id = ?1").bind((await rowOf(p.id)).user_id).run();
+      await env.DB.prepare("UPDATE play_script_total SET bytes = ?1").bind(kept).run();
+    }
   });
 });

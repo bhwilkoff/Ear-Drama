@@ -288,7 +288,9 @@ export async function rosterFor(env, classId) {
 /* ---- Seats, without an account: /v1/plays/seat/... ---- */
 
 async function classByCode(env, code) {
-  return env.DB.prepare("SELECT id, name, under13 FROM play_classes WHERE code = ?1").bind(normalizeClassCode(code)).first();
+  return env.DB.prepare(
+    "SELECT c.id, c.name, c.under13, sc.class_id AS consent FROM play_classes c LEFT JOIN play_school_consents sc ON sc.class_id = c.id WHERE c.code = ?1",
+  ).bind(normalizeClassCode(code)).first();
 }
 
 /** POST /v1/plays/seat/list { code }: the class's seat names to pick from, and which are taken. */
@@ -297,6 +299,7 @@ async function listSeats(request, env) {
   if (error) return error;
   const c = await classByCode(env, body.code);
   if (!c) return problem(404, "class_not_found");
+  if (c.under13 && !c.consent) return problem(403, "school_consent_required");
   return json({ class: { id: c.id, name: c.name }, seats: (await seatsOf(env, c.id)).map((s) => ({ id: s.id, label: s.label, taken: !!s.key_hash })) });
 }
 
@@ -306,10 +309,11 @@ async function claimSeat(request, env, now) {
   if (error) return error;
   const c = await classByCode(env, body.code);
   if (!c) return problem(404, "class_not_found");
+  if (c.under13 && !c.consent) return problem(403, "school_consent_required");
   const s = typeof body.seat === "string" ? await env.DB.prepare("SELECT id, label, key_hash FROM play_class_seats WHERE class_id = ?1 AND id = ?2").bind(c.id, body.seat).first() : null;
   if (!s) return problem(404, "no_such_seat");
-  // "Lucy is already in on another device": Move here takes it, and the other device's key stops working.
-  if (s.key_hash && body.move !== true) return problem(409, "seat_in_use");
+  // A held seat is the teacher's to release; the class code alone never moves it (WK-01).
+  if (s.key_hash) return problem(409, "seat_in_use");
   const key = randomToken(24);
   const r = await env.DB.prepare(
     "UPDATE play_class_seats SET key_hash = ?3, claimed_at = ?4 WHERE class_id = ?1 AND id = ?2 AND (key_hash IS ?5)",
