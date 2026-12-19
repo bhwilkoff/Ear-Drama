@@ -402,8 +402,11 @@ const PlayStore = (() => {
         const p = store.production(id);
         const script = p && await store.script(p);
         if (!p || !script || !C.isComplete(p, script)) throw new C.MixFailure('unfinished');
-        const wav = C.decodeWav(await (await store.renderMix(id, makeContext, opts)).arrayBuffer());
-        return PlaysEncode.encode(wav.samples, wav.sampleRate, p.title);
+        const onProgress = opts.onProgress || null;
+        const rendered = await store.renderMix(id, makeContext, { ...opts, onProgress: onProgress && ((d, t) => onProgress(d, 2 * t)) });
+        const wav = C.decodeWav(await rendered.arrayBuffer());
+        const file = await PlaysEncode.encode(wav.samples, wav.sampleRate, p.title, { onProgress: onProgress && ((d, t) => onProgress(t + d, 2 * t)) });
+        return { ...file, wav: { blob: rendered, name: C.mixFileName(p.title, 'wav'), mime: 'audio/wav', kind: 'wav' } };
       },
 
       async exportMix(id, makeContext, opts = {}) {

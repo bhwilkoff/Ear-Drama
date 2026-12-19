@@ -990,8 +990,10 @@ The owner, 2026-12-18, chose *"Recorded state + share-sized file"*. Audit: M10; 
      `js/plays-encode.js`, no package (AGENTS.md). In order: `mp4a.40.2` into MP4 as `.m4a` where
      `AudioEncoder.isConfigSupported` says yes (Chrome on Windows, macOS and Android; Safari 26); else `opus` at
      64 kbps into Ogg as `.ogg` (Firefox 130 and later, Chrome on desktop Linux, neither of which encodes AAC);
-     else the 16-bit WAV. ChromeOS is not yet measured and decides how soon the Ogg rung is built (ledger). The
-     render stays `mix.wav`; the encoded file is kept beside it under the same fingerprint.
+     else the 16-bit WAV. All three rungs are built (2026-12-19); the MP4 is fast-start (`moov` before `mdat`)
+     with an edit list that cuts the encoder's measured priming, and the Ogg carries the encoder's pre-skip and a
+     last granule trimmed to the length. ChromeOS is not yet measured. The render stays `mix.wav`; the encoded
+     file is kept beside it under the same fingerprint (the web holds it for the page's life; storing it is open).
    - **WAV** (16-bit mono 48 kHz, `{title}.wav`) stays as the web's second choice: a quiet **WAV** button after
      Save a copy. Apple and Android have never written a WAV mix and offer none.
 7. **Where it goes**, by the platform's own means:

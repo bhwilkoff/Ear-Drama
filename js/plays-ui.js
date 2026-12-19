@@ -1380,7 +1380,9 @@ const PlaysUI = (() => {
     const play = h.el('button', { type: 'button', class: lead ? 'btn btn-primary' : 'btn' }, svg('play', 'i-inline'), 'Play');
     const share = canShare ? h.el('button', { type: 'button', class: 'btn' }, 'Share') : null;
     const copy = h.el('button', { type: 'button', class: 'btn' }, 'Save a copy');
-    const buttons = [play, share, copy].filter(Boolean);
+    const wavCopy = h.el('button', { type: 'button', class: 'btn btn-ghost pl-wav' }, 'WAV');
+    PlaysEncode.rung().then((kind) => { if (kind === 'wav') wavCopy.remove(); }).catch(() => {});
+    const buttons = [play, share, copy, wavCopy].filter(Boolean);
     const wait = (on, words) => {
       buttons.forEach((b) => { b.disabled = on; });
       bar.hidden = !on;
@@ -1437,11 +1439,15 @@ const PlaysUI = (() => {
     play.addEventListener('click', act((file) => attach(file, true)));
     if (share) {
       share.addEventListener('click', act(async (file) => {
-        await navigator.share({ files: [new File([file.blob], file.name, { type: file.type })], title: p.title });
+        await navigator.share({ files: [new File([file.blob], file.name, { type: file.mime })], title: p.title });
       }));
     }
     copy.addEventListener('click', act((file) => {
       store.saveFile(file);
+      status.textContent = 'Saved to your downloads.';
+    }));
+    wavCopy.addEventListener('click', act((file) => {
+      store.saveFile(file.wav || file);
       status.textContent = 'Saved to your downloads.';
     }));
 

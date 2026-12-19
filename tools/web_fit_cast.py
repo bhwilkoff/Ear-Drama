@@ -304,7 +304,7 @@ def main():
                " await st.save(p); return true; })()", True)
             def finished_block(shareable):
                 cdp.call('Page.addScriptToEvaluateOnNewDocument', {'source': "navigator.canShare = " + ("(d) => !!(d && d.files && d.files.length)" if shareable else "() => false")
-                                                                              + "; navigator.share = async (d) => { window.__shared = d.files.map(f => f.name); };"})
+                                                                              + "; navigator.share = async (d) => { window.__shared = d.files.map(f => f.name + ' ' + f.type); };"})
                 cdp.call('Page.navigate', {'url': here + ('' if 'mute=1' in here else '&mute=1')}, timeout=30)
                 if not wait("document.querySelector('.listen.pl-recorded')", 'the finished block'): return False
                 words = ev("document.querySelector('#plays-body').textContent")
@@ -314,6 +314,9 @@ def main():
                 if [a for a in acts if a in ('Play', 'Share', 'Save a copy')] != want: bad(f'the finished block offers {acts}, want {want} (Share only where files can be shared)')
                 if 'Export' in words: bad('Export is still on the sheet')
                 if ev("document.querySelectorAll('.listen.pl-recorded .btn-primary').length") != 1: bad('the finished block does not have exactly one lead')
+                rung = ev("PlaysEncode.rung()", True)
+                quiet = ev("[...document.querySelectorAll('.listen.pl-recorded .actions .btn-ghost')].map(b => b.textContent.trim()).join()")
+                if quiet != ('' if rung == 'wav' else 'WAV'): bad(f'the quiet second choice reads {quiet!r} where the rung is {rung}')
                 return True
             if not finished_block(False): return
             ev("window.__dl = []; HTMLAnchorElement.prototype.click = function () { window.__dl.push(this.download); }; window.__prog = false;"
@@ -321,10 +324,16 @@ def main():
             ev("[...document.querySelectorAll('.listen.pl-recorded .btn')].find(b => b.textContent.trim() === 'Save a copy').click()")
             if wait("window.__dl.length > 0", 'Save a copy writing a file', 40):
                 name = ev("window.__dl[0]")
-                title = ev("PlaysCore.mixFileName((document.querySelector('#plays-body .view-heading, #plays-body h1') || {}).textContent, 'wav')")
-                if not str(name).endswith('.wav') or name != title: bad(f'the file is named {name!r}, want {title!r}')
+                rung = ev("PlaysEncode.rung()", True)
+                print(f'     the file rung in this Chrome: {rung}', flush=True)
+                title = ev(f"PlaysCore.mixFileName((document.querySelector('#plays-body .view-heading, #plays-body h1') || {{}}).textContent, '{rung}')")
+                if name != title: bad(f'the file is named {name!r}, want {title!r}')
                 if not wait("[...document.querySelectorAll('.listen.pl-recorded [role=status]')].some(n => n.textContent === 'Saved to your downloads.')", 'the saved line', 5): pass
                 if not ev("window.__prog"): bad('Mixing showed no progress bar')
+                if rung != 'wav':
+                    ev("[...document.querySelectorAll('.listen.pl-recorded .btn')].find(b => b.textContent.trim() === 'WAV').click()")
+                    if wait("window.__dl.length > 1", 'WAV writing a file', 20) and ev("window.__dl[1]") != title.rsplit('.', 1)[0] + '.wav':
+                        bad(f'WAV saved {ev("window.__dl[1]")!r}')
             shot('recorded')
             ev("[...document.querySelectorAll('.listen.pl-recorded .btn')].find(b => b.textContent.trim() === 'Play').click()")
             wait("document.querySelector('.listen.pl-recorded audio.mix-audio')", 'Play bringing up the recording', 20)
@@ -332,7 +341,9 @@ def main():
             if not finished_block(True): return
             ev("[...document.querySelectorAll('.listen.pl-recorded .btn')].find(b => b.textContent.trim() === 'Share').click()")
             if wait("window.__shared", 'Share handing the file to the system', 40):
-                if not str(ev("window.__shared[0]")).endswith('.wav'): bad(f'Share handed over {ev("window.__shared")}')
+                kind = ev("PlaysEncode.rung()", True)
+                mime = {'m4a': 'audio/mp4', 'ogg': 'audio/ogg', 'wav': 'audio/wav'}[kind]
+                if not str(ev("window.__shared[0]")).endswith(f'.{kind} {mime}'): bad(f'Share handed over {ev("window.__shared")}, want .{kind} {mime}')
         except Exception as e:  # a blind instrument says so
             problems.append(f'{tag}: harness error {e!r}')
         finally:

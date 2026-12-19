@@ -485,6 +485,16 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   catalog changes. A fixture projection (a small local copy of the published index and shards) would make
   them deterministic: a Sonnet job (G1b).
 
+### Tick 31, 2026-12-19: the web's finished file is a real M4A (P03, the Opus encoder task; 1.2.40)
+- `js/plays-encode.js`, original code, no package: AAC-LC into a fast-start MP4 (an edit list cuts the
+  encoder's 2112-sample start delay, measured by encoding and decoding a click), else Opus into Ogg (pre-skip,
+  CRCs, a trimmed last granule), else the 16-bit WAV; named by `mixFileName`; one progress bar; Share and
+  Save a copy use the encoded file; a quiet WAV button beside them. Apple's `afinfo` reads the M4A and the
+  Ogg and ffprobe reads all three (3.0 s). 37 container checks with their own parser; three mutants fail
+  them; `web_fit_encode.py` forces all rungs so CI (Linux Chrome, no AAC) checks them too. web-fit green.
+- Open: the encoded file is held for the page's life, not stored beside `mix.wav` as §2.14 asks (both docs
+  now say so); read-ui.js still has an "Export" button (a retired word: the words sweep).
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

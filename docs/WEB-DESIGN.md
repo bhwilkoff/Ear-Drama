@@ -832,13 +832,22 @@ web app follows today.
      copy** (`btn`), then a ghost **WAV**. While the mix renders: "Mixing" and a `<progress>` with a value.
      After Save a copy: "Saved to your downloads." in the block's `aria-live` line. A shared ear drama on a
      device without every take shows "The recording is on {name}'s device." there.
-  8. **The file** (until the encoder lands, `PlaysEncode.encode(samples, rate, title)` in `js/plays-encode.js` returns the
-     16-bit WAV as `{title}.wav` with `audio/wav`; `PlaysCore.mixFileName` names it, golden-tested) is `{title}.m4a`, AAC-LC 96 kbps mono 48 kHz, made in `js/plays-encode.js` from `mix.wav` with
-     `AudioEncoder` (`mp4a.40.2`) and an MP4 written by hand (`ftyp`, `moov` with one `mp4a`/`esds` track,
-     `mdat`); where `AudioEncoder.isConfigSupported` refuses AAC (Firefox; Chrome on desktop Linux; ChromeOS to be
-     measured), `{title}.ogg`, Opus 64 kbps in Ogg, by the same module; where there is no `AudioEncoder`, the
-     WAV, and Save a copy says so by its extension. No package and no WASM encoder (AGENTS.md). `?mute=1` and
-     the gates' fake microphone still work: the encoder is fed the rendered samples.
+  8. **The file.** `PlaysEncode.encode(samples, rate, title, { onProgress })` in `js/plays-encode.js` resolves to
+     `{ blob, name, mime, kind }`, taking the first rung `AudioEncoder.isConfigSupported` allows: `mp4a.40.2`
+     (AAC-LC, mono, 48 kHz, 96 kbps) into an MP4 written by hand as `{title}.m4a`, `audio/mp4` (`ftyp`, then
+     `moov` before `mdat` so a share target can read it at once: one `mp4a`/`esds` track, `stts`/`stsc`/`stsz`/
+     `stco`, and an `elst` that cuts the encoder's priming, measured in this browser by encoding and decoding a
+     click, 2112 samples from Apple's encoder, and the tail); else `opus` at 64 kbps into Ogg as `{title}.ogg`,
+     `audio/ogg` (OpusHead with the encoder's pre-skip, OpusTags with the title, pages of about a second, the
+     last granule trimmed to the length); else the 16-bit WAV. `PlaysCore.mixFileName` names it, golden-tested.
+     The Mixing bar runs over render and encode as one (half each). `store.mixFile` hands back the encoded file
+     with the render beside it as `file.wav`: Share (`navigator.share({ files })` with the file's own type) and
+     Save a copy use the encoded file; the ghost **WAV** saves the render and is absent where the rung is the
+     WAV already. The encoded file is held for the page's life under the fingerprint; it is not yet stored
+     beside `mix.wav`. No package and no WASM encoder (AGENTS.md). `?mute=1` and the gates' fake microphone
+     still work: the encoder is fed the rendered samples. Tests: `js/plays-encode.test.js` (both containers read
+     back by an independent reader, with mutants); `tools/web_fit_encode.py` (each rung in real Chrome, read
+     back, decoded, and by `afinfo`/`ffprobe` where present).
   9. **A second ear drama.** `AccountUI.openSheet({ reason: 'A second ear drama needs an account.', remove })`:
      the sentence, the sign-in buttons, and, when exactly one production counts, **Delete {title}** (the
      error color), which runs the production's own `confirm` and then goes on. `PlaysCore.secondNeedsAccount`
