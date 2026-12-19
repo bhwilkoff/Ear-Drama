@@ -43,9 +43,9 @@ class DownloadRunTest {
         transferFinished(token, temp, 200)
     }
 
-    private fun detail(kbps: Int?, seconds: Double?, recordings: Boolean = true) = EpisodeDetail(
+    private fun detail(kbps: Int?, seconds: Double?, recordings: Boolean = true, rights: String = "clean") = EpisodeDetail(
         episode = EpisodeRow("sus|1943-05-25", "sus", "Suspense", "1943-05-25", "1942-43", null, "Sorry, Wrong Number", seconds),
-        rights = "unclaimed", rightsBasis = null, network = "CBS", noRecommend = null, credits = emptyList(),
+        rights = rights, rightsBasis = null, network = "CBS", noRecommend = null, credits = emptyList(),
         recordings = if (recordings) {
             listOf(Recording(0, "OTRR_Suspense", "https://archive.org/download/a/b.mp3", "VBR MP3", kbps, seconds, null, false))
         } else {
@@ -60,6 +60,44 @@ class DownloadRunTest {
         assertNull(DownloadRequest.from(detail(null, 1_800.0), "t")!!.estimatedBytes)
         assertNull(DownloadRequest.from(detail(128, null), "t")!!.estimatedBytes)
         assertNull(DownloadRequest.from(detail(128, 1_800.0, recordings = false), "t"))
+    }
+
+    @Test fun `an unclaimed episode is never downloadable and the store refuses it`() {
+        val unclaimed = detail(128, 1_800.0, rights = "unclaimed")
+        assertFalse(unclaimed.isDownloadable)
+        assertNull(DownloadRequest.from(unclaimed, "t"))
+        val transport = FakeTransport()
+        val store = store(transport)
+        store.download(unclaimed, "t")
+        assertNull(store.record(unclaimed.episode.id))
+        assertTrue(transport.begun.isEmpty())
+        val clean = detail(128, 1_800.0)
+        assertTrue(clean.isDownloadable)
+        store.download(clean, "t")
+        assertEquals(State.Queued, store.record(clean.episode.id)?.state)
+    }
+
+    @Test fun `a plan that does not fit the free space says so`() {
+        val plan = DownloadPlan(listOf(request("s|1", 600), request("s|2", 600)), emptyMap())
+        assertTrue(plan.fits(1_200))
+        assertFalse(plan.fits(1_199))
+        assertTrue(DownloadPlan(listOf(request("s|1", null)), emptyMap()).fits(0))
+    }
+
+    @Test fun `a failed download keeps its reason and starts over on retry`() {
+        val transport = FakeTransport()
+        val store = store(transport)
+        store.download(DownloadPlan(listOf(request("s|1"), request("s|2")), emptyMap()))
+        store.transferFailed(store.record("s|1")!!.token, "full", DownloadRecord.Failure.Space)
+        store.transferFailed(store.record("s|2")!!.token, "lost")
+        assertEquals(DownloadRecord.Failure.Space, store.record("s|1")?.failure)
+        assertEquals(DownloadRecord.Failure.Network, store.record("s|2")?.failure)
+        store.retry("s|1")
+        assertEquals(State.Queued, store.record("s|1")?.state)
+        assertNull(store.record("s|1")?.failure)
+        store.retryAll()
+        assertEquals(State.Queued, store.record("s|2")?.state)
+        assertEquals(4, transport.begun.size)
     }
 
     @Test fun `a plan skips what is downloaded or running and retries what failed`() {

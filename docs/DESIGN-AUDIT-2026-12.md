@@ -410,6 +410,21 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   focus and reader close during a take (I067, I068), I161 to I172 except three, the Mac's three-window
   recording (I075). No mutant covers `PlayLead.of`.
 
+### Tick 26, 2026-12-19: Android downloads, the shell and the TV (P10; 1.2.35)
+- Android now has the clean-episodes-only download rule (the App Store review's 5.2.3 reason): the
+  Download button is absent for the rest, the series menu counts only clean ids, and the plan dialog says
+  "Not enough space: N free." Failed downloads keep a reason and a Try Again; the worker retries a dropped
+  connection three times with backoff and resumes the partial; a finished download asks before removal.
+  A deep link closes the player first; the notification permission is asked once at first playback on
+  Android 13+; Android Auto "play X" with no match plays nothing; a TV says "Open this on a phone, tablet or
+  computer." for links it cannot serve; configChanges gain fontScale and keyboard; `/browse` is claimed on
+  Apple and Android. TV: focus rings before clickable (a source-scanning test guards it), A to Z on its own
+  row, a "Now Playing" rail item, Back at a root goes to Home, and a 10-foot type scale from
+  `design-tokens.json`. Cloud green after two pushes (the first failed lintRelease: `UsableSpace`).
+- Not done: TV Back keeping the item left (F6), ring shape (F23), the TV banner art, the Wi-Fi-only
+  default (Apple has none), minSdk, allowBackup and the Wear module (owner decisions pending). The
+  "Expression is unused" warning in AppRoot is older than this work and is a defect to clear.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

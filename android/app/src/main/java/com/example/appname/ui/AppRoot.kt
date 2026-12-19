@@ -1,5 +1,6 @@
 package com.example.appname.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -111,6 +113,9 @@ fun AppRoot(
     val stack = stacks.getValue(selected)
 
     LaunchedEffect(muted) { container.playback.muted = muted }
+    val nowPlaying by container.playback.state.collectAsState()
+    NotificationAsk(nowPlaying.isPlaying, container.isTelevision)
+    BackHandler(enabled = selected != Tab.Home && stack.size == 1) { selected = Tab.Home }
     // Before any screen's focus claim runs: a key pressed from here on belongs to the new screen.
     val top = stack.lastOrNull()
     LaunchedEffect(selected, top) { TvFocusClock.screenOpened() }
@@ -138,7 +143,13 @@ fun AppRoot(
     // The ONE place the inbox is drained: deep links and test doors alike.
     LaunchedEffect(inbox.size) {
         while (inbox.isNotEmpty()) {
-            when (val request = inbox.removeAt(0)) {
+            val request = inbox.removeAt(0)
+            // A link is seen, so the player and the room sheet that cover the pages give way first.
+            if (request !is InboxRequest.Tab && request !is InboxRequest.EndDoor) {
+                playerOpen = false
+                roomSheet = false
+            }
+            when (request) {
                 is InboxRequest.Tab -> when {
                     // Stations and Surprise are Home's pushes, never tabs (ANDROID-DESIGN §3.1).
                     Tab.pushedFromHome(request.tab) != null -> {
@@ -149,7 +160,8 @@ fun AppRoot(
                     else -> Tab.named(request.tab)?.takeUnless { it == Tab.Record && container.isTelevision }?.let { selected = it }
                 }
                 is InboxRequest.Item -> {
-                    stacks.getValue(selected).navigateTo(if ('|' in request.id) Route.Episode(request.id) else Route.Series(request.id))
+                    selected = Tab.Home
+                    stacks.getValue(Tab.Home).navigateTo(if ('|' in request.id) Route.Episode(request.id) else Route.Series(request.id))
                     if (request.autoplay) autoplayDoor = request.id
                 }
                 is InboxRequest.ReadRoom -> {
@@ -173,8 +185,14 @@ fun AppRoot(
                     while (record.size > 1) record.removeAt(record.lastIndex)
                     selected = InboxRequest.Join.tab
                 }
-                is InboxRequest.Series -> stacks.getValue(selected).navigateTo(Route.Series(request.key))
-                is InboxRequest.Person -> stacks.getValue(selected).navigateTo(Route.Person(request.id))
+                is InboxRequest.Series -> {
+                    selected = Tab.Home
+                    stacks.getValue(Tab.Home).navigateTo(Route.Series(request.key))
+                }
+                is InboxRequest.Person -> {
+                    selected = Tab.Home
+                    stacks.getValue(Tab.Home).navigateTo(Route.Person(request.id))
+                }
                 is InboxRequest.Search -> {
                     selected = Tab.Search
                     incomingSearch = request
@@ -192,17 +210,21 @@ fun AppRoot(
                         stacks.getValue(selected).navigateTo(Route.PhoneOnly())
                     }
                 }
-                // A TV lists no ear dramas yet (PARITY), so a drama link opens nothing there.
-                is InboxRequest.Drama -> if (!container.isTelevision) stacks.getValue(selected).navigateTo(Route.Drama(request.pid))
+                // A TV lists no ear dramas yet (PARITY): it says where to open the link, never nothing.
+                is InboxRequest.Drama -> stacks.getValue(selected).navigateTo(if (container.isTelevision) Route.PhoneOnly() else Route.Drama(request.pid))
                 is InboxRequest.Along -> {
                     com.example.appname.navigation.AlongDoor.autoplay = request.pid
                     stacks.getValue(selected).navigateTo(Route.Drama(request.pid))
                 }
-                is InboxRequest.ReadAlong -> if (!container.isTelevision) {
+                is InboxRequest.ReadAlong -> if (container.isTelevision) {
+                    stacks.getValue(selected).navigateTo(Route.PhoneOnly())
+                } else {
                     container.plays.store.production(request.pid)?.let { stacks.getValue(Tab.Record).navigateTo(Route.Reader(it.scriptID, null, request.pid, null, along = true)) }
                     selected = Tab.Record
                 }
-                is InboxRequest.Read -> if (!container.isTelevision) {
+                is InboxRequest.Read -> if (container.isTelevision) {
+                    stacks.getValue(selected).navigateTo(Route.PhoneOnly())
+                } else {
                     // The studio door presses the reader's Record for the part (PLAYS-DESIGN §2.9 rule 1), off this loop:
                     // a suspension here would be cancelled by the next inbox change.
                     if (request.studioPart != null) {
@@ -212,7 +234,9 @@ fun AppRoot(
                     }
                     selected = Tab.Record
                 }
-                is InboxRequest.AddScript -> if (!container.isTelevision) {
+                is InboxRequest.AddScript -> if (container.isTelevision) {
+                    stacks.getValue(selected).navigateTo(Route.PhoneOnly())
+                } else {
                     container.ownIncoming.value = request.incoming
                     selected = Tab.Record
                     stacks.getValue(Tab.Record).navigateTo(Route.AddScript)
@@ -322,6 +346,15 @@ fun AppRoot(
                         },
                         icon = { Icon(tab.icon(), contentDescription = if (labelsShown) null else tab.label) },
                         label = if (labelsShown) ({ Text(tab.label) }) else null,
+                    )
+                }
+                // A TV's D-pad reaches speed and sleep only through the player, so it gets a door beside the tabs.
+                if (container.isTelevision && nowPlaying.episode != null) {
+                    item(
+                        selected = false,
+                        onClick = { playerOpen = true },
+                        icon = { Icon(Icons.Filled.PlayArrow, contentDescription = null) },
+                        label = { Text("Now Playing") },
                     )
                 }
             },

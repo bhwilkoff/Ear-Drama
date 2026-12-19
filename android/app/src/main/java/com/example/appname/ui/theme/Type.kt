@@ -25,3 +25,13 @@ val AppTypography = Typography(
     labelMedium = TextStyle(fontFamily = BrandFontFamily, fontWeight = FontWeight.Normal, fontSize = 13.sp), // L5 caption
     bodySmall = TextStyle(fontFamily = BrandFontFamily, fontWeight = FontWeight.Normal, fontSize = 14.sp, fontFeatureSettings = "tnum"), // L6 tabular
 )
+
+/** The same six levels at the 10-foot floor (docs/TV-PLATFORMS.md): Android TV and Fire TV. */
+val AppTypographyTv = Typography(
+    displaySmall = TextStyle(fontFamily = DisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 40.sp), // L1 pageTitle
+    headlineSmall = TextStyle(fontFamily = DisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 28.sp), // L2 sectionHeader
+    titleMedium = TextStyle(fontFamily = BrandFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 24.sp), // L3 bodyStrong
+    bodyMedium = TextStyle(fontFamily = BrandFontFamily, fontWeight = FontWeight.Normal, fontSize = 24.sp), // L4 body
+    labelMedium = TextStyle(fontFamily = BrandFontFamily, fontWeight = FontWeight.Normal, fontSize = 20.sp), // L5 caption
+    bodySmall = TextStyle(fontFamily = BrandFontFamily, fontWeight = FontWeight.Normal, fontSize = 20.sp, fontFeatureSettings = "tnum"), // L6 tabular
+)

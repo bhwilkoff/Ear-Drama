@@ -12,7 +12,7 @@
           { "/": "/read", "comment": "the Join field, for a code typed" },
           { "/": "/read/" },
           { "/": "/search", "comment": "search, its query in ?q=" },
-          { "/": "/browse", "comment": "search with filters set (Decision 092)" },
+          { "/": "/browse", "comment": "search with its filters in the query" },
           { "/": "/library", "comment": "the Library tab" },
           { "/": "/library/" },
           { "/": "/parts", "comment": "Your parts, a seat's parts at home" },

@@ -224,12 +224,12 @@ class CarLibraryTest {
         assertEquals(all.drop(2).take(2), lib.search("suspense", page = 1, pageSize = 2))
     }
 
-    @Test fun `a spoken request plays a match, a station named, else where the listener left off, never nothing`() = runBlocking {
+    @Test fun `a spoken request plays a match, a station named, a name the catalog lacks is nothing, and no name resumes`() = runBlocking {
         val lib = library(stations = { listOf(CarStation("station:mystery", "Mystery", null, null)) })
         assertEquals("sus|1943-01-07", lib.voiceTarget("hitchhiker"))
         assertEquals("station:mystery", lib.voiceTarget("Mystery"))
         user.save("cp|1944-01-07", 300_000, 1_800_000)
-        assertEquals("cp|1944-01-07", lib.voiceTarget("zzzzqx"))
+        assertNull(lib.voiceTarget("zzzzqx"))
         assertEquals("cp|1944-01-07", lib.voiceTarget(null))
         assertEquals("cp|1944-01-07", lib.resumeTarget())
     }

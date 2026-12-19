@@ -107,7 +107,7 @@ fun OnAirHero(
         val beside = maxWidth >= BesideFrom && !frame.plate
         val open = Modifier.clickable(onClickLabel = "Open episode") { onOpenEpisode(episode.id) }
         val window = @Composable {
-            Box(open) { HeadWindow(shown, label, false, frame, null) { failed = true } }
+            Box(Modifier.tvFocusMark().then(open)) { HeadWindow(shown, label, false, frame, null) { failed = true } }
         }
         val words = @Composable { m: Modifier ->
             Column(m, verticalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
@@ -191,8 +191,8 @@ fun HomeDial(entries: List<DialEntry>, liveStation: String?, onTune: (DialEntry)
             val say = e.show?.let { "${if (listening) "Listening live to" else "Listen live to"} $name: $it" } ?: "$name: nothing on"
             Column(
                 Modifier.width(96.dp)
-                    .then(if (e.on != null) Modifier.clickable(onClickLabel = if (listening) "Stop" else "Tune in") { onTune(e) } else Modifier)
                     .tvFocusMark()
+                    .then(if (e.on != null) Modifier.clickable(onClickLabel = if (listening) "Stop" else "Tune in") { onTune(e) } else Modifier)
                     .semantics(mergeDescendants = true) { contentDescription = say; selected = listening },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {

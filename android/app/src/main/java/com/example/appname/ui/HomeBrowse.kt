@@ -124,7 +124,7 @@ fun TextLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
         color = OnAir.colors.link,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        modifier = modifier.clickable(role = Role.Button, onClick = onClick).padding(vertical = Spacing.S2.dp).tvFocusMark(),
+        modifier = modifier.tvFocusMark().clickable(role = Role.Button, onClick = onClick).padding(vertical = Spacing.S2.dp),
     )
 }
 
@@ -167,6 +167,7 @@ fun DayBoard(date: String, data: DayYears, selected: Int?, onSelect: (Int) -> Un
                     Modifier
                         .weight(1f)
                         .height(barHeight)
+                        .tvFocusMark()
                         .then(
                             if (y != null) {
                                 Modifier
@@ -247,6 +248,7 @@ fun DecadeFieldView(
                         Modifier
                             .weight(1f)
                             .height(rowHeight)
+                            .tvFocusMark()
                             .then(
                                 if (n > 0) {
                                     Modifier
@@ -254,8 +256,7 @@ fun DecadeFieldView(
                                         .clickable(role = Role.Button, onClickLabel = "Filter to $name, ${d}s") { onCell(g, d) }
                                 } else Modifier,
                             )
-                            .then(if (picked) Modifier.border(BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface), RoundedCornerShape(6.dp)) else Modifier)
-                            .tvFocusMark(),
+                            .then(if (picked) Modifier.border(BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface), RoundedCornerShape(6.dp)) else Modifier),
                         contentAlignment = Alignment.Center,
                     ) {
                         if (n > 0) {

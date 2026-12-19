@@ -47,6 +47,7 @@ import androidx.compose.ui.platform.LocalContext
 fun AppTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = false,
+    television: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val colorScheme = when {
@@ -64,7 +65,7 @@ fun AppTheme(
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = AppTypography,
+            typography = if (television) AppTypographyTv else AppTypography,
             content = content,
         )
     }

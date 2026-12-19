@@ -169,7 +169,7 @@ internal fun PlayPauseButton(now: NowPlaying, engine: PlaybackEngine, filled: Bo
             }
         }
     } else {
-        IconButton(onClick = engine::togglePlay, enabled = enabled) {
+        IconButton(onClick = engine::togglePlay, enabled = enabled, modifier = modifier.tvFocusMark()) {
             Box(contentAlignment = Alignment.Center) {
                 if (loading) CircularProgressIndicator(Modifier.size(36.dp), color = OnAir.colors.play, strokeWidth = 2.dp)
                 Icon(icon, contentDescription = label, tint = if (enabled) OnAir.colors.play else LocalContentColor.current)
