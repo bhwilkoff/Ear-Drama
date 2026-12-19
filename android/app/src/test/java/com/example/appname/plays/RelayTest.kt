@@ -40,7 +40,7 @@ class RelayTest {
 
     @Test fun `put down loses nothing and the last take makes a part done`() {
         val script = fixtureScript()
-        val doc = PartID.role("DOC")
+        val doc = PartID.role("MOLLY")
         val lines = script.lines(doc).map { it.id }
         var p = Relay.take(doc, "Ada", Production.create(script), script)
         p = p.add(take("t-a", lines.first(), doc, 100))
