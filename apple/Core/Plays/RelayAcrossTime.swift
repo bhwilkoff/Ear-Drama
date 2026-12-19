@@ -77,6 +77,13 @@ nonisolated enum RelayCore {
         var again = false
     }
 
+    /// Lines of a part the Worker holds a chosen take for (PLAYS-DESIGN §2.16 rule 3).
+    static func sentCount(lines: [ScriptLine], remote: [String: SeatHome.Take]) -> Int {
+        lines.filter { remote[$0.id]?.chosen == true }.count
+    }
+
+    static func sentLine(_ sent: Int, of total: Int) -> String { "\(sent) of \(total) sent" }
+
     /// The rows for one part: every line the seat holds, with its take's state. `remote` is what the Worker holds of this seat's takes.
     @MainActor
     static func rows(lines: [ScriptLine], local: Production?, remote: [String: SeatHome.Take], sentHere: Set<String>,

@@ -79,6 +79,7 @@ struct GradedImage: View {
     let url: URL
     let grade: Artwork.Grade
     var onFail: () -> Void = {}
+    var onLoad: () -> Void = {}
     @State private var image: CGImage?
 
     var body: some View {
@@ -90,10 +91,10 @@ struct GradedImage: View {
             }
         }
         .task(id: url) {
-            if let hit = PictureGrade.cached(url, grade) { image = hit; return }
+            if let hit = PictureGrade.cached(url, grade) { image = hit; onLoad(); return }
             image = nil
             switch await PictureGrade.load(url, grade: grade) {
-            case let .image(loaded): image = loaded
+            case let .image(loaded): image = loaded; onLoad()
             case .cancelled: break
             case .failed: onFail()
             }

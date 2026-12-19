@@ -31,6 +31,7 @@ on:
             'apple/Core/Plays/DeviceWork.swift', 'apple/Shared/TodaysScene.swift', 'apple/Shared/ClassPrivacyViews.swift',
             'apple/Shared/ClearDeviceViews.swift', 'apple/Tests/AgeGateTests.swift', 'apple/Tests/AccountSyncTests.swift',
             'apple/Tests/DeviceWorkTests.swift', 'apple/Tests/PlayBrowseTests.swift',
+            'apple/Core/Plays/PlayLead.swift', 'apple/Tests/PlayLeadTests.swift', 'apple/Tests/RecorderModeMemoryTests.swift',
             '.github/workflows/apple-plays-check.yml']
   workflow_dispatch:
 
@@ -72,6 +73,7 @@ jobs:
             -only-testing:EarDramaTests/MixFileNameTests -only-testing:EarDramaTests/RecordedTests \
             -only-testing:EarDramaTests/FirstTakeTests -only-testing:EarDramaTests/AgeGateTests \
             -only-testing:EarDramaTests/AccountSyncTests -only-testing:EarDramaTests/DeviceWorkTests \
+            -only-testing:EarDramaTests/PlayLeadTests -only-testing:EarDramaTests/RecorderModeMemoryTests \
             -test-timeouts-enabled YES -default-test-execution-time-allowance 120 CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log \
             | grep -E "error:|warning:|Test (Suite|Case|run)|✔|✘|passed|failed|TEST (SUCCEEDED|FAILED)" | tail -200
       - name: Which tests failed

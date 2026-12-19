@@ -90,7 +90,8 @@ struct PartsScreen: View {
             ForEach(asked ? [] : blocks) { b in
                 Section("\(b.seat.label) \u{00B7} \(b.className)") {
                     Text(verbatim: b.production.title).font(TypeRamp.bodyStrong)
-                    ForEach(parts(b), id: \.self) { part in partBlock(b, part) }
+                    let first = parts(b).first { seatSent(b, $0) < seatLines(b, $0).count }
+                    ForEach(parts(b), id: \.self) { part in partBlock(b, part, leads: part == first) }
                 }
             }
             if let failure { Label(failure, systemImage: "exclamationmark.triangle").foregroundStyle(Color.semanticError) }
@@ -114,15 +115,31 @@ struct PartsScreen: View {
     }
 
     @ViewBuilder
-    private func partBlock(_ b: Block, _ part: String) -> some View {
-        let lines = b.script.lines.filter { $0.part.rawValue == part && mine(b).contains($0.id) }
+    private func partBlock(_ b: Block, _ part: String, leads: Bool) -> some View {
+        let lines = seatLines(b, part)
+        let sent = seatSent(b, part)
         HStack {
-            Text(verbatim: "\(PartID(rawValue: part).title) \u{00B7} \(lines.count == 1 ? "1 line" : "\(lines.count) lines")").font(TypeRamp.bodyStrong)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: "\(PartID(rawValue: part).title) \u{00B7} \(lines.count == 1 ? "1 line" : "\(lines.count) lines")").font(TypeRamp.bodyStrong)
+                Text(verbatim: RelayCore.sentLine(sent, of: lines.count)).font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
+                    .monospacedDigit()
+            }
             Spacer()
-            Button("Record") { record(b, PartID(rawValue: part)) }.buttonStyle(.borderedProminent)
-                .accessibilityIdentifier("parts-record")
+            if sent < lines.count {
+                Button("Record") { record(b, PartID(rawValue: part)) }
+                    .buttonStyle(.play(leads ? .ink : .way))
+                    .accessibilityIdentifier("parts-record")
+            }
         }
         RelayLinesView(rows: rowsFor(b, lines))
+    }
+
+    private func seatLines(_ b: Block, _ part: String) -> [ScriptLine] {
+        b.script.lines.filter { $0.part.rawValue == part && mine(b).contains($0.id) }
+    }
+
+    private func seatSent(_ b: Block, _ part: String) -> Int {
+        RelayCore.sentCount(lines: seatLines(b, part), remote: Dictionary(b.production.takes.map { ($0.lineID, $0) }, uniquingKeysWith: { _, n in n }))
     }
 
     private func mine(_ b: Block) -> Set<String> {

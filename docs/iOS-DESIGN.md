@@ -1286,6 +1286,15 @@ device. Audit frames: `build/qa/duo-audit/` (local).
      (`begin(echoCancelled: true)`).
   6. **Without headphones** no cue plays while recording; takes are `capture: .room`, `heard` empty. Headphones
      pulled out mid-cue stop the cue and do not open the microphone (`.oldDeviceUnavailable`).
+  6a. **What leads (PLAYS-DESIGN §2.16).** One ink button on a cast sheet, `PlayLead.of(recorded:held:take:)`
+     (Core/Plays/PlayLead.swift), computed once per draw: Play, else Record on the first held part with a line
+     missing, else Take Part on the suggested part, else Listen Through; every other Take Part, Record and
+     Listen Through is `.play(.way)`, Invite is always `.play(.way)`. Your Parts: Record is ink on the first
+     part with a line not sent, under each part "{n} of {m} sent" (`RelayCore.sentLine`). A seat records in
+     Step with no mode control, no Recast All, and sees "Sent" on its chosen take. The first Invite opens the
+     system share sheet (a `UIActivityViewController` sheet) once the link is made; the link row (the link, Share
+     Link, "Works for {n} days.") stays when it closes. The play's picture window shows its label until the
+     picture loads. A first session starts in Step.
   7. **Recorded.** The head board's fact, Yours and Library's Making rows read "Recorded" when
      `Relay.isComplete` (`ProductionProgress`, in Core); `Production.isFinished`, "Finished", the
      uninterrupted-listen rule and `MixPlayback` (a private `AVAudioPlayer`) are removed: **Play** is
