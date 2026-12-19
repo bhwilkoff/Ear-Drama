@@ -232,6 +232,12 @@ opens on a large blank square where its label should be (to trace). No app code 
 - Seen in the frame, for the words and design sweep: a cast sheet now shows three ink buttons at once
   (Listen through, Record, Take part); one should lead.
 
+### Tick 13, 2026-12-19: parts on Android (unit 4, Decision 098; 1.2.25); the parts rule is on every platform
+- A06, A12, A13, A14 closed in code. Cloud build, unit tests and lintRelease green; the part-states golden
+  runs through `Relay.kt` and the mutant fails it in CI. The part-states parity guard is now required on
+  every stack. Not on a device. Finished by a Sonnet agent from a Fable agent's uncommitted worktree.
+- Settle on a device: the one-microphone refusal shows as the session's notice, not on the card.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit
@@ -244,7 +250,6 @@ most. A failed agent is not resumed (it keeps its old model): a fresh Sonnet age
 
 | Unit | Where | State |
 |---|---|---|
-| Android: parts held, put down, done (098) | worktree `.claude/worktrees/agent-a8c9a4212d74bae12`, uncommitted | a Sonnet agent finishing it, 2026-12-19 |
 | Web: the microphone check (097) | worktree `.claude/worktrees/agent-afd6f46afb995fe18`, uncommitted | a Sonnet agent finishing it, 2026-12-19 |
 
 Units 1 (Join) and 2 (an honest microphone) are on main for web, Apple and Android; unit 3 (the class

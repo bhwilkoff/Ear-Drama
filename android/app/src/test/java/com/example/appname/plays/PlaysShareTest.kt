@@ -39,7 +39,7 @@ import org.junit.Test
  *
  * 2026-10-29 (P15), each seen to fail once:
  *  - `archiveLine` never answering "published"                     -> `the archive job is told truthfully`
- *  - `mergedChosen` reading `myParts` instead of `ownParts`        -> `a replacement take on a finished part is pending ...`
+ *  - `mergedChosen` reading `myParts` instead of `ownParts`        -> `a replacement take on a done part is pending ...`
  */
 class PlaysShareTest {
     private val script = fixtureScript()
@@ -453,10 +453,10 @@ class PlaysShareTest {
         assertTrue(director.filter { !it.replace }.all { it.needsReason })
         assertTrue(PlaysShare.changeableLines(pub.copy(archive = SharedArchive("queued")), script, me).isEmpty())
         assertEquals(listOf(molly.raw), PlaysShare.ownParts(pub, me))
-        assertTrue(PlaysShare.ownParts(pub.copy(archive = null), me).isEmpty())
+        assertEquals("a part I hold is mine to send to, published or not", listOf(molly.raw), PlaysShare.ownParts(pub.copy(archive = null), me))
     }
 
-    @Test fun `a replacement take on a finished part is pending once the play is published`() {
+    @Test fun `a replacement take on a done part is pending, published or not`() {
         val store = MemoryShareStore()
         val p = linked(store)
         val onServer = script.lines(molly).map { SharedTake("t-${it.id}", it.id, molly.raw, "t-${it.id}.wav", userId = me) }
@@ -464,7 +464,7 @@ class PlaysShareTest {
         assertTrue(PlaysShare.pending(p, script, done, me).isEmpty())
         val first = script.lines(molly).first().id
         val replaced = p.add(take("t-new", first, molly, 4_800))
-        assertTrue(PlaysShare.pending(replaced, script, done, me).isEmpty())
+        assertEquals(listOf("t-new"), PlaysShare.pending(replaced, script, done, me).map { it.id })
         val pub = done.copy(archive = SharedArchive("published"))
         assertEquals(listOf("t-new"), PlaysShare.pending(replaced, script, pub, me).map { it.id })
         assertEquals("t-new", PlaysShare.mergedChosen(replaced, script, pub, me)[first])
@@ -485,11 +485,12 @@ class PlaysShareTest {
                 "role:FIBBER" to SharedPart("open"),
             ),
         )
-        assertEquals(molly.raw, PlaysShare.recordingPart(rec))
         assertEquals(listOf(molly.raw), PlaysShare.myParts(rec, me))
         assertTrue(PlaysShare.isMine(rec, molly.raw, me))
         assertFalse(PlaysShare.isMine(rec, molly.raw, null))
-        assertFalse("nothing is claimed while a part records", PlaysShare.canClaim(rec, "role:FIBBER"))
+        assertTrue("an open part is taken whatever else is held", PlaysShare.canClaim(rec, "role:FIBBER"))
+        assertFalse("a held part is not", PlaysShare.canClaim(rec, molly.raw))
+        assertTrue("a part I hold and have finished is mine too", PlaysShare.isMine(rec.copy(parts = rec.parts + (molly.raw to SharedPart("done", "Ann", userId = me))), molly.raw, me))
         val idle = rec.copy(parts = rec.parts + (molly.raw to SharedPart("done", "Ann", userId = me)))
         assertTrue(PlaysShare.canClaim(idle, "role:FIBBER"))
         assertFalse(PlaysShare.canClaim(idle, "role:DOC"))

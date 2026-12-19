@@ -295,7 +295,8 @@ fun InviteContent(
     onOpen: () -> Unit,
     contentPadding: PaddingValues,
 ) {
-    val anyRecording = inv.parts.any { it.status == "recording" }
+    // An invitation never goes quiet (PLAYS-DESIGN §2.13 rule 6): every open part is offered whatever else is held.
+    val takeable = { status: String -> status == "open" || status == "silent" }
     val speaking = inv.parts.filter { PartID(it.id).isSpeaking }
     val director = inv.members.firstOrNull { it.director }?.name?.takeIf { it.isNotBlank() }
     val facts = listOf(
@@ -336,7 +337,7 @@ fun InviteContent(
             item(key = "member") {
                 OutlinedButton(onClick = onOpen, Modifier.padding(horizontal = Spacing.S4.dp)) { Text("Open") }
             }
-        } else if (signedIn && !anyRecording && inv.parts.any { it.status == "open" }) {
+        } else if (signedIn && inv.parts.any { takeable(it.status) }) {
             item(key = "name") {
                 OutlinedTextField(
                     value = name,
@@ -355,8 +356,9 @@ fun InviteContent(
                 script = script,
                 hearable = OpenPlaysView.hearable(inv, part.id),
                 playing = playing == part.id,
-                takeable = !member && !anyRecording && part.status == "open",
+                takeable = !member && takeable(part.status),
                 next = inv.next == part.id,
+                chosen = inv.chosen.keys,
                 onPlay = { onPlayPart(part.id) },
                 onTake = { onTake(part.id) },
             )
@@ -378,13 +380,17 @@ fun InvitePartRow(
     playing: Boolean,
     takeable: Boolean,
     next: Boolean,
+    chosen: Set<String>,
     onPlay: () -> Unit,
     onTake: () -> Unit,
 ) {
     val id = PartID(part.id)
-    val status = inviteStatus(part.status, part.lineCount)
-    val who = part.performer?.takeIf { it.isNotBlank() }
-    val sub = if (who != null && part.status != "open") listOf(who, status) else listOf(status)
+    val who = part.performer?.takeIf { it.isNotBlank() && part.status != "open" && part.status != "silent" }
+    // A held part names its holder and how far it is; the count needs the script, so without one the name stands alone.
+    val sub = listOf(
+        if (script == null && part.status == "recording" && who != null) who
+        else inviteStatus(part.status, part.lineCount, who, script?.lines(id)?.count { it.id in chosen } ?: 0),
+    )
     val mark = script?.let { partMark(it, id) } ?: MaterialTheme.colorScheme.surfaceContainerHigh
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Row(

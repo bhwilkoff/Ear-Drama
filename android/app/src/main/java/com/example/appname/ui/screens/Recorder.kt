@@ -880,22 +880,16 @@ private fun RoundControl(label: String, container: Color, content: Color, icon: 
 @Composable
 private fun ink() = ButtonDefaults.buttonColors(containerColor = OnAir.colors.play, contentColor = OnAir.colors.onPlay)
 
-/** "Done with this part" stays where it was: enabled when every line has a take. */
+/** Done closes the recorder and changes no state: a part is done by itself when its last line has a take (PLAYS-DESIGN §2.13 rule 5). */
 @Composable
 private fun DoneRow(ui: RecorderUi, act: RecorderActions) {
     if (ui.phase is Phase.RoomTone) return
+    val whole = ui.missing == 0
     Column(Modifier.fillMaxWidth().padding(bottom = Spacing.S2.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S1.dp)) {
-        OutlinedButton(
-            onClick = act.onDone,
-            enabled = !ui.busy && !ui.running && !ui.inReview && !(ui.part.isSpeaking && ui.missing > 0),
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text("Done with this part") }
-        if (ui.part.isSpeaking && ui.missing > 0) {
-            Text(
-                if (ui.missing == 1) "1 line to go" else "${ui.missing} lines to go",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        if (whole) {
+            Button(onClick = act.onDone, enabled = !ui.busy && !ui.running && !ui.inReview, modifier = Modifier.fillMaxWidth(), colors = ink()) { Text("Done") }
+        } else {
+            OutlinedButton(onClick = act.onDone, enabled = !ui.busy && !ui.running && !ui.inReview, modifier = Modifier.fillMaxWidth()) { Text("Done") }
         }
     }
 }

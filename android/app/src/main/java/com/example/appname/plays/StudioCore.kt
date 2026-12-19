@@ -22,10 +22,10 @@ object StudioCore {
 
     /** Where the reader's Record records (§2.9 rule 1). */
     sealed interface Pick {
-        /** The part already records in this production: continue it. */
+        /** The part is held or done in this production: continue it. */
         data class Resume(val id: String) : Pick
 
-        /** The part is open here and no other part records: take it. */
+        /** The part is open or silent here: take it. */
         data class Take(val id: String) : Pick
 
         /** Make a new production and take the part. */
@@ -49,15 +49,17 @@ object StudioCore {
     }
 
     /**
-     * This device's newest unshared production of the play in which the part is recording; else the newest where it is
-     * open and no other part records; else a new one.
+     * The reader's Record (§2.13 rule 4) continues this device's newest unshared production of the play with the same
+     * range: it opens the part where it is held or done and takes it where it is open or silent, whatever else is held;
+     * only a device with no such production makes one.
      */
     fun productionFor(productions: List<Production>, isShared: (String) -> Boolean, script: PlayScript, part: PartID): Pick {
-        val own = productions.filter { it.scriptID == script.id && !isShared(it.id) }.sortedByDescending { it.created }
-        own.firstOrNull { it.state(part).status == PartState.Status.Recording }?.let { return Pick.Resume(it.id) }
-        own.firstOrNull { it.state(part).status == PartState.Status.Open && Relay.current(it, script) == null }
-            ?.let { return Pick.Take(it.id) }
-        return Pick.Make
+        val newest = productions.filter { it.scriptID == script.id && it.range == script.scopedTo && it.room == null && !isShared(it.id) }
+            .maxByOrNull { it.created } ?: return Pick.Make
+        return when (newest.state(part).status) {
+            PartState.Status.Recording, PartState.Status.Done -> Pick.Resume(newest.id)
+            PartState.Status.Open, PartState.Status.Silent -> Pick.Take(newest.id)
+        }
     }
 
     /** Beginning a new production while signed out asks for an account once another here holds a take (Decision 079). */

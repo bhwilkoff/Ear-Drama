@@ -145,14 +145,6 @@ class SharedPlays(
         return rec
     }
 
-    suspend fun upload(localId: String, script: PlayScript): PlaysShare.UploadResult {
-        val rec = _records.value[localId] ?: refresh(localId)
-        val local = store.production(localId) ?: throw PlaysException("not_found")
-        val result = withContext(io) { PlaysShare.upload(api, store, local, script, rec, me()) }
-        refresh(localId)
-        return result
-    }
-
     /** The director deletes the production on the Worker (section 12.12 item 7); the caller removes the local copy. */
     suspend fun deleteForEveryone(localId: String) {
         val pid = linkOf(localId)?.pid ?: throw PlaysException("not_found")

@@ -100,13 +100,8 @@ class ProductionRangeTest {
         } catch (e: Exception) {
             bad += "export threw ${e::class.simpleName}"
         }
-        var rec = Relay.take(PartID("role:DEMEA"), "", rangeProduction(core, chosenOf(done.getValue("after").jsonObject)), script)
-        try {
-            rec = Relay.finish(PartID("role:DEMEA"), rec, script)
-            want(rec.state(PartID("role:DEMEA")).status, PartState.Status.Done, "finish in range")
-        } catch (e: Relay.Refusal) {
-            bad += "finish threw $e"
-        }
+        val rec = Relay.take(PartID("role:DEMEA"), "", rangeProduction(core, chosenOf(done.getValue("after").jsonObject)), script)
+        want(rec.state(PartID("role:DEMEA")).status, PartState.Status.Done, "taken with every line in, done at once in range")
         try {
             Relay.take(PartID("role:SYRUS"), "", p0, script)
             bad += "a part outside the range was taken"

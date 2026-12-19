@@ -316,7 +316,7 @@ class StudioTest {
         assertEquals("Google US English", StudioCore.shortVoiceName("Google US English"))
     }
 
-    @Test fun `the reader's Record continues the part, else takes it where it is open, else makes a production`() {
+    @Test fun `the reader's Record continues this device's newest production, never a second one`() {
         val script = fixtureScript()
         fun mk(id: String, created: Double, parts: Map<PartID, PartState> = emptyMap()) =
             Production.create(script, id).copy(created = created, parts = parts)
@@ -325,13 +325,17 @@ class StudioTest {
         val open = mk("p1", 1.0)
         assertEquals("an open part is taken", StudioCore.Pick.Take("p1"), StudioCore.productionFor(listOf(open), notShared, script, molly))
         val busy = mk("p2", 2.0, mapOf(fibber to PartState(PartState.Status.Recording)))
-        assertEquals("not where another part records", StudioCore.Pick.Take("p1"), StudioCore.productionFor(listOf(busy, open), notShared, script, molly))
-        val mine = mk("p3", 0.0, mapOf(molly to PartState(PartState.Status.Recording)))
-        assertEquals("the part already recording wins", StudioCore.Pick.Resume("p3"), StudioCore.productionFor(listOf(busy, open, mine), notShared, script, molly))
-        assertEquals("never a shared production", StudioCore.Pick.Take("p1"), StudioCore.productionFor(listOf(busy, open, mine), { it == "p3" }, script, molly))
+        assertEquals("another part held never makes a second production", StudioCore.Pick.Take("p2"), StudioCore.productionFor(listOf(busy, open), notShared, script, molly))
+        val mine = mk("p3", 3.0, mapOf(molly to PartState(PartState.Status.Recording)))
+        assertEquals("the part already held is continued", StudioCore.Pick.Resume("p3"), StudioCore.productionFor(listOf(busy, open, mine), notShared, script, molly))
+        assertEquals("never a shared production", StudioCore.Pick.Take("p2"), StudioCore.productionFor(listOf(busy, open, mine), { it == "p3" }, script, molly))
         val other = mk("p4", 9.0).copy(scriptID = "gut-9")
         assertEquals("never another play's", StudioCore.Pick.Make, StudioCore.productionFor(listOf(other), notShared, script, molly))
         val done = mk("p5", 9.0, mapOf(molly to PartState(PartState.Status.Done)))
-        assertEquals("a part already done is not reopened from the reader", StudioCore.Pick.Make, StudioCore.productionFor(listOf(done), notShared, script, molly))
+        assertEquals("a part already done is continued", StudioCore.Pick.Resume("p5"), StudioCore.productionFor(listOf(done), notShared, script, molly))
+        val silent = mk("p6", 9.0, mapOf(molly to PartState(PartState.Status.Silent)))
+        assertEquals("a silent part is taken", StudioCore.Pick.Take("p6"), StudioCore.productionFor(listOf(silent), notShared, script, molly))
+        val scene = mk("p7", 9.0).copy(range = ProductionRange("L0002", "L0005"))
+        assertEquals("a scene is not the whole play", StudioCore.Pick.Make, StudioCore.productionFor(listOf(scene), notShared, script, molly))
     }
 }

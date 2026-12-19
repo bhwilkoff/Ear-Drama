@@ -231,6 +231,9 @@ interface ShareStore {
     fun all(): List<Production>
     fun production(id: String): Production?
     fun save(production: Production)
+
+    /** The production as the store would write it (PLAYS-DESIGN §2.13 rule 2); a store with no scripts leaves it as it is. */
+    fun settled(production: Production): Production = production
     fun create(script: PlayScript): Production
 
     /** A production of one scene of [script] (PLAYS-DESIGN §2.12); a range that does not resolve makes a whole-play one. */
@@ -260,24 +263,18 @@ object PlaysShare {
     /** The cast sheet the Worker checks against its manifest: every line in script order. */
     fun castSheet(script: PlayScript): List<Pair<String, String>> = script.lines.map { it.id to it.part.raw }
 
+    /** A part this person holds, done or not (§2.13 rule 6). */
     fun isMine(rec: SharedRecord, part: String, me: String?): Boolean {
         val s = rec.parts[part] ?: return false
-        return s.status == "recording" && me != null && s.userId == me
+        return (s.status == "recording" || s.status == "done") && me != null && s.userId == me
     }
-
-    fun recordingPart(rec: SharedRecord): String? = rec.parts.entries.firstOrNull { it.value.status == "recording" }?.key
 
     fun myParts(rec: SharedRecord, me: String?): List<String> = rec.parts.keys.filter { isMine(rec, it, me) }
 
     fun published(rec: SharedRecord?): Boolean = rec?.archive?.status == "published"
 
-    /**
-     * The parts whose takes this person may send: the part they record now, and, once the item
-     * is on archive.org, the parts they finished, whose lines they may replace (P12).
-     */
-    fun ownParts(rec: SharedRecord, me: String?): List<String> = rec.parts.keys.filter {
-        isMine(rec, it, me) || (published(rec) && me != null && rec.parts[it]?.status == "done" && rec.parts[it]?.userId == me)
-    }
+    /** The parts whose takes this person may send: every part they hold, done or not (§2.13 rule 6). */
+    fun ownParts(rec: SharedRecord, me: String?): List<String> = myParts(rec, me)
 
     /** What the record says about the archive.org job, in essential words (rule 9). */
     sealed interface ArchiveLine {
@@ -318,17 +315,22 @@ object PlaysShare {
     /** The owner's switch (Decision 066, P1): false until the take store exists. */
     fun uploadsOpen(rec: SharedRecord?): Boolean = rec != null && rec.uploads
 
-    /** Any open part may be taken while no part records (C7). */
-    fun canClaim(rec: SharedRecord, part: String): Boolean =
-        recordingPart(rec) == null && (rec.parts[part]?.status ?: "open") == "open"
+    /** Any open or silent part may be taken, whatever else is held (§2.13 rule 6). */
+    fun canClaim(rec: SharedRecord, part: String): Boolean = (rec.parts[part]?.status ?: "open").let { it == "open" || it == "silent" }
 
     /** Speaking lines with no chosen take this person can see. */
     fun unvoiced(rec: SharedRecord, script: PlayScript): List<String> = script.speechLineIDs.filter { it !in rec.chosen }
 
-    fun complete(rec: SharedRecord, script: PlayScript): Boolean =
-        recordingPart(rec) == null &&
-            rec.parts.values.all { it.status == "done" || it.status == "silent" } &&
-            unvoiced(rec, script).isEmpty()
+    /** Every speaking line chosen: the director may publish. */
+    fun complete(rec: SharedRecord, script: PlayScript): Boolean = unvoiced(rec, script).isEmpty()
+
+    /** My takes of the parts I hold that have not reached the director yet: the fact under my card. */
+    fun onThisDevice(local: Production, script: PlayScript, rec: SharedRecord, me: String?, sent: List<String>?): Int {
+        val gone = sent.orEmpty().toSet()
+        return pending(local, script, rec, me).count { it.id !in gone }
+    }
+
+    fun onThisDeviceLine(n: Int): String = if (n == 1) "1 take on this device" else "$n takes on this device"
 
     fun isDirector(rec: SharedRecord, me: String?): Boolean = me != null && rec.director == me
 
@@ -353,9 +355,9 @@ object PlaysShare {
         performers(rec).filter { it.userId != rec.director && !it.consented }
 
     /**
-     * The local record follows the Worker's parts: only this person's live claim
-     * records here (so the phase 1 recorder opens for it); done and silent come
-     * across with the performer's name; anyone else's claim is open here.
+     * The local record follows the Worker's parts: a part this person holds is held here (the store then settles it done
+     * from this device's takes, §2.13 rule 6); done and silent come across with the performer's name; anyone else's held
+     * part is open here, since this device has nothing to record in it.
      */
     fun mirror(local: Production, rec: SharedRecord, me: String?): Production {
         val parts = rec.parts.entries.associate { (id, s) ->
@@ -373,7 +375,7 @@ object PlaysShare {
 
     fun follow(store: ShareStore, localId: String, rec: SharedRecord, me: String?): Production? {
         val local = store.production(localId) ?: return null
-        val next = mirror(local, rec, me)
+        val next = store.settled(mirror(local, rec, me))
         if (next != local) store.save(next)
         return next
     }

@@ -19,7 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -58,6 +58,10 @@ import com.example.appname.plays.CastPart
 import com.example.appname.plays.ClassRow
 import com.example.appname.plays.InviteView
 import com.example.appname.plays.PartID
+import com.example.appname.plays.PartState
+import com.example.appname.plays.PartWords
+import com.example.appname.plays.Production
+import com.example.appname.plays.Relay
 import com.example.appname.plays.PlayScript
 import com.example.appname.plays.PlaysLibrary
 import com.example.appname.plays.PlaysShare
@@ -138,23 +142,12 @@ class SharedSheet(
     }
 
     fun leaveSilent(part: String) = run { sharing.action(id, part, "silent") }
-    fun reopen(part: String) = run { sharing.action(id, part, "reopen") }
-    fun release(part: String) = run { sharing.action(id, part, "release") }
-    fun done(part: String) = run { sharing.action(id, part, "done") }
+    fun putDown(part: String) = run { sharing.action(id, part, "release") }
 
     fun invite() = run {
         val (link, works) = sharing.makeInvite(id)
         caption = works
         context.shareLink(script.title, link)
-    }
-
-    fun upload() = run {
-        val result = sharing.upload(id, script)
-        when {
-            result.error != null -> error = PlaysShare.line(result.error)
-            result.stopped == PlaysShare.Stop.UploadsOff -> error = PlaysShare.line(com.example.appname.plays.PlaysException("uploads_off"))
-            result.flagged > 0 -> error = PlaysShare.line(com.example.appname.plays.PlaysException("bleed_flagged"))
-        }
     }
 
     suspend fun consent(): com.example.appname.plays.Consent? = sharing.consent()
@@ -199,7 +192,7 @@ class SharedSheet(
 
 // MARK: Share, on a production that is not shared yet
 
-/** "Share" (rule 1): signed out, "Sharing needs an account." and the sign-in row. */
+/** "Invite" (§2.15): one button that asks the name once, shares and makes the link; signed out, "Inviting needs an account." and the sign-in row. */
 @Composable
 fun ShareEntry(signedIn: Boolean, onShare: (String) -> Unit, error: String?, readers: String? = null) {
     var asking by remember { mutableStateOf(false) }
@@ -207,12 +200,12 @@ fun ShareEntry(signedIn: Boolean, onShare: (String) -> Unit, error: String?, rea
     AgeAskDialogs(age)
     Column(Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
         if (!signedIn) {
-            Text("Sharing needs an account.", style = MaterialTheme.typography.bodyMedium)
+            Text("Inviting needs an account.", style = MaterialTheme.typography.bodyMedium)
             AccountRow()
         } else {
             OutlinedButton(onClick = { age.ask { asking = true } }) {
-                Icon(Icons.Filled.Share, contentDescription = null)
-                Text("Share", Modifier.padding(start = Spacing.S2.dp))
+                Icon(Icons.Filled.Email, contentDescription = null)
+                Text("Invite", Modifier.padding(start = Spacing.S2.dp))
             }
         }
         readers?.let { Text(it, style = MaterialTheme.typography.labelMedium) }
@@ -222,9 +215,9 @@ fun ShareEntry(signedIn: Boolean, onShare: (String) -> Unit, error: String?, rea
         var name by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { asking = false },
-            title = { Text("Share") },
+            title = { Text("Invite") },
             text = { OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Your name") }, singleLine = true) },
-            confirmButton = { TextButton(onClick = { asking = false; onShare(name) }) { Text("Share") } },
+            confirmButton = { TextButton(onClick = { asking = false; onShare(name) }) { Text("Invite") } },
             dismissButton = { TextButton(onClick = { asking = false }) { Text("Not now") } },
         )
     }
@@ -232,7 +225,7 @@ fun ShareEntry(signedIn: Boolean, onShare: (String) -> Unit, error: String?, rea
 
 // MARK: The shared cast sheet
 
-/** The parts with the Worker's state (rule 4), then upload, people, and publish. */
+/** Invite, the parts with the Worker's state (§2.13 rule 6), then people and publish. */
 @OptIn(ExperimentalLayoutApi::class)
 fun LazyListScope.sharedCastRows(
     sheet: SharedSheet,
@@ -243,17 +236,28 @@ fun LazyListScope.sharedCastRows(
     onReplace: (PartID, String) -> Unit,
     voiceChip: (@Composable (PartID) -> Unit)? = null,
     notSent: Throwable? = null,
+    invited: String? = null,
+    local: Production? = null,
     onReadTogether: (@Composable () -> Unit)? = null,
     onEditCopy: (() -> Unit)? = null,
 ) {
     if (rec == null) return
-    val recordingNow = PlaysShare.recordingPart(rec)
     val director = PlaysShare.isDirector(rec, me)
     val own = OwnShare.ownState(rec, me)
     val held = own?.held == true
     if (sheet.reported) {
         item(key = "reported") { Text(OwnShare.REPORTED, Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp), style = MaterialTheme.typography.bodyMedium) }
         return
+    }
+    if (director && (own == null || own.state == "kept")) {
+        item(key = "invite") {
+            val age = rememberAgeAsk()
+            AgeAskDialogs(age)
+            Column(Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S1.dp)) {
+                OutlinedButton(onClick = { age.ask(sheet::invite) }, enabled = !sheet.busy) { Text("Invite") }
+                (sheet.caption ?: invited)?.let { Text(it, style = MaterialTheme.typography.labelMedium) }
+            }
+        }
     }
     item(key = "shared-parts-h") { SectionHeader("Parts") }
     item(key = "shared-parts") {
@@ -266,12 +270,21 @@ fun LazyListScope.sharedCastRows(
             part = part,
             state = state,
             mine = PlaysShare.isMine(rec, part.id.raw, me),
-            performerIsMe = me != null && state.userId == me,
+            localDone = local?.state(part.id)?.status == PartState.Status.Done,
+            have = if (PlaysShare.isMine(rec, part.id.raw, me) && local != null) {
+                part.lineCount - Relay.missingLines(part.id, local, sheet.script).size
+            } else {
+                sheet.script.lines(part.id).count { rec.chosen[it.id] != null }
+            },
             director = director,
-            recordingElsewhere = recordingNow != null,
+            canClaim = PlaysShare.canClaim(rec, part.id.raw),
             isNext = rec.next == part.id.raw,
-            waiting = pendingByPart[part.id.raw] ?: 0,
-            ready = !part.id.isSpeaking || sheet.script.lines(part.id).all { rec.chosen[it.id] != null },
+            warns = !rec.uploads,
+            fact = when {
+                !PlaysShare.isMine(rec, part.id.raw, me) -> null
+                !rec.uploads -> PlaysShare.line(com.example.appname.plays.PlaysException("uploads_off"))
+                else -> (pendingByPart[part.id.raw] ?: 0).takeIf { it > 0 }?.let(PlaysShare::onThisDeviceLine)
+            },
             busy = sheet.busy,
             sheet = sheet,
             onRecord = { onRecord(part.id) },
@@ -282,35 +295,6 @@ fun LazyListScope.sharedCastRows(
     }
     if (own != null) item(key = "own-script") { OwnScriptBox(rec, own, director, me, sheet, notSent, onReadTogether, onEditCopy) }
     sheet.error?.let { item(key = "shared-error") { Column(Modifier.padding(horizontal = Spacing.S4.dp)) { ErrorLine(it) } } }
-    val total = if (held) 0 else pendingByPart.values.sum()
-    if (!rec.uploads) {
-        item(key = "uploads-off") {
-            Text(
-                PlaysShare.line(com.example.appname.plays.PlaysException("uploads_off")),
-                Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp),
-                style = MaterialTheme.typography.bodyMedium,
-                color = AppSemantics.colors.warning,
-            )
-        }
-    } else if (total > 0) {
-        item(key = "upload") {
-            Button(
-                onClick = sheet::upload,
-                enabled = !sheet.busy,
-                modifier = Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp),
-            ) { Text(if (total == 1) "Upload 1 take" else "Upload $total takes") }
-        }
-    }
-    if (director && (own == null || own.state == "kept")) {
-        item(key = "invite") {
-            val age = rememberAgeAsk()
-            AgeAskDialogs(age)
-            Column(Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S1.dp)) {
-                OutlinedButton(onClick = { age.ask(sheet::invite) }, enabled = !sheet.busy) { Text("Invite") }
-                sheet.caption?.let { Text(it, style = MaterialTheme.typography.labelMedium) }
-            }
-        }
-    }
     item(key = "people-h") { SectionHeader("People") }
     items(rec.members, key = { "member:" + it.userId }) { member ->
         PersonRow(member.displayName, member.userId == me, member.director, sheet, member.userId)
@@ -482,6 +466,11 @@ private fun ConsentWords(text: String, modifier: Modifier = Modifier) {
     }
 }
 
+/**
+ * One part as the Worker has it (§2.13 rule 6): held by me, Record and Put down; open or silent, Take part whatever else is
+ * held (the suggestion in ink) and, for sound and directions, Leave silent; done and mine, Record again; held by another,
+ * the name and count, and for the director Put down.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SharedCastRow(
@@ -490,12 +479,13 @@ private fun SharedCastRow(
     part: CastPart,
     state: SharedPart,
     mine: Boolean,
-    performerIsMe: Boolean,
+    localDone: Boolean,
+    have: Int,
     director: Boolean,
-    recordingElsewhere: Boolean,
+    canClaim: Boolean,
     isNext: Boolean,
-    waiting: Int,
-    ready: Boolean,
+    fact: String?,
+    warns: Boolean,
     busy: Boolean,
     sheet: SharedSheet,
     onRecord: () -> Unit,
@@ -503,42 +493,48 @@ private fun SharedCastRow(
     held: Boolean = false,
 ) {
     val raw = part.id.raw
-    val name = state.performer?.let { " · $it" }.orEmpty()
-    val status = when (state.status) {
-        "recording" -> "Recording$name"
-        "done" -> "Recorded$name"
-        "silent" -> "Left silent"
-        else -> "Open"
-    }
+    // My part reads recorded from this device's takes until the director has them.
+    val status = if (mine && localDone) PartState.Status.Done else PartWords.status(state.status)
     val full = Modifier.fillMaxWidth()
-    PartCard(
-        script = script,
-        part = part,
-        holder = if (state.status == "recording" || state.status == "done") Holder.Person(state.performer) else Holder.DeviceVoice,
-        recorded = state.status == "done",
-        modifier = modifier,
-        who = status,
-        highlight = state.status == "recording" && mine,
-        whoSlot = if (state.status == "open") voiceChip else null,
-    ) {
-        when (state.status) {
-            "recording" -> if (mine) {
-                Button(onClick = onRecord, enabled = !busy, modifier = full, colors = playButtonColors()) { Text("Record") }
-                OutlinedButton(onClick = { sheet.done(raw) }, enabled = !busy && waiting == 0 && ready, modifier = full) { Text("Done with this part") }
-                TextButton(onClick = { sheet.release(raw) }, enabled = !busy, modifier = full) { Text("Release") }
-            }
-            "done", "silent" -> if (!recordingElsewhere && (performerIsMe || director)) {
-                OutlinedButton(onClick = { sheet.reopen(raw) }, enabled = !busy, modifier = full, colors = wayColors()) { Text("Open part") }
-            }
-            // The owner removed the script: no part is taken or opened again (PLAYS-DESIGN §13 item 11).
-            else -> if (!recordingElsewhere && !held) {
-                if (isNext) {
-                    Button(onClick = { sheet.take(raw) }, enabled = !busy, modifier = full, colors = playButtonColors()) { Text("Take part") }
-                } else {
-                    OutlinedButton(onClick = { sheet.take(raw) }, enabled = !busy, modifier = full, colors = wayColors()) { Text("Take part") }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.S1.dp)) {
+        PartCard(
+            script = script,
+            part = part,
+            holder = if (status == PartState.Status.Recording || status == PartState.Status.Done) Holder.Person(state.performer) else Holder.DeviceVoice,
+            recorded = status == PartState.Status.Done,
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            who = PartWords.line(status, state.performer, have, part.lineCount),
+            highlight = status == PartState.Status.Recording && mine,
+            whoSlot = if (status == PartState.Status.Open) voiceChip else null,
+        ) {
+            when {
+                mine && status == PartState.Status.Done ->
+                    OutlinedButton(onClick = onRecord, enabled = !busy, modifier = full, colors = wayColors()) { Text("Record again") }
+                mine -> {
+                    Button(onClick = onRecord, enabled = !busy, modifier = full, colors = playButtonColors()) { Text("Record") }
+                    OutlinedButton(onClick = { sheet.putDown(raw) }, enabled = !busy, modifier = full, colors = wayColors()) { Text("Put down") }
+                    if (!part.id.isSpeaking) OutlinedButton(onClick = { sheet.leaveSilent(raw) }, enabled = !busy, modifier = full, colors = wayColors()) { Text("Leave silent") }
                 }
-                if (!part.id.isSpeaking) OutlinedButton(onClick = { sheet.leaveSilent(raw) }, enabled = !busy, modifier = full, colors = wayColors()) { Text("Leave silent") }
+                // The owner removed the script: no part is taken (PLAYS-DESIGN §13 item 11).
+                canClaim && !held -> {
+                    if (isNext) {
+                        Button(onClick = { sheet.take(raw) }, enabled = !busy, modifier = full, colors = playButtonColors()) { Text("Take part") }
+                    } else {
+                        OutlinedButton(onClick = { sheet.take(raw) }, enabled = !busy, modifier = full, colors = wayColors()) { Text("Take part") }
+                    }
+                    if (!part.id.isSpeaking && status == PartState.Status.Open) {
+                        OutlinedButton(onClick = { sheet.leaveSilent(raw) }, enabled = !busy, modifier = full, colors = wayColors()) { Text("Leave silent") }
+                    }
+                }
+                status == PartState.Status.Recording && director ->
+                    OutlinedButton(onClick = { sheet.putDown(raw) }, enabled = !busy, modifier = full, colors = wayColors()) { Text("Put down") }
             }
+        }
+        fact?.let {
+            Text(
+                it, Modifier.padding(horizontal = Spacing.S1.dp), style = MaterialTheme.typography.labelMedium,
+                color = if (warns) AppSemantics.colors.warning else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -609,12 +605,10 @@ fun ReportDialog(onDismiss: () -> Unit, reasons: List<Pair<String, String>> = RE
 
 // MARK: Library's Ear dramas: the shared productions, the classes
 
-internal fun inviteStatus(status: String, lineCount: Int): String = when (status) {
-    "recording" -> "Recording"
-    "done" -> "Recorded"
-    "silent" -> "Left silent"
-    else -> if (lineCount == 1) "1 line" else "$lineCount lines"
-}
+/** An invitation's part (§2.13 rule 6): its line count while open, else what the card says, the holder's name and count with it. */
+internal fun inviteStatus(status: String, lineCount: Int, performer: String? = null, have: Int = 0): String =
+    PartWords.line(PartWords.status(status), performer?.takeIf { it.isNotBlank() }, have, lineCount)
+        ?: if (lineCount == 1) "1 line" else "$lineCount lines"
 
 /** A shared production this person is in that this device has not opened (rule 11). */
 @Composable

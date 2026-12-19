@@ -4,11 +4,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Where the studio records (PLAYS-DESIGN §2.9 rule 1's one seam): the reader's Record continues the part where it records
- * on this device, else takes it where it is open and no other part records, else makes a production and takes the part.
+ * Where the studio records (PLAYS-DESIGN §2.9 rule 1's one seam, §2.13 rule 4): the reader's Record continues this device's
+ * newest production of the play, taking the part there where it is open or silent, else makes a production and takes the part.
  */
 object StudioOpen {
-    /** The production the studio records into, or null when the part could not be taken (another part records, the part is not open). */
+    /** The production the studio records into, or null when the part could not be taken. */
     suspend fun resolve(plays: PlaysLibrary, script: PlayScript, part: PartID): String? {
         val store = plays.store
         val pick = StudioCore.productionFor(store.all(), { store.share(it) != null }, script, part)
