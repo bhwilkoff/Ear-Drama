@@ -12,6 +12,7 @@ on:
       - 'catalog/plays/castable-scripts.json'
       - 'js/own-core.js'
       - 'catalog/tests/golden/own_script_ops.json'
+      - 'catalog/tests/golden/part_states.json'
       - '.github/workflows/worker-test.yml'
   push:
     branches: [main]
@@ -20,6 +21,7 @@ on:
       - 'catalog/plays/castable-scripts.json'
       - 'js/own-core.js'
       - 'catalog/tests/golden/own_script_ops.json'
+      - 'catalog/tests/golden/part_states.json'
       - '.github/workflows/worker-test.yml'
   workflow_dispatch:
 
