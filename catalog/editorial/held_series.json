@@ -19,5 +19,17 @@
  "adventuresofsuperman": {
   "series": "The Adventures of Superman",
   "reason": "A DC Comics franchise whose rights holder actively enforces; no position is documented."
+ },
+ "supermanpage01": {
+  "series": "Superman",
+  "reason": "Superman radio episodes (1940 to 1946) under a second series key; the same franchise as adventuresofsuperman, with an active rights holder and no documented position."
+ },
+ "gunsmokedocholliday": {
+  "series": "Gunsmoke",
+  "reason": "A Gunsmoke episode keyed as its own series; the same franchise as gunsmoke (owner 2026-12-19)."
+ },
+ "80santhologiesbytwilightzones1e11": {
+  "series": "Twilight Zone",
+  "reason": "An 80s Twilight Zone compilation under its own key; the same franchise as twilightzone (owner 2026-12-19)."
  }
 }

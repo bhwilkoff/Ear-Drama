@@ -360,6 +360,7 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   run dates corrected, and "public domain" removed from the Chromecast loading screen.
 - Dry run on release catalog-2026-11-24: 4,841 series to 4,038 (-803, 16.6%), 73,630 episodes to 69,472
   (-5.6%). That is past the 2% merge guard, so the publish names this decision as its `shrink_reason`.
+- **Found after the first publish by reading the live index** (the live counts matched the dry run, but a name search of the live data was the real check): three series of the held franchises sat under other keys (`supermanpage01`, `gunsmokedocholliday`, an 80s Twilight Zone compilation) because the hold list matches exact keys. Added to the list; the list is auditable by key, so a new variant means a new line. Republished.
 - Left open by the owner's direction or by size: how to group single uploads into shows (CT-01), the rest
   of CT-14, non-US originators (CT-08 partial), cut-off fixed-width titles, six Ogg-only episodes.
 
