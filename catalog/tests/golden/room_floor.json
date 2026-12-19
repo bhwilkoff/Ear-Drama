@@ -1,0 +1,14 @@
+{
+ "about": "Decision 097, PLAYS-DESIGN §4.3 rule 5: `roomFloor(frames)` is the mean RMS of the quietest fifth of the check's 20 ms frames, over the last 5 seconds at most (250 frames). `frames` is written as runs, `[rms, count]`, in the order heard. Compare within `tolerance`. Expected floors are written by hand. NOT PINNED by the docs on 2026-12-18, so no case here decides them: what a check shorter than one second returns (§4.3 names the case and not its answer), and which way the fifth rounds when the frame count is not a multiple of five. Every case here has a count that is. Add those cases when the rule says.",
+ "frameMs": 20,
+ "windowFrames": 250,
+ "tolerance": 1e-09,
+ "cases": [
+  {"name": "speech over a quiet room: the speaking does not raise the floor", "frames": [[0.004, 10], [0.2, 40], [0.004, 10], [0.25, 40]], "want": 0.004},
+  {"name": "the quietest fifth is averaged, not its lowest frame", "frames": [[0.002, 10], [0.3, 80], [0.006, 10]], "want": 0.004},
+  {"name": "a steady loud room is its own floor", "frames": [[0.05, 150]], "want": 0.05},
+  {"name": "digital silence", "frames": [[0, 100]], "want": 0},
+  {"name": "more than five seconds: only the last five count", "frames": [[0.001, 50], [0.02, 250]], "want": 0.02},
+  {"name": "more than five seconds, with speech in the last five", "frames": [[0.3, 100], [0.01, 50], [0.2, 200]], "want": 0.01}
+ ]
+}

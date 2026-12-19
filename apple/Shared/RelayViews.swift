@@ -45,6 +45,7 @@ nonisolated enum HomeSeats {
 struct PartsScreen: View {
     @Environment(PlaysLibrary.self) private var plays
     @Environment(AppStore.self) private var app
+    @Environment(\.openWindow) private var openWindow
     @State private var blocks: [Block] = []
     @State private var loaded = false
     @State private var failure: String?
@@ -119,6 +120,7 @@ struct PartsScreen: View {
             Text(verbatim: "\(PartID(rawValue: part).title) \u{00B7} \(lines.count == 1 ? "1 line" : "\(lines.count) lines")").font(TypeRamp.bodyStrong)
             Spacer()
             Button("Record") { record(b, PartID(rawValue: part)) }.buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("parts-record")
         }
         RelayLinesView(rows: rowsFor(b, lines))
     }
@@ -191,11 +193,10 @@ struct PartsScreen: View {
     /// Opens the studio on a production kept on this device, linked to the seat; its takes then pass through whenever the teacher's app is open.
     private func record(_ b: Block, _ part: PartID) {
         do {
-            let local = try plays.store.findShared(b.production.id) ?? plays.store.create(b.script)
-            try plays.store.linkSeat(local.id, pid: b.production.id, classID: b.seat.classID, label: b.seat.label, key: b.key,
-                                     assignments: b.production.assignments, vault: vault)
-            Task { await plays.relay.kick(local.id) }
-            app.push(PlayRoute.recording(production: local.id, part: part))
+            let target = try plays.store.seatStudio(part: part, script: b.script, pid: b.production.id, classID: b.seat.classID,
+                                                    label: b.seat.label, key: b.key, assignments: b.production.assignments, vault: vault)
+            Task { await plays.relay.kick(target.production) }
+            StudioOpen.open(target, scriptID: b.script.id, line: nil, app: app, openWindow: openWindow)
         } catch { failure = ReadCore.refusal("error") }
     }
 }

@@ -137,3 +137,74 @@ opens on a large blank square where its label should be (to trace). No app code 
   reading" (PLAYS-DESIGN §12.1) is built nowhere; a typed room code in a class reading still asks for
   the class code (needs the Worker's `seat_required` answer to carry the seat names).
 - Merely fixed, not yet seen on a phone or a Chromebook. Apple and Android: next.
+
+### Tick 3, 2026-12-18: the four rules are written (docs only)
+- PLAYS-DESIGN §2.13 (parts: held, put down, done), §2.14 (Recorded and the file), §2.15 (one word for
+  each thing), §4.3 rewritten (the microphone check), and the same rules in each platform's doc;
+  Decisions 097 to 100; `docs/audit/2026-12/BUILD-LEDGER.md` says what each platform changes and in what
+  order. DECISIONS.md had grown to 116 KB; 066 to 089 moved word for word to `docs/decisions/`.
+- Only 098 (parts) needs the Worker, with no database change, and the Worker goes first. The versions in
+  the stores keep working against it.
+- Taken as the spec recommends, the owner to overrule any: the director may put down another member's
+  part; the cast sheet's Share becomes **Invite** and Share means the system share sheet; "production"
+  becomes "ear drama" on screen everywhere; no room-sound file is kept; Keep at sign-out merges only into
+  the same account later. Open: inviting a play already recorded still resets its parts on the Worker
+  (W09; one Worker line); the web's file where a browser has no AAC encoder (measure a Chromebook).
+
+### Tick 4, 2026-12-18: an honest microphone, on the web (unit 2; 1.2.16)
+- W12, W13, W15, W26, W29 closed; W30 and W31 closed for the recording surfaces. PLAYS-DESIGN §4.7 is
+  the binding rule. 42 web suites, the studio, sound and join gates pass; frames read (the silent take,
+  the busy microphone).
+- Changed at the merge by the main session: the builder threw away every capture with no detected
+  onset. In a loud classroom the threshold is high and a quiet reader has no onset, so their take would
+  be lost as "heard nothing". Now only a dead input (under -60 dBFS across the whole capture) is
+  refused; sound with no onset is kept whole. Test seen to fail on the builder's code. **Apple and
+  Android were briefed with the first wording and must take this rule** (§4.7 rule 2).
+- Not proven: a real `pagehide` finishing its write; any of it in a real noisy room.
+
+### Tick 5, 2026-12-18: the class page, on the web (unit 3; 1.2.17)
+- W03, W05, W20, W21, W25, W27, W36, W38 closed. Takes that reach a teacher are written to their device
+  and survive a reload; the page runs in the order of a period; Classes is above Plays and present
+  signed out; Record is a third mode. `tools/web_fit_class.py` gave 14 problems on the old code. Frames
+  read at 375 px (the class page, Record signed out). 42 web suites.
+- Takes lost before this cannot be sent again: the Worker keeps no bytes and answers a repeat with
+  `take_exists`. Open: the cast sheet's own pickup still drops a take that lands after its run changed;
+  "Not you" does not release the seat on the Worker; a reading closed by its teacher cannot be rejoined.
+
+### Tick 6, 2026-12-18: an honest microphone on Apple, and a seat can record (1.2.18)
+- A1 (a class student's Record opened a list with no recorder), A5, A6 closed in code. iOS, macOS and
+  tvOS compile in the cloud with no warnings; a new `apple-plays-check.yml` runs the recording tests
+  there (71 passed, five mutants each failed). **Not seen on any device.**
+- To see: folding the Duo mid-take (if it posts a background event the take now ends, against Decision
+  080); a USB microphone pulled on a Mac; the review row at the largest text size (A35, open).
+
+### Tick 7, 2026-12-18: the Worker lets parts record at once (Decision 098; no client version)
+- `plays-relay.js` and `plays.js`: a claim is refused only for a part that is held; the take that fills a
+  part's last line marks it done; the director may put down a member's part; `done` twice is fine. 717
+  Worker tests (672 before; 37 of the new ones failed on the old source), the 1.2.9 call order replayed.
+  No database change. Golden files in `catalog/tests/golden/` and two parity guards
+  (`tools/test_part_states_parity.py`, `tools/test_make_words.py`); the clients are listed as expected
+  red in `tools/parity_pending.json` until their ports land.
+- Not done: the whole mutation run (about five hours; 30 of 507 run, all caught). W09 (inviting a play
+  already recorded) is the owner's call: sending a typed name as a credit breaks "it never leaves the
+  device".
+- Deploy follows CI: `tools/cf.sh wrangler deploy`, then an invitation read while a part is held must
+  still offer the next part.
+
+## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
+
+Work in flight lives on branches, never only in a session. A builder that stops on a usage limit
+keeps its worktree under `.claude/worktrees/`; resume it or finish its branch by hand.
+
+| Unit | Branch | State |
+|---|---|---|
+| Android: honest microphone (A04, A05, A08) | `worktree-agent-a43203ef94de5a355` (pushed) | waiting on the cloud Android build; same rule |
+| Apple: Join and the share card | `worktree-agent-a9680ba94e5fc946b` (pushed) | waiting on the cloud Apple build |
+| Android: Join and the share card | `worktree-agent-a355fe3bef0ca5729` (pushed) | waiting on the cloud Android build |
+| Worker: parallel parts (Decision 098) | on main | deploy after `worker-test.yml` is green: `tools/cf.sh wrangler deploy` |
+
+Next, in the ledger's order (`docs/audit/2026-12/BUILD-LEDGER.md`), one or two builders at a time:
+web 098 parts, 097 microphone check, 100 Recorded and the file, 099 shared devices; then Apple and
+Android the same; the words sweep; the listening lists (`web-listen.md`, `apple-listen.md`,
+`android-listen.md`); G1 (fit gates in CI, `web_fit_own` red); the class page on Apple and Android;
+device passes (unit 8). Nothing since 1.2.13 is in TestFlight or on Play.

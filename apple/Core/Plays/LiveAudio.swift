@@ -3,6 +3,8 @@ import AVFoundation
 import Foundation
 #if os(macOS)
 import CoreAudio
+#else
+import UIKit
 #endif
 
 /// Where the device's sound goes (PLAYS-DESIGN §4.1 route check).
@@ -32,10 +34,14 @@ protocol LiveAudio: AnyObject {
     /// Ends whatever `play` is playing now, so its call returns (Run through's Pause).
     func stopPlayback()
     func stop()
+    /// Told, on the main actor, when the microphone closes without the person's press: an interruption, a route or
+    /// input that went away, the app leaving the front. The capture is already closed to new sound when it is called.
+    func watch(_ onLoss: @escaping @MainActor (MicLoss) -> Void)
 }
 
 extension LiveAudio {
     func stopPlayback() {}
+    func watch(_ onLoss: @escaping @MainActor (MicLoss) -> Void) {}
 }
 
 /// One engine, one clock (research 08a §4.2): a player node for human takes
@@ -47,6 +53,13 @@ final class EngineLiveAudio: LiveAudio {
     private var sink: CaptureSink?
     private var running = false
     private var pending: PlaybackGate?
+    private var onLoss: (@MainActor (MicLoss) -> Void)?
+    private var echoCancelled = false
+    /// A loss closed the open capture: its tap stays off until the next `beginCapture`.
+    private var lost = false
+    #if os(macOS)
+    private var inputAtCapture: UInt32?
+    #endif
     nonisolated(unsafe) private var observers: [NSObjectProtocol] = []
 
     init() {
@@ -62,35 +75,94 @@ final class EngineLiveAudio: LiveAudio {
     }
 
     /// A take outlives a change of hardware under it (Decision 080: a fold never stops a take). When the input or
-    /// output changes (a fold, a headset, a route), the engine stops itself and posts a configuration change; an
-    /// interruption that ends leaves it stopped too. Either way it restarts here and its tap goes back on the same
-    /// capture, so the take holds what came before and after.
+    /// output changes (a fold, a format), the engine stops itself and posts a configuration change; it restarts here
+    /// and its tap goes back on the same capture, so the take holds what came before and after. A take does not
+    /// outlive the microphone being taken away (research 11 E29, E32): an interruption, the input or the headphones
+    /// going, the app leaving the front. Those close the capture and say so through `watch`, and nothing here opens
+    /// it again; the engine comes back for the next press.
     private func observeReconfiguration() {
         let center = NotificationCenter.default
         observers.append(center.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) {
             @Sendable [weak self] _ in
-            MainActor.assumeIsolated { self?.resume() }
+            MainActor.assumeIsolated { self?.reconfigured() }
         })
         #if os(iOS)
         observers.append(center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) {
             @Sendable [weak self] note in
             let type = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt).flatMap(AVAudioSession.InterruptionType.init)
             MainActor.assumeIsolated {
-                guard type == .ended else { return }
-                try? AVAudioSession.sharedInstance().setActive(true)
-                self?.resume()
+                if type == .began {
+                    self?.lose(.interrupted)
+                } else if type == .ended {
+                    try? AVAudioSession.sharedInstance().setActive(true)
+                    self?.resume()
+                }
             }
+        })
+        observers.append(center.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) {
+            @Sendable [weak self] note in
+            let reason = (note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt).flatMap(AVAudioSession.RouteChangeReason.init)
+            let before = note.userInfo?[AVAudioSessionRouteChangePreviousRouteKey] as? AVAudioSessionRouteDescription
+            let inputsBefore = before?.inputs.map(\.uid) ?? []
+            let headphonesBefore = before.map { EngineLiveAudio.hasHeadphones($0) } ?? false
+            MainActor.assumeIsolated {
+                guard reason == .oldDeviceUnavailable, let self else { return }
+                let now = AVAudioSession.sharedInstance().currentRoute
+                if MicWatch.routeLost(inputsBefore: inputsBefore, inputsNow: now.inputs.map(\.uid),
+                                      headphonesBefore: headphonesBefore, headphonesNow: EngineLiveAudio.hasHeadphones(now),
+                                      echoCancelled: self.echoCancelled) {
+                    self.lose(.stopped)
+                }
+            }
+        })
+        observers.append(center.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main) {
+            @Sendable [weak self] _ in
+            MainActor.assumeIsolated { self?.lose(.stopped) }
+        })
+        observers.append(center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) {
+            @Sendable [weak self] _ in
+            MainActor.assumeIsolated { self?.lose(.stopped) }
         })
         #endif
     }
 
+    #if os(iOS)
+    nonisolated private static func hasHeadphones(_ route: AVAudioSessionRouteDescription) -> Bool {
+        route.outputs.contains { [.headphones, .bluetoothA2DP, .usbAudio].contains($0.portType) }
+    }
+    #endif
+
+    func watch(_ onLoss: @escaping @MainActor (MicLoss) -> Void) {
+        self.onLoss = onLoss
+    }
+
+    /// The microphone is gone from the take: its tap comes off now (what it heard stays for `endCapture`), and the
+    /// session is told.
+    private func lose(_ loss: MicLoss) {
+        guard running else { return }
+        if sink != nil {
+            lost = true
+            engine.inputNode.removeTap(onBus: 0)
+        }
+        onLoss?(loss)
+    }
+
+    private func reconfigured() {
+        #if os(macOS)
+        if sink != nil, !lost, MicWatch.inputLost(atCapture: inputAtCapture, now: MacInput.current()) {
+            lose(.stopped)
+        }
+        #endif
+        resume()
+    }
+
     /// Puts a stopped engine back as it was: the player connected, the tap on the microphone in its new format
-    /// feeding the capture already open, the engine running, a cue playing on.
+    /// feeding the capture already open (never one a loss closed), the engine running, a cue playing on.
     private func resume() {
         guard running, !engine.isRunning else { return }
         let playing = player.isPlaying
         engine.connect(player, to: engine.mainMixerNode, format: TakeAudio.format)
-        if let sink {
+        if let sink, !lost {
             let input = engine.inputNode
             let format = input.outputFormat(forBus: 0)
             sink.retarget(from: format)
@@ -104,6 +176,15 @@ final class EngineLiveAudio: LiveAudio {
         } catch {
             print("[LiveAudio] restart after a reconfiguration failed: \(error)")
         }
+    }
+
+    /// A press finds the engine stopped (an interruption whose end never came): it starts again for this press.
+    private func revive() {
+        guard running, !engine.isRunning else { return }
+        #if os(iOS)
+        try? AVAudioSession.sharedInstance().setActive(true)
+        #endif
+        resume()
     }
 
     func outputRoute() -> AudioRoute {
@@ -130,6 +211,7 @@ final class EngineLiveAudio: LiveAudio {
         if echoCancelled { try engine.inputNode.setVoiceProcessingEnabled(true) }
         engine.prepare()
         try engine.start()
+        self.echoCancelled = echoCancelled
         running = true
     }
 
@@ -142,6 +224,7 @@ final class EngineLiveAudio: LiveAudio {
             buffer = (try? TakeAudio.read(url)).flatMap { TakeAudio.buffer($0.samples, format: TakeAudio.format) }
         }
         guard running, let buffer else { return }
+        revive()
         if !player.isPlaying { player.play() }
         let gate = PlaybackGate()
         pending = gate
@@ -155,6 +238,11 @@ final class EngineLiveAudio: LiveAudio {
 
     func beginCapture(_ onChunk: @escaping @MainActor @Sendable ([Float]) -> Void) {
         guard running else { return }
+        revive()
+        lost = false
+        #if os(macOS)
+        inputAtCapture = MacInput.current()
+        #endif
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
         let sink = CaptureSink(from: format, onChunk: onChunk)
@@ -167,6 +255,7 @@ final class EngineLiveAudio: LiveAudio {
         engine.inputNode.removeTap(onBus: 0)
         let samples = sink?.drain() ?? []
         sink = nil
+        lost = false
         return MicrophoneCapture(samples: samples, sampleRate: TakeAudio.sampleRate)
     }
 
@@ -324,12 +413,22 @@ nonisolated enum MacOutputRoute {
     }
 
     /// Every property read here is a UInt32 (an AudioDeviceID is one too).
-    private static func get(_ object: AudioObjectID, _ selector: AudioObjectPropertySelector,
+    fileprivate static func get(_ object: AudioObjectID, _ selector: AudioObjectPropertySelector,
                             _ scope: AudioObjectPropertyScope, _ value: inout UInt32) -> Bool {
         var address = AudioObjectPropertyAddress(mSelector: selector, mScope: scope,
                                                  mElement: kAudioObjectPropertyElementMain)
         var size = UInt32(MemoryLayout<UInt32>.size)
         return AudioObjectGetPropertyData(object, &address, 0, nil, &size, &value) == noErr
+    }
+}
+
+/// The Mac's default input device, to tell a take's microphone going away from a change of format.
+nonisolated enum MacInput {
+    static func current() -> UInt32? {
+        var device = AudioDeviceID(0)
+        guard MacOutputRoute.get(AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDefaultInputDevice,
+                                 kAudioObjectPropertyScopeGlobal, &device), device != 0 else { return nil }
+        return device
     }
 }
 #endif

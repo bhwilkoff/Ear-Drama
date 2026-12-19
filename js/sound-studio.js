@@ -133,7 +133,7 @@ const SoundStudio = (() => {
     const prod = () => store.production(id);
     const ss = {
       cur: null, sel: null, wide: false, detached: false, listen: null, picking: null, q: null, cat: undefined,
-      open: null, rec: null, gate: false, headphones: false, clock: null, menu: null, sig: '', audition: null, err: '',
+      open: null, rec: null, gate: false, headphones: false, clock: null, take: null, t0: 0, mineRetry: false, menu: null, sig: '', audition: null, err: '',
     };
     let session = null;
     let sessionReady = false;
@@ -257,6 +257,7 @@ const SoundStudio = (() => {
         production: prod(), script, part: C.SOUND, store,
         audio: LiveAudio.create({ muted: muted() }),
         voice: StandInVoice.create({ muted: muted(), cast: api.cast }),
+        announce: async (text = 'Recording') => { LiveAudio.announce(text); },
         onChange: () => { if (sessionReady) paint(); },
       });
       session.onLevel = (levels) => { const m = dock.querySelector('.st-meter'); if (m) drawMeter(m, levels); };
@@ -264,6 +265,13 @@ const SoundStudio = (() => {
       return session;
     }
     const busy = () => !!(session && session.isBusy());
+    const guard = LiveAudio.guard({
+      active: () => !!((session && session.started) || ss.rec),
+      open: () => !!((session && session.phase.kind === 'listening') || ss.rec),
+      leave: () => { if (session) session.interrupt('hidden'); if (ss.rec) ss.rec.stop('hidden'); },
+    });
+    const clock = (sec) => `Recording ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+    const meterBars = () => el('div', { class: 'pl-meter st-meter', 'aria-hidden': 'true' }, Array.from({ length: 40 }, () => el('i')));
 
     function drawMeter(m, levels) {
       const bars = m.children;
@@ -279,12 +287,10 @@ const SoundStudio = (() => {
         ss.gate = false;
         await ensureSession().begin();
         paint();
-      } }, icon('record', 'i-inline'), 'Start recording');
+      } }, icon('record', 'i-inline'), session && session.phase.kind === 'failed' ? 'Try again' : 'Start recording');
       const check = el('input', { type: 'checkbox', id: 'sb-headphones', checked: ss.headphones,
                                   onchange: () => { ss.headphones = check.checked; start.disabled = !check.checked; } });
-      const r = session && session.phase.kind === 'failed' ? session.phase.reason : null;
-      const failed = !r ? null : (r === 'NotAllowedError' || r === 'SecurityError') ? 'Ear Drama needs the microphone to record your part. Allow it for this site in the browser\'s settings.'
-        : (r === 'NotFoundError' || r === 'OverconstrainedError') ? 'No microphone found.' : r === 'save' ? 'This take was not saved.' : 'Recording did not start.';
+      const failed = session && session.phase.kind === 'failed' ? C.micRefusal(session.phase.reason) : null;
       box.append(...[
         el('div', { class: 'st-gate-h' }, icon('headphones', 'st-gate-icon'),
           el('span', {}, el('span', { class: 'body-strong' }, 'Headphones on'), el('span', { class: 'caption st-why' }, 'This browser cannot tell whether they are on.'))),
@@ -303,20 +309,20 @@ const SoundStudio = (() => {
       }
       if (ss.gate || (session && !session.started && ph.kind === 'failed')) { dock.replaceChildren(gate()); return; }
       if (ph.kind === 'roomTone') {
-        dock.replaceChildren(el('div', { class: 'st-status', role: 'status' },
-          el('span', { class: 'body-strong' }, 'Quiet, please. Recording the room.'), el('span', { class: 'st-count tabular' }, String(ph.secondsLeft))));
+        dock.replaceChildren(el('div', { class: 'st-status st-tone', role: 'status' },
+          el('span', { class: 'body-strong' }, 'Quiet, please. Recording the room.'), meterBars(), el('span', { class: 'st-count tabular' }, String(ph.secondsLeft))));
+        drawMeter(dock.querySelector('.st-meter'), session.levels);
         return;
       }
       const row = el('div', { class: 'st-status', role: 'status' });
       if (ph.kind === 'listening') {
-        const bars = Array.from({ length: 40 }, () => el('i'));
-        row.append(el('span', { class: 'st-rec tabular' }, el('span', { class: 'dot' }), 'Recording 0:00'), el('div', { class: 'pl-meter st-meter', 'aria-hidden': 'true' }, bars));
+        if (ss.take !== ph) { ss.take = ph; ss.t0 = Date.now(); }
+        row.append(el('span', { class: 'st-rec tabular' }, el('span', { class: 'dot' }), clock(Math.floor((Date.now() - ss.t0) / 1000))), meterBars());
         dock.replaceChildren(row);
-        const t0 = Date.now();
+        drawMeter(row.querySelector('.st-meter'), session.levels);
         ss.clock = setInterval(() => {
-          const sec = Math.floor((Date.now() - t0) / 1000);
           const out = dock.querySelector('.st-rec');
-          if (out) out.lastChild.textContent = `Recording ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+          if (out) out.lastChild.textContent = clock(Math.floor((Date.now() - ss.t0) / 1000));
         }, 500);
         return;
       }
@@ -338,7 +344,8 @@ const SoundStudio = (() => {
         if (x) row.append(el('span', { class: 'body-strong sb-dock-t' }, titleOf(x)), el('span', { class: 'caption st-muted' }, placeShort(x)));
         else if (cur && cur.silent) row.append(el('span', { class: 'caption st-muted' }, 'Silent'));
       }
-      if (ss.err) row.append(el('span', { class: 'caption refusal', role: 'alert' }, ss.err));
+      const said = ss.err || (session && (session.phase.kind === 'failed' ? C.micRefusal(session.phase.reason) : C.micRefusal(session.notice)));
+      if (said) row.append(el('span', { class: 'caption refusal', role: 'alert' }, said));
       dock.replaceChildren(row);
     }
 
@@ -645,18 +652,30 @@ const SoundStudio = (() => {
       if (busy()) return;
       quiet();
       const audio = LiveAudio.create({ muted: muted() });
-      const r = { name, t0: 0, timer: null, stop: null };
+      const r = { name, t0: 0, timer: null, stop: null, levels: [], why: null };
       ss.rec = r;
+      ss.mineErr = '';
       try { await audio.start(); } catch (e) {
         audio.stop();
         ss.rec = null;
-        ss.mineErr = e && e.name === 'NotAllowedError' ? 'Ear Drama needs the microphone to record a sound. Allow it for this site in the browser\'s settings.' : 'No microphone found.';
+        ss.mineErr = C.micRefusal((e && e.name) || 'Error', 'Ear Drama needs the microphone to record a sound. Allow it for this site in the browser\'s settings.');
+        ss.mineRetry = true;
         paintResults();
         return;
       }
-      audio.beginCapture(() => {});
+      // Onset only: a sound has no line end, and one with no onset is a microphone that heard nothing.
+      const det = new C.LineEndDetector(audio.sampleRate, 0, Infinity);
+      audio.beginCapture((chunk) => {
+        det.feed(chunk);
+        r.levels.push(Math.min(1, C.rms(chunk) * 12));
+        if (r.levels.length > 48) r.levels.splice(0, r.levels.length - 48);
+        const m = results.querySelector('.st-meter');
+        if (m) drawMeter(m, r.levels);
+      });
       r.t0 = Date.now();
-      const done = new Promise((resolve) => { r.stop = resolve; });
+      const done = new Promise((resolve) => { r.stop = (why) => { if (typeof why === 'string') r.why = why; resolve(); }; });
+      audio.onLost = () => r.stop('stopped');
+      guard.sync();
       r.timer = setInterval(() => { if (Date.now() - r.t0 >= S.OWN_RECORD_MAX_S * 1000) r.stop(); else paintResults(); }, 500);
       paintResults();
       await done;
@@ -665,8 +684,11 @@ const SoundStudio = (() => {
       const at = await audio.toTakeRate(cap);
       audio.stop();
       ss.rec = null;
-      ss.mineErr = '';
-      if (at.samples.length) {
+      const dead = det.onset === null && C.rms(at.samples) < C.DEAD_INPUT_RMS;
+      ss.mineErr = C.micRefusal(dead && r.why !== 'stopped' ? 'silent' : r.why) || '';
+      ss.mineRetry = dead || r.why === 'stopped';
+      guard.sync();
+      if (at.samples.length && !dead) {
         const n = (await sounds.mine()).length + 1;
         await sounds.saveOwn({ name: r.name || `My sound ${n}`, samples: at.samples, sampleRate: at.sampleRate, from: 'recorded' });
       }
@@ -676,11 +698,13 @@ const SoundStudio = (() => {
     function mineTools() {
       if (ss.rec) {
         const sec = Math.floor((Date.now() - ss.rec.t0) / 1000);
-        return el('div', { class: 'sb-mine-acts' }, el('span', { class: 'st-rec tabular' }, el('span', { class: 'dot' }), `Recording 0:${String(sec).padStart(2, '0')}`),
+        const m = meterBars();
+        drawMeter(m, ss.rec.levels);
+        return el('div', { class: 'sb-mine-acts' }, el('span', { class: 'st-rec tabular' }, el('span', { class: 'dot' }), clock(sec)), m,
           el('button', { type: 'button', class: 'btn', dataset: { act: 'own-stop' }, onclick: () => ss.rec.stop() }, icon('stop', 'i-inline'), 'Stop'));
       }
       return el('div', { class: 'sb-mine-acts' },
-        el('button', { type: 'button', class: 'btn btn-again sb-rec-own', onclick: () => recordOwn() }, icon('mic', 'i-inline'), 'Record a sound'),
+        el('button', { type: 'button', class: 'btn btn-again sb-rec-own', onclick: () => recordOwn() }, icon('mic', 'i-inline'), ss.mineRetry ? 'Try again' : 'Record a sound'),
         el('button', { type: 'button', class: 'btn sb-bring', onclick: () => fileInput.click() }, icon('file', 'i-inline'), 'Bring a file'),
         fileInput);
     }
@@ -830,6 +854,7 @@ const SoundStudio = (() => {
       paintDock();
       paintTransport();
       paintBoard();
+      guard.sync();
       if (had) { const b = api.root.querySelector(`[data-act="${had}"]:not(:disabled)`); if (b) b.focus({ preventScroll: true }); }
     }
     sounds.onChange = () => { if (!ss.detached) { paintBoard(); paintPage(); } };
@@ -879,6 +904,7 @@ const SoundStudio = (() => {
         if (ss.listen) ss.listen.end();
         P.stopAll();
         if (session) session.end();
+        guard.release();
         if (sheet.open) sheet.close();
         sounds.onChange = null;
         const n = S.prune(prod());

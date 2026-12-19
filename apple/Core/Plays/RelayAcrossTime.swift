@@ -691,5 +691,21 @@ extension ProductionStore {
         link.assignments = assignments
         try setShare(localID, link)
     }
+
+    /// Your Parts > Record (PLAYS-DESIGN §12.11; iOS-DESIGN §4.20 item 1), the mirror of js/parts-ui.js: the
+    /// production kept on this device for the seat's (made the first time), linked to the seat, the part taken in the
+    /// seat's name when it is open and no other part records, and the studio's target on that part. A seat holds its
+    /// parts by the class's casting, never by a claim, so the studio opens whatever the part's state.
+    @MainActor
+    func seatStudio(part: PartID, script: PlayScript, pid: String, classID: String, label: String, key: String,
+                    assignments: [ReadSnapshot.Assignment], vault: any SeatKeyVault) throws -> StudioTarget {
+        let local = try findShared(pid) ?? create(script)
+        try linkSeat(local.id, pid: pid, classID: classID, label: label, key: key, assignments: assignments, vault: vault)
+        if let now = production(local.id), let cast = self.script(for: now),
+           let taken = try? Relay.take(part, performer: label, in: now, script: cast) {
+            update(taken)
+        }
+        return StudioTarget(production: local.id, part: part.rawValue)
+    }
 }
 #endif

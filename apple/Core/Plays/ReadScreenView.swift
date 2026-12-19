@@ -186,6 +186,7 @@ struct ReadScreenBody: View {
             .task(id: scriptKey) { await loadScript() }
             .task(id: session.snapshot?.classID) { klass = await RoomShare.classCode(session.snapshot) }
             #if os(iOS) || os(macOS) || os(tvOS)
+            .keepsScreenAwake(session.snapshot != nil)
             .onChange(of: session.snapshot) { _, snap in voice.follow(snap, script: script) }
             .onDisappear { voice.stop(); session.leave() }
             #else

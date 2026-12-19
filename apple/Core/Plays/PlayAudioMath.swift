@@ -173,6 +173,12 @@ nonisolated struct LineEndDetector {
         return lower..<max(lower, upper)
     }
 
+    /// Under this RMS (-60 dBFS) a whole capture is a dead input (PLAYS-DESIGN §4.7 rule 2; js/plays-core.js
+    /// DEAD_INPUT_RMS): muted, unplugged or switched off. Sound with no onset (a quiet reader in a loud room) is not.
+    static let deadInputRMS: Float = 0.001
+
+    static func isDead(_ samples: [Float]) -> Bool { rms(samples) < deadInputRMS }
+
     static func rms(_ samples: [Float]) -> Float {
         samples.isEmpty ? 0 : sqrt(vDSP.meanSquare(samples))
     }

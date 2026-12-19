@@ -37,12 +37,14 @@ import {
   claimRefusal,
   finishRefusal,
   incomplete,
-  isClaimant,
+  isHolder,
   isSpeaking,
   next,
   parseCast,
   partOf,
+  releaseRefusal,
   reopenRefusal,
+  settled,
   silentRefusal,
   statusOf,
 } from "./plays-relay.js";
@@ -335,7 +337,10 @@ async function claim(env, p, userId, part, now) {
   if (refusal) return problem(409, refusal.error, refusal.detail);
   const held = await heldRefusal(env, p);
   if (held) return held;
-  await env.DB.batch([setPart(env, p.id, part, "recording", userId, now), touch(env, p.id, now)]);
+  // A part taken with every line already in is done at once (§2.13 rule 2).
+  const mine = { ...rows, [part]: { status: "recording", user_id: userId, claimed_at: now } };
+  const status = settled(p.cast, mine, part, await chosenLines(env, p.id), now) || "recording";
+  await env.DB.batch([setPart(env, p.id, part, status, userId, now), touch(env, p.id, now)]);
   return null;
 }
 
@@ -353,6 +358,8 @@ async function partAction(auth, env, p, part, action, now) {
   let status;
   if (action === "done") {
     refusal = finishRefusal(p.cast, rows, part, auth.userId, await chosenLines(env, p.id), now);
+    // Already done, by the take that filled its last line: an old version's Done still succeeds.
+    if (!refusal && statusOf(rows, part, now) === "done") return json(await recordFor(env, p, auth.userId, now));
     status = "done";
   } else if (action === "silent") {
     refusal = silentRefusal(p.cast, rows, part, auth.userId, now);
@@ -361,7 +368,7 @@ async function partAction(auth, env, p, part, action, now) {
     refusal = reopenRefusal(p.cast, rows, part, auth.userId, p.user_id, now);
     status = "recording";
   } else if (action === "release") {
-    refusal = isClaimant(rows, part, auth.userId, now) ? null : { error: "not_your_claim" };
+    refusal = releaseRefusal(rows, part, auth.userId, p.user_id, now);
     status = null;
   } else return problem(404, "not_found");
   if (refusal) return problem(409, refusal.error, refusal.detail);
@@ -555,6 +562,10 @@ export async function receiveTake(env, request, p, takeId, meta, part, who, now,
   if (!ins.meta.changes) return problem(409, "take_exists");
   // A new take becomes the line's chosen one; the older takes stay (§8 rule 5).
   const stmts = [...chooseStatements(env, p.id, meta.lineID, takeId), touch(env, p.id, now)];
+  // The take that fills a held part's last line makes it done in the same write (§2.13 rule 6); the holder and the claim's time stay.
+  const rows = await partRows(env, p.id);
+  const filled = (await chosenLines(env, p.id)).add(meta.lineID);
+  if (settled(p.cast, rows, part, filled, now)) stmts.push(setPart(env, p.id, part, "done", rows[part].user_id, rows[part].claimed_at));
   if (replacing) stmts.push(replaceStatement(env, p.id, replacing, takeId, audio.type, now));
   await env.DB.batch(stmts);
   const row = await env.DB.prepare("SELECT * FROM play_takes WHERE production_id = ?1 AND id = ?2").bind(p.id, takeId).first();
@@ -610,12 +621,12 @@ async function uploadTake(auth, request, env, p, takeId, now) {
       seatId = meta.seat;
     }
   } else {
-    // A published line's performer may replace their take (P12); otherwise only the part's claimant uploads.
+    // A published line's performer may replace their take (P12); otherwise only the part's holder uploads, held or done.
     replacing = await publishedLine(env, p.id, meta.lineID);
     if (replacing) {
       const refusal = await replaceRefusal(env, p, replacing, auth.userId);
       if (refusal) return refusal;
-    } else if (!isClaimant(await partRows(env, p.id), part, auth.userId, now)) return problem(403, "not_your_claim");
+    } else if (!isHolder(await partRows(env, p.id), part, auth.userId, now)) return problem(403, "not_your_claim");
   }
   // No CC0 consent here (Decision 072): a take reaches only this production's
   // director. The consent is asked before publishing, which goes beyond them.
@@ -686,7 +697,7 @@ async function chooseTake(auth, request, env, p, now) {
   if (error) return error;
   const t = await env.DB.prepare("SELECT line_id, part FROM play_takes WHERE production_id = ?1 AND id = ?2").bind(p.id, body.take_id).first();
   if (!t) return problem(404, "no_such_take");
-  if (!isClaimant(await partRows(env, p.id), t.part, auth.userId, now)) return problem(403, "not_your_claim");
+  if (!isHolder(await partRows(env, p.id), t.part, auth.userId, now)) return problem(403, "not_your_claim");
   await env.DB.batch([...chooseStatements(env, p.id, t.line_id, body.take_id), touch(env, p.id, now)]);
   return json(await recordFor(env, p, auth.userId, now));
 }

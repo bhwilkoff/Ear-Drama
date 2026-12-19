@@ -14,6 +14,8 @@
  *   unsent() dropping the assigned-lines filter: "only assigned lines" fails.
  *   unsent() ignoring t.bleed: "a flagged take never leaves" fails.
  *   performers() without credits: "a credited maker blocks Publish and is listed" fails.
+ *   receive() breaking on `stopped` before onTake (the code before 2026-12-18): "a take that arrives as the pickup stops" fails.
+ *   PartsUI without seatsHere (the code before 2026-12-18): "a stored seat is asked for" fails.
  */
 'use strict';
 const fs = require('node:fs');
@@ -22,12 +24,13 @@ const vm = require('node:vm');
 
 const SRC = process.env.RELAY_SRC_DIR || __dirname;
 for (const f of ['plays-core.js', 'plays-store.js']) vm.runInThisContext(fs.readFileSync(path.join(__dirname, f), 'utf8'), { filename: f });
-for (const f of ['plays-share.js', 'relay-core.js', 'relay-watch.js']) vm.runInThisContext(fs.readFileSync(path.join(SRC, f), 'utf8'), { filename: f });
+for (const f of ['plays-share.js', 'relay-core.js', 'relay-watch.js', 'parts-ui.js']) vm.runInThisContext(fs.readFileSync(path.join(SRC, f), 'utf8'), { filename: f });
 const C = vm.runInThisContext('PlaysCore');
 const PlayStore = vm.runInThisContext('PlayStore');
 const S = vm.runInThisContext('PlaysShare');
 const R = vm.runInThisContext('RelayCore');
 const W = vm.runInThisContext('RelayWatch');
+const Parts = vm.runInThisContext('PartsUI');
 
 let passes = 0, failures = 0;
 const results = [];
@@ -351,6 +354,33 @@ test('a watch with nothing to send asks the Worker at most twice in 10 minutes w
     watch.stop();
     ok(pendings >= 1 && pendings <= most, `${state}: pending() asked ${pendings} times in 10 minutes (at most ${most})`);
   }
+});
+
+test('a take that arrives as the pickup stops is still handed over: the sender has marked it Sent (W03)', async () => {
+  const t = steppedClock();
+  const got = [];
+  let answer = null;
+  const inbox = () => new Promise((r) => { answer = r; });
+  const h = R.receive({ inbox, onTake: (g) => { got.push(g.take.id); return false; }, doc: fakeDoc('visible'), timers: t, now: t.now });
+  await t.advance(10);
+  h.stop();
+  answer({ take: { id: 'T1' }, bytes: new ArrayBuffer(4) });
+  await t.advance(10);
+  eq(got, ['T1'], 'the take reached onTake after stop');
+  ok(h.stopped(), 'and the pickup is stopped');
+});
+
+test('a stored seat is asked for before it is shown; a seat of this tab is shown (W20)', () => {
+  ok(typeof Parts.seatsHere === 'function', 'PartsUI.seatsHere exists');
+  if (typeof Parts.seatsHere !== 'function') return;
+  const stored = [{ seat_key: 'k1', class_id: 'C1', label: 'Maya' }, { seat_key: 'k2', class_id: 'C2', label: 'Maya' }];
+  eq(Parts.seatsHere(stored, []), { keys: [], asked: stored }, 'a tab with no seat shows none and asks for each stored one');
+  const tab = [{ seat_key: 'k9', class_id: 'C1', label: 'Jo', seat: 'S4' }];
+  eq(Parts.seatsHere(stored, tab), { keys: tab, asked: [stored[1]] }, "the tab's seat is shown; the last person's seat in that class is not asked for again");
+  eq(Parts.seatsHere([], []), { keys: [], asked: [] }, 'nothing held');
+  ok(Parts.waits({ chosen: { L1: 'a', L2: 'b' } }, { sent: ['a'] }), 'a chosen take not yet sent waits');
+  ok(!Parts.waits({ chosen: { L1: 'a', L2: 'b' } }, { sent: ['a'], refused: { b: 'not_assigned' } }), 'sent or refused: nothing waits');
+  ok(!Parts.waits({ chosen: {} }, {}), 'no take: nothing waits');
 });
 
 (async () => {

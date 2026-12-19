@@ -330,10 +330,15 @@ const ReadUI = (() => {
     Reader.open(body, script, { onClose: leave, navigate: h.navigate, room: { code: snap.code, attach: (api) => roomBar(api, script) } });
   }
 
+  /** Leaving lands where the person came from (W36): a class's teacher on the class page, anyone else a step back, a cold link on Record. */
   function leave() {
+    const s = session.state().snap;
+    const cls = s && s.kind === 'class' && s.class_id && s.you && s.you.owner ? s.class_id : null;
     session.leave();
     Reader.close();
-    h.navigate(history.state && history.state.i > 0 ? '?view=record' : '?view=record', true);
+    if (cls) h.navigate(`?class=${encodeURIComponent(cls)}`, true);
+    else if (h.inApp && h.inApp()) history.back();
+    else h.navigate('?view=record', true);
   }
 
   /** The room bar (§4.17 items 3-6): one fact, presence, and for the leader Back, Next and the Reading disclosure. */
@@ -350,10 +355,11 @@ const ReadUI = (() => {
     const skip = el('button', { type: 'button', class: 'btn btn-way', hidden: true }, 'Skip');
     const parts = el('button', { type: 'button', class: 'btn btn-way rr-parts', hidden: true }, 'Parts');
     const lead = el('div', { class: 'rr-lead', hidden: true }, back, again, next);
+    const modeBox = el('div', { class: 'rr-mode', hidden: true });
     const menu = el('details', { class: 'rr-menu', hidden: true });
     const recRow = el('div', { class: 'rr-row rr-rec', hidden: true });
     const bar = el('div', { class: 'rr-bar', role: 'region', 'aria-label': 'Reading together' },
-      el('div', { class: 'rr-row' }, fact, skip, parts, people), recRow, warn, el('div', { class: 'rr-row rr-row-lead' }, lead, menu));
+      el('div', { class: 'rr-row' }, fact, skip, parts, people), recRow, warn, modeBox, el('div', { class: 'rr-row rr-row-lead' }, lead, menu));
     api.footer.before(bar);
     let lastCursor = null;
     let lastMine = null;
@@ -361,16 +367,33 @@ const ReadUI = (() => {
     // Record in the room (PLAYS-DESIGN §12.10): the take machinery on this device, made once the store is open.
     let rr = null;
     let litRec = null;
+    // The take being recorded here: its engine (the level, the overrun), its start, its meter, the page guard (§4.7).
+    let eng = null;
+    let recAt = { line: null, t0: 0 };
+    let recClock = null;
+    let guard = null;
+    const recMeter = el('div', { class: 'pl-meter st-meter rr-meter', 'aria-hidden': 'true' }, Array.from({ length: 24 }, () => el('i')));
+    const drawLevel = (levels) => {
+      const bars = recMeter.children;
+      const shown = levels.slice(-bars.length);
+      for (let i = 0; i < bars.length; i++) { const v = shown[i - (bars.length - shown.length)]; bars[i].style.height = `${Math.max(3, Math.round(22 * (v || 0)))}px`; }
+    };
+    const recTime = () => { const sec = Math.floor((Date.now() - recAt.t0) / 1000); return `Recording ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; };
     PlaysUI.openStore().then((store) => {
       if (!bar.isConnected) return;
       rr = ReadRecord.make({
         api: API, store, session, script, cast,
-        engine: (o) => RecordingSession.create({ ...o, audio: LiveAudio.create({ muted: muted() }), voice: StandInVoice.create({ muted: true }),
-          announce: async () => { const live = document.getElementById('announcer'); if (live) live.textContent = 'Your line'; } }),
+        engine: (o) => {
+          eng = RecordingSession.create({ ...o, audio: LiveAudio.create({ muted: muted() }), voice: StandInVoice.create({ muted: true }),
+            announce: async (text = 'Your line') => { LiveAudio.announce(text); }, onChange: () => paint('rec') });
+          eng.onLevel = drawLevel;
+          return eng;
+        },
         onChange: () => paint('rec'),
         diag: (line) => { if (params().get('readdiag') === '1') console.log('[readdiag]', 'rec', line, 'at', Date.now(), 'offset', session.state().offset); },
         trace: (...words) => { if (params().get('readdiag') === '1') console.log('[readdiag]', ...words); },
       });
+      guard = LiveAudio.guard({ active: () => rr.state().armed, open: () => !!rr.state().recording, leave: () => rr.pause('hidden') });
       rr.resume();
       const door = roomDoor();
       if (door.part) send({ type: 'claim', part: door.part.startsWith('role:') ? door.part : `role:${door.part}` });
@@ -406,9 +429,10 @@ const ReadUI = (() => {
         el('span', { class: 'body' }, label));
       const lock = el('input', { type: 'checkbox', checked: !!s.locked, onchange: (e) => send({ type: 'lock', locked: e.currentTarget.checked }) });
       const openParts = el('input', { type: 'checkbox', checked: !!s.read_open, onchange: (e) => send({ type: 'read-open', open: e.currentTarget.checked }) });
+      // The leader's mode is on the bar itself (December 2026 audit W25), not inside the Reading disclosure.
+      modeBox.replaceChildren(el('fieldset', { class: 'rd-choice rr-modes' }, el('legend', { class: 'caption' }, 'Mode'), radio('read', 'Table read'), radio('rehearse', 'Rehearse'), radio('record', 'Record')));
       menu.replaceChildren(el('summary', { class: 'btn btn-ghost' }, 'Reading'),
         el('div', { class: 'rr-menu-body' },
-          el('fieldset', { class: 'rd-choice' }, el('legend', { class: 'caption' }, 'Mode'), radio('read', 'Table read'), radio('rehearse', 'Rehearse'), radio('record', 'Record')),
           s.mode === 'record' && rr ? el('label', { class: 'check' },
             el('input', { type: 'checkbox', checked: rr.state().oneMic, onchange: (e) => rr.setOneMic(e.currentTarget.checked) }),
             el('span', { class: 'body' }, 'Record every line here')) : null,
@@ -428,19 +452,29 @@ const ReadUI = (() => {
       if (litRec && litRec !== node) litRec.classList.remove('rd-rec');
       if (node) node.classList.add('rd-rec');
       litRec = node;
+      if (guard) guard.sync();
+      if (!r || !r.recording) { clearInterval(recClock); recClock = null; }
       if (!on) return;
       const room = R.roomOf(s);
       const receives = !!s.you.receives;
       const holdsAny = R.mineIndexes(room, cast, s.you).length > 0;
       const records = (holdsAny && !receives) || (receives && r.oneMic);
       const kids = [];
+      const said = r.failed ? C.micRefusal(r.failed, 'Allow the microphone for this site.') : C.micRefusal(r.notice);
       if (r.recording) {
-        kids.push(el('span', { class: 'rr-rec-dot', 'aria-hidden': 'true' }), el('p', { class: 'body-strong rr-fact', role: 'status' }, 'Recording'),
-          el('button', { type: 'button', class: 'btn', onclick: () => rr.stop() }, 'Stop'));
+        if (recAt.line !== r.recording) recAt = { line: r.recording, t0: Date.now() };
+        const time = el('p', { class: 'body-strong rr-rec-time tabular', role: 'status' }, recTime());
+        if (!recClock) recClock = setInterval(() => { const t = recRow.querySelector('.rr-rec-time'); if (t) t.textContent = recTime(); }, 500);
+        kids.push(el('span', { class: 'rr-rec-dot', 'aria-hidden': 'true' }), time, recMeter,
+          el('button', { type: 'button', class: `btn rr-stop${eng && eng.overrun ? ' st-nudge' : ''}`, onclick: () => rr.stop() }, 'Stop'));
       } else if (records && !r.armed) {
-        kids.push(el('button', { type: 'button', class: 'btn btn-record', onclick: () => { if (typeof Player !== 'undefined' && Player.pause) Player.pause(); rr.arm(); } }, 'Start recording'));
-        if (r.failed) kids.push(el('p', { class: 'caption refusal', role: 'alert' }, r.failed === 'NotAllowedError' || r.failed === 'SecurityError' ? 'Allow the microphone for this site.' : 'Recording did not start.'));
+        recAt = { line: null, t0: 0 };
+        kids.push(el('button', { type: 'button', class: 'btn btn-record', onclick: () => { if (typeof Player !== 'undefined' && Player.pause) Player.pause(); rr.arm(); } }, r.failed ? 'Try again' : 'Start recording'));
+        if (eng && eng.phase.kind === 'roomTone') kids.push(recMeter);
+        if (said) kids.push(el('p', { class: 'caption refusal', role: 'alert' }, said));
       } else {
+        recAt = { line: null, t0: 0 };
+        if (said) kids.push(el('p', { class: 'caption refusal', role: 'alert' }, said));
         const reads = s.reads_now;
         const held = reads && (s.kind === 'class' ? !!reads.seat : !!reads.holder);
         const mineNow = s.next_mine && s.next_mine.in === 0;
@@ -492,6 +526,7 @@ const ReadUI = (() => {
       parts.hidden = s.kind !== 'adult' || !s.you || s.you.role !== 'reader';
       lead.hidden = !leads;
       menu.hidden = !leads;
+      modeBox.hidden = !leads;
       again.hidden = !leads || s.mode !== 'rehearse';
       back.disabled = !R.step(cast, s.cursor, -1);
       next.disabled = !R.step(cast, s.cursor, 1);
@@ -523,7 +558,7 @@ const ReadUI = (() => {
         if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { move(-1); return true; }
         return false;
       },
-      detach() { off(); if (rr) rr.detach(); if (litRec) litRec.classList.remove('rd-rec'); bar.remove(); },
+      detach() { off(); clearInterval(recClock); if (rr) rr.detach(); if (guard) guard.release(); if (litRec) litRec.classList.remove('rd-rec'); bar.remove(); },
     };
   }
 
@@ -860,5 +895,5 @@ const ReadUI = (() => {
   /** Leaving the page pauses the room on this device; its key stays for coming back. */
   function pause() { token += 1; session.pause(); document.body.classList.remove('read-screen'); }
 
-  return { render, start, startButton, session, pause, keepSeat, seats, joinForm, takeClassLink, heldClass, holdClass };
+  return { render, start, startButton, session, pause, keepSeat, dropSeat, seats, joinForm, takeClassLink, heldClass, holdClass };
 })();
