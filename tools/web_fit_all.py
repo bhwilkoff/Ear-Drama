@@ -68,7 +68,8 @@ def main():
         results.append((name, passed, checks, verdict, time.time() - t0))
         print(f'{"PASS" if passed else "FAIL"} {name}: {checks} checks, {verdict or "no verdict"} ({time.time() - t0:.0f} s)', flush=True)
         if not passed:
-            print('\n'.join('    ' + l[:400] for l in lines[-40:]), flush=True)
+            shown = [l for l in lines if re.match(r'\s*(FAIL|.*Traceback|.*Error|TIMED OUT)', l)] + ['...'] + lines[-12:]
+            print('\n'.join('    ' + l[:400] for l in shown), flush=True)
     bad = [r for r in results if not r[1]]
     total = sum(r[2] for r in results)
     print(f'{"FAIL" if bad else "PASS"}: {len(results)} gates, {total} checks, {len(bad)} failed'

@@ -879,7 +879,7 @@ button.rx-ctl { border-radius: 10px; cursor: pointer; }
 .pick .section-header { margin-bottom: var(--space-2); }
 .pick .actions { margin-top: var(--space-3); }
 .pick .g-head { flex: 1; align-content: start; }
-@media (min-width: 768px) and (max-width: 1023px) { .pick .g-head > .g-window { width: 96px; } }
+@media (min-width: 768px) { .pick .g-head > .g-window { width: 96px; } }
 @media (min-width: 768px) { .picks { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 .search-form { margin-bottom: var(--space-4); }
