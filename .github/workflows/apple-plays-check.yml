@@ -7,6 +7,8 @@ name: Apple plays check
 # Decision 098 (PLAYS-DESIGN §2.13): catalog/tests/golden/part_states.json through Relay.swift, and one microphone a device.
 # Decision 097 (PLAYS-DESIGN §4.3): catalog/tests/golden/room_floor.json through MicCheck.swift's RoomFloor, the check once a
 # session, and no cue played aloud without headphones.
+# Decision 100 (PLAYS-DESIGN §2.14): catalog/tests/golden/mix_file_name.json through MixFile.swift, Recorded without a listen,
+# the named M4A, the determinate Mixing bar, a made file through the one AudioPlayer, and "the recording is on {name}'s device".
 
 on:
   push:
@@ -20,6 +22,9 @@ on:
             'apple/Tests/FinishedDramasTests.swift', 'catalog/tests/golden/part_states.json',
             'apple/Core/Plays/MicCheck.swift', 'apple/Tests/MicCheckTests.swift', 'apple/Shared/MicCheckView.swift',
             'catalog/tests/golden/room_floor.json',
+            'apple/Core/Plays/MixFile.swift', 'apple/Core/Plays/ProductionMix.swift', 'apple/Core/Plays/MixRenderer.swift',
+            'apple/Core/Player/AudioPlayer.swift', 'apple/Core/Store/SiteLinks.swift', 'apple/Shared/PlaysScreens.swift',
+            'apple/Shared/RecordedBlock.swift', 'apple/Tests/RecordedTests.swift', 'catalog/tests/golden/mix_file_name.json',
             '.github/workflows/apple-plays-check.yml']
   workflow_dispatch:
 
@@ -58,6 +63,7 @@ jobs:
             -only-testing:EarDramaTests/PlaysShareMirrorTests -only-testing:EarDramaTests/FinishedDramasTests \
             -only-testing:EarDramaTests/ProductionRangeTests -only-testing:EarDramaTests/SoundPartTests \
             -only-testing:EarDramaTests/RoomFloorTests -only-testing:EarDramaTests/MicCheckTests \
+            -only-testing:EarDramaTests/MixFileNameTests -only-testing:EarDramaTests/RecordedTests \
             -test-timeouts-enabled YES -default-test-execution-time-allowance 120 CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log \
             | grep -E "error:|warning:|Test (Suite|Case|run)|✔|✘|passed|failed|TEST (SUCCEEDED|FAILED)" | tail -200
       # Applied to the checkout only, never committed. The first is the code as it was before the audit.
@@ -93,3 +99,13 @@ jobs:
           run_mutant apple/Core/Plays/MicCheck.swift 's#!checked || current != key#!checked#' MicCheckTests
           run_mutant apple/Core/Plays/RecordingSession.swift 's#force || checkDue else#true else#' MicCheckTests
           run_mutant apple/Core/Plays/RecordingSession.swift 's#aloud: headphones,#aloud: true,#' MicCheckTests
+          # Decision 100: the limit of 80, the forbidden characters, Recorded from a listen, the file's name, the progress, the
+          # director's line for a class, a file on this device, and the drama's share link.
+          run_mutant apple/Core/Plays/MixFile.swift 's#static let limit = 80#static let limit = 200#' MixFileNameTests
+          run_mutant apple/Core/Plays/MixFile.swift 's#!forbidden.contains(scalar) \&\& ##' MixFileNameTests
+          run_mutant apple/Shared/PlaysScreens.swift 's#if Relay.isComplete(production, script) { return "Recorded" }#if production.listenedThrough { return "Recorded" }#' RecordedTests
+          run_mutant apple/Core/Plays/ProductionMix.swift 's#appending(path: mixFileName(title, "m4a"))#appending(path: "mix.m4a")#' RecordedTests
+          run_mutant apple/Core/Plays/MixRenderer.swift 's#progress?(min(1, #_ = (min(1, #' RecordedTests
+          run_mutant apple/Core/Plays/PlaysShare.swift 's#"your teacher'"'"'s" : "the director'"'"'s"#"the director'"'"'s" : "the director'"'"'s"#' RecordedTests
+          run_mutant apple/Core/Player/AudioPlayer.swift '/if recording.url.isFileURL { return (recording.url, true) }/d' RecordedTests
+          run_mutant apple/Core/Store/SiteLinks.swift 's#eardrama.org/drama/#eardrama.org/episode/#' DeepLinkTests

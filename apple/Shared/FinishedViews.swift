@@ -202,7 +202,6 @@ struct FinishedDramaScreen: View {
             }
             #endif
         }
-        .onDisappear { listen.stop() }
     }
 
     private func read() async {
@@ -235,27 +234,44 @@ struct FinishedDramaScreen: View {
                               credits: FinishedDramas.creditLine(play.credits, limit: 4),
                               cast: script.map(CastSummary.init(script:)))
                 #endif
+                let key = FinishedDramas.identifier(play.archiveURL) ?? play.id
+                let mine = player.isMade(key)
+                let playing = mine && player.isPlaying && listen.isActive
                 ActionRow {
                     Button {
-                        if listen.isActive { listen.stop() } else { Task { await start(play) } }
+                        if playing { listen.stop() } else { Task { await start(play) } }
                     } label: {
-                        Label(listen.isActive ? "Stop" : "Listen", systemImage: listen.isActive ? "stop.fill" : "play.fill")
+                        Label(playing ? "Pause" : mine ? "Play" : "Listen", systemImage: playing ? "pause.fill" : "play.fill")
                     }
                     .pageAction(primary: true)
                     .disabled(listen.state == .preparing)
                     .accessibilityIdentifier("drama-listen")
+                    #if os(iOS) || os(macOS)
+                    ShareLink(item: SiteLinks.drama(play.id), subject: Text(play.title)) {
+                        ActionLabel(title: "Share", systemImage: "square.and.arrow.up")
+                    }
+                    .pageAction()
+                    .accessibilityIdentifier("drama-share")
                     if let url = URL(string: play.archiveURL) {
                         Button { openURL(url) } label: {
                             ActionLabel(title: "View on archive.org", systemImage: "arrow.up.right.square")
                         }
                         .pageAction()
                     }
-                    #if os(iOS) || os(macOS)
                     if canFollow {
                         Button { openAlong(play) } label: { ActionLabel(title: "Read Along", systemImage: "text.book.closed") }
                             .pageAction()
                             .accessibilityIdentifier("drama-read-along")
                     }
+                    #endif
+                }
+                if mine, let total = player.duration, total > 0 {
+                    #if os(tvOS)
+                    ProgressView(value: min(player.elapsed, total), total: total).tint(Color.brandPrimary)
+                    #else
+                    Slider(value: Binding(get: { min(player.elapsed, total) }, set: { player.seek(to: $0) }), in: 0...total)
+                        .tint(Color.brandPrimary)
+                        .accessibilityLabel("Position")
                     #endif
                 }
                 #if os(tvOS)
@@ -291,7 +307,7 @@ struct FinishedDramaScreen: View {
     }
 
     private func start(_ play: FinishedPlay) async {
-        player.pause()
+        listen.player = player
         listen.muted = app.isMuted
         #if DEBUG && os(tvOS)
         if FinishedTiles.rehearsal(play.id) != nil, let script {
@@ -302,9 +318,9 @@ struct FinishedDramaScreen: View {
         #if os(tvOS)
         // The TV's panel follows the files at the read-along's speed; the phone and Mac follow in the reader.
         listen.speed = ReadAlong.savedSpeed()
-        await listen.start(archiveURL: play.archiveURL, script: canFollow ? script : nil, revision: play.scriptRevision)
+        await listen.start(archiveURL: play.archiveURL, title: play.title, script: canFollow ? script : nil, revision: play.scriptRevision)
         #else
-        await listen.start(archiveURL: play.archiveURL)
+        await listen.start(archiveURL: play.archiveURL, title: play.title)
         #endif
     }
 
@@ -353,32 +369,40 @@ private struct BillRow: View {
 
 // MARK: - Hearing it
 
-/// Plays a published item's line files in script order, from archive.org. Never stored.
+/// A published item's line files, played through the app's one `AudioPlayer` as a single joined asset (PLAYS-DESIGN
+/// §2.14, audit G1): Now Playing, the remote commands, interruptions, seek, speed and History are the player's, and
+/// the sound goes on when the page is left. Never stored. The line heard is read off the player's position.
 @Observable
 final class FinishedListen {
     enum State: Equatable { case idle, preparing, playing, failed(String) }
 
     private(set) var state: State = .idle
     var muted = false
+    /// The player that plays; set by the screen or the reader before `start`.
+    @ObservationIgnored var player: AudioPlayer?
     /// The read-along's speed (PLAYS-DESIGN §2.11 rule 7): applied at once, the pitch kept.
     var speed: Double = 1 {
-        didSet {
-            queue?.defaultRate = Float(speed)
-            if let q = queue, q.rate > 0 { q.rate = Float(speed) }
-        }
+        didSet { if state == .playing { player?.speed = Float(speed) } }
     }
     var isActive: Bool { state == .preparing || state == .playing }
     /// The script line the file playing speaks (PLAYS-DESIGN 2.11 rule 11); nil while stopped or without a line timeline.
     private(set) var lineID: String?
 
-    @ObservationIgnored private var queue: AVQueuePlayer?
     @ObservationIgnored private var watch: Task<Void, Never>?
+    @ObservationIgnored private var priorSpeed: Float?
+    private static var joined: [String: Joined] = [:]
 
-    /// The item's metadata from archive.org: its line files and their lengths.
+    nonisolated struct Joined: @unchecked Sendable {
+        let asset: AVAsset
+        let starts: [Double]
+        let duration: Double
+    }
+
+    /// The item's metadata from archive.org, through the shared client: its line files.
     private static func metadata(_ archiveURL: String) async throws -> (Data, String)? {
         guard let id = FinishedDramas.identifier(archiveURL),
               let meta = URL(string: "https://archive.org/metadata/\(id)") else { return nil }
-        return (try await URLSession.shared.data(from: meta).0, id)
+        return (Data(try await APIClient.shared.text(from: meta).utf8), id)
     }
 
     /// Whether the item's audio has a line timeline for `script`: Read Along is offered only then, never a guessed sync.
@@ -387,22 +411,61 @@ final class FinishedListen {
         return FinishedDramas.linePlan(metadata: data, identifier: id, script: script, revision: play.scriptRevision) != nil
     }
 
+    /// The line files joined end to end, with where each begins.
+    nonisolated private static func join(_ files: [URL]) async throws -> Joined {
+        struct Piece: @unchecked Sendable { let index: Int; let track: AVAssetTrack; let duration: CMTime }
+        var pieces: [Piece] = []
+        var next = 0
+        while next < files.count {
+            let batch = Array(files[next..<min(files.count, next + 8)])
+            let offset = next
+            let got = try await withThrowingTaskGroup(of: Piece.self) { group in
+                for (i, url) in batch.enumerated() {
+                    group.addTask {
+                        let asset = AVURLAsset(url: url)
+                        let duration = try await asset.load(.duration)
+                        guard let track = try await asset.loadTracks(withMediaType: .audio).first else { throw URLError(.cannotDecodeContentData) }
+                        return Piece(index: offset + i, track: track, duration: duration)
+                    }
+                }
+                var out: [Piece] = []
+                for try await piece in group { out.append(piece) }
+                return out
+            }
+            pieces += got
+            next += batch.count
+        }
+        let composition = AVMutableComposition()
+        guard let target = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) else {
+            throw URLError(.cannotDecodeContentData)
+        }
+        var cursor = CMTime.zero
+        var starts: [Double] = []
+        for piece in pieces.sorted(by: { $0.index < $1.index }) {
+            try target.insertTimeRange(CMTimeRange(start: .zero, duration: piece.duration), of: piece.track, at: cursor)
+            starts.append(cursor.seconds)
+            cursor = CMTimeAdd(cursor, piece.duration)
+        }
+        return Joined(asset: composition, starts: starts, duration: cursor.seconds)
+    }
+
     /// Plays the item's line files in order; with `script`, the file playing names the line heard (`lineID`), and
     /// `from` starts at that line.
-    func start(archiveURL: String, script: PlayScript? = nil, revision: String? = nil, from: String? = nil) async {
-        guard !isActive else { return }
+    func start(archiveURL: String, title: String, script: PlayScript? = nil, revision: String? = nil, from: String? = nil) async {
+        guard !isActive, let player else { return }
         state = .preparing
-        let files: [URL]
         var plan: [FinishedLine] = []
+        let files: [URL]
+        let key: String
         do {
             guard let (data, id) = try await Self.metadata(archiveURL) else {
                 state = .failed("This recording would not play.")
                 return
             }
+            key = id
             if let script, let found = FinishedDramas.linePlan(metadata: data, identifier: id, script: script, revision: revision) {
-                let first = from.flatMap { id in script.lines.firstIndex { $0.id == id } }.map { $0 + 1 } ?? 0
-                plan = found.filter { $0.seq >= first }
-                files = plan.map(\.url)
+                plan = found
+                files = found.map(\.url)
             } else {
                 files = FinishedDramas.lineFiles(metadata: data, identifier: id)
             }
@@ -414,34 +477,45 @@ final class FinishedListen {
             if state == .preparing { state = .failed("Not ready to play yet.") }
             return
         }
-        #if os(iOS) || os(tvOS)
-        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
-        try? AVAudioSession.sharedInstance().setActive(true)
-        #endif
-        let items = files.map { url in
-            let item = AVPlayerItem(url: url)
-            item.audioTimePitchAlgorithm = .timeDomain
-            return item
+        let joined: Joined
+        do {
+            if let known = Self.joined[key], known.starts.count == files.count {
+                joined = known
+            } else {
+                joined = try await Self.join(files)
+                Self.joined[key] = joined
+            }
+        } catch {
+            if state == .preparing { state = .failed(Connectivity.playerProblem(error)) }
+            return
         }
-        let q = AVQueuePlayer(items: items)
-        q.isMuted = muted
-        q.defaultRate = Float(speed)
-        queue = q
+        guard state == .preparing else { return }
+        var offset: Double?
+        if let from, let script, let first = script.lines.firstIndex(where: { $0.id == from }),
+           let at = plan.firstIndex(where: { $0.seq >= first + 1 }) {
+            offset = joined.starts[at]
+        }
+        priorSpeed = priorSpeed ?? player.speed
+        player.speed = Float(speed)
+        if muted { player.isMuted = true }
+        player.playMade(id: key, title: title, asset: joined.asset, duration: joined.duration, from: offset)
         state = .playing
-        q.play()
+        let began = Date()
         watch = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(150))
-                guard let self, let q = self.queue else { return }
+                guard let self, let player = self.player else { return }
+                guard player.isMade(key) else { self.finish(.idle); return }
+                if let message = player.errorMessage { self.finish(.failed(message)); return }
                 if !plan.isEmpty {
-                    let heard = q.currentItem.flatMap { now in items.firstIndex { $0 === now } }.flatMap { ReadAlong.line(files: plan, at: $0) }
+                    let index = joined.starts.lastIndex { $0 <= player.elapsed + 0.01 } ?? 0
+                    let heard = ReadAlong.line(files: plan, at: index)
                     if heard != self.lineID { self.lineID = heard }
                 }
-                if let failed = items.first(where: { $0.status == .failed }) {
-                    self.finish(.failed(Connectivity.playerProblem(failed.error)))
+                if !player.isPlaying, !player.isBuffering, Date().timeIntervalSince(began) > 1.5 {
+                    self.finish(.idle)
                     return
                 }
-                if q.items().isEmpty { self.finish(.idle); return }
             }
         }
     }
@@ -466,15 +540,16 @@ final class FinishedListen {
     #endif
 
     func stop() {
-        guard queue != nil || state == .preparing || watch != nil else { return }
+        guard state != .idle || watch != nil else { return }
+        player?.pause()
         finish(.idle)
     }
 
     private func finish(_ next: State) {
         watch?.cancel()
         watch = nil
-        queue?.pause()
-        queue = nil
+        if let prior = priorSpeed { player?.speed = prior }
+        priorSpeed = nil
         lineID = nil
         state = next
     }

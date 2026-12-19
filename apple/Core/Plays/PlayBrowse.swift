@@ -353,6 +353,6 @@ nonisolated extension Production {
 nonisolated extension PlayBrowse {
     /// Home's Open Parts: this device's productions with a part still open, newest first, at most `limit`.
     static func openProductions(_ productions: [Production], limit: Int = 5) -> [Production] {
-        Array(productions.filter { $0.hasOpenPart && !$0.isFinished }.sorted { $0.created > $1.created }.prefix(limit))
+        Array(productions.filter { $0.hasOpenPart }.sorted { $0.created > $1.created }.prefix(limit))
     }
 }

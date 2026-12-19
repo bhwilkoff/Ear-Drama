@@ -154,8 +154,8 @@ nonisolated private func rangeAnswers(_ core: RangeCore) throws -> [String] {
     let record = try G.decode(Production.self, old["record"])
     let migrated = core.migrate(record)
     let fingerprint = old["fingerprint"] as? String ?? ""
-    want([record.chosenFingerprint, migrated.chosenFingerprint, "\(migrated.format ?? 0)", "\(migrated.isFinished)"],
-         [fingerprint, fingerprint, "2", "true"], "old record migrated, fingerprint unchanged")
+    want([record.chosenFingerprint, migrated.chosenFingerprint, "\(migrated.format ?? 0)"],
+         [fingerprint, fingerprint, "2"], "old record migrated, fingerprint unchanged")
     want(G.counted(core.scope(migrated, script).castParts), G.pairs(old["cast"]), "an old production is the whole play")
     want(Relay.listenPlan(migrated, script).count, script.lines.filter { $0.kind == .speech }.count, "an old production listens through the whole play")
     var newer = old["record"] as? [String: Any] ?? [:]

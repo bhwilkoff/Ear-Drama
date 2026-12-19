@@ -13,6 +13,10 @@ nonisolated enum SiteLinks {
         URL(string: "https://eardrama.org/episode/" + component(id))!
     }
 
+    static func drama(_ id: String) -> URL {
+        URL(string: "https://eardrama.org/drama/" + component(id))!
+    }
+
     static func series(_ key: String) -> URL {
         URL(string: "https://eardrama.org/series/" + component(key))!
     }
