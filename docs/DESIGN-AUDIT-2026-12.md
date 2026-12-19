@@ -260,29 +260,44 @@ opens on a large blank square where its label should be (to trace). No app code 
   clean main with the same data too). A red gate nobody runs is no gate. Next Sonnet job: make each
   gate green or delete what it cannot prove, then run them all on every push that touches the site.
 
-## Release 1.3.0, the year's last (plan 2026-12-19; owner: "ready with the final version of the year")
+## Release 1.3.0, the year's last (scope set by the owner, 2026-12-19)
 
-New since the last released version (iOS and Mac 1.2.9, tvOS 1.2.8) in a way a person would call new: a
-Join door and share card, an honest microphone, parts that record in parallel, the class page, the
-microphone check, a Recorded play you can share. So this is a MINOR bump to 1.3.0 (AppVersion.xcconfig).
-Dates are Mountain time. Apple review took weeks in November; submit by 12-26 and expect to miss
-the year if Apple stalls, but the web (live) and Play (days) do not wait on it.
+Owner, 2026-12-19: *"I'd like all of the gap passes to identify all of the fixes that should go into the
+next major version. And then we should fix everything before submitting."* So the release is cut by
+scope, not by date: every finding from every pass is fixed, or carries a written reason, before the
+App Store and Play submissions. 1.3.0 is a MINOR bump (new: Join, an honest microphone, parts in
+parallel, the class page, the microphone check, a Recorded play you can share). Apple review took weeks
+in November, so the later it goes in, the likelier it lands in the new year; the web and Play do not wait.
 
-| By | What | Who |
+**Phase 1, finish the audit (read-only passes, Sonnet unless noted; each writes `docs/audit/2026-12/<id>.md`)**
+
+| Pass | Covers | Model |
 |---|---|---|
-| 12-19 | 097 microphone check on Apple (running) and Android; Android listening package; G1 gates | Sonnet, three at once |
-| 12-20 | 100 Recorded and the file: web encoder (Opus, one task), then Apple and Android | Opus then Sonnet |
-| 12-21 | 099 shared devices on web, Apple, Android; the class page on Apple and Android | Sonnet |
-| 12-22 | Play page and cast sheet redesign from frames (three ink buttons, blank picture square) | Opus, one task |
-| 12-22 | Apple listening package (F1 to F12); the words sweep on all three | Sonnet |
-| 12-23 | Release candidate: version 1.3.0, `docs/store/NEXT-VERSION.md`, TestFlight (`appstore-build-x27.yml`) and Play internal | main session |
-| 12-23 to 25 | Device passes (unit 8) on the Pixel 8a, iPhone 12, Duo, iPad, Mac, both TVs; fix what they find | Sonnet, the owner's devices per the standing rule |
-| 12-23 | Fable allowance returns: one cold-start review of the make flow as a new teacher, student and friend | Fable, one task |
-| 12-26 | Submit to the App Store (iOS, Mac, tvOS) and promote Play | main session, per the ship runbook |
+| gap-apple-make | cast by ear, own-script editing, sound board, marks and ink, voice picker, mix and export, publishing and finished pages, Listen Together, tvOS | Sonnet |
+| gap-web-make | cast by ear, stand-in voices, marks, reader internals, sound store, Listen Together, export; the CSS read through for clipping at 375 | Sonnet |
+| gap-web-listen | radio, the rest of the CSS, static pages (privacy, support, schools, takedown), the smart-TV web app | Sonnet |
+| gap-android-listen | radio drawing files, account and sign-in, Google Cast, downloads and user stores, TV focus | Sonnet |
+| gap-apple-listen | CarPlay, Apple Watch, Top Shelf, widgets, the Mac menu bar, deep links | Sonnet |
+| gap-android-extra | Android Auto, Wear, Fire TV and Google TV specifics | Sonnet |
+| gap-roku | the Roku app (the sister app's audit ran it) | Sonnet |
+| gap-worker | the Worker's routes, limits, errors and privacy; D1 data kept; the 13+ gates | Sonnet |
+| gap-catalog | the shipped catalog as a listener sees it: junk titles, wrong matches, missing art, mislabeled series (sister app's classes) | Sonnet over the live data |
+| walk-web | the web walked as a stranger by a script: teacher, student, friend, from a cold start to a shared finished drama, frames at 375 and 1440 | Sonnet, then judged by Opus |
+| design-language | counts and judgment per platform from real frames (button forms, radii, type, density, the three-ink-buttons cast sheet, blank pictures) | Opus, one task, after frames exist |
+| walk-devices | the same walk on the Pixel 8a, iPhone 12, Duo, iPad, Mac, both TVs, frames read | Sonnet, owner's devices per the standing rule |
+| cold-start | a new teacher, student and friend, from frames and source | Fable, one task, after 2026-12-23 |
 
-**Exit criteria for submitting**: every fit gate green and running in CI; `tools/prepush.sh` clear;
-the make flow walked on a real iPhone and a real Pixel by a Sonnet device pass with frames read; no
-blocker left in the three make lists (`web-make`, `apple-make`, `android-make`) without a written reason.
+**Phase 2, one list.** `docs/audit/2026-12/FIX-LIST-1.3.0.md`: every finding from every list, deduplicated,
+with its id, platform, size, state (fixed, open, will not fix with the reason), and its package. A finding
+is closed only by a commit that names it.
+
+**Phase 3, fix everything, in large per-platform packages** (one agent per platform per package; three
+at once): the 097, 099, 100 rulings on the platforms still waiting; the class page on Apple and Android;
+the listening packages; the words sweep; the play page and cast sheet redesign (Opus); G1 gates in CI.
+
+**Exit criteria for submitting**: the fix list has no open row without a reason; every fit gate green
+and running in CI; `tools/prepush.sh` clear; the walk on real devices done with frames read and what it
+found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
 
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
