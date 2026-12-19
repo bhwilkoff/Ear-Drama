@@ -252,9 +252,10 @@ final class SoundStudio {
         Task { [weak self] in
             guard let self else { return }
             if !model.started {
-                await model.begin(echoCancelled: false, player: player)
+                await model.begin(player: player)
                 guard model.started else { return }
             }
+            if model.recheck() { return }
             guard let slot = current, let id = ensured() else { return }
             let script = script
             await model.session.recordCue(slot.line) { p, take in
@@ -264,7 +265,7 @@ final class SoundStudio {
         }
     }
 
-    /// Record a Sound for Mine (§3.2 item 6): up to 30 s, nothing playing, so no headphones gate.
+    /// Record a Sound for Mine (§3.2 item 6): up to 30 s, nothing playing, so no headphones question.
     func toggleOwnRecording(name: String = "") {
         if recordingOwn { finishOwn(name: name); return }
         audition.stop()
@@ -276,6 +277,10 @@ final class SoundStudio {
                     microphoneRefused = true
                     return
                 }
+            }
+            if model.session.checkDue, !model.stubbed {
+                model.session.begin()
+                if model.recheck() { return }
             }
             guard model.session.beginOwnSound() else { return }
             refusal = nil
@@ -399,7 +404,7 @@ struct SoundControls: View {
 
     var body: some View {
         VStack(spacing: Spacing.s2) {
-            if model.gate != .ready || model.isRoomTone {
+            if model.gate != .ready || model.isChecking {
                 StudioGate(model: model)
             }
             status
@@ -462,7 +467,7 @@ struct SoundControls: View {
                         .background(Circle().fill(red ? StudioPalette.record : Color.brandPrimary))
                 }
                 .buttonStyle(.plain)
-                .disabled(sound.current == nil || sound.recordingOwn || model.isRoomTone)
+                .disabled(sound.current == nil || sound.recordingOwn || model.isChecking)
                 .accessibilityLabel(model.isListening || model.isCue ? title : "Record This Cue")
                 .accessibilityIdentifier("studio-record")
                 Text(verbatim: title).font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)

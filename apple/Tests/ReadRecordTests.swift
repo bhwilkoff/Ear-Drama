@@ -32,7 +32,7 @@ private final class FakeLink: ReadRoomLink {
     }
 }
 
-/// A microphone that hears room tone first, then one short voiced line each time it is opened; it plays nothing.
+/// A microphone that hears one short voiced line each time it is opened; it plays nothing.
 @MainActor
 private final class FakeMic: LiveAudio {
     private var captures = 0
@@ -40,22 +40,17 @@ private final class FakeMic: LiveAudio {
     private(set) var played = 0
 
     func outputRoute() -> AudioRoute { .speaker }
-    func start(echoCancelled: Bool) throws {}
+    func start() throws {}
     func stop() {}
     func play(_ cue: CueAudio) async { played += 1 }
 
     func beginCapture(_ onChunk: @escaping @MainActor @Sendable ([Float]) -> Void) {
         captures += 1
-        let signal: [Float]
-        if captures == 1 {
-            signal = (0..<48_000).map { _ in Float.random(in: -0.0005...0.0005) }
-        } else {
-            let voice = (0..<28_800).map { i -> Float in
-                let t = Double(i) / 48_000
-                return 0.3 * Float((sin(2 * .pi * 150 * t) + sin(2 * .pi * 175 * t)) / 2)
-            }
-            signal = [Float](repeating: 0, count: 9_600) + voice + [Float](repeating: 0, count: 60_000)
+        let voice = (0..<28_800).map { i -> Float in
+            let t = Double(i) / 48_000
+            return 0.3 * Float((sin(2 * .pi * 150 * t) + sin(2 * .pi * 175 * t)) / 2)
         }
+        let signal = [Float](repeating: 0, count: 9_600) + voice + [Float](repeating: 0, count: 60_000)
         captured = signal
         for start in stride(from: 0, to: signal.count, by: 960) {
             onChunk(Array(signal[start..<min(start + 960, signal.count)]))
@@ -328,7 +323,7 @@ struct ReadRecordTests {
         let mic = FakeMic()
         let session = RecordingSession(production: production, script: script, part: .role("TOM"), store: store, audio: mic, voice: NoVoice(),
                                        sleep: { _ in }, announce: {})
-        await session.begin(echoCancelled: false)
+        session.begin()
         let take = try #require(await session.recordInRoom("l2", part: .role("LUCY")))
         #expect(take.part == .role("LUCY") && take.capture == .room && take.lineID == "l2")
         #expect(mic.played == 0 && session.phase == .idle)

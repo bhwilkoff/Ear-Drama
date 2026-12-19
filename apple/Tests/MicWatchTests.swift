@@ -47,10 +47,10 @@ private final class HandMic: LiveAudio {
     private(set) var waiting = false
     var hold = false
 
-    var isOpen: Bool { onChunk != nil && captures > 1 }
+    var isOpen: Bool { onChunk != nil }
 
     func outputRoute() -> AudioRoute { .headphones }
-    func start(echoCancelled: Bool) throws {}
+    func start() throws {}
     func stop() {}
     func watch(_ onLoss: @escaping @MainActor (MicLoss) -> Void) { self.onLoss = onLoss }
 
@@ -71,7 +71,6 @@ private final class HandMic: LiveAudio {
         captures += 1
         captured = []
         self.onChunk = onChunk
-        if captures == 1 { hear(hush(seconds: 1)) }
     }
 
     func endCapture() -> MicrophoneCapture {
@@ -99,7 +98,7 @@ private func started(_ mic: HandMic, part: PartID = .role("LUCY"))
     try store.save(production)
     let s = RecordingSession(production: production, script: script, part: part, store: store, audio: mic,
                              voice: SilentStandIn(), sleep: { _ in }, announce: {})
-    await s.begin(echoCancelled: false)
+    s.begin()
     return (s, store)
 }
 
@@ -254,7 +253,7 @@ struct MicrophoneLossTests {
         mic.lose(.interrupted)
         await settled(s, mic)
         await recording.value
-        #expect(mic.captures == 1, "only the room tone was ever captured")
+        #expect(mic.captures == 0, "the microphone never opened")
         #expect(s.phase == .idle && s.notice == .lost(.interrupted))
         #expect(s.production.takes.isEmpty)
         s.end()
@@ -293,13 +292,11 @@ struct MicrophoneLossTests {
 
     @Test func theRouteRule() {
         #expect(MicWatch.routeLost(inputsBefore: ["headset"], inputsNow: ["built-in"], headphonesBefore: true,
-                                   headphonesNow: false, echoCancelled: true), "the input in use went away")
+                                   headphonesNow: false), "the input in use went away")
         #expect(MicWatch.routeLost(inputsBefore: ["built-in"], inputsNow: ["built-in"], headphonesBefore: true,
-                                   headphonesNow: false, echoCancelled: false), "headphones out of a take that needs them")
-        #expect(!MicWatch.routeLost(inputsBefore: ["built-in"], inputsNow: ["built-in"], headphonesBefore: true,
-                                    headphonesNow: false, echoCancelled: true), "echo cancelling carries on without them")
+                                   headphonesNow: false), "headphones out of a take that needs them")
         #expect(!MicWatch.routeLost(inputsBefore: ["built-in"], inputsNow: ["built-in"], headphonesBefore: false,
-                                    headphonesNow: false, echoCancelled: false))
+                                    headphonesNow: false))
         #expect(MicWatch.inputLost(atCapture: 41, now: 73) && MicWatch.inputLost(atCapture: 41, now: nil))
         #expect(!MicWatch.inputLost(atCapture: 41, now: 41) && !MicWatch.inputLost(atCapture: nil, now: 73))
     }

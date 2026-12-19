@@ -276,7 +276,7 @@ only here:
      it closes the Studio window to the production's; in the **Recording** menu Return's item reads **Done**
      then, and **Keep** in a review. The **Recording** menu loses Done With This Part and
      gains **Microphone…**, which opens the check.
-  3. **The microphone check** names the input (`AVCaptureDevice.default(for: .audio)?.localizedName`) and,
+  3. **The microphone check** names the input (Core Audio's device name, `MacInput.name`) and,
      when the Mac has more than one input, offers them in a `Picker` (a pop-up menu); the route is read from
      the default output device (headphones or not). The rest is iOS's.
   4. **The finished block**: Play, Share (`ShareLink`, the sharing picker) and **Save a Copy…**
