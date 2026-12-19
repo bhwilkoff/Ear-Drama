@@ -47,6 +47,19 @@ nonisolated struct PartState: Codable, Equatable, Sendable {
     var performer: String?
 }
 
+/// What a part's card says (PLAYS-DESIGN §2.13 rule 1), the same for a part on this device, one on the Worker, an
+/// invitation's and the TV's. An open part with no take says nothing: its line count already stands on the card.
+nonisolated enum PartWords {
+    static func line(_ status: PartState.Status, name: String?, have: Int, of count: Int) -> String? {
+        switch status {
+        case .open: have > 0 ? "\(have) of \(count)" : nil
+        case .recording: (name.map { "\($0) \u{00B7} " } ?? "") + "\(have) of \(count)"
+        case .done: name.map { "\($0) \u{00B7} recorded" } ?? "Recorded"
+        case .silent: "Left silent"
+        }
+    }
+}
+
 /// What one line of a run through did: the take the line had before the run
 /// (nil for none) and every take the run made for it, for Discard the run.
 nonisolated struct RunNote: Equatable, Sendable {

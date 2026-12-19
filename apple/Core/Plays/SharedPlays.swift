@@ -115,7 +115,7 @@ final class SharedPlays {
         await run(localID) { self.lastInvite[localID] = try await self.api.invite(pid) }
     }
 
-    /// Take Part, Leave Silent, Done with This Part, Release, Open Part.
+    /// Take Part (no action), Leave Silent ("silent"), Put Down ("release").
     func act(_ localID: String, part: PartID, action: String?, store: ProductionStore) async {
         guard let pid = store.share(localID)?.pid else { return }
         await run(localID) {
@@ -124,19 +124,6 @@ final class SharedPlays {
             self.records[pid] = rec
             try PlaysShare.follow(store, localID: localID, rec: rec, me: self.me())
         }
-    }
-
-    func upload(_ localID: String, store: ProductionStore, script: PlayScript) async {
-        guard let local = store.production(localID), let pid = store.share(localID)?.pid,
-              let rec = records[pid] else { return }
-        busy.insert(localID)
-        defer { busy.remove(localID) }
-        let result = await PlaysShare.upload(api: api, store: store, local: local, script: script, rec: rec, me: me())
-        refusals[localID] = switch result.stopped {
-        case .uploadsOff: PlaysShare.line(PlaysRefusal.code("uploads_off"))
-        case nil: result.error.map(PlaysShare.line)
-        }
-        if result.sent > 0 { await refresh(localID, store: store, script: script) }
     }
 
     /// The Worker's consent words and whether it can reach archive.org; nil when it cannot be read.

@@ -7,7 +7,7 @@ import Testing
 // timeline. Nothing here plays or records sound: the live audio is a fake.
 //
 // Broken controls, 2026-10-22, each against a mutated copy of Core/Plays:
-//   Relay.take without the "another part is recording" guard: relay test fails.
+//   Relay.take refusing while another part is held: the part-states golden fails (PartStatesTests).
 //   Production.add appending without moving `chosen`: take-replacement test fails.
 //   MixTimeline.build without the gap: timeline test fails.
 // Broken control, 2026-10-23: Production.usableTake ignoring `bleed` fails the
@@ -97,7 +97,7 @@ private func completeProduction(_ script: PlayScript, frames: Int = 4_800) -> Pr
 // MARK: - Relay order
 
 struct RelayTests {
-    @Test func anyOpenPartCanBeTakenOneAtATimeTheLargestSuggested() throws {
+    @Test func anyOpenPartCanBeTakenWhateverElseIsHeldTheLargestSuggested() throws {
         let script = fixtureScript()
         #expect(Relay.order(script) == [.role("MOLLY"), .role("FIBBER"), .role("DOC"), .sound, .directions])
         var p = Production(script: script)
@@ -105,31 +105,22 @@ struct RelayTests {
 
         let doc = try Relay.take(.role("DOC"), performer: nil, in: p, script: script)
         #expect(doc.state(of: .role("DOC")).status == .recording, "any open part, in any order (C7)")
-        #expect(throws: Relay.Refusal.anotherPartIsRecording(.role("DOC"))) {
-            try Relay.take(.role("MOLLY"), performer: nil, in: doc, script: script)
-        }
+        #expect(try Relay.take(.role("MOLLY"), performer: nil, in: doc, script: script).state(of: .role("MOLLY")).status == .recording,
+                "whatever else is held (§2.13)")
+        #expect(throws: Relay.Refusal.notOpen) { try Relay.take(.role("DOC"), performer: nil, in: doc, script: script) }
         let silent = try Relay.leaveSilent(.directions, in: p, script: script)
         #expect(silent.state(of: .directions).status == .silent, "any open non-speaking part may be left silent")
-        #expect(throws: Relay.Refusal.notOpen) {
-            try Relay.take(.directions, performer: nil, in: silent, script: script)
-        }
-        #expect(throws: Relay.Refusal.notOpen) {
-            try Relay.reopen(.role("MOLLY"), in: p, script: script)
-        }
+        #expect(try Relay.take(.directions, performer: nil, in: silent, script: script).state(of: .directions).status == .recording,
+                "a silent part is taken")
+        #expect(throws: Relay.Refusal.notOpen) { try Relay.putDown(.role("MOLLY"), in: p, script: script) }
         p = try Relay.take(.role("MOLLY"), performer: "  Ada ", in: p, script: script)
         #expect(p.state(of: .role("MOLLY")) == PartState(status: .recording, performer: "Ada"))
-        #expect(Relay.next(p, script) == nil, "nothing is offered while a part records")
-        #expect(throws: Relay.Refusal.anotherPartIsRecording(.role("MOLLY"))) {
-            try Relay.take(.role("FIBBER"), performer: nil, in: p, script: script)
-        }
+        #expect(Relay.next(p, script) == .role("FIBBER"), "the next largest is offered while a part is held")
 
         let molly = script.lines(for: .role("MOLLY")).map(\.id)
-        #expect(throws: Relay.Refusal.linesMissing(molly)) {
-            try Relay.finish(.role("MOLLY"), in: p, script: script)
-        }
         for id in molly { p.add(take("t-\(id)", line: id, part: .role("MOLLY"), frames: 100)) }
-        p = try Relay.finish(.role("MOLLY"), in: p, script: script)
-        #expect(Relay.next(p, script) == .role("FIBBER"), "the device passes to the next largest part")
+        p = Relay.settle(p, script)
+        #expect(p.state(of: .role("MOLLY")) == PartState(status: .done, performer: "Ada"), "done by itself with its last take")
 
         #expect(throws: Relay.Refusal.speakingPartCannotBeSilent) {
             try Relay.leaveSilent(.role("FIBBER"), in: p, script: script)
@@ -137,18 +128,16 @@ struct RelayTests {
         for part in [PartID.role("FIBBER"), .role("DOC")] {
             p = try Relay.take(part, performer: nil, in: p, script: script)
             for l in script.lines(for: part) { p.add(take("t-\(l.id)", line: l.id, part: part, frames: 100)) }
-            p = try Relay.finish(part, in: p, script: script)
+            p = Relay.settle(p, script)
+            #expect(p.state(of: part).status == .done)
         }
         #expect(Relay.isComplete(p, script), "every speaking line has a human take")
         #expect(Relay.next(p, script) == .sound)
         p = try Relay.leaveSilent(.sound, in: p, script: script)
         #expect(Relay.next(p, script) == .directions)
-
-        p = try Relay.reopen(.role("DOC"), in: p, script: script)
-        #expect(Relay.current(p, script) == .role("DOC"))
-        #expect(throws: Relay.Refusal.anotherPartIsRecording(.role("DOC"))) {
-            try Relay.reopen(.role("MOLLY"), in: p, script: script)
-        }
+        let down = try Relay.putDown(.role("MOLLY"), in: Relay.take(.role("MOLLY"), performer: "Ada", in: Production(script: script), script: script),
+                                     script: script)
+        #expect(down.state(of: .role("MOLLY")) == PartState(), "put down: open again, the name gone")
     }
 
     @Test func theCueIsTheLineBeforeWhenSomeoneElseSpeaksIt() {
@@ -485,14 +474,12 @@ struct StandInNeverStoredTests {
             session.end()
             if leaky {
                 let recorded = try #require(store.production(production.id))
-                #expect(throws: Relay.Refusal.self, "a part whose takes are flagged is not done") {
-                    try Relay.finish(part, in: recorded, script: script)
-                }
+                #expect(recorded.state(of: part).status == .recording, "a part whose takes are flagged is not done")
                 production = recorded
                 break
             }
-            production = try Relay.finish(part, in: try #require(store.production(production.id)), script: script)
-            try store.save(production)
+            production = try #require(store.production(production.id))
+            #expect(production.state(of: part).status == .done, "the last take makes the part done, nobody pressing Done")
         }
         if leaky {
             #expect(!Relay.isComplete(production, script), "flagged takes leave the play unfinished")
@@ -870,6 +857,40 @@ struct RecordingModeTests {
 
     private func takeFiles(_ store: ProductionStore, _ s: RecordingSession) -> Int {
         ((try? FileManager.default.contentsOfDirectory(atPath: store.takesFolder(s.production.id).path)) ?? []).count
+    }
+
+    /// One microphone a device (§2.13 rule 3). The break, seen to fail in the cloud run's mutant: `heldElsewhere`
+    /// always false.
+    @Test func aSecondStudioIsRefusedWhileAnotherPartHoldsTheMicrophone() async throws {
+        let audio = FakeLiveAudio(leaky: false)
+        let (first, store, script) = try await session(audio: audio)
+        defer { try? FileManager.default.removeItem(at: store.root) }
+        var p = try #require(store.production(first.production.id))
+        p = try Relay.take(.role("FIBBER"), performer: nil, in: p, script: script)
+        try store.save(p)
+        let second = RecordingSession(production: p, script: script, part: .role("FIBBER"), store: store,
+                                      audio: FakeLiveAudio(leaky: false), voice: SignatureVoice(), sleep: { _ in }, announce: {})
+        await second.begin(echoCancelled: false)
+        #expect(second.started && second.notice == nil, "nothing holds the microphone yet: both studios are open")
+
+        audio.open = true
+        let line = try #require(first.lines.first?.id)
+        let taking = Task { await first.record(line) }
+        for _ in 0..<500 {
+            if case .listening = first.phase { break }
+            await Task.yield()
+        }
+        guard case .listening = first.phase else { Issue.record("the take never opened the microphone"); return }
+        #expect(RecordingSession.holder(of: store, besides: second) == .role("MOLLY"))
+        let mine = try #require(second.lines.first?.id)
+        await second.record(mine)
+        #expect(second.notice == .held(.role("MOLLY")), "refused where it was pressed, with the part that records")
+        #expect(second.phase == .idle && second.production.takes(for: mine).isEmpty, "and nothing was opened or kept")
+        first.stopListening()
+        await taking.value
+        first.end()
+        #expect(RecordingSession.holder(of: store, besides: second) == nil)
+        second.end()
     }
 
     @Test func aPartsFaceColorTheSevenLargestSpeakingPartsInAFixedOrderTheRestNeutral() throws {
@@ -1313,7 +1334,7 @@ struct StudioTests {
 
     // MARK: Where the reader's Record records
 
-    @Test func theReadersRecordContinuesThePartElseTakesItWhereItIsOpenElseMakesAProduction() {
+    @Test func theReadersRecordContinuesTheNewestProductionWhateverElseIsHeld() {
         let script = fixtureScript()
         func mk(_ id: String, _ created: TimeInterval, _ parts: [PartID: PartState.Status] = [:], of play: PlayScript? = nil)
             -> Production {
@@ -1326,19 +1347,19 @@ struct StudioTests {
         let open = mk("p1", 1)
         #expect(StudioCore.productionFor([open], isShared: notShared, script: script, part: molly) == .take("p1"), "an open part is taken")
         let busy = mk("p2", 2, [fibber: .recording])
-        #expect(StudioCore.productionFor([busy, open], isShared: notShared, script: script, part: molly) == .take("p1"),
-                "not where another part records")
-        let mine = mk("p3", 0, [molly: .recording])
+        #expect(StudioCore.productionFor([busy, open], isShared: notShared, script: script, part: molly) == .take("p2"),
+                "the newest, though another part is held there (§2.13 rule 4)")
+        let mine = mk("p3", 3, [molly: .recording])
         #expect(StudioCore.productionFor([busy, open, mine], isShared: notShared, script: script, part: molly) == .resume("p3"),
-                "the part already recording wins")
-        #expect(StudioCore.productionFor([busy, open, mine], isShared: { $0 == "p3" }, script: script, part: molly) == .take("p1"),
+                "a held part is opened")
+        #expect(StudioCore.productionFor([busy, open, mine], isShared: { $0 == "p3" }, script: script, part: molly) == .take("p2"),
                 "never a shared production")
         let other = PlayScript(id: "gut-9", revision: "r1", kind: "radio", title: "Other", authors: [],
                                source: script.source, rights: script.rights, roles: script.roles, lines: script.lines)
         #expect(StudioCore.productionFor([mk("p4", 9, of: other)], isShared: notShared, script: script, part: molly) == .make,
                 "never another play's")
         let done = mk("p5", 9, [molly: .done])
-        #expect(StudioCore.productionFor([done], isShared: notShared, script: script, part: molly) == .make,
-                "a part already done is not reopened from the reader")
+        #expect(StudioCore.productionFor([done], isShared: notShared, script: script, part: molly) == .resume("p5"),
+                "a done part is opened: Record Again")
     }
 }

@@ -93,7 +93,7 @@ private var fixtureManifest: Data {
         p.add(take("d1", "L0006", part: .directions))
         #expect(SoundBoard.directionsLine(s, p) == "1 of 1 recorded")
         #expect(Relay.missingSpeech(p, s).count == 6, "only speaking lines decide completeness")
-        #expect(try Relay.finish(.directions, in: p, script: s).state(of: .directions).status == .done, "Done at any count")
+        #expect(Relay.settle(p, s).state(of: .directions).status == .done, "done with its last line's take")
     }
 
     /// The Worker's cast lists Sound only where the script prints a sound line; the own-share door still fits the script.

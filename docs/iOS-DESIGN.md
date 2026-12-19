@@ -1221,9 +1221,9 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   Part, and **Upload N Takes** below. Held by me: Record and Put Down; done: Record Again; takes send
   themselves.)
   Then one row each: the director's **Invite** (a `ShareLink` of the
-  https twin, caption "Works for N days."); **Upload N Takes**, or,
-  while the owner's switch is off, the warning "Uploads are off." with
-  the button disabled, shown before anyone records; **People** (a
+  https twin, caption "Works for N days."); while the owner's switch is
+  off, the warning "Uploads are off.", shown before anyone records
+  (*Replaced* 2026-12-18, §4.12d item 4: **Upload N Takes**); **People** (a
   sheet: display names, "You" and "Director" as tags, **Report** with
   a reason Picker and an optional note, **Block** after "You will no
   longer hear their takes."); the archive.org job as PLAYS-DESIGN rule 9 words it (a quiet line, **On archive.org** as a `Link`, or the reason with **Publish Again**); once published a "Your Lines" (director: "Lines") section whose **Replace** pushes the recorder on that line and whose **Remove** asks with a `confirmationDialog` (rule 13); "N takes are hidden from you." when the Worker hides some.
@@ -1260,16 +1260,19 @@ device. Audit frames: `build/qa/duo-audit/` (local).
      another part is held, and no footer refusal is needed for it. `Relay.take`, `putDown`, `leaveSilent`,
      `settle`; `Relay.finish`, `reopen`, `current` and `Refusal.anotherPartIsRecording` as a rule of the
      relay are removed.
-  2. **One microphone**: `RecordingSession` is held by one studio model a process; a second door pressed
-     while a cue, a take or a run is on shows "{Part} is still recording." on the card or bar it was pressed
-     from.
+  2. **One microphone**: one `RecordingSession` a process holds it (`RecordingSession.holder`); a second
+     studio's Start Recording, record control or run pressed while a cue, a take or a run is on opens nothing
+     and shows "{Part} is still recording." where it was pressed: the dock's status row, or under Start
+     Recording.
   3. **The dock when my part is whole**: the status row "44 of 44", and the transport leads with **Done**
      (`.play(.ink)`; dismisses the reader to the cast sheet), then Previous, the round record control, Next,
      Listen From Here. `AccessibilityNotification.Announcement("{Part} recorded")` and the `success` haptic.
      The Studio sheet and the wide panel lose Done With This Part and gain the row **Microphone**.
   4. **Takes send themselves** in a shared ear drama (`RelayAcrossTime.swift`'s member source, started when
      a take is saved); under my card "{n} takes on this device" or "Uploads are off."; **Upload N Takes**
-     and **Done with This Part** are gone.
+     and **Done with This Part** are gone. The Invitation (§4.12a) offers **Take Part** on every open or
+     silent part whatever else is held, a held part reads "Pat · 12 of 44", and a part's **Play** is gone
+     (no route serves another person's take, Decision 082).
   5. **The microphone check** takes the dock's status row and transport at the first press of a launch that
      would open the microphone, after `AVAudioApplication.requestRecordPermission`: the input's
      `portName`; the level meter in ink; `Label("Headphones", systemImage: "headphones")` or `Label("No

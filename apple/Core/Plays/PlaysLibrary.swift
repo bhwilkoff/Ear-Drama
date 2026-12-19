@@ -59,6 +59,7 @@ final class PlaysLibrary {
         self.fetch = fetch
         self.cache = cache
         self.bundled = bundled
+        store.onSharedTakes = { [weak self] id in Task { await self?.relay.kick(id) } }
     }
 
     /// Relay across time (PLAYS-DESIGN §12.11): the one sender for the takes on this device waiting for a receiver.

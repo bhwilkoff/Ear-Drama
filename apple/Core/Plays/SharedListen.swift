@@ -39,15 +39,10 @@ nonisolated enum SharedListen {
         Relay.listenPlan(production(rec, script: script, files: files), script)
     }
 
-    /// One part's line on the TV: its state and the performer's chosen name.
-    static func status(_ rec: SharedRecord, _ part: CastPart) -> String {
+    /// One part's line on the TV (tvOS-DESIGN §4.12a item 1): the state only, in the cast sheet's words.
+    static func status(_ rec: SharedRecord, _ part: CastPart, script: PlayScript) -> String {
         let s = rec.part(part.id)
-        let name = s.performer.map { " · \($0)" } ?? ""
-        return switch s.status {
-        case .recording: "Recording\(name)"
-        case .done: "Recorded\(name)"
-        case .silent: "Left silent"
-        case .open: part.lengthText
-        }
+        let have = script.scoped(to: rec.range).lines(for: part.id).filter { rec.chosen[$0.id] != nil }.count
+        return PartWords.line(s.status, name: s.performer, have: have, of: part.lineCount) ?? part.lengthText
     }
 }

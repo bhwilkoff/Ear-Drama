@@ -438,6 +438,14 @@ final class MemberRelaySource: RelaySource {
 
     func pending() async -> [Take] {
         guard let pid = link?.pid, let rec = try? await transport.get(pid), rec.uploads != false, let local = store.production(localID) else { return [] }
+        // The person's own choice among takes the director already has wins there too; nothing is reopened first.
+        for part in PlaysShare.ownParts(rec, me()) {
+            for line in script.lines(for: part) {
+                if let mine = local.chosen[line.id], rec.chosen[line.id] != mine, rec.takes.contains(where: { $0.id == mine }) {
+                    _ = try? await transport.choose(pid, takeID: mine)
+                }
+            }
+        }
         return PlaysShare.chosenOfMine(local, script, rec, me()).filter { !$0.bleed && link?.refused?[$0.id] == nil }
     }
 
@@ -694,7 +702,7 @@ extension ProductionStore {
 
     /// Your Parts > Record (PLAYS-DESIGN §12.11; iOS-DESIGN §4.20 item 1), the mirror of js/parts-ui.js: the
     /// production kept on this device for the seat's (made the first time), linked to the seat, the part taken in the
-    /// seat's name when it is open and no other part records, and the studio's target on that part. A seat holds its
+    /// seat's name when it is open, and the studio's target on that part. A seat holds its
     /// parts by the class's casting, never by a claim, so the studio opens whatever the part's state.
     @MainActor
     func seatStudio(part: PartID, script: PlayScript, pid: String, classID: String, label: String, key: String,

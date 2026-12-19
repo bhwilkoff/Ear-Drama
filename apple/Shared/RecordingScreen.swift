@@ -146,15 +146,8 @@ struct RecordingScreen: View {
     // MARK: The recorder
 
     private func finishPart() {
-        guard let production = plays.store.production(productionID),
-              let script = plays.castScript(for: production) else { return }
-        do {
-            plays.store.update(try Relay.finish(part, in: production, script: script))
-            session?.end()
-            if dismissWhenDone { dismiss() }
-        } catch {
-            refusal = RelayRefusalText.text(error)
-        }
+        session?.end()
+        if dismissWhenDone { dismiss() }
     }
 }
 
@@ -240,18 +233,12 @@ struct RecorderView: View {
     }
 
     @ViewBuilder private var doneButton: some View {
-        let missing = Relay.missingLines(session.part, in: session.production, script: session.script).count
         VStack(spacing: Spacing.s1) {
             Button(action: finish) {
-                Text("Done with This Part").frame(maxWidth: .infinity)
+                Text("Done").frame(maxWidth: .infinity)
             }
             .buttonStyle(.play(.way))
-            .disabled(session.isBusy || session.run != nil || (session.part.isSpeaking && missing > 0))
-            if session.part.isSpeaking, missing > 0 {
-                Text(missing == 1 ? "1 line to go" : "\(missing) lines to go")
-                    .font(TypeRamp.caption)
-                    .foregroundStyle(Color.brandTextMuted)
-            }
+            .disabled(session.isBusy || session.run != nil)
             if let refusal { Text(verbatim: refusal).font(TypeRamp.caption).foregroundStyle(Color.semanticError) }
         }
     }

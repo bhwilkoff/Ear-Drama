@@ -353,7 +353,7 @@ struct ProductionWindow_macOS: View {
                           replace: { open($0, line: $1, script: script) })
                     .navigationSplitViewColumnWidth(min: 280, ideal: 320)
             } detail: {
-                PartDetail(production: production, script: script, part: selected ?? Relay.current(production, script),
+                PartDetail(production: production, script: script, part: selected ?? Relay.firstHeld(production, script),
                            replacing: replacing)
             }
             .navigationTitle(production.title)

@@ -1245,7 +1245,9 @@ private struct ReaderKeys: ViewModifier {
                     switch press.key {
                     case .space: studio.primary(); return .handled
                     case KeyEquivalent("r"): studio.again(); return .handled
-                    case .return: studio.keep(); return .handled
+                    case .return:
+                        if studio.whole, !studio.inReview, !studio.studio.locked { studio.done() } else { studio.keep() }
+                        return .handled
                     default: break
                     }
                 }

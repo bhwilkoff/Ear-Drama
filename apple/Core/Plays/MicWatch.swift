@@ -23,11 +23,14 @@ nonisolated enum TakeNotice: Equatable, Sendable {
     /// The capture was a dead input: nothing was kept (PLAYS-DESIGN §4.7 rule 2).
     case heardNothing
     case lost(MicLoss)
+    /// Another part's session on this device holds the microphone (§2.13 rule 3).
+    case held(PartID)
 
     var text: String {
         switch self {
         case .heardNothing: "The microphone heard nothing."
         case let .lost(loss): loss.text
+        case let .held(part): "\(part.title) is still recording."
         }
     }
 }

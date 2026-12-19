@@ -117,7 +117,7 @@ private final class RenderRig {
             let part = PartID.role(name)
             p = try Relay.take(part, performer: performer, in: p, script: script)
             for line in script.lines(for: part) { p.add(fakeTake(line, part)) }
-            p = try Relay.finish(part, in: p, script: script)
+            p = Relay.settle(p, script)
         }
         p = try Relay.take(.role("RODNEY"), performer: "Lou", in: p, script: script)
         for line in script.lines(for: .role("RODNEY")).prefix(4) { p.add(fakeTake(line, .role("RODNEY"))) }
@@ -171,7 +171,7 @@ private final class RenderRig {
                 PartGrid {
                     ForEach(script.castParts) { part in
                         LocalPartCard(production: p, script: script, part: part, voices: voices, pickVoice: { _ in }, open: {}, take: {},
-                                      leaveSilent: {}, reopen: {})
+                                      leaveSilent: {}, putDown: {})
                     }
                 }
             }

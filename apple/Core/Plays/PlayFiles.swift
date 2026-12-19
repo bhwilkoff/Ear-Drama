@@ -78,6 +78,9 @@ final class ProductionStore {
     private(set) var lastError: String?
     /// Productions whose scene range a revision moved and this store dropped: the cast sheet says so once (PLAYS-DESIGN §2.12 rule 4).
     private(set) var droppedRanges: Set<String> = []
+    /// A recording session saved or chose a take in a shared production: the sender starts on it (§2.13 rule 6).
+    @ObservationIgnored var onSharedTakes: ((String) -> Void)?
+    func takesChanged(_ id: String) { if shares[id] != nil { onSharedTakes?(id) } }
     /// Take writes in flight per production: a production is never removed while one is pending (Decision 079).
     private var pendingTakes: [String: Int] = [:]
 
@@ -118,6 +121,10 @@ final class ProductionStore {
                let share = try? decoder.decode(ProductionShare.self, from: data) {
                 shares[production.id] = share
             }
+        }
+        for production in productions {
+            let now = settled(production)
+            if now != production { try? save(now) }
         }
         for id in StudioCore.emptyLocal(productions, isShared: { shares[$0] != nil }) where pendingTakes[id] == nil { try? delete(id) }
     }
@@ -218,6 +225,8 @@ final class ProductionStore {
             // The record first: a script that then fails to write is found changed again when this is tried again.
             try save(next)
             try Self.encoder.encode(script).write(to: folder(production.id).appending(path: "script.json"), options: .atomic)
+            // A revision that added a line makes a done part held again (§2.13 rule 2), read from the new text.
+            try save(next)
         }
     }
 
@@ -233,7 +242,16 @@ final class ProductionStore {
         return try? JSONDecoder().decode(PlayScript.self, from: data)
     }
 
+    /// §2.13 rule 2: a production is settled whenever it is written or read. A shared one only moves forward here
+    /// (my held part whose lines are all on this device reads recorded); the Worker's record governs the rest.
+    func settled(_ production: Production) -> Production {
+        guard production.parts.values.contains(where: { $0.status == .recording || $0.status == .done }),
+              let script = wholeScript(for: production) else { return production }
+        return Relay.settle(production, script, forwardOnly: shares[production.id] != nil)
+    }
+
     func save(_ production: Production) throws {
+        let production = settled(production)
         try Self.encoder.encode(production).write(to: folder(production.id).appending(path: "production.json"),
                                                   options: .atomic)
         if let index = productions.firstIndex(where: { $0.id == production.id }) {

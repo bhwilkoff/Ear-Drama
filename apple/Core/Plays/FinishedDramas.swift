@@ -84,9 +84,9 @@ extension FinishedDramas {
 }
 
 nonisolated enum InviteRules {
-    /// Any open part may be taken while no part records (C7).
+    /// An invitation never goes quiet (§2.13 rule 6): any open or silent part may be taken, whatever else is held.
     static func canTake(_ part: OpenInvite.Part, in inv: OpenInvite) -> Bool {
-        part.status == .open && !inv.parts.contains { $0.status == .recording }
+        part.status == .open || part.status == .silent
     }
 }
 

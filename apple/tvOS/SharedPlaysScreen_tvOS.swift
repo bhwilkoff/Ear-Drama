@@ -133,7 +133,7 @@ struct SharedPlayScreen_tvOS: View {
                     ForEach(PlaysShare.castParts(script, rec)) { part in
                         VStack(alignment: .leading, spacing: Spacing.s1) {
                             Text(part.title).font(TypeRamp.bodyStrong)
-                            Text(SharedListen.status(rec, part)).font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
+                            Text(SharedListen.status(rec, part, script: script)).font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
                         }
                         .focusable()
                     }
