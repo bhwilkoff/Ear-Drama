@@ -197,8 +197,7 @@ abstract class PlaysRenderBase {
                             CastRow(
                                 script = script, part = part, production = p, modifier = m,
                                 isNext = part.id == script.castParts.first { p.state(it.id).status == PartState.Status.Open }.id,
-                                canTake = false, canReopen = true,
-                                onRecord = {}, onTake = {}, onLeaveSilent = {}, onReopen = {},
+                                onRecord = {}, onTake = {}, onLeaveSilent = {}, onPutDown = {},
                             )
                         }
                     }
