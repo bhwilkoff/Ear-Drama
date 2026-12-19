@@ -245,7 +245,9 @@ const PartsUI = (() => {
             state ? h.el('span', { class: 'caption', role: 'status' }, state) : null,
             review ? h.el('span', { class: review.startsWith('Again') ? 'caption refusal' : 'caption' }, review) : null);
         });
-        const record = h.el('button', { type: 'button', class: 'btn btn-accent', onclick: async (e) => {
+        const sent = lines.filter((l) => { const r = remote.get(l.id); return r && r.chosen; }).length;
+        const left = sent < lines.length;
+        const record = !left ? null : h.el('button', { type: 'button', class: 'btn parts-record', onclick: async (e) => {
           e.currentTarget.disabled = true;
           const lp = await ensureLocal(store, script, prod, seat);
           relay.kick(lp.id);
@@ -256,16 +258,24 @@ const PartsUI = (() => {
         } }, 'Record');
         return h.el('div', { class: 'parts-part' },
           h.el('div', { class: 'cast-row' },
-            h.el('span', { class: 'body-strong' }, `${C.partTitle(part)} · ${lines.length} ${plural(lines.length, 'line', 'lines')}`), record),
+            h.el('span', { class: 'parts-part-head' }, h.el('span', { class: 'body-strong' }, `${C.partTitle(part)} · ${lines.length} ${plural(lines.length, 'line', 'lines')}`),
+              h.el('span', { class: 'caption tabular parts-sent' }, `${sent} of ${lines.length} sent`)), record),
           h.el('ul', { class: 'cast-list', 'aria-label': `${C.partTitle(part)}: your takes` }, rows));
       });
       sec.replaceChildren(h.el('h3', { class: 'body-strong' }, prod.title), ...lists);
+      oneLead();
     };
     paint();
     API.plays.seatReceiver(seat.seat_key, prod.id).then((r) => { if (r && r.name) { name = r.name; paint(); } }).catch(() => {});
     offs.push(relay.subscribe((id) => { if (local && id === local.id && sec.isConnected) paint(); }));
     if (local) relay.kick(local.id);
     return sec;
+  }
+
+  /** One ink on the page (PLAYS-DESIGN §2.16 rule 1): the first part with a line not yet sent leads; the rest are outlined. */
+  function oneLead() {
+    const all = [...document.querySelectorAll('#readroom-body .parts-record')];
+    all.forEach((b, i) => b.classList.toggle('btn-primary', i === 0));
   }
 
   return { render, excerpt, seatKeys, seatsHere, waits };

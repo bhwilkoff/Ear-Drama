@@ -22,7 +22,8 @@
  },
  "supermanpage01": {
   "series": "Superman",
-  "reason": "Superman radio episodes (1940 to 1946) under a second series key; the same franchise as adventuresofsuperman, with an active rights holder and no documented position."
+  "reason": "Superman radio episodes (1940 to 1946) under a second series key; the same franchise as adventuresofsuperman, with an active rights holder and no documented position. Every key that starts \"supermanpage\" (the Internet Archive groups it in pages).",
+  "key_prefix": "supermanpage"
  },
  "gunsmokedocholliday": {
   "series": "Gunsmoke",

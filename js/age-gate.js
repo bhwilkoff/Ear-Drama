@@ -19,8 +19,13 @@ const AgeGate = (() => {
   }
   function keep(over13) { try { localStorage.setItem(KEY, over13 ? '1' : '0'); } catch { /* asked again next time */ } }
 
-  /** The years to pick from, newest first. */
-  const years = (year) => Array.from({ length: OLDEST }, (_, i) => year - i);
+  /** A typed birth year, or null: four digits, from this year back OLDEST years (PLAYS-DESIGN §2.16 rule 8). */
+  const yearOf = (text, year) => {
+    const t = String(text || '').trim();
+    if (!/^[0-9]{4}$/.test(t)) return null;
+    const y = Number(t);
+    return y <= year && y > year - OLDEST ? y : null;
+  };
 
   /** Resolves true when sharing may go on; asks once per device. `h` is the app's helpers (el). */
   function ask(h) {
@@ -29,19 +34,20 @@ const AgeGate = (() => {
     if (known === false) { refuse(h); return Promise.resolve(false); }
     return new Promise((resolve) => {
       const year = new Date().getFullYear();
-      const sel = h.el('select', { class: 'field-input', id: 'age-year', 'aria-label': 'Year you were born' },
-        h.el('option', { value: '', selected: true, disabled: true }, 'Year'),
-        ...years(year).map((y) => h.el('option', { value: String(y) }, String(y))));
+      // A year field with the number keypad and nothing filled in: no default (Decision 084), no list to scroll.
+      const sel = h.el('input', { class: 'field-input age-year', id: 'age-year', type: 'text', inputmode: 'numeric', autocomplete: 'bday-year',
+                                  maxlength: '4', pattern: '[0-9]{4}', placeholder: 'YYYY', enterkeyhint: 'done', 'aria-label': 'Year you were born' });
       const go = h.el('button', { type: 'submit', class: 'btn btn-primary', disabled: true }, 'Continue');
-      sel.addEventListener('change', () => { go.disabled = !sel.value; });
+      sel.addEventListener('input', () => { go.disabled = yearOf(sel.value, year) === null; });
       let done = false;
       const d = h.el('dialog', { class: 'account-sheet age-sheet', 'aria-labelledby': 'age-h' });
       const finish = (v) => { if (done) return; done = true; resolve(v); };
       d.addEventListener('close', () => { d.remove(); finish(false); });
       d.append(h.el('form', { method: 'dialog', onsubmit: (e) => {
         e.preventDefault();
-        if (!sel.value) return;
-        const over = !isUnder13(Number(sel.value), year);
+        const born = yearOf(sel.value, year);
+        if (born === null) return;
+        const over = !isUnder13(born, year);
         keep(over);
         finish(over);
         d.close();
@@ -53,6 +59,7 @@ const AgeGate = (() => {
       h.el('div', { class: 'actions' }, h.el('button', { type: 'button', class: 'btn btn-ghost', onclick: () => d.close() }, 'Cancel'))));
       document.body.append(d);
       d.showModal();
+      sel.focus();
     });
   }
 
@@ -65,6 +72,6 @@ const AgeGate = (() => {
     d.showModal();
   }
 
-  return { isUnder13, ask, stored, KEY };
+  return { isUnder13, ask, stored, yearOf, KEY };
 })();
 if (typeof module !== 'undefined') module.exports = AgeGate;

@@ -27,7 +27,8 @@ It also holds the largest part (as "Pat") through the page's own store and check
 card has two ink buttons, no retired button is drawn, and Put down opens the part again with every take kept.
 
 Negative control: make VoiceCast.autoCast take `pool.slice().reverse()`; "the largest part is not read by
-the best voice" fails.
+the best voice" fails. Second: give liveListen's control `btn btn-primary` again; "the ink buttons are
+['Listen through', 'Take part']" fails (seen 2026-12-19 on the code before PLAYS-DESIGN 2.16).
 """
 import base64, json, os, subprocess, sys, tempfile, time
 
@@ -135,6 +136,12 @@ def main():
                 return True
 
             sideways = "document.documentElement.scrollWidth > innerWidth"
+            # One lead on a making screen (PLAYS-DESIGN 2.16 rule 1): the visible ink buttons' words.
+            INK = "JSON.stringify([...document.querySelectorAll('#plays-body .btn-primary')].filter(b => { const r = b.getBoundingClientRect(); return r.width > 0 && r.height > 0; }).map(b => b.textContent.trim()))"
+
+            def lead(want, where):
+                got = json.loads(ev(INK))
+                if got != [want]: bad(f'{where}: the ink buttons are {got}, want only {want!r} (PLAYS-DESIGN 2.16)')
             cdp.call('Page.navigate', {'url': f'http://127.0.0.1:{port}/?play={script["id"]}&mute=1'}, timeout=30)
             if not wait("[...document.querySelectorAll('button')].some(b => /Record this/.test(b.textContent))", 'Record this'): return
             ev("[...document.querySelectorAll('button')].find(b => /Record this/.test(b.textContent)).click()")
@@ -149,6 +156,7 @@ def main():
             if dirs and dirs[0]['chip'] != 'Not read': bad(f'Stage directions read by default: {dirs[0]}')
             if len({c['chip'] for c in chips[:4]}) < 4: bad(f'the four largest parts do not have distinct voices: {[c["chip"] for c in chips[:4]]}')
             if ev(sideways): bad('the cast sheet scrolls sideways')
+            lead('Take part', 'casting')
             shot('sheet')
             # A cast voice this browser lacks: the second part falls back, visibly.
             # Only choices are kept (Decision 086): write one for the second part, as the picker would.
@@ -190,6 +198,7 @@ def main():
             if gone: bad(f'a retired button is drawn: {gone}')
             if not ev("!!document.querySelector('#pl-performer')"): bad('Recording as is hidden while a part is held')
             if ev(sideways): bad('the cast sheet with a held part scrolls sideways')
+            lead('Record', 'a part held')
             shot('held')
             before = ev("(async () => { const st = await PlaysUI.openStore(); const p = st.productions[0]; return JSON.stringify([p.takes.map(t => t.id), p.chosen]); })()", True)
             ev("[...document.querySelectorAll('.pl-part[data-state=recording] .pl-part-acts button')].find(b => b.textContent.trim() === 'Put down').click()")
@@ -283,6 +292,7 @@ def main():
                 sending = ev("(document.querySelector('#plays-body .parts-line [role=status]') || {}).textContent")
                 if not (sending or '').startswith('On this device'): bad(f'shared: my take does not show its state: {sending!r}')
                 if ev(sideways): bad('the shared cast sheet scrolls sideways')
+                lead('Record', 'shared, my part held')
                 shot('shared')
             ev("PlaysUI.openStore().then((st) => st.unshare(st.productions[0].id))", True)
         except Exception as e:  # a blind instrument says so

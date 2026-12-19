@@ -560,7 +560,8 @@ def rec_bucket(ep, ctx):
     if claim and claim["layer"] == "recording":
         return "rec_rights_holder_claim", [claim]
 
-    held = (ctx.get("held_series") or {}).get(key)
+    held_all = ctx.get("held_series") or {}
+    held = held_all.get(key) or next((v for v in held_all.values() if v.get("key_prefix") and key.startswith(v["key_prefix"])), None)
     if held:
         return "rec_held_rights", [dict(held, source="editorial/held_series.json")]
 

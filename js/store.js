@@ -144,7 +144,8 @@ const Store = (() => {
   function rate() { return Number(read(KEYS.rate, 1)) || 1; }
   function setRate(r) { write(KEYS.rate, r); }
   /** The recorder's last mode on this device; Run through until the person picks another. */
-  function recorderMode() { const m = read(KEYS.recMode, 'run'); return ['run', 'lines', 'step'].includes(m) ? m : 'run'; }
+  // A first studio session starts in Step, the mode with a review (PLAYS-DESIGN §2.16 rule 5); a mode picked since is kept.
+  function recorderMode() { const m = read(KEYS.recMode, 'step'); return ['run', 'lines', 'step'].includes(m) ? m : 'step'; }
   function setRecorderMode(m) { write(KEYS.recMode, m); }
 
   function onChange(fn) { listeners.add(fn); }
