@@ -11,7 +11,11 @@ nonisolated enum DownloadSpace {
 
     /// What this device has free for the person's own use.
     static func freeBytes(at url: URL = URL(fileURLWithPath: NSHomeDirectory())) -> Int64? {
+        #if os(tvOS)
+        nil
+        #else
         (try? url.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?
             .volumeAvailableCapacityForImportantUsage
+        #endif
     }
 }

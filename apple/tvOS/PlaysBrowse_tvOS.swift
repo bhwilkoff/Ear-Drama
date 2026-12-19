@@ -17,7 +17,7 @@ struct PlaysBrowse_tvOS: View {
         VStack(alignment: .leading, spacing: Spacing.s4) {
             if let all = rows {
                 let typed = matching.trimmingCharacters(in: .whitespaces)
-                let rows = typed.isEmpty ? all : SearchResultsList.plays(all, matching: typed)
+                let rows = typed.isEmpty ? all : all.filter { SearchNarrowing.nameMatches("\($0.title) \($0.authorLine)", typed) }
                 let rails = FindCore.rails(rows, collections, scenes: false, ids: FindCore.tvIDs(collections))
                 if rows.isEmpty || rails.isEmpty {
                     EmptyState("No plays yet", systemImage: "theatermasks")
