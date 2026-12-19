@@ -230,6 +230,11 @@ struct RadioFullScreen_macOS: View {
             if !catalog.isOnline && !player.isLocal { OfflineNotice() }
         }
         .focused($focusInChrome)
+        .onKeyPress(.space) {
+            guard player.item != nil else { return .ignored }
+            player.togglePlayPause()
+            return .handled
+        }
         .tint(Color.radioInk)
         .padding(Spacing.s6)
         .frame(maxWidth: 720)
@@ -260,6 +265,7 @@ struct RadioWindowSync: ViewModifier {
 /// The Controls menu's Radio submenu (Off, Match the air date, the radios) and ⌥⌘R.
 struct RadioCommands_macOS: View {
     @State private var prefs = RadioPrefs.shared
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         if let data = RadioData.bundled {
@@ -270,7 +276,11 @@ struct RadioCommands_macOS: View {
                 .pickerStyle(.inline)
                 .labelsHidden()
             }
-            Button(prefs.prefs.on ? "Hide Radio" : "Show Radio") { RadioToggle.toggle() }
+            Button(prefs.prefs.on ? "Hide Radio" : "Show Radio") {
+                let turningOn = !prefs.prefs.on
+                RadioToggle.toggle()
+                if turningOn { openWindow(id: RadioWindowID.id) }
+            }
                 .keyboardShortcut("r", modifiers: [.command, .option])
         }
     }

@@ -1367,8 +1367,10 @@ private struct NowPlaying_tvOS: View {
         .disabled(player.item == nil)
     }
 
-    /// The transport and its options: one focus row.
+    /// The transport and AirPlay on one line, the options on the next (an arc's last part and a transcript made one
+    /// line wider than the safe margins).
     private var transportRow: some View {
+        VStack(alignment: .leading, spacing: Spacing.s4) {
             HStack(spacing: Spacing.s4) {
                 transport("gobackward.15", label: "Back 15 seconds") { player.skip(by: -AudioPlayer.Skip.back) }
                     .disabled(player.isFollowing)
@@ -1379,31 +1381,31 @@ private struct NowPlaying_tvOS: View {
                 transport("goforward.30", label: "Forward 30 seconds") { player.skip(by: AudioPlayer.Skip.forward) }
                     .disabled(player.isFollowing)
                 Spacer(minLength: Spacing.s6)
-                HStack(spacing: Spacing.s3) {
-                    SpeedMenu()
-                    SleepButton()
-                    LevelToggle()
-                    RadioMenu()
-                    if let item = player.item {
-                        PlayerQueueButton(episodeID: item.episode.id)
-                    }
-                    ListenTogetherButton()
-                    NextStoryButton()
-                    if player.item?.episode.transcriptURL != nil {
-                        Button {
-                            transcriptOpen = true
-                        } label: {
-                            Label(Transcript.label, systemImage: "text.quote")
-                        }
-                        .accessibilityLabel(Transcript.label)
-                    }
-                    RoutePicker_tvOS()
-                        .frame(width: 88, height: 88)
-                }
-                .fixedSize(horizontal: true, vertical: false)
+                RoutePicker_tvOS()
+                    .frame(width: 88, height: 88)
             }
-            .lineLimit(1)
-            .focusSection()
+            HStack(spacing: Spacing.s3) {
+                SpeedMenu()
+                SleepButton()
+                LevelToggle()
+                RadioMenu()
+                if let item = player.item {
+                    PlayerQueueButton(episodeID: item.episode.id)
+                }
+                ListenTogetherButton()
+                NextStoryButton()
+                if player.item?.episode.transcriptURL != nil {
+                    Button {
+                        transcriptOpen = true
+                    } label: {
+                        Label(Transcript.label, systemImage: "text.quote")
+                    }
+                    .accessibilityLabel(Transcript.label)
+                }
+            }
+        }
+        .lineLimit(1)
+        .focusSection()
     }
 
     /// One size for all three (§5.2a): the circle is the system's, the glyph sits in one frame.

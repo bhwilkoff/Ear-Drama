@@ -8,7 +8,7 @@ import com.example.appname.plays.ReadCore
 /**
  * DEEP_LINKS.md's URL shapes, parsed into inbox requests. Every
  * `eardrama://` link has its `https://eardrama.org` twin with the same path:
- * `series/{key}`, `episode/{percent-encoded id}`, `person/{id}`, `search?q=&genre=&decade=&network=&script=1&sort=` (`browse` and a bare `series` are the same page),
+ * `series/{key}`, `episode/{percent-encoded id}` (`?play=1` resumes it), `play/{id}` (Top Shelf's Play), `person/{id}`, `search?q=&genre=&decade=&network=&script=1&sort=` (`browse` and a bare `series` are the same page),
  * `library`, `parts` (`#class={CODE}`), `read` (the Join field), `read/{CODE}` (`#class={CODE}`), `drama/{id}`, `invite#{token}`. Anything else (the OAuth callback, an unknown
  * path) yields nothing, so the app opens where it was. Pure Kotlin, tested
  * without a device.
@@ -38,7 +38,8 @@ object DeepLink {
         return when (segments.firstOrNull()) {
             "series" -> segments.getOrNull(1)?.let(InboxRequest::Series) ?: searchOf(query, "")
             "browse" -> searchOf(query, "")
-            "episode" -> segments.getOrNull(1)?.let(InboxRequest::Item)
+            "episode" -> segments.getOrNull(1)?.let { InboxRequest.Item(it, autoplay = queryParam(query, "play") == "1") }
+            "play" -> segments.getOrNull(1)?.let { InboxRequest.Item(it, autoplay = true) }
             "person" -> segments.getOrNull(1)?.let(InboxRequest::Person)
             "search" -> searchOf(query, queryParam(query, "q").orEmpty())
             "drama" -> segments.getOrNull(1)?.let(InboxRequest::Drama)

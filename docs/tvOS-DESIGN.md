@@ -585,6 +585,11 @@ The rights line, the transcript label, and volume leveling are as in
 
 ## §12 Open (what the code does not yet meet)
 
+Closed 2026-12-19 (P09b unit 2): Now Playing's transport is two lines, Back, Play, Forward and AirPlay, then the
+options (speed, sleep, level, radio, queue, SharePlay, Next story, transcript), so no control sits past the safe
+margin (F11); Top Shelf's Play opens `eardrama://play/{id}` and resumes (G15, DEEP_LINKS.md; a tile with no allowed
+picture is still blank: not done).
+
 Closed 2026-12-19 (P09b unit 1): the Genre menu offers counted choices and a
 set decade is a button naming it ("1960s") before Clear; the person page's order
 is a menu (Oldest first, Newest first); About's addresses take focus; a

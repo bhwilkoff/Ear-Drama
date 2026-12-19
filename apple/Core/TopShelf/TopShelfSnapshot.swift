@@ -34,6 +34,14 @@ nonisolated struct TopShelfSnapshot: Codable, Equatable, Sendable {
         return URL(string: "eardrama://episode/\(encoded)") ?? URL(string: "eardrama://library")!
     }
 
+    /// `eardrama://play/{percent-encoded id}`: Play on a Continue item resumes it (DEEP_LINKS.md).
+    static func link(playing id: String) -> URL {
+        var allowed = CharacterSet.urlPathAllowed
+        allowed.remove("/")
+        let encoded = id.addingPercentEncoding(withAllowedCharacters: allowed) ?? id
+        return URL(string: "eardrama://play/\(encoded)") ?? link(forEpisode: id)
+    }
+
     /// What the Top Shelf shows: the items, or nil so tvOS keeps the static image.
     static func shelf(from snapshot: TopShelfSnapshot?) -> [Item]? {
         guard let items = snapshot?.items, !items.isEmpty else { return nil }

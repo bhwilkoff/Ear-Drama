@@ -424,7 +424,7 @@ only here:
 
   | Command | Key |
   |---|---|
-  | Play / Pause | Space, from the main window (not a menu key) |
+  | Play / Pause | Space, from the main or Radio window (not a menu key); ⌥Space in the Controls menu |
   | Back 15 Seconds | ⌥⌘← |
   | Forward 30 Seconds | ⌥⌘→ |
   | Speed (submenu) | |
@@ -598,6 +598,10 @@ the Mac target.
   Do not "fix" this toward the template.
 
 ## §12 Open (what the code does not yet meet)
+
+Closed 2026-12-19 (P09b unit 2): below 1240 pt the transport bar folds Level, Add to queue, Share, On the air and
+the transcript into one More menu (`transport-more`), so it fits the 920 pt minimum (§2.1); Surprise is on Home's
+toolbar; Show Radio opens the Radio window even with the main window closed; Play / Pause shows ⌥Space in the Controls menu.
 
 - **Every iOS §12 item that lives in shared code holds here too**: the
   queue and arc rule (the transport bar carries "Next story" on an arc's

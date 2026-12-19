@@ -64,6 +64,14 @@ nonisolated struct SleepTimer: Equatable, Sendable {
         }
     }
 
+    /// The car's one-button cycle (G13): each option in order, then off (nil), then the first again.
+    func nextOption() -> Option? {
+        guard isActive else { return Self.options.first }
+        let current: Option = mode == .endOfEpisode ? .endOfEpisode : minutes.map { .minutes($0) } ?? .endOfEpisode
+        guard let i = Self.options.firstIndex(of: current), i + 1 < Self.options.count else { return nil }
+        return Self.options[i + 1]
+    }
+
     /// The listener pressed Play or turned the timer off: back to normal.
     mutating func cancel() { mode = .off }
 

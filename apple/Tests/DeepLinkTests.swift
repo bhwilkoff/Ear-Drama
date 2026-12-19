@@ -20,6 +20,9 @@ struct DeepLinkTests {
         #expect(parse("eardrama://episode/sus%7C1943-05-25") == .episode("sus|1943-05-25"))
         #expect(parse("https://eardrama.org/episode/sus%7C1943-05-25") == .episode("sus|1943-05-25"))
         #expect(parse("eardrama://episode/a%20b%7C%C3%A9") == .episode("a b|é"))
+        #expect(parse("eardrama://play/sus%7C1943-05-25") == .play("sus|1943-05-25"))
+        #expect(parse("https://eardrama.org/episode/sus%7C1943-05-25?play=1") == .play("sus|1943-05-25"))
+        #expect(parse("eardrama://play/") == nil)
         #expect(parse("https://eardrama.org/episode/a%2Fb%7C1") == .episode("a/b|1"))
     }
 

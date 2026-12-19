@@ -90,6 +90,21 @@ struct TransportBar_macOS: View {
     @Environment(\.openWindow) private var openWindow
     @Environment(AppStore.self) private var store
     @State private var peopleOpen = false
+    @State private var barWidth: CGFloat = 1400
+
+    /// Past this the options fold into one menu, so the bar fits the window's 920 minimum (macOS-DESIGN §2.1).
+    private var compact: Bool { barWidth < 1240 }
+
+    private func peoplePopover(_ episode: EpisodeRow) -> some View {
+        ScrollView {
+            NowPlayingPeople(episode: episode) { route in
+                peopleOpen = false
+                store.push(route)
+            }
+            .padding(Spacing.s4)
+        }
+        .frame(width: 420, height: 480)
+    }
 
     var body: some View {
         VStack(spacing: Spacing.s2) {
@@ -128,9 +143,11 @@ struct TransportBar_macOS: View {
                 .frame(minWidth: 200)
                 SpeedMenu().fixedSize()
                 SleepButton().fixedSize()
-                LevelToggle()
-                    .labelStyle(.iconOnly)
-                    .fixedSize()
+                if !compact {
+                    LevelToggle()
+                        .labelStyle(.iconOnly)
+                        .fixedSize()
+                }
                 ListenTogetherButton()
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)
@@ -143,34 +160,48 @@ struct TransportBar_macOS: View {
                 NextStoryButton()
                     .fixedSize()
                 if let item = player.item {
-                    PlayerQueueButton(episodeID: item.episode.id)
-                        .labelStyle(.iconOnly)
-                        .buttonStyle(.borderless)
-                        .fixedSize()
-                    PlayerShareLink(episode: item.episode)
-                        .labelStyle(.iconOnly)
-                        .buttonStyle(.borderless)
-                        .fixedSize()
-                    Button {
-                        peopleOpen.toggle()
-                    } label: {
-                        Image(systemName: "person.2.wave.2")
-                    }
-                    .buttonStyle(.borderless)
-                    .help("On the air, and that night on the radio")
-                    .accessibilityLabel("On the air")
-                    .popover(isPresented: $peopleOpen, arrowEdge: .top) {
-                        ScrollView {
-                            NowPlayingPeople(episode: item.episode) { route in
-                                peopleOpen = false
-                                store.push(route)
+                    if compact {
+                        Menu {
+                            LevelToggle()
+                            PlayerQueueButton(episodeID: item.episode.id)
+                            PlayerShareLink(episode: item.episode)
+                            Button("On the air") { peopleOpen.toggle() }
+                            if let url = item.episode.transcriptURL {
+                                Button(Transcript.label) {
+                                    openWindow(id: TranscriptRef.windowID,
+                                               value: TranscriptRef(title: item.episode.displayTitle, url: url))
+                                }
                             }
-                            .padding(Spacing.s4)
+                        } label: {
+                            Image(systemName: "ellipsis.circle")
                         }
-                        .frame(width: 420, height: 480)
+                        .menuStyle(.borderlessButton)
+                        .fixedSize()
+                        .help("More")
+                        .accessibilityLabel("More")
+                        .accessibilityIdentifier("transport-more")
+                        .popover(isPresented: $peopleOpen, arrowEdge: .top) { peoplePopover(item.episode) }
+                    } else {
+                        PlayerQueueButton(episodeID: item.episode.id)
+                            .labelStyle(.iconOnly)
+                            .buttonStyle(.borderless)
+                            .fixedSize()
+                        PlayerShareLink(episode: item.episode)
+                            .labelStyle(.iconOnly)
+                            .buttonStyle(.borderless)
+                            .fixedSize()
+                        Button {
+                            peopleOpen.toggle()
+                        } label: {
+                            Image(systemName: "person.2.wave.2")
+                        }
+                        .buttonStyle(.borderless)
+                        .help("On the air, and that night on the radio")
+                        .accessibilityLabel("On the air")
+                        .popover(isPresented: $peopleOpen, arrowEdge: .top) { peoplePopover(item.episode) }
                     }
                 }
-                if let item = player.item, let url = item.episode.transcriptURL {
+                if !compact, let item = player.item, let url = item.episode.transcriptURL {
                     Button {
                         openWindow(id: TranscriptRef.windowID,
                                    value: TranscriptRef(title: item.episode.displayTitle, url: url))
@@ -194,6 +225,7 @@ struct TransportBar_macOS: View {
         .padding(.horizontal, Spacing.s4)
         .padding(.bottom, Spacing.s3)
         .background(.bar)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { barWidth = $0 }
     }
 }
 
@@ -249,6 +281,7 @@ struct PlaybackCommands_macOS: Commands {
         CommandMenu("Controls") {
             // Disabled while a part records, so the microphone never hears the episode.
             Button(player.isPlaying ? "Pause" : "Play") { player.togglePlayPause() }
+                .keyboardShortcut(.space, modifiers: [.option])
                 .disabled(player.item == nil || studio?.started == true)
             Button("Back 15 Seconds") { player.skip(by: -AudioPlayer.Skip.back) }
                 .keyboardShortcut(.leftArrow, modifiers: [.command, .option])

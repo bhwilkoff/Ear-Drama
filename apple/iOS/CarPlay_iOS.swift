@@ -45,7 +45,7 @@ final class AppDelegate_iOS: NSObject, UIApplicationDelegate {
 /// within the audio depth of five; Now Playing pops to the root first when the stack is that deep.
 /// No transcripts here: CarPlay forbids lyrics, and a transcript is one. CPSearchTemplate is not
 /// listed for audio apps, so the car has no search screen (docs/iOS-DESIGN.md §9.1).
-final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate, CPTabBarTemplateDelegate {
+final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate, CPTabBarTemplateDelegate, CPNowPlayingTemplateObserver {
     private static let maxDepth = 5
 
     private var interfaceController: CPInterfaceController?
@@ -73,6 +73,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         let tabBar = CPTabBarTemplate(templates: tabs.map(\.template))
         tabBar.delegate = self
         interfaceController.setRootTemplate(tabBar, animated: false, completion: nil)
+        configureNowPlaying()
         // The car can launch the app with no phone window, so the catalog
         // may not have been opened yet. `start()` runs once.
         Task { [weak self] in
@@ -86,6 +87,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         _ templateApplicationScene: CPTemplateApplicationScene,
         didDisconnectInterfaceController interfaceController: CPInterfaceController
     ) {
+        CPNowPlayingTemplate.shared.remove(self)
         artTasks.values.forEach { $0.cancel() }
         artTasks = [:]
         tabs = []
@@ -232,6 +234,42 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         } else {
             reloadAll()
         }
+    }
+
+    /// The player's two signature controls in the car (G13): speed and the sleep timer, and Up next from the queue.
+    private func configureNowPlaying() {
+        let now = CPNowPlayingTemplate.shared
+        now.add(self)
+        now.isUpNextButtonEnabled = true
+        now.upNextTitle = "Up next"
+        let rate = CPNowPlayingPlaybackRateButton { @Sendable _ in
+            Task { @MainActor in
+                guard let player = CarPlayServices.player else { return }
+                let speeds = AudioPlayer.speeds
+                let at = speeds.firstIndex(of: player.speed) ?? 0
+                player.speed = speeds[(at + 1) % speeds.count]
+            }
+        }
+        let sleep = CPNowPlayingImageButton(image: UIImage(systemName: "moon.zzz") ?? UIImage()) { @Sendable _ in
+            Task { @MainActor in
+                guard let player = CarPlayServices.player else { return }
+                if let option = player.sleep.nextOption() { player.setSleep(option) } else { player.cancelSleep() }
+            }
+        }
+        now.updateNowPlayingButtons([rate, sleep])
+    }
+
+    func nowPlayingTemplateUpNextButtonTapped(_ nowPlayingTemplate: CPNowPlayingTemplate) {
+        showUpNext()
+    }
+
+    private func showUpNext() {
+        guard let controller = interfaceController, let player = CarPlayServices.player,
+              controller.templates.count < Self.maxDepth else { return }
+        let items = player.upNext.map { CPListItem(text: $0.displayTitle, detailText: $0.seriesName) }
+        let list = CPListTemplate(title: "Up next", sections: [CPListSection(items: items)])
+        list.emptyViewTitleVariants = ["Nothing up next"]
+        controller.pushTemplate(list, animated: true, completion: nil)
     }
 
     /// AudioPlayer already publishes Now Playing and the remote commands; the shared template reads

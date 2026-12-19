@@ -11,7 +11,6 @@ struct RadioScreen: View {
     @State private var load: RadioLoad = .loading
     @State private var stations: StationsLoad = .loading
     @State private var attempt = 0
-    @State private var tuning = false
     /// The year the listener picked for today, or nil for the published one.
     @State private var picked: String?
 
@@ -161,6 +160,7 @@ private struct VStackOnMac<Rows: View>: View {
 /// station, each with what is on now and one Listen live. A genre station's
 /// episodes are resolved only when someone tunes in.
 private struct StationsSection: View {
+    @State private var tuning = false
     let evening: RadioEvening?
     let stations: [Station]
     let now: Date
