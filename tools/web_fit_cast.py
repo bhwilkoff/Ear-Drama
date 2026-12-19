@@ -295,6 +295,44 @@ def main():
                 lead('Record', 'shared, my part held')
                 shot('shared')
             ev("PlaysUI.openStore().then((st) => st.unshare(st.productions[0].id))", True)
+            # Recorded (Decision 100, PLAYS-DESIGN 2.14): every line has a take, so the sheet says Recorded and leads with Play,
+            # Share (only where files can be shared) and Save a copy; Mixing shows a bar; the file is named for the play.
+            ev("(async () => { const st = await PlaysUI.openStore(); const p0 = st.productions[0]; const sc = await st.script(p0); const bytes = PlaysCore.encodeWav(new Float32Array(4800), 48000, 24);"
+               " let p = st.production(p0.id); const ids = PlaysCore.speechLineIDs(sc);"
+               " for (let i = 0; i < ids.length; i++) { const f = 'rec' + i + '.wav'; await st.importTake(p.id, f, bytes);"
+               " p = PlaysCore.addTake(p, { id: 'rec' + i, lineID: ids[i], part: PlaysCore.linePart(sc.lines.find(l => l.id === ids[i])), file: f, created: PlaysCore.now(), frames: 4800, sampleRate: 48000, capture: 'direct', heard: {}, peak: 0.1, bleed: false }, sc); }"
+               " await st.save(p); return true; })()", True)
+            def finished_block(shareable):
+                cdp.call('Page.addScriptToEvaluateOnNewDocument', {'source': "navigator.canShare = " + ("(d) => !!(d && d.files && d.files.length)" if shareable else "() => false")
+                                                                              + "; navigator.share = async (d) => { window.__shared = d.files.map(f => f.name); };"})
+                cdp.call('Page.navigate', {'url': here + ('' if 'mute=1' in here else '&mute=1')}, timeout=30)
+                if not wait("document.querySelector('.listen.pl-recorded')", 'the finished block'): return False
+                words = ev("document.querySelector('#plays-body').textContent")
+                if 'Recorded' not in words or 'Finished' in words: bad('the sheet does not say Recorded, or still says Finished')
+                acts = json.loads(ev("JSON.stringify([...document.querySelectorAll('.listen.pl-recorded .actions .btn')].map(b => b.textContent.trim()))"))
+                want = ['Play', 'Share', 'Save a copy'] if shareable else ['Play', 'Save a copy']
+                if [a for a in acts if a in ('Play', 'Share', 'Save a copy')] != want: bad(f'the finished block offers {acts}, want {want} (Share only where files can be shared)')
+                if 'Export' in words: bad('Export is still on the sheet')
+                if ev("document.querySelectorAll('.listen.pl-recorded .btn-primary').length") != 1: bad('the finished block does not have exactly one lead')
+                return True
+            if not finished_block(False): return
+            ev("window.__dl = []; HTMLAnchorElement.prototype.click = function () { window.__dl.push(this.download); }; window.__prog = false;"
+               " new MutationObserver(() => { const b = document.querySelector('.pl-mixing'); if (b && !b.hidden) window.__prog = true; }).observe(document.body, { subtree: true, childList: true, attributes: true }); true")
+            ev("[...document.querySelectorAll('.listen.pl-recorded .btn')].find(b => b.textContent.trim() === 'Save a copy').click()")
+            if wait("window.__dl.length > 0", 'Save a copy writing a file', 40):
+                name = ev("window.__dl[0]")
+                title = ev("PlaysCore.mixFileName((document.querySelector('#plays-body .view-heading, #plays-body h1') || {}).textContent, 'wav')")
+                if not str(name).endswith('.wav') or name != title: bad(f'the file is named {name!r}, want {title!r}')
+                if not wait("[...document.querySelectorAll('.listen.pl-recorded [role=status]')].some(n => n.textContent === 'Saved to your downloads.')", 'the saved line', 5): pass
+                if not ev("window.__prog"): bad('Mixing showed no progress bar')
+            shot('recorded')
+            ev("[...document.querySelectorAll('.listen.pl-recorded .btn')].find(b => b.textContent.trim() === 'Play').click()")
+            wait("document.querySelector('.listen.pl-recorded audio.mix-audio')", 'Play bringing up the recording', 20)
+            if ev(sideways): bad('the Recorded sheet scrolls sideways')
+            if not finished_block(True): return
+            ev("[...document.querySelectorAll('.listen.pl-recorded .btn')].find(b => b.textContent.trim() === 'Share').click()")
+            if wait("window.__shared", 'Share handing the file to the system', 40):
+                if not str(ev("window.__shared[0]")).endswith('.wav'): bad(f'Share handed over {ev("window.__shared")}')
         except Exception as e:  # a blind instrument says so
             problems.append(f'{tag}: harness error {e!r}')
         finally:

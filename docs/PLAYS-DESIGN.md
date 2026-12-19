@@ -2235,7 +2235,7 @@ A **class production** is visible to the class's seats without an invite and to 
 else. The **casting board** lists parts largest first with facts from the script (lines,
 words, scenes, the longest speech) and totals per seat; **Fill evenly** is a deterministic
 proposal the teacher accepts, edits or ignores; a large part can be **split by scene**, a
-seat can **double** small parts. The app never suggests who should read what and never
+seat can **double** small parts; when names outnumber parts the board says how many have no lines before Save and offers **Share lines**, which cuts parts into runs of lines by the script's own numbers. The app never suggests who should read what and never
 labels a reader's level. Parts the teacher assigns record at once, as every part now does
 (Decision 098; *replaced* 2026-12-18: "elsewhere the one-part relay (C7) stays"). A seat
 holds what it was cast and has no Take part, Put down or Leave silent: the casting board

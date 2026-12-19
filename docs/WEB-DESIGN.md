@@ -829,7 +829,8 @@ web app follows today.
      copy** (`btn`), then a ghost **WAV**. While the mix renders: "Mixing" and a `<progress>` with a value.
      After Save a copy: "Saved to your downloads." in the block's `aria-live` line. A shared ear drama on a
      device without every take shows "The recording is on {name}'s device." there.
-  8. **The file** is `{title}.m4a`, AAC-LC 96 kbps mono 48 kHz, made in `js/plays-encode.js` from `mix.wav` with
+  8. **The file** (until the encoder lands, `PlaysEncode.encode(samples, rate, title)` in `js/plays-encode.js` returns the
+     16-bit WAV as `{title}.wav` with `audio/wav`; `PlaysCore.mixFileName` names it, golden-tested) is `{title}.m4a`, AAC-LC 96 kbps mono 48 kHz, made in `js/plays-encode.js` from `mix.wav` with
      `AudioEncoder` (`mp4a.40.2`) and an MP4 written by hand (`ftyp`, `moov` with one `mp4a`/`esds` track,
      `mdat`); where `AudioEncoder.isConfigSupported` refuses AAC (Firefox; Chrome on desktop Linux; ChromeOS to be
      measured), `{title}.ogg`, Opus 64 kbps in Ogg, by the same module; where there is no `AudioEncoder`, the
@@ -839,8 +840,10 @@ web app follows today.
      the sentence, the sign-in buttons, and, when exactly one production counts, **Delete {title}** (the
      error color), which runs the production's own `confirm` and then goes on. `PlaysCore.secondNeedsAccount`
      skips any production with a `share.json` or a `room`.
-  10. **The age answer** is `localStorage` `ed.over13.{account id}`, read and written only signed in, removed by
-     `Sync.signOut` and account deletion; `ed.over13` is removed unread at load.
+  10. **The age answer** is `localStorage` `ed.over13.{account id}` signed in and `sessionStorage` `ed.over13.session`
+     signed out, removed by `Sync.signOut` and account deletion; `ed.over13` is removed unread at load. **Sign out**
+     asks Keep or Clear (`.account-sheet` with `#signout-h`); Library's foot carries **Clear this device**, which
+     asks with counts and then removes every ear drama, own script, own sound, mark, note and voice choice.
   11. **Words** (PLAYS-DESIGN §2.15): "ear drama" wherever a sentence said "production" ("Delete ear drama",
      Library's **Ear dramas** heading, "9 ear dramas · newest ..."); **Invite** where the cast sheet said
      Share; **Delete unused takes**, with the studio's confirmation, on the cast sheet too.
@@ -1632,13 +1635,19 @@ web app follows today.
      name in its hue, its facts (lines, words, scenes, longest speech) and a native `<select>` of
      the seats (the keyboard alternative to dragging; drop a chip on a row to assign).
      **Split by scene** opens a `<dialog>` with one select per scene range of that part. **Fill
-     evenly** (a proposal over the open parts, ReadCore.fillEvenly) and **Clear**, then **Save**
+     evenly** (a proposal over the open parts, ReadCore.fillEvenly), **Clear**, then **Save**
      (PUT the whole casting; `422 bad_assignments` reads "Two seats hold one line."). The app
      never suggests who reads what and never labels a reader. The tools end with **Show code**
      (item 1's sheet), which also opens by itself after the first Save of a visit that leaves
      someone cast (W22): what the class needs next is the way in. Only parts that hold lines
      are rows: Sound's cues sit inside other lines (B32), and a row for it broke the board
-     on every play until 2026-12-18.
+     on every play until 2026-12-18. When names outnumber the parts a line under the tools says
+     "{N} names have no lines." before Save (`.cb-none`, `ReadCore.seatsWithoutLines`), and **Share
+     lines** appears beside Fill evenly: each name with nothing takes a run of lines from the heaviest
+     holder, halved at the middle of its words (`ReadCore.shareLines`, by the script's numbers, never
+     by the reader). Walk WK-01, 2026-12-19.
+     The share card (item 1, the Here sheet) carries **Show on screen** where the browser has full
+     screen: the card alone, its QR code and code sized to the window, a click or Escape leaves (WK-09).
   7. **Review**: while the class page is open and shown the teacher's device holds the pickup
      (`GET .../takes/inbox`) so seats' takes pass through to it (Decision 082; nothing waits on
      the Worker); a hidden tab holds none, and after 30 minutes with no take the pickup stops and
@@ -1838,7 +1847,8 @@ web app follows today.
   the same function Library draws, so the size, progress, Cancel, failure and Try again are one code
   path), then **Not now** (ghost), **Done** once the voices are ready. Escape and the backdrop are a
   skip. Offered only where `Voices.offered()` holds after the probe (a WebGPU adapter, not refused,
-  not here, not downloading): at page start once the first route is drawn, and once more at the first
+  not here, not downloading, and the first page is not a join, reading, parts, class or invitation
+  link or a data-saver session: G01): at page start once the first route is drawn, and once more at the first
   `?read=`, cast sheet or recorder (`js/voices-step.js`; the record is `localStorage` `ed.voicesStep`,
   0, 1 or 2). Low storage (`navigator.storage.estimate()`: quota less usage under the size plus 20%)
   disables Download with "Not enough space: N MB free." The web draws no system-voices line (a page

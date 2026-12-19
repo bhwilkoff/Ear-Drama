@@ -389,6 +389,49 @@ const ReadCore = (() => {
     return out;
   }
 
+  /** The seats a casting leaves with no line at all, named by id; empty when there are no assignments yet. */
+  function seatsWithoutLines(cast, words, assignments, seats) {
+    if (!assignments.length) return [];
+    return seatTotals(cast, words, assignments, seats).filter((t) => !t.lines).map((t) => t.seat);
+  }
+
+  /**
+   * Share lines: when names outnumber the parts, each seat that holds no line takes a run of lines from the
+   * heaviest holder, halved at the middle of its words, until every seat has some or no holder has two lines
+   * left. Parts nobody holds are cast first, as Fill evenly does. By the script's own numbers, never by who
+   * the reader is (PLAYS-DESIGN 12.4); deterministic, and only a proposal.
+   */
+  function shareLines(parts, seats, assignments, cast, words) {
+    const base = fillEvenly(parts, seats, assignments, cast, words);
+    const room = { kind: 'class', assignments: base.map((a) => ({ from: null, to: null, ...a })) };
+    const units = new Map();
+    for (let i = 0; i < cast.length; i++) {
+      const a = assignmentFor(room, cast, i);
+      if (!a) continue;
+      const k = `${a.part}|${a.from}|${a.to}|${a.seat}`;
+      if (!units.has(k)) units.set(k, { part: a.part, seat: a.seat, idx: [] });
+      units.get(k).idx.push(i);
+    }
+    const list = [...units.values()];
+    const held = new Set(list.map((u) => u.seat));
+    const empty = seats.filter((s) => !held.has(s.id)).map((s) => s.id);
+    const weight = (u) => u.idx.reduce((n, i) => n + (words[i] || 0), 0);
+    for (const seat of empty) {
+      const big = list.filter((u) => u.idx.length > 1).sort((a, b) => weight(b) - weight(a) || b.idx.length - a.idx.length)[0];
+      if (!big) break;
+      const half = weight(big) / 2;
+      let run = 0;
+      let at = 1;
+      for (let j = 0; j < big.idx.length - 1; j++) { run += words[big.idx[j]] || 0; at = j + 1; if (run >= half) break; }
+      list.push({ part: big.part, seat, idx: big.idx.splice(at) });
+    }
+    const whole = new Map();
+    for (let i = 0; i < cast.length; i++) whole.set(cast[i][1], (whole.get(cast[i][1]) || 0) + 1);
+    return list.map((u) => (u.idx.length === whole.get(u.part)
+      ? { part: u.part, seat: u.seat, from: null, to: null }
+      : { part: u.part, seat: u.seat, from: cast[u.idx[0]][0], to: cast[u.idx[u.idx.length - 1]][0] }));
+  }
+
   /**
    * Split by scene: a part's lines grouped at scene boundaries, as ranges `{ from, to, lines }` of
    * line ids of that part, in script order. The teacher gives each range a seat.
@@ -417,7 +460,7 @@ const ReadCore = (() => {
     normalizeCode, codeFromBytes, clockOffset, canLead, partsOf, whoReads, nextMine, leaderGone, liveMembers,
     NAME_MAX, cleanName, receiverOf, recordRefusal, leaderName, readerName, shouldRecord, settleJustDid, takeRows,
     canRemove, removable, roomOf, newer, castOf, mineIndexes, step, sceneStart, nextLine, waitingFor, refusal,
-    partFacts, seatTotals, fillEvenly, sceneRanges, toWire,
+    partFacts, seatTotals, fillEvenly, seatsWithoutLines, shareLines, sceneRanges, toWire,
   };
 })();
 if (typeof module !== 'undefined') module.exports = ReadCore;

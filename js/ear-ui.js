@@ -145,6 +145,7 @@ const EarUI = (() => {
     const undoBtn = h.el('button', { type: 'button', class: 'icon-btn rd-icon', 'aria-label': 'Undo', title: 'Undo', onclick: () => undo() }, kit.svg('undo'));
     const doneBtn = h.el('button', { type: 'button', class: 'btn os-next', onclick: () => finish() }, 'Done');
     const problem = h.el('div', { class: 'os-problem', role: 'alert', hidden: true });
+    const refusal = h.el('div', { class: 'os-problem os-refusal', role: 'alert', hidden: true });
     const note = h.el('p', { class: 'caption ec-note', role: 'status', hidden: true });
     const list = h.el('div', { class: 'ec-list', role: 'list', 'aria-label': 'Lines' });
     const scroller = h.el('div', { class: 'os-scroll' }, h.el('div', { class: 'os-page ec-page' },
@@ -167,7 +168,7 @@ const EarUI = (() => {
     dock.addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.preventDefault(); });
     body.replaceChildren(h.el('div', { class: 'os ec' },
       kit.bar({ out: 'close', outLabel: 'Close', onOut: () => kit.goBack(`?item=${encodeURIComponent(d.id)}`), titles: titleBtn, tools: [undoBtn], primary: doneBtn }),
-      problem, note, h.el('div', { class: 'ec-body' }, h.el('div', { class: 'ec-lines' }, scroller, backBtn), dock), sheets));
+      problem, refusal, note, h.el('div', { class: 'ec-body' }, h.el('div', { class: 'ec-lines' }, scroller, backBtn), dock), sheets));
 
     /* ---- What is kept: begun at the first change, never by looking ---- */
 
@@ -241,7 +242,7 @@ const EarUI = (() => {
       const had = parts.contains(document.activeElement) ? document.activeElement.dataset : null;
       parts.replaceChildren(...ps.map((p, i) => h.el('div', { class: 'ec-part', dataset: { hue: hueAt(p.name, ps) } },
         h.el('button', { type: 'button', class: 'ec-who', dataset: { part: p.name }, 'aria-pressed': String(p.name === who),
-          'aria-label': p.name, 'aria-keyshortcuts': i < 9 ? String(i + 1) : null, onclick: () => give(p.name) },
+          'aria-label': `${p.name}, ${p.lines === 1 ? '1 line' : `${p.lines} lines`}`, 'aria-keyshortcuts': i < 9 ? String(i + 1) : null, onclick: () => give(p.name) },
           h.el('span', { class: 'ec-num caption tabular', 'aria-hidden': 'true' }, i < 9 ? String(i + 1) : ''),
           h.el('span', { class: 'pl-face', dataset: { hue: hueAt(p.name, ps) }, 'aria-hidden': 'true' }, p.name.charAt(0)),
           h.el('i', { class: 'os-dot', 'aria-hidden': 'true' }),
@@ -446,11 +447,10 @@ const EarUI = (() => {
     let refusing = null;
     function refuse(why) {
       const words = why === 'no_such_line' ? 'No line is lit.' : kit.say(why);
-      where.textContent = words;
-      where.classList.add('refusal');
-      h.announce(words);
+      refusal.textContent = words;
+      refusal.hidden = false;
       clearTimeout(refusing);
-      refusing = setTimeout(() => { where.classList.remove('refusal'); if (my === seq) where.textContent = kit.castLine(S.count()); }, 2500);
+      refusing = setTimeout(() => { refusal.hidden = true; refusal.textContent = ''; }, 4000);
     }
     function give(name) { return press(() => S.give(name), name); }
     function undo() {
@@ -637,7 +637,7 @@ const EarUI = (() => {
     const onKey = (e) => {
       if (document.querySelector('dialog[open]') || e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
       const key = E.keyOf(e);
-      if (!key || (key.act === 'toggle' && e.target.closest('button, a'))) return;
+      if (!key || (key.act === 'toggle' && e.target.closest('button, a, [role="button"]'))) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       if (key.act === 'toggle') { if (!e.repeat) toggle(); } else if (key.act === 'back') back();

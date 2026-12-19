@@ -999,6 +999,7 @@ const Reader = (() => {
     return {
       root: st.root, flow: st.flow, script: st.script, lines: st.lines, barHost, el, sheet, storage,
       index: (id) => (ids.has(id) ? ids.get(id) : -1),
+      current: () => st.lines.slice(st.pos).find(n => n.classList.contains('rd-speech')) || null,
       go: (id, flash = false) => { const i = ids.get(id); if (i !== undefined) goIndex(st, i, { flash }); },
       /** A point mark moves words: lay out again, keeping the first line that starts on this page on screen. */
       relayout: () => {

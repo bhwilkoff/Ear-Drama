@@ -135,7 +135,7 @@ const Marks = (() => {
     const { el, script } = api;
     const storage = api.storage;
     const prefs = MC.prefs(storage);
-    const st = { all: [], lost: new Set(), show: prefs.show, hue: prefs.hue, failed: false, sel: null, editing: null, undo: null, detached: false };
+    const st = { all: [], lost: new Set(), show: prefs.show, hue: prefs.hue, failed: false, sel: null, editing: null, undo: null, added: null, detached: false };
 
     /* ---- Load: re-anchor to this revision, keep what moved ---- */
     {
@@ -226,16 +226,29 @@ const Marks = (() => {
       if (st.detached) return;
       const sel = window.getSelection();
       const pieces = sel && sel.rangeCount ? piecesOf(sel.getRangeAt(0)) : null;
-      if (pieces) { st.sel = pieces; st.editing = null; st.undo = null; paintBar(); return; }
+      if (pieces && st.sel && !bar.hidden && JSON.stringify(st.sel) === JSON.stringify(pieces)) return;
+      if (pieces) { const fresh = !st.sel; st.sel = pieces; st.editing = null; st.undo = null; st.added = null; paintBar(); if (fresh) say('Mark bar'); if (st.focusBar) { st.focusBar = false; const first = bar.querySelector('button'); if (first) first.focus(); } return; }
       st.sel = null;
-      if (!st.editing && !st.undo) hideBar();
+      if (!st.editing && !st.undo && !st.added) hideBar();
     }
 
     /* ---- The mark bar ---- */
 
     const bar = el('div', { class: 'mk-bar', role: 'toolbar', 'aria-label': 'Mark', hidden: true });
-    const wrap = el('div', { class: 'mk-wrap' }, bar);
+    const live = el('p', { class: 'sr-only', role: 'status', 'aria-live': 'polite' });
+    const wrap = el('div', { class: 'mk-wrap' }, bar, live);
     api.barHost.append(wrap);
+    const say = (words) => { live.textContent = ''; setTimeout(() => { live.textContent = words; }, 30); };
+    // The bar is a toolbar: the arrow keys move along it (G02).
+    bar.addEventListener('keydown', (e) => {
+      const dir = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (!dir) return;
+      const all = [...bar.querySelectorAll('button')];
+      const at = all.indexOf(document.activeElement);
+      if (at < 0) return;
+      e.preventDefault();
+      all[(at + dir + all.length) % all.length].focus();
+    });
     // A press on the bar never lets go of the selection it acts on.
     bar.addEventListener('pointerdown', (e) => { if (!e.target.closest('input, textarea')) e.preventDefault(); });
     bar.addEventListener('mousedown', (e) => e.preventDefault());
@@ -251,6 +264,8 @@ const Marks = (() => {
           ...['underline', 'breath', 'pause', 'beat', 'note'].map(k => btn({ 'aria-label': `${LABEL[k]} (${KEY_OF[k]})`, title: `${LABEL[k]} (${KEY_OF[k]})`, onclick: () => make(k) }, icon(k))));
       } else if (st.undo) {
         row.append(btn({ class: 'mk-btn mk-text', onclick: undo }, 'Undo'));
+      } else if (st.added) {
+        row.append(btn({ class: 'mk-btn mk-text', onclick: unmake }, 'Undo'));
       } else if (st.editing) {
         const m = st.all.find(x => x.id === st.editing);
         if (!m) { hideBar(); return; }
@@ -279,9 +294,22 @@ const Marks = (() => {
       persist();
       const sel = window.getSelection();
       if (sel) sel.removeAllRanges();
-      st.sel = null; st.undo = null; st.editing = null;
+      st.sel = null; st.undo = null; st.editing = null; st.added = made;
       redraw(made.some(m => !MC.SPAN.has(m.kind) || m.kind === 'note'));
-      if (st.failed) paintBar(); else hideBar();
+      paintBar();
+      say(`${LABEL[made[0].kind]} added`);
+      const stage = api.root.querySelector('.rd-stage');
+      if (stage && bar.contains(document.activeElement)) stage.focus({ preventScroll: true });
+    }
+    function unmake() {
+      if (!st.added) return;
+      for (const m of st.added) st.all = MC.remove(st.all, m.id).marks;
+      const point = st.added.some(m => !MC.SPAN.has(m.kind) || m.kind === 'note');
+      st.added = null;
+      persist();
+      redraw(point);
+      hideBar();
+      say('Mark removed');
     }
     function make(kind) {
       if (!st.sel) return;
@@ -303,9 +331,10 @@ const Marks = (() => {
       const r = MC.remove(st.all, id);
       st.all = r.marks;
       for (const m of r.removed) st.lost.delete(m.id);
-      st.undo = r.removed;
+      st.undo = r.removed; st.added = null;
       st.editing = null;
       persist();
+      say('Mark deleted');
       redraw(r.removed.some(m => !MC.SPAN.has(m.kind) || m.kind === 'note'));
       paintBar();
       if (notebook.open) paintNotebook();
@@ -318,6 +347,8 @@ const Marks = (() => {
       persist();
       redraw(point);
       hideBar();
+      say('Mark restored');
+      if (notebook.open) paintNotebook();
     }
     function redraw(relayout) {
       draw();
@@ -395,6 +426,7 @@ const Marks = (() => {
       const lost = st.all.filter(m => st.lost.has(m.id));
       const kids = [];
       if (st.failed) kids.push(warnRow());
+      if (st.undo) kids.push(el('div', { class: 'mk-nb-undo', role: 'status' }, el('span', { class: 'body' }, 'Deleted'), btn({ class: 'mk-btn mk-text', onclick: undo }, 'Undo')));
       if (!ms.length && !lost.length) kids.push(el('p', { class: 'caption rd-empty' }, 'Select words on the page to mark them.'));
       if (ms.length) {
         kids.push(el('ol', { class: 'mk-nb-list' }, ...ms.map(m => {
@@ -437,24 +469,38 @@ const Marks = (() => {
         }
       }
       if (!id) { dismiss(); return false; }
-      st.editing = id; st.undo = null; st.sel = null;
+      st.editing = id; st.undo = null; st.added = null; st.sel = null;
       paintBar();
       return true;
     }
     /** A selection is on the page: a tap there neither turns nor makes a line current. */
     const selecting = () => !!st.sel;
-    function dismiss() { if (st.editing || st.undo) { st.editing = null; st.undo = null; if (!st.sel) hideBar(); } }
+    function dismiss() { if (st.editing || st.undo || st.added) { st.editing = null; st.undo = null; st.added = null; if (!st.sel) hideBar(); } }
 
     function onKey(e) {
       if (st.detached || e.metaKey || e.ctrlKey || e.altKey || !api.root.isConnected) return;
       if (document.querySelector('dialog[open]')) return;
       const t = e.target;
       if (t && t.closest && t.closest('input, select, textarea, [contenteditable="true"]')) return;
-      if (e.key === 'Escape' && (st.sel || st.editing || st.undo)) {
+      if (e.key === 'Escape' && (st.sel || st.editing || st.undo || st.added)) {
         const sel = window.getSelection();
         if (sel) sel.removeAllRanges();
-        st.sel = null; st.editing = null; st.undo = null; hideBar();
+        st.sel = null; st.editing = null; st.undo = null; st.added = null; hideBar();
         e.preventDefault();
+        return;
+      }
+      // M selects the whole speech at the reader's place and moves into the bar: the way a keyboard makes a mark (G02).
+      if ((e.key === 'm' || e.key === 'M') && !st.sel && api.current && !(t && t.closest && t.closest('button, a, [role="button"]'))) {
+        const n = api.current();
+        if (!n) return;
+        const r = document.createRange();
+        r.selectNodeContents(n);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(r);
+        st.focusBar = true;
+        e.preventDefault(); e.stopPropagation();
+        onSelection();
         return;
       }
       const kind = KEYS[e.key.length === 1 ? e.key.toLowerCase() : ''];

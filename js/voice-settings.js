@@ -59,6 +59,7 @@ const VoiceSettings = (() => {
    * `repaint` runs when the probe settles. Low storage disables Download with the space left.
    */
   async function paintKokoro(node, h, repaint = () => {}) {
+    const mine = (node.dataset.paint = String(Number(node.dataset.paint || 0) + 1));
     const st = h.status();
     const kids = [];
     const name = el('span', { class: 'body' }, 'Kokoro voices');
@@ -97,6 +98,7 @@ const VoiceSettings = (() => {
         el('button', { type: 'button', class: 'btn btn-ghost vs-delete', onclick: () => h.remove() }, size ? `Delete (${mb(size)})` : 'Delete')),
       el('p', { class: 'caption vs-credit' }, ATTRIBUTION));
     }
+    if (node.dataset.paint !== mine) return;
     node.replaceChildren(...kids);
     node.dataset.state = st;
   }
@@ -184,15 +186,14 @@ const VoiceSettings = (() => {
       const device = sv.length
         ? el('ul', { class: 'vc-list', 'aria-label': 'Voices on this device, in order' }, ...sv.map((v, i) => rowFor(v, i, sv.length, all)))
         : el('p', { class: 'caption refusal' }, 'This browser has no voice on this device.');
-      const more = el('p', { class: 'caption vc-more-voices' }, 'Your system’s speech settings add voices.');
       if (kv.length) {
         // With Kokoro here the device's voices are the fallback: folded, as the person left them.
-        const det = el('details', { class: 'vs-device' }, el('summary', { class: 'caption vc-group' }, `On this device (${sv.length.toLocaleString('en-US')})`), device, more);
+        const det = el('details', { class: 'vs-device' }, el('summary', { class: 'caption vc-group' }, `On this device (${sv.length.toLocaleString('en-US')})`), device);
         det.open = deviceOpen === true;
         det.addEventListener('toggle', () => { deviceOpen = det.open; });
         kids.push(det);
       } else {
-        kids.push(el('h4', { class: 'caption vc-group' }, 'On this device'), device, more);
+        kids.push(el('h4', { class: 'caption vc-group' }, 'On this device'), device);
       }
       lists.replaceChildren(...kids);
     }
@@ -208,7 +209,6 @@ const VoiceSettings = (() => {
       el('h2', { id: 'voices-h', class: 'section-header vs-head', tabindex: '-1' }, 'Voices'),
       hifi,
       steps,
-      el('p', { class: 'caption vs-order' }, 'Parts you haven’t cast take the ticked voices in this order, the largest part first.'),
       lists);
     host.setAttribute('aria-labelledby', 'voices-h');
     const offVoices = StandInVoice.onVoices(paint);

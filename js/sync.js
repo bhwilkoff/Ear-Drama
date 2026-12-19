@@ -25,6 +25,11 @@ const Sync = (() => {
   let applying = false;
   let toCard = null;
 
+  const LAST_KEY = 'ed.lastAccount';
+  const OUT_KEY = 'ed.signedOutAt';
+  const read = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+  const keep = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* a blocked store: everything merges once */ } };
+
   function emit(kind) { listeners.forEach(fn => { try { fn(kind); } catch (e) { console.error(e); } }); }
 
   function quietly(fn) {
@@ -35,7 +40,11 @@ const Sync = (() => {
   async function doRun() {
     try {
       if (acct.state().merge_pending) {
-        const up = Store.syncUpload({ all: true, device: acct.device });
+        // The account this device last held gets everything; any other gets only what was played after that sign-out (Decision 099).
+        const last = read(LAST_KEY);
+        const since = last && last !== acct.state().user_id ? Number(read(OUT_KEY)) || 0 : 0;
+        const up = Store.syncUpload({ all: true, device: acct.device, since });
+        keep(LAST_KEY, null); keep(OUT_KEY, null);
         await acct.syncMerge(up);
         Store.markSynced(up);
         acct.update({ merge_pending: false, since: 0 });
@@ -114,13 +123,24 @@ const Sync = (() => {
   }
 
   /** Signed out here: the listening stays, and every row counts as unsent for the next account. */
-  async function signOut() {
+  async function signOut(keepListening = true) {
+    const id = acct.state() && acct.state().user_id;
     await acct.signOut();
-    Store.forgetSync();
+    if (typeof AgeGate !== 'undefined') AgeGate.forget(id);
+    if (keepListening) {
+      Store.forgetSync();
+      if (id) { keep(LAST_KEY, id); keep(OUT_KEY, String(Date.now())); }
+    } else {
+      Store.clearListening();
+      keep(LAST_KEY, null); keep(OUT_KEY, null);
+    }
     emit('signed-out');
   }
   async function deleteAccount(opts) {
+    const id = acct.state() && acct.state().user_id;
     const r = await acct.deleteAccount(opts);
+    if (typeof AgeGate !== 'undefined') AgeGate.forget(id);
+    keep(LAST_KEY, null); keep(OUT_KEY, null);
     Store.forgetSync();
     emit('signed-out');
     return r;

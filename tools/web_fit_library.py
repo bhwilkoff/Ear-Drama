@@ -96,7 +96,7 @@ PAGES = [('list=upnext', 'listen', "document.getElementById('lib-page-h').textCo
          ('side=make&productions=gut-albany', 'make', "document.getElementById('lib-page-h').textContent === 'The Albany Depot' && document.querySelectorAll('#library-body .play-row').length === 8"),
          ('list=upnext&probe=move', 'listen', MOVE_PROBE),
          ('probe=status', 'listen', STATUS_PROBE),
-         ('section=voices', 'listen', "document.getElementById('voices-more').open && !!document.getElementById('voices-h') && !!document.querySelector('#voices .vs-order')")]
+         ('section=voices', 'listen', "document.getElementById('voices-more').open && !!document.getElementById('voices-h') && !!document.querySelector('#voices .vs-head')")]
 PAGE_READY = ("!document.querySelector('#library-body .spinner') && (!!document.querySelector('#library-body .play-row, #library-body .g-row') "
               "|| !!document.getElementById('voices-h'))")
 

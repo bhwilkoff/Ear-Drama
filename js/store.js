@@ -157,7 +157,7 @@ const Store = (() => {
    * row this device has, stamping any kept before stamps existed; otherwise only
    * the rows the Worker does not have yet. At most 500 of each, newest first.
    */
-  function syncUpload({ all = false, device = 'web' } = {}) {
+  function syncUpload({ all = false, device = 'web', since = 0 } = {}) {
     const s = stamps();
     const now = Date.now();
     const pos = read(KEYS.positions, {});
@@ -173,7 +173,13 @@ const Store = (() => {
       if (!s.q && queue().length) s.q = { at: now, dirty: 1 };
       saveStamps(s);
     }
-    const pick = (map) => Object.keys(map).filter(k => all || map[k].dirty)
+    // Another account's sign-in sends only what was played after the last sign-out; the older rows are left behind (Decision 099).
+    if (since) {
+      for (const m of [s.h, s.f]) for (const k of Object.keys(m)) if (m[k].at <= since) m[k].dirty = 0;
+      if (s.q && s.q.at <= since) s.q.dirty = 0;
+      saveStamps(s);
+    }
+    const pick = (map) => Object.keys(map).filter(k => (all || map[k].dirty) && map[k].at > since)
       .sort((a, b) => map[b].at - map[a].at).slice(0, MAX_UPLOAD);
     const historyRows = pick(s.h).map(id => {
       const st = s.h[id];
@@ -188,7 +194,7 @@ const Store = (() => {
     const up = { device };
     if (historyRows.length) up.history = historyRows;
     if (followRows.length) up.follows = followRows;
-    if (s.q && (all || s.q.dirty)) up.queue = { items: queue().map(x => x.id).slice(0, MAX_UPLOAD), updated_at: s.q.at };
+    if (s.q && (all || s.q.dirty) && s.q.at > since) up.queue = { items: queue().map(x => x.id).slice(0, MAX_UPLOAD), updated_at: s.q.at };
     return up;
   }
 
@@ -357,6 +363,12 @@ const Store = (() => {
     }
   }
 
+  /** Sign-out's Clear: this device forgets what it played, quietly; nothing is marked removed for any account. */
+  function clearListening() {
+    write(KEYS.history, []); write(KEYS.positions, {}); write(KEYS.queue, []); write(KEYS.follows, []);
+    saveStamps({ h: {}, f: {}, q: null });
+  }
+
   /** Signed out or deleted: the listening stays here, and every row counts as unsent again. */
   function forgetSync() {
     const s = stamps();
@@ -368,5 +380,5 @@ const Store = (() => {
 
   return { position, savePosition, resumeAt, progress, history, addHistory, clearHistory, inProgress,
            queue, enqueue, dequeue, moveInQueue, inQueue, follows, isFollowing, toggleFollow, rate, setRate, recorderMode, setRecorderMode,
-           onChange, card, syncUpload, markSynced, hasPending, applyRemote, stubs, fillCards, forgetSync, forward };
+           onChange, card, syncUpload, markSynced, hasPending, applyRemote, stubs, fillCards, forgetSync, clearListening, forward };
 })();

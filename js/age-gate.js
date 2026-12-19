@@ -10,14 +10,22 @@ const AgeGate = (() => {
   'use strict';
   const KEY = 'ed.over13';
   const OLDEST = 120;
+  // The answer is the person's, never the device's (Decision 099): kept under the signed-in account's id, the session's when signed out.
+  const who = () => { try { const s = typeof API !== 'undefined' && API.account.signedIn() ? API.account.state() : null; return s && s.user_id ? s.user_id : null; } catch { return null; } };
+  const slot = () => { const id = who(); return id ? { area: 'localStorage', key: `${KEY}.${id}` } : { area: 'sessionStorage', key: `${KEY}.session` }; };
+  try { localStorage.removeItem(KEY); } catch { /* the old device-wide answer is never read */ }
 
   /** True when someone born in `birthYear` may be under 13 in `year`. */
   const isUnder13 = (birthYear, year) => year - birthYear <= 13;
 
   function stored() {
-    try { const v = localStorage.getItem(KEY); return v === '1' ? true : v === '0' ? false : null; } catch { return null; }
+    try { const s = slot(); const v = window[s.area].getItem(s.key); return v === '1' ? true : v === '0' ? false : null; } catch { return null; }
   }
-  function keep(over13) { try { localStorage.setItem(KEY, over13 ? '1' : '0'); } catch { /* asked again next time */ } }
+  function keep(over13) { try { const s = slot(); window[s.area].setItem(s.key, over13 ? '1' : '0'); } catch { /* asked again next time */ } }
+  /** Sign-out and account deletion take the answer with them. */
+  function forget(id) {
+    try { if (id) localStorage.removeItem(`${KEY}.${id}`); sessionStorage.removeItem(`${KEY}.session`); } catch { /* nothing kept */ }
+  }
 
   /** A typed birth year, or null: four digits, from this year back OLDEST years (PLAYS-DESIGN §2.16 rule 8). */
   const yearOf = (text, year) => {
@@ -72,6 +80,6 @@ const AgeGate = (() => {
     d.showModal();
   }
 
-  return { isUnder13, ask, stored, yearOf, KEY };
+  return { isUnder13, ask, stored, yearOf, forget, KEY };
 })();
 if (typeof module !== 'undefined') module.exports = AgeGate;

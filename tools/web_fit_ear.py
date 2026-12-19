@@ -590,7 +590,9 @@ def main():
             was = who()
             other = ev(f"[...document.querySelectorAll('.ec-who')].map(b => b.dataset.part).find(p => p !== {json.dumps(was[int(lk) - 1])})")
             ev(f"document.querySelector('[data-part=\"{other}\"]').click()")
-            if count() != 'This line has a take.': bad(f'a recorded line given to another part says {count()!r}')
+            said = json.loads(ev("JSON.stringify((() => { const n = document.querySelector('.os-refusal'); if (!n || n.hidden) return null; const r = n.getBoundingClientRect(); return { text: n.textContent, cut: n.scrollWidth > n.clientWidth + 1, on: r.top >= 0 && r.bottom <= innerHeight }; })())"))
+            if not said or said['text'] != 'This line has a take.' or said['cut'] or not said['on']: bad(f'a recorded line given to another part says {said!r}, want the whole refusal in the alert strip (G06)')
+            if count().startswith('This line'): bad('the refusal is written into the bar\'s one-line count (G06)')
             if who() != was: bad('a recorded line moved to another part')
             if w in (375, 1440): shot('locked')
             # The parts page: Leave out everything below, one step, one Undo.

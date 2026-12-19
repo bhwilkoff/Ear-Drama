@@ -425,6 +425,22 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   default (Apple has none), minSdk, allowBackup and the Wear module (owner decisions pending). The
   "Expression is unused" warning in AppRoot is older than this work and is a defect to clear.
 
+### Tick 27, 2026-12-19: the web make flow, shared devices and Recorded (P04; 1.2.36), and a red main
+- WK-01 (the board says "N names have no lines." and "Share lines" gives each name a run), WK-02, WK-03
+  (Start recording under 12 Tab presses), WK-04, WK-09 (Show on screen), WK-16, WK-22, and gap-web-make
+  G01 (Better voices no longer opens over a join link), G02, G03, G04, G06, G07, G09 to G18, G23, G25 to
+  G28; ruling 099 (per-account age answer, Keep or Clear at sign-out, Clear this device, the limit counts
+  only local unshared ear dramas) and ruling 100's web UI (Recorded, Play, Save a copy, Share where files
+  can be shared; WAV until the encoder lands). Not done: the P04 items W17 to W19, W23, W32 to W40 not
+  touched, G19, G21 (words sweep), G22, G24, G29; G08's class-seat second sign-out step; the Show on
+  screen scaling was unmeasured (headless Chrome never enters full screen).
+- **web-fit is red on main and was not checked by me after the redesign merge**: two live-data causes.
+  (1) `home`: "a show appears twice on Home: lightsout": a real defect (one show in two Home shelves, or
+  one show under two keys: CT-05's "Lights Out x3"). (2) `pages`: the gate picks a person from the live
+  data; "AQ" has a Q whose tail puts the monogram 2.6% off center: the gate is data-dependent. Fix: Home
+  must never repeat a show; the pages gate uses fixture people, not live data. A change is not done
+  until `web-fit` is green on main: I read it after the next push, not before.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

@@ -45,12 +45,16 @@ const ShareCard = (() => {
         setTimeout(() => { share.textContent = 'Share link'; }, 2000);
       } catch { fallback.hidden = false; fallback.select(); }
     } }, 'Share link');
-    return el('div', { class: `share-card${row ? ' sc-row' : ''}${big ? ' sc-big' : ''}` },
+    // The projector view: the card alone, as large as the window (WK-09). Absent where the browser has no full screen.
+    const screen = row || !(typeof document !== 'undefined' && document.fullscreenEnabled) ? null
+      : el('button', { type: 'button', class: 'btn btn-ghost sc-screen', onclick: () => { card.requestFullscreen().catch(() => {}); } }, 'Show on screen');
+    const card = el('div', { class: `share-card${row ? ' sc-row' : ''}${big ? ' sc-big' : ''}`, onclick: () => { if (document.fullscreenElement === card) document.exitFullscreen().catch(() => {}); } },
       qr(url, `QR code for ${address}`),
       el('div', { class: 'sc-text' },
         el('p', { class: 'body-strong sc-address' }, address),
         el('p', { class: 'sc-code tabular', 'aria-label': JoinCore.spoken(code) }, JoinCore.grouped(code)),
-        row ? null : share, row ? null : fallback));
+        row ? null : share, screen, row ? null : fallback));
+    return card;
   }
 
   return { make, qr };

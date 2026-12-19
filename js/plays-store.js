@@ -369,7 +369,7 @@ const PlayStore = (() => {
        * and `loadSound` reach the pack and the person's own sounds; a performed cue is
        * a take read from here. A mix made without missing sounds is never recorded as current.
        */
-      async renderMix(id, makeContext, { resolveSound = null, loadSound = null, withoutMissing = false } = {}) {
+      async renderMix(id, makeContext, { resolveSound = null, loadSound = null, withoutMissing = false, release = null, onProgress = null } = {}) {
         const p = store.production(id);
         const script = p && await store.script(p);
         if (!p || !script) throw new Error('production not found');
@@ -379,22 +379,18 @@ const PlayStore = (() => {
           if (existing !== null) return new Blob([existing], { type: 'audio/wav' });
         }
         const timeline = C.buildTimeline(script, p, { resolveSound, withoutMissing });
-        const blob = await C.renderMix(timeline, async (placement) => {
-          if (placement.takeID || (placement.src && placement.src.take)) return C.decodeWav(await store.readTake(id, placement.file)).samples;
-          if (!loadSound) throw new C.MixFailure('missingSounds', [placement.soundID]);
-          return loadSound(placement);
-        }, makeContext);
+        let blob;
+        try {
+          blob = await C.renderMix(timeline, async (placement) => {
+            if (placement.takeID || (placement.src && placement.src.take)) return C.decodeWav(await store.readTake(id, placement.file)).samples;
+            if (!loadSound) throw new C.MixFailure('missingSounds', [placement.soundID]);
+            return loadSound(placement);
+          }, makeContext, { onProgress });
+        } finally { if (release) release(); }
         await backend.put(mixPath(id), await blob.arrayBuffer());
         const latest = store.production(id);
         if (latest && !(timeline.left && timeline.left.length)) await store.save({ ...latest, mixedFrom: from });
         return blob;
-      },
-
-      /** Someone listened from the top to the end: the play is finished (§2.7). */
-      async markListenedThrough(id, from) {
-        const p = store.production(id);
-        if (!p || C.fingerprint(p) !== from) return;
-        await store.save({ ...p, listenedThrough: true });
       },
 
       /**
@@ -402,14 +398,23 @@ const PlayStore = (() => {
        * speaking line is human (owner 2026-10-23), rendered first if missing or stale.
        * Refused otherwise (§5 rule 4).
        */
-      async exportMix(id, makeContext, opts = {}) {
+      async mixFile(id, makeContext, opts = {}) {
         const p = store.production(id);
         const script = p && await store.script(p);
         if (!p || !script || !C.isComplete(p, script)) throw new C.MixFailure('unfinished');
-        const blob = await store.renderMix(id, makeContext, opts);
+        const wav = C.decodeWav(await (await store.renderMix(id, makeContext, opts)).arrayBuffer());
+        return PlaysEncode.encode(wav.samples, wav.sampleRate, p.title);
+      },
+
+      async exportMix(id, makeContext, opts = {}) {
+        store.saveFile(await store.mixFile(id, makeContext, opts));
+      },
+
+      /** Save a copy: the browser's own download of a finished file. */
+      saveFile(file) {
         const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = `${p.title.replace(/[\\/:*?"<>|]+/g, '').trim() || 'Play'}.wav`;
+        a.href = URL.createObjectURL(file.blob);
+        a.download = file.name;
         document.body.append(a);
         a.click();
         a.remove();

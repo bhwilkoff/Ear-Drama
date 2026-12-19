@@ -287,6 +287,20 @@ def main():
                 settle()
                 if ev("!!document.querySelector('dialog[open]')"): bad(f'{name}: a notebook row did not close the notebook')
                 if not ev(f"__mk.vis(document.getElementById({J(Cc)}))"): bad(f'{name}: the notebook jump did not show {Cc}')
+                # The keyboard: M takes the speech at the reader's place into the bar, a mark made there is announced and can be undone (G02, G15).
+                have = len(json.loads(ev(f"JSON.stringify(__mk.stored({J(sid)}))")))
+                ev("getSelection().removeAllRanges(); document.activeElement.blur && document.activeElement.blur(); __mk.key('m'); true")
+                if not wait("(() => { const b = document.querySelector('.mk-bar'); return !!b && !b.hidden && b.contains(document.activeElement); })()", f'{name}: M did not move focus into the mark bar', 5): continue
+                if not ev("document.querySelector('.mk-wrap [role=status]') !== null"): bad(f'{name}: the mark bar has no live region')
+                ev("__mk.click('Underline')")
+                settle()
+                if len(json.loads(ev(f"JSON.stringify(__mk.stored({J(sid)}))"))) != have + 1: bad(f'{name}: a mark made from the keyboard was not stored')
+                if not wait("document.querySelector('.mk-bar .mk-text')", f'{name}: no Undo after a mark is made', 3): continue
+                if 'added' not in (ev("document.querySelector('.mk-wrap [role=status]').textContent") or ''): bad(f'{name}: a made mark is not announced')
+                ev("document.querySelector('.mk-bar .mk-text').click()")
+                settle()
+                if len(json.loads(ev(f"JSON.stringify(__mk.stored({J(sid)}))"))) != have: bad(f'{name}: Undo did not take the made mark away')
+                ev("__mk.key('Escape')")
                 # Reload: the marks come back from the device.
                 if not open_reader(sid, A): continue
                 if ev("document.querySelectorAll('.mk').length") != 4 or ev("__mk.hl('ed-mk-green').length") != 1: bad(f'{name}: marks not restored after a reload')

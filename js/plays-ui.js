@@ -24,6 +24,7 @@ const PlaysUI = (() => {
   let performerName = '';
   /** The listen-through's rendered mix, kept for this page only: { id, from, url }. */
   let mix = null;
+  let mixed = null;
   /** The live listen-through on the production page, ended when the page changes. */
   let listen = null;
   /** The voice pickers' preview voice, and the cast sheet's voiceschanged unsubscribe (§2.8). */
@@ -112,8 +113,8 @@ const PlaysUI = (() => {
   const cues = (n) => (!n ? 'Add sounds' : n === 1 ? '1 cue' : `${num.format(n)} cues`);
 
   function progressLine(p, script) {
-    if (C.isFinished(p)) return 'Finished';
     if (!script) return '';
+    if (C.isComplete(p, script)) return 'Recorded';
     const total = C.speechLineIDs(script).length;
     const voiced = total - C.missingSpeech(p, script).length;
     return `${num.format(voiced)} of ${lines(total)} recorded`;
@@ -466,11 +467,18 @@ const PlaysUI = (() => {
     if (have) return have.id;
     const whole = await API.playScript(row.id);
     if (!whole) throw new Error('script not found');
-    if (C.secondProductionNeedsAccount(store.productions, API.account.signedIn())) {
-      throw Object.assign(new Error('A second production needs an account.'), { account: true });
+    if (C.secondNeedsAccount(store.productions, API.account.signedIn(), (id) => !!store.share(id))) {
+      throw Object.assign(new Error('A second ear drama needs an account.'), { account: true, limit: limitOffer(store) });
     }
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     return (await store.create(whole, { range, heading: scene.heading })).id;
+  }
+
+  /** The refusal's second way on (Decision 099): when exactly one ear drama counts, Delete {title} frees the place. */
+  function limitOffer(s) {
+    const mine = C.limitHolders(s.productions, (id) => !!s.share(id));
+    if (mine.length !== 1) return {};
+    return { remove: { title: mine[0].title, run: () => s.delete(mine[0].id) } };
   }
 
   /* ---- Start an ear drama (§2.1): a play's page and Surprise both offer it ---- */
@@ -488,9 +496,9 @@ const PlaysUI = (() => {
         const whole = Array.isArray(script.lines) ? script : await API.playScript(script.id);
         if (!whole) throw new Error('script not found');
         // Signed out, a second production asks for an account here, with the reason (Decision 079).
-        if (C.secondProductionNeedsAccount(store.productions, API.account.signedIn())) {
+        if (C.secondNeedsAccount(store.productions, API.account.signedIn(), (id) => !!store.share(id))) {
           start.disabled = false;
-          if (typeof AccountUI !== 'undefined') AccountUI.openSheet({ reason: 'A second production needs an account.' });
+          if (typeof AccountUI !== 'undefined') AccountUI.openSheet({ reason: 'A second ear drama needs an account.', ...limitOffer(store) });
           return;
         }
         const p = await store.create(whole);
@@ -1173,6 +1181,12 @@ const PlaysUI = (() => {
   function sharedListen(rec, local, script, pid, me, rerender, lead = true) {
     const box = listenThrough(store.production(local.id), script, rerender, { lead });
     const own = S.ownState(rec, me);
+    // Every line is taken but this device lacks some of the takes: the file is made where they are (Decision 100).
+    if (rec.director !== me && C.speechLineIDs(script).every((l) => S.mergedChosen(store.production(local.id), script, rec, me)[l])
+        && !C.isComplete(store.production(local.id), script)) {
+      const d = (rec.members || []).find((m) => m.user_id === rec.director);
+      box.append(h.el('p', { class: 'caption', role: 'status' }, `The recording is on ${(d && d.display_name) || 'the director'}\u2019s device.`));
+    }
     if (rec.director === me && !(own && own.held)) holdPickup(rec, local, script, pid, me, rerender, box);
     if (rec.hidden_takes) {
       box.append(h.el('p', { class: 'caption' }, rec.hidden_takes === 1 ? '1 take is hidden from you.'
@@ -1355,71 +1369,85 @@ const PlaysUI = (() => {
       box.append(along);
       return box;
     }
+    box.classList.add('pl-recorded');
+    box.setAttribute('aria-label', 'Recorded');
     const from = C.fingerprint(p);
     const status = h.el('p', { class: 'caption', role: 'status' });
+    const bar = h.el('progress', { class: 'pl-mixing', max: '1', value: '0', 'aria-label': 'Mixing', hidden: true });
     const slot = h.el('div', { class: 'listen-slot' });
-    const finished = C.isFinished(p);
-    const play = h.el('button', { type: 'button', class: 'btn btn-primary', onclick: () => prepare(true) },
-      svg('play', 'i-inline'), finished ? 'Play' : 'Listen through');
+    const canShare = typeof navigator !== 'undefined' && typeof navigator.canShare === 'function' && typeof navigator.share === 'function'
+      && (() => { try { return navigator.canShare({ files: [new File([''], 'a.wav', { type: 'audio/wav' })] }); } catch { return false; } })();
+    const play = h.el('button', { type: 'button', class: lead ? 'btn btn-primary' : 'btn' }, svg('play', 'i-inline'), 'Play');
+    const share = canShare ? h.el('button', { type: 'button', class: 'btn' }, 'Share') : null;
+    const copy = h.el('button', { type: 'button', class: 'btn' }, 'Save a copy');
+    const buttons = [play, share, copy].filter(Boolean);
+    const wait = (on, words) => {
+      buttons.forEach((b) => { b.disabled = on; });
+      bar.hidden = !on;
+      if (on) bar.value = 0;
+      status.textContent = on ? 'Mixing' : words || '';
+    };
 
-    function attach(autoplay) {
-      const audio = h.el('audio', { class: 'mix-audio', controls: true, preload: 'auto', src: mix.url,
-                                    'aria-label': `${p.title}, the mix` });
+    /** The file, made once for these takes: Mixing with its bar, then the same file for Play, Share and Save a copy. */
+    async function fileOf(without) {
+      if (mixed && mixed.id === p.id && mixed.from === from && !without) return mixed.file;
+      const opts = await soundOpts(without);
+      const file = await store.mixFile(p.id, LiveAudio.offlineContext, { ...opts, onProgress: (d, t) => { bar.value = d / t; } });
+      if (!without) mixed = { id: p.id, from, file };
+      return file;
+    }
+    function attach(file, autoplay) {
+      if (mix) URL.revokeObjectURL(mix.url);
+      mix = { id: p.id, from, url: URL.createObjectURL(file.blob) };
+      const audio = h.el('audio', { class: 'mix-audio', controls: true, preload: 'auto', src: mix.url, 'aria-label': `${p.title}, the recording` });
       audio.muted = muted;
-      let last = 0;
-      let skipped = false;
-      audio.addEventListener('timeupdate', () => { if (!audio.seeking) last = audio.currentTime; });
-      audio.addEventListener('seeking', () => { if (audio.currentTime > last + 1) skipped = true; });
       audio.addEventListener('play', () => { if (typeof Player !== 'undefined') Player.pause(); });
-      audio.addEventListener('ended', async () => {
-        if (skipped || C.isFinished(store.production(p.id))) return;
-        await store.markListenedThrough(p.id, from);
-        h.announce('Finished');
-        rerender();
-      });
       slot.replaceChildren(audio);
-      play.remove();
       if (autoplay) audio.play().catch(() => {});
     }
 
-    /** A sound this device lacks refuses the mix, naming it, with Export without them (B32 §7). */
+    /** A sound this device lacks refuses the mix, naming it, with Save without them (B32 §7). */
     function missingBox(err, retry) {
       status.replaceChildren(h.el('span', { class: 'pl-warn', role: 'alert' }, svg('warn', 'i-inline'), SoundStudio.missingLine(err.detail || [])),
         h.el('span', { class: 'actions' },
-          h.el('button', { type: 'button', class: 'btn', onclick: () => { status.textContent = ''; retry(true); } }, 'Export without them'),
-          h.el('button', { type: 'button', class: 'btn btn-way', onclick: () => { status.textContent = ''; play.disabled = false; } }, 'Cancel')));
+          h.el('button', { type: 'button', class: 'btn', onclick: () => { status.textContent = ''; retry(true); } }, 'Save without them'),
+          h.el('button', { type: 'button', class: 'btn btn-way', onclick: () => { status.textContent = ''; } }, 'Cancel')));
     }
     const soundOpts = (without) => (typeof SoundStudio !== 'undefined' ? SoundStudio.mixOptions(store, store.production(p.id), { without }) : Promise.resolve({}));
     const isMissing = (err) => err instanceof C.MixFailure && err.kind === 'missingSounds';
 
-    async function prepare(autoplay, without = false) {
-      play.disabled = true;
-      status.textContent = 'Mixing';
-      try {
-        const blob = await store.renderMix(p.id, LiveAudio.offlineContext, await soundOpts(without));
-        if (mix) URL.revokeObjectURL(mix.url);
-        mix = { id: p.id, from, url: URL.createObjectURL(blob) };
-        status.textContent = '';
-        attach(autoplay);
-      } catch (err) {
-        console.error(err);
-        if (isMissing(err)) { missingBox(err, (w) => prepare(autoplay, w)); return; }
-        status.textContent = 'The mix did not render.';
-        play.disabled = false;
-      }
+    /** One press: mix (or take the mix made), then `then(file)`; a failure leaves every take as it was and offers Try again. */
+    function act(then) {
+      const go = async (without = false) => {
+        wait(true);
+        try {
+          const file = await fileOf(without);
+          wait(false);
+          await then(file);
+        } catch (err) {
+          console.error(err);
+          wait(false);
+          if (err && err.name === 'AbortError') return;
+          if (isMissing(err)) { missingBox(err, go); return; }
+          status.replaceChildren('The mix did not render. ', h.el('button', { type: 'button', class: 'btn btn-way', onclick: () => go() }, 'Try again'));
+        }
+      };
+      return () => go();
     }
+    play.addEventListener('click', act((file) => attach(file, true)));
+    if (share) {
+      share.addEventListener('click', act(async (file) => {
+        await navigator.share({ files: [new File([file.blob], file.name, { type: file.type })], title: p.title });
+      }));
+    }
+    copy.addEventListener('click', act((file) => {
+      store.saveFile(file);
+      status.textContent = 'Saved to your downloads.';
+    }));
 
-    box.append(play, slot, status);
-    if (mix && mix.id === p.id && mix.from === from) attach(false);
+    box.append(h.el('div', { class: 'actions' }, ...buttons), bar, status, slot);
+    if (mix && mix.id === p.id && mix.from === from && mixed && mixed.id === p.id && mixed.from === from) attach(mixed.file, false);
     box.append(along);
-    const exportIt = async (without = false) => {
-      try { await store.exportMix(p.id, LiveAudio.offlineContext, await soundOpts(without)); } catch (err) {
-        console.error(err);
-        if (isMissing(err)) { missingBox(err, (w) => exportIt(w)); return; }
-        status.textContent = 'The mix did not export.';
-      }
-    };
-    box.append(h.el('div', { class: 'actions' }, h.el('button', { type: 'button', class: 'btn', onclick: () => exportIt() }, 'Export')));
     return box;
   }
 
@@ -1919,7 +1947,7 @@ const PlaysUI = (() => {
     return renderScript(body, my, r.p.get('play'));
   }
 
-  return { openStore, render, renderInvite, renderDrama, dramaAlongFor, renderDramas, newDramas, openParts, recordScene, renderMine: (body, helpers, opts) => { watchAccount(); return renderMine(body, helpers, opts); }, making, classDoor, CLASS_READERS, openShared: openRemote,
+  return { limitOffer, openStore, render, renderInvite, renderDrama, dramaAlongFor, renderDramas, newDramas, openParts, recordScene, renderMine: (body, helpers, opts) => { watchAccount(); return renderMine(body, helpers, opts); }, making, classDoor, CLASS_READERS, openShared: openRemote,
     /** A production's Listen through box for another page (the class page's play card); one at a time, as here. */
     listenBox: (helpers, localId, script, rerender) => { h = h || helpers; return listenThrough(store.production(localId), script, rerender); }, startButton, readLink, leave, fingerprint, BOARD };
 })();
