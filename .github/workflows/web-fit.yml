@@ -63,6 +63,11 @@ jobs:
           done
           [ "${ok:-}" = 1 ] || { echo "::error::the published catalog (eardrama.org/data) did not answer five times; the gates that read it cannot run"; exit 1; }
 
+      - name: The play library the plays and scene gates read
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 tools/fetch_play_library.py catalog/out/plays-library
+
       - name: Run every web_fit gate
         id: fit
         env:
