@@ -1,5 +1,6 @@
 package com.example.appname.account
 
+import androidx.core.content.edit
 import com.example.appname.data.IdForwarding
 import com.example.appname.data.LocalChanges
 import com.example.appname.data.UserStore
@@ -115,7 +116,7 @@ class SyncEngine(
  * student's listening never lands in the next student's account.
  */
 class SignOutMemory(private val prefs: android.content.SharedPreferences) {
-    fun remember(userId: String, at: Long) = prefs.edit().putString("account", userId).putLong("at", at).apply()
+    fun remember(userId: String, at: Long) = prefs.edit { putString("account", userId); putLong("at", at) }
 
     /** The cut-off for the merge into [userId]: 0 sends everything. */
     fun mergeAfter(userId: String): Long {
