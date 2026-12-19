@@ -27,9 +27,9 @@ on:
   workflow_dispatch:
     inputs:
       track:
-        description: "internal (default) | beta | production"
+        description: "internal (default) | alpha (closed testing) | beta (open testing) | production"
         type: choice
-        options: [internal, beta, production]
+        options: [internal, alpha, beta, production]
         default: internal
       notes:
         description: "release notes shown on Play"
@@ -40,9 +40,14 @@ on:
         type: string
         default: ""
       promote:
-        description: "versionCode to promote to production instead of building"
+        description: "versionCode to promote instead of building"
         type: string
         default: ""
+      promote_to:
+        description: "track a promotion moves it to: alpha (closed testing) | beta | production"
+        type: choice
+        options: [production, alpha, beta]
+        default: production
 
 permissions:
   contents: write
@@ -90,16 +95,17 @@ jobs:
           printf '%s' "$PLAY_JSON" > "$HOME/.config/play/service-account.json"
 
       # ── promotion path: no build at all, just move an existing build ──────
-      - name: Promote an existing build to production
+      - name: Promote an existing build
         if: ${{ inputs.promote != '' }}
         env:
           PLAY_SERVICE_ACCOUNT_JSON: /home/runner/.config/play/service-account.json
           PLAY_PACKAGE: app.eardrama
           PROMOTE: ${{ inputs.promote }}
+          PROMOTE_TO: ${{ inputs.promote_to }}
           ROLLOUT: ${{ inputs.rollout }}
         run: |
           set -euo pipefail
-          ARGS=(--version-code "$PROMOTE" --to production)
+          ARGS=(--version-code "$PROMOTE" --to "$PROMOTE_TO")
           if [ -n "$ROLLOUT" ]; then ARGS+=(--rollout "$ROLLOUT"); fi
           python3 tools/play_promote.py "${ARGS[@]}"
 
@@ -149,7 +155,7 @@ jobs:
       - name: Build the signed bundle
         if: ${{ inputs.promote == '' }}
         working-directory: android
-        run: ./gradlew --no-daemon bundleRelease
+        run: ./gradlew --no-daemon :app:bundleRelease
 
       - name: Refuse an unsigned bundle
         if: ${{ inputs.promote == '' }}
@@ -218,7 +224,7 @@ jobs:
         run: |
           {
             if [ -n "${{ inputs.promote }}" ]; then
-              echo "### Promoted versionCode ${{ inputs.promote }} to production"
+              echo "### Promoted versionCode ${{ inputs.promote }} to ${{ inputs.promote_to }}"
             else
               echo "### Android ${{ steps.ver.outputs.name }} (versionCode ${{ steps.ver.outputs.code }}) → ${{ inputs.track }}"
               echo ""
