@@ -248,7 +248,7 @@ def main():
     print(f"     Chrome: {runs[0][1]['ua'] if runs else '?'}")
     for label, r in runs:
         check(label, r, shots or work, say)
-    print(f'{"FAIL" if problems else "PASS"}: {problems} problems')
+    print(f'{"FAIL" if problems else "PASS"}: {problems} problems (this Chrome takes the {runs[0][1]["kind"] if runs else "?"} rung)')
     return 1 if problems else 0
 
 
