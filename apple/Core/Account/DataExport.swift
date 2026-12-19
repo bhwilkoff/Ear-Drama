@@ -5,6 +5,11 @@ import Foundation
 // the system's share or save sheet; nothing is uploaded. Same keys as js/export.js (docs/EXPORT.md).
 
 nonisolated struct DataExport: Sendable, Equatable {
+    /// Rows by id; two stored ids that forward to one row return it twice, and the first stands (G18).
+    static func index<Row>(_ rows: [Row], by key: KeyPath<Row, String>) -> [String: Row] {
+        Dictionary(rows.map { ($0[keyPath: key], $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
     struct History: Sendable, Equatable {
         var episode: String
         var title: String?

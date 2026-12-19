@@ -9,15 +9,28 @@ struct MiniPlayer_iOS: View {
 
     var body: some View {
         if let item = player.item {
+            let failure = PlayRefusal.line(playerError: player.errorMessage, notice: store.playNotice)
             HStack(spacing: Spacing.s3) {
                 Button {
                     store.isPlayerPresented = true
                 } label: {
-                    GrammarRow(visual: .window(item.episode.seriesWindowArt ?? item.face?.art,
-                                               name: item.episode.seriesName, genre: item.episode.seriesGenre),
-                               title: item.episode.displayTitle,
-                               sub: [item.episode.seriesName, AirDate.display(item.episode.airDate)])
-                        .contentShape(Rectangle())
+                    Group {
+                        if let failure {
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(verbatim: item.episode.displayTitle).font(TypeRamp.bodyStrong).foregroundStyle(Color.brandText)
+                                Label(failure, systemImage: "exclamationmark.triangle")
+                                    .font(TypeRamp.caption).foregroundStyle(Color.semanticError)
+                            }
+                            .lineLimit(1)
+                            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+                        } else {
+                            GrammarRow(visual: .window(item.episode.seriesWindowArt ?? item.face?.art,
+                                                       name: item.episode.seriesName, genre: item.episode.seriesGenre),
+                                       title: item.episode.displayTitle,
+                                       sub: [item.episode.seriesName, AirDate.display(item.episode.airDate)])
+                        }
+                    }
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Now playing: \(item.episode.displayTitle), \(item.episode.seriesName)")
@@ -48,6 +61,7 @@ struct MiniPlayerAccessory_iOS: View {
 
     var body: some View {
         if let item = player.item {
+            let failure = PlayRefusal.line(playerError: player.errorMessage, notice: store.playNotice)
             HStack(spacing: Spacing.s3) {
                 Button {
                     store.isPlayerPresented = true
@@ -59,7 +73,11 @@ struct MiniPlayerAccessory_iOS: View {
                             Text(verbatim: item.episode.displayTitle)
                                 .font(TypeRamp.bodyStrong)
                                 .foregroundStyle(Color.brandText)
-                            if placement != .inline {
+                            if let failure {
+                                Label(failure, systemImage: "exclamationmark.triangle")
+                                    .font(TypeRamp.caption)
+                                    .foregroundStyle(Color.semanticError)
+                            } else if placement != .inline {
                                 Text(verbatim: item.episode.seriesName)
                                     .font(TypeRamp.caption)
                                     .foregroundStyle(Color.brandTextMuted)
@@ -107,6 +125,7 @@ struct PlayerSheet_iOS: View {
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @State private var transcriptOpen = false
+    @State private var queueOpen = false
     @State private var sheetSize: CGSize = .zero
     @State private var radioPrefs = RadioPrefs.shared
 
@@ -114,6 +133,9 @@ struct PlayerSheet_iOS: View {
         NavigationStack {
             arranged
                 .toolbar { toolbar }
+                .sheet(isPresented: $queueOpen) {
+                    PlayerQueuePane().presentationDetents([.medium, .large])
+                }
                 .sheet(isPresented: $transcriptOpen) {
                     if let url = player.item?.episode.transcriptURL { TranscriptSheet_iOS(url: url) }
                 }
@@ -191,7 +213,12 @@ struct PlayerSheet_iOS: View {
         }
         if let item = player.item {
             ToolbarItemGroup(placement: .primaryAction) {
-                PlayerQueueButton(episodeID: item.episode.id)
+                if panes {
+                    PlayerQueueButton(episodeID: item.episode.id)
+                } else {
+                    Button { queueOpen = true } label: { Label("Up next", systemImage: "list.bullet") }
+                        .accessibilityIdentifier("player-queue")
+                }
                 PlayerShareLink(episode: item.episode)
             }
         }
@@ -277,7 +304,7 @@ struct PlayerSheet_iOS: View {
                 #endif
                 // Beside the queue pane the line would say what the pane already lists.
                 if !panes, let next = player.upNext.first {
-                    Text("Next: \(next.displayTitle)")
+                    Text("Next part: \(next.displayTitle)")
                         .font(TypeRamp.caption)
                         .foregroundStyle(Color.brandTextMuted)
                         .lineLimit(1)
@@ -335,5 +362,24 @@ struct RoutePicker_iOS: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: AVRoutePickerView, context: Context) {}
+}
+#endif
+
+#if os(iOS)
+/// A Play that could not start with nothing playing yet: the one line, where the mini player would be.
+struct PlayNoticeLine_iOS: View {
+    @Environment(AudioPlayer.self) private var player
+    @Environment(AppStore.self) private var store
+
+    var body: some View {
+        if player.item == nil, let notice = store.playNotice {
+            Label(notice, systemImage: "exclamationmark.triangle")
+                .font(TypeRamp.caption)
+                .foregroundStyle(Color.semanticError)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .padding(.horizontal, Spacing.s4)
+                .onTapGesture { store.playNotice = nil }
+        }
+    }
 }
 #endif

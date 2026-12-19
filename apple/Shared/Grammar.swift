@@ -688,6 +688,8 @@ struct GrammarRow: View {
                         .foregroundStyle(Color.brandOnPrimary)
                         .frame(width: 36, height: 36)
                         .background(Circle().fill(Color.brandPrimary))
+                        .frame(width: Hit.minimum, height: Hit.minimum)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.borderless)
                 .accessibilityLabel(playLabel ?? "Play \(title)")

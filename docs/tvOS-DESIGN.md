@@ -455,7 +455,9 @@ The only shapes; a new one needs a new rule.
 
 ## §6 Focus contract
 
-- **§6.1 The unbreakable rules**: dark-first, the 29 pt body floor, the
+- **§6.1 The unbreakable rules**: dark-first (the app forces the dark scheme
+  on the TV: `EarDramaApp.colorScheme(door:)`, so the white focus rings and
+  AirPlay glyph never meet a white page, F3), the 29 pt body floor, the
   90 by 60 safe area (every screen pads 90 horizontally and 60
   vertically), Back sacred, everything reachable, **never
   `.buttonStyle(.plain)`** (it destroys focusability; cards are `.card`).
@@ -589,7 +591,7 @@ The rights line, the transcript label, and volume leveling are as in
   (`SearchScreen_tvOS` passes `network: nil`).
 - **Library has no Played section**, and Remove from History does not
   ask first, so focus is left to the engine afterward (§6.4).
-- **Search has no loading state** (`SearchScreen_tvOS`).
+- Search shows a spinner until the typed words are answered (December 2026, F5), and the Plays scope narrows by the words (F4).
 - **Every shared-Core item in `docs/iOS-DESIGN.md` §12** holds here too:
   the queue rule, the resume and "played" windows, the untitled
   fallback, and seasons as sections. The player's numbers are Decision

@@ -94,10 +94,19 @@ struct EarDramaApp: App {
         _room = State(initialValue: room)
     }
 
+    /// The living room is dark-first (tvOS-DESIGN §6.1): the TV never follows Light; a door can still ask.
+    static func colorScheme(door: String?) -> ColorScheme? {
+        #if os(tvOS)
+        return door == "light" ? ColorScheme.light : ColorScheme.dark
+        #else
+        return door.map { $0 == "dark" ? ColorScheme.dark : .light }
+        #endif
+    }
+
     var body: some Scene {
         WindowGroup(id: "main") {
             RootView()
-                .preferredColorScheme(LaunchDoors.current.appearance.map { $0 == "dark" ? ColorScheme.dark : .light })
+                .preferredColorScheme(Self.colorScheme(door: LaunchDoors.current.appearance))
                 .environment(store)
                 .environment(catalog)
                 .environment(history)
@@ -125,6 +134,7 @@ struct EarDramaApp: App {
         }
         #if os(macOS)
         .defaultSize(width: 1180, height: 780)
+        .handlesExternalEvents(matching: Set(["*"]))
         .commands {
             GoCommands_macOS(store: store)
             PlaybackCommands_macOS(player: player, store: store, downloads: downloads, room: room, queue: queue)

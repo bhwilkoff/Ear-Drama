@@ -65,6 +65,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         tabs = CarLibrary.tabs.map { node in
             let list = CPListTemplate(title: node.title, sections: [])
             list.tabImage = UIImage(systemName: symbols[node.id] ?? "circle") ?? UIImage()
+            list.emptyViewTitleVariants = ["Loading"]
             if #available(iOS 18.4, *) { list.showsSpinnerWhileEmpty = true }
             return (node.id, list)
         }
@@ -76,6 +77,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         // may not have been opened yet. `start()` runs once.
         Task { [weak self] in
             await CarPlayServices.catalog?.start()
+            await CarPlayServices.downloads?.reconnect()
             self?.reloadAll()
         }
     }
@@ -146,7 +148,10 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         if let progress = node.progress { item.playbackProgress = CGFloat(progress) }
         switch node.kind {
         case .message:
-            item.isEnabled = false
+            item.handler = { [weak self] _, completion in
+                self?.reloadAll()
+                completion()
+            }
         case .folder:
             item.accessoryType = .disclosureIndicator
             item.handler = { [weak self] _, completion in
@@ -186,11 +191,38 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         guard let catalog = CarPlayServices.catalog, let player = CarPlayServices.player else { return }
         Task { [weak self] in
             await catalog.whenReady()
-            guard let detail = await catalog.episodeDetail(id) else { return }
+            let detail = await catalog.episodeDetail(id)
+            if let refusal = PlayRefusal.message(detail: detail, recording: nil) {
+                self?.tell(refusal)
+                return
+            }
+            guard let detail else { return }
             player.isMuted = CarPlayServices.store?.isMuted ?? false
             player.play(detail)
+            guard player.item?.episode.id == detail.episode.id else { return }
             self?.showNowPlaying()
+            await self?.watchStart(of: detail.episode.id, player: player)
         }
+    }
+
+    /// The driver cannot open the full player: a stream that fails in its first seconds says so on the car screen.
+    private func watchStart(of id: String, player: AudioPlayer) async {
+        for _ in 0..<40 {
+            try? await Task.sleep(for: .milliseconds(500))
+            guard player.item?.episode.id == id else { return }
+            if let message = player.errorMessage {
+                tell(message)
+                return
+            }
+            if player.isPlaying && player.elapsed > 1 { return }
+        }
+    }
+
+    /// One line and OK (the car's refusal; a driver cannot discover it by looking).
+    private func tell(_ message: String) {
+        guard let controller = interfaceController, !(controller.presentedTemplate is CPAlertTemplate) else { return }
+        let ok = CPAlertAction(title: "OK", style: .default) { _ in controller.dismissTemplate(animated: true, completion: nil) }
+        controller.presentTemplate(CPAlertTemplate(titleVariants: [message], actions: [ok]), animated: true, completion: nil)
     }
 
     private func tune(_ id: String) async {

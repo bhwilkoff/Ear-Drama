@@ -193,3 +193,8 @@ shipped platforms; see the vendored skills for depth):
 - **SourceKit phantom errors are stale index, not real.** Trust
   `xcodebuild`, not editor squiggles. `@Query` macro views can
   cascade unrelated "Cannot find X in scope" errors across a file.
+- **CarPlay needs `UIApplicationSupportsMultipleScenes` in the manifest**
+  (`project.yml`, iOS only) beside the entitlement Apple still has to
+  grant; the key alone enables nothing. A mac window never takes bare
+  keys in a menu (`tools/test_apple_design_rules.py` fails on one), and
+  Apple TV forces the dark scheme (`EarDramaApp.colorScheme(door:)`).

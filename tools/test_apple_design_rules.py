@@ -28,6 +28,17 @@ def no_bare_space_in_controls(text):
     return bool(menu) and "modifiers: [])" not in menu and ".onKeyPress(.space)" in text
 
 
+def menus_take_no_bare_key(files):
+    """macOS-DESIGN §5.3: no menu item takes a bare key, and no two items take one chord (December 2026 G2, G3)."""
+    chords = []
+    for name, text in files.items():
+        for m in re.finditer(r"struct (\w+Commands_macOS|StudioCommandItems)\b.*?\n}\n", text, re.S):
+            if re.search(r"keyboardShortcut\([^()]*?, modifiers: \[\]\)", m.group(0)):
+                return False
+            chords += re.findall(r'keyboardShortcut\(("?[^()]*?"?), modifiers: (\[[^\]]*\]|\.\w+)\)', m.group(0))
+    return len(chords) == len(set(chords))
+
+
 def go_and_help_menus(text):
     """macOS-DESIGN §5.5, §5.6."""
     return all(s in text for s in (
@@ -184,6 +195,10 @@ def main():
           swift["apple/Core/Player/AudioPlayer.swift"].replace(
               "-PlayerNumbers.interruptionRewindSeconds", "-3")}),
     ]
+    cases += [("no menu item takes a bare key or a chord twice", menus_take_no_bare_key, swift,
+               {**swift, "apple/Shared/StudioViews.swift": swift["apple/Shared/StudioViews.swift"].replace(
+                   'Button("Microphone…") { studio.recheck(force: true) }',
+                   'Button("Microphone…") { studio.recheck(force: true) }.keyboardShortcut("m", modifiers: [])', 1)})]
     home_rows = {k: v for k, v in swift.items() if k.startswith(("apple/Shared/", "apple/tvOS/"))}
     cases += [
         ("a section that can be empty never loads itself", sections_do_not_load_themselves, home_rows,

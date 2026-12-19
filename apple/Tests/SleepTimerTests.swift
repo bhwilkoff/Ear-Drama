@@ -90,7 +90,7 @@ struct SleepTimerTests {
         timer.set(.minutes(30), now: t0)
         #expect(timer.label(now: t0.addingTimeInterval(60)) == "29:00")
         timer.set(.endOfEpisode, now: t0)
-        #expect(timer.label(now: t0) == "End of episode")
+        #expect(timer.label(now: t0) == "End of this episode")
     }
 
     /// Negative control: the fade check must be able to fail. A timer with no

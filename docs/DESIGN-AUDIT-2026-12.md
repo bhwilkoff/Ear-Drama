@@ -452,6 +452,23 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   Marks row, F40, Undo after Remove from Continue. The clean build still shows 2 warnings ("Condition is
   always true", ReadScreens.kt:798): defects to clear.
 
+### Tick 29, 2026-12-19: Apple listening, the Mac's menus and CarPlay readiness (P09; 1.2.38)
+- apple-listen F1 and F2 (a failed stream is said on the mini player; a row's Play says why it cannot),
+  F3 (tvOS forced dark), F4, F5, F7, F8 (44 pt), F9 on iOS (zero-result choices hidden), F10, F12 (an Up
+  next list), F15, F20, F16 in part; Mac G2 (no bare keys in menus), G3, G7 (the dead Recording items
+  gone), G8, G6; a guard rule in `test_apple_design_rules.py` (a bare menu key or a repeated chord
+  fails; negative control passes). CarPlay: `UIApplicationSupportsMultipleScenes` (iOS) and README steps
+  (the entitlement stays off), a stream that cannot start tells the driver, Now Playing only after the item
+  is set; downloads: a plan past the free space is refused, Low Data Mode honored, "Retry N failed"; Export
+  my data no longer crashes on forwarded ids; Handoff for episode and series pages; Delete Account lists
+  recordings and parts.
+- Cloud: iOS, macOS, tvOS build green; the plays check's tests green; its mutant stage not finished when
+  the agent stopped; none of the new tests was run against the old code. Open on Apple: F6, F11, F13, F14,
+  F17 to F19, F21 to F34 (never reached); the TV's Genre menu and hidden decade (F9); G5's Siri and App
+  Intents (a device is needed to verify), G9's cellular choice and failure cause, G13, G15 (a Top Shelf
+  Play that resumes needs a `play` deep link on all three platforms). Owner checks: Mac window-per-link,
+  ReaderKeys focus on the Mac, the TV in Light appearance, the mini-player error at 375 pt.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

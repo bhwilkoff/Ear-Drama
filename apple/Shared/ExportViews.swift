@@ -94,8 +94,8 @@ struct ExportRow: View {
         let ordered = history.entries.sorted { $0.value.updatedAt > $1.value.updatedAt }
         let ids = Array(Set(ordered.map(\.key) + queue.items))
         await catalog.whenReady()
-        let episodes = Dictionary(uniqueKeysWithValues: (await catalog.episodes(ids)).map { ($0.id, $0) })
-        let series = Dictionary(uniqueKeysWithValues: (await catalog.series(follows.followedKeys)).map { ($0.key, $0) })
+        let episodes = DataExport.index(await catalog.episodes(ids), by: \.id)
+        let series = DataExport.index(await catalog.series(follows.followedKeys), by: \.key)
         return DataExport(
             exportedAt: Date(),
             history: ordered.map { id, entry in

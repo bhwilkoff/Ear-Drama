@@ -110,7 +110,7 @@ struct DeleteAccountModifier: ViewModifier {
             Button("Delete Account", role: .destructive) { Task { await delete() } }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Your synced history, queue, and follows are deleted from the server. Listening on this device stays.")
+            Text(AccountSyncText.deleteMessage)
         }
     }
 

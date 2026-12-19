@@ -425,8 +425,8 @@ only here:
   | Command | Key |
   |---|---|
   | Play / Pause | Space, from the main window (not a menu key) |
-  | Back 15 Seconds | ⌘← |
-  | Forward 30 Seconds | ⌘→ |
+  | Back 15 Seconds | ⌥⌘← |
+  | Forward 30 Seconds | ⌥⌘→ |
   | Speed (submenu) | |
   | Sleep Timer (submenu, with Turn Off Timer) | |
   | Download Episode, or Remove Download | |
@@ -436,6 +436,16 @@ only here:
   a focused text field receives first, so typing a space in Search never
   pauses. Play / Pause is disabled while a production window records a
   part (PLAYS-DESIGN), so the microphone never hears the episode.
+  **December 2026 (G2, G3, G7, G8, G6):** the Reader, Studio and Recording
+  menus take no bare key either: Space, Return, J, K, R, S, L and the arrows
+  are the reader's own `onKeyPress` (`ReaderKeys`, on the Mac too), which a
+  focused text field receives first. The skip commands moved to ⌥⌘← and ⌥⌘→
+  so ⌘← and ⌘→ stay the text field's line start and end. Note is ⌥⌘N, so
+  ⇧⌘N is only New Window (`tools/test_apple_design_rules.py` fails on a bare
+  key or a chord used twice). The Recording menu serves the studio only
+  (`\.studio`); the old `recordingControls` items are gone. A link opens in
+  the window that exists, never a second main window
+  (`handlesExternalEvents(matching: ["*"])`).
 - **§5.5 The Go menu** (`GoCommands_macOS`, template §B10) comes before
   Controls and carries the sidebar sections in `AppTab` order, ⌘1
   onward; Search ⌘F, which opens the Search section and focuses its

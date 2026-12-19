@@ -116,7 +116,9 @@ struct RadioFootRow: View {
                 }
                 .contentShape(Rectangle())
             }
+            #if !os(tvOS)
             .buttonStyle(.plain)
+            #endif
             .accessibilityValue(menu.first { $0.value == choice }?.text ?? "Off")
             .accessibilityIdentifier("radio-foot-row")
             if open {

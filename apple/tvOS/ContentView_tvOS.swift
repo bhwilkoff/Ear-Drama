@@ -450,6 +450,7 @@ private struct SearchScreen_tvOS: View {
     @Environment(CatalogStore.self) private var catalog
     @State private var query = ""
     @State private var results = SearchResults()
+    @State private var answered = ""
     @State private var series: [SeriesRow]?
     @State private var fieldBase: [SeriesRow] = []
     @State private var genres: [String] = []
@@ -487,7 +488,7 @@ private struct SearchScreen_tvOS: View {
                         if scope == .dramas {
                             FinishedBrowse(matching: query)
                         } else if scope == .plays {
-                            PlaysBrowse_tvOS()
+                            PlaysBrowse_tvOS(matching: query)
                         } else if scope == .voices {
                             VoicesBrowse(matching: query)
                         } else {
@@ -529,8 +530,10 @@ private struct SearchScreen_tvOS: View {
         .task(id: SearchKey(query: query, filters: filtersNow)) {
             let q = query
             guard (try? await Task.sleep(for: .milliseconds(300))) != nil else { return }
-            results = q.trimmingCharacters(in: .whitespaces).isEmpty ? SearchResults()
+            let found = q.trimmingCharacters(in: .whitespaces).isEmpty ? SearchResults()
                 : await catalog.search(q, filters: filtersNow, scripted: []).results
+            results = found
+            answered = q
         }
         .onChange(of: store.pendingBrowseDramas, initial: true) { _, asked in
             guard asked else { return }
@@ -593,7 +596,9 @@ private struct SearchScreen_tvOS: View {
                         ForEach(results.transcript) { TranscriptHitCard_tvOS(episode: $0, words: words) }
                     }
                 }
-                if results.isEmpty(ignoringPeople: filtered) {
+                if answered != query {
+                    ProgressView().frame(maxWidth: .infinity).padding(.top, Spacing.s6)
+                } else if results.isEmpty(ignoringPeople: filtered) {
                     EmptyState("No matches for “\(query)”", systemImage: "magnifyingglass",
                                action: filtered ? .init(title: "Clear Filters") { genre = nil; decade = nil } : nil)
                         .frame(height: 360)
@@ -903,7 +908,7 @@ private struct EpisodeScreen_tvOS: View {
                         Button {
                             transcriptOpen = true
                         } label: {
-                            Label("Transcript", systemImage: "text.quote")
+                            Label(Transcript.label, systemImage: "text.quote")
                         }
                         .accessibilityLabel(Transcript.label)
                     }
@@ -1382,7 +1387,7 @@ private struct NowPlaying_tvOS: View {
                         Button {
                             transcriptOpen = true
                         } label: {
-                            Label("Transcript", systemImage: "text.quote")
+                            Label(Transcript.label, systemImage: "text.quote")
                         }
                         .accessibilityLabel(Transcript.label)
                     }

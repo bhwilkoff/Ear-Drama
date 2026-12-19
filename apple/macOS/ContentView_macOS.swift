@@ -229,7 +229,7 @@ struct HelpCommands_macOS: Commands {
             Divider()
             Button("Acknowledgments") { openURL(SiteLinks.credits) }
             Button("Privacy") { openURL(SiteLinks.privacy) }
-            Button("Take-Down Requests") { openURL(SiteLinks.takedown) }
+            Button("Take-down requests") { openURL(SiteLinks.takedown) }
         }
     }
 }
@@ -243,19 +243,18 @@ struct PlaybackCommands_macOS: Commands {
     let room: SharePlayRoom
     let queue: ListeningQueue
     @Environment(\.openWindow) private var openWindow
-    @FocusedValue(\.recordingControls) private var recording
     @FocusedValue(\.studio) private var studio
 
     var body: some Commands {
         CommandMenu("Controls") {
             // Disabled while a part records, so the microphone never hears the episode.
             Button(player.isPlaying ? "Pause" : "Play") { player.togglePlayPause() }
-                .disabled(player.item == nil || recording != nil || studio?.started == true)
+                .disabled(player.item == nil || studio?.started == true)
             Button("Back 15 Seconds") { player.skip(by: -AudioPlayer.Skip.back) }
-                .keyboardShortcut(.leftArrow, modifiers: .command)
+                .keyboardShortcut(.leftArrow, modifiers: [.command, .option])
                 .disabled(player.item == nil || player.isFollowing)
             Button("Forward 30 Seconds") { player.skip(by: AudioPlayer.Skip.forward) }
-                .keyboardShortcut(.rightArrow, modifiers: .command)
+                .keyboardShortcut(.rightArrow, modifiers: [.command, .option])
                 .disabled(player.item == nil || player.isFollowing)
             Divider()
             Menu("Speed") {
@@ -364,10 +363,8 @@ struct ProductionWindow_macOS: View {
     }
 }
 
-/// The recording commands, for the focused production window; disabled, never
-/// hidden, when no part is being recorded.
+/// The recording commands, for the focused studio window; disabled, never hidden, with none.
 struct RecordingCommands_macOS: Commands {
-    @FocusedValue(\.recordingControls) private var recording
     @FocusedValue(\.studio) private var studio
 
     var body: some Commands {
@@ -375,36 +372,9 @@ struct RecordingCommands_macOS: Commands {
             if let studio {
                 StudioCommandItems(studio: studio)
             } else {
-                legacy
+                Button("Record") {}.disabled(true)
             }
         }
-    }
-
-    @ViewBuilder private var legacy: some View {
-            Button(recording?.isListening == true ? "Stop" : recording?.session.run != nil ? "Pause" : "Record") {
-                recording?.recordOrStop()
-            }
-            .keyboardShortcut(.space, modifiers: [])
-            .disabled(recording?.canPress != true)
-            Button("Keep") { recording?.keep() }
-                .keyboardShortcut(.return, modifiers: [])
-                .disabled(recording == nil || (recording!.session.isBusy && recording!.session.run == nil))
-            Button("Again") { recording?.again() }
-                .keyboardShortcut("r", modifiers: [])
-                .disabled(recording == nil || recording!.session.isBusy)
-            Divider()
-            Button("Previous Line") { recording?.move(-1) }
-                .keyboardShortcut(.upArrow, modifiers: [])
-                .disabled(recording == nil || recording!.session.isBusy)
-            Button("Next Line") { recording?.move(1) }
-                .keyboardShortcut(.downArrow, modifiers: [])
-                .disabled(recording == nil || recording!.session.isBusy)
-            Divider()
-            Button("Run-Up") {
-                if let recording, let line = recording.line { Task { await recording.session.record(line.id, runUp: true) } }
-            }
-            .keyboardShortcut("r", modifiers: [.command, .shift])
-            .disabled(recording == nil || recording!.session.isBusy || recording!.session.run != nil)
     }
 }
 
