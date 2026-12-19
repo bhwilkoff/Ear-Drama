@@ -335,6 +335,7 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   of scripts. WK-06: "rape" is judged as a word, so Draper and Grape pass. WK-07: only a dismissed
   report stops hiding a take. 721 Worker tests; 8 new mutants and 5 older ones caught; the 1.2.9 replay
   still passes. Clients already carry sentences for each code.
+- **Deployed 2026-12-19, version 853845e1, from c396ea7b** (cloud suite green first; the three probes answered: health 200, a bogus class code 404 `class_not_found`, rotate-code without a login 401).
 - Open: WK-03 and WK-04 (suspected cost) need a measurement, not a guess; the seat UIs on Apple and
   Android should drop "Move here" and add a rotate-code action (Package P06/P07).
 
