@@ -117,21 +117,28 @@ fun BrowseShows(
     val isTv = LocalContext.current.isTelevision()
     var headerItems by remember { mutableIntStateOf(1) }
     val haptics = rememberHaptics()
-    val genres by rememberCatalogQuery(decade, network) { db -> db.genres(decade, network) }
-    val decades by rememberCatalogQuery(genre, network) { db -> db.seriesDecades(genre, network) }
-    val networks by rememberCatalogQuery(genre, decade) { db -> db.networks(genre, decade) }
-    val series by rememberCatalogQuery(genre, decade, network, sort, pages, singles) { db ->
+    // "Has a script" is part of the query, so the list, its counts and every facet agree (ANDROID-DESIGN §4.2, December audit F3).
+    val scripted by rememberCatalogQuery { db -> db.scriptedSeries() }
+    val bundled = remember(allPlays) { allPlays.mapTo(HashSet()) { it.id } }
+    val scriptKeys: Set<String>? = remember(state.hasScript, scripted, bundled) {
+        if (!state.hasScript) null
+        else (scripted as? Loadable.Ready)?.value.orEmpty().filterValues { ids -> ids.any { it in bundled } }.keys
+    }
+    val shows = !singles
+    val genres by rememberCatalogQuery(decade, network, shows, scriptKeys) { db -> db.genres(decade, network, shows, scriptKeys) }
+    val decades by rememberCatalogQuery(genre, network, shows, scriptKeys) { db -> db.seriesDecades(genre, network, shows, scriptKeys) }
+    val networks by rememberCatalogQuery(genre, decade, shows, scriptKeys) { db -> db.networks(genre, decade, showLine = shows, seriesKeys = scriptKeys) }
+    val series by rememberCatalogQuery(genre, decade, network, sort, pages, singles, scriptKeys) { db ->
         db.seriesBrowse(
-            BrowseFilter(genre = genre, network = network, decade = decade, sort = sort, showLine = !singles),
+            BrowseFilter(genre = genre, network = network, decade = decade, sort = sort, showLine = !singles, seriesKeys = scriptKeys),
             limit = if (sort == SeriesSort.Name) Int.MAX_VALUE else PAGE * pages,
         )
     }
-    val counts by rememberCatalogQuery(genre, decade, network) { db ->
-        db.seriesCounts(BrowseFilter(genre = genre, network = network, decade = decade))
+    val counts by rememberCatalogQuery(genre, decade, network, scriptKeys) { db ->
+        db.seriesCounts(BrowseFilter(genre = genre, network = network, decade = decade, seriesKeys = scriptKeys))
     }
-    val fieldShows by rememberCatalogQuery(network) { db -> db.fieldShows(network) }
+    val fieldShows by rememberCatalogQuery(network, shows, scriptKeys) { db -> db.fieldShows(network, shows, scriptKeys) }
     val field = remember(fieldShows) { decadeField((fieldShows as? Loadable.Ready)?.value.orEmpty()) }
-    val scripted by rememberCatalogQuery { db -> db.scriptedSeries() }
     val (showCount, singleCount) = (counts as? Loadable.Ready)?.value ?: (0 to 0)
     val sectionTitle = when (sort) {
         SeriesSort.Popular -> "Most downloaded first"
@@ -151,14 +158,7 @@ fun BrowseShows(
             LaunchedEffect(nearEnd, rows.size) {
                 if (nearEnd && rows.size >= PAGE * pages) pages += 1
             }
-            // "Has a script" keeps the series with an episode linked to a script this bundle holds (§4.2).
-            val bundled = allPlays.mapTo(HashSet()) { it.id }
-            val linked = (scripted as? Loadable.Ready)?.value.orEmpty()
-            val seriesRows = when {
-                state.hasScript -> rows.filter { r -> linked[r.key].orEmpty().any { it in bundled } }
-                else -> rows
-            }
-            val tiles = seriesRows.map { row ->
+            val tiles = rows.map { row ->
                 TileSpec("s:" + row.key, row, onOpen = { onOpenSeries(row.key) })
             }
             // A to Z: every letter that has a show; a letter jumps to its first tile.

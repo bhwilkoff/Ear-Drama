@@ -9,7 +9,6 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlin.math.PI
 import kotlin.math.sin
-import kotlin.random.Random
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
@@ -626,17 +625,13 @@ class ReadRoomTest {
 
     private class RoomAudio : LiveAudio {
         var plays = 0
-        private var captures = 0
         private var captured = FloatArray(0)
-        private val random = Random(7)
         override fun outputRoute() = AudioRoute.Headphones
-        override fun start(echoCancelled: Boolean) {}
+        override fun start() {}
         override fun stop() {}
         override suspend fun play(cue: CueAudio) { plays += 1 }
         override fun beginCapture(onChunk: (FloatArray) -> Unit) {
-            captures += 1
-            captured = if (captures == 1) FloatArray(48_000) { random.nextFloat() * 0.001f - 0.0005f }
-            else FloatArray(9_600) + tone(listOf(150.0, 175.0), 0.6) + FloatArray(60_000)
+            captured = FloatArray(9_600) + tone(listOf(150.0, 175.0), 0.6) + FloatArray(60_000)
             for (start in captured.indices step 960) onChunk(captured.copyOfRange(start, minOf(start + 960, captured.size)))
         }
         override fun endCapture(): MicrophoneCapture = MicrophoneCapture(captured, 48_000.0).also { captured = FloatArray(0) }
@@ -653,7 +648,7 @@ class ReadRoomTest {
         val audio = RoomAudio()
         val voice = NoVoice()
         val session = RecordingSession(p, script, molly, store, audio, voice, wait = {}, announce = {})
-        session.begin(echoCancelled = false)
+        session.begin()
         val take = session.recordInRoom("L0008", fibber)
         assertNotNull("a take was kept", take)
         assertEquals("credited to the line's own part, not the session's", fibber, take!!.part)

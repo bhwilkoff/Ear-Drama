@@ -62,6 +62,7 @@ import com.example.appname.BuildConfig
 import com.example.appname.navigation.StudioDoor
 import com.example.appname.plays.Consent
 import com.example.appname.plays.DeviceLiveAudio
+import com.example.appname.plays.MicCheck
 import com.example.appname.plays.MixPlayback
 import com.example.appname.plays.PartID
 import com.example.appname.plays.PlayScript
@@ -185,9 +186,28 @@ internal fun RoomBar(
         Unit
     }
     var gate by remember { mutableStateOf(StudioGate.Ready) }
-    val startRecording = rememberMicrophoneAsk(gate, BuildConfig.DEBUG && StudioDoor.stub, onGate = { gate = it }) { gate = StudioGate.Ready; arm() }
+    // The microphone check (PLAYS-DESIGN §4.3) is the room's once a session; a room plays no cue, so no headphones are asked.
+    val context = LocalContext.current
+    val roomAudio = remember { DeviceLiveAudio(context) }
+    val mic = MicCheck.session
+    val check by mic.state.collectAsState()
+    var checkFailure by remember { mutableStateOf<String?>(null) }
+    val skipCheck = BuildConfig.DEBUG && StudioDoor.stub
+    val startRecording = rememberMicrophoneAsk(gate, skipCheck, onGate = { gate = it }) {
+        gate = StudioGate.Ready
+        checkFailure = null
+        if (!skipCheck && mic.needed(roomAudio.inputKey())) {
+            try { mic.open(roomAudio) } catch (e: Exception) { checkFailure = e.message ?: "The microphone could not be opened." }
+        } else {
+            arm()
+        }
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { mic.cancel(roomAudio) } }
     // Nothing records off screen: leaving the app closes the microphone, and Start recording is the way back.
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { seam.record.leftApp() }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        mic.cancel(roomAudio)
+        seam.record.leftApp()
+    }
 
     // Whoever opens a room alone is shown how the others get in, once (PLAYS-DESIGN §12.1 rule 2a); never under a DEBUG door.
     LaunchedEffect(snap.code) {
@@ -248,6 +268,7 @@ internal fun RoomBar(
                         Text("Recording", style = MaterialTheme.typography.titleMedium)
                         OutlinedButton(onClick = { seam.record.stop() }) { Text("Stop") }
                     }
+                    records && !rec.armed && check != null -> MicCheckPanel(check!!, null, onStart = { if (mic.answer(roomAudio)) { roomAudio.stop(); arm() } })
                     records && !rec.armed -> {
                         // A first no may be asked again; once Android will not ask, the button would do nothing, so it goes.
                         if (gate != StudioGate.MicrophoneBlocked) Button(onClick = startRecording) { Text("Start recording") }
@@ -264,7 +285,7 @@ internal fun RoomBar(
                 if (rec.outbox.isNotEmpty()) Text("${count(rec.outbox.size, "take")} on this device", style = MaterialTheme.typography.labelMedium)
                 if (receives) TextButton(onClick = { takes = true }) { Text("Takes") }
             }
-            val refusal = if (records && !rec.armed && gate.microphoneOff) "Ear Drama needs the microphone to record your part." else rec.notice
+            val refusal = if (records && !rec.armed && gate.microphoneOff) "Ear Drama needs the microphone to record your part." else checkFailure ?: rec.notice
             refusal?.let { MicrophoneRefusal(it) }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S1.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S1.dp)) {

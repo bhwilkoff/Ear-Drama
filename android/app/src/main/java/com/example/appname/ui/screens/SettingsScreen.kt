@@ -27,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import com.example.appname.ui.ConfirmRemove
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -286,7 +287,9 @@ internal fun KokoroSection(state: KokoroUi, a: VoiceSettingsActions, canDownload
                 a,
             )
             is KokoroUi.Ready -> {
-                TextButton(onClick = a.onDelete) { Text("Delete downloaded voices (${KokoroModelStore.megabytes(state.bytes)})") }
+                var asking by remember { mutableStateOf(false) }
+                TextButton(onClick = { asking = true }) { Text("Delete downloaded voices (${KokoroModelStore.megabytes(state.bytes)})") }
+                if (asking) ConfirmRemove("Delete the downloaded voices (${KokoroModelStore.megabytes(state.bytes)})?", "Delete", onDismiss = { asking = false }, onConfirm = a.onDelete)
                 Text(KOKORO_CREDIT, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

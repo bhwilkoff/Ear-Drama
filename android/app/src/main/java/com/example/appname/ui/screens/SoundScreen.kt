@@ -32,7 +32,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
@@ -93,11 +92,12 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.example.appname.BuildConfig
 import com.example.appname.navigation.StudioDoor
 import com.example.appname.plays.AudioInterruption
-import com.example.appname.plays.AudioRoute
 import com.example.appname.plays.DeviceLiveAudio
 import com.example.appname.plays.LinePart
 import com.example.appname.plays.LineEndDetector
 import com.example.appname.plays.LiveAudio
+import com.example.appname.plays.MicCheck
+import com.example.appname.plays.MicCheckState
 import com.example.appname.plays.LiveListen
 import com.example.appname.plays.MixSound
 import com.example.appname.plays.OwnSounds
@@ -308,25 +308,32 @@ private fun SoundStudio(productionId: String, script: PlayScript, onBack: () -> 
             wait = if (stub) ({ delay(150) }) else ({ ms -> delay(ms) }),
         )
     }
-    DisposableEffect(session) { onDispose { session.end() } }
+    DisposableEffect(session) { onDispose { MicCheck.session.cancel(audio); session.end() } }
     val phase by session.phase.collectAsState()
     var gate by remember { mutableStateOf(StudioGate.Ready) }
-    val roomTone = phase is RecordingSession.Phase.RoomTone
+    val mic = MicCheck.session
+    val check by mic.state.collectAsState()
+    var checkingOwn by remember { mutableStateOf(false) }
     val listening = phase is RecordingSession.Phase.Listening
     val micOpen by session.open.collectAsState()
     val notice by session.notice.collectAsState()
-    val started = micOpen && !roomTone
+    val started = micOpen
 
-    fun begin(echo: Boolean) {
-        if (audio.outputRoute() == AudioRoute.Speaker && !echo) {
-            gate = StudioGate.NeedsHeadphones
+    fun pausePlayback() { if (container.playback.state.value.isPlaying) container.playback.togglePlay() }
+    var failure by remember { mutableStateOf<String?>(null) }
+
+    /** The check takes the dock first when it is due (PLAYS-DESIGN §4.3); nothing plays here, so no headphones are asked. */
+    fun begin() {
+        gate = StudioGate.Ready
+        failure = null
+        if (!stub && mic.needed(audio.inputKey())) {
+            try { mic.open(audio) } catch (e: Exception) { failure = e.message ?: "The microphone could not be opened." }
             return
         }
-        gate = StudioGate.Ready
-        if (container.playback.state.value.isPlaying) container.playback.togglePlay()
-        scope.launch { session.begin(echo) }
+        pausePlayback()
+        scope.launch { session.begin() }
     }
-    val startRecording = rememberMicrophoneAsk(gate, stub, onGate = { gate = it }) { begin(false) }
+    val startRecording = rememberMicrophoneAsk(gate, stub, onGate = { gate = it }) { begin() }
 
     fun recordCue() {
         val slot = current ?: return
@@ -350,6 +357,7 @@ private fun SoundStudio(productionId: String, script: PlayScript, onBack: () -> 
     var recordingOwn by remember { mutableStateOf(false) }
     var ownSeconds by remember { mutableIntStateOf(0) }
     var ownError by remember { mutableStateOf<String?>(null) }
+    var ownDenied by remember { mutableStateOf(false) }
     val ownAudio = remember { if (stub) StubLiveAudio(hold = false) else DeviceLiveAudio(context) }
     DisposableEffect(Unit) { onDispose { runCatching { ownAudio.stop() } } }
 
@@ -375,20 +383,29 @@ private fun SoundStudio(productionId: String, script: PlayScript, onBack: () -> 
             if (ownSeconds >= SoundCore.OWN_RECORD_MAX_S) stopOwn()
         }
     }
+    fun captureOwn() {
+        ownAudio.start()
+        ownAudio.beginCapture { }
+        recordingOwn = true
+    }
     fun beginOwn() {
         ownError = null
+        ownDenied = false
         player.stop()
         auditioning = null
         try {
-            ownAudio.start(false)
-            ownAudio.beginCapture { }
-            recordingOwn = true
+            if (!stub && mic.needed(ownAudio.inputKey())) {
+                checkingOwn = true
+                mic.open(ownAudio)
+            } else {
+                captureOwn()
+            }
         } catch (e: Exception) {
             ownError = e.message ?: "The microphone could not be opened."
         }
     }
     val ownPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) beginOwn() else ownError = "Ear Drama needs the microphone to record a sound."
+        if (granted) beginOwn() else { ownError = "Ear Drama needs the microphone to record a sound."; ownDenied = true }
     }
     // The system took the microphone, or the app left the foreground: what was heard is kept and nothing reopens by itself.
     DisposableEffect(ownAudio) {
@@ -401,6 +418,8 @@ private fun SoundStudio(productionId: String, script: PlayScript, onBack: () -> 
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         stopHear()
         stopOwn()
+        mic.cancel(if (checkingOwn) ownAudio else audio)
+        checkingOwn = false
         session.interrupt(AudioInterruption.LeftApp)
     }
     KeepScreenOn(micOpen || recordingOwn || hearing != null)
@@ -466,7 +485,7 @@ private fun SoundStudio(productionId: String, script: PlayScript, onBack: () -> 
             laneDuckDb = production.sound?.lanes?.get(if (sel?.at == "bed") "music" else "effects")?.duckDb
                 ?: if (sel?.at == "bed") MixSound.Defaults.MUSIC_DUCK_DB else MixSound.Defaults.EFFECTS_DUCK_DB,
             query = query, category = category, pack = packUi, inCueIds = inIds, mine = mine,
-            recordingOwn = recordingOwn, ownSeconds = ownSeconds, ownError = ownError, auditioning = auditioning, picking = picking,
+            recordingOwn = recordingOwn, ownSeconds = ownSeconds, ownError = ownError, ownDenied = ownDenied, auditioning = auditioning, picking = picking,
             hearing = hearing != null, canHear = voices != null && !session.isBusy,
         )
     }
@@ -556,13 +575,18 @@ private fun SoundStudio(productionId: String, script: PlayScript, onBack: () -> 
                 } ?: "No cues in this play",
                 hasCue = current != null,
                 recording = listening,
-                gate = gate, started = started, roomTone = roomTone, roomToneLeft = (phase as? RecordingSession.Phase.RoomTone)?.secondsLeft ?: 0,
-                failure = (phase as? RecordingSession.Phase.Failed)?.message ?: notice,
+                gate = gate, started = started, check = check,
+                onAnswer = {
+                    val own = checkingOwn
+                    checkingOwn = false
+                    if (mic.answer(if (own) ownAudio else audio)) {
+                        if (own) captureOwn() else { pausePlayback(); scope.launch { session.begin() } }
+                    }
+                },
+                failure = failure ?: (phase as? RecordingSession.Phase.Failed)?.message ?: notice,
                 onBoard = { current?.let { open(it) }; board = true },
                 onPrevious = { move(-1) }, onNext = { move(1) },
                 onRecord = { if (started) recordCue() else startRecording() },
-                onCheckHeadphones = { begin(false) },
-                onWithout = { begin(true) },
             )
         },
     ) { pad ->
@@ -740,31 +764,19 @@ internal fun SoundDock(
     recording: Boolean,
     gate: StudioGate,
     started: Boolean,
-    roomTone: Boolean,
-    roomToneLeft: Int,
+    check: MicCheckState?,
+    onAnswer: () -> Unit,
     failure: String?,
     onBoard: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onRecord: () -> Unit,
-    onCheckHeadphones: () -> Unit,
-    onWithout: () -> Unit,
 ) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, tonalElevation = 2.dp) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
             Text(headline, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.semantics { contentDescription = headline })
             when {
-                roomTone -> Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S3.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Quiet, please. Recording the room.", style = MaterialTheme.typography.titleMedium)
-                    Text("$roomToneLeft", style = MaterialTheme.typography.displaySmall)
-                }
-                gate == StudioGate.NeedsHeadphones -> {
-                    Text("Plug in headphones.", style = MaterialTheme.typography.bodySmall, color = AppSemantics.colors.error)
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
-                        Button(onClick = onCheckHeadphones) { Text("Check again") }
-                        TextButton(onClick = onWithout) { Text("Record without headphones") }
-                    }
-                }
+                check != null -> MicCheckPanel(check, null, onStart = onAnswer)
                 else -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                     DockButton("Sounds", Icons.Filled.GraphicEq, hasCue, onBoard)
                     IconButton(onClick = onPrevious, enabled = hasCue) { Icon(Icons.Filled.SkipPrevious, contentDescription = "Previous cue") }
@@ -785,12 +797,6 @@ internal fun SoundDock(
                         )
                     }
                     IconButton(onClick = onNext, enabled = hasCue) { Icon(Icons.Filled.SkipNext, contentDescription = "Next cue") }
-                }
-            }
-            if (!started && !roomTone && gate == StudioGate.Ready && hasCue) {
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S1.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                    Icon(Icons.Filled.Headphones, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-                    Text("Headphones on", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             // The status line: a denied microphone never takes the row above away (research 11 E3).

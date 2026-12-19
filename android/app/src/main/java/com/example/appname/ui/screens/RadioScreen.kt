@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -418,21 +417,27 @@ private fun StationRow(
         trailing = when {
             isLive -> {
                 {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
+                        Text("Listening live", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+                        Box(
+                            Modifier.size(36.dp).border(1.5.dp, MaterialTheme.colorScheme.onSurface, CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(Icons.Filled.Sensors, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
+                        }
+                    }
+                }
+            }
+            canListen && startOver -> {
+                { Text("Replay", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface) }
+            }
+            canListen -> {
+                {
                     Box(
                         Modifier.size(36.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onSurface),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(Icons.Filled.Sensors, contentDescription = null, tint = MaterialTheme.colorScheme.surface, modifier = Modifier.size(20.dp))
-                    }
-                }
-            }
-            canListen -> {
-                {
-                    Box(
-                        Modifier.size(36.dp).border(1.5.dp, MaterialTheme.colorScheme.onSurface, CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
                     }
                 }
             }

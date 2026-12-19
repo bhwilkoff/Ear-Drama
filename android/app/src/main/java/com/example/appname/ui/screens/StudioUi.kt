@@ -28,7 +28,6 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -98,6 +97,7 @@ import com.example.appname.plays.CueAudio
 import com.example.appname.plays.DeviceLiveAudio
 import com.example.appname.plays.LineEndDetector
 import com.example.appname.plays.LiveAudio
+import com.example.appname.plays.MicCheck
 import com.example.appname.plays.ListenCues
 import com.example.appname.plays.LiveListen
 import com.example.appname.plays.Production
@@ -152,6 +152,7 @@ class StudioModel(
     val audio: LiveAudio,
     val stubbed: Boolean,
     private val voice: LazyStandIn?,
+    val mic: MicCheck = MicCheck.session,
 ) {
     val part: PartID get() = target.part
     var gate by mutableStateOf(StudioGate.Ready)
@@ -160,21 +161,33 @@ class StudioModel(
     var refusal by mutableStateOf<String?>(null)
     var confirmingUnused by mutableStateOf(false)
     var announcing by mutableStateOf(false)
-    var pendingEcho = false
+    var failure by mutableStateOf<String?>(null)
     var listen by mutableStateOf<LiveListen?>(null)
     private var listenJob: Job? = null
     var doorTaken = false
     var pendingDoor by mutableStateOf<String?>(null)
 
-    /** The microphone is asked for before this, at Start recording, never at launch; the route is checked and refused (§4.3). */
-    fun begin(echoCancelled: Boolean, scope: CoroutineScope, pause: () -> Unit) {
-        if (audio.outputRoute() == AudioRoute.Speaker && !echoCancelled) {
-            gate = StudioGate.NeedsHeadphones
+    /** The microphone is asked for before this, at Start recording, never at launch; the check takes the dock first when it is due (§4.3). */
+    fun begin(scope: CoroutineScope, pause: () -> Unit) {
+        gate = StudioGate.Ready
+        failure = null
+        if (!stubbed && mic.needed(audio.inputKey())) {
+            try {
+                mic.open(audio)
+            } catch (e: Exception) {
+                failure = e.message ?: "The microphone could not be opened."
+            }
             return
         }
-        gate = StudioGate.Ready
         pause()
-        scope.launch { session.begin(echoCancelled) }
+        scope.launch { session.begin() }
+    }
+
+    /** The check's way on: its floor is taken and the session opens on the microphone the check already holds. */
+    fun answerCheck(scope: CoroutineScope, pause: () -> Unit) {
+        if (!mic.answer(audio)) return
+        pause()
+        scope.launch { session.begin() }
     }
 
     /** Listen through from the current line: takes from their files, the rest in the cast's device voices, live; the reader follows. */
@@ -216,6 +229,7 @@ class StudioModel(
     /** Leaving the reader ends the session and closes the microphone, as leaving the recorder did. */
     fun close() {
         stopListen()
+        mic.cancel(audio)
         session.end()
         voice?.close()
     }
@@ -251,20 +265,17 @@ internal class SilentStandIn : StandInVoice {
 internal class StubLiveAudio(private val hold: Boolean) : LiveAudio {
     private val main = Handler(Looper.getMainLooper())
     private var ticker: Runnable? = null
-    private var captures = 0
     private var heard = FloatArray(48_000 * 4)
     private var heardCount = 0
 
     override fun outputRoute() = AudioRoute.Headphones
-    override fun start(echoCancelled: Boolean) {}
+    override fun start() {}
     override suspend fun play(cue: CueAudio) { delay(300) }
     override fun stop() { ticker?.let(main::removeCallbacks) }
 
     override fun beginCapture(onChunk: (FloatArray) -> Unit) {
-        captures += 1
         heardCount = 0
         ticker?.let(main::removeCallbacks)
-        if (captures == 1) return
         var n = 0
         val run = object : Runnable {
             override fun run() {
@@ -359,9 +370,8 @@ fun StudioDock(model: StudioModel, onTakes: (String) -> Unit, onListen: (() -> U
 fun StudioControls(model: StudioModel, onTakes: (String) -> Unit, onListen: (() -> Unit)?, onDone: () -> Unit) {
     val session = model.session
     val phase by session.phase.collectAsState()
-    val now = phase
     val open by session.open.collectAsState()
-    val started = open && now !is Phase.RoomTone
+    val started = open
     if (!started) {
         StudioGateView(model)
         return
@@ -443,16 +453,14 @@ private fun StudioGateView(model: StudioModel) {
     val scope = rememberCoroutineScope()
     val phase by model.session.phase.collectAsState()
 
-    fun begin(echo: Boolean) {
-        model.begin(echo, scope) { if (container.playback.state.value.isPlaying) container.playback.togglePlay() }
-    }
+    fun pause() { if (container.playback.state.value.isPlaying) container.playback.togglePlay() }
     val notice by model.session.notice.collectAsState()
-    val ask = rememberMicrophoneAsk(model.gate, model.stubbed, onGate = { model.gate = it }) { begin(model.pendingEcho) }
-    fun start(echo: Boolean) {
-        model.pendingEcho = echo
-        ask()
-    }
-    LaunchedEffect(model) { model.openDoor { start(false) } }
+    val check by model.mic.state.collectAsState()
+    val route by rememberRoute(model.audio, check != null)
+    val ask = rememberMicrophoneAsk(model.gate, model.stubbed, onGate = { model.gate = it }) { model.begin(scope) { pause() } }
+    fun start() { ask() }
+    LaunchedEffect(model) { model.openDoor { start() } }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { model.mic.cancel(model.audio) }
 
     Column(
         Modifier.fillMaxWidth().padding(vertical = Spacing.S2.dp).semantics(mergeDescendants = false) { contentDescription = "Studio" },
@@ -461,23 +469,12 @@ private fun StudioGateView(model: StudioModel) {
     ) {
         val p = phase
         when {
-            p is Phase.RoomTone -> Row(
-                Modifier.semantics(mergeDescendants = true) {},
-                horizontalArrangement = Arrangement.spacedBy(Spacing.S3.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("Quiet, please. Recording the room.", style = MaterialTheme.typography.titleMedium)
-                Text("${p.secondsLeft}", style = MaterialTheme.typography.displaySmall)
-            }
+            check != null -> MicCheckPanel(check!!, route, onStart = { model.answerCheck(scope) { pause() } })
             else -> when (model.gate) {
                 StudioGate.Ready -> {
-                    Button(onClick = { start(false) }, colors = com.example.appname.ui.recordButtonColors()) {
+                    Button(onClick = { start() }, colors = com.example.appname.ui.recordButtonColors()) {
                         Icon(Icons.Filled.Mic, contentDescription = null)
                         Text("Start recording", Modifier.padding(start = Spacing.S2.dp))
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S1.dp)) {
-                        Icon(Icons.Filled.Headphones, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-                        Text("Headphones on", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 StudioGate.MicrophoneDenied, StudioGate.MicrophoneBlocked -> {
@@ -485,7 +482,7 @@ private fun StudioGateView(model: StudioModel) {
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp), verticalAlignment = Alignment.CenterVertically) {
                         // A first no may be asked again; once Android will not ask, the button would do nothing, so it goes.
                         if (model.gate == StudioGate.MicrophoneDenied) {
-                            Button(onClick = { start(false) }, colors = com.example.appname.ui.recordButtonColors()) {
+                            Button(onClick = { start() }, colors = com.example.appname.ui.recordButtonColors()) {
                                 Icon(Icons.Filled.Mic, contentDescription = null)
                                 Text("Start recording", Modifier.padding(start = Spacing.S2.dp), maxLines = 1)
                             }
@@ -493,16 +490,9 @@ private fun StudioGateView(model: StudioModel) {
                         OpenSettingsButton()
                     }
                 }
-                StudioGate.NeedsHeadphones -> {
-                    Text("Plug in headphones.", textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium, color = AppSemantics.colors.error)
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
-                        Button(onClick = { start(false) }) { Text("Check again") }
-                        TextButton(onClick = { start(true) }) { Text("Record without headphones") }
-                    }
-                }
             }
         }
-        ((p as? Phase.Failed)?.message ?: notice)?.let { MicrophoneRefusal(it, centered = true) }
+        (model.failure ?: (p as? Phase.Failed)?.message ?: notice)?.let { MicrophoneRefusal(it, centered = true) }
     }
 }
 
@@ -698,6 +688,7 @@ private fun StudioTransport(model: StudioModel, phase: Phase, mode: Mode, runnin
         }
         else -> {
             val listening = phase is Phase.Listening
+            val overrun by session.overrun.collectAsState()
             val cueing = phase is Phase.Cue
             val (label, icon, red) = when {
                 running && listening -> Triple("Stop", Icons.Filled.Stop, true)
@@ -720,6 +711,7 @@ private fun StudioTransport(model: StudioModel, phase: Phase, mode: Mode, runnin
                     content = if (red) OnAir.colors.onRecord else OnAir.colors.onPlay,
                     enabled = !(session.isBusy && !listening && !cueing && !running),
                     onClick = { scope.launch { model.primary() } },
+                    pulse = listening && overrun,
                 )
                 if (whole && !listening && !cueing && !running && model.listen == null) {
                     Button(onClick = onDone, modifier = Modifier.padding(start = Spacing.S2.dp), colors = inkColors(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
@@ -750,10 +742,11 @@ private fun inkColors() = ButtonDefaults.buttonColors(containerColor = OnAir.col
 
 /** The round record control, 52 dp: Record (From here in Run through), Stop while the microphone is open, Cancel in ink while a cue plays, Pause during a run. */
 @Composable
-internal fun RoundControl(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, container: Color, content: Color, enabled: Boolean, onClick: () -> Unit) {
+internal fun RoundControl(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, container: Color, content: Color, enabled: Boolean, onClick: () -> Unit, pulse: Boolean = false) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier
+                .overrunRing(pulse)
                 .size(52.dp)
                 .clip(CircleShape)
                 .background(if (enabled) container else container.copy(alpha = 0.4f))
@@ -820,7 +813,7 @@ fun StudioPanel(
     @Suppress("UNUSED_EXPRESSION") production
     val hue = com.example.appname.ui.theme.genreColor(model.script.partHue(model.part), OnAir.colors.dark) ?: MaterialTheme.colorScheme.onSurface
     val open by session.open.collectAsState()
-    val started = open && phase !is Phase.RoomTone
+    val started = open
     val unused = studio.unused
     val keyboard = hasKeyboard()
 
@@ -909,6 +902,10 @@ fun StudioPanel(
                         Icon(Icons.Filled.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
                         Text("Delete unused takes", Modifier.padding(start = Spacing.S2.dp))
                     }
+                }
+                TextButton(onClick = { model.session.end(); model.mic.reset() }, enabled = !studio.locked) {
+                    Icon(Icons.Filled.Mic, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text("Microphone", Modifier.padding(start = Spacing.S2.dp))
                 }
                 model.refusal?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = AppSemantics.colors.error) }
             }

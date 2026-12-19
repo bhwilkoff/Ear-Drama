@@ -105,6 +105,7 @@ data class BoardModel(
     val picking: Boolean = false,
     val hearing: Boolean = false,
     val canHear: Boolean = true,
+    val ownDenied: Boolean = false,
 )
 
 class BoardActions(
@@ -224,6 +225,7 @@ fun SoundBoard(model: BoardModel, act: BoardActions, modifier: Modifier = Modifi
                         Text("Bring a file", Modifier.padding(start = Spacing.S2.dp))
                     }
                     model.ownError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = AppSemantics.colors.error) }
+                    if (model.ownDenied) OpenSettingsButton()
                 }
             }
         } else if (hasQuery && results.isEmpty() && mine.isEmpty() && pack !is PackUi.Loading) {

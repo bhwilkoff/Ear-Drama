@@ -423,9 +423,12 @@ fun androidx.compose.foundation.lazy.LazyListScope.kokoroControls(
         here -> {
             item(key = "kokoro-delete") {
                 val container = LocalAppContainer.current
-                TextButton(onClick = { container.deleteVoices() }, Modifier.padding(horizontal = Spacing.S2.dp)) {
-                    Text("Delete downloaded voices (${KokoroModelStore.megabytes(kokoro.store.downloadBytes())})")
+                var asking by remember { mutableStateOf(false) }
+                val size = KokoroModelStore.megabytes(kokoro.store.downloadBytes())
+                TextButton(onClick = { asking = true }, Modifier.padding(horizontal = Spacing.S2.dp)) {
+                    Text("Delete downloaded voices ($size)")
                 }
+                if (asking) ConfirmRemove("Delete the downloaded voices ($size)?", "Delete", onDismiss = { asking = false }, onConfirm = { container.deleteVoices() })
             }
             item(key = "kokoro-credit") {
                 Text(

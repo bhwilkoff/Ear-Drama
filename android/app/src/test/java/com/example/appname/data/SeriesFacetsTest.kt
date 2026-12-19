@@ -99,4 +99,27 @@ class SeriesFacetsTest {
             withSponsor.close()
         }
     }
+
+    @Test fun `a series set is part of the query, so the list, its counts and every facet agree (F3, F5)`() = runBlocking {
+        val keys = setOf("lux", "suspense")
+        val rows = db.seriesBrowse(BrowseFilter(seriesKeys = keys))
+        assertEquals(keys, rows.map { it.key }.toSet())
+        assertEquals(rows.size, db.seriesCounts(BrowseFilter(seriesKeys = keys)).let { it.first + it.second })
+        for (n in db.networks(seriesKeys = keys)) {
+            assertEquals(n.series, db.seriesBrowse(BrowseFilter(network = n.value, seriesKeys = keys)).size)
+        }
+        for (g in db.genres(seriesKeys = keys)) assertTrue("$g lists nothing", db.seriesBrowse(BrowseFilter(genre = g, seriesKeys = keys)).isNotEmpty())
+        for (d in db.seriesDecades(seriesKeys = keys)) assertTrue("$d lists nothing", db.seriesBrowse(BrowseFilter(decade = d, seriesKeys = keys)).isNotEmpty())
+        assertTrue("an empty set keeps nothing", db.seriesBrowse(BrowseFilter(seriesKeys = emptySet())).isEmpty())
+        assertTrue("and every facet is empty with it", db.networks(seriesKeys = emptySet()).isEmpty() && db.genres(seriesKeys = emptySet()).isEmpty())
+    }
+
+    @Test fun `the facets count shows or single recordings as the list does (F5)`() = runBlocking {
+        for (shows in listOf(true, false)) {
+            for (n in db.networks(showLine = shows)) {
+                assertEquals(n.series, db.seriesBrowse(BrowseFilter(network = n.value, showLine = shows)).size)
+            }
+            for (g in db.genres(showLine = shows)) assertTrue(db.seriesBrowse(BrowseFilter(genre = g, showLine = shows)).isNotEmpty())
+        }
+    }
 }

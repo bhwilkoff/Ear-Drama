@@ -4,7 +4,6 @@ import java.io.File
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
-import kotlin.random.Random
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -118,13 +117,13 @@ class RecordingModesTest {
         private var captured = FloatArray(0)
         private var captures = 0
         val captureCount: Int get() = captures
-        private val random = Random(7)
         private var held: CompletableDeferred<Unit>? = null
         val waiting: Boolean get() = held?.isCompleted == false
         var played = 0
 
-        override fun outputRoute() = AudioRoute.Headphones
-        override fun start(echoCancelled: Boolean) {}
+        var route = AudioRoute.Headphones
+        override fun outputRoute() = route
+        override fun start() {}
         override fun stop() {}
         override suspend fun play(cue: CueAudio) {
             played += 1
@@ -139,11 +138,7 @@ class RecordingModesTest {
 
         override fun beginCapture(onChunk: (FloatArray) -> Unit) {
             captures += 1
-            val signal = if (captures == 1) {
-                FloatArray(48_000) { random.nextFloat() * 0.001f - 0.0005f }
-            } else {
-                FloatArray(9_600) + tone(listOf(150.0, 175.0), 0.6) + FloatArray(60_000)
-            }
+            val signal = FloatArray(9_600) + tone(listOf(150.0, 175.0), 0.6) + FloatArray(60_000)
             captured = signal
             for (start in signal.indices step 960) onChunk(signal.copyOfRange(start, minOf(start + 960, signal.size)))
         }
@@ -166,7 +161,7 @@ class RecordingModesTest {
         val audio = FakeAudio(hold)
         val voice = SignatureVoice()
         val session = RecordingSession(p, script, part, store, audio, voice, wait = {}, announce = {})
-        session.begin(echoCancelled = false)
+        session.begin()
         return Rig(session, store, audio, voice)
     }
 
@@ -270,6 +265,57 @@ class RecordingModesTest {
         tidy(r)
     }
 
+    // ---- Decision 097: no cue is played aloud without headphones (PLAYS-DESIGN section 4.3 rule 7) ----
+
+    @Test fun `without headphones Step, Line by line and a run play no cue and keep room takes with the cue lit`() = runTest {
+        for (mode in listOf(RecordingSession.Mode.Step, RecordingSession.Mode.Lines, RecordingSession.Mode.Run)) {
+            val r = rig(seed = { it.add(take("f2", "L0002", PartID.role("FIBBER"), 100)) })
+            r.audio.route = AudioRoute.Speaker
+            r.session.setMode(mode)
+            if (mode == RecordingSession.Mode.Run) r.session.runThrough("L0003") else r.session.record("L0003")
+            assertEquals("$mode: nothing played aloud", 0, r.audio.played)
+            assertEquals("$mode: the device voice was never asked to speak", 0, r.voice.texts.size)
+            val kept = r.session.production.value.takes.filter { it.part == molly }
+            assertTrue("$mode: a take was kept", kept.isNotEmpty())
+            assertTrue("$mode: every take is a room take that heard nothing", kept.all { it.capture == Take.Capture.Room && it.heard.isEmpty() && !it.bleed })
+            tidy(r)
+        }
+    }
+
+    @Test fun `without headphones the cue is lit while the line is open and the microphone opens at once`() = runTest {
+        val r = rig()
+        r.audio.route = AudioRoute.Speaker
+        r.session.setMode(RecordingSession.Mode.Step)
+        var phases = emptyList<String>()
+        var litWhileOpen = emptyList<String>()
+        r.session.onPhase = { p ->
+            phases = phases + p::class.simpleName.orEmpty()
+            if (p is RecordingSession.Phase.Listening) litWhileOpen = r.session.lit.value
+        }
+        r.session.record("L0003")
+        assertEquals("the microphone opens on the line with no cue phase before it", listOf("Listening", "Review"), phases)
+        assertEquals("the line before it is lit while the microphone is open", listOf("L0002"), litWhileOpen)
+        assertEquals("lit only while its line is open", emptyList<String>(), r.session.lit.value)
+        tidy(r)
+    }
+
+    @Test fun `with the microphone closed a take and a cue still sound from the speaker without headphones`() = runTest {
+        val r = rig()
+        r.audio.route = AudioRoute.Speaker
+        r.session.playCue("L0003")
+        assertTrue("Cue plays the device voice aloud", r.audio.played > 0)
+        tidy(r)
+    }
+
+    @Test fun `a line that never ends is flagged at twice its length and cut at three minutes`() {
+        val script = fixtureScript()
+        val line = script.lines.first { it.id == "L0003" }
+        val words = line.spokenText.split(Regex("\\s+")).count { it.isNotEmpty() }
+        assertEquals(2 * (words / 2.5) + 3, LineLength.overrunSeconds(line), 1e-9)
+        assertEquals("a line nobody knows has the three seconds", 3.0, LineLength.overrunSeconds(null), 1e-9)
+        assertEquals(180, LineLength.TAKE_MAX_SECONDS)
+    }
+
     @Test fun `Cancel stops the cue before a line and records nothing`() = runTest {
         val r = rig(hold = true)
         r.session.setMode(RecordingSession.Mode.Step)
@@ -280,7 +326,7 @@ class RecordingModesTest {
         recording.join()
         assertEquals("back to ready", RecordingSession.Phase.Idle, r.phase())
         assertEquals("no take", 0, r.takeFiles().size)
-        assertEquals("the microphone never opened on the line", 1, r.audio.captureCount)
+        assertEquals("the microphone never opened on the line", 0, r.audio.captureCount)
         tidy(r)
     }
 

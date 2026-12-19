@@ -131,11 +131,13 @@ internal class RecorderUi(
     val announcing: Boolean = false,
     val rate: Float = 1f,
     val refusal: String? = null,
+    val lit: List<String> = emptyList(),
+    val overrun: Boolean = false,
 ) {
     val lines: List<ScriptLine> = script.lines(part)
     val current: ScriptLine? = lines.getOrNull(index.coerceIn(0, (lines.size - 1).coerceAtLeast(0)))
     val kept: Int = lines.count { production.usableTake(it.id) != null }
-    val busy: Boolean = phase is Phase.RoomTone || phase is Phase.Cue || phase is Phase.Listening
+    val busy: Boolean = phase is Phase.Cue || phase is Phase.Listening
     val listening: Boolean = phase is Phase.Listening
     val cuePlaying: Boolean = phase is Phase.Cue
     val inReview: Boolean = phase is Phase.RunReview || (running && phase is Phase.Failed)
@@ -201,7 +203,7 @@ private fun Body(ui: RecorderUi, act: RecorderActions, wide: Boolean) {
         Column(Modifier.widthIn(max = 720.dp).fillMaxWidth().weight(1f)) {
             ModeControl(ui, act, Modifier.padding(vertical = Spacing.S2.dp))
             if (!wide) ScenePartners(ui, stacked = false)
-            if (ui.mode == Mode.Lines && !ui.inReview && ui.phase !is Phase.RoomTone) {
+            if (ui.mode == Mode.Lines && !ui.inReview) {
                 LinesScene(ui, act, Modifier.weight(1f).fillMaxWidth())
             } else {
                 val scroll = rememberScrollState()
@@ -358,7 +360,6 @@ private fun ScenePartners(ui: RecorderUi, stacked: Boolean) {
 @Composable
 private fun Scene(ui: RecorderUi, act: RecorderActions) {
     when {
-        ui.phase is Phase.RoomTone -> Unit
         ui.inReview -> RunReview(ui, act)
         else -> Stage(ui, act)
     }
@@ -387,7 +388,7 @@ private val LabelCaps
 /** The cue: face, part, who, and the line; labeled "Device voice" whenever it is the device that reads it, so a stand-in never passes as a person. */
 @Composable
 private fun CueCard(ui: RecorderUi, cue: ScriptLine, modifier: Modifier = Modifier) {
-    val playing = (ui.phase as? Phase.Cue)?.lineID == cue.id
+    val playing = (ui.phase as? Phase.Cue)?.lineID == cue.id || (ui.listening && cue.id in ui.lit)
     val mark = partMark(ui.script, cue.part)
     Surface(
         modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
@@ -690,7 +691,7 @@ private fun OpenLine(ui: RecorderUi, line: ScriptLine, act: RecorderActions) {
         if (recording) {
             Button(
                 onClick = act.onStop,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().overrunRing(ui.overrun),
                 colors = ButtonDefaults.buttonColors(containerColor = OnAir.colors.record, contentColor = OnAir.colors.onRecord),
             ) {
                 Icon(Icons.Filled.Stop, contentDescription = null)
@@ -779,7 +780,7 @@ private fun Dock(ui: RecorderUi, act: RecorderActions) {
     val line = ui.current
     Column(Modifier.fillMaxWidth().heightIn(min = 112.dp).padding(vertical = Spacing.S2.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         when {
-            ui.phase is Phase.RoomTone || line == null -> Unit
+            line == null -> Unit
             ui.inReview -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
                 OutlinedButton(onClick = act.onDiscardRun, modifier = Modifier.weight(1f), colors = wayColors()) { Text("Discard the run", maxLines = 1) }
                 Button(onClick = act.onKeepRun, modifier = Modifier.weight(1f), colors = ink()) {
@@ -825,6 +826,7 @@ private fun Dock(ui: RecorderUi, act: RecorderActions) {
                     container = OnAir.colors.record,
                     content = OnAir.colors.onRecord,
                     icon = if (ui.listening) Icons.Filled.Stop else if (cueing) Icons.Filled.Close else Icons.Filled.Mic,
+                    pulse = ui.listening && ui.overrun,
                     onClick = {
                         when {
                             ui.listening -> act.onStop()
@@ -849,7 +851,7 @@ private fun RunTransport(ui: RecorderUi, act: RecorderActions) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text("${ui.runTakes.size} taken", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (ui.listening) {
-            RoundControl("Stop", OnAir.colors.record, OnAir.colors.onRecord, Icons.Filled.Stop, act.onPause)
+            RoundControl("Stop", OnAir.colors.record, OnAir.colors.onRecord, Icons.Filled.Stop, act.onPause, pulse = ui.overrun)
         } else {
             RoundControl("Pause", OnAir.colors.play, OnAir.colors.onPlay, Icons.Filled.Pause, act.onPause)
         }
@@ -858,10 +860,11 @@ private fun RunTransport(ui: RecorderUi, act: RecorderActions) {
 }
 
 @Composable
-private fun RoundControl(label: String, container: Color, content: Color, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
+private fun RoundControl(label: String, container: Color, content: Color, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit, pulse: Boolean = false) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier
+                .overrunRing(pulse)
                 .size(80.dp)
                 .drawBehind { drawCircle(container.copy(alpha = 0.3f), style = Stroke(3.dp.toPx())) }
                 .padding(7.dp)
@@ -883,7 +886,6 @@ private fun ink() = ButtonDefaults.buttonColors(containerColor = OnAir.colors.pl
 /** Done closes the recorder and changes no state: a part is done by itself when its last line has a take (PLAYS-DESIGN §2.13 rule 5). */
 @Composable
 private fun DoneRow(ui: RecorderUi, act: RecorderActions) {
-    if (ui.phase is Phase.RoomTone) return
     val whole = ui.missing == 0
     Column(Modifier.fillMaxWidth().padding(bottom = Spacing.S2.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S1.dp)) {
         if (whole) {

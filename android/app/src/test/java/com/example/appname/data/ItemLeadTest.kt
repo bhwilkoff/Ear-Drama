@@ -43,6 +43,9 @@ class ItemLeadTest {
         assertTrue("beside the words an upright picture is at most 320 wide", ItemLead.window(pic("u", 600, 900), 900f).width <= 320f)
         assertEquals(ItemLead.Window(390f, 390f, false), ItemLead.window(null, 390f))
         assertEquals(ItemLead.Window(320f, 320f, false), ItemLead.window(null, 900f))
+        assertEquals("a phone caps the label's square so Play is on the first screen (F16)", ItemLead.Window(267f, 267f, false), ItemLead.window(null, 343f, labelMax = 267f))
+        assertEquals("the cap never makes the label wider than the board", ItemLead.Window(300f, 300f, false), ItemLead.window(null, 300f, labelMax = 400f))
+        assertEquals("beside the words the column is the same", ItemLead.Window(320f, 320f, false), ItemLead.window(null, 900f, labelMax = 267f))
         assertEquals("a short side under 160 px is not shown", ItemLead.Window(390f, 390f, false), ItemLead.window(pic("s", 150, 150), 390f))
         assertNull("a picture with no published size is not shown", ItemLead.shown(pic("n", null, null)))
     }

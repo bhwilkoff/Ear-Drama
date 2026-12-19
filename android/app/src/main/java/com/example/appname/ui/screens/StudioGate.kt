@@ -1,8 +1,7 @@
 package com.example.appname.ui.screens
 
 /**
- * Where a recorder stands before its first take (PLAYS-DESIGN §4.3, research 11 E3): the microphone permission and the
- * headphones check. The studio, the Sound part and a reading room's Record share it. No view code here.
+ * Where a recorder stands before its first take (PLAYS-DESIGN §4.3, research 11 E3): the microphone permission. The studio, the Sound part and a reading room's Record share it. No view code here.
  */
 enum class StudioGate {
     Ready,
@@ -12,7 +11,6 @@ enum class StudioGate {
 
     /** Android will not show its prompt again: only the app's settings page can allow the microphone. */
     MicrophoneBlocked,
-    NeedsHeadphones,
     ;
 
     val microphoneOff: Boolean get() = this == MicrophoneDenied || this == MicrophoneBlocked

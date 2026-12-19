@@ -57,15 +57,15 @@ object ItemLead {
      * The window's frame inside a board [width] dp wide: a label is a square (the column's width on a phone, 320 beside the
      * words); a picture keeps its own shape. A wide one is a plate over the words at the board's full width, at most 360
      * tall (440 beside); an upright or square one stands in the window's place, at most 400 tall and 320 wide beside the
-     * words. A cap that leaves a strip of board under 15% of its width is lifted ([over]). The picture is never cropped. [plateMax] caps a plate further: a TV passes 30% of its screen's height, so the
+     * words. A cap that leaves a strip of board under 15% of its width is lifted ([over]). The picture is never cropped. [labelMax] caps a label's square on a phone (a share of the window's height), so the page's Play is on the first screen (December audit F16). [plateMax] caps a plate further: a TV passes 30% of its screen's height, so the
      * name and the button row stay on the first screen under a wide picture (V8, Google TV 2026-11-20).
      */
-    fun window(art: Artwork?, width: Float, plateMax: Float? = null): Window {
+    fun window(art: Artwork?, width: Float, plateMax: Float? = null, labelMax: Float? = null): Window {
         val beside = width >= BESIDE_FROM
         val shown = shown(art)
         val a = shown?.aspectRatio
         if (shown == null || a == null) {
-            val side = if (beside) COLUMN else width
+            val side = if (beside) COLUMN else minOf(width, labelMax ?: width)
             return Window(side, side, false)
         }
         if (shown.isWide) {

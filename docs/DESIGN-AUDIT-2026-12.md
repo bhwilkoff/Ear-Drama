@@ -307,6 +307,15 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   dead code (the Mac Recording menu's other items: gap-apple-listen G7).
 - The Apple plays-check job is now long (75 minute limit after one hung test cost 45 minutes): watch it.
 
+### Tick 17, 2026-12-19: the microphone check and the listening fixes on Android (1.2.29)
+- Unit 6 (097) on Android, with §4.7 rule 6. Listening: android-listen F1, F2, F3, F4, F5, F9, F10 (icon
+  spacing), F11, F12, F15 (Play leads a series page), F16 (partly), F20, F21 closed in code. Cloud build,
+  tests, lintRelease and both mutant controls green after four pushes (three failed on guards the
+  builder did not grep: record-red allow-list, the type-level scan, a scope error). Not on a device.
+- Open from that package: F10's one Play (it is still drawn several ways), F14 (10,000 matches, not in
+  SQL), F16's action row, F17 (show row and kicker), F18 (played, in progress, downloaded), F19, and the
+  TV focus findings F6 to F8, F22. The sound-board panel has no headphones row by design.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

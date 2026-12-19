@@ -3,8 +3,10 @@ package com.example.appname.ui.screens
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -242,6 +244,7 @@ fun LazyListScope.episodeHead(
                     contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
                 ) {
                     Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                    Spacer(Modifier.size(ButtonDefaults.IconSpacing))
                     Text(
                         if (resume == null) "Play" else if (fit.tight) "Resume" else "Resume at ${formatClock(resume.positionMs)}",
                         maxLines = 1,
@@ -268,6 +271,7 @@ fun LazyListScope.episodeHead(
                 contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
             ) {
                 Icon(Icons.Filled.Description, contentDescription = null)
+                Spacer(Modifier.size(ButtonDefaults.IconSpacing))
                 Text(listOfNotNull("Read the script", d.scriptSource).joinToString(" \u00B7 "), maxLines = 1)
             }
         }
@@ -294,6 +298,7 @@ fun LazyListScope.episodeHead(
                 contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
             ) {
                 Icon(Icons.Filled.FormatQuote, contentDescription = null)
+                Spacer(Modifier.size(ButtonDefaults.IconSpacing))
                 Text(Transcript.LABEL)
             }
         }

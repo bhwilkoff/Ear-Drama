@@ -98,8 +98,9 @@ fun ItemHeadBoard(
     val tv = LocalContext.current.isTelevision()
     val screenHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }.value
     val plateMax = if (tv) screenHeight * 0.3f else null
+    val labelMax = if (tv) null else screenHeight * 0.4f
     BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp)) {
-        val frame = ItemLead.window(if (customWindow != null) null else shown, maxWidth.value, plateMax)
+        val frame = ItemLead.window(if (customWindow != null) null else shown, maxWidth.value, plateMax, labelMax)
         val beside = maxWidth.value >= ItemLead.BESIDE_FROM
         val wide = maxWidth.value >= 600f
         val window = @Composable {
@@ -142,7 +143,11 @@ fun ItemHeadBoard(
             }
         } else {
             Column(card) {
-                window()
+                if (shown == null && customWindow == null && frame.width < this@BoxWithConstraints.maxWidth.value) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { window() }
+                } else {
+                    window()
+                }
                 Column(
                     Modifier.fillMaxWidth().padding(if (beside) Spacing.S6.dp else Spacing.S4.dp),
                     verticalArrangement = Arrangement.spacedBy(Spacing.S3.dp),

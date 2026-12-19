@@ -181,7 +181,11 @@ fun LibraryListScreen(kind: String, onBack: () -> Unit, onOpenEpisode: (String) 
     }
     Scaffold(topBar = { BackBar(onBack, if (upKind) "Up next" else "History") }) { padding ->
         LoadableContent(data, Modifier.padding(padding)) { (up, finished) ->
-            LazyColumn(Modifier.fillMaxSize()) {
+            if (up.isEmpty() && finished.isEmpty()) {
+                EmptyMessage(if (upKind) "Nothing up next" else "Nothing finished yet", Modifier.padding(padding))
+                return@LoadableContent
+            }
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
                 items(up, key = { "u:" + it.row.id }) { u -> UpNextRow(u, onOpenEpisode) }
                 items(finished, key = { "f:" + it.id }) { row ->
                     EpisodeListItem(row, showSeries = true, onOpen = { onOpenEpisode(row.id) }, onPlay = { container.playback.play(row) })
