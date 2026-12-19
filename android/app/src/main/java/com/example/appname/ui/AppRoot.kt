@@ -274,6 +274,7 @@ fun AppRoot(
             openRoom = { code -> stack.navigateTo(Route.ReadRoom(code)) },
             showReading = { stack.navigateTo(Route.ReadPair) },
             openParts = { stack.navigateTo(Route.Parts) },
+            openCasting = { c, p -> stack.add(Route.ClassCasting(c, p)) },
             // A pasted link to another page of the site: the app's own route when it has one, else the browser.
             openLink = { href ->
                 val url = com.example.appname.plays.JoinCore.ORIGIN + href
@@ -454,7 +455,13 @@ fun AppRoot(
             }
             entry<Route.ReadPair> { ReadPairScreen(onBack = back) }
             entry<Route.ClassPage> { route ->
-                ClassPageScreen(route.id, onBack = back, onCasting = { c, p -> stack.add(Route.ClassCasting(c, p)) }, onOpenRoom = { stack.add(Route.ReadRoom(it)) })
+                ClassPageScreen(route.id, onBack = back, onCasting = { c, p -> stack.add(Route.ClassCasting(c, p)) }, onOpenRoom = { stack.add(Route.ReadRoom(it)) }, onNewProduction = { stack.add(Route.ClassPick(route.id)) })
+            }
+            entry<Route.ClassPick> { route ->
+                com.example.appname.ui.screens.ClassPickScreen(route.classId, onBack = back, onMade = { pid ->
+                    if (stack.size > 1) stack.removeAt(stack.lastIndex)
+                    stack.add(Route.ClassCasting(route.classId, pid))
+                })
             }
             entry<Route.ClassCasting> { route -> CastingBoardScreen(route.classId, route.productionId, onBack = back) }
             entry<Route.Parts> { com.example.appname.ui.screens.PartsScreen(onBack = back, onRecord = openStudio) }

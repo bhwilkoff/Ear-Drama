@@ -1614,7 +1614,15 @@ Bring the next change back to a rule here, or bring a new rule first.
      arrive whole." with **Try again** (none for a removed one). A joiner's copy is made in their production's folder, and
      recording, relay, listen through and export read that. **Read together** on an own script asks once ("Share {title}? People who
      join the reading can read it."), uses the production already shared if there is one, and opens a room that carries it.
-  9. **A class**: the teacher's own scripts stand after the plays in Start a reading; a class production of one is made with its
+  9. **A class** (December 2026 audit A03, A07, 2026-12-19): the class page is ordered by the period: the code (Show code, Share link),
+     the school's approval, each production as a card (**Start reading**, or **Rejoin reading** while the room it opened this run is held;
+     **Casting**; **Open**; **Listen through** once every line is in; the lines recorded by seat), **New production**, takes to review,
+     Seats, Class (Change date, Export class, Delete class, **New code**, which asks first, the old code opens nothing and held seats
+     keep their keys). **New production** opens the Record finder in pick mode (`RecordScreen(pick = PlayPick)`: search and facets, the
+     teacher's own finished scripts first, no rails, Join or Today's scene) and lands on that production's casting: the cast comes before
+     the reading, and starting a reading never makes a second production. A class leader's room bar has **Casting**. A taken seat is
+     refused with the Worker's sentence ("Someone is already in on another device."); only the teacher releases it (no Move here).
+     Removing a seat asks first. Takes that pass through are kept on this device by `ClassInbox`. The teacher's own scripts stand after the plays in the finder; a class production of one is made with its
      title, the text goes after it, a text owed shows "The script was not sent." with Try again beside that production, a removed
      one "This script was removed."; a seat fetches the text with its seat key and sends none; **Export class** adds each kept
      script's lines from this device (what did not load is named). A class script is never published ("This script can't be
