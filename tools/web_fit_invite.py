@@ -16,7 +16,7 @@ import json, os, subprocess, sys, tempfile, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
-import web_run  # noqa: E402
+import web_fixture, web_run  # noqa: E402
 
 TOKEN = 'A' * 43
 SCRIPT = 'gut-47826'
@@ -163,7 +163,7 @@ def main():
             os.symlink(os.path.join(ROOT, f), os.path.join(work, f))
     os.symlink(os.path.join(ROOT, 'catalog/plays/castable-scripts.json'), os.path.join(work, 'castable.json'))
     html = open(os.path.join(ROOT, 'index.html')).read().replace(
-        '<head>', '<head><meta name="ed-data" content="https://eardrama.org/data/">', 1)
+        '<head>', '<head><meta name="ed-data" content="' + web_fixture.base() + '">', 1)
     open(os.path.join(work, 'index.html'), 'w').write(html)
     srv_code = ("import sys,http.server,functools\n"
                 "class S(http.server.ThreadingHTTPServer):\n request_queue_size=256\n daemon_threads=True\n"

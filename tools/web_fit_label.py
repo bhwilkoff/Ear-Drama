@@ -28,7 +28,7 @@ import base64, json, os, re, shutil, subprocess, sys, tempfile, threading, time,
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
-import web_run  # noqa: E402
+import web_fixture, web_run  # noqa: E402
 
 CHECK = r"""(() => {
   const f = document.querySelector('iframe#fit');
@@ -125,7 +125,7 @@ def launch(profile):
 
 def main():
     shots = sys.argv[sys.argv.index('--shots') + 1] if '--shots' in sys.argv else None
-    data = sys.argv[sys.argv.index('--data') + 1] if '--data' in sys.argv else 'https://eardrama.org/data/'
+    data = sys.argv[sys.argv.index('--data') + 1] if '--data' in sys.argv else web_fixture.base()
     if shots:
         os.makedirs(shots, exist_ok=True)
     work = tempfile.mkdtemp(prefix='fit-label-')

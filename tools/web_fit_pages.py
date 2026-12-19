@@ -30,7 +30,7 @@ import json, os, re, subprocess, sys, tempfile, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
-import web_run  # noqa: E402
+import web_fixture, web_run  # noqa: E402
 
 ZONE = 'America/Denver'
 
@@ -40,7 +40,7 @@ def after_the_evening():
     day in ZONE, and the browser is pinned to ZONE, so the page and this agree on which evening is tonight on any runner."""
     import datetime, urllib.request, zoneinfo
     today = datetime.datetime.now(zoneinfo.ZoneInfo(ZONE)).strftime('%Y-%m-%d')
-    day = json.load(urllib.request.urlopen('https://eardrama.org/data/tonight.json', timeout=30))['days'][today]
+    day = web_fixture.get('tonight.json')['days'][today]
     last = max(datetime.datetime.fromisoformat(s['utc_end'].replace('Z', '+00:00')) for s in day['slots'])
     return (last + datetime.timedelta(minutes=1)).strftime('%Y-%m-%dT%H:%M:%SZ')
 
@@ -52,7 +52,7 @@ def person_fixture(pid):
     """A portrait-less person that exists only in this gate (the page reads it through the STUB, never the
     published catalog), so the monogram checks do not move with whoever the live voices list ranks first."""
     import urllib.request
-    fields = json.load(urllib.request.urlopen('https://eardrama.org/data/manifest.json', timeout=30))['fields']['person']
+    fields = web_fixture.get('manifest.json')['fields']['person']
     row = [None] * len(fields)
     row[fields.index('name')] = FIXTURE_PEOPLE[pid]
     if 'credits' in fields:
@@ -64,7 +64,7 @@ def person_routes():
     """A person with a portrait, from the published voices (never pinned: a name's art changes), and two
     portrait-less fixture people: one whose initials have no tail and one ending in a Q."""
     import urllib.request
-    voices = json.load(urllib.request.urlopen('https://eardrama.org/data/index/voices.json', timeout=30))
+    voices = web_fixture.get('index/voices.json')
     VF = {k: i for i, k in enumerate(voices['fields'])}
     vs = sorted(voices['rows'], key=lambda v: (-(v[VF['episodes']] or 0), v[VF['id']]))
     face = next(v for v in vs if v[VF['art']])
@@ -79,8 +79,7 @@ def item_routes():
     """V7's item pages, chosen from the live data (never pinned), and the fixtures each needs: (name, query,
     ready, selector, widths, stub)."""
     import urllib.parse, urllib.request
-    data = 'https://eardrama.org/data/'
-    get = lambda u: json.load(urllib.request.urlopen(data + u, timeout=30))
+    get = web_fixture.get
     idx = get('index/series.json')
     F = {k: i for i, k in enumerate(idx['fields'])}
     rows = sorted(idx['rows'], key=lambda r: (-(r[F['downloads']] or 0), r[F['key']]))
@@ -223,7 +222,7 @@ def main():
         if f not in ('index.html', '.git', 'build', 'android', 'apple', 'catalog', 'docs', 'worker', 'windows'):
             os.symlink(os.path.join(ROOT, f), os.path.join(work, f))
     html = open(os.path.join(ROOT, 'index.html')).read().replace(
-        '<head>', '<head><meta name="ed-data" content="https://eardrama.org/data/">', 1)
+        '<head>', '<head><meta name="ed-data" content="' + web_fixture.base() + '">', 1)
     open(os.path.join(work, 'index.html'), 'w').write(html)
     srv_code = ("import sys,http.server,functools\n"
                 "class S(http.server.ThreadingHTTPServer):\n request_queue_size=256\n daemon_threads=True\n"

@@ -48,6 +48,7 @@ import base64, json, os, subprocess, sys, tempfile, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import web_fixture  # noqa: E402
 from webdrive import Browser  # noqa: E402
 
 ITEM = 'abbottandcostelloshow%7C1949-02-03'
@@ -260,7 +261,7 @@ def serve():
             if top != 'radios':
                 os.symlink(os.path.join(ROOT, 'art', top), os.path.join(work, 'art', top))
     html = open(os.path.join(ROOT, 'index.html')).read().replace(
-        '<head>', '<head><meta name="ed-data" content="https://eardrama.org/data/">', 1)
+        '<head>', '<head><meta name="ed-data" content="' + web_fixture.base() + '">', 1)
     open(os.path.join(work, 'index.html'), 'w').write(html)
     srv_code = ("import sys,http.server,functools\n"
                 "class H(http.server.SimpleHTTPRequestHandler):\n def log_message(self,*a): pass\n"

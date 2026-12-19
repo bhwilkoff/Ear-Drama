@@ -31,7 +31,7 @@ import datetime, json, os, subprocess, sys, tempfile, time, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
-import web_run  # noqa: E402
+import web_fixture, web_run  # noqa: E402
 
 SERIES = [('dragnet', 'Dragnet', '1949'), ('gunsmoke', 'Gunsmoke', '1952'), ('suspense', 'Suspense', '1942')]
 EPS = [{'id': f'{k}|{y}-0{i + 1}-0{i + 1}', 'title': None, 'series': k, 'seriesName': n, 'date': f'{y}-0{i + 1}-0{i + 1}',
@@ -119,7 +119,7 @@ JS = r"""(() => {
 
 def main():
     shots = sys.argv[sys.argv.index('--shots') + 1] if '--shots' in sys.argv else None
-    data = sys.argv[sys.argv.index('--data') + 1] if '--data' in sys.argv else 'https://eardrama.org/data/'
+    data = sys.argv[sys.argv.index('--data') + 1] if '--data' in sys.argv else web_fixture.base()
     if shots:
         os.makedirs(shots, exist_ok=True)
     work = tempfile.mkdtemp(prefix='fit-home-')

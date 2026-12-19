@@ -32,7 +32,7 @@ import base64, gzip, http.server, json, os, re, shutil, socketserver, subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
-import web_run  # noqa: E402
+import web_fixture, web_run  # noqa: E402
 from web_fit_label import launch  # noqa: E402
 
 WINDOW_KINDS = ('work', 'production', 'book')
@@ -178,7 +178,7 @@ BUDGET = 2_100_000   # B31 W2: no search fetches more than about 2 MB compressed
 
 def main():
     shots = sys.argv[sys.argv.index('--shots') + 1] if '--shots' in sys.argv else None
-    data = sys.argv[sys.argv.index('--data') + 1] if '--data' in sys.argv else 'https://eardrama.org/data/'
+    data = sys.argv[sys.argv.index('--data') + 1] if '--data' in sys.argv else web_fixture.base()
     library = sys.argv[sys.argv.index('--library') + 1] if '--library' in sys.argv else os.path.join(ROOT, 'catalog', 'out', 'plays-library')
     only = set(sys.argv[sys.argv.index('--only') + 1].split(',')) if '--only' in sys.argv else None
     widths = [int(w) for w in sys.argv[sys.argv.index('--widths') + 1].split(',')] if '--widths' in sys.argv else [320, 375, 430, 1440]

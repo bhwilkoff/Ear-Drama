@@ -622,6 +622,18 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   controls, not a failing-first run. Apple's gap list is `docs/audit/2026-12/H5-APPLE-NOTES.md`: the place, the
   storage bar, Wi-Fi only, pause and resume, Undo.
 
+### Tick 41, 2026-12-19 15:50 Mountain: the smart-TV package can build, and nine web gates read a fixture (P12b; 1.2.46)
+- `tools/test_tv_compat.py` passes (the radio and Sound menu rules split so no selector list holds
+  `:focus-visible`; `inset` and `padding-block` written out; the `overflow: clip` hit was `text-overflow`), and
+  it is in prepush: a TV package can build again. Nine gates (actions, class, home, invite, join, label,
+  library, nowplaying, pages) read a recorded fixture (`tools/fixtures/web-data/`, 146 files, ~9 MB, served by
+  `tools/web_fixture.py`; `--live` reads the real site; `tools/make_web_fixture.py` refreshes it); web-fit
+  green (run 50545576742). Still on live data: plays and scene (the play library) and the workflow's
+  preflight; the clock is not fixed (the server moves the snapshot's dates by whole days).
+- Not hand-built: the agent recorded exactly what the gates request instead of authoring 30 series; only two of
+  the nine have a negative control. None of this is a headline update: it is why a catalog change stops
+  turning CI red.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit
