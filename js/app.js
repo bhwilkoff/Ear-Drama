@@ -178,7 +178,9 @@
     }
     const text = opts.text || (kind === 'offline' ? 'You are offline.' : kind === 'missing' ? 'Not in the catalog.'
       : 'This did not load.');
-    return el('div', { class: kind === 'offline' ? 'state state-problem state-offline' : 'state state-problem', role: 'alert' },
+    /* One alert for the page: #offline-note already speaks for offline, and the first failed block speaks for the rest. */
+    const spoken = kind === 'offline' || document.querySelector('.view:not([hidden]) .state-problem[role="alert"]');
+    return el('div', { class: kind === 'offline' ? 'state state-problem state-offline' : 'state state-problem', role: spoken ? 'status' : 'alert' },
       el('p', { class: 'body' }, text),
       opts.retry && kind !== 'missing' ? el('button', { type: 'button', class: 'btn', onclick: opts.retry }, 'Try again')
         : null);
@@ -3369,7 +3371,7 @@
     const cur = Player.current;
     if (!p.on || !cur) { radioUnmount(); return; }
     const d = await loadRadios();
-    if (!d || d.v !== 1) { radioUnmount(); return; }
+    if (!d || d.v !== 1) { radioUnmount(); if (radioPrefs().on && Player.current === cur) radioFailed(); return; }
     if (!radioPrefs().on || Player.current !== cur) return;
     const item = { date: cur.date || null };
     if (live && radioSet.heldFor === live && radioSet.held) item.held = radioSet.held;
@@ -3404,6 +3406,14 @@
     const need = Math.min(vw, vh * lay.view[0] / lay.view[1]) * (window.devicePixelRatio || 1);
     const width = lay.widths.slice().sort((a, b) => a - b).find(w => w >= need) || Math.max(...lay.widths);
     return { base: `art/radios/render/${id}/`, width, layout: lay };
+  }
+  /** The radio could not load (offline, or a file missing): say so where the radio would be, with a way to try again; the pick stays. */
+  function radioFailed() {
+    const box = $('np-radio-set');
+    box.replaceChildren(el('span', { class: 'np-fail', role: 'alert' }, 'The radio did not load.',
+      el('button', { type: 'button', class: 'btn', onclick: () => radioResolve() }, 'Try again')));
+    box.hidden = false;
+    announce('The radio did not load.', true);
   }
   function radioUnmount() {
     if (radioSet.view) radioSet.view.destroy();

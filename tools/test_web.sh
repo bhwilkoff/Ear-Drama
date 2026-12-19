@@ -52,6 +52,7 @@ DEFAULT_SUITES="js/api.test.js
   js/own-core.test.js
   js/own.test.js
   js/ear.test.js
+  js/web-listen.test.js
   js/own-share.test.js
   tools/test_tv_focus.mjs
   tools/test_no_third_party_code.mjs
@@ -125,6 +126,11 @@ fi
 if ! node tools/radio_dial_golden.mjs --check; then
   fail=1; failed+=("radio dial golden")
 fi
+# The site's icons: every page links one that exists, the manifest and the service worker carry them (GL-04).
+if ! python3 tools/test_web_icons.py; then
+  fail=1; failed+=("web icons")
+fi
+
 # The smart-TV packages stage every font, radio script and radio art the app loads (GL-07).
 if ! python3 tools/test_tv_package.py; then
   fail=1; failed+=("tv package")

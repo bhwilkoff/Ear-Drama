@@ -424,6 +424,9 @@ select {
   animation: spin 0.7s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
+/* Reduce Motion keeps a sign that it is working: a slow fade in place, no travel. */
+@keyframes spinner-pulse { 50% { opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: spinner-pulse 1.2s ease-in-out infinite !important; } }
 
 /* ---- Blocks and shelves ---- */
 .block { margin-bottom: var(--space-6); }
@@ -1283,7 +1286,7 @@ li.pl-lx.sel .pl-mine { margin-left: 0; }
   color: var(--color-text); text-align: center;
 }
 .np-fail { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2); color: var(--color-error); }
-.np-fail .btn { min-height: 36px; padding: 0 var(--space-2); }
+.np-fail .btn { min-height: var(--tap); padding: 0 var(--space-2); }
 
 /* A new shell took over this open page (WEB-DESIGN §10.1): one line, never an overlay. */
 .update-note:not([hidden]) {
@@ -1291,7 +1294,7 @@ li.pl-lx.sel .pl-mine { margin-left: 0; }
   padding: 0 var(--space-4); border-bottom: 1px solid var(--color-border);
   background: var(--color-surface-alt); color: var(--color-text);
 }
-.update-note .btn { min-height: 36px; padding: 0 var(--space-2); }
+.update-note .btn { min-height: var(--tap); padding: 0 var(--space-2); }
 
 /* ---- The quiet footer: the site pages, never featured in the main UI ---- */
 .site-footer {
