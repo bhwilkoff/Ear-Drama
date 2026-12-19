@@ -74,6 +74,9 @@ jobs:
             -only-testing:EarDramaTests/AccountSyncTests -only-testing:EarDramaTests/DeviceWorkTests \
             -test-timeouts-enabled YES -default-test-execution-time-allowance 120 CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log \
             | grep -E "error:|warning:|Test (Suite|Case|run)|✔|✘|passed|failed|TEST (SUCCEEDED|FAILED)" | tail -200
+      - name: Which tests failed
+        if: failure()
+        run: grep -E "✘|Expectation failed|recorded an issue|error:" test.log | grep -v "CoreData\|XPC\|linkd" | head -40 || true
       # Applied to the checkout only, never committed. The first is the code as it was before the audit.
       - name: Negative controls (each mutant must fail its suite)
         run: |
@@ -122,5 +125,5 @@ jobs:
           run_mutant apple/Core/Plays/AgeGate.swift 's#return defaults.object(forKey: key(for: account)) as? Bool#return defaults.object(forKey: key) as? Bool#' AgeGateTests
           run_mutant apple/Core/Account/AccountStore.swift 's#^            clearListening()$#            _ = 0#' AccountSyncTests
           run_mutant apple/Core/Account/AccountStore.swift 's#guard let kept, kept != signingIn else { return nil }#guard kept != nil else { return nil }#' AccountSyncTests
-          run_mutant apple/Core/Account/AccountStore.swift 's#AgeGate.forget(account: user)#_ = user#' AccountSyncTests
+          run_mutant apple/Core/Account/AccountStore.swift 's#AgeGate.forget(account: user, defaults)#_ = user#' AccountSyncTests
           run_mutant apple/Core/Plays/DeviceWork.swift 's#try? plays.own.setDraft(nil)#_ = 0#' DeviceWorkTests

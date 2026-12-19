@@ -195,7 +195,7 @@ final class AccountStore {
         let user = api.storedSession()?.userId
         await api.signOut()
         forgetAccountState()
-        AgeGate.forget(account: user)
+        AgeGate.forget(account: user, defaults)
         if keep, let user {
             defaults.set(user, forKey: Key.keptFor)
             defaults.set(Date(), forKey: Key.signedOutAt)
@@ -228,7 +228,7 @@ final class AccountStore {
             throw error
         }
         forgetAccountState()
-        AgeGate.forget(account: user)
+        AgeGate.forget(account: user, defaults)
         status = .signedOut
     }
 
