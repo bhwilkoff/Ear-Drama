@@ -69,7 +69,7 @@ fun rememberRoute(audio: LiveAudio, watching: Boolean): State<AudioRoute> {
 @Composable
 fun MicCheckPanel(check: MicCheckState, route: AudioRoute?, onStart: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
-        if (check.name.isNotEmpty()) Text(check.name, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        if (check.name.isNotEmpty()) Text(check.name, style = MaterialTheme.typography.labelMedium, maxLines = 1)
         CheckMeter(check.levels, MaterialTheme.colorScheme.onSurface, Modifier.fillMaxWidth())
         if (route != null) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S1.dp)) {
