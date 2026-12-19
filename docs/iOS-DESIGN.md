@@ -1286,6 +1286,27 @@ device. Audit frames: `build/qa/duo-audit/` (local).
      (`begin(echoCancelled: true)`).
   6. **Without headphones** no cue plays while recording; takes are `capture: .room`, `heard` empty. Headphones
      pulled out mid-cue stop the cue and do not open the microphone (`.oldDeviceUnavailable`).
+  6a. **What leads (PLAYS-DESIGN §2.16).** One ink button on a cast sheet, `PlayLead.of(recorded:held:take:)`
+     (Core/Plays/PlayLead.swift), computed once per draw: Play, else Record on the first held part with a line
+     missing, else Take Part on the suggested part, else Listen Through; every other Take Part, Record and
+     Listen Through is `.play(.way)`, Invite is always `.play(.way)`. Your Parts: Record is ink on the first
+     part with a line not sent, under each part "{n} of {m} sent" (`RelayCore.sentLine`). A seat records in
+     Step with no mode control, no Recast All, and sees "Sent" on its chosen take. The first Invite opens the
+     system share sheet (a `UIActivityViewController` sheet) once the link is made; the link row (the link, Share
+     Link, "Works for {n} days.") stays when it closes. The play's picture window shows its label until the
+     picture loads. A first session starts in Step.
+  6b. **The class page** reads in the web's order: the share card (Show Code, New Code), **Now** (Start a Reading, with a
+     Picker over the plays when there are several), **Plays** (each a card: its name, the lines recorded by seat,
+     Listen Through once every line is in, **Cast**; then **Choose a Play**, which makes the class production and
+     opens its casting, so the cast comes before the reading), Review, Seats (Remove asks first), Class. The
+     pickups for the teacher's classes are held by `PlaysLibrary.classInbox`, not by the page, so takes that arrive
+     while the app is in front are kept on this device. The casting board says "{n} seats have no lines." when Fill
+     Evenly (or the teacher) leaves seats with none; the teacher decides (PLAYS-DESIGN §12.4).
+  6c. **Smaller guards (P06).** Deleting a sound of your own, and Delete Downloaded Voices, ask first; the last Use switch
+     in Library Voices is disabled (with none on, every voice casts); the sound board's glyph buttons are 44 pt and
+     named for their sound ("Remove Thunder"); the Sound part's dock reads "No sound yet" where it read "Cue 1 of 0";
+     "Delete Production" is **Delete Ear Drama**. tvOS: Library draws no "Nothing played yet" above ear dramas it
+     lists, and the pairing screen asks 2, 4, 8, 16, then every 30 seconds while the answers are refusals.
   7. **Recorded.** The head board's fact, Yours and Library's Making rows read "Recorded" when
      `Relay.isComplete` (`ProductionProgress`, in Core); `Production.isFinished`, "Finished", the
      uninterrupted-listen rule and `MixPlayback` (a private `AVAudioPlayer`) are removed: **Play** is

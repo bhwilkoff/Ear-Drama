@@ -128,7 +128,7 @@ struct ProductionLink: View {
     var body: some View {
         link
             .contextMenu {
-                Button("Delete Production", role: .destructive) { confirming = true }
+                Button("Delete Ear Drama", role: .destructive) { confirming = true }
             }
             #if os(iOS)
             .swipeActions {
@@ -427,7 +427,7 @@ struct ProductionScreen: View {
             }
             .navigationTitle(production.title)
         } else {
-            EmptyState("Production not found", systemImage: "questionmark.square.dashed")
+            EmptyState("Ear drama not found", systemImage: "questionmark.square.dashed")
         }
     }
 }
@@ -481,6 +481,7 @@ struct CastSheet: View {
         let rec = shared.record(for: production, in: plays.store)
         let elsewhere = PlaysShare.recordedElsewhere(production, script, rec)
         let recorded = elsewhere != nil || Relay.isComplete(production, script)
+        let lead = lead(rec, recorded: recorded)
         List {
             Section {
                 HeadBoard(kicker: "Ear drama", name: production.title, genre: PlayScript.boardGenre, art: nil, first: nil,
@@ -499,7 +500,7 @@ struct CastSheet: View {
                 .modifier(CastColumnRows(on: sizeClass == .regular))
             }
             Section {
-                ListenThrough(production: production, script: script, elsewhere: elsewhere)
+                ListenThrough(production: production, script: script, elsewhere: elsewhere, leads: lead == .listen)
             }
             .modifier(CastColumnRows(on: sizeClass == .regular))
             SharedProductionSection(production: production, script: script)
@@ -508,9 +509,9 @@ struct CastSheet: View {
                 PartGrid {
                     ForEach(PlaysShare.castParts(script, rec)) { part in
                         if let rec {
-                            SharedPartRow(production: production, script: script, part: part, rec: rec, open: open)
+                            SharedPartRow(production: production, script: script, part: part, rec: rec, lead: lead, open: open)
                         } else {
-                            card(part)
+                            card(part, lead: lead)
                         }
                     }
                 }
@@ -578,8 +579,25 @@ struct CastSheet: View {
         }
     }
 
-    @ViewBuilder private func card(_ part: CastPart) -> some View {
-        LocalPartCard(production: production, script: script, part: part, voices: voices,
+    /// The one ink button of the sheet, computed once per draw (PLAYS-DESIGN §2.16 rule 2).
+    private func lead(_ rec: SharedRecord?, recorded: Bool) -> PlayLead {
+        let parts = PlaysShare.castParts(script, rec)
+        let held = parts.map(\.id).filter { id in
+            let mine = rec.map { PlaysShare.isMine($0, id, shared.userID) && $0.part(id).status == .recording }
+                ?? (production.state(of: id).status == .recording)
+            return mine && !Relay.missingLines(id, in: production, script: script).isEmpty
+        }
+        let take: PartID?
+        if let rec {
+            take = rec.next.map { PartID(rawValue: $0) }.flatMap { PlaysShare.canClaim(rec, $0) ? $0 : nil }
+        } else {
+            take = Relay.next(production, script)
+        }
+        return PlayLead.of(recorded: recorded, held: held, take: take)
+    }
+
+    @ViewBuilder private func card(_ part: CastPart, lead: PlayLead) -> some View {
+        LocalPartCard(production: production, script: script, part: part, voices: voices, lead: lead,
                       pickVoice: { pickerPart = $0 }, open: { open(part.id) },
                       take: { performer = ""; taking = part.id },
                       leaveSilent: { apply { try Relay.leaveSilent(part.id, in: $0, script: script) } },
@@ -614,6 +632,7 @@ struct LocalPartCard: View {
     let script: PlayScript
     let part: CastPart
     let voices: VoiceCastModel
+    var lead: PlayLead = .listen
     let pickVoice: (PartID) -> Void
     let open: () -> Void
     let take: () -> Void
@@ -622,19 +641,18 @@ struct LocalPartCard: View {
 
     var body: some View {
         let state = production.state(of: part.id)
-        let next = Relay.next(production, script)
         PartCard(script: script, part: part, holder: holder(state), recorded: state.status == .done,
                  who: who(state), current: state.status == .recording, onOpen: open,
                  voiceChip: state.status == .open ? chip : nil) {
             switch state.status {
             case .recording:
-                HeldPartActions(silent: part.id.isSpeaking ? nil : leaveSilent, putDown: putDown, record: open)
+                HeldPartActions(silent: part.id.isSpeaking ? nil : leaveSilent, putDown: putDown, leads: lead.leadsRecord(part.id), record: open)
             case .open, .silent:
                 HStack(spacing: Spacing.s2) {
                     if !part.id.isSpeaking, state.status == .open {
                         Button("Leave Silent", action: leaveSilent).buttonStyle(.play(.way))
                     }
-                    Button("Take Part", action: take).buttonStyle(.play(part.id == next ? .ink : .way))
+                    Button("Take Part", action: take).buttonStyle(.play(lead.leadsTake(part.id) ? .ink : .way))
                 }
             case .done:
                 DonePartActions(again: open)
@@ -674,12 +692,13 @@ struct LocalPartCard: View {
 struct HeldPartActions: View {
     var silent: (() -> Void)?
     var putDown: (() -> Void)?
+    let leads: Bool
     let record: () -> Void
 
     var body: some View {
         HStack(spacing: Spacing.s2) {
             #if os(macOS)
-            Button("Record", action: record).buttonStyle(.play(.ink))
+            Button("Record", action: record).buttonStyle(.play(leads ? .ink : .way))
             if putDown != nil || silent != nil {
                 Menu {
                     if let putDown { Button("Put Down", action: putDown) }
@@ -707,7 +726,7 @@ struct HeldPartActions: View {
             } else if let putDown {
                 Button("Put Down", action: putDown).buttonStyle(.play(.way))
             }
-            Button("Record", action: record).buttonStyle(.play(.ink))
+            Button("Record", action: record).buttonStyle(.play(leads ? .ink : .way))
             #endif
         }
         #if os(macOS)
@@ -782,7 +801,7 @@ struct DeleteProductionButton: View {
     @State private var confirming = false
 
     var body: some View {
-        Button("Delete Production", role: .destructive) { confirming = true }
+        Button("Delete Ear Drama", role: .destructive) { confirming = true }
             .deleteProductionDialog(production, isPresented: $confirming) { dismiss() }
     }
 }
@@ -803,7 +822,7 @@ private struct DeleteProductionDialog: ViewModifier {
 
     func body(content: Content) -> some View {
         content.confirmationDialog("Delete \(production.title)?", isPresented: $isPresented) {
-            Button("Delete Production and Its Recordings", role: .destructive) {
+            Button("Delete Ear Drama and Its Recordings", role: .destructive) {
                 try? plays.store.delete(production.id)
                 VoiceCast.forget(production: production.id)
                 done()
@@ -825,7 +844,7 @@ struct PartScreen: View {
         if let production = plays.store.production(productionID), let script = plays.castScript(for: production) {
             PartDetail(production: production, script: script, part: part, replacing: replacing, dismissWhenDone: true)
         } else {
-            EmptyState("Production not found", systemImage: "questionmark.square.dashed")
+            EmptyState("Ear drama not found", systemImage: "questionmark.square.dashed")
         }
     }
 }
@@ -882,6 +901,8 @@ struct ListenThrough: View {
     let script: PlayScript
     /// Set where this device does not hold every take of a Recorded shared play: the one fact in the block's place.
     var elsewhere: String? = nil
+    /// Ink only when nothing to record or take leads (PLAYS-DESIGN §2.16).
+    var leads = true
     @Environment(PlaysLibrary.self) private var plays
     @Environment(AudioPlayer.self) private var player
     @State private var live: LiveListenThrough
@@ -889,7 +910,8 @@ struct ListenThrough: View {
     /// Sounds this device lacks, named before a mix, a share or a save (B32 §7).
     @State private var lacking: [String] = []
 
-    init(production: Production, script: PlayScript, elsewhere: String? = nil) {
+    init(production: Production, script: PlayScript, elsewhere: String? = nil, leads: Bool = true) {
+        self.leads = leads
         self.production = production
         self.script = script
         self.elsewhere = elsewhere
@@ -915,7 +937,7 @@ struct ListenThrough: View {
                     } label: {
                         Label("Listen Through", systemImage: "play.fill")
                     }
-                    .pageAction(primary: true)
+                    .pageAction(primary: leads)
                     #if os(iOS) || os(macOS)
                     ReadAlongButton(production: production)
                     #endif

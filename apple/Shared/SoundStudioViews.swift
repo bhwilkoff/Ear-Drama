@@ -430,9 +430,13 @@ struct SoundControls: View {
             } else {
                 let place = sound.place
                 HStack(spacing: Spacing.s2) {
-                    Text(verbatim: sound.current?.added == true ? "Added" : "Cue \(place.at) of \(place.of)")
-                        .font(TypeRamp.tabular).foregroundStyle(Color.brandTextMuted)
-                    Text(verbatim: sound.statusWords).font(TypeRamp.body).lineLimit(1)
+                    if place.of == 0, sound.current == nil {
+                        Text("No sound yet").font(TypeRamp.body).foregroundStyle(Color.brandTextMuted)
+                    } else {
+                        Text(verbatim: sound.current?.added == true ? "Added" : "Cue \(place.at) of \(place.of)")
+                            .font(TypeRamp.tabular).foregroundStyle(Color.brandTextMuted)
+                        Text(verbatim: sound.statusWords).font(TypeRamp.body).lineLimit(1)
+                    }
                     Spacer(minLength: 0)
                 }
                 .accessibilityElement(children: .combine)
@@ -580,7 +584,11 @@ struct SoundBoardView: View {
             }
         } else {
             Section {
-                Text("Right-click or hold a line to add a sound.").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
+                #if os(macOS)
+                Text("Right-click a line to add a sound.").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
+                #else
+                Text("Hold a line to add a sound.").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
+                #endif
             }
         }
     }
@@ -728,6 +736,7 @@ private struct InCueRow: View {
                 } label: {
                     Label(playing ? "Stop" : "Play \(d.title)", systemImage: playing ? "stop.fill" : "play.fill").labelStyle(.iconOnly)
                 }
+                .frame(minWidth: 44, minHeight: 44)
                 .disabled(d.missing)
                 Button { sound.selected = cue.id } label: {
                     VStack(alignment: .leading, spacing: 0) {
@@ -740,8 +749,9 @@ private struct InCueRow: View {
                     .contentShape(Rectangle())
                 }
                 .accessibilityAddTraits(selected ? .isSelected : [])
-                Button(role: .destructive) { sound.remove(cue.id) } label: { Label("Remove", systemImage: "minus.circle") }
+                Button(role: .destructive) { sound.remove(cue.id) } label: { Label("Remove \(d.title)", systemImage: "minus.circle") }
                     .labelStyle(.iconOnly)
+                    .frame(minWidth: 44, minHeight: 44)
                     .accessibilityIdentifier("sound-remove")
             }
             if selected { SoundSettings(sound: sound, cue: cue) }
@@ -850,6 +860,7 @@ private struct PackRow: View {
             Button { sound.audition.toggle("pack:\(cue.id)", url: sound.pack.fileURL(cue)) } label: {
                 Label(playing ? "Stop" : "Play \(cue.title)", systemImage: playing ? "stop.fill" : "play.fill").labelStyle(.iconOnly)
             }
+            .frame(minWidth: 44, minHeight: 44)
             .disabled(!here)
             Button { record = true } label: {
                 VStack(alignment: .leading, spacing: 0) {
@@ -861,7 +872,9 @@ private struct PackRow: View {
             if sound.inCue(src) {
                 Text("In Cue").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
             } else {
-                Button { sound.add(src, kind: cue.kind) } label: { Label("Add", systemImage: "plus") }
+                Button { sound.add(src, kind: cue.kind) } label: { Label("Add \(cue.title)", systemImage: "plus") }
+                    .labelStyle(.iconOnly)
+                    .frame(minWidth: 44, minHeight: 44)
                     .disabled(!here || sound.current == nil)
             }
         }
@@ -915,6 +928,7 @@ private struct CategoryHeader: View {
 private struct OwnSoundRow: View {
     @Bindable var sound: SoundStudio
     let own: OwnSound
+    @State private var deleting = false
 
     var body: some View {
         let src = SoundSource.own(own.id, name: own.name)
@@ -923,6 +937,7 @@ private struct OwnSoundRow: View {
             Button { sound.audition.toggle("own:\(own.id)", url: sound.own.url(own.id)) } label: {
                 Label(playing ? "Stop" : "Play \(own.name)", systemImage: playing ? "stop.fill" : "play.fill").labelStyle(.iconOnly)
             }
+            .frame(minWidth: 44, minHeight: 44)
             VStack(alignment: .leading, spacing: 0) {
                 Text(verbatim: own.name).font(TypeRamp.bodyStrong)
                 Text(verbatim: "\(SoundBoard.clock(own.seconds * 1000)) \u{00B7} \(own.from == "file" ? "Brought" : "Recorded")")
@@ -932,16 +947,23 @@ private struct OwnSoundRow: View {
             if sound.inCue(.own(own.id)) || sound.current?.sounds.contains(where: { if case let .own(id, _) = $0.src { id == own.id } else { false } }) == true {
                 Text("In Cue").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
             } else {
-                Button { sound.add(src, kind: "effect") } label: { Label("Add", systemImage: "plus") }
+                Button { sound.add(src, kind: "effect") } label: { Label("Add \(own.name)", systemImage: "plus") }
+                    .labelStyle(.iconOnly)
+                    .frame(minWidth: 44, minHeight: 44)
                     .disabled(sound.current == nil)
             }
         }
         .buttonStyle(.borderless)
         .frame(minHeight: 44)
         #if os(iOS)
-        .swipeActions { Button("Delete", role: .destructive) { sound.own.delete(own.id) } }
+        .swipeActions { Button("Delete", role: .destructive) { deleting = true } }
         #endif
-        .contextMenu { Button("Delete", role: .destructive) { sound.own.delete(own.id) } }
+        .contextMenu { Button("Delete", role: .destructive) { deleting = true } }
+        .confirmationDialog("Delete \(own.name)?", isPresented: $deleting, titleVisibility: .visible) {
+            Button("Delete", role: .destructive) { sound.own.delete(own.id) }
+        } message: {
+            Text("The recording is removed from this device.")
+        }
     }
 }
 

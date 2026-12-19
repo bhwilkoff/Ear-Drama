@@ -11,18 +11,18 @@ struct RecorderModeMemoryTests {
         return defaults
     }
 
-    @Test func runThroughFirstThenTheLastModePicked() {
+    @Test func stepFirstThenTheLastModePicked() {
         let defaults = fresh()
-        #expect(RecordingSession.Mode.remembered(in: defaults) == .run)
+        #expect(RecordingSession.Mode.remembered(in: defaults) == .step)
         RecordingSession.Mode.lines.remember(in: defaults)
         #expect(RecordingSession.Mode.remembered(in: defaults) == .lines)
         RecordingSession.Mode.step.remember(in: defaults)
         #expect(RecordingSession.Mode.remembered(in: defaults) == .step)
     }
 
-    @Test func aWordThatIsNoModeFallsBackToRunThrough() {
+    @Test func aWordThatIsNoModeFallsBackToStep() {
         let defaults = fresh()
         defaults.set("nonsense", forKey: RecordingSession.Mode.key)
-        #expect(RecordingSession.Mode.remembered(in: defaults) == .run)
+        #expect(RecordingSession.Mode.remembered(in: defaults) == .step)
     }
 }

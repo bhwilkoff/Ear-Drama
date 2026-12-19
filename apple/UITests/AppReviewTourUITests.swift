@@ -213,7 +213,7 @@ final class AppReviewTourUITests: DeviceTestCase {
                 if tap(app.buttons["Delete"], wait: 3) {
                     pause(1.5)
                     dump(app, "delete-dialog")
-                    tap(app.buttons["Delete Production and Its Recordings"], wait: 4)
+                    tap(app.buttons["Delete Ear Drama and Its Recordings"], wait: 4)
                     sleep(2)
                 }
             }

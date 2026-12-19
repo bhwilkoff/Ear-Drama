@@ -37,6 +37,7 @@ final class PlaysLibrary {
     let soundPack: SoundPackStore
 
     @ObservationIgnored private var hub: RelayHub?
+    @ObservationIgnored private var inbox: ClassInbox?
     @ObservationIgnored private let fetch: Fetch
     @ObservationIgnored private let cache: URL
     @ObservationIgnored private let bundled: @Sendable () -> CastableLibrary?
@@ -68,6 +69,15 @@ final class PlaysLibrary {
         let h = RelayHub(store: store)
         hub = h
         return h
+    }
+
+    /// The teacher's pickups for every class production, held here and not by the class page, so takes that arrive while the
+    /// app is in front are kept on this device whichever page is open (PLAYS-DESIGN §12.11).
+    var classInbox: ClassInbox {
+        if let inbox { return inbox }
+        let box = ClassInbox(store: store, script: { [weak self] pid, id, rev in await self?.resolved(id: id, revision: rev, who: .member(pid: pid)).script })
+        inbox = box
+        return box
     }
 
     func load() async {

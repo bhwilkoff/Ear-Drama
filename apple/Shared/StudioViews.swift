@@ -64,7 +64,7 @@ final class StudioModel {
         let voice: StandInVoice = door.stub ? SilentStandIn() : KokoroStandInVoice.app(cast: .production(production.id, script: script))
         session = RecordingSession(production: production, script: script, part: target.partID, store: plays.store,
                                    audio: audio, voice: voice)
-        session.setMode(.remembered())
+        session.setMode(plays.store.share(production.id)?.seat != nil ? .step : .remembered())
         studio = StudioController(session: session, store: plays.store, line: line)
         listen = .system(cast: .production(production.id, script: script))
         ProductionPresence.appear(production.id)
@@ -120,6 +120,9 @@ final class StudioModel {
         guard gate == .microphoneDenied, MicrophoneAccess.granted else { return }
         gate = .ready
     }
+
+    /// A seat records in Step and is never offered the mode (PLAYS-DESIGN §2.16 rule 4).
+    var isSeat: Bool { store.share(target.production)?.seat != nil }
 
     func setMode(_ mode: RecordingSession.Mode) {
         if session.setMode(mode) { mode.remember() }
@@ -367,13 +370,15 @@ struct StudioControls: View {
     private var lineControls: some View {
         Group {
             if model.started {
-                Picker("Mode", selection: Binding(get: { model.session.mode }, set: { model.setMode($0) })) {
-                    ForEach(RecordingSession.Mode.allCases) { Text($0.title).tag($0) }
+                if !model.isSeat {
+                    Picker("Mode", selection: Binding(get: { model.session.mode }, set: { model.setMode($0) })) {
+                        ForEach(RecordingSession.Mode.allCases) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .disabled(model.studio.locked)
+                    .accessibilityIdentifier("studio-mode")
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .disabled(model.studio.locked)
-                .accessibilityIdentifier("studio-mode")
                 StudioStatus(model: model, compact: compact)
                 StudioTransport(model: model)
             } else {
@@ -893,6 +898,7 @@ private struct TakeRow: View {
     let take: Take
     let number: Int
     let chosen: Bool
+    @Environment(PlaysLibrary.self) private var plays
 
     var body: some View {
         let session = model.session
@@ -918,6 +924,11 @@ private struct TakeRow: View {
                     }
                 }
                 .font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
+                if model.isSeat, chosen {
+                    let sent = plays.relay.state(model.target.production, take.id)
+                    Text(verbatim: RelayCore.wording(sent.0, name: sent.name, fallback: "your teacher"))
+                        .font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
+                }
             }
             Spacer(minLength: 0)
             Button { Task { await session.playTake(take) } } label: { Label("Play", systemImage: "play.fill") }
@@ -967,7 +978,7 @@ struct StudioWindow_macOS: View {
             } else if let production = plays.store.production(value.target.production) {
                 ScriptReaderView(scriptID: production.scriptID, startLine: value.line, studio: value.target)
             } else {
-                EmptyState("Production not found", systemImage: "questionmark.square.dashed")
+                EmptyState("Ear drama not found", systemImage: "questionmark.square.dashed")
             }
         }
         .frame(minWidth: 720, minHeight: 520)
