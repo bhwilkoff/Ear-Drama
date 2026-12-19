@@ -63,8 +63,8 @@ object StudioCore {
     }
 
     /** Beginning a new production while signed out asks for an account once another here holds a take (Decision 079). */
-    fun asksAccount(pick: Pick, productions: List<Production>, signedIn: Boolean): Boolean =
-        pick == Pick.Make && Production.secondNeedsAccount(productions, signedIn)
+    fun asksAccount(pick: Pick, productions: List<Production>, signedIn: Boolean, isLinked: (String) -> Boolean = { false }): Boolean =
+        pick == Pick.Make && Production.secondNeedsAccount(productions, signedIn, isLinked)
 
     /** The scene's door (PLAYS-DESIGN §2.12): this device's newest unshared production of the play with this very range, or null. */
     fun sceneProduction(productions: List<Production>, isShared: (String) -> Boolean, scriptID: String, range: ProductionRange): String? =

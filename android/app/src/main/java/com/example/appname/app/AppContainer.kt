@@ -175,7 +175,13 @@ class AppContainer(context: Context, scope: CoroutineScope) {
             ),
             KeystoreSessionStore(File(context.noBackupFilesDir, "account.bin")),
         )
-        Accounts(worker, SyncEngine(worker, user, device, forwarding = { catalog.db?.forwarding() }), device, scope)
+        val ageAnswers = com.example.appname.plays.AgeGate.Store(context.getSharedPreferences("ed.age", android.content.Context.MODE_PRIVATE))
+        Accounts(
+            worker,
+            SyncEngine(worker, user, device, forwarding = { catalog.db?.forwarding() }, memory = com.example.appname.account.SignOutMemory(context.getSharedPreferences("ed.signout", android.content.Context.MODE_PRIVATE))),
+            device, scope,
+            onForget = { id -> ageAnswers.forget(id); com.example.appname.plays.AgeGate.forgetSession() },
+        )
     }
 
     /** Contract §3.5: every store that keeps episode ids rewrites the ones the open catalog moved. */

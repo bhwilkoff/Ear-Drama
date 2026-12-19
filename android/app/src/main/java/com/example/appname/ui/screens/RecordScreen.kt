@@ -87,6 +87,9 @@ private fun LazyGridScope.wide(key: Any, content: @Composable () -> Unit) {
  * library (contract §4.1), the bundle its floor, and are cells of a lazy grid: 1,100 and more.
  */
 @OptIn(ExperimentalMaterial3Api::class)
+/** The finder asked for one play: every play and script opens [onPick] instead of its page, and the page's other doors are not drawn. */
+class PlayPick(val title: String, val onBack: () -> Unit, val onPick: (String) -> Unit, val note: String? = null)
+
 @Composable
 fun RecordScreen(
     onOpenScript: (String) -> Unit,
@@ -100,6 +103,7 @@ fun RecordScreen(
     onReadAt: (String, String?) -> Unit = { id, _ -> onRead(id) },
     onOpenCollection: (String) -> Unit = {},
     onOpenScenes: (Int) -> Unit = {},
+    pick: PlayPick? = null,
 ) {
     val container = LocalAppContainer.current
     val productions by container.plays.store.productions.collectAsState()
@@ -131,7 +135,8 @@ fun RecordScreen(
     val haptics = rememberHaptics()
     val scope = rememberCoroutineScope()
     val reads = !LocalIsTelevision.current
-    val ownRows = rememberOwnRows()
+    val ownRows = rememberOwnRows().let { rows -> if (pick == null) rows else rows.filter { it.done } }
+    val choose: (String) -> Unit = { id -> pick?.onPick?.invoke(id) }
     val bar = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val searching = settled.length >= 2
     // The search runs from the page, once per query: a section that composes never starts it again.
@@ -141,13 +146,15 @@ fun RecordScreen(
         if (settled.length >= 2 && rows != null) search.run(settled, rows)
     }
     Scaffold(modifier = Modifier.nestedScroll(bar.nestedScrollConnection), topBar = {
-        TopAppBar(
+        if (pick != null) BackBar(pick.onBack, pick.title)
+        else TopAppBar(
             title = { Text("Record") },
             actions = { if (reads) AddScriptButton(onAddScript) },
             scrollBehavior = bar,
         )
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
+            pick?.note?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = Spacing.S4.dp)) }
             PlayQueryField(query, onQuery = { query = it }, onClear = { query = ""; settled = "" }, Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp))
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val (cols, tileWidth) = tileLayout(maxWidth)
@@ -160,14 +167,15 @@ fun RecordScreen(
                     if (searching) {
                         wide("search") {
                             PlaySearchSections(
-                                settled, search, onOpenScript, onReadAt, onMore = { scope.launch { search.more() } },
-                                offersAdd = reads, onAdd = onAddScript,
+                                settled, search, if (pick != null) choose else onOpenScript, if (pick != null) ({ id, _ -> choose(id) }) else onReadAt,
+                                onMore = { scope.launch { search.more() } },
+                                offersAdd = reads && pick == null, onAdd = onAddScript,
                             )
                         }
                         return@LazyVerticalGrid
                     }
-                    if (reads) wide("join") { JoinField() }
-                    if (yours.isNotEmpty()) {
+                    if (reads && pick == null) wide("join") { JoinField() }
+                    if (yours.isNotEmpty() && pick == null) {
                         wide("yours-h") { SectionHeader("Yours") }
                         for (row in yours) {
                             wide("y:" + (row.local?.id ?: row.pid)) {
@@ -183,10 +191,10 @@ fun RecordScreen(
                     }
                     if (ownRows.isNotEmpty()) {
                         wide("own-h") { SectionHeader("Your scripts") }
-                        for (row in ownRows) wide("o:" + row.id) { OwnScriptRow(row, onOpen = { onOpenOwn(row) }) }
+                        for (row in ownRows) wide("o:" + row.id) { OwnScriptRow(row, onOpen = { if (pick != null) choose(row.id) else onOpenOwn(row) }) }
                     }
-                    if (reads) wide("class-doors") { ClassDoors() }
-                    wide("today") { TodaysScene(onOpenScript, onRead, onOpenStudio) }
+                    if (reads && pick == null) wide("class-doors") { ClassDoors() }
+                    if (pick == null) wide("today") { TodaysScene(onOpenScript, onRead, onOpenStudio) }
                     wide("plays-h") { SectionHeader("Plays") }
                     when (state) {
                         PlayLibraryFeed.Rows.Loading -> wide("plays-wait") { RowSpinner() }
@@ -204,7 +212,7 @@ fun RecordScreen(
                                 wide("facets") {
                                     PlayFacetRow(rows, facets, find, onState = { n -> picks = n.picks.toMap(); sort = n.sort; haptics(Haptic.Selection) })
                                 }
-                                if (!find.isActive) {
+                                if (!find.isActive && pick == null) {
                                     for (rail in rails) {
                                         wide("rail:" + rail.id) {
                                             PlayRailSection(
@@ -234,14 +242,14 @@ fun RecordScreen(
                                 } else {
                                     playTiles(
                                         list, cols, tileWidth,
-                                        onOpen = { onOpenScript(it.id) },
-                                        onRead = if (reads) ({ onRead(it.id) }) else null,
+                                        onOpen = { if (pick != null) choose(it.id) else onOpenScript(it.id) },
+                                        onRead = if (reads && pick == null) ({ onRead(it.id) }) else null,
                                     )
                                 }
                             }
                         }
                     }
-                    wide("made") { NewEarDramas(onOpen = onOpenDrama, onAll = onDramas) }
+                    if (pick == null) wide("made") { NewEarDramas(onOpen = onOpenDrama, onAll = onDramas) }
                 }
             }
         }

@@ -20,6 +20,8 @@ class Accounts(
     val sync: SyncEngine,
     private val device: String,
     private val scope: CoroutineScope,
+    /** Called with the account's id when it signs out: what belongs to that person alone (the age answer) is removed. */
+    private val onForget: (String) -> Unit = {},
 ) {
     val account: StateFlow<StoredAccount?> = worker.account
     val config: WorkerConfig get() = worker.config
@@ -68,8 +70,13 @@ class Accounts(
         scope.launch { sync.sync() }
     }
 
-    fun signOut() {
-        verb { worker.signOut() }
+    /** Signing out asks whether to keep or clear this device's listening (Decision 099); the age answer is the person's and goes. */
+    fun signOut(keep: Boolean = true) {
+        val current = account.value
+        verb {
+            current?.let { sync.signedOut(it.userId, keep); onForget(it.userId) }
+            worker.signOut()
+        }
     }
 
     /** `eardrama://oauth/apple#...` from the return page. True when the link was this flow's. */

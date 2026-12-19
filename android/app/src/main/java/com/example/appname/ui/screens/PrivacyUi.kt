@@ -182,7 +182,8 @@ class AgeAsk(private val store: AgeGate.Store, private val thisYear: () -> Int) 
 @Composable
 fun rememberAgeAsk(): AgeAsk {
     val context = LocalContext.current
-    return remember(context) { AgeAsk(AgeGate.Store(context.applicationContext.getSharedPreferences("ed.age", android.content.Context.MODE_PRIVATE))) { LocalDate.now().year } }
+    val accounts = com.example.appname.ui.LocalAppContainer.current.accounts
+    return remember(context) { AgeAsk(AgeGate.Store(context.applicationContext.getSharedPreferences("ed.age", android.content.Context.MODE_PRIVATE)) { accounts.account.value?.userId }) { LocalDate.now().year } }
 }
 
 /** Draws the age question or its refusal when the state asks; put it anywhere in the screen that calls [AgeAsk.ask]. */

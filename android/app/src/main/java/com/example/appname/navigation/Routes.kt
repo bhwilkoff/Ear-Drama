@@ -67,6 +67,8 @@ sealed interface Route : NavKey {
     @Serializable data object ReadPair : Route
     /** The teacher's class page and its casting board (PLAYS-DESIGN §12.4). Not on a TV. */
     @Serializable data class ClassPage(val id: String) : Route
+    /** The play finder in pick mode: the teacher chooses the play for a new class production, which lands on its casting. */
+    @Serializable data class ClassPick(val classId: String) : Route
     @Serializable data class ClassCasting(val classId: String, val productionId: String) : Route
     /** A seat's parts at home and each take's state (PLAYS-DESIGN §12.11). Not on a TV. */
     @Serializable data object Parts : Route

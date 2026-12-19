@@ -24,6 +24,15 @@ class FirstTakeTest {
         assertFalse("signed in, nothing is asked", Production.secondNeedsAccount(listOf(taken("b")), signedIn = true))
     }
 
+    @Test fun `a seat's production and a reading's never count toward the limit`() {
+        val seat = taken("seat")
+        val reading = taken("room").copy(room = "ABC123")
+        assertFalse("a class seat's", Production.secondNeedsAccount(listOf(seat), signedIn = false) { it == "seat" })
+        assertFalse("a reading's", Production.secondNeedsAccount(listOf(reading), signedIn = false))
+        assertTrue("the person's own still counts", Production.secondNeedsAccount(listOf(seat, taken("mine")), signedIn = false) { it == "seat" })
+        assertEquals(listOf("mine"), Production.personal(listOf(seat, reading, taken("mine"))) { it == "seat" }.map { it.id })
+    }
+
     @Test fun `only beginning a new production asks`() {
         val held = listOf(taken("b"))
         assertTrue(StudioCore.asksAccount(StudioCore.Pick.Make, held, signedIn = false))

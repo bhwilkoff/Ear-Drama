@@ -389,6 +389,15 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   so the new Shared views were built but not run; the plays check now takes about 30 minutes after its
   tests (limit 75): watch it.
 
+### Tick 24, 2026-12-19: the class page, Recorded and shared devices on Android (P07; 1.2.33)
+- A03 and A07 (the blockers: a teacher can cast before the reading and picks the play from the finder, not
+  a 1,100-row dialog), A22, A23, A24, A31, A32 and the Android side of rulings 099 and 100 closed in code.
+  Cloud build, tests and lintRelease green after three runs for the last push (a compile error and a
+  `UseKtx` lint finding: the push-once rule was broken for a 13-minute cycle). Not on a device.
+- Still on Android: "The recording is on {name}'s device."; Library's "Finished" (the words sweep); A18's
+  scene-card flow, A20, A26 to A30, A33 to A39, A42, A44; "Rejoin reading" shows only while the room is
+  held this run. "A second production needs an account." is a retired word (Apple already says ear drama).
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

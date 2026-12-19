@@ -13,6 +13,8 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
 // The class's side of reading together (Decision 082; docs/WORKER.md "Seats" and "Classes"): a student's seat (no
@@ -63,6 +65,9 @@ interface ReadClassWire {
     suspend fun addSeats(id: String, text: String)
     suspend fun removeSeat(id: String, seat: String)
     suspend fun releaseSeat(id: String, seat: String)
+
+    /** A new class code: the old one opens nothing, held seats keep their keys (WORKER.md rotate-code). */
+    suspend fun rotateCode(id: String): String = throw ReadFailure("error")
     suspend fun classProduction(id: String, scriptId: String, revision: String, cast: List<Pair<String, String>>): ReadProductionInfo
 
     /** A class production made from a body of the caller's (an own script's carries its title and `own: true`). */
@@ -122,6 +127,9 @@ class WorkerReadClass(private val worker: WorkerApi) : ReadClassWire {
     override suspend fun removeSeat(id: String, seat: String) { signed(HttpMethod.Delete, "$p/classes/${enc(id)}/seats/${enc(seat)}") }
 
     override suspend fun releaseSeat(id: String, seat: String) { signed(HttpMethod.Post, "$p/classes/${enc(id)}/seats/${enc(seat)}/release", JsonObject(emptyMap())) }
+
+    override suspend fun rotateCode(id: String): String =
+        ShareJson.parseToJsonElement(signed(HttpMethod.Post, "$p/classes/${enc(id)}/rotate-code", JsonObject(emptyMap()))).jsonObject["code"]?.jsonPrimitive?.content ?: throw ReadFailure("error")
 
     override suspend fun classProductionBody(id: String, body: JsonObject): ReadProductionInfo =
         ShareJson.decodeFromString(signed(HttpMethod.Post, "$p/classes/${enc(id)}/productions", body))

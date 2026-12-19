@@ -85,6 +85,7 @@ class ReadNav(
     val openRoom: (String) -> Unit = {},
     val showReading: () -> Unit = {},
     val openParts: () -> Unit = {},
+    val openCasting: (String, String) -> Unit = { _, _ -> },
     /** Another page of the site, as its path (the Join field's pasted link). */
     val openLink: (String) -> Unit = {},
     val openVoiceSettings: () -> Unit = {},
@@ -109,11 +110,19 @@ class RoomExit {
     }
 }
 
+/** The room a class production's reading opened in this run, so its row says Rejoin reading until the leader leaves it. */
+object ClassRooms {
+    private val held = java.util.concurrent.ConcurrentHashMap<String, String>()
+    fun keep(pid: String, code: String) { held[pid] = code }
+    fun codeFor(pid: String): String? = held[pid]
+    fun forget(code: String?) { if (code != null) held.values.remove(code) }
+}
+
 @Composable
 private fun LeaveOnExit(session: ReadSession) {
     val exit = LocalReadNav.current.exit
     DisposableEffect(exit, session) {
-        val leave: () -> Unit = { session.leave() }
+        val leave: () -> Unit = { ClassRooms.forget(session.state.value.code); session.leave() }
         exit.set(leave)
         onDispose { exit.clear(leave) }
     }
@@ -438,7 +447,7 @@ private fun SeatPicker(wire: com.example.appname.plays.ReadClassWire, seatDoor: 
             l.seats.sortedByDescending { typedName.isNotEmpty() && it.label.trim().equals(typedName, ignoreCase = true) }.forEach { s ->
                 ListItem(
                     headlineContent = { Text(s.label, style = MaterialTheme.typography.bodyMedium) },
-                    trailingContent = { if (s.taken) TextButton(onClick = { scope.launch { claim(s, true) } }) { Text("Move here") } },
+                    supportingContent = if (s.taken) ({ Text("In") }) else null,
                     modifier = Modifier.fillMaxWidth().clickable { scope.launch { claim(s, false) } },
                 )
             }
@@ -637,8 +646,9 @@ internal fun PairContent(code: String?, refusal: String?, onLeave: () -> Unit) {
 
 // ---- The class page ----
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun ClassPageScreen(id: String, onBack: () -> Unit, onCasting: (String, String) -> Unit, onOpenRoom: (String) -> Unit) {
+fun ClassPageScreen(id: String, onBack: () -> Unit, onCasting: (String, String) -> Unit, onOpenRoom: (String) -> Unit, onNewProduction: () -> Unit) {
     val container = LocalAppContainer.current
     val wire = container.readClass
     val scope = rememberCoroutineScope()
@@ -647,7 +657,8 @@ fun ClassPageScreen(id: String, onBack: () -> Unit, onCasting: (String, String) 
     var failure by remember { mutableStateOf<String?>(null) }
     var paste by remember { mutableStateOf("") }
     var showCode by remember { mutableStateOf(false) }
-    var choosing by remember { mutableStateOf(false) }
+    var rotating by remember { mutableStateOf(false) }
+    var removing by remember { mutableStateOf<ReadClassDetail.Seat?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
     var pickingDate by remember { mutableStateOf(false) }
@@ -682,6 +693,25 @@ fun ClassPageScreen(id: String, onBack: () -> Unit, onCasting: (String, String) 
     val heard = remember { com.example.appname.plays.MixPlayback() }
     DisposableEffect(heard) { onDispose { heard.stop() } }
     val transport = remember { com.example.appname.plays.PlaysApi(container.accounts.worker) }
+    /** The script a class production was made from, for its teacher: an own script from the record, a published play at its revision. */
+    suspend fun scriptOfRecord(r: com.example.appname.plays.SharedRecord): PlayScript? =
+        if (com.example.appname.plays.OwnShare.ownState(r)?.state == "kept") {
+            runCatching { container.scripts.scriptOf(r.scriptID, r.scriptRevision, com.example.appname.plays.ScriptWho(pid = r.id), com.example.appname.plays.OwnShare.Fits.record(r)) }.getOrNull()
+        } else container.plays.script(r.scriptID, r.scriptRevision)
+    fun startReading(pid: String) {
+        if (busy) return
+        busy = true
+        scope.launch {
+            try {
+                val s = classRecords[pid]?.let { scriptOfRecord(it) } ?: throw ReadFailure("not_castable")
+                // Not this screen's scope: the room outlives the page it was opened from.
+                val session = ReadSession(container.readWire, container.appScope)
+                session.open(ReadClass.openingBody(s, classId = id, productionId = pid), teacher = true)
+                session.state.value.code?.let { ClassRooms.keep(pid, it); ReadHandover.hold(session); onOpenRoom(it) }
+                failure = null
+            } catch (e: CancellationException) { throw e } catch (e: Exception) { failure = say(e) } finally { busy = false }
+        }
+    }
     /** The seats' chosen takes with no review, read from each class production's record (the Worker merges them). */
     suspend fun loadReviews() {
         val records = progress?.productions.orEmpty().mapNotNull { p -> runCatching { transport.get(p.id) }.getOrNull() }
@@ -728,13 +758,10 @@ fun ClassPageScreen(id: String, onBack: () -> Unit, onCasting: (String, String) 
     }
     fun act(work: suspend () -> Unit) { scope.launch { try { work(); attempt += 1 } catch (e: CancellationException) { throw e } catch (e: Exception) { failure = say(e) } } }
 
+    val openProduction = LocalOpenProduction.current
     Scaffold(topBar = { BackBar(onBack, detail?.name ?: "Class") }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(Spacing.S4.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
             failure?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            if (receivingIdle) Button(onClick = { inbox.keepReceiving() }) { Text("Keep receiving takes") }
-            detail?.takeIf { it.under13 && !it.schoolConsent }?.let {
-                SchoolApproval(busy, null, onRecord = { reference -> guard { wire.schoolConsent(id, reference); attempt += 1 } })
-            }
             detail?.code?.let { code ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -744,23 +771,44 @@ fun ClassPageScreen(id: String, onBack: () -> Unit, onCasting: (String, String) 
                     Box(Modifier.weight(1f))
                     OutlinedButton(onClick = { showCode = true }) { Text("Show code") }
                 }
+                OutlinedButton(onClick = {
+                    val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(android.content.Intent.EXTRA_TEXT, com.example.appname.plays.JoinCore.partsLink(com.example.appname.plays.JoinCore.ORIGIN, code))
+                    context.startActivity(android.content.Intent.createChooser(send, null))
+                }) { Text("Share link") }
             }
-            SectionHeader("Seats")
-            detail?.seats.orEmpty().forEach { s ->
-                ListItem(
-                    headlineContent = { Text(s.label, style = MaterialTheme.typography.bodyMedium) },
-                    supportingContent = if (s.claimed) ({ Text("In") }) else null,
-                    trailingContent = {
-                        Row {
-                            if (s.claimed) TextButton(onClick = { act { wire.releaseSeat(id, s.id) } }) { Text("Release") }
-                            TextButton(onClick = { act { wire.removeSeat(id, s.id) } }) { Text("Remove") }
-                        }
-                    },
-                )
+            detail?.takeIf { it.under13 && !it.schoolConsent }?.let {
+                SchoolApproval(busy, null, onRecord = { reference -> guard { wire.schoolConsent(id, reference); attempt += 1 } })
             }
-            OutlinedTextField(paste, { paste = it }, label = { Text("Paste names, one a line") }, minLines = 2, modifier = Modifier.fillMaxWidth())
-            Button(onClick = { val t = paste; paste = ""; act { wire.addSeats(id, t) } }, enabled = paste.isNotBlank()) { Text("Add names") }
-            Button(onClick = { choosing = true }) { Text("Start a reading") }
+            val made = progress?.productions.orEmpty()
+            made.forEach { p ->
+                val rec = classRecords[p.id]
+                val local = container.plays.store.findShared(p.id)
+                val script = reviewScripts[recordScripts[p.id]]
+                val whole = local != null && script != null && com.example.appname.plays.Relay.isComplete(local, script)
+                SectionHeader(p.title)
+                rec?.let { OwnClassRow(it, classNotSent[p.id], busy) { guard { sendClassScript(container, it, classNotSent) { n -> classNotSent = n }; attempt += 1 } } }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
+                    val room = ClassRooms.codeFor(p.id)
+                    if (room != null) Button(onClick = { onOpenRoom(room) }) { Text("Rejoin reading") }
+                    else Button(onClick = { startReading(p.id) }, enabled = rec != null && !busy) { Text("Start reading") }
+                    OutlinedButton(onClick = { onCasting(id, p.id) }) { Text("Casting") }
+                    if (openProduction != null && local != null) OutlinedButton(onClick = { openProduction(local.id) }) { Text("Open") }
+                }
+                if (whole && local != null && script != null) ClassListen(local, script)
+                if (p.seats.isEmpty()) Text("Nobody cast yet.", style = MaterialTheme.typography.bodySmall)
+                p.seats.forEach { row ->
+                    val lines = row.parts.sumOf { it.lines }
+                    val done = row.parts.sumOf { it.recorded }
+                    val approved = row.parts.sumOf { it.approved }
+                    val again = row.parts.sumOf { it.again }
+                    val facts = listOfNotNull("$done of ${n(lines, "line")} recorded", approved.takeIf { it > 0 }?.let { "$it approved" }, again.takeIf { it > 0 }?.let { "$it again" })
+                    ListItem(headlineContent = { Text(row.label) }, trailingContent = { Text(facts.joinToString(" \u00b7 "), style = MaterialTheme.typography.labelMedium) })
+                }
+            }
+            if (made.isEmpty()) Text("No production yet.", style = MaterialTheme.typography.bodySmall)
+            if (made.isEmpty()) Button(onClick = onNewProduction) { Text("New production") } else OutlinedButton(onClick = onNewProduction) { Text("New production") }
+            if (receivingIdle) Button(onClick = { inbox.keepReceiving() }) { Text("Keep receiving takes") }
             if (waiting.isNotEmpty()) {
                 SectionHeader("Review")
                 waiting.forEach { item ->
@@ -784,16 +832,21 @@ fun ClassPageScreen(id: String, onBack: () -> Unit, onCasting: (String, String) 
                     )
                 }
             }
-            progress?.productions.orEmpty().forEach { p ->
-                SectionHeader(p.title)
-                classRecords[p.id]?.let { rec -> OwnClassRow(rec, classNotSent[p.id], busy) { guard { sendClassScript(container, rec, classNotSent) { classNotSent = it }; attempt += 1 } } }
-                p.seats.forEach { row ->
-                    val lines = row.parts.sumOf { it.lines }
-                    val done = row.parts.sumOf { it.recorded }
-                    ListItem(headlineContent = { Text(row.label) }, trailingContent = { Text("$done of $lines") })
-                }
-                TextButton(onClick = { onCasting(id, p.id) }) { Text("Casting") }
+            SectionHeader("Seats")
+            detail?.seats.orEmpty().forEach { s ->
+                ListItem(
+                    headlineContent = { Text(s.label, style = MaterialTheme.typography.bodyMedium) },
+                    supportingContent = if (s.claimed) ({ Text("In") }) else null,
+                    trailingContent = {
+                        Row {
+                            if (s.claimed) TextButton(onClick = { act { wire.releaseSeat(id, s.id) } }) { Text("Release") }
+                            TextButton(onClick = { removing = s }) { Text("Remove") }
+                        }
+                    },
+                )
             }
+            OutlinedTextField(paste, { paste = it }, label = { Text("Paste names, one a line") }, minLines = 2, modifier = Modifier.fillMaxWidth())
+            Button(onClick = { val t = paste; paste = ""; act { wire.addSeats(id, t) } }, enabled = paste.isNotBlank()) { Text("Add names") }
             detail?.let { d ->
                 ClassSection(
                     endsOn = d.endsOn, busy = busy,
@@ -810,6 +863,7 @@ fun ClassPageScreen(id: String, onBack: () -> Unit, onCasting: (String, String) 
                     },
                     onDelete = { deleting = true },
                 )
+                if (d.code != null) TextButton(onClick = { rotating = true }, enabled = !busy) { Text("New code") }
             }
         }
     }
@@ -829,49 +883,53 @@ fun ClassPageScreen(id: String, onBack: () -> Unit, onCasting: (String, String) 
             onDismiss = { deleting = false },
         )
     }
-    if (choosing) {
-        val rows by produceRows()
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { choosing = false },
-            title = { Text("Start a reading") },
-            text = {
-                val mine = rememberOwnRows().filter { it.done }
-                val begin: (String) -> Unit = { scriptId ->
-                    choosing = false
-                    scope.launch {
-                        try {
-                            val s = container.plays.script(scriptId) ?: throw IllegalStateException("not_castable")
-                            val prod: ReadProductionInfo = makeClassProduction(container, wire, id, s) { pid, e -> classNotSent = classNotSent + (pid to e) }
-                            // Not this screen's scope: the room outlives the page it was opened from.
-                            val session = ReadSession(container.readWire, container.appScope)
-                            session.open(ReadClass.openingBody(s, classId = id, productionId = prod.id), teacher = true)
-                            session.state.value.code?.let { ReadHandover.hold(session); onOpenRoom(it) }
-                        } catch (e: CancellationException) { throw e } catch (e: Exception) { failure = say(e) }
-                    }
-                }
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    rows.forEach { row -> TextButton(onClick = { begin(row.id) }) { Text(row.title) } }
-                    // The teacher's own scripts stand after the plays (PLAYS-DESIGN §13 item 14).
-                    if (mine.isNotEmpty()) {
-                        SectionHeader("Your scripts")
-                        mine.forEach { row -> TextButton(onClick = { begin(row.id) }) { Text(row.title) } }
-                        Text(com.example.appname.plays.OwnShare.CLASS_READERS, Modifier.padding(horizontal = Spacing.S4.dp), style = MaterialTheme.typography.labelMedium)
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { choosing = false }) { Text("Cancel") } },
+    if (rotating) {
+        DestructiveConfirm(
+            message = "Make a new code? The old code stops opening the class. Names already in keep their seats.",
+            action = "New code",
+            onConfirm = { rotating = false; guard { wire.rotateCode(id); attempt += 1 } },
+            onDismiss = { rotating = false },
+        )
+    }
+    removing?.let { seat ->
+        DestructiveConfirm(
+            message = "Remove ${seat.label}? Their casting goes; their takes stay.",
+            action = "Remove",
+            onConfirm = { removing = null; act { wire.removeSeat(id, seat.id) } },
+            onDismiss = { removing = null },
         )
     }
 }
 
-/** The published library's plays (the bundle's when it cannot be reached): the choices for a class reading. */
+/** A class play that is whole: its Listen through, from the takes kept on this device. */
 @Composable
-private fun produceRows(): androidx.compose.runtime.State<List<com.example.appname.plays.PlayRow>> {
+private fun ClassListen(local: com.example.appname.plays.Production, script: PlayScript) {
+    ListenThrough(local, script, null, rememberCast(rememberDeviceVoices(), script, local.id), null)
+}
+
+/** The finder in pick mode (PLAYS-DESIGN §12.4): the play is chosen with search and the teacher's own scripts first; the production lands on its casting. */
+@Composable
+fun ClassPickScreen(classId: String, onBack: () -> Unit, onMade: (String) -> Unit) {
     val container = LocalAppContainer.current
-    return androidx.compose.runtime.produceState(emptyList()) {
-        container.plays.loadRows()
-        value = (container.plays.rows.value as? com.example.appname.plays.PlayLibraryFeed.Rows.Ready)?.rows.orEmpty()
-    }
+    val scope = rememberCoroutineScope()
+    var note by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    RecordScreen(
+        onOpenScript = {}, onOpenProduction = {}, onOpenDrama = {}, onDramas = {},
+        pick = PlayPick("Pick a play", onBack, { scriptId ->
+            if (!busy) {
+                busy = true
+                note = null
+                scope.launch {
+                    try {
+                        val s = container.plays.script(scriptId) ?: throw ReadFailure("not_castable")
+                        val prod = makeClassProduction(container, container.readClass, classId, s) { _, e -> note = (e as? Exception)?.let { x -> say(x) } }
+                        onMade(prod.id)
+                    } catch (e: CancellationException) { throw e } catch (e: Exception) { note = say(e) } finally { busy = false }
+                }
+            }
+        }, note),
+    )
 }
 
 // ---- The casting board ----
@@ -945,7 +1003,18 @@ fun CastingBoardContent(
     onSave: () -> Unit,
     onShowCode: (() -> Unit)? = null,
 ) {
-    Scaffold(topBar = { BackBar(onBack, "Casting") }) { padding ->
+    var leaving by remember { mutableStateOf(false) }
+    val tryBack = { if (dirty) leaving = true else onBack() }
+    androidx.activity.compose.BackHandler(enabled = dirty) { leaving = true }
+    if (leaving) {
+        DestructiveConfirm(
+            message = "Leave without saving the casting?",
+            action = "Leave",
+            onConfirm = { leaving = false; onBack() },
+            onDismiss = { leaving = false },
+        )
+    }
+    Scaffold(topBar = { BackBar(tryBack, "Casting") }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(Spacing.S4.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
             failure?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
@@ -980,7 +1049,7 @@ private fun PartRow(
     Column(Modifier.fillMaxWidth()) {
         ListItem(
             headlineContent = { Text(com.example.appname.plays.PartID(f.part).title, style = MaterialTheme.typography.titleMedium) },
-            supportingContent = { Text("${n(f.lines, "line")}, ${n(f.words, "word")}, ${n(f.scenes, "scene")}, longest ${f.longest}") },
+            supportingContent = { Text("${n(f.lines, "line")}, ${n(f.words, "word")}, ${n(f.scenes, "scene")}, longest ${n(f.longest, "word")}") },
             trailingContent = {
                 Box {
                     OutlinedButton(onClick = { open = true }) { Text(seats.firstOrNull { it.id == whole?.seat }?.label ?: "None") }
@@ -992,10 +1061,10 @@ private fun PartRow(
             },
         )
         if (ranges.size > 1 && whole == null) {
-            ranges.forEach { r ->
+            ranges.forEachIndexed { index, r ->
                 val a = assignments.firstOrNull { it.part == f.part && it.from == r.from }
                 Row(Modifier.padding(start = Spacing.S4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Scene from ${r.from}: ${n(r.lines, "line")}", style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
+                    Text("Scene ${index + 1}: ${n(r.lines, "line")}", style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
                     Box {
                         TextButton(onClick = { split = r }) { Text(seats.firstOrNull { it.id == a?.seat }?.label ?: "Pick") }
                         DropdownMenu(split == r, { split = null }) {

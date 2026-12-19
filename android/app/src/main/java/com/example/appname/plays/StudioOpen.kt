@@ -12,8 +12,8 @@ object StudioOpen {
     suspend fun resolve(plays: PlaysLibrary, script: PlayScript, part: PartID): String? {
         val store = plays.store
         val pick = StudioCore.productionFor(store.all(), { store.share(it) != null }, script, part)
-        if (StudioCore.asksAccount(pick, store.all(), plays.signedIn())) {
-            plays.accountAsk.value = SECOND_PRODUCTION
+        if (StudioCore.asksAccount(pick, store.all(), plays.signedIn()) { store.share(it)?.seat != null }) {
+            refuse(plays)
             return null
         }
         return when (pick) {
@@ -38,8 +38,8 @@ object StudioOpen {
     suspend fun recordThis(plays: PlaysLibrary, script: PlayScript): String? {
         val store = plays.store
         StudioCore.reusable(store.all(), { store.share(it) != null }, script.id)?.let { return it }
-        if (Production.secondNeedsAccount(store.all(), plays.signedIn())) {
-            plays.accountAsk.value = SECOND_PRODUCTION
+        if (Production.secondNeedsAccount(store.all(), plays.signedIn()) { store.share(it)?.seat != null }) {
+            refuse(plays)
             return null
         }
         return plays.create(script).id
@@ -50,11 +50,19 @@ object StudioOpen {
         val store = plays.store
         if (script.rangeSpan(range) == null) return null
         StudioCore.sceneProduction(store.all(), { store.share(it) != null }, script.id, range)?.let { return it }
-        if (Production.secondNeedsAccount(store.all(), plays.signedIn())) {
-            plays.accountAsk.value = SECOND_PRODUCTION
+        if (Production.secondNeedsAccount(store.all(), plays.signedIn()) { store.share(it)?.seat != null }) {
+            refuse(plays)
             return null
         }
         return plays.create(script, range, heading).id
+    }
+
+    /** The refusal names both ways on (Decision 099): sign in, or, when exactly one production here holds a take, delete it. */
+    private fun refuse(plays: PlaysLibrary) {
+        val store = plays.store
+        val mine = Production.personal(store.all()) { store.share(it)?.seat != null }
+        plays.accountAskRemove.value = mine.singleOrNull()?.let { it.id to it.title }
+        plays.accountAsk.value = SECOND_PRODUCTION
     }
 
     const val SECOND_PRODUCTION = "A second production needs an account."

@@ -296,6 +296,10 @@ internal fun RoomBar(
                 }
             }
             if (snap.kind == "adult" && isReader) TextButton(onClick = { parts = true }) { Text("Parts") }
+            if (snap.kind == "class" && leads && snap.classId != null && snap.productionId != null) {
+                val nav = LocalReadNav.current
+                TextButton(onClick = { nav.openCasting(snap.classId, snap.productionId) }) { Text("Casting") }
+            }
             if (leads) {
                 OutlinedButton(onClick = { move(-1) }, enabled = ReadCore.step(cast, snap.cursor, -1) != null) { Text("Back") }
                 if (snap.mode == "rehearse") OutlinedButton(onClick = { again() }) { Text("Again") }
