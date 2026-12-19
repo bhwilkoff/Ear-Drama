@@ -2077,7 +2077,7 @@ Rules (the protocol's, `worker/src/read-protocol.js`, held on every stack by
    and dashes are forgiven; a string that is none of these, a reading nobody opened and a
    class nobody has are each one sentence under the field. It sits on Record, never on Home
    (Decision 089), and at the address a share card names. Built on the web (WEB-DESIGN §4.15
-   item 0); "Your class is reading" is not built on any platform, and needs the Worker to
+   item 0) and on iPhone, iPad and Mac (iOS-DESIGN §4.19b, 2026-12-18); "Your class is reading" is not built on any platform, and needs the Worker to
    tell a seat which reading is its class's.
 2a. **The share card** (W02, W22): wherever a code is shown to other people it stands with
    **the address to type** (`eardrama.org/read` for a reading, `eardrama.org/parts` for a
@@ -2093,7 +2093,9 @@ Rules (the protocol's, `worker/src/read-protocol.js`, held on every stack by
    code to no one else); a room code typed by hand in a class reading still asks for the
    class code, until the Worker's `seat_required` answer, or a route beside it, carries
    the class's names. A TV's pairing code is not a reading's code and wears no card.
-   Built on the web (WEB-DESIGN §4.17 item 12).
+   Built on the web (WEB-DESIGN §4.17 item 12) and in the Apple apps (iOS-DESIGN §4.19b item 2;
+   the Apple TV's shared screen, tvOS-DESIGN §4.13), where a class reading is first asked
+   which kind it is, so its reader is never shown a name field.
 3. **A late joiner** gets the snapshot: the page at the cursor, their parts, their next line.
 4. **The clock**: every device keeps Listen Together's server-clock estimate (Cristian's
    algorithm, best round trip), so the cursor's delay can be measured (Decision 082's T4

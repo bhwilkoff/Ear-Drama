@@ -109,7 +109,7 @@ struct RoomBar: View {
                     Text(verbatim: text).font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted).lineLimit(1)
                         .accessibilityIdentifier("room-fact")
                     Spacer(minLength: 0)
-                    if ReadCore.removable(snap).isEmpty || room.session.ended != nil {
+                    if room.session.ended != nil {
                         Text("\(snap.present) here").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted).fixedSize()
                     } else {
                         Button("\(snap.present) here") { room.sheet = .people }
@@ -134,6 +134,12 @@ struct RoomBar: View {
                 case .screen: RoomScreenSheet(room: room)
                 case .people: RoomPeopleSheet(room: room)
                 }
+            }
+            // Whoever opens a room alone is shown how the others get in, once (PLAYS-DESIGN §12.1 rule 2a).
+            .task {
+                guard snap.you?.leads == true, snap.present <= 1, room.sheet == nil, room.session.ended == nil,
+                      LaunchDoors.current.readRoom == nil, JoinHold.firstSight(snap.code) else { return }
+                room.sheet = .people
             }
         }
     }
@@ -306,16 +312,23 @@ struct RoomPartsSheet: View {
     }
 }
 
-/// Who is here, for whoever may remove a member (PLAYS-DESIGN §12.13): a reader's key stops working at once, their parts
-/// open and joining locks in the same message, so the code on their screen lets nobody back in.
+/// Here, for everyone: the room's share card (PLAYS-DESIGN §12.1 rule 2a), then who is here for whoever may remove a
+/// member (§12.13): a reader's key stops working at once, their parts open and joining locks in the same message, so
+/// the code on their screen lets nobody back in.
 struct RoomPeopleSheet: View {
     @Bindable var room: RoomReaderModel
     @State private var removing: ReadCore.Removable?
+    @State private var klass: String?
 
     var body: some View {
         NavigationStack {
             let rows = ReadCore.removable(room.snapshot)
             List {
+                if let snap = room.snapshot {
+                    ShareCard(room: snap.code, klass: klass)
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                }
                 ForEach(rows) { m in
                     HStack {
                         VStack(alignment: .leading, spacing: 0) {
@@ -333,7 +346,7 @@ struct RoomPeopleSheet: View {
             }
             .navigationTitle("Here")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { room.sheet = nil } } }
-            .onChange(of: rows.isEmpty) { _, none in if none { room.sheet = nil } }
+            .task { klass = await RoomShare.classCode(room.snapshot) }
             .confirmationDialog(removing.map { "Remove \($0.label) and lock joining?" } ?? "", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible) {
                 Button("Remove", role: .destructive) {
                     if let m = removing { room.send(["type": "remove", "member": m.id]) }
@@ -342,7 +355,7 @@ struct RoomPeopleSheet: View {
             }
         }
         #if os(macOS)
-        .frame(width: 360, height: 420)
+        .frame(width: 360, height: 520)
         #endif
     }
 }

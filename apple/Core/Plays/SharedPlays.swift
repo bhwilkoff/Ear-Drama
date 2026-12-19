@@ -276,21 +276,16 @@ final class SharedPlays {
         }
     }
 
-    func makeClass(_ name: String, under13: Bool) async {
+    /// The new class's id, so its page can open; nil when it was refused.
+    @discardableResult
+    func makeClass(_ name: String, under13: Bool) async -> String? {
         do {
-            _ = try await api.createClass(name: name.trimmingCharacters(in: .whitespacesAndNewlines), under13: under13)
+            let made = try await api.createClass(name: name.trimmingCharacters(in: .whitespacesAndNewlines), under13: under13)
             await loadClasses()
+            return made.id
         } catch {
             classRefusal = PlaysShare.line(error)
-        }
-    }
-
-    func joinClass(_ code: String) async {
-        do {
-            _ = try await api.joinClass(code: code, displayName: nil)
-            await loadClasses()
-        } catch {
-            classRefusal = PlaysShare.line(error)
+            return nil
         }
     }
 

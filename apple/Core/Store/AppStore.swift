@@ -124,6 +124,8 @@ final class AppStore {
     var wantsScriptFile = false
     /// Add a Script is asked for, and whether it is already in front.
     var wantsAddScript = false
+    /// A `read` link with no code: Record's Join field takes the keyboard once.
+    var wantsJoin = false
     var isAddingScript = false
     /// Casting by ear is in front: its own transport stands where the mini player would (iOS-DESIGN §4.22).
     var isCasting = false
@@ -159,6 +161,10 @@ final class AppStore {
         case readPair
         /// "Your parts" (DEEP_LINKS.md `parts`): never on a TV.
         case parts
+        /// `read` with no code: Record, at its Join field. Never on a TV.
+        case join
+        /// A class's share link (`#class={CODE}`): the class's names, in the reading it came with or at Your Parts.
+        case seat(classCode: String, room: String?)
         /// A text file handed to the app: Add a Script opens with it. Never on a TV.
         case script(URL)
     }
@@ -289,6 +295,19 @@ final class AppStore {
             case .parts:
                 #if !os(tvOS)
                 push(Route.parts)
+                #endif
+            case .join:
+                #if !os(tvOS)
+                selectedTab = .record
+                paths[.record] = NavigationPath()
+                wantsJoin = true
+                #endif
+            case .seat(let classCode, let room):
+                #if os(tvOS)
+                if let room { push(Route.readRoom(room)) }
+                #else
+                JoinHold.hold(classCode, room: room)
+                push(room.map { Route.readRoom($0) } ?? Route.parts)
                 #endif
             case .script(let url):
                 #if !os(tvOS)
