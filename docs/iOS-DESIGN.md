@@ -1287,8 +1287,14 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   6. **Without headphones** no cue plays while recording; takes are `capture: .room`, `heard` empty. Headphones
      pulled out mid-cue stop the cue and do not open the microphone (`.oldDeviceUnavailable`).
   7. **Recorded.** The head board's fact, Yours and Library's Making rows read "Recorded" when
-     `Relay.isComplete`; `Production.isFinished`, "Finished" and the uninterrupted-listen rule
-     (`MixPlayback.skipped`) are removed. The cast sheet opens with the finished block above the parts:
+     `Relay.isComplete` (`ProductionProgress`, in Core); `Production.isFinished`, "Finished", the
+     uninterrupted-listen rule and `MixPlayback` (a private `AVAudioPlayer`) are removed: **Play** is
+     `AudioPlayer.playMade`, so Now Playing, the remote commands, interruptions, seek and History are the one
+     player's and the sound goes on when the cast sheet is left (audit G1, G2; History keeps the position
+     under `made-{id}` and never syncs it). The block is `RecordedBlock`, driven by one `MixJob` (the Mixing
+     bar's progress comes from `MixRenderer`; the share sheet's transfer reports to the same job).
+     Sounds this device lacks name themselves, then the button repeats the act: **Play Without Them**,
+     **Share Without Them** or **Save Without Them**. A failed mix says why in one line with **Try Again**. The cast sheet opens with the finished block above the parts:
      **Play** (`.play(.ink)`; a `Slider` scrubber that seeks freely), **Share** (`ShareLink` on `MixExport`)
      and **Save a Copy** (`.fileExporter`, content type `.mpeg4Audio`), stacked at compact width. While the
      mix renders: "Mixing" over a determinate `ProgressView(value:)`. On a device without every take: "The
@@ -1304,6 +1310,18 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   11. **Words** (PLAYS-DESIGN §2.15): "Ear Drama" wherever a label said Production ("Delete Ear Drama", "Delete
      Ear Drama and Its Recordings", the Mac window's title); **Invite** where the cast sheet said Share;
      **Delete Unused Takes** on the cast sheet as in the studio.
+  12. **A finished ear drama's page** (audit G1, G3): **Listen** becomes **Play** and **Pause**, with a `Slider`
+     for the position, and plays through `AudioPlayer` (its line files are one joined `AVMutableComposition`; the
+     metadata is read through `APIClient`); leaving the page does not stop it. **Share** is a `ShareLink` on
+     `SiteLinks.drama(id)`, the https twin `DeepLink` already opens.
+  13. **Shared devices** (Decision 099): **Sign Out** asks (§4.10); **Clear This Device** (Account, under Export;
+     `DeviceWork`) removes the script being added, Your Scripts, the sounds made here, marks, notes, ink and
+     voice choices after a confirmation that counts them, and is dimmed when there are none; ear dramas and
+     takes keep their own delete. A seat picker lists a held name as plain text: there is no Move Here, and only
+     the teacher releases a seat. The class page's **New Code** (`POST /classes/:id/rotate-code`, asks first)
+     shows the new code at once.
+  14. **Cast by Ear** is the one name of the transcript-casting screen (the door on an episode, its title, and
+     the foot button); Record This is the play page's. An empty dock says "Name the first voice you hear.".
 - **§4.19 Reading together** (T4, 2026-11-19; `apple/Shared/ReadViews.swift`, `apple/Core/Plays/ReadSession.swift`). Binding rule: PLAYS-DESIGN §12 and Decision 082. The verbs are the web's (WEB-DESIGN §4.17 to §4.19): join a room by code (`eardrama://read/CODE`, its https twin, or the code typed); a class room asks for the class code, then lists the names (a seat's key is held in memory for the app run only, owner 2026-11-19: a shared device keeps nothing at rest); the reader follows the lit line (my lines tinted, "Next: you, in N lines", "Back to the Line" after a scroll, "Hide My Lines" in Rehearse, no sound on a reader device); the leader moves it with Back, Next and Again (arrow keys on a keyboard) and a Reading menu: mode, Lock Joining, Read Open Parts (a message to the room that the screen obeys), Open the Screen, End. A waiting room says "Waiting for <the leader's name>" (the name travels in the snapshot). The teacher's class page: the code behind Show Code, Start a Reading, seats (paste a list, Release, Remove), plays with per-seat counts, and the casting board (parts largest first with lines, words, scenes, longest; Fill Evenly, Split by Scene, Clear, Save). Refusals and warnings use `ReadCore.refusal`'s words, one line, never an explanation. iPhone: a picker per part on the casting board. iPad: the same board, and a seat chip is dragged onto a part (`draggable` and `dropDestination`), with the picker still there. Rotation never rejoins: the session outlives the view. The open iPhone Duo's outer display showing the current line when folded (Decision 080) is NOT built: it needs the device's scene and is waiting on a hardware check (SCRATCHPAD).
 - **§4.19b Join, and the share card** (December 2026 audit unit 1, A2, A4, A12, A14; binding rule PLAYS-DESIGN §12.1 rules 2 and 2a; web sibling WEB-DESIGN §4.15 item 0 and §4.17 item 12; `apple/Core/Plays/JoinCore.swift`, `ShareCard.swift`, `apple/Shared/JoinField.swift`). Built 2026-12-18, compiled in the cloud, **not seen on a device**.
   1. **Join** is the first row of Record (iPhone, iPad, Mac; signed out too; never on Home, Decision 089): one `TextField` "Code or link" with **Join** (`JoinField`; Return joins). The rule is `JoinCore.target`, the web's `js/join-core.js` case for case (`JoinCoreTests`): a reading's six characters (the room is asked for first, so its refusal is said here, then `Route.readRoom`), a class's eight (the class is asked for, then Your Parts at that class's names, no account), or a pasted eardrama.org link (a reading's or a class's opens in place; any other page goes through `DeepLink.parse` to the inbox). Case, spaces and dashes are forgiven. Refusals, one sentence under the field, the field kept: "That is not a code or an Ear Drama link.", "No reading with that code.", "This reading has ended.", "No class has that code.", "You are offline." A link to a page the app has no screen for (Listen Together's `?room=`) is the first of these. Hidden while Record's search has words.

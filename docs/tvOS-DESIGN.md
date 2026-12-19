@@ -291,6 +291,12 @@ The only shapes; a new one needs a new rule.
   web page. The empty and error states are iOS's words
   (`docs/iOS-DESIGN.md` §4.9).
 
+- **§4.9b Recorded, the one player, shared devices** (Decisions 099 and 100; iOS-DESIGN §4.12d items 7 to 13). A TV
+  shows the state only: a shared ear drama that is complete says **Recorded** under its title, and offers no Share,
+  no Save a Copy and no file. A finished ear drama's page plays through `AudioPlayer` (Now Playing, the Siri
+  Remote's transport, a position bar, History) and keeps playing when the page is left; **View on archive.org** is
+  not drawn (a TV has no browser, and a focus stop that opens nothing is a dead control). **Sign Out** asks to keep
+  or clear listening (an alert). Not yet seen on a TV.
 - **§4.10 Surprise** (`SurpriseScreen_tvOS`) is drawn when it opens: an
   episode as the hero with Play (the default focus, as on Detail), Details
   and Shuffle, then one shelf of wide cards: the evening, the play, three
