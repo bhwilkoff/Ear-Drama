@@ -178,6 +178,19 @@ opens on a large blank square where its label should be (to trace). No app code 
 - To see: folding the Duo mid-take (if it posts a background event the take now ends, against Decision
   080); a USB microphone pulled on a Mac; the review row at the largest text size (A35, open).
 
+### Tick 7, 2026-12-18: the Worker lets parts record at once (Decision 098; no client version)
+- `plays-relay.js` and `plays.js`: a claim is refused only for a part that is held; the take that fills a
+  part's last line marks it done; the director may put down a member's part; `done` twice is fine. 717
+  Worker tests (672 before; 37 of the new ones failed on the old source), the 1.2.9 call order replayed.
+  No database change. Golden files in `catalog/tests/golden/` and two parity guards
+  (`tools/test_part_states_parity.py`, `tools/test_make_words.py`); the clients are listed as expected
+  red in `tools/parity_pending.json` until their ports land.
+- Not done: the whole mutation run (about five hours; 30 of 507 run, all caught). W09 (inviting a play
+  already recorded) is the owner's call: sending a typed name as a credit breaks "it never leaves the
+  device".
+- Deploy follows CI: `tools/cf.sh wrangler deploy`, then an invitation read while a part is held must
+  still offer the next part.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit
@@ -188,7 +201,7 @@ keeps its worktree under `.claude/worktrees/`; resume it or finish its branch by
 | Android: honest microphone (A04, A05, A08) | `worktree-agent-a43203ef94de5a355` (pushed) | waiting on the cloud Android build; same rule |
 | Apple: Join and the share card | `worktree-agent-a9680ba94e5fc946b` (pushed) | waiting on the cloud Apple build |
 | Android: Join and the share card | `worktree-agent-a355fe3bef0ca5729` (pushed) | waiting on the cloud Android build |
-| Worker: parallel parts (Decision 098) and the golden fixtures | `worktree-agent-aa9cc6716722bafaf` (local) | building; NOT deployed. Review, then `tools/cf.sh wrangler deploy`, then the 1.2.9 replay |
+| Worker: parallel parts (Decision 098) | on main | deploy after `worker-test.yml` is green: `tools/cf.sh wrangler deploy` |
 
 Next, in the ledger's order (`docs/audit/2026-12/BUILD-LEDGER.md`), one or two builders at a time:
 web 098 parts, 097 microphone check, 100 Recorded and the file, 099 shared devices; then Apple and

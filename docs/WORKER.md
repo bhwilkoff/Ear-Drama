@@ -46,7 +46,7 @@ Cloudflare, Apple, or Google is the owner's.
 | `worker/src/take-relay.js` | the `TakeRelay` Durable Object: a take piped from the recording device to the director's device, in memory only |
 | `worker/migrations/0007_seats_and_pass_through.sql` | seats, class productions, assignments, reviews; `play_takes` without its object key |
 | `worker/src/plays-open.js` | the reads that need no account: an open invite, the finished-drama listing and one finished drama |
-| `worker/src/plays-relay.js` | the cast sheet and the relay (C7), pure: part order, claims and their lapse, done, silent, reopen, completeness |
+| `worker/src/plays-relay.js` | the cast sheet and the relay (C7 as amended by Decision 098), pure: part order, claims and their lapse, who holds a part, putting one down, `settled` (a held part with every line in is done), silent, completeness, and `done` and `reopen` for versions that still send them |
 | `worker/src/plays-names.js` | the display-name deny list (the server's layer of the two-layer gate) |
 | `worker/src/plays-audio.js` | a take's length and format, read from its own WAV or FLAC header, and `takeStream` (checked from its head, streamed, never held whole) |
 | `worker/src/plays-archive.js` | the archive.org uploader (Decision 073): the cron lays items out, removes lines, rewrites credits; `sendFile` streams each line's file from a device |
@@ -499,21 +499,21 @@ All under `/v1/plays`, all bearer except the open reads below. `:pid` is a produ
 | `POST /productions/:pid/invites` | the director | `{ expires_in_days? }` 1 to 30, default 7 | `201 { id, token, expires_at }`; the token is shown once |
 | `DELETE /productions/:pid/invites/:id` | the director | | `204` |
 | `POST /invites/view` | anyone with a token | `{ token }` | the cast sheet: `{ id, title, parts: [{ id, lineCount, status }], next, member }` |
-| `POST /invites/claim` | anyone with a token | `{ token, part, display_name? }` | joins and claims `part`; the record |
-| `POST /productions/:pid/claim` | a member | `{ part }` | claims `part` (a member may double parts); the record |
-| `POST /productions/:pid/parts/:part/done` | the claimant | | the record |
-| `POST /productions/:pid/parts/:part/silent` | the claimant, or anyone when it is next | | sound and directions only; the record |
-| `POST /productions/:pid/parts/:part/reopen` | the part's performer or the director | | the record |
-| `POST /productions/:pid/parts/:part/release` | the claimant | | the part is open again; the record |
+| `POST /invites/claim` | anyone with a token | `{ token, part, display_name? }` | joins and claims `part`; the record; `409 no_such_part`, `409 not_open` (held or done), nothing else about the parts |
+| `POST /productions/:pid/claim` | a member | `{ part }` | claims `part`, open or silent, whatever else is held (a member may hold several); the record, the part `done` at once when every one of its lines already has a chosen take; `409 no_such_part`, `409 not_open` |
+| `POST /productions/:pid/parts/:part/done` | the holder | | the record; `200` and nothing written when the part is already `done` and theirs; `409 lines_missing`, `409 not_your_claim`. Kept for versions that still send it: a part is done by its last take |
+| `POST /productions/:pid/parts/:part/silent` | the holder, or anyone when it is open | | sound and directions only; the record |
+| `POST /productions/:pid/parts/:part/reopen` | a done or silent part's performer, or the director | | the part is `recording` again, and `done` again with its next take; the record. Kept for versions that still send it |
+| `POST /productions/:pid/parts/:part/release` | the holder of a `recording` part, or the director | | put down: the part is open again and its takes and chosen takes stay; the record; `409 not_your_claim` |
 | `POST /productions/:pid/consent` | a member | `{ version }` | `204`; `409 consent_version_mismatch` with the current version |
-| `PUT /productions/:pid/takes/:takeId` | the claimant; on a published item, the line's performer (a replacement); in a class production, the teacher (any line, `seat` in `x-take` to credit a seat) | the audio with its `Content-Length`; `x-take: <the take's fields as JSON>` | `201` the take with `delivered`; `409 nobody_receiving`, `409 one_take_at_a_time`, `502 not_delivered`, `411 length_required`; a replacement also `403 not_your_take`, `409 consent_missing`, `409 removed_by_director` |
+| `PUT /productions/:pid/takes/:takeId` | the part's holder, while it is `recording` or `done`; on a published item, the line's performer (a replacement); in a class production, the teacher (any line, `seat` in `x-take` to credit a seat) | the audio with its `Content-Length`; `x-take: <the take's fields as JSON>` | `201` the take with `delivered`; `409 nobody_receiving`, `409 one_take_at_a_time`, `502 not_delivered`, `411 length_required`; a replacement also `403 not_your_take`, `409 consent_missing`, `409 removed_by_director` |
 | `GET /productions/:pid/takes/inbox` | the director | | the next take: its bytes, `x-take` its fields (`id`, `lineID`, `part`, `file`, `frames`, `sampleRate`, `capture`, `seat`); `204` after 25 s with none; `409 too_many_pickups` past 4; `503 pass_through_unavailable` without `TAKE_RELAY` |
 | `GET /productions/:pid/receiver` | a member | | `{ receiving, name }`: whether the director's app holds a pickup (or did in the last 10 s) and the director's chosen name; read from the relay's memory, nothing is written |
 | `PUT /productions/:pid/assignments` | the director of a class production | `{ assignments: [{ part, from?, to?, seat }] }`: the whole casting; `from`/`to` are lines of that part (a split by scene); no line twice | `{ assignments }`; `422 not_a_class_production`, `422 bad_assignments` |
 | `POST /productions/:pid/takes/:takeId/review` | the director of a class production | `{ state: "approved" or "again", note? }` (typed, up to 500 characters) | `{ take_id, state, note, reviewed_at }`; the latest review stands; the note is shown to that take's seat alone |
 | `PUT /productions/:pid/archive/files/:lineId` | the director, or the line's take's performer | the line's chosen take, with its `Content-Length` | `200 { line_id, state: "sent", name, archive }`; `409 not_ready` (the cron has not laid the item out), `409 already_sent`, `409 reported_take`, `422 not_the_take`, `422 script_not_publishable`, `503 archive_busy` (check_limit), `503 archive_unavailable` / `502 archive_refused` (archive.org's answer, redacted) |
-| `POST /productions/:pid/chosen` | the claimant | `{ take_id }` | the record |
-| `POST /productions/:pid/publish` | the director | a class production: `{ credit_name?, performers_agreed: true, media_release: true }` | `201 { status: "queued", take_ids, created_at }`; again, `200` and the same job; after `failed`, `200` and queued again; `422 script_not_publishable`; `503 publishing_unavailable` without both keys; a class production also `403 under_13_never_published`, `422 confirmations_required` (either confirmation missing or not `true`; Decision 084), `422 credit_name_required` |
+| `POST /productions/:pid/chosen` | the part's holder, `recording` or `done` | `{ take_id }` | the record |
+| `POST /productions/:pid/publish` | the director | a class production: `{ credit_name?, performers_agreed: true, media_release: true }` | `201 { status: "queued", take_ids, created_at }`; again, `200` and the same job; after `failed`, `200` and queued again; `409 incomplete` with `{ parts: [], lines }` while a speaking line has no chosen take (no part's state stands in the way; `parts` is always empty); `422 script_not_publishable`; `503 publishing_unavailable` without both keys; a class production also `403 under_13_never_published`, `422 confirmations_required` (either confirmation missing or not `true`; Decision 084), `422 credit_name_required` |
 | `DELETE /productions/:pid` | the director | | `204`: the production and every row of it (takes' fields, parts, members, invites, consents, casting, reviews); `409 submitted` once it has an archive job (a submitted production stays; its lines are removed one by one) |
 | `POST /productions/:pid/archive/lines/:lineId/remove` | the line's performer, or the director | `{ reason? }`: `withdrawn` (default) or a report reason | `202 { line_id, state }`; `404 not_published` before the item is |
 | `POST /reports` | a member | `{ production_id, take_id }`, `{ production_id, user_id }`, or `{ production_id, script: true }` (an own script; reason `copyright` too), `reason`, `note?` | `201 { id }` |
@@ -714,21 +714,36 @@ whole script's `cast` sheet, and the cast hash is checked over all of it (`422 c
 
 ### Rules the clients rely on
 
-- **The relay (C7, owner 2026-10-23).** Any open part may be claimed, in any
-  order (`not_open` otherwise); `next` is the suggestion, the first open part
-  in the order of `castParts`: speaking parts largest first, then sound, then
-  directions. Nothing can be claimed while a part records. A claim lapses
-  seven days after it is made and the part is open again; its takes stay. The
-  hourly sweep deletes lapsed claims.
-- **Done and silent (C6).** A speaking part is done only when
-  every one of its lines has a chosen take. Only sound and directions may be
-  left silent. A finished part reopens only while nothing records, for its
-  performer or the director.
+- **The relay (C7, owner 2026-10-23, as amended by Decision 098, owner
+  2026-12-18; `docs/PLAYS-DESIGN.md` §2.13).** A part is held, never locked.
+  Any open or silent part may be claimed, in any order, whatever else is held
+  (`not_open` otherwise), so any number of parts are `recording` at once, on
+  as many devices; `next` is the suggestion, the first open part in the order
+  of `castParts` (speaking parts largest first, then sound, then directions),
+  and it is never null while a part is open. Its holder, or the director,
+  puts a held part down (`release`); the part is open again and its takes
+  stay. A claim on a `recording` part lapses seven days after it is made and
+  the part is open again; its takes stay; a `done` part never lapses. The
+  hourly sweep deletes lapsed claims. `another_part_is_recording` is never
+  sent.
+- **Done and silent (C6).** A part is `done` in the same write as the take
+  that fills its last line (and at the claim, when every line was already
+  in); the holder and the claim's time stay as they were. The Worker never
+  moves `done` back by itself. A speaking part is done only when every one of
+  its lines has a chosen take. Only sound and directions may be left silent.
+  `done` and `reopen` stay as routes for the versions that send them (iOS and
+  Mac 1.2.9 and the Play build): `done` on a part already done for its holder
+  answers `200` with the record and writes nothing; a done or silent part
+  reopens for its performer or the director, whatever else is held.
+- **Complete** means every speaking line has a chosen take. A sound or
+  directions part nobody took, and a part still held, do not stand in the way
+  of Publish.
 - **Invites.** 32 random bytes, base64url (43 characters), returned once and
   stored as SHA-256. Revocable; expire after 1 to 30 days (7 by default).
   Clients should carry the token in a link's fragment so it never reaches a
   server log. A production holds at most 64 members.
-- **Takes.** Only the part's claimant uploads, only on a line of that part
+- **Takes.** Only the part's holder uploads, while the part is `recording` or
+  `done`, and chooses among its takes; only on a line of that part
   (in a class production, a seat on its assigned lines, and the teacher on
   any). A take passes through to the director's device (above). A take is mono WAV or FLAC
   and is read from its own header: at most 300 seconds (the longest castable
@@ -1034,8 +1049,8 @@ until a TV client signs in and the owner decides how they should.
 ```sh
 cd worker
 npm ci
-npm test                 # 652 tests in workerd with a local D1, local Durable Objects, and a fake archive.org
-npm run test:mutations   # 491 deliberate breaks; every one must turn the suite red
+npm test                 # 717 tests in workerd with a local D1, local Durable Objects, and a fake archive.org
+npm run test:mutations   # 507 deliberate breaks; every one must turn the suite red
 node test/mutations.mjs --check              # every break still matches its source, nothing run
 node test/mutations.mjs --only "name,name"   # just those, after fixing a survivor
 node tools/castable-manifest.mjs             # after every rebuild of the BUNDLED scripts; the library's rows build with the site
@@ -1063,9 +1078,16 @@ catalog's castable file, and a production refused for an unknown script, an
 old revision, or a cast sheet that is not the script's; the record's
 production.json fields and its merge of every member's takes; members-only
 reads; invites hashed, revoked, expiring, director-only, and blocked either
-way; the relay order, claims while another records, the seven-day lapse and
-its sweep, done, silent, reopen, and release; takes refused for a
-non-claimant, another part's line, missing or stale consent, bleed, length,
+way; the relay order, a second member claiming while the first holds a part,
+a part taken with every line in, the seven-day lapse and its sweep, done
+(twice), silent, reopen, and put down by the holder, the director and nobody
+else; the take that fills a part's last line marking it done, its holder
+sending and choosing afterwards; the golden cases of
+`catalog/tests/golden/part_states.json` through `plays-relay.js` (Decision
+098; the web, Swift and Kotlin run the same file); the 1.2.9 replay (the
+shipped clients' calls in their order, every answer 2xx); two members' takes
+passing through at once; takes refused for a
+non-holder, another part's line, missing or stale consent, bleed, length,
 size, a lying header, stereo, an unknown format, a reused id, and the eleventh
 take of a line; the chosen take; reports and blocks hiding takes; the name
 filter and its controls; publishing queued, the request making no network call; under-13

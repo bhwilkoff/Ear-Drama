@@ -803,7 +803,6 @@ describe("it goes with what holds it", () => {
     expect(await errorOf(await call("POST", `/v1/plays/productions/${p.id}/invites`, { token: zoe.access_token, body: {} }))).toEqual([410, "script_removed"]);
     expect(await errorOf(await room({ script_id: s.id, script_revision: s.revision, cast: s.cast, production_id: p.id }, { token: zoe.access_token }))).toEqual([410, "script_removed"]);
     // Not held: the people in it have the text on their devices and may go on.
-    expect((await call("POST", `/v1/plays/productions/${p.id}/claim`, { token: zoe.access_token, body: { part: "role:BEN" } })).status).toBe(409);
     expect((await call("POST", `/v1/plays/productions/${p.id}/parts/${encodeURIComponent("role:ANNA")}/release`, { token: zoe.access_token })).status).toBe(200);
     expect((await call("POST", `/v1/plays/productions/${p.id}/claim`, { token: zoe.access_token, body: { part: "role:BEN" } })).status).toBe(200);
     expect((await upload(zoe, p.id, "L0003")).status).toBe(201);

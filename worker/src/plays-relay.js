@@ -6,11 +6,16 @@
  * The part rules are js/plays-core.js's and apple/Core/Plays' (castParts,
  * linePart, the relay), carried to a production that lives on the Worker:
  *
- * C7 (owner 2026-10-23, Decision 067): parts in any order, the largest open
- * part suggested first (`next`), never forced. Any open part can be claimed
- * while no other part records. A finished part can be reopened for a re-take
- * only while no other part records. In phase 2 a claim lapses CLAIM_TTL_MS
- * after it was made, and the part is open again (its takes stay).
+ * C7 (owner 2026-10-23, Decision 067), as amended by Decision 098 (owner
+ * 2026-12-18, PLAYS-DESIGN §2.13): parts in any order, the largest open part
+ * suggested first (`next`), never forced. A part is held, not locked: any open
+ * or silent part can be claimed whatever else is held, and no rule here reads
+ * another part's state. Its holder or the director puts a held part down. A
+ * part is done when its last line has a chosen take (`settled`); its holder
+ * still sends takes and chooses among them. `finishRefusal` and
+ * `reopenRefusal` stay for app versions that still send `done` and `reopen`.
+ * A claim on a `recording` part lapses CLAIM_TTL_MS after it was made, and the
+ * part is open again (its takes stay); a `done` part never lapses.
  * C6: sound and directions may be left silent; a speaking part may not.
  */
 
@@ -86,21 +91,15 @@ export function statusOf(rows, part, now) {
   return r.status;
 }
 
-export function current(cast, rows, now) {
-  return castParts(cast).map((p) => p.id).find((id) => statusOf(rows, id, now) === "recording") || null;
-}
-
+/** The suggestion: the largest open part, whatever else is held. */
 export function next(cast, rows, now) {
-  if (current(cast, rows, now)) return null;
   return castParts(cast).map((p) => p.id).find((id) => statusOf(rows, id, now) === "open") || null;
 }
 
 /** null when `part` may be claimed now, or the refusal. */
 export function claimRefusal(cast, rows, part, now) {
   if (!castParts(cast).some((p) => p.id === part)) return { error: "no_such_part" };
-  const cur = current(cast, rows, now);
-  if (cur) return { error: "another_part_is_recording", detail: cur };
-  if (statusOf(rows, part, now) !== "open") return { error: "not_open" };
+  if (!["open", "silent"].includes(statusOf(rows, part, now))) return { error: "not_open" };
   return null;
 }
 
@@ -109,8 +108,27 @@ export function isClaimant(rows, part, userId, now) {
   return statusOf(rows, part, now) === "recording" && rows[part].user_id === userId;
 }
 
-/** "Done with this part": a speaking part is done only when every one of its lines has a chosen take. */
+/** True when `part` is `userId`'s, held or done: its takes and its choice of take are theirs. */
+export function isHolder(rows, part, userId, now) {
+  return ["recording", "done"].includes(statusOf(rows, part, now)) && rows[part].user_id === userId;
+}
+
+/** Putting a held part down: its holder, or the director on anyone's. */
+export function releaseRefusal(rows, part, userId, directorId, now) {
+  if (statusOf(rows, part, now) !== "recording") return { error: "not_your_claim" };
+  if (rows[part].user_id !== userId && directorId !== userId) return { error: "not_your_claim" };
+  return null;
+}
+
+/** "done" when `part` is held and every one of its lines has a chosen take, else null. Never moves a part back. */
+export function settled(cast, rows, part, chosenLines, now) {
+  if (statusOf(rows, part, now) !== "recording") return null;
+  return linesOf(cast, part).every((id) => chosenLines.has(id)) ? "done" : null;
+}
+
+/** The `done` route old versions send: a speaking part is done only when every one of its lines has a chosen take. */
 export function finishRefusal(cast, rows, part, userId, chosenLines, now) {
+  if (statusOf(rows, part, now) === "done" && rows[part].user_id === userId) return null;
   if (!isClaimant(rows, part, userId, now)) return { error: "not_your_claim" };
   if (isSpeaking(part)) {
     const missing = linesOf(cast, part).filter((id) => !chosenLines.has(id));
@@ -122,24 +140,22 @@ export function finishRefusal(cast, rows, part, userId, chosenLines, now) {
 export function silentRefusal(cast, rows, part, userId, now) {
   if (isSpeaking(part)) return { error: "speaking_part_needs_a_voice" };
   if (isClaimant(rows, part, userId, now)) return null;
-  if (current(cast, rows, now)) return { error: "another_part_is_recording", detail: current(cast, rows, now) };
   return statusOf(rows, part, now) === "open" ? null : { error: "not_open" };
 }
 
 export function reopenRefusal(cast, rows, part, userId, directorId, now) {
-  const cur = current(cast, rows, now);
-  if (cur) return { error: "another_part_is_recording", detail: cur };
   const st = statusOf(rows, part, now);
   if (st !== "done" && st !== "silent") return { error: "not_finished" };
   if (rows[part].user_id !== userId && directorId !== userId) return { error: "not_your_part" };
   return null;
 }
 
-/** What still stands between a production and its upload: open parts and unvoiced speech. */
+/**
+ * What still stands between a production and its upload: speaking lines without a chosen take.
+ * No part's state stands in the way (Decision 098); `parts` stays in the answer, empty, for its readers.
+ */
 export function incomplete(cast, rows, chosenLines, now) {
-  const parts = castParts(cast)
-    .map((p) => p.id)
-    .filter((id) => !["done", "silent"].includes(statusOf(rows, id, now)));
+  const parts = [];
   const lines = cast.filter(([id, part]) => isSpeaking(part) && !chosenLines.has(id)).map(([id]) => id);
   return parts.length || lines.length ? { parts, lines: lines.slice(0, 50) } : null;
 }
