@@ -166,7 +166,7 @@ class RecordingSession(
     private val aloud: Boolean get() = audio.outputRoute() == AudioRoute.Headphones
 
     /** Plays the cue lines (a usable human take where one exists, the device voice live where not); [heard] says what each was. */
-    private suspend fun playCues(cues: List<ScriptLine>, heard: MutableMap<String, String>, live: () -> Boolean = { started }, always: Boolean = false) {
+    private suspend fun playCues(cues: List<ScriptLine>, heard: MutableMap<String, String>, always: Boolean = false, live: () -> Boolean = { started }) {
         _lit.value = emptyList()
         for (cue in cues) {
             if (!live()) return
@@ -345,7 +345,7 @@ class RecordingSession(
                 if (take != null) noteRun(line.id, take, prior)
                 heard = LinkedHashMap()
             } else {
-                playCues(listOf(line), heard, live)
+                playCues(listOf(line), heard, live = live)
             }
         }
         if (!started) return
