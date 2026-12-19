@@ -838,3 +838,32 @@ State per issue: fixed, partial (some members fixed or half-fixed), open. Findin
 - gz:G14 (Apple Watch stub, not shipped) and gz:G5 (Siri, Shortcuts, widgets, Handoff: new features, not defects; propose, do not build unasked).
 - Fixed rows are fixed in code only: the apple and android tests ran in the cloud, nothing was seen on a device. A few rows are marked unverified where the commit text, not an id, says it closed them (am:A20, A39, A31, dm:A16).
 - A fresh issue can be missing: the cold-start pass (Fable, after 2026-12-23), walk-web, walk-devices and design-language are not yet run, so this list is the 13 passes' findings only.
+
+## Added 2026-12-19: the stranger's walk (`walk-web.md`, 22 findings, all open)
+
+The web walked by a script as a teacher, a student, a student by keyboard, a friend and a listener (`tools/walk_web.py`). Each is assigned to a package above; P13 (the play page, cast sheet and first-take redesign) now includes the first-take findings.
+
+| id | severity | title | state | package |
+|---|---|---|---|---|
+| WK-01 | blocker | (T) 30 students, 5 speaking parts: Fill evenly leaves 25 with nothing. | open | P04 |
+| WK-02 | major | (S) A taken name looks like a dead button. | open | P04 |
+| WK-03 | blocker | (K) Start recording is out of keyboard reach. | open | P04 |
+| WK-04 | major | (K) Focus falls to the page after the class code. | open | P04 |
+| WK-05 | major | (F) Invite shows no link the first time. | open | P13 |
+| WK-06 | major | (F) A friend cannot record without an account, and the sheet does not say why. | open | P13 |
+| WK-07 | major | (S) The microphone check is inert until the student makes a sound, and says nothing. | open | P13 |
+| WK-08 | major | (S) A student sees the director's studio, no re-take, no Send, no "sent". | open | P13 |
+| WK-09 | major | (T) The projector card is a small modal. | open | P04 |
+| WK-10 | major | (L) Tomorrow, Home does not offer the half-heard episode. | open | P12 |
+| WK-11 | minor | (L) The player's icon row has no words. | open | P12 |
+| WK-12 | minor | (L) Decade headers run together at 375. | open | P12 |
+| WK-13 | minor | (L) The show page's Play does not change when playing. | open | P12 |
+| WK-14 | minor | (F) The friend's Library does not say what is left. | open | P13 |
+| WK-15 | minor | (T) No signal of who a play suits. | open | P12 |
+| WK-16 | minor | (S) Names are clipped before the student can read them. | open | P04 |
+| WK-17 | minor | (S) The record slab is not full width at 375. | open | P13 |
+| WK-18 | minor | (F) The age question is a bare sheet with a 2026 to 1900s list. | open | P13 |
+| WK-19 | minor | (F) The invitation's text counts lines twice. | open | P13 |
+| WK-20 | minor | (all) Footer links sit inside working screens. | open | P12 |
+| WK-21 | minor | (S) Mode names "Run through / Line by line / Step" are unexplained. | open | P13 |
+| WK-22 | minor | (T) Classes with the same name cannot be told apart in the list. | open | P04 |

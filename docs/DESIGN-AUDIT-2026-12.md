@@ -316,6 +316,17 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   SQL), F16's action row, F17 (show row and kicker), F18 (played, in progress, downloaded), F19, and the
   TV focus findings F6 to F8, F22. The sound-board panel has no headphones row by design.
 
+### Tick 18, 2026-12-19: the stranger's walk of the web, and the one fix list
+- `tools/walk_web.py` drives the web as a teacher, a student, a student by keyboard, a friend and a
+  listener (stubbed microphone, muted, the local Worker). Teacher: goal met in about 70 s, but Fill
+  evenly gives 5 students all the lines and 25 none, silently (WK-01). Student: joined and recorded a
+  first take in about 50 s; no re-take, Send or "sent" on screen. Keyboard student: Start recording not
+  reached in 70 Tab presses (WK-03). Friend: Invite shows no link the first time; taking a part needs an
+  account and the sheet talks about play history. Listener: sound in 1.0 to 3.6 s; resume only in Library.
+- `docs/audit/2026-12/FIX-LIST-1.3.0.md`: 448 findings, 244 issues, 13 packages; the 22 walk findings
+  are added to it. Roku is left out of 1.3.0 and Wear stays unpublished.
+- Owner rulings on the catalog recorded (Decision to follow with its pipeline change).
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit
