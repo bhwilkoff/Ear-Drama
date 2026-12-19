@@ -223,7 +223,12 @@ keeps its worktree under `.claude/worktrees/`; resume it or finish its branch by
 
 | Unit | Branch | State |
 |---|---|---|
-| Worker: parallel parts (Decision 098) | on main, **deployed 2026-12-18 17:20 Mountain**, version c2ab6130 from 9b2c354e | health and read routes answer; two accounts claiming at once on the live Worker is not yet seen (unit 8) |
+| Worker: parallel parts (Decision 098) | on main, deployed 2026-12-18 17:20 Mountain, version c2ab6130 | two accounts claiming at once on the live Worker is not yet seen (unit 8) |
+| Web: parts held, put down, done (098) | a builder's worktree branch, started 2026-12-18 18:35 | building |
+| Apple: parts held, put down, done (098) | a builder's worktree branch, started 2026-12-18 18:35 | building |
+
+Units 1 (Join) and 2 (an honest microphone) are on main for web, Apple and Android; unit 3 (the class
+page) for the web only. Two builders at most at a time (owner, 2026-12-18).
 
 Next, in the ledger's order (`docs/audit/2026-12/BUILD-LEDGER.md`), one or two builders at a time:
 web 098 parts, 097 microphone check, 100 Recorded and the file, 099 shared devices; then Apple and
