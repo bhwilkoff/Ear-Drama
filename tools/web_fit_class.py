@@ -36,7 +36,7 @@ import base64, json, os, re, shutil, subprocess, sys, tempfile, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
-import web_run  # noqa: E402
+import web_fixture, web_run  # noqa: E402
 
 WIDTHS = (375, 1440)
 BUNDLE = os.path.join(ROOT, 'catalog', 'plays', 'castable-scripts.json')
@@ -223,7 +223,7 @@ def main():
         if f not in ('index.html', '.git', 'build', 'android', 'apple', 'catalog', 'docs', 'worker', 'windows'):
             os.symlink(os.path.join(ROOT, f), os.path.join(work, f))
     os.symlink(BUNDLE, os.path.join(work, 'castable.json'))
-    html = open(os.path.join(ROOT, 'index.html')).read().replace('<head>', '<head><meta name="ed-data" content="https://eardrama.org/data/">', 1)
+    html = open(os.path.join(ROOT, 'index.html')).read().replace('<head>', '<head><meta name="ed-data" content="' + web_fixture.base() + '">', 1)
     open(os.path.join(work, 'index.html'), 'w').write(html)
     srv_code = ("import sys,http.server,functools\n"
                 "class S(http.server.ThreadingHTTPServer):\n request_queue_size=256\n daemon_threads=True\n"

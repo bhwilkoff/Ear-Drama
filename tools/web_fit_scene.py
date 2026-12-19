@@ -20,6 +20,7 @@ import json, os, re, shutil, sys, tempfile, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import web_fixture  # noqa: E402
 from web_fit_label import launch  # noqa: E402
 from web_fit_plays import FRAME, serve  # noqa: E402
 
@@ -29,7 +30,7 @@ WIN = "(() => { const f = document.querySelector('iframe#fit'); return f ? f.con
 
 def main():
     shots = sys.argv[sys.argv.index('--shots') + 1] if '--shots' in sys.argv else None
-    data = sys.argv[sys.argv.index('--data') + 1] if '--data' in sys.argv else 'https://eardrama.org/data/'
+    data = sys.argv[sys.argv.index('--data') + 1] if '--data' in sys.argv else web_fixture.base()
     library = sys.argv[sys.argv.index('--library') + 1] if '--library' in sys.argv else os.path.join(ROOT, 'catalog', 'out', 'plays-library')
     widths = [int(w) for w in sys.argv[sys.argv.index('--widths') + 1].split(',')] if '--widths' in sys.argv else [375, 1440]
     index = json.load(open(os.path.join(library, 'index.json')))
