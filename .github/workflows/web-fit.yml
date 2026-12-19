@@ -1,6 +1,7 @@
 # Web fit gates: run every tools/web_fit_*.py in headless Chrome at 375 and 1440 px, so a gate that stops
 # matching the app goes red on the change that broke it, not weeks later by hand.
 #
+# The gates run in four shards (web_fit_all.py --shard K/4, split by measured time), each printing its own yield line.
 # Green means the gates RAN: tools/web_fit_all.py fails on a gate with no verdict, on a gate that counted no
 # checks, and on no gate at all, and prints the yield line below. The gates that read the published catalog
 # (https://eardrama.org/data/) need the network; the preflight retries it and fails with its own name, so a
@@ -45,8 +46,13 @@ concurrency:
 
 jobs:
   fit:
+    name: fit ${{ matrix.shard }}/4
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v5
 
@@ -74,7 +80,7 @@ jobs:
           CI: 'true'
         run: |
           set -o pipefail
-          python3 -u tools/web_fit_all.py --widths 375,1440 --shots frames --timeout 1500 | tee fit.log
+          python3 -u tools/web_fit_all.py --widths 375,1440 --shard ${{ matrix.shard }}/4 --shots frames --timeout 1500 | tee fit.log
           line=$(tail -n 1 fit.log)
           echo "[web-fit] total: ${line#*: }"
 
@@ -82,7 +88,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: web-fit-frames
+          name: web-fit-frames-${{ matrix.shard }}
           path: |
             frames
             fit.log

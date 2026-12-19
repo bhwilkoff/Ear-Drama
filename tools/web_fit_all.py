@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Runs every tools/web_fit_*.py gate, one after another, and says how many gates and checks ran.
 
-    python3 tools/web_fit_all.py --widths 375,1440 [--shots DIR] [--only own,ear] [--timeout 900]
+    python3 tools/web_fit_all.py --widths 375,1440 [--shots DIR] [--only own,ear] [--shard 2/4] [--timeout 900]
+
+--shard K/N runs the K-th of N groups of gates, split by their measured seconds (WEIGHT; a gate not listed counts
+as the median), so a new gate lands in some shard on its own and no shard is left out.
 
 A gate gets `--widths` and `--shots` only when its own source reads them. Its checks are its `ok`/`FAIL` lines
 (each is one route, width and theme) and its `PASS/FAIL: N problems` line is its verdict. Exit 1 when a gate fails,
@@ -11,6 +14,10 @@ must have done something (docs/CI-FLEET.md). The frames go to DIR/<gate>/.
 import glob, os, re, subprocess, sys, time
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
+# Seconds each gate took at 375 px on a laptop (2026-12-19); only their proportions matter.
+WEIGHT = {'pages': 340, 'invite': 200, 'studio': 135, 'scene': 130, 'home': 115, 'label': 95, 'plays': 95, 'ear': 80, 'own': 80,
+          'marks': 70, 'library': 60, 'sound': 60, 'nowplaying': 55, 'voices': 35, 'actions': 30, 'class': 25, 'along': 20,
+          'join': 20, 'cast': 15, 'reader': 15}
 
 
 def arg(name, default=None):
@@ -24,6 +31,17 @@ def main():
     if only:
         want = set(only.split(','))
         gates = [g for g in gates if os.path.basename(g)[len('web_fit_'):-3] in want]
+    shard = arg('--shard')
+    if shard:
+        k, n = (int(x) for x in shard.split('/'))
+        name_of = lambda g: os.path.basename(g)[len('web_fit_'):-3]
+        default = sorted(WEIGHT.values())[len(WEIGHT) // 2]
+        bins = [[0, []] for _ in range(n)]
+        for g in sorted(gates, key=lambda g: (-WEIGHT.get(name_of(g), default), g)):
+            lightest = min(bins, key=lambda b: b[0])
+            lightest[0] += WEIGHT.get(name_of(g), default)
+            lightest[1].append(g)
+        gates = sorted(bins[k - 1][1])
     if not gates:
         print('FAIL: no web_fit gate found')
         return 1
