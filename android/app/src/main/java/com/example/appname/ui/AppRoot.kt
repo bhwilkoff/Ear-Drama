@@ -450,7 +450,13 @@ fun AppRoot(
                             entry<Route.PlayProductions> { route ->
                                 com.example.appname.ui.screens.PlayProductionsScreen(route.scriptId, onBack = back, onOpenProduction = openProduction)
                             }
-                            entry<Route.Downloads> { DownloadsScreen(onBack = back, onOpenEpisode = openEpisode) }
+                            entry<Route.Downloads> {
+                                DownloadsScreen(
+                                    onBack = back,
+                                    onOpenEpisode = openEpisode,
+                                    onFind = { haptics(Haptic.Selection); selected = Tab.Search },
+                                )
+                            }
                             entry<Route.Series> { route ->
                                 SeriesScreen(route.key, onBack = back, onOpenEpisode = openEpisode, onOpenGenre = openGenre)
                             }

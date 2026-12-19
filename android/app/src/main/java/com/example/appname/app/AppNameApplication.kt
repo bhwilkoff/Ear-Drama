@@ -73,6 +73,7 @@ class AppNameApplication : Application(), SingletonImageLoader.Factory, Configur
         CastRoute.initialize(this)
         container = AppContainer(this, appScope)
         appScope.launch { container.downloads.reconnect() }
+        if (!container.isTelevision) DownloadRunNotifier(this, container.downloads, appScope)
         appScope.launch {
             container.catalog.initialize()
             container.catalog.refreshIfStale()

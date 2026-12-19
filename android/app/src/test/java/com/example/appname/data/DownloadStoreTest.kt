@@ -24,7 +24,7 @@ class DownloadStoreTest {
         val cancelled = mutableListOf<String>()
         var cancelledAll = false
         var live = emptySet<String>()
-        override fun begin(token: String, url: String) { begun += token }
+        override fun begin(token: String, url: String, wifiOnly: Boolean) { begun += token }
         override fun cancel(token: String) { cancelled += token }
         override fun cancelAll() { cancelledAll = true }
         override suspend fun liveTokens() = live
@@ -91,7 +91,7 @@ class DownloadStoreTest {
 
     @Test fun `control - a store that skips its partial cleanup is caught`() {
         val v = failureLeaks {
-            object : DownloadStore(dir, FakeTransport(), { now }) {
+            object : DownloadStore(dir, FakeTransport(), clock = { now }) {
                 override fun deleteFiles(record: DownloadRecord) = Unit
             }
         }

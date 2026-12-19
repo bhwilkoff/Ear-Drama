@@ -24,10 +24,12 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
+/** Wi-Fi only waits for an unmetered network; turned off, any network will do. */
+fun networkTypeFor(wifiOnly: Boolean): NetworkType = if (wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED
+
 /**
- * The store's transport on WorkManager: a persisted job per download, run when
- * any network is up (cellular too: episodes are 15 to 30 MB, as on Apple), carried across
- * process death and reboot by WorkManager itself.
+ * The store's transport on WorkManager: a persisted job per download, run on an unmetered network
+ * (any network once Wi-Fi only is off), carried across process death and reboot by WorkManager itself.
  */
 class WorkManagerDownloadTransport(private val context: Context) : DownloadTransport {
     companion object {
@@ -39,15 +41,15 @@ class WorkManagerDownloadTransport(private val context: Context) : DownloadTrans
 
     private val work get() = WorkManager.getInstance(context)
 
-    override fun begin(token: String, url: String) {
+    override fun begin(token: String, url: String, wifiOnly: Boolean) {
         val request = OneTimeWorkRequestBuilder<DownloadWorker>()
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(networkTypeFor(wifiOnly)).build())
             .setInputData(workDataOf(KEY_TOKEN to token, KEY_URL to url))
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, Duration.ofSeconds(30))
             .addTag(TAG)
             .addTag(TOKEN_TAG + token)
             .build()
-        work.enqueueUniqueWork(TOKEN_TAG + token, ExistingWorkPolicy.KEEP, request)
+        work.enqueueUniqueWork(TOKEN_TAG + token, ExistingWorkPolicy.REPLACE, request)
     }
 
     override fun cancel(token: String) {
@@ -67,10 +69,9 @@ class WorkManagerDownloadTransport(private val context: Context) : DownloadTrans
 
 /**
  * Moves one recording's bytes into the store's transfer file, then hands the
- * file to the store, which names it or deletes it. However the run ends (done,
- * failed, cancelled, stopped by the system), the transfer file is deleted here,
- * so a partial never outlives its run. A system stop leaves the record active
- * and WorkManager runs the job again from the start.
+ * file to the store, which names it or deletes it. The transfer file is deleted
+ * here once its record is no longer active, so a partial never outlives its record. A pause, a system stop or a change of network rule leaves the
+ * record active and its partial in place: the job runs again and resumes it with `Range`.
  */
 class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     companion object {
@@ -115,7 +116,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 else -> store.transferFailed(token, e.message)
             }
         } finally {
-            if (!retrying) temp.delete()
+            if (!retrying && !store.isActive(token)) temp.delete()
         }
         return if (retrying) Result.retry() else Result.success()
     }
