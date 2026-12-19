@@ -1,0 +1,448 @@
+web-make	web	make	W01	blocker	A reading's code can be typed nowhere, and the screen that shows it does not say where to go
+web-make	web	make	W02	blocker	The person who opens a reading never sees its code or a way to share it
+web-make	web	make	W03	blocker	Takes that reach the class page live only in that tab; the sender marks them Sent and never sends again
+web-make	web	make	W04	blocker	An invitation with one part being recorded offers nothing and says nothing
+web-make	web	make	W05	blocker	"Make a class" sits under the whole play catalog, and is absent signed out
+web-make	web	make	W06	blocker	A student with a class code has no visible way in, and a live class reading asks for two codes
+web-make	web	make	W07	major	Taking one part locks every other part, with no way to let go
+web-make	web	make	W08	major	Record in the reader on a second part makes a second production, or asks for an account
+web-make	web	make	W09	major	Sharing a play already recorded resets every part to open
+web-make	web	make	W10	major	The shared cast sheet is a different page from the local one
+web-make	web	make	W11	major	Two "Done with this part" buttons, a manual Upload between them, and a second story about sending
+web-make	web	make	W12	major	A silent or dead microphone produces takes that count as recorded
+web-make	web	make	W13	major	A microphone in use elsewhere, or blocked by policy, reads "Recording did not start."
+web-make	web	make	W14	major	The headphones gate and the 5-second room recording repeat at every entry, and a room without headphones has no stated way on
+web-make	web	make	W15	major	"Your line" is never announced: the studio writes to an element that does not exist
+web-make	web	make	W16	major	The only export is an uncompressed WAV download
+web-make	web	make	W17	major	Nothing marks the play as complete, and "Finished" needs an unbroken listen
+web-make	web	make	W18	major	A shared production cannot have sound unless the script prints a sound line
+web-make	web	make	W19	major	Adding a sound where none is printed depends on a right-click or long press that the page mentions only when the script has no cue
+web-make	web	make	W20	major	A shared device shows the last student's seat and lets the next one record as them
+web-make	web	make	W21	major	The class page cannot play, compile or export a class's play
+web-make	web	make	W22	major	The teacher's seat list shows no way to hand a student their part outside a live reading
+web-make	web	make	W23	major	"Add a script" accepts only plain text and never shows what a script it can read looks like
+web-make	web	make	W24	major	A second production needs an account, and the refusal arrives after the person has chosen a play
+web-make	web	make	W25	major	Read together from a play's page starts a table read; recording together is three levels down
+web-make	web	make	W26	major	Reloading or closing the tab mid-take drops the take silently; nothing warns
+web-make	web	make	W27	major	Going offline mid-session: recording continues, but every shared screen shows a generic failure and the class page's buttons freez
+web-make	web	make	W28	major	The invitation hides its name field and its reason until after sign-in, and an under-13 answer ends in a dead end
+web-make	web	make	W29	minor	Line-end detection depends on a quiet room; in a classroom the microphone will not close by itself
+web-make	web	make	W30	minor	Round transport buttons are icon-only, and the record control changes its name by mode
+web-make	web	make	W31	minor	Touch targets under 44 px on the recording surface
+web-make	web	make	W32	minor	Literal font sizes outside the type tokens in the plays and reader styles
+web-make	web	make	W33	minor	"Recording as" appears twice with different reach, and the name asked at Share is a third
+web-make	web	make	W34	minor	Destructive acts without confirm or undo
+web-make	web	make	W35	minor	A production row that is shared loses its progress
+web-make	web	make	W36	minor	Leaving a reading always lands on Record; the back logic is a no-op
+web-make	web	make	W37	minor	Own-sound timer and error edges
+web-make	web	make	W38	minor	The class page's school-approval button is labelled "Record"
+web-make	web	make	W39	minor	"Your parts" does not show a just-recorded take's state until the page is redrawn
+web-make	web	make	W40	minor	The Takes sheet in a reading repaints every 2 seconds
+web-make	web	make	R1		. One "Join" door, and every code shown with its address
+web-make	web	make	R2		. Parts record in parallel; "held" stops being a lock
+web-make	web	make	R3		. A production has three visible stages
+web-make	web	make	R4		. A microphone check the first time, not a gate every time
+web-make	web	make	R5		. The teacher's page is ordered by the period
+apple-make	apple	make	A1	blocker	Your Parts > Record opens a list of lines with no recorder
+apple-make	apple	make	A2	blocker	A reading code cannot be typed anywhere in the app
+apple-make	apple	make	A3	blocker	On a shared, signed-out iPad the second student is told "A second production needs an account."
+apple-make	apple	make	A4	blocker	A student who joins a class with an account reaches an inert line of text
+apple-make	apple	make	A5	major	The screen locks during a run through, a read-along and a reading room
+apple-make	apple	make	A6	major	A phone call, Siri or an alarm during a take leaves "Recording" counting with nothing being recorded
+apple-make	apple	make	A7	major	Nothing tells a performer their part is finished, and "Done With This Part" is three steps away
+apple-make	apple	make	A8	major	"Take part" asks for a name and then refuses, with the refusal below the fold
+apple-make	apple	make	A9	major	A first recording starts in Run through, the hardest of the three modes
+apple-make	apple	make	A10	major	In Line by line, a finished take changes almost nothing on screen and the next press records over the same line
+apple-make	apple	make	A11	major	The age answer is kept per device, for good
+apple-make	apple	make	A12	major	Making a class shows nothing; the class door is absent when signed out
+apple-make	apple	make	A13	major	A play cannot be cast for a class until a reading has been started
+apple-make	apple	make	A14	major	Joining a class reading asks for a name it throws away, then for a second code
+apple-make	apple	make	A15	major	The Invitation's "Play" on a part does nothing, and its "Listen through" is all device voice
+apple-make	apple	make	A16	major	Completion is silent: nothing marks the moment the play can be mixed, and "Finished" needs an uninterrupted full listen
+apple-make	apple	make	A17	major	Takes reach the teacher only while the class page itself is open in front, but the student is told "in Ear Drama"
+apple-make	apple	make	A18	major	Apple TV: play tiles take focus and open nothing, and no screen says where plays are made
+apple-make	apple	make	A19	major	The microphone gate cannot be retried, and a restricted microphone is told to open Settings
+apple-make	apple	make	A20	major	"Plug in headphones." is drawn as an error, and its two buttons do not fit a phone
+apple-make	apple	make	A21	major	One swipe removes a student's seat, with no confirmation and no way to do it on a Mac without a trackpad swipe
+apple-make	apple	make	A22	major	Takes are deleted without confirmation in three places
+apple-make	apple	make	A23	major	Closing the reader during a take throws the take away without a word
+apple-make	apple	make	A24	major	The studio lost the recorder's rehearsal aids and the device voice's speed
+apple-make	apple	make	A25	major	`RecordingScreen` and `RecorderView` are dead, and the Mac's Recording menu still carries their commands
+apple-make	apple	make	A26	major	One thing has several names across the flow
+apple-make	apple	make	A27	major	A scene card looks like a tile but makes a production and opens its cast sheet
+apple-make	apple	make	A28	major	The Better Voices sheet interrupts first launch and again at first read or record
+apple-make	apple	make	A29	minor	Inviting takes two different buttons both named "Invite", after an age question and a name alert
+apple-make	apple	make	A30	minor	After taking a part from an invitation the person lands in the Library tab
+apple-make	apple	make	A31	minor	A read room has no way to hand its code or link to anyone from the app
+apple-make	apple	make	A32	minor	The reader's Record door is an unlabeled-looking microphone that appears only after "I'm Playing" is set
+apple-make	apple	make	A33	minor	The reader's toolbar holds Close plus five or six icon buttons on a phone
+apple-make	apple	make	A34	minor	Record buttons come in four visual forms
+apple-make	apple	make	A35	minor	Literal font sizes and one-line buttons in the recording controls ignore Dynamic Type
+apple-make	apple	make	A36	minor	VoiceOver: the takes chip is a disabled button on wide layouts, and "Recording" updates are not marked
+apple-make	apple	make	A37	minor	"Recast All" sits with the destructive buttons and reshuffles every voice with one tap
+apple-make	apple	make	A38	minor	A production started and left without a take loses the name typed for its part
+apple-make	apple	make	A39	minor	Room tone is recorded for five seconds every time the studio opens
+apple-make	apple	make	A40	minor	Mac: recording spreads across three windows
+apple-make	apple	make	R1		. One door in: "Join" on Record, for everyone, signed out
+apple-make	apple	make	R2		. The first take, taught by the controls themselves
+apple-make	apple	make	R3		. A class device
+apple-make	apple	make	R4		. A recording engine that says what happened
+apple-make	apple	make	R5		. One vocabulary, checked
+android-make	android	make	A01	blocker	A reading code cannot be typed anywhere on a phone, tablet or Chromebook
+android-make	android	make	A02	blocker	The leader of a reading is never shown the room's code and has no Share or Invite
+android-make	android	make	A03	blocker	A teacher who leaves their class reading has no way back in, and casting can only be done after leaving
+android-make	android	make	A04	blocker	Nothing keeps the screen on while recording, reading together or reading along
+android-make	android	make	A05	blocker	A denied microphone is a dead end in all three recorders
+android-make	android	make	A06	blocker	A part once taken cannot be put down, and the app says nothing about why every other part lost its button
+android-make	android	make	A07	blocker	"Start a reading" lists the whole library as buttons in a dialog, with no search
+android-make	android	make	A08	blocker	The recording path has no audio-focus or interruption handling
+android-make	android	make	A09	blocker	ANDROID-DESIGN says the Android recording and sharing paths have never run on a device
+android-make	android	make	A10	major	Signed out, Record shows no trace that classes exist
+android-make	android	make	A11	major	A student joining a class reading needs two codes, and the name they typed is thrown away
+android-make	android	make	A12	major	In a shared production takes leave the device only when someone finds "Upload N takes"
+android-make	android	make	A13	major	Share is two steps with the second one out of sight
+android-make	android	make	A14	major	A finished part is never announced, and "Done with this part" is behind an icon on a phone
+android-make	android	make	A15	major	The first record press is a red button labeled "From here", under three unexplained modes
+android-make	android	make	A16	major	The headphones gate greets every session as an error and forgets the answer
+android-make	android	make	A17	major	One tap deletes a whole run; three delete paths, two names, one confirmation
+android-make	android	make	A18	major	Tapping a scene card creates a production; signed out with one already made, it raises a sign-in sheet
+android-make	android	make	A19	major	On shared tablets the second group cannot start a production without an account
+android-make	android	make	A20	major	The sound library is absent in this build, and the board still offers to search it
+android-make	android	make	A21	major	"Your parts" (a student's lines at home) is reachable only by a link
+android-make	android	make	A22	major	The casting board loses unsaved casting on Back and shows raw line ids
+android-make	android	make	A23	major	Removing a student from the class takes one tap, no confirmation
+android-make	android	make	A24	major	Nothing tells a person the drama is finished, or where it went
+android-make	android	make	A26	major	The read room hides its three modes and five other verbs under a text button named "Reading"
+android-make	android	make	A27	major	The primary button has three looks, and one "Start recording" is blue
+android-make	android	make	A28	major	In the reader, Record does not exist until a part is chosen, and then it is an unlabeled icon
+android-make	android	make	A29	major	The reader's top bar carries five icon actions and Close; the title has almost no room at 360 dp
+android-make	android	make	A30	major	A TV swallows every make-flow link without a word
+android-make	android	make	A31	minor	The cast sheet is blank when the production's script is not ready
+android-make	android	make	A32	minor	"Listen through" can do nothing
+android-make	android	make	A33	minor	"Export without them" is also the label when the person asked to listen
+android-make	android	make	A34	minor	Text, Layout, "Scroll" is shown selected in the studio while pages are drawn
+android-make	android	make	A35	minor	"Add a sound here" is a long-press with no visible sign
+android-make	android	make	A36	minor	Deleting one of your own sounds has no confirmation
+android-make	android	make	A37	minor	Two record labels in Sound, and a clipped stepper value
+android-make	android	make	A38	minor	An unfinished script can be deleted only by tapping its title
+android-make	android	make	A39	minor	"Next" on Add a script is disabled with no reason for anything but length
+android-make	android	make	A40	minor	Publish checkboxes are not labeled for TalkBack and only the 20 dp box toggles
+android-make	android	make	A41	minor	Words for one thing differ across screens
+android-make	android	make	A42	minor	Library's "Marks" row is drawn like a link and opens nothing
+android-make	android	make	A43	minor	Part cards on a phone: long verbs and voice names in a 136 dp column
+android-make	android	make	A44	minor	The old recorder is still compiled and routed
+web-listen	web	listen	WL-01	major	Changing any filter, scope or side throws keyboard focus to the page heading and scrolls to the top
+web-listen	web	listen	WL-02	major	Back never returns to where you were: the list restarts at the top with only its first page
+web-listen	web	listen	WL-03	major	"Listening live" on Stations is an empty dark pill: its color is an undefined variable
+web-listen	web	listen	WL-04	major	A recording that fails has another copy to try only when it was started from the episode page
+web-listen	web	listen	WL-05	major	Outcomes and errors are spoken to screen readers only; a sighted person sees nothing happen
+web-listen	web	listen	WL-06	major	With Now Playing open, a failed recording shows no error at all
+web-listen	web	listen	WL-07	major	On a phone, Browse puts more than a full screen of controls above the first show
+web-listen	web	listen	WL-08	major	Smart TV: Back on a person's page (and any page without `view`, `item` or `series`) exits the app
+web-listen	web	listen	WL-09	major	Smart TV: nothing inside a disclosure can be opened with the remote
+web-listen	web	listen	WL-10	major	Smart TV: show names, chips and fields are set far below the layer's own 24 px floor
+web-listen	web	listen	WL-11	major	Home and Stations rebuild themselves every 15 seconds, dropping focus and closing an open Year menu
+web-listen	web	listen	WL-12	major	Opening a show, an episode or a person never moves focus to its heading
+web-listen	web	listen	WL-13	major	A show's page has no Play
+web-listen	web	listen	WL-14	major	Choosing a different recording does nothing you can see or hear
+web-listen	web	listen	WL-15	major	The site has no icon anywhere: no favicon, no touch icon, an empty manifest
+web-listen	web	listen	WL-16	major	Signing out on a shared computer hands your listening to the next person who signs in
+web-listen	web	listen	WL-17	major	Space pauses the player when you open a disclosure or pick a year
+web-listen	web	listen	WL-18	major	Radio mode hides Close, Play and the scrubber from touch screen-reader users after 4 seconds
+web-listen	web	listen	WL-19	major	A tab left open never sees a new catalog, and after about four days every station reads "nothing on"
+web-listen	web	listen	WL-20	major	Search's whole result list is a live region
+web-listen	web	listen	WL-21	major	One word names three things: "Voices", and "Radio" beside "Stations"
+web-listen	web	listen	WL-22	major	The queue is called three things, and shows are "series" in one place
+web-listen	web	listen	WL-23	minor	Row and chip targets are 36 px
+web-listen	web	listen	WL-24	minor	"This day in radio": year bars are about 10 px wide, and the focused bar looks the same as the chosen one
+web-listen	web	listen	WL-25	minor	Search says "23 people" and shows eight, with no way to the rest
+web-listen	web	listen	WL-26	minor	The Voices scope filters only the 300 most heard, and says "No voices match" for anyone else
+web-listen	web	listen	WL-27	minor	An episode with no recording opens as "This did not load." with a Try again that can never work
+web-listen	web	listen	WL-28	minor	Picking a Year on Stations gives no sign it is working, and a failure is silent
+web-listen	web	listen	WL-29	minor	Surprise's "An evening" plays one episode and opens nothing
+web-listen	web	listen	WL-30	minor	An unknown address is a bare, unstyled "Not found." and a missing item keeps the last page's title
+web-listen	web	listen	WL-31	minor	A guest is never told the room ended
+web-listen	web	listen	WL-32	minor	The mini player's button hides what is playing from screen readers
+web-listen	web	listen	WL-33	minor	Two filled button colors, and "Delete account" wears the affirmative one
+web-listen	web	listen	WL-34	minor	"Credits" is "Acknowledgments" everywhere it is linked; "Level volume" announces as "Volume leveling"
+web-listen	web	listen	WL-35	minor	The decade-by-genre chart is announced as a broken grid
+web-listen	web	listen	WL-36	minor	Single-letter player keys cannot be turned off
+web-listen	web	listen	WL-37	minor	Harness doors work on the live site
+web-listen	web	listen	WL-38	minor	Small state lies at the edges
+web-listen	web	listen	WL-39	minor	Static pages' dark browser bar is a different color from the app's, and "End room" does not ask
+apple-listen	apple	listen	F1	major	iPhone: a stream that fails says nothing unless the full player is open
+apple-listen	apple	listen	F2	major	Play can do nothing at all, with no message
+apple-listen	apple	listen	F3	major	Apple TV in Light appearance: focus rings, AirPlay and Sign in with Apple are white on white
+apple-listen	apple	listen	F4	major	Apple TV: typing in Search does nothing on the Plays scope
+apple-listen	apple	listen	F5	major	Apple TV: "No matches" appears on the first letter typed
+apple-listen	apple	listen	F6	major	Mac: the transport bar holds up to 15 controls and cannot fit the minimum window
+apple-listen	apple	listen	F7	major	Apple TV: Library's Radio row uses `.buttonStyle(.plain)`
+apple-listen	apple	listen	F8	major	Filter chips are 24 pt tall and row Play buttons 36 pt
+apple-listen	apple	listen	F9	major	Filters still offer choices that give nothing, and the TV hides a set decade
+apple-listen	apple	listen	F10	major	iPhone: the "Downloaded" row is one big delete button
+apple-listen	apple	listen	F11	major	Apple TV: the transport row is one fixed-size line of up to eleven labeled buttons
+apple-listen	apple	listen	F12	major	The player has a queue toggle for the playing episode, and no queue
+apple-listen	apple	listen	F13	minor	"Listening live" stays lit after the person scrubs or skips
+apple-listen	apple	listen	F14	minor	Pushed pages load forever when the catalog cannot open
+apple-listen	apple	listen	F15	minor	A link opened while the player or reader covers the screen lands underneath it
+apple-listen	apple	listen	F16	minor	Two names for one thing, in seven places
+apple-listen	apple	listen	F17	minor	A listener's search offers "Add a Script"
+apple-listen	apple	listen	F18	minor	Apple TV: About Ear Drama has nothing focus can land on
+apple-listen	apple	listen	F19	minor	Apple TV: cards that take focus and do nothing when pressed
+apple-listen	apple	listen	F20	minor	A sleep timer that ran out while paused stops playback half a second after Play
+apple-listen	apple	listen	F21	minor	Lists that can be emptied have no empty state, and History does not refresh
+apple-listen	apple	listen	F22	minor	Mac: Surprise has no button; the doc says it has one
+apple-listen	apple	listen	F23	minor	Mac: Show Radio does nothing when the main window is closed
+apple-listen	apple	listen	F24	minor	Mac: Play/Pause has no key shown, and Space depends on focus
+apple-listen	apple	listen	F25	minor	Voices: typing a name only searches the 300 most heard
+apple-listen	apple	listen	F26	minor	"Sign-in is not available in this build."
+apple-listen	apple	listen	F27	minor	Stations: tuning to a genre station has no busy state
+apple-listen	apple	listen	F28	minor	One glyph, four meanings; and the Level toggle has no visible name
+apple-listen	apple	listen	F29	minor	Apple TV: person page's order button names the state, not the action
+apple-listen	apple	listen	F30	minor	"0 min in"
+apple-listen	apple	listen	F31	minor	VoiceOver never hears the time remaining; the TV's year strip cannot be changed
+apple-listen	apple	listen	F32	minor	iPhone Search: the empty state is laid over the genre field
+apple-listen	apple	listen	F33	minor	Apple TV Home: "All" beside Most heard voices is hard to reach
+apple-listen	apple	listen	F34	minor	Stubs: the watch shows raw ids; CarPlay lists go stale
+android-listen	android	listen	F1	major	Full lists from Library open with their first rows under the top bar
+android-listen	android	listen	F2	major	Pressing Play shows nothing until audio starts; the button reads "Play" while it loads
+android-listen	android	listen	F3	major	"Has a script" is not part of the query: wrong counts, empty choices, and a grid that refills in jumps
+android-listen	android	listen	F4	major	An active filter can be off screen, and nothing offers Clear until the result is empty
+android-listen	android	listen	F5	major	Network, decade and genre choices count single recordings, the grid shows shows
+android-listen	android	listen	F6	major	TV: Back from a page drops focus on the screen's default, not where the viewer was
+android-listen	android	listen	F7	major	TV: six controls take focus with no ring
+android-listen	android	listen	F8	major	TV, A to Z: twenty-seven letter chips stand between Network and the decades
+android-listen	android	listen	F9	major	Sheets, cards, switches and snackbars wear Material's baseline lavender-grey
+android-listen	android	listen	F10	major	Play's icon touches its label on the episode page
+android-listen	android	listen	F11	major	The "downloaded" check mark deletes the download when tapped
+android-listen	android	listen	F12	major	"Delete downloaded voices (107 MB)" deletes at once
+android-listen	android	listen	F13	major	Home is built from nothing at every cold start, behind two spinners and two network fetches
+android-listen	android	listen	F14	major	Typed search narrows only the first 1,000 episode matches
+android-listen	android	listen	F15	major	A show's page has no Play
+android-listen	android	listen	F16	major	On a phone the episode page's Play is below the first screen
+android-listen	android	listen	F17	major	R22 is not met: the episode's head is not the show's control
+android-listen	android	listen	F18	major	Nothing says an episode has been heard, is in progress, or is downloaded
+android-listen	android	listen	F19	major	A started episode can never be removed from Continue or Up next
+android-listen	android	listen	F20	major	Now Playing does not know it is live, and lets a live listener seek
+android-listen	android	listen	F21	major	Stations draws Listen live as an outlined play circle, the reverse of the rule and of every other Play
+android-listen	android	listen	F22	major	TV: the mini player, and so speed and sleep, may be out of the D-pad's reach
+android-listen	android	listen	F23	minor	TV focus ring ignores the control's shape, and rail tiles may lose its top and bottom
+android-listen	android	listen	F24	minor	The sleep timer set to "End of this episode" shows no sign that it is set
+android-listen	android	listen	F25	minor	A sleep timer that ran out while paused stops playback the moment Play is pressed
+android-listen	android	listen	F26	minor	Speed is forgotten when the app restarts
+android-listen	android	listen	F27	minor	After the app is killed with the player open, it returns to a sheet saying "Nothing is playing."
+android-listen	android	listen	F28	minor	Play on a row whose episode has no recording does nothing
+android-listen	android	listen	F29	minor	The media notification opens the app, not the player
+android-listen	android	listen	F30	minor	On a phone the queue cannot be seen, reordered or skipped from the player
+android-listen	android	listen	F31	minor	Stations forgets the chosen year, and reloads behind a full-page spinner, on every return
+android-listen	android	listen	F32	minor	Home's date is fixed when the screen is first drawn
+android-listen	android	listen	F33	minor	Small targets
+android-listen	android	listen	F34	minor	The letter rail is taller than a small or landscape screen
+android-listen	android	listen	F35	minor	At large text the date block and tile text clip
+android-listen	android	listen	F36	minor	Downloads has no Play, and its copy is in two cases
+android-listen	android	listen	F37	minor	Listen together: a guest's dead controls are unexplained, and End room does not ask
+android-listen	android	listen	F38	minor	Dead rows and missing haptics in Library
+android-listen	android	listen	F39	minor	Back at the root of Search, Record or Library leaves the app
+android-listen	android	listen	F40	minor	Not launch-ready pieces
+gap-web-make	web	make (gap)	G01	major	The "Better voices" download sheet opens over a student's join link on every fresh device
+gap-web-make	web	make (gap)	G02	major	Marks cannot be made or heard without a pointer: lines are not focusable, and the mark bar is silent
+gap-web-make	web	make (gap)	G03	major	Listen Together's sheet drops keyboard focus every time the member count changes
+gap-web-make	web	make (gap)	G04	major	"History (CSV)" and "Export my data" both read, base64 and pretty-print every own sound before writing anything
+gap-web-make	web	make (gap)	G05	major	The words sweep is not done: retired §2.15 words are on the default screens (full list below)
+gap-web-make	web	make (gap)	G06	major	A refusal in the cast-by-ear bar is written into a one-line, ellipsized slot
+gap-web-make	web	make (gap)	G07	major	Library > Classes hides "Waits for the school's consent" behind an ellipsis
+gap-web-make	web	make (gap)	G08	major	Nothing clears a shared device: marks, notes, own scripts, own sounds and voice choices survive sign-out
+gap-web-make	web	make (gap)	G09	major	A deleted mark's Undo appears in a bar the open notebook hides
+gap-web-make	web	make (gap)	G10	major	Cast by ear on a phone in landscape leaves almost no page: the dock has no height rules
+gap-web-make	web	make (gap)	G11	minor	The voice chip is a 32 px target with a negative margin
+gap-web-make	web	make (gap)	G12	minor	More targets under 44 px that W31 did not list
+gap-web-make	web	make (gap)	G13	minor	"History (CSV)" is named "Export history as CSV": visible label not in the accessible name
+gap-web-make	web	make (gap)	G14	minor	Explanatory captions the owner's rule forbids
+gap-web-make	web	make (gap)	G15	minor	A made mark cannot be undone, and keys act on any selection
+gap-web-make	web	make (gap)	G16	minor	The voice settings' Kokoro control can paint a stale state
+gap-web-make	web	make (gap)	G17	minor	Keyboard in Record this: Space on a focused line plays instead of pressing it; digits stop at 9
+gap-web-make	web	make (gap)	G18	minor	The "Hear {part}" button and line counts exist only at 860 px and wider
+gap-web-make	web	make (gap)	G19	minor	Two voice sheets can say "No voice" with no way forward on a managed Chromebook
+gap-web-make	web	make (gap)	G20	minor	The studio footer at 320 px: Done plus four icon buttons plus the record button
+gap-web-make	web	make (gap)	G21	minor	Three names for one code across the shared screens
+gap-web-make	web	make (gap)	G22	minor	"Record this" opens a page that records nothing
+gap-web-make	web	make (gap)	G23	minor	End room has no confirm; Join while busy does nothing and says nothing
+gap-web-make	web	make (gap)	G24	minor	Own-script refusals name nothing
+gap-web-make	web	make (gap)	G25	minor	A sound pack download that fails for space reads "Try again" forever
+gap-web-make	web	make (gap)	G26	minor	Decoded sounds are cached for the life of the page
+gap-web-make	web	make (gap)	G27	minor	The class page's "Export class" writes names and takes to Downloads with no notice
+gap-web-make	web	make (gap)	G28	minor	`Together` sheet: member line is replaced whole, so a screen reader re-reads it each poll
+gap-web-make	web	make (gap)	G29	minor	Home's "Try a line" starts an ear drama on first press, and the retry text says "production"
+gap-web-make	web	make (gap)	G30	minor	Dark-mode and undefined-variable checks found nothing to fix (recorded so nobody re-checks)
+gap-web-make	web	make (gap)	R1		. One "Clear this device" place, and one rule that nothing private survives a class
+gap-web-make	web	make (gap)	R2		. Marks and casting by ear share one keyboard model
+gap-apple-make	apple	make (gap)	G1	major	A finished ear drama plays through a private player that has no lock screen, no seek, no memory, and stops when the page is left
+gap-apple-make	apple	make (gap)	G2	major	The Recorded play's own player shows "Pause" over silence after a call, and has no lock screen controls
+gap-apple-make	apple	make (gap)	G3	major	A finished or published ear drama cannot be shared from the Apple apps
+gap-apple-make	apple	make (gap)	G4	major	Apple TV: "View on archive.org" on a finished drama is a focus stop that does nothing
+gap-apple-make	apple	make (gap)	G5	major	The Sound part opens on "Cue 1 of 0" for a play with no sound cues, and says nothing about how to add one
+gap-apple-make	apple	make (gap)	G6	major	Deleting a sound of your own has no confirm, no undo, and no check that a cue uses it
+gap-apple-make	apple	make (gap)	G7	major	The sound board's icon buttons are about 22 to 28 pt wide, three of them are named only "Remove" or "Add", and Remove is one tap f
+gap-apple-make	apple	make (gap)	G8	major	On a shared iPad every student sees the last student's drafts, scripts, sounds, marks and voices
+gap-apple-make	apple	make (gap)	G9	major	"Record This" opens a screen where nothing is recorded, and the same tool is named "Cast by Ear" elsewhere
+gap-apple-make	apple	make (gap)	G10	major	Delete Downloaded Voices removes about 330 MB with one tap and no confirm
+gap-apple-make	apple	make (gap)	G11	minor	Turning off every voice in Library Voices changes nothing, and the switches say otherwise
+gap-apple-make	apple	make (gap)	G12	minor	Hear is dimmed on every voice row with no reason when today's scene is not loaded
+gap-apple-make	apple	make (gap)	G13	major	Marks and Ink deleted in the notebook cannot be undone, and "Not Placed" ones are permanent
+gap-apple-make	apple	make (gap)	G14	minor	Cast by Ear's Done refusal is 2.5 seconds of grey subtitle
+gap-apple-make	apple	make (gap)	G15	minor	"Try Again" under "Leave SharePlay to play this." creates a kept script
+gap-apple-make	apple	make (gap)	G16	minor	Own-script Cut places the cut by a hard-coded 4.5 pt per character
+gap-apple-make	apple	make (gap)	G17	minor	Open a File accepts plain text only, so a PDF, Word or Pages script is refused after being chosen
+gap-apple-make	apple	make (gap)	G18	minor	Report Script closes on failure and sends twice on a double tap
+gap-apple-make	apple	make (gap)	G19	minor	Search > Ear dramas hides a failed "Show more" and a stale cache
+gap-apple-make	apple	make (gap)	G20	minor	Voice chips and the Sound dock status truncate at large Dynamic Type
+gap-apple-make	apple	make (gap)	G21	minor	Better Voices sheet has one detent, so at large type "Not Now" can be off screen
+gap-apple-make	apple	make (gap)	G22	minor	Words from the retired list remain in places A26 did not list
+gap-apple-make	apple	make (gap)	G23	minor	Apple TV pairing asks the server every 2 seconds whatever the answer
+gap-apple-make	apple	make (gap)	G24	minor	Apple TV Library says "Nothing played yet" above a list of ear dramas
+gap-apple-make	apple	make (gap)	G25	minor	Apple TV: each Part row in a shared drama is a focus stop that does nothing
+gap-apple-make	apple	make (gap)	G26	minor	"Show a Reading" on the TV and "Add a Screen" on the leader's device are two names for one handshake, and the TV has no way back t
+gap-apple-make	apple	make (gap)	G27	minor	Mac: "Save as Text" and "Save as Text..." sit side by side on an own script
+gap-apple-make	apple	make (gap)	G28	minor	Export my data spins forever when the catalog never loads
+gap-apple-make	apple	make (gap)	G29	minor	Pitch and Speed in the voice picker stay enabled looking while "Not Read" greys them, and the preview dims with no reason on a dir
+gap-apple-make	apple	make (gap)	G30	minor	A part's "Leave Out" and "Not a Part" in Parts have no confirm and are undoable only by the toolbar Undo
+gap-apple-make	apple	make (gap)	R6		. One player for everything a person can hear
+gap-apple-make	apple	make (gap)	R7		. A "my work on this device" place
+gap-web-listen	web	listen (gap)	GL-01	major	Smart TV: Back on a person's page still exits the app (WL-08 is not fixed)
+gap-web-listen	web	listen (gap)	GL-02	major	Smart TV: a `<summary>` is still not focusable, so every disclosure is a dead end (WL-09 is not fixed)
+gap-web-listen	web	listen (gap)	GL-03	major	Smart TV: show names, chips and fields are still under the 24 px floor (WL-10 is not fixed)
+gap-web-listen	web	listen (gap)	GL-04	major	The site still has no icon anywhere: empty manifest icons, no favicon, no touch icon (WL-15 is not fixed)
+gap-web-listen	web	listen (gap)	GL-05	major	Choosing a radio that cannot load does nothing, says nothing, and stays "on"
+gap-web-listen	web	listen (gap)	GL-06	major	Smart TV: Left and Right on the Now Playing slider move focus instead of seeking, and a radio knob does both
+gap-web-listen	web	listen (gap)	GL-07	major	Smart TV packages leave out `fonts/`, `art/` and every script `index.html` does not name
+gap-web-listen	web	listen (gap)	GL-08	minor	One or two letters of a search are silently ignored
+gap-web-listen	web	listen (gap)	GL-09	minor	Home and lists fire one `role="alert"` per failed shelf
+gap-web-listen	web	listen (gap)	GL-10	minor	The 404 page is still a bare unstyled line (WL-30 is not fixed)
+gap-web-listen	web	listen (gap)	GL-11	minor	Smart TV: the Voices scope is hidden, so people cannot be browsed
+gap-web-listen	web	listen (gap)	GL-12	minor	Radio mode's first push button is named "Dial", which says nothing
+gap-web-listen	web	listen (gap)	GL-13	minor	Reduce Motion turns the only loading indicator into a frozen ring
+gap-web-listen	web	listen (gap)	GL-14	minor	More 36 px targets that WL-23 did not list
+gap-web-listen	web	listen (gap)	GL-15	minor	The take-down form refuses in a line under the button and moves nothing
+gap-web-listen	web	listen (gap)	GL-16	minor	The Support page names three controls with other capitals than the app
+gap-web-listen	web	listen (gap)	GL-17	minor	The disclosure arrows on Stations' runs are CSS text glyphs
+gap-web-listen	web	listen (gap)	GL-18	minor	The radio reads the theme once when it is mounted, so a theme change leaves the set drawn for the old room
+gap-web-listen	web	listen (gap)	GL-19	minor	Radio knobs claim the mouse wheel anywhere near them
+gap-web-listen	web	listen (gap)	GL-20	minor	The packaged TV icons are placeholders, and the webOS icon color is the recording red
+gap-apple-listen	apple	listen (gap)	G1	major	CarPlay will not connect when the entitlement lands: the scene manifest never says multiple scenes
+gap-apple-listen	apple	listen (gap)	G2	major	The Mac's Reader, Studio and Recording menus put bare keys in the menu bar, against the binding doc
+gap-apple-listen	apple	listen (gap)	G3	major	⇧⌘N is bound twice: New Window and the Note mark
+gap-apple-listen	apple	listen (gap)	G4	major	CarPlay: a stream that cannot start says nothing to the driver
+gap-apple-listen	apple	listen (gap)	G5	major	No Siri, Shortcuts, widget, Handoff or Spotlight on any Apple platform; the car's voice path is written and unreachable
+gap-apple-listen	apple	listen (gap)	G6	major	Mac: `onOpenURL` on a `WindowGroup` opens a new main window per link, and each main window shares one navigation state
+gap-apple-listen	apple	listen (gap)	G7	major	The Mac menu's "Recording" item list is driven by a focused value nothing sets
+gap-apple-listen	apple	listen (gap)	G8	major	Mac: ⌘← and ⌘→ skip the episode and take the cursor keys from every text field
+gap-apple-listen	apple	listen (gap)	G9	major	Downloads: no check for free space, no cellular or Low Data Mode choice, and a failure is never explained
+gap-apple-listen	apple	listen (gap)	G10	major	After a relaunch, every interrupted download is marked failed, one at a time to retry
+gap-apple-listen	apple	listen (gap)	G11	minor	CarPlay never reconciles downloads or catalog when the car launches the app with no phone window
+gap-apple-listen	apple	listen (gap)	G12	minor	CarPlay: a list that loaded slowly or empty has no way to try again, and the first tab is never reloaded when it is the one alread
+gap-apple-listen	apple	listen (gap)	G13	minor	CarPlay Now Playing carries no buttons beyond the system's: no speed, no sleep timer, no Up Next
+gap-apple-listen	apple	listen (gap)	G14	minor	Apple Watch stub: never populated, shows raw ids, and is not shipped
+gap-apple-listen	apple	listen (gap)	G15	minor	Top Shelf: an item with no allowed picture is a blank tile, and Play does not play
+gap-apple-listen	apple	listen (gap)	G16	minor	Top Shelf order and staleness rest on the TV staying on the Continue task
+gap-apple-listen	apple	listen (gap)	G17	minor	The sign-in "Delete Account" message promises less than the deletion does
+gap-apple-listen	apple	listen (gap)	G18	minor	"Export my data" can crash when two stored ids forward to one
+gap-apple-listen	apple	listen (gap)	G19	minor	Mac: the Controls menu hides Download when an episode is not downloadable, and Next Story, Level and Queue have no menu items
+gap-apple-listen	apple	listen (gap)	G20	minor	Mac: there is no Settings command; ⌘, does nothing
+gap-apple-listen	apple	listen (gap)	G21	minor	Mac: two forms of one command name and a Back that has no Forward
+gap-apple-listen	apple	listen (gap)	G22	major	iPad: no hardware-keyboard shortcuts and no menu-bar commands for playback or navigation, and one window only
+gap-apple-listen	apple	listen (gap)	G23	minor	Universal Links: `/browse`, `/library/…` subpaths and the OAuth return are decided in code but not in the site-association file
+gap-apple-listen	apple	listen (gap)	G24	minor	A link to content the catalog does not have lands on an empty page, not a message, when the app starts cold
+gap-apple-listen	apple	listen (gap)	G25	minor	The Top Shelf and the tvOS scheme hand the app a link the TV may not route
+gap-apple-listen	apple	listen (gap)	G26	minor	Download rows and the Mac menu: removing a download asks nothing, and a running one reads as "Remove Download"
+gap-apple-listen	apple	listen (gap)	G27	minor	A download never starts from an episode that is not clean, and the page says nothing
+gap-apple-listen	apple	listen (gap)	G28	minor	The download progress bar says "Downloading" on every row, never which, and a stuck queued row has no state
+gap-apple-listen	apple	listen (gap)	G29	minor	The Account row on the TV and the "Sign-in is not available in this build" text read as a defect to a reviewer
+gap-apple-listen	apple	listen (gap)	G30	minor	Mac accessibility and focus: the sidebar `List` and the 15-control transport bar have no rotor structure or full-keyboard-access o
+gap-apple-listen	apple	listen (gap)	G31	minor	iPhone Duo: closing the phone with the player in `panes` presentation is decided once, and a fold during `Add a Script` or the rea
+gap-android-listen	android	listen (gap)	G1	major	Android downloads every episode; the "clean episodes only" rule (Decision 071, amended 2026-12-01) is not implemented
+gap-android-listen	android	listen (gap)	G2	major	The Fire TV GMS audit passes without checking anything, and the app carries GMS code unflavored
+gap-android-listen	android	listen (gap)	G3	major	Fire OS 7 devices cannot install: minSdk 29
+gap-android-listen	android	listen (gap)	G4	major	A deep link opened while Now Playing (or radio mode) is up changes nothing the person can see
+gap-android-listen	android	listen (gap)	G5	major	A failed download is final: no reason, no retry on its row, no resume, no automatic retry
+gap-android-listen	android	listen (gap)	G6	major	Downloads never look at free space; a full disk reads as "Download failed"
+gap-android-listen	android	listen (gap)	G7	major	No notification permission on Android 13+: the playback notification, and every later one, is never asked for
+gap-android-listen	android	listen (gap)	G8	major	Android Auto "play X" with no match plays something else, silently
+gap-android-listen	android	listen (gap)	G9	major	A new phone loses every recording, script and mark: backup is off while the backup rules assume it is on
+gap-android-listen	android	listen (gap)	G10	minor	Cast: the Level volume control stays live in a session where it does nothing
+gap-android-listen	android	listen (gap)	G11	minor	Radio mode with nothing loaded is a black screen
+gap-android-listen	android	listen (gap)	G12	minor	Reduce Motion is read once; the radio ignores a change while it is open
+gap-android-listen	android	listen (gap)	G13	minor	A drama, read-along or Add-a-script link does nothing on a TV
+gap-android-listen	android	listen (gap)	G14	minor	Sign in with Apple's state lives in memory only
+gap-android-listen	android	listen (gap)	G15	minor	Sign-in notices tell the person nothing they can act on, and "Delete your account?" names only part of what goes
+gap-android-listen	android	listen (gap)	G16	minor	Export: no busy state, no error handling on the gather, two taps open two save sheets
+gap-android-listen	android	listen (gap)	G17	minor	Configuration changes the Activity does not handle recreate it
+gap-android-listen	android	listen (gap)	G18	minor	Android App Links claim fewer paths than the router parses
+gap-android-listen	android	listen (gap)	G19	minor	Links push onto whichever tab is showing
+gap-android-listen	android	listen (gap)	G20	minor	Car folders say "1 episodes"
+gap-android-listen	android	listen (gap)	G21	minor	The TV banner is a placeholder: a flat slate field with a default sans-serif title
+gap-android-listen	android	listen (gap)	G22	minor	The 10-foot type floor is the phone ramp
+gap-android-listen	android	listen (gap)	G23	minor	The Wear OS module is a screen that never changes
+gap-android-listen	android	listen (gap)	G24	minor	Android Auto cannot reach what the phone's player offers: no queue, no speed, no "next story"
+gap-android-listen	android	listen (gap)	G25	minor	Radio mode on a phone: the radio's controls are gestures only for sighted touch, and the chrome fades under TalkBack's focus delay
+gap-android-listen	android	listen (gap)	G26	minor	The Cast button is only in the full player
+gap-android-listen	android	listen (gap)	G27	minor	A downloaded episode's row in Downloads deletes at once; the page's check mark does too
+gap-android-listen	android	listen (gap)	G28	minor	The Downloads empty state in Library explains instead of stating a fact
+gap-worker-catalog	worker/catalog	worker+catalog	CT-01	blocker	Most of the "shows" are single uploads, and most of the catalog has no date
+gap-worker-catalog	worker/catalog	worker+catalog	CT-02	blocker	Undated, plainly modern recordings are shown as "No rights claim known"
+gap-worker-catalog	worker/catalog	worker+catalog	CT-03	major	The same broadcast appears twice, under two titles or two dates
+gap-worker-catalog	worker/catalog	worker+catalog	CT-04	major	A series' date range disagrees with its own episodes, and 29 series collapse to one date
+gap-worker-catalog	worker/catalog	worker+catalog	CT-05	major	One show under several names and keys
+gap-worker-catalog	worker/catalog	worker+catalog	CT-06	major	Pictures that are film or TV stills, or of the wrong person
+gap-worker-catalog	worker/catalog	worker+catalog	CT-07	major	Out-of-scope music, concerts, jingles and speeches are still in the catalog
+gap-worker-catalog	worker/catalog	worker+catalog	CT-08	major	Non-US productions are shown although the catalog's own rule hides them
+gap-worker-catalog	worker/catalog	worker+catalog	CT-09	major	Raw file codes, cut-off words and uploader tags survive in titles
+gap-worker-catalog	worker/catalog	worker+catalog	CT-10	major	Series names that are file names, label numbers or typos
+gap-worker-catalog	worker/catalog	worker+catalog	CT-11	major	Genres: a third have none, and the visible ones are often wrong
+gap-worker-catalog	worker/catalog	worker+catalog	CT-12	major	Compilations and uploader collections are shown as series
+gap-worker-catalog	worker/catalog	worker+catalog	CT-13	major	Network, credits and sponsor are missing for most episodes, and some networks are not networks
+gap-worker-catalog	worker/catalog	worker+catalog	CT-14	major	Large commercially owned or television programs sit in the catalog as "no rights claim known"
+gap-worker-catalog	worker/catalog	worker+catalog	CT-15	minor	"Public domain" wording
+gap-worker-catalog	worker/catalog	worker+catalog	CT-16	minor	Episodes whose first copy is Ogg or Opus
+gap-worker-catalog	worker/catalog	worker+catalog	CT-17	minor	Lengths at the edges
+gap-worker-catalog	worker/catalog	worker+catalog	CT-18	minor	Audio liveness is fine in the sample
+gap-worker-catalog	worker/catalog	worker+catalog	WK-01	major	A class code is the only secret, and anyone holding it can take a student's seat
+gap-worker-catalog	worker/catalog	worker+catalog	WK-02	major	Two members can claim the same part at once, and the second silently wins
+gap-worker-catalog	worker/catalog	worker+catalog	WK-03	major	The free-plan budget is not measured for the held polls
+gap-worker-catalog	worker/catalog	worker+catalog	WK-04	major	Nothing tests the free plan's 10 ms CPU limit
+gap-worker-catalog	worker/catalog	worker+catalog	WK-05	major	One account can fill the shared script store for everyone
+gap-worker-catalog	worker/catalog	worker+catalog	WK-06	major	The name gate refuses real surnames
+gap-worker-catalog	worker/catalog	worker+catalog	WK-07	major	A dismissed report still hides a take from every open-invite viewer, forever
+gap-worker-catalog	worker/catalog	worker+catalog	WK-08	minor	The identity-token nonce is optional
+gap-worker-catalog	worker/catalog	worker+catalog	WK-09	minor	A lost refresh response signs the person out everywhere
+gap-worker-catalog	worker/catalog	worker+catalog	WK-10	minor	Reports have no volume cap and cannot be rate-limited by target
+gap-worker-catalog	worker/catalog	worker+catalog	WK-11	minor	Take-down form: unbounded body and a storage-fill route
+gap-worker-catalog	worker/catalog	worker+catalog	WK-12	minor	Reading-room and Listen Together codes are guessable at the stated limits
+gap-worker-catalog	worker/catalog	worker+catalog	WK-13	minor	The 13-and-over gate for individual publishing is the client's alone
+gap-worker-catalog	worker/catalog	worker+catalog	WK-14	minor	Account notices that reach no one, and a class that ends without warning
+gap-worker-catalog	worker/catalog	worker+catalog	WK-15	minor	Account deletion is two steps, not one transaction
+gap-worker-catalog	worker/catalog	worker+catalog	WK-16	minor	What Delete account removes versus what Delete for everyone removes
+gap-worker-catalog	worker/catalog	worker+catalog	WK-17	minor	Origin `null` is refused, so smart-TV web packages cannot reach the Worker
+gap-worker-catalog	worker/catalog	worker+catalog	WK-18	minor	Old clients (1.2.9) after Decision 098: no defect found, two things to watch
+gap-worker-catalog	worker/catalog	worker+catalog	WK-19	minor	`docs/WORKER.md` is stale on Durable Objects and free-plan numbers
+gap-worker-catalog	worker/catalog	worker+catalog	WK-20	minor	Error shape is not one shape
+gap-worker-catalog	worker/catalog	worker+catalog	WK-21	minor	Test coverage gaps against the routes
+gap-roku	roku	roku	RK-01	blocker	The channel plays nothing and OK on a series does nothing
+gap-roku	roku	roku	RK-02	blocker	No AppLaunchComplete beacon (certification)
+gap-roku	roku	roku	RK-03	blocker	No deep linking or voice search handling (certification)
+gap-roku	roku	roku	RK-04	blocker	Placeholder channel art cannot ship
+gap-roku	roku	roku	RK-05	major	Tile grid runs past the bottom of the screen (rows 3 and 4 drawn off the safe area)
+gap-roku	roku	roku	RK-06	major	The catalog is capped at about 30 tiles; "a grid that stops short"
+gap-roku	roku	roku	RK-07	major	Roku depends on a file the contract calls legacy
+gap-roku	roku	roku	RK-08	major	Genre row title falls back to the raw slug
+gap-roku	roku	roku	RK-09	major	Two sequential 15-second network waits before anything shows on a slow link
+gap-roku	roku	roku	RK-10	major	Four Font nodes are created for every tile
+gap-roku	roku	roku	RK-11	major	No automated guard runs for the channel; the compiler is not in CI
+gap-roku	roku	roku	RK-12	major	Production build honors a `data=` launch parameter
+gap-roku	roku	roku	RK-13	minor	The meta line truncates the episode count, the one useful fact
+gap-roku	roku	roku	RK-14	minor	"Home" heading is chrome and Home has no lead
+gap-roku	roku	roku	RK-15	minor	Retry button: first press on Home during load, focus ownership
+gap-roku	roku	roku	RK-16	minor	Unguarded JSON assumptions can halt the component
+gap-roku	roku	roku	RK-17	minor	No tile art, no show identity at ten feet
+gap-roku	roku	roku	RK-18	minor	`build.sh` uses BSD `sed -i ''`
+gap-roku	roku	roku	RK-19	minor	Version stamping drops the build into `build_version`; no check that the zip's manifest matches AppVersion
+gap-roku	roku	roku	RK-20	minor	Colors and type: fine, but only four of six type levels exist and the ring is unproven
