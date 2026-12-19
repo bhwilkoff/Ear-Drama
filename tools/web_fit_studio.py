@@ -111,6 +111,8 @@ STUB = r"""(() => {
       window.__micGain = g;
       // `__micTrack.dispatchEvent(new Event('ended'))` is an input that died (unplugged, taken by a call).
       window.__micTrack = dest.stream.getAudioTracks()[0];
+      const settings = window.__micTrack.getSettings.bind(window.__micTrack);
+      window.__micTrack.getSettings = () => ({ ...settings(), deviceId: 'stub-microphone' });
       return dest.stream;
     } }) });
   window.confirm = () => true;
@@ -234,7 +236,8 @@ def main():
             fit('gate')
             if w in (375, 1440): shot('gate')
             # The microphone refused.
-            ev("window.__denyMic = true; const c = document.getElementById('st-headphones'); c.click(); true")
+            if ev("!!document.getElementById('st-headphones') || !!document.querySelector('.mc')"): bad('the check or the old headphones gate is drawn before Start recording is pressed')
+            ev("window.__checks = 0; new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && (n.matches('.mc') || n.querySelector('.mc'))) window.__checks += 1; }).observe(document.body, { childList: true, subtree: true }); window.__denyMic = true; true")
             ev("document.querySelector('.st-go').click()")
             if wait("document.querySelector('.st-gate .refusal')", 'the refusal for a refused microphone', 8):
                 txt = ev("document.querySelector('.st-gate .refusal').textContent")
@@ -252,17 +255,25 @@ def main():
                     fit('busy')
                     if w in (375, 1440): shot('busy')
             if ev("window.__wake.held") != 0: bad('the wake lock is held before a session starts')
-            # Started: room tone (with a level, W12), then the dock idle.
+            # Started: the microphone check, drawn once (PLAYS-DESIGN 4.3; W14, E4, E31): the input's name, a level that moves, the headphones question.
             ev("window.__denyMic = false; window.__micError = null; document.querySelector('.st-go').click()")
-            if wait("document.querySelector('.st-count')", 'the room tone countdown', 8):
-                ev("window.__micGain.gain.value = 0.05")
-                time.sleep(0.5)
-                if ev("document.querySelectorAll('.st-dock .st-meter i').length") != 40: bad('no level meter during the room tone')
-                elif not ev("[...document.querySelectorAll('.st-dock .st-meter i')].some(b => parseFloat(b.style.height) > 3)"): bad('the room tone meter does not move')
-                if w in (375, 1440): shot('roomtone')
-                ev("window.__micGain.gain.value = 0.0005")
-            if not wait("document.querySelector('.st-mode')", 'the dock after room tone', 15): return
+            if not wait("document.querySelector('.mc')", 'the microphone check', 8): return
+            if ev("document.querySelectorAll('.mc .mc-meter i').length") != 40: bad('no level meter in the microphone check')
+            if not ev("!!document.querySelector('.mc .mc-in')"): bad('the check does not name the input')
+            ways = ev("[...document.querySelectorAll('.mc .mc-way')].map(b => b.textContent).join('|')")
+            if ways != 'Headphones on|No headphones': bad(f"the check's two ways on read {ways!r}")
+            if not ev("[...document.querySelectorAll('.mc .mc-way')].every(b => b.disabled)"): bad('the way on is open before the meter has moved')
+            ev("window.__micGain.gain.value = 0.05")
+            time.sleep(0.5)
+            if not ev("[...document.querySelectorAll('.mc .mc-meter i')].some(b => parseFloat(b.style.height) > 3)"): bad('the check meter does not move')
+            fit('check')
+            if w in (375, 1440): shot('check')
+            if not wait("[...document.querySelectorAll('.mc .mc-way')].every(b => !b.disabled)", 'the way on after the meter moved', 8): return
+            ev("window.__micGain.gain.value = 0.0005")
+            ev("document.querySelector('.mc .mc-way').click()")
+            if not wait("document.querySelector('.st-mode')", 'the dock after the check', 15): return
             settle()
+            if ev('window.__checks') != 1: bad(f'the check was drawn {ev("window.__checks")} times for one start')
             fit('idle')
             if not ev("(() => { const n = document.querySelector('.rd-line.rd-cur'); const cr = document.querySelector('.rd-clip').getBoundingClientRect(); return n && [...n.getClientRects()].some(r => r.right > cr.left && r.left < cr.right); })()"):
                 bad('the current line is not on the page')
@@ -285,6 +296,42 @@ def main():
                     if w in (375, 1440): shot('listening')
                     ev("document.querySelector('.st-transport [data-act=listen]').click()")
                     wait("document.querySelector('.st-transport [data-act=listen][aria-pressed=false]')", 'Listen from here stopped', 5)
+            # Without headphones: the check again from the Microphone row, no cue played aloud, the cue shown (4.3 rule 6).
+            if w < 860: ev("document.querySelector('.st-open').click()"); time.sleep(0.3)
+            ev("document.querySelector('[data-act=microphone]').click()")
+            if wait("document.querySelector('.mc')", 'the check again from the Microphone row', 8):
+                ev("window.__micGain.gain.value = 0.05")
+                if wait("[...document.querySelectorAll('.mc .mc-way')].every(b => !b.disabled)", 'the way on again', 8):
+                    ev("window.__micGain.gain.value = 0.0005")
+                    ev("[...document.querySelectorAll('.mc .mc-way')].find(b => b.textContent === 'No headphones').click()")
+                    if wait("document.querySelector('.st-mode')", 'the dock after No headphones', 8):
+                        settle()
+                        if not ev("/Cues are shown, not played/.test(document.querySelector('.st-dock').textContent)"): bad('after No headphones the dock does not say the cues are shown')
+                        fit('nocue')
+                        if w in (375, 1440): shot('nocue')
+                        spoken = ev('window.__spoken.length')
+                        ev("[...document.querySelectorAll('.st-mode input')].find(i => i.value === 'lines').click()")
+                        settle()
+                        key(' ')
+                        if wait("document.querySelector('.st-rec')", 'the microphone open without a cue', 8):
+                            if not ev("!!document.querySelector('.st-shown .st-shown-t') || !document.querySelector('.rd-line.rd-armed')"): bad('without headphones the cue is not shown on the page')
+                            if ev('window.__spoken.length') != spoken: bad('without headphones a cue was spoken aloud')
+                            shot('nocue-recording')
+                            key(' ')
+                            wait("!document.querySelector('.st-rec')", 'the no-headphones take closed', 8)
+                else: bad('the way on never opened on the second check')
+            else: bad('the Microphone row did not bring the check back')
+            if ev('window.__checks') != 2: bad(f'the check was drawn {ev("window.__checks")} times, want 2 (the start and the Microphone row)')
+            if ev("!!document.querySelector('.mc')"): bad('the check is still on screen')
+            if w < 860: ev("document.querySelector('.st-open').click()"); time.sleep(0.3)
+            ev("document.querySelector('[data-act=microphone]').click()")
+            if wait("document.querySelector('.mc')", 'the check for headphones on', 8):
+                ev("window.__micGain.gain.value = 0.05")
+                if wait("[...document.querySelectorAll('.mc .mc-way')].every(b => !b.disabled)", 'the way on again', 8):
+                    ev("window.__micGain.gain.value = 0.0005")
+                    ev("[...document.querySelectorAll('.mc .mc-way')].find(b => b.textContent === 'Headphones on').click()")
+                    wait("document.querySelector('.st-mode')", 'the dock after Headphones on', 8)
+            settle()
             # Line by line: Space records the current line.
             ev("[...document.querySelectorAll('.st-mode input')].find(i => i.value === 'lines').click()")
             settle()
@@ -479,6 +526,9 @@ def main():
                 if w in (375, 1440): shot('stopped')
                 time.sleep(0.3)
                 if ev("window.__wake.held") != 0: bad('the wake lock is still held after the session ended')
+                ev("document.querySelector('.st-go').click()")
+                if not wait("document.querySelector('.mc')", 'the check after a dead input and Try again', 8): bad('a dead input does not bring the check back')
+                elif ev('window.__checks') != 4: bad(f'the check was drawn {ev("window.__checks")} times by the end, want 4')
             # Done changes no state and returns to the cast sheet, where the part reads recorded and records again.
             back = ev("(() => { const q = new URLSearchParams(location.search); return '/?production=' + encodeURIComponent(q.get('production')) + '&mute=1'; })()")
             cdp.call('Page.navigate', {'url': f'http://127.0.0.1:{port}{back}'}, timeout=30)

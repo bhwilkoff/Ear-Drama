@@ -28,7 +28,7 @@ const vm = require('node:vm');
 const ROOT = path.resolve(__dirname, '..');
 /** tools/sound_mutants.mjs points this at a broken copy of js/. */
 const JS = process.env.PLAYS_JS_DIR || __dirname;
-for (const f of ['plays-core.js', 'plays-store.js', 'voice-cast.js', 'plays-voice.js', 'plays-session.js']) {
+for (const f of ['plays-core.js', 'plays-store.js', 'voice-cast.js', 'plays-voice.js', 'mic-check.js', 'plays-session.js']) {
   vm.runInThisContext(fs.readFileSync(path.join(JS, f), 'utf8'), { filename: f });
 }
 const C = vm.runInThisContext('PlaysCore');
@@ -36,6 +36,20 @@ const PlayStore = vm.runInThisContext('PlayStore');
 const StandInVoice = vm.runInThisContext('StandInVoice');
 const RecordingSession = vm.runInThisContext('RecordingSession');
 const ListenThrough = vm.runInThisContext('ListenThrough');
+const MicCheck = vm.runInThisContext('MicCheck');
+/** A microphone check that hears a quiet second, then a voice, and is answered at once (PLAYS-DESIGN §4.3). */
+function answered(headphones = true) {
+  const k = MicCheck.create();
+  const run = k.run;
+  k.run = (audio, o) => {
+    const done = run(audio, o);
+    k.hear(Float32Array.from({ length: 57600 }, (_, i) => (i < 48000 ? 0.0002 : 0.2) * Math.sin(i / 20)));
+    k.answer(headphones);
+    return done;
+  };
+  return k;
+}
+
 
 let passes = 0, failures = 0;
 const results = [];
@@ -575,7 +589,7 @@ test('one microphone: a second session cannot begin while the first holds it, an
   await store.save(p);
   const room = { speaker: null };
   const mk = (part) => RecordingSession.create({ production: store.production(p.id), script, part, store, audio: fakeAudio(room, false),
-                                                 voice: signatureVoice(room), sleep: async () => {} });
+                                                 voice: signatureVoice(room), check: answered(), sleep: async () => {} });
   const first = mk(a), second = mk(b);
   await first.begin();
   ok(first.started, 'the first session opens the microphone');
@@ -627,7 +641,7 @@ async function recordWholePlay(leaky) {
   for (const part of C.order(script).filter(C.isSpeaking)) {
     p = C.take(store.production(p.id), script, part, '');
     await store.save(p);
-    const s = RecordingSession.create({ production: p, script, part, store, audio: fakeAudio(room, leaky), voice,
+    const s = RecordingSession.create({ production: p, script, part, store, audio: fakeAudio(room, leaky), voice, check: answered(),
                                         sleep: async () => {} });
     await s.begin();
     for (const l of s.lines) await s.record(l.id);
@@ -661,7 +675,8 @@ test('no take, room tone, or mix holds the device voice', async () => {
   const run = await recordWholePlay(false);
   ok(run.signatures > 0, 'the first parts were cued by the device voice');
   eq(run.findings, [], 'the scan finds no device voice in any stored file');
-  ok(run.keys.some(k => k.includes('/roomtone/')) && run.keys.some(k => k.endsWith('/mix.wav')), 'room tone and the mix were scanned');
+  ok(!run.keys.some(k => k.includes('/roomtone/')), 'no room-sound file is written');
+  ok(run.keys.some(k => k.endsWith('/mix.wav')), 'the mix was scanned');
   const takes = run.production.takes;
   ok(takes.every(t => !t.bleed), 'no take is flagged');
   ok(takes.every(t => t.frames < 60000), 'a take is the line window, not the whole capture');
@@ -1009,7 +1024,7 @@ async function modeSession(voice, part = C.role('MOLLY')) {
   p = C.take(p, script, part, '');
   await store.save(p);
   const phases = [];
-  const s = RecordingSession.create({ production: p, script, part, store, audio: fakeAudio({ speaker: null }, false), voice,
+  const s = RecordingSession.create({ production: p, script, part, store, audio: fakeAudio({ speaker: null }, false), voice, check: answered(),
                                       sleep: async () => {}, onChange: (x) => phases.push(x.phase.kind) });
   await s.begin();
   return { s, store, backend, script, phases };
@@ -1418,7 +1433,7 @@ function handAudio() {
   };
   return a;
 }
-async function handSession(part = C.role('MOLLY')) {
+async function handSession(part = C.role('MOLLY'), check = answered()) {
   const script = fixtureScript();
   const backend = PlayStore.memoryBackend();
   const store = PlayStore.open(backend);
@@ -1429,18 +1444,16 @@ async function handSession(part = C.role('MOLLY')) {
   const audio = handAudio();
   const said = [];
   const voice = { available: () => true, reads: () => false, speak: async () => true, cancel() {} };
-  const s = RecordingSession.create({ production: p, script, part, store, audio, voice, sleep: async () => {}, announce: async (t = 'Your line') => { said.push(t); } });
-  const levels = [];
-  s.onLevel = (l) => levels.push(l[l.length - 1]);
+  const s = RecordingSession.create({ production: p, script, part, store, audio, voice, check, sleep: async () => {}, announce: async (t = 'Your line') => { said.push(t); } });
   await s.begin();
-  return { s, store, backend, audio, said, levels, script };
+  return { s, store, backend, audio, said, levels: check.levels, script, check, voice };
 }
 const until = async (cond) => { for (let i = 0; i < 200 && !cond(); i++) await tick(); };
 const wavs = async (backend) => (await backend.keys('')).filter(k => /\/t-|take/.test(k) && k.endsWith('.wav')).length;
 
-test('the room tone shows a level, so a dead input is seen before the first line (W12, E4)', async () => {
+test('the microphone check shows a level, so a dead input is seen before the first line (W12, E4)', async () => {
   const { s, levels } = await handSession();
-  ok(levels.length >= 5, `a level for each chunk of room tone (${levels.length})`);
+  ok(levels.length >= 5, `a level for each frame the check heard (${levels.length})`);
   s.end();
 });
 
@@ -1617,6 +1630,110 @@ test('the page guard: awake while active, the take ended on leaving, the unload 
   eq(wake.held, 0, 'released when the session ends');
   g.release();
   eq(Object.keys(win.on).length + Object.keys(doc.on).length, 0, 'and the listeners go with the surface');
+});
+
+
+/* ---- The microphone check (Decision 097, PLAYS-DESIGN §4.3) ---- */
+
+const FLOOR = JSON.parse(fs.readFileSync(path.join(ROOT, 'catalog/tests/golden/room_floor.json'), 'utf8'));
+/** One case of the golden against `core` (PlaysCore or a mutant); returns what failed. */
+function floorMisses(core) {
+  const bad = [];
+  for (const c of FLOOR.cases) {
+    const frames = c.frames.flatMap(([rms, n]) => Array(n).fill(rms));
+    const got = core.roomFloor(frames);
+    if (!(Math.abs(got - c.want) <= FLOOR.tolerance)) bad.push(`${c.name}: got ${got}, want ${c.want}`);
+  }
+  return bad;
+}
+test('the room floor: the golden every platform runs (room_floor.json)', () => {
+  const bad = floorMisses(C);
+  bad.forEach(b => ok(false, b));
+  ok(!bad.length, 'every case of the golden');
+});
+test('the room floor: the mutant "the mean of every frame" fails the golden', () => {
+  const mean = (f) => { const a = Array.from(f); return a.reduce((x, y) => x + y, 0) / (a.length || 1); };
+  ok(floorMisses({ roomFloor: mean }).length > 0, 'a mean of every frame is caught');
+});
+
+test('the check is asked once: a second session in the page load does not show it again, and the answer is kept as numbers only (W14, E4)', async () => {
+  const check = answered(false);
+  const a = await handSession(C.role('MOLLY'), check);
+  ok(check.checked && check.headphones === false, 'the first session asked and was answered');
+  eq(check.needed(true, a.audio), false, 'nothing more is needed for the same input');
+  a.s.end();
+  let shown = 0;
+  check.onView = () => { shown += 1; };
+  const b = await handSession(C.role('MOLLY'), check);
+  eq(shown, 0, 'the second session draws no check');
+  ok(b.s.started, 'and records');
+  b.s.end();
+  const swapped = { ...b.audio, inputKey: 'another' };
+  ok(check.needed(true, swapped), 'a different input brings the check back');
+});
+
+test('without headphones every mode records with no cue played aloud, shows the cue, and writes capture "room" (W14, E31)', async () => {
+  for (const mode of ['step', 'lines', 'run']) {
+    const { s, store, audio, voice } = await handSession(C.role('MOLLY'), answered(false));
+    let played = 0, spoken = 0;
+    audio.playTake = async () => { played += 1; };
+    voice.speak = async () => { spoken += 1; return true; };
+    s.setMode(mode === 'run' ? 'run' : mode);
+    const before = store.production(s.production.id).takes.length;
+    const cues = new Set();
+    const watch = () => { for (const l of s.cue) cues.add(l); };
+    const done = mode === 'run' ? s.runThrough(C.order ? 'L0006' : 'L0006') : s.record('L0006');
+    for (let i = 0; i < 60; i++) {
+      watch();
+      if (audio.open()) audio.say(join(zeros(9600), tone([150, 175], 0.6), zeros(60000)));
+      await tick();
+      if (s.phase.kind === 'review' || s.phase.kind === 'idle' || s.phase.kind === 'runReview') break;
+    }
+    s.stopListening();
+    await done;
+    eq([played, spoken], [0, 0], `${mode}: nothing played, nothing spoken`);
+    const kept = store.production(s.production.id).takes.slice(before);
+    ok(kept.length >= 1 && kept.every(t => t.capture === 'room'), `${mode}: the takes are capture "room"`);
+    ok(cues.size > 0, `${mode}: the cue was shown on the page`);
+    s.end();
+  }
+});
+
+test('the control: with headphones a cue is played aloud', async () => {
+  const { s, audio, voice } = await handSession(C.role('MOLLY'), answered(true));
+  let said = 0;
+  voice.speak = async () => { said += 1; return true; };
+  let played = 0;
+  audio.playTake = async () => { played += 1; };
+  s.setMode('lines');
+  const done = s.record('L0006');
+  for (let i = 0; i < 60; i++) {
+    if (audio.open()) audio.say(join(zeros(9600), tone([150, 175], 0.6), zeros(60000)));
+    await tick();
+    if (s.phase.kind === 'idle') break;
+  }
+  s.stopListening();
+  await done;
+  ok(played + said > 0, 'a cue sounded');
+  s.end();
+});
+
+test('the way on stays disabled until the meter has moved, and silence says so; nothing is stored (§4.3)', async () => {
+  const k = MicCheck.create();
+  const audio = handAudio();
+  audio.inputKey = 'a';
+  audio.room = null;
+  const done = k.run(audio);
+  ok(!k.answer(true), 'a quiet input cannot be answered');
+  audio.say(zeros(48000 * 3.2));
+  ok(k.silent && !k.ready, 'silent after three seconds of nothing');
+  ok(!k.answer(true), 'still refused');
+  audio.say(Float32Array.from({ length: 48000 }, (_, i) => 0.2 * Math.sin(i / 20)));
+  ok(k.ready, 'a voice moves the meter');
+  ok(k.answer(true), 'now answered');
+  eq(await done, true, 'the check resolves');
+  ok(k.levels.some(v => v > 0.1), 'the level moved');
+  ok(!JSON.stringify(Object.keys(k)).includes('samples'), 'no samples are held');
 });
 
 (async () => {

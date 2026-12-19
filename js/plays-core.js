@@ -17,7 +17,6 @@ const PlaysCore = (() => {
   /** What a take's `heard` records for a cue the device voice read live. */
   const STANDIN = 'standin';
   const TAKE_RATE = 48000;
-  const ROOM_TONE_SECONDS = 5;
   const DEFAULT_GAP = 0.4;
   const TARGET_LUFS = -16;
   const PEAK_CEILING = -1;
@@ -1159,6 +1158,19 @@ const PlaysCore = (() => {
   /* ---- The end of a line (§2.4): an energy detector on 20 ms frames, its floor from the room tone ---- */
 
   const MIN_THRESHOLD = 0.003;   // about -50 dBFS RMS
+  /**
+   * The room's floor from a microphone check (§4.3 rule 5): the mean of the quietest fifth of its 20 ms
+   * frames' RMS, the last five seconds at most, so speaking to see the meter move does not raise it.
+   */
+  const ROOM_FLOOR_FRAMES = 250;
+  function roomFloor(frames) {
+    const last = Array.from(frames).slice(-ROOM_FLOOR_FRAMES).sort((a, b) => a - b);
+    if (!last.length) return 0;
+    const n = Math.max(1, Math.floor(last.length / 5));
+    let sum = 0;
+    for (let i = 0; i < n; i++) sum += last[i];
+    return sum / n;
+  }
   const thresholdFor = (roomToneRMS) => Math.max(MIN_THRESHOLD, roomToneRMS * 4);
 
   class LineEndDetector {
@@ -1340,8 +1352,8 @@ const PlaysCore = (() => {
   }
 
   return {
-    DIRECTIONS, SOUND, STANDIN, TAKE_RATE, ROOM_TONE_SECONDS, DEFAULT_GAP, TARGET_LUFS, PEAK_CEILING,
-    BLEED_LOUD_FRACTION, now, uuid, clone,
+    DIRECTIONS, SOUND, STANDIN, TAKE_RATE, DEFAULT_GAP, TARGET_LUFS, PEAK_CEILING,
+    BLEED_LOUD_FRACTION, MIN_THRESHOLD, roomFloor, ROOM_FLOOR_FRAMES, now, uuid, clone,
     role, roleName, isSpeaking, partTitle, linePart, pieceKind, pieceText, CUE_WORDS, cueRows, spokenText, displayName, authorName, authorLine,
     WORDS_PER_MINUTE, voicesOf, minutesOf, castOf, partCountOf, VOICE_BANDS, LENGTH_BANDS, voiceBand, lengthBand, pickList, fnv1a64, todaysPlay, scenePool, todaysScene, openingOf,
     linesFor, speechLineIDs, castParts,

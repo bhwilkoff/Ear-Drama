@@ -469,8 +469,8 @@ const ReadUI = (() => {
           el('button', { type: 'button', class: `btn rr-stop${eng && eng.overrun ? ' st-nudge' : ''}`, onclick: () => rr.stop() }, 'Stop'));
       } else if (records && !r.armed) {
         recAt = { line: null, t0: 0 };
-        kids.push(el('button', { type: 'button', class: 'btn btn-record', onclick: () => { if (typeof Player !== 'undefined' && Player.pause) Player.pause(); rr.arm(); } }, r.failed ? 'Try again' : 'Start recording'));
-        if (eng && eng.phase.kind === 'roomTone') kids.push(recMeter);
+        if (eng && eng.phase.kind === 'check') kids.push(MicCheck.view());
+        else kids.push(el('button', { type: 'button', class: 'btn btn-record', onclick: () => { if (typeof Player !== 'undefined' && Player.pause) Player.pause(); rr.arm(); } }, r.failed ? 'Try again' : 'Start recording'));
         if (said) kids.push(el('p', { class: 'caption refusal', role: 'alert' }, said));
       } else {
         recAt = { line: null, t0: 0 };

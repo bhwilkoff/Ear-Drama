@@ -1,8 +1,8 @@
 /**
  * One performer recording one part (PLAYS-DESIGN §2.3-2.4) in one of the three modes
- * of owner ruling 4 (Run through, Line by line, Step), the web's mirror of apple/Core/Plays/RecordingSession.swift: five seconds of room
- * tone, then for each line the cue before it (an earlier performer's take
- * where one exists, the device voice live where not), then the microphone
+ * of owner ruling 4 (Run through, Line by line, Step), the web's mirror of apple/Core/Plays/RecordingSession.swift: the microphone
+ * check once a page load (js/mic-check.js, §4.3), then for each line the cue before it (an earlier performer's take
+ * where one exists, the device voice live where not; shown and not played without headphones), then the microphone
  * until the line ends or the performer presses Stop. Only that window is kept, and a
  * capture with no onset keeps nothing (`notice`: "silent"). An input that dies ends the
  * take, keeps what it heard, and fails the session ("stopped"); nothing reopens by itself.
@@ -61,11 +61,11 @@ const RecordingSession = (() => {
     unlock(mine);
   }
 
-  function create({ production, script, part, store, audio, voice,
+  function create({ production, script, part, store, audio, voice, check = MicCheck,
                     sleep = (ms) => new Promise(r => setTimeout(r, ms)),
                     announce = async () => {}, onChange = () => {} }) {
     let detector = null;
-    let roomToneRMS = 0;
+    let checking = false;
     let finishListening = null;
     let ended = false;
     let runToken = 0;
@@ -94,12 +94,14 @@ const RecordingSession = (() => {
       notice: null,
       /** True once the open line has run past twice its expected length: the surface points at Stop. */
       overrun: false,
+      /** Without headphones: the cue lines of the line being recorded, shown and not played (§4.3 rule 7). */
+      cue: [],
       /** A second observer of every phase (the reader's studio follows the line heard, PLAYS-DESIGN §2.9). */
       onPhase: null,
     };
 
     const set = (phase) => { if (phase.kind !== 'cue') cancelled = false; s.phase = phase; if (s.onPhase) s.onPhase(s); onChange(s); };
-    s.isBusy = () => ['roomTone', 'cue', 'listening'].includes(s.phase.kind);
+    s.isBusy = () => ['check', 'cue', 'listening'].includes(s.phase.kind);
 
     /** Changes the store's current record, never a stale copy. */
     function mutate(change) {
@@ -137,6 +139,7 @@ const RecordingSession = (() => {
     /** The session without its microphone: failed, and begun again only by the performer. */
     function drop() {
       lost = false;
+      if (checking) check.cancel();
       voice.cancel();
       audio.stop();
       s.started = false;
@@ -153,40 +156,49 @@ const RecordingSession = (() => {
       if (finishListening) stop(); else drop();
     }
 
-    s.begin = async () => {
-      if (s.started || ended) return;
+    /** The check in the dock (§4.3): resolves true when it was answered. */
+    async function runCheck(ask) {
+      checking = true;
+      set({ kind: 'check' });
+      const done = await check.run(audio, { ask });
+      checking = false;
+      if (ended || !s.started) return false;
+      set({ kind: 'idle' });
+      return done;
+    }
+
+    /** Opens the microphone; the first time in a page load the check follows. Resolves true when the check ran. */
+    s.begin = async ({ ask = true } = {}) => {
+      if (s.started || ended) return false;
       s.notice = null;
       const busy = await claim(s);
-      if (busy !== null) { set({ kind: 'failed', reason: 'busy', part: busy }); return; }
-      audio.onLost = (why) => { if (why !== 'mute' || s.phase.kind === 'listening') lose(); };
+      if (busy !== null) { set({ kind: 'failed', reason: 'busy', part: busy }); return false; }
+      audio.onLost = (why) => {
+        if (why === 'ended') check.reset();
+        if (why !== 'mute' || s.phase.kind === 'listening') lose();
+      };
       try {
-        await audio.start();
+        await audio.start(check.inputId);
       } catch (e) {
         audio.stop();
         release(s);
+        check.reset();
         set({ kind: 'failed', reason: (e && e.name) || 'Error' });
-        return;
+        return false;
       }
-      if (ended) { audio.stop(); release(s); return; }
+      if (ended) { audio.stop(); release(s); return false; }
       s.started = true;
       s.levels = [];
-      audio.beginCapture(level);
-      for (let second = C.ROOM_TONE_SECONDS; second > 0; second--) {
-        set({ kind: 'roomTone', secondsLeft: second });
-        await sleep(1000);
-        if (ended || !s.started) return;
-      }
-      const tone = audio.endCapture();
-      roomToneRMS = C.rms(tone.samples);
-      if (tone.samples.length) {
-        try {
-          const file = await store.writeRoomTone(await audio.toTakeRate(tone), s.production);
-          mutate(p => ({ ...p, roomTone: [...p.roomTone, file] }));
-        } catch (e) {
-          console.error('room tone', e);
-        }
-      }
-      if (!ended && s.started) set({ kind: 'idle' });
+      if (!check.needed(ask, audio)) { set({ kind: 'idle' }); return false; }
+      return runCheck(ask);
+    };
+
+    /** The studio's Microphone row: the check again, on request (§4.3 rule 4). */
+    s.checkAgain = async () => {
+      if (ended || s.isBusy() || s.run) return;
+      check.reset();
+      if (!s.started) await s.begin();
+      else await runCheck(true);
     };
 
     /** Plays cue lines (a human take where one exists, the device voice live where not); what each was. */
@@ -224,7 +236,7 @@ const RecordingSession = (() => {
       s.overrun = false;
       overrunAt = (over.part || part) === C.SOUND ? Infinity : C.lineOverrunSeconds(script.lines.find(l => l.id === lineID));
       set({ kind: 'listening', run: !!s.run, lineID });
-      detector = new C.LineEndDetector(audio.sampleRate, roomToneRMS);
+      detector = new C.LineEndDetector(audio.sampleRate, check.floor);
       await new Promise((resolve) => {
         finishListening = resolve;
         audio.beginCapture(hear);
@@ -269,6 +281,14 @@ const RecordingSession = (() => {
       }
     }
 
+    /** Without headphones (§4.3 rule 7): the cue is lit, nothing sounds, and the take is `capture: "room"`. */
+    async function listenShown(lineID, cues, over = {}) {
+      s.cue = cues.map(c => c.id);
+      const t = await listenAndKeep(lineID, {}, false, { ...over, capture: 'room' });
+      s.cue = [];
+      return t;
+    }
+
     /** Remembers a take the run made, with the take its line had before, for Discard the run. */
     function noteRun(lineID, take, prior) {
       const entry = s.run.takes.find(e => e.lineID === lineID);
@@ -285,10 +305,14 @@ const RecordingSession = (() => {
       if (!s.started || s.isBusy() || ended) return;
       const prior = s.production.chosen[lineID] || null;
       cancelled = false;
-      const { heard, bleed } = await playCues(C.cueLines(script, lineID, runUp), C.thresholdFor(roomToneRMS));
-      if (ended || !s.started) return;
-      if (cancelled) { set({ kind: s.run ? 'runReview' : 'idle' }); return; }
-      const t = await listenAndKeep(lineID, heard, bleed);
+      const cues = C.cueLines(script, lineID, runUp);
+      let t;
+      if (check.headphones) {
+        const { heard, bleed } = await playCues(cues, C.thresholdFor(check.floor));
+        if (ended || !s.started) return;
+        if (cancelled) { set({ kind: s.run ? 'runReview' : 'idle' }); return; }
+        t = await listenAndKeep(lineID, heard, bleed);
+      } else t = await listenShown(lineID, cues);
       if (ended || s.phase.kind === 'failed') return;
       if (s.run) {
         if (t) noteRun(lineID, t, prior);
@@ -308,18 +332,19 @@ const RecordingSession = (() => {
       const my = ++runToken;
       s.run = { from: fromLineID, takes: [] };
       const live = () => !ended && s.started && my === runToken;
-      const threshold = C.thresholdFor(roomToneRMS);
+      const threshold = C.thresholdFor(check.floor);
       let heard = {}, bleed = false;
       for (const entry of C.runPlan(s.production, script, part, fromLineID)) {
         if (!live()) break;
         const line = script.lines.find(l => l.id === entry.lineID);
         if (entry.source === 'mine') {
           const prior = s.production.chosen[line.id] || null;
-          const t = await listenAndKeep(line.id, heard, bleed);
+          const t = check.headphones ? await listenAndKeep(line.id, heard, bleed)
+            : await listenShown(line.id, C.cueLines(script, line.id));
           if (ended || s.phase.kind === 'failed') return;
           if (t) noteRun(line.id, t, prior);
           heard = {}; bleed = false;
-        } else {
+        } else if (check.headphones) {
           const got = await playCues([line], threshold, live);
           heard = got.heard; bleed = got.bleed;
         }
@@ -351,10 +376,13 @@ const RecordingSession = (() => {
       cancelled = false;
       const line = script.lines.find(l => l.id === lineID);
       const cue = line && line.kind === 'speech' ? [line] : C.cueLines(script, lineID);
-      const { heard, bleed } = await playCues(cue, C.thresholdFor(roomToneRMS));
-      if (ended || !s.started) return null;
-      if (cancelled) { set({ kind: 'idle' }); return null; }
-      const t = await listenAndKeep(lineID, heard, bleed, { part: C.SOUND, keep });
+      let t;
+      if (check.headphones) {
+        const { heard, bleed } = await playCues(cue, C.thresholdFor(check.floor));
+        if (ended || !s.started) return null;
+        if (cancelled) { set({ kind: 'idle' }); return null; }
+        t = await listenAndKeep(lineID, heard, bleed, { part: C.SOUND, keep });
+      } else t = await listenShown(lineID, cue, { part: C.SOUND, keep });
       if (!ended && s.phase.kind !== 'failed') set({ kind: 'idle' });
       return t;
     };
@@ -402,7 +430,7 @@ const RecordingSession = (() => {
     s.playCue = async (lineID) => {
       if (!s.started || s.isBusy()) return;
       const back = s.phase;
-      await playCues(C.cueLines(script, lineID), C.thresholdFor(roomToneRMS));
+      await playCues(C.cueLines(script, lineID), C.thresholdFor(check.floor));
       settle(back);
     };
 
@@ -410,7 +438,7 @@ const RecordingSession = (() => {
     s.playWithCue = async (t) => {
       if (!s.started || s.isBusy()) return;
       const back = s.phase;
-      await playCues(C.cueLines(script, t.lineID), C.thresholdFor(roomToneRMS));
+      await playCues(C.cueLines(script, t.lineID), C.thresholdFor(check.floor));
       if (ended || !s.started) return;
       if (cancelled) { settle(back); return; }
       set({ kind: 'cue', run: !!s.run, lineID: t.lineID, deviceVoice: false });
@@ -467,6 +495,7 @@ const RecordingSession = (() => {
     s.end = () => {
       ended = true;
       runToken += 1;
+      if (checking) check.cancel();
       stop();
       voice.cancel();
       audio.stop();

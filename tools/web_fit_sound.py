@@ -242,8 +242,32 @@ def main():
                 if ev("(document.querySelector('.sb-rec-own') || {}).textContent") != 'Try again': bad(f'own sound, {name}: no Try again')
                 if name == 'NotReadableError' and w in (375, 1440): shot('own-busy')
             ev("window.__micError = null")
-            # A recording the microphone hears nothing in is not a sound (W12, E5); time and a level show while it is open (E25).
+            # The microphone check (PLAYS-DESIGN 4.3 rule 10; W14, E4): a name, a level, one way on and no headphones question.
+            ev("window.__checks = 0; new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && (n.matches('.mc') || n.querySelector('.mc'))) window.__checks += 1; }).observe(document.body, { childList: true, subtree: true }); true")
             ev("document.querySelector('.sb-rec-own').click()")
+            if not wait("document.querySelector('.mc')", 'the microphone check for a sound', 8): return
+            if ev("document.querySelectorAll('.mc .mc-meter i').length") != 40: bad('the check has no level meter')
+            if ev("/Headphones/.test(document.querySelector('.mc').textContent)"): bad('the sound recorder asks about headphones')
+            if ev("[...document.querySelectorAll('.mc .mc-way')].map(b => b.textContent).join('|')") != 'Start recording': bad('the check has no single Start recording')
+            if not ev("document.querySelector('.mc .mc-way').disabled"): bad('Start recording is open before the meter has moved')
+            time.sleep(3.6)
+            if ev("document.querySelector('.mc .refusal').hidden"): bad('a silent input is not named after three seconds')
+            elif ev("document.querySelector('.mc .refusal').textContent") != 'No sound from this microphone.': bad('a silent input is named in other words')
+            fit('check-silent')
+            if w in (375, 1440): shot('check-silent')
+            ev("document.querySelector('[data-act=own-cancel]').click()")
+            if not wait("!document.querySelector('.mc') && document.querySelector('.sb-rec-own')", 'the check cancelled', 5): return
+            ev("document.querySelector('.sb-rec-own').click()")
+            if not wait("document.querySelector('.mc')", 'the check again', 8): return
+            ev("window.__micGain.gain.value = 0.05")
+            if not wait("document.querySelector('.mc') && !document.querySelector('.mc .mc-way').disabled", 'the way on after the meter moved', 10): return
+            if not ev("[...document.querySelectorAll('.mc .mc-meter i')].some(b => parseFloat(b.style.height) > 3)"): bad('the check meter does not move')
+            fit('check')
+            if w in (375, 1440): shot('check')
+            ev("window.__micGain.gain.value = 0.0005")
+            time.sleep(1.0)
+            ev("document.querySelector('.mc .mc-way').click()")
+            # A recording the microphone hears nothing in is not a sound (W12, E5); time and a level show while it is open (E25).
             if not wait("document.querySelector('[data-act=own-stop]')", 'recording an own sound', 8): return
             time.sleep(1.2)
             if ev("document.querySelectorAll('.sb-mine-acts .st-meter i').length") != 40: bad('own sound: no level meter while recording')
@@ -255,9 +279,10 @@ def main():
                 if txt != 'The microphone heard nothing.': bad(f'own sound, silent: the refusal says {txt!r}')
                 if ev("/My sound 1/.test(document.querySelector('.sb-results').textContent)"): bad('own sound: a silent recording was kept')
                 if w in (375, 1440): shot('own-silent')
-            # Record a sound of my own (no headphones gate), then Add it.
+            # Record a sound of my own, then Add it: the check is not drawn again in this page load.
             ev("document.querySelector('.sb-rec-own').click()")
             if not wait("document.querySelector('[data-act=own-stop]')", 'recording an own sound', 8): return
+            if ev('window.__checks') != 2: bad(f'the check was drawn {ev("window.__checks")} times for two cancelled-or-passed starts and one repeat, want 2')
             ev("window.__micGain && (window.__micGain.gain.value = 0.3)")
             time.sleep(1.0)
             if not ev("[...document.querySelectorAll('.sb-mine-acts .st-meter i')].some(b => parseFloat(b.style.height) > 3)"): bad('own sound: the level meter does not move')
@@ -267,23 +292,27 @@ def main():
             click_text('.sb-results .sb-add', '/Add/')
             if not wait("[...document.querySelectorAll('.sb-in .body-strong')].some(x => x.textContent === 'My sound 1')", 'the own sound in the cue', 5): return
             close_board()
-            # A performed cue: the round control asks for headphones first, records the room, then the cue.
+            # A performed cue: the first press opens the microphone with no gate and no second check; a refusal keeps Try again.
             key('j')
             settle()
             if ev("!!document.querySelector('dialog.sb-sheet[open]')"): bad('the board stayed open after Done')
-            ev("document.querySelector('.st-transport [data-act=record]').click()")
-            if not wait("document.querySelector('#sb-headphones')", 'the headphones gate at the first press', 5): return
-            fit('gate')
-            if w in (375, 1440): shot('gate')
-            ev("window.__micError = 'NotReadableError'; document.getElementById('sb-headphones').click(); document.querySelector('.st-go').click()")
+            ev("window.__micError = 'NotReadableError'; document.querySelector('.st-transport [data-act=record]').click()")
             if wait("document.querySelector('.st-gate .refusal')", 'the gate refusal for a busy microphone', 5):
                 txt = ev("document.querySelector('.st-gate .refusal').textContent")
                 if txt != 'Another app or tab is using the microphone.': bad(f'performed cue, busy microphone: {txt!r}')
                 if ev("document.querySelector('.st-go').textContent") != 'Try again': bad('performed cue: no Try again after a refusal')
+                if ev("!!document.querySelector('#sb-headphones')"): bad('the old headphones gate is drawn')
+                fit('gate')
+                if w in (375, 1440): shot('gate')
             ev("window.__micError = null; document.querySelector('.st-go').click()")
-            if wait("/Quiet/.test(document.querySelector('.sb-dock').textContent)", 'the room tone', 8):
-                if ev("document.querySelectorAll('.sb-dock .st-meter i').length") != 40: bad('performed cue: no level meter during the room tone')
-            if not wait("document.querySelector('.st-transport [data-act=record]:not(:disabled)') && !document.querySelector('#sb-headphones') && !/Quiet/.test(document.querySelector('.sb-dock').textContent)", 'the dock after room tone', 15): return
+            # A refused microphone brings the check back (4.3 rule 4): the third time it is drawn.
+            if not wait("document.querySelector('.mc')", 'the check after a refusal', 10): return
+            ev("window.__micGain.gain.value = 0.05")
+            if not wait("document.querySelector('.mc') && !document.querySelector('.mc .mc-way').disabled", 'the way on after a refusal', 10): return
+            ev("window.__micGain.gain.value = 0.0005")
+            ev("document.querySelector('.mc .mc-way').click()")
+            if not wait("document.querySelector('.st-transport [data-act=record]:not(:disabled)') && !document.querySelector('.mc') && !/Quiet/.test(document.querySelector('.sb-dock').textContent)", 'the dock after the microphone opened', 15): return
+            if ev('window.__checks') != 3: bad(f'the check was drawn {ev("window.__checks")} times by the performed cue, want 3')
             names = json.loads(ev("JSON.stringify([...document.querySelectorAll('.st-transport button')].map(b => ({ label: b.getAttribute('aria-label') || '', title: b.title || '' })))"))
             if any(not n['label'] or n['title'] != n['label'] for n in names): bad(f'a transport control has no name or no tooltip: {names}')
             # A performed cue the microphone hears nothing in is not a take.

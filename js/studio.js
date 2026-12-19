@@ -101,7 +101,7 @@ const Studio = (() => {
       RelayWatch.shared({ api: API, store, me: () => (API.account.state() || {}).user_id || null });
     }
     const core = SC.create({ session: s, script, part, store, line: line || null });
-    const ss = { headphones: false, clock: null, listen: null, preview: null, wide: false, detached: false, open: null, t0: 0 };
+    const ss = { clock: null, listen: null, preview: null, wide: false, detached: false, open: null, t0: 0 };
     // The screen stays awake for the session; leaving the page ends an open take and keeps it (§4.7 rules 4 and 5).
     const guard = LiveAudio.guard({ active: () => s.started, open: () => s.phase.kind === 'listening', leave: () => s.interrupt('hidden') });
 
@@ -171,6 +171,10 @@ const Studio = (() => {
       for (const n of marked) n.classList.remove('rd-cur', 'rd-armed', 'rd-rec');
       marked = [];
       const ph = s.phase;
+      for (const lid of s.cue) {
+        const shown = api.line(lid);
+        if (shown) { shown.classList.add('rd-armed'); marked.push(shown); }
+      }
       const node = core.current ? api.line(core.current) : null;
       if (node) {
         const listening = ph.kind === 'listening' && ph.lineID === core.current;
@@ -199,23 +203,29 @@ const Studio = (() => {
 
     const failure = () => (s.phase.kind === 'failed' ? C.micRefusal(s.phase.reason, undefined, s.phase.part) : null);
 
-    /** The headphones, then Start recording (PLAYS-DESIGN §2.9 rule 9, §4.3), in place of the status row.
+    /** Start recording, in place of the status row; the first one in a page load opens the microphone check (§4.3).
         No account is asked: a first take needs none (Decision 079). */
     function gate() {
       const box = el('div', { class: 'st-gate' });
       if (!LiveAudio.supported()) { box.append(el('p', { class: 'body' }, 'This browser cannot record.')); return box; }
       const failed = failure();
-      const start = el('button', { type: 'button', class: 'btn btn-record st-go', disabled: !ss.headphones,
-                                   onclick: () => { if (typeof Player !== 'undefined' && Player.pause) Player.pause(); s.begin(); paint(); } },
-        icon('record', 'i-inline'), failed ? 'Try again' : 'Start recording');
-      const check = el('input', { type: 'checkbox', id: 'st-headphones', checked: ss.headphones,
-                                  onchange: () => { ss.headphones = check.checked; start.disabled = !check.checked; } });
       box.append(...[
-        el('div', { class: 'st-gate-h' }, icon('headphones', 'st-gate-icon'),
-          el('span', {}, el('span', { class: 'body-strong' }, 'Headphones on'), el('span', { class: 'caption st-why' }, 'This browser cannot tell whether they are on.'))),
-        el('div', { class: 'st-gate-go' }, el('label', { class: 'pl-check', for: 'st-headphones' }, check, el('span', { class: 'body-strong' }, 'My headphones are on')), start),
+        el('button', { type: 'button', class: 'btn btn-record st-go',
+                       onclick: () => { if (typeof Player !== 'undefined' && Player.pause) Player.pause(); s.begin(); paint(); } },
+          icon('record', 'i-inline'), failed ? 'Try again' : 'Start recording'),
         failed ? el('p', { class: 'caption refusal', role: 'alert' }, failed) : null].filter(Boolean));
       return box;
+    }
+
+    /** Without headphones the cue of the open line is shown, under its speaker's name, and not played (§4.3 rule 6). */
+    function shownCues() {
+      return s.cue.map((lid) => {
+        const line = script.lines.find(l => l.id === lid);
+        const lp = line ? C.linePart(line) : null;
+        return el('p', { class: 'st-shown' },
+          el('span', { class: 'st-who', dataset: { hue: C.partHue(script, lp) || 'none' } }, line ? (line.role || C.partTitle(lp)) : ''),
+          el('span', { class: 'st-shown-t' }, line ? C.spokenText(line) : ''));
+      });
     }
 
     function meter() {
@@ -287,15 +297,12 @@ const Studio = (() => {
     function paintDock() {
       clearInterval(ss.clock);
       const ph = s.phase;
+      if (ph.kind === 'check') { dock.replaceChildren(MicCheck.view()); return; }
       if (!s.started) { dock.replaceChildren(gate()); return; }
-      if (ph.kind === 'roomTone') {
-        dock.replaceChildren(el('div', { class: 'st-status st-tone', role: 'status' },
-          el('span', { class: 'body-strong' }, 'Quiet, please. Recording the room.'), meter(), el('span', { class: 'st-count tabular' }, String(ph.secondsLeft))));
-        return;
-      }
       // One take, one clock: a repaint while the microphone is open never starts the count again.
       if (ph.kind === 'listening' && ss.open !== ph) { ss.open = ph; ss.t0 = Date.now(); }
-      dock.replaceChildren(modes(), status());
+      dock.replaceChildren(modes(), ...(ph.kind === 'listening' ? shownCues() : []), status());
+      if (ph.kind === 'idle' && MicCheck.headphones === false) dock.append(el('p', { class: 'caption st-muted st-nocue' }, 'Cues are shown, not played.'));
       if (ph.kind === 'listening') {
         const out = dock.querySelector('.st-rec');
         ss.clock = setInterval(() => { if (out) out.lastChild.textContent = clock(Math.floor((Date.now() - ss.t0) / 1000)); }, 500);
@@ -312,7 +319,7 @@ const Studio = (() => {
       const ph = s.phase;
       api.footer.classList.toggle('st-reviewing', (s.mode === 'step' && ph.kind === 'review') || ph.kind === 'runReview');
       api.footer.classList.remove('st-whole');
-      if (!s.started || ph.kind === 'roomTone') { transport.replaceChildren(); return; }
+      if (!s.started || ph.kind === 'check') { transport.replaceChildren(); return; }
       const busy = s.isBusy();
       if (s.mode === 'step' && ph.kind === 'review') {
         const t = C.chosenTake(s.production, core.current);
@@ -482,6 +489,10 @@ const Studio = (() => {
             await core.deleteUnused();
           } }, 'Delete unused takes') : null,
           missing && C.isSpeaking(part) ? el('p', { class: 'caption st-muted' }, missing === 1 ? '1 line to go' : `${num.format(missing)} lines to go`) : null),
+        LiveAudio.supported() ? el('section', { class: 'st-sec st-mic' },
+          el('button', { type: 'button', class: 'btn btn-way', dataset: { act: 'microphone' }, disabled: locked,
+                         onclick: () => { if (sheet.open) sheet.close(); if (typeof Player !== 'undefined' && Player.pause) Player.pause(); quiet(); s.checkAgain(); } }, 'Microphone'),
+          MicCheck.checked ? el('span', { class: 'caption st-muted' }, [MicCheck.label, MicCheck.headphones ? 'Headphones' : 'No headphones'].filter(Boolean).join(' · ')) : null) : null,
         el('dl', { class: 'pl-keys st-keys' }, keys.flatMap(([k, v]) => [el('dt', {}, el('kbd', {}, k)), el('dd', {}, v)])));
     }
 
