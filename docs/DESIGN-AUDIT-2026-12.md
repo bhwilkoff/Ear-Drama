@@ -441,6 +441,17 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   must never repeat a show; the pages gate uses fixture people, not live data. A change is not done
   until `web-fit` is green on main: I read it after the next push, not before.
 
+### Tick 28, 2026-12-19: the rest of the Android listening surfaces (P11; 1.2.37)
+- One `PlayButton` for the Episode, Series and Surprise pages (F10); the action row above the strip (F16);
+  a show row always drawn and 48 dp targets (F17); rows show Played, "N min left" and Downloaded (F18);
+  Home shows 3 Continue rows with "Remove from Continue" (F19); F24 to F29, F31, F32, F34 to F38, G10;
+  "A second ear drama needs an account."; the "Expression is unused" warning is gone. Cloud build, tests and
+  lintRelease green in one push. Not on a device.
+- Partial: F13 (the hero draws at once from disk; the shelves still wait behind a spinner), F14 (kept as a
+  documented limit: 10,000 matches, not in SQL). Not done: F30, F33's year bars and decade cells, F38's
+  Marks row, F40, Undo after Remove from Continue. The clean build still shows 2 warnings ("Condition is
+  always true", ReadScreens.kt:798): defects to clear.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

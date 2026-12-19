@@ -145,8 +145,21 @@ fun ListenTogetherSheet(initialCode: String, onDismiss: () -> Unit) {
                             modifier = Modifier.focusRequester(leave).tvFocusMark(),
                         ) { Text("Leave") }
                         if (s.isHost) {
-                            TextButton(onClick = { scope.launch { together.end() } }, modifier = Modifier.tvFocusMark()) {
+                            var asking by remember { mutableStateOf(false) }
+                            TextButton(onClick = { asking = true }, modifier = Modifier.tvFocusMark()) {
                                 Text("End room")
+                            }
+                            if (asking) {
+                                androidx.compose.material3.AlertDialog(
+                                    onDismissRequest = { asking = false },
+                                    title = { Text("End the room for everyone?") },
+                                    confirmButton = {
+                                        TextButton(onClick = { asking = false; scope.launch { together.end() } }, modifier = Modifier.tvFocusMark()) { Text("End room") }
+                                    },
+                                    dismissButton = {
+                                        TextButton(onClick = { asking = false }, modifier = Modifier.tvFocusMark()) { Text("Cancel") }
+                                    },
+                                )
                             }
                         }
                     }

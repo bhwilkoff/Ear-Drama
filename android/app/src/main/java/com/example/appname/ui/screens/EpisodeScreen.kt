@@ -72,7 +72,7 @@ import com.example.appname.ui.formatAirDateLong
 import com.example.appname.ui.formatClock
 import com.example.appname.ui.formatLength
 import com.example.appname.ui.headSlot
-import com.example.appname.ui.playButtonColors
+import com.example.appname.ui.PlayButton
 import com.example.appname.ui.rememberCatalogQuery
 import com.example.appname.ui.seriesYears
 import com.example.appname.ui.theme.Spacing
@@ -220,7 +220,11 @@ fun LazyListScope.episodeHead(
     val genre = series?.genre ?: row.seriesGenre
     val lead = leadPicture(series, d.credits, d.star)
     item(key = "head") {
+        val resume = progress?.takeIf { !it.finished && it.positionMs > 0 }
         Column(Modifier.revealWhole()) {
+            // V8: the button row is part of the head's list item, so a TV's first focus on Play reveals the whole head
+            // (Google TV, 2026-11-20: Play in its own item scrolled the board's top under the bar), as the series page does.
+            // F16: it stands under the words, above the strip, so Play is on the first screen of a phone.
             ItemHeadBoard(
                 name = ItemLead.episodeTitle(row, ::episodeTitle) { formatAirDateLong(it) },
                 genre = genre,
@@ -231,29 +235,32 @@ fun LazyListScope.episodeHead(
                 last = series?.lastDate ?: row.seriesLast,
                 years = series?.yearCounts,
                 markYear = row.airDate?.take(4)?.toIntOrNull(),
+                actions = {
+                    ActionRow(foldBelow = 600.dp) { fit ->
+                        PlayButton(
+                            label = if (resume == null) "Play" else if (fit.tight) "Resume" else "Resume at ${formatClock(resume.positionMs)}",
+                            onClick = onPlay,
+                            enabled = d.recordings.isNotEmpty(),
+                            modifier = Modifier.weight(1f).focusRequester(playFocus),
+                        )
+                        queue(fit.folded)
+                        share(fit.folded)
+                        download(fit.folded)
+                    }
+                },
             )
-            // V8: the button row is part of the head's list item, so a TV's first focus on Play reveals the whole head
-            // (Google TV, 2026-11-20: Play in its own item scrolled the board's top under the bar), as the series page does.
-            val resume = progress?.takeIf { !it.finished && it.positionMs > 0 }
-            ActionRow(Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S3.dp), foldBelow = 600.dp) { fit ->
-                Button(
-                    onClick = onPlay,
-                    enabled = d.recordings.isNotEmpty(),
-                    modifier = Modifier.weight(1f).focusRequester(playFocus).tvFocusMark(),
-                    colors = playButtonColors(),
-                    contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
-                ) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                    Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-                    Text(
-                        if (resume == null) "Play" else if (fit.tight) "Resume" else "Resume at ${formatClock(resume.positionMs)}",
-                        maxLines = 1,
-                    )
-                }
-                queue(fit.folded)
-                share(fit.folded)
-                download(fit.folded)
-            }
+        }
+    }
+    item(key = "show") {
+        Column {
+            GrammarRow(
+                visual = { m -> PictureWindow(lead, row.seriesName, genre, m, label = row.labelItem(series)) },
+                title = row.seriesName,
+                sub = listOf(series?.let { seriesYears(it) } ?: "Undated", series?.episodes?.let { if (it > 1) "All ${episodeCount(it)}" else episodeCount(it) }),
+                onOpen = { onOpenSeries(row.seriesKey) },
+                openLabel = "Open show",
+            )
+            if (lead != null) PictureCredit(listOf(lead), 48.dp, Modifier.padding(horizontal = Spacing.S4.dp))
         }
     }
     // Decision 068: an episode linked to a castable script this bundle holds; none on a TV.
@@ -273,20 +280,6 @@ fun LazyListScope.episodeHead(
                 Icon(Icons.Filled.Description, contentDescription = null)
                 Spacer(Modifier.size(ButtonDefaults.IconSpacing))
                 Text(listOfNotNull("Read the script", d.scriptSource).joinToString(" \u00B7 "), maxLines = 1)
-            }
-        }
-    }
-    if (lead != null) {
-        item(key = "show") {
-            Column {
-                GrammarRow(
-                    visual = { m -> PictureWindow(lead, row.seriesName, genre, m) },
-                    title = row.seriesName,
-                    sub = listOf(series?.let { seriesYears(it) } ?: "Undated", series?.let { episodeCount(it.episodes) }),
-                    onOpen = { onOpenSeries(row.seriesKey) },
-                    openLabel = "Open show",
-                )
-                PictureCredit(listOf(lead), 48.dp, Modifier.padding(horizontal = Spacing.S4.dp))
             }
         }
     }

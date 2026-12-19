@@ -15,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bedtime
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.FormatQuote
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Groups
@@ -385,7 +386,7 @@ internal fun PlayerOptionsRow(
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Box(slot.weight(1f), contentAlignment = Alignment.Center) { SpeedMenu(now.speed, engine, enabled = !guest) { onMenu("speed", it) } }
         Box(slot.weight(1f), contentAlignment = Alignment.Center) { SleepMenu(now, engine) { onMenu("sleep", it) } }
-        Box(slot.weight(1f), contentAlignment = Alignment.Center) { LevelToggle(engine) }
+        Box(slot.weight(1f), contentAlignment = Alignment.Center) { LevelToggle(engine, enabled = !now.remote) }
         Box(slot.weight(1f), contentAlignment = Alignment.Center) {
             IconButton(onClick = onListenTogether, modifier = Modifier.tvFocusMark()) {
                 Icon(
@@ -435,11 +436,12 @@ internal fun CastButton() {
 
 /** Decision 067: volume leveled on the device as it plays, on by default; this turns it off and on. */
 @Composable
-internal fun LevelToggle(engine: PlaybackEngine) {
+internal fun LevelToggle(engine: PlaybackEngine, enabled: Boolean = true) {
     val on by engine.leveling.collectAsState()
     IconToggleButton(
         checked = on,
         onCheckedChange = engine::setLeveling,
+        enabled = enabled,
         modifier = Modifier.tvFocusMark().semantics { stateDescription = if (on) "On" else "Off" },
     ) {
         Icon(
@@ -499,7 +501,8 @@ internal fun SpeedMenu(speed: Float, engine: PlaybackEngine, enabled: Boolean, o
             PlaybackEngine.SPEEDS.forEach { s ->
                 DropdownMenuItem(
                     text = { Text(speedLabel(s)) },
-                    onClick = { engine.setSpeed(s); open = false },
+                    onClick = { engine.chooseSpeed(s); open = false },
+                    leadingIcon = if (s == shown) ({ Icon(Icons.Filled.Check, contentDescription = null) }) else null,
                 )
             }
         }
@@ -526,14 +529,15 @@ internal fun SleepMenu(now: NowPlaying, engine: PlaybackEngine, onOpenChange: (B
                 contentDescription = if (armed == null) "Sleep timer, off" else "Sleep timer, ${sleepLabel(armed.mode)}"
             },
         ) {
-            Icon(Icons.Filled.Bedtime, contentDescription = null)
-            if (status.isNotEmpty()) Text(" $status")
+            Icon(Icons.Filled.Bedtime, contentDescription = null, tint = if (armed != null) MaterialTheme.colorScheme.primary else LocalContentColor.current)
+            if (status.isNotEmpty()) Text(" $status") else if (armed != null) Text(" End")
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             engine.sleepOptions.forEach { mode ->
                 DropdownMenuItem(
                     text = { Text(sleepLabel(mode)) },
                     onClick = { engine.setSleep(mode); open = false },
+                    leadingIcon = if (armed?.mode == mode) ({ Icon(Icons.Filled.Check, contentDescription = null) }) else null,
                 )
             }
             if (armed != null) {

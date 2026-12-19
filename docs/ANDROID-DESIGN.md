@@ -125,7 +125,9 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   scope, the episodes. **Episode:** the head board of its show (the board
   is the link to the series; its name is not a heading), led by
   `leadPicture`; the episode's title as the heading; the event line
-  (`episodeFacts`); one button row (Play, Add to queue, Share, Download);
+  (`episodeFacts`); one button row (Play, Add to queue, Share, Download) that
+  stands inside the head board between the words and the run strip, so Play is
+  on the first screen of a phone (`ItemHeadBoard(actions =)`, F16);
   "Start an ear drama" on its own row where a castable script exists;
   Automatic transcript; On the air (`onAirOf`: round 72 dp windows of up to
   six cast, name and character beneath, a tap opens the person, the title
@@ -195,8 +197,11 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   (owner, 2026-11-09: *"the dramas seem totally disconnected from any
   recurring show that they are a part of ... Most people will have no idea
   what the shows are about and they will need an entry point to know whether
-  or not they should listen."*). The episode page's head board is the show's
-  control (its facts line ends "All N episodes ›"; click label "Open series");
+  or not they should listen."*). The episode page's show row is the show's
+  control, always drawn (the show's picture, else its label art; the sub line
+  ends "All N episodes"; click label "Open show"), directly under the head
+  board, whose kicker is also a link and is a 48 dp target (December 2026
+  audit F17; this replaces the earlier "facts line ends All N episodes ›");
   Now Playing names the show as a link (`onOpenSeries`); every episode row
   and Home's night tile name the show. The series page draws an About under
   its facts when the catalog has `series.about_text` (column-exists guard,
@@ -1538,7 +1543,42 @@ file (`StandInNeverStoredTest`). No analytics.
   `PlaybackEngine.queueChanged()` rebuilds what follows the playing
   episode by the same `PlaybackQueue.after`, so "Up next" matches. The
   verbs only order what the person chose; what plays next is Decision
-  067's, untouched. No Android verb removes an episode from history.
+  067's, untouched. A started episode's long-press menu adds **Mark as played**
+  and **Remove from Continue** (`UserStore.save` to the end, `UserStore.forget`;
+  both sync; there is no Undo yet); Home shows three Continue rows and "All N"
+  to Library (F19).
+- **R10 one Play** (December 2026 audit F10): every Play button on a listening
+  page is `PlayButton` (`ui/Components.kt`): the ink fill, the triangle, the
+  standard 8 dp icon gap, one line of words. A page does not draw its own.
+- **Episode rows say where the listener is** (F18): `EpisodeListItem` reads
+  `UserStore.progress` and `DownloadStore.records`; the length slot shows a
+  check when finished, "N min left" when started (`RowStatus`), and a small
+  download glyph before it when the file is on the device; TalkBack hears
+  "Played" and "Downloaded".
+- **Home from disk** (F13): `ApiClient` keeps the last tonight.json and
+  stations.json in the cache directory (`homeCache`), and the hero draws from
+  them at once on a cold start while the fetch replaces them. The shelves
+  below still load from the catalog behind their own spinner (not persisted).
+- **Typed search with a filter** (F14): the query's matches are read up to
+  10,000 episodes and narrowed in `SearchNarrowing`, counted over the same
+  matches; moving the facets into SQL would need every count in one
+  `facetClause` and is not done. A query with more than 10,000 episode matches
+  is the case that is still cut.
+- **Player state kept** (F24, F26, F27, F29, G10): the sleep timer's choice is
+  checked in its menu and its moon is blue while armed ("End" beside it for
+  End of this episode); the speed's choice is checked and kept in the `player`
+  preferences (`PlaybackEngine.chooseSpeed`; rooms and read-alongs use
+  `setSpeed` and are not kept); a minutes timer that ran out while paused counts
+  again from Play (`SleepTimer.renewIfLapsed`); a killed app that comes back with
+  the player sheet open and nothing loaded draws no sheet; the media
+  notification's tap opens Now Playing (`InboxRequest.OpenPlayer`); the Level
+  volume toggle is disabled while a Cast receiver plays (the receiver is not
+  leveled).
+- **Large text and small screens** (F34, F35): the A to Z rail sizes each slot
+  to the height it has and draws every other letter under 12 dp a slot (TalkBack
+  keeps every letter as an action); the date block and the station tile grow with
+  the font scale (to 4/3 and 3/2) and the date block drops its month line above
+  1.3.
 - **Sign-in has not run.** The Worker is deployed (`/v1/health`, 2026-10-30)
   but the ids are placeholders (docs/WORKER.md, Needs Ben). Apple on Android also needs
   the return page at `https://eardrama.org/auth/apple/`, which forwards

@@ -28,6 +28,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -517,7 +519,7 @@ fun DateBlock(date: String?, num: Int?, genre: String?, modifier: Modifier = Mod
         verticalArrangement = Arrangement.Center,
     ) {
         val t = MaterialTheme.typography
-        if (small.isNotEmpty()) {
+        if (small.isNotEmpty() && LocalDensity.current.fontScale <= 1.3f) {
             Text(
                 small.uppercase(),
                 style = t.labelMedium.copy(fontFamily = DisplayFontFamily, fontWeight = FontWeight.Bold),
@@ -544,6 +546,10 @@ fun GrammarRow(
     modifier: Modifier = Modifier,
     sub: List<Any?> = emptyList(),
     length: String? = null,
+    /** The listener has finished it: a check stands in the length's place. */
+    played: Boolean = false,
+    /** The file is on this device: a small glyph leads the length. */
+    downloaded: Boolean = false,
     onPlay: (() -> Unit)? = null,
     playDescription: String = "Play",
     description: String? = null,
@@ -582,7 +588,7 @@ fun GrammarRow(
                 .semantics(mergeDescendants = true) { if (description != null) contentDescription = description },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            visual(Modifier.size(48.dp))
+            visual(Modifier.size(48.dp * LocalDensity.current.fontScale.coerceIn(1f, 4f / 3f)))
             Spacer(Modifier.width(Spacing.S3.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
                 Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -608,15 +614,22 @@ fun GrammarRow(
                         .background(OnAir.colors.play)
                         .padding(horizontal = Spacing.S2.dp, vertical = 2.dp),
                 )
-            } else if (length != null) {
-                Text(
-                    length,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = muted,
-                    maxLines = 1,
-                    softWrap = false,
-                    modifier = Modifier.padding(start = Spacing.S2.dp),
-                )
+            } else if (length != null || played || downloaded) {
+                Row(Modifier.padding(start = Spacing.S2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (downloaded) Icon(Icons.Filled.DownloadDone, contentDescription = null, tint = muted, modifier = Modifier.size(16.dp))
+                    if (played) {
+                        Icon(Icons.Filled.Check, contentDescription = null, tint = muted, modifier = Modifier.size(16.dp))
+                    } else if (length != null) {
+                        Text(
+                            length,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = muted,
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.padding(start = if (downloaded) Spacing.S1.dp else 0.dp),
+                        )
+                    }
+                }
             }
         }
         if (trailing != null) {

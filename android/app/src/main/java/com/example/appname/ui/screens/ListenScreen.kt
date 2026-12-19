@@ -15,6 +15,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.Lifecycle
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -65,6 +67,9 @@ private const val TOP = 12
  * radio, Most heard voices, and Made here. Every row is filled by one published rule and has its
  * own states; a row whose rule yields nothing is not drawn. The top bar's one action opens Surprise.
  */
+/** F19: Home shows this many started episodes, then a link to the rest in Library. */
+private const val HOME_CONTINUE = 3
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ListenScreen(
@@ -81,6 +86,7 @@ fun ListenScreen(
     onOpenPerson: (String) -> Unit = {},
     onVoices: () -> Unit = onBrowse,
     onOpenStudio: OpenStudio = { _, _, _, _ -> },
+    onLibrary: () -> Unit = onBrowse,
 ) {
     val container = LocalAppContainer.current
     val television = LocalIsTelevision.current
@@ -88,8 +94,10 @@ fun ListenScreen(
     val finished by container.finished.state.collectAsState()
     LaunchedEffect(television) { if (!television) container.finished.load() }
     val madeLeads = !television && ((finished as? FinishedList.State.Ready)?.plays?.size ?: 0) in 1..MADE_HERE_LEADS
-    val today = remember { LocalDate.now().format(DateTimeFormatter.ofPattern("MM-dd")) }
-    val dateLabel = remember { LocalDate.now().format(DateTimeFormatter.ofPattern("MMMM d", Locale.US)) }
+    var date by remember { mutableStateOf(LocalDate.now()) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { date = LocalDate.now() }
+    val today = remember(date) { date.format(DateTimeFormatter.ofPattern("MM-dd")) }
+    val dateLabel = remember(date) { date.format(DateTimeFormatter.ofPattern("MMMM d", Locale.US)) }
     // Continue re-runs on every saved position; the rest only on a catalog swap.
     val continuing by rememberCatalogQuery(watchUser = true, memo = "home.continue") { db ->
         db.episodes(container.user.inProgress().map { it.episodeId }).distinctBy { it.id }
@@ -143,9 +151,13 @@ fun ListenScreen(
         LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
             item(key = "live") { OnAirBlock(onOpenStations, onOpenEpisode, liveFocus, onSettled = { liveShown = it }, onHero = { heroKey = it }) }
             if (cont.isNotEmpty()) {
-                item(key = "cont-h") { SectionHeader("Continue") }
+                if (cont.size > HOME_CONTINUE) {
+                    item(key = "cont-h") { SectionHeading("Continue") { TextLink("All ${cont.size}", onClick = onLibrary) } }
+                } else {
+                    item(key = "cont-h") { SectionHeader("Continue") }
+                }
                 // R11b: episodes are rows (the series' window, the date, the length, Play).
-                items(cont, key = { "c|" + it.id }) { row ->
+                items(cont.take(HOME_CONTINUE), key = { "c|" + it.id }) { row ->
                     EpisodeListItem(
                         row,
                         showSeries = true,

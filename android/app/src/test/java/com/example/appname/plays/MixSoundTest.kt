@@ -36,7 +36,8 @@ import org.junit.Test
 class MixSoundTest {
     private val golden = Json.parseToJsonElement(File("../../catalog/tests/golden/mix_sound.json").readText()).jsonObject
     private val rate = golden.getValue("sampleRate").jsonPrimitive.int.toDouble()
-    private val script = Json { ignoreUnknownKeys = true }.decodeFromJsonElement(PlayScript.serializer(), golden.getValue("script"))
+    private val lenient = Json { ignoreUnknownKeys = true }
+    private val script = lenient.decodeFromJsonElement(PlayScript.serializer(), golden.getValue("script"))
     private val block = ProductionStore.json.decodeFromJsonElement(SoundBlock.serializer(), golden.getValue("sound"))
     private val expect = golden.getValue("expect").jsonObject
     private val takeRows = golden.getValue("takes").jsonArray.map { it.jsonObject }

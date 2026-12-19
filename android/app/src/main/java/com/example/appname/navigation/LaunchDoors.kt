@@ -57,6 +57,9 @@ sealed interface InboxRequest {
     /** A text another app shared or opened here (ANDROID-DESIGN §4.23 item 1): Add a script, with it in the field. Not on a TV. */
     data class AddScript(val incoming: com.example.appname.ui.screens.OwnIncoming) : InboxRequest
 
+    /** The media notification was tapped: Now Playing opens, not just the app. */
+    data object OpenPlayer : InboxRequest
+
     /** APP_DOOR_SECONDS elapsed: end the door's activity (stop playback, leave the room). */
     data object EndDoor : InboxRequest
 }
@@ -264,3 +267,6 @@ object VoicesStepDoor {
     @Volatile var skip = false
     @Volatile var force = false
 }
+
+/** The extra the media notification's intent carries so a tap on it opens Now Playing. */
+const val EXTRA_OPEN_PLAYER = "appname_open_player"

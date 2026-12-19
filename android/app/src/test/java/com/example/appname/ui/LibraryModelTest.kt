@@ -31,7 +31,7 @@ class LibraryModelTest {
         val groups = LibraryModel.groups(rows)
         assertEquals(2, groups.size)
         assertEquals(9, groups[0].count)
-        assertEquals("9 productions · newest in progress", groups[0].line)
+        assertEquals("9 ear dramas · newest in progress", groups[0].line)
         assertEquals("In progress", groups[1].line)
     }
 }

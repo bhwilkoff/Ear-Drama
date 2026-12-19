@@ -78,7 +78,8 @@ class SoundRenderTest {
     private val lines: List<ScriptLine> = run {
         val text = File("../../docs/research/design/b32-proto/data.js").readText().substringAfter("const DATA = ").trimEnd().removeSuffix(";")
         val rodney = Json.parseToJsonElement(text).jsonObject.getValue("rodney").jsonObject.getValue("lines").jsonArray
-        rodney.map { Json { ignoreUnknownKeys = true }.decodeFromJsonElement(ScriptLine.serializer(), it) }
+        val lenient = Json { ignoreUnknownKeys = true }
+        rodney.map { lenient.decodeFromJsonElement(ScriptLine.serializer(), it) }
             .dropWhile { it.id != "L0172" }.takeWhile { it.id != "L0192" }
     }
 

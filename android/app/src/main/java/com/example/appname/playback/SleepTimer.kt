@@ -74,6 +74,13 @@ class SleepTimer(private val fadeMs: Long = FADE_MS) : SleepPolicy {
         state = SleepState.Off
     }
 
+    /** A minutes timer whose time ran out while paused counts again from the press of Play, not stops it at once. */
+    fun renewIfLapsed(nowMs: Long) {
+        val armed = state as? SleepState.Armed ?: return
+        val deadline = armed.deadlineMs ?: return
+        if (deadline <= nowMs) arm(armed.mode, nowMs)
+    }
+
     /** Real time left before the timer fires, or null when it cannot be known yet. */
     fun remainingMs(nowMs: Long, remainingMediaMs: Long?, speed: Float): Long? {
         val armed = state as? SleepState.Armed ?: return null

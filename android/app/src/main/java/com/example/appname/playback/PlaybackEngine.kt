@@ -2,6 +2,7 @@ package com.example.appname.playback
 
 import android.content.ComponentName
 import android.content.Context
+import androidx.core.content.edit
 import android.net.Uri
 import android.os.SystemClock
 import android.util.Log
@@ -246,6 +247,7 @@ class PlaybackEngine(
             .setSeekForwardIncrementMs(SKIP_FORWARD_MS)
             .build()
             .also {
+                it.setPlaybackSpeed(context.getSharedPreferences("player", Context.MODE_PRIVATE).getFloat("speed", 1f))
                 it.addAnalyticsListener(analytics)
                 leveler.attach(it.audioSessionId)
             }
@@ -259,7 +261,12 @@ class PlaybackEngine(
 
     private val listener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
-            if (isPlaying) startTicker() else saveNow()
+            if (isPlaying) {
+                sleep.renewIfLapsed(SystemClock.elapsedRealtime())
+                startTicker()
+            } else {
+                saveNow()
+            }
             publish()
         }
 
@@ -432,7 +439,10 @@ class PlaybackEngine(
             return
         }
         scope.launch {
-            val taken = takeQueue(episode.id, url, startMs, queue) ?: return@launch
+            val taken = takeQueue(episode.id, url, startMs, queue) ?: run {
+                android.widget.Toast.makeText(context, "Could not play this recording.", android.widget.Toast.LENGTH_SHORT).show()
+                return@launch
+            }
             val p = player
             p.setMediaItems(taken.items, 0, taken.startPositionMs)
             applyVolume(1f)
@@ -622,6 +632,12 @@ class PlaybackEngine(
         p.seekTo(p.currentMediaItemIndex, 0L)
         p.play()
         publish()
+    }
+
+    /** The speed the person chose in the menu: kept, and used again after a restart. Rooms and read-alongs use [setSpeed]. */
+    fun chooseSpeed(speed: Float) {
+        context.getSharedPreferences("player", Context.MODE_PRIVATE).edit { putFloat("speed", speed) }
+        setSpeed(speed)
     }
 
     fun setSpeed(speed: Float) {

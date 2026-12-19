@@ -23,6 +23,7 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -88,6 +89,7 @@ fun ItemHeadBoard(
     markYear: Int? = null,
     mark: (@Composable (Dp) -> Unit)? = null,
     customWindow: (@Composable (Modifier) -> Unit)? = null,
+    actions: (@Composable () -> Unit)? = null,
 ) {
     val dark = OnAir.colors.dark
     val ground = boardColor(genre, dark)
@@ -136,7 +138,10 @@ fun ItemHeadBoard(
                     Modifier.weight(1f).heightIn(min = frame.height.dp).padding(Spacing.S6.dp),
                     verticalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    words(Modifier.fillMaxWidth())
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S3.dp)) {
+                        words(Modifier.fillMaxWidth())
+                        actions?.invoke()
+                    }
                     Spacer(Modifier.height(Spacing.S3.dp))
                     strip(56.dp)
                 }
@@ -153,6 +158,7 @@ fun ItemHeadBoard(
                     verticalArrangement = Arrangement.spacedBy(Spacing.S3.dp),
                 ) {
                     words(Modifier.fillMaxWidth())
+                    actions?.invoke()
                     strip(if (wide) 56.dp else 40.dp)
                 }
             }
@@ -210,7 +216,7 @@ fun GenreKicker(name: String, rest: String, ink: Color, onOpen: () -> Unit) {
             name.uppercase(),
             style = t.labelMedium.copy(letterSpacing = 1.sp, textDecoration = TextDecoration.Underline),
             color = ink,
-            modifier = Modifier.tvFocusMark().clickable(onClickLabel = "Browse $name", onClick = onOpen),
+            modifier = Modifier.tvFocusMark().clickable(onClickLabel = "Browse $name", onClick = onOpen).minimumInteractiveComponentSize(),
         )
         if (rest.isNotEmpty()) Text(" · " + rest.uppercase(), style = t.labelMedium.copy(letterSpacing = 1.sp), color = ink)
     }
@@ -223,7 +229,7 @@ fun ShowKicker(name: String, ink: Color, onOpen: () -> Unit) {
         name.uppercase(),
         style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.sp, textDecoration = TextDecoration.Underline),
         color = ink,
-        modifier = Modifier.tvFocusMark().clickable(onClickLabel = "Open $name", onClick = onOpen),
+        modifier = Modifier.tvFocusMark().clickable(onClickLabel = "Open $name", onClick = onOpen).minimumInteractiveComponentSize(),
     )
 }
 

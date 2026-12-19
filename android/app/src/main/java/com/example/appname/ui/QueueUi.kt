@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.appname.data.EpisodeRow
+import com.example.appname.data.Progress
 import com.example.appname.ui.theme.Spacing
 import kotlinx.coroutines.launch
 
@@ -45,7 +46,22 @@ fun QueueMenu(episodeId: String, open: Boolean, onDismiss: () -> Unit, inQueueLi
     val scope = rememberCoroutineScope()
     val queued by produceState(emptyList<String>(), open) { if (open) value = container.user.queue() }
     val index = queued.indexOf(episodeId)
+    val started by produceState<Progress?>(null, open) {
+        if (open) value = container.user.progress(episodeId)?.takeIf { !it.finished && it.positionMs > 0 }
+    }
     DropdownMenu(expanded = open, onDismissRequest = onDismiss) {
+        started?.let { p ->
+            if (p.durationMs > 0) {
+                DropdownMenuItem(
+                    text = { Text("Mark as played") },
+                    onClick = { onDismiss(); scope.launch { container.user.save(episodeId, p.durationMs, p.durationMs) } },
+                )
+            }
+            DropdownMenuItem(
+                text = { Text("Remove from Continue") },
+                onClick = { onDismiss(); scope.launch { container.user.forget(episodeId) } },
+            )
+        }
         if (index < 0) {
             DropdownMenuItem(
                 text = { Text("Add to queue") },

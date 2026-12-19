@@ -159,6 +159,18 @@ fun OnAirBlock(
     // Back on Home, the last block draws at once while it reloads behind it.
     val load by produceState(ScreenMemo.get<LiveLoad.Ready>(LIVE_MEMO) ?: LiveLoad.Loading, date, dbVersion, attempt) {
         if (value is LiveLoad.Failed) value = LiveLoad.Loading
+        // F13: a cold start draws the last Home from disk at once; the fetch below replaces it.
+        if (value is LiveLoad.Loading) {
+            val oldStations = container.api.keptStations()
+            val oldTonight = container.api.keptTonight()
+            if (oldStations != null || oldTonight != null) {
+                val shown = when (val r = RadioLoad.load({ oldTonight }, { container.catalog.awaitDb() }, date)) {
+                    is RadioLoad.Evening -> LiveLoad.Ready(r.evening, oldStations.orEmpty())
+                    else -> LiveLoad.Ready(null, oldStations.orEmpty())
+                }
+                if (shown.evening != null || shown.stations.isNotEmpty()) value = shown
+            }
+        }
         // A stations file that is missing or unreachable leaves tonight alone (as Stations does).
         val stations = try {
             container.api.stations().also { ScreenMemo.put(STATIONS_MEMO, it) }
@@ -169,7 +181,7 @@ fun OnAirBlock(
             emptyList()
         }
         value = when (val r = RadioLoad.load({ container.api.tonight() }, { container.catalog.awaitDb() }, date)) {
-            RadioLoad.Failed -> LiveLoad.Failed
+            RadioLoad.Failed -> value.takeIf { it is LiveLoad.Ready } ?: LiveLoad.Failed
             is RadioLoad.Evening -> LiveLoad.Ready(r.evening, stations)
             else -> LiveLoad.Ready(null, stations)
         }.also { if (it is LiveLoad.Ready) ScreenMemo.put(LIVE_MEMO, it) }
