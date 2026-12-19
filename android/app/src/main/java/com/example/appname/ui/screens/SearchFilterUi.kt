@@ -1,6 +1,7 @@
 package com.example.appname.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -118,16 +119,6 @@ fun SearchFilterRow(
                 onChoose = { if (it != state.network) { state.network = it; haptics(Haptic.Selection) } },
             )
         })
-        for (l in letters) {
-            add(FilterEntry("az$l", false) {
-                FilterChip(
-                    selected = false,
-                    onClick = { onJump(l); haptics(Haptic.Selection) },
-                    label = { Text(l) },
-                    modifier = Modifier.tvFocusMark(),
-                )
-            })
-        }
         for (d in decades) {
             add(FilterEntry("d$d", state.decade == d) {
                 FilterChip(
@@ -150,8 +141,8 @@ fun SearchFilterRow(
         }
     }
     val ordered = if (state.isSet) chips.sortedByDescending { it.set } else chips
+    Column(modifier) {
     LazyRow(
-        modifier = modifier,
         contentPadding = PaddingValues(horizontal = Spacing.S4.dp),
         horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp),
     ) {
@@ -165,6 +156,23 @@ fun SearchFilterRow(
             }
         }
         items(ordered, key = { it.key }) { it.content() }
+    }
+    // The letter jump is navigation, not a filter: its own row, so the decades stay a few presses away.
+    if (letters.isNotEmpty()) {
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = Spacing.S4.dp),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp),
+        ) {
+            items(letters, key = { "az$it" }) { l ->
+                FilterChip(
+                    selected = false,
+                    onClick = { onJump(l); haptics(Haptic.Selection) },
+                    label = { Text(l) },
+                    modifier = Modifier.tvFocusMark(),
+                )
+            }
+        }
+    }
     }
 }
 

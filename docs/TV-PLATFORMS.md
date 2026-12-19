@@ -39,6 +39,10 @@ four were new hard requirements and one was a shipped-code conflict.
    native `.so` files (through `sqlite-bundled`, Media3, Coil or similar) needs an
    actual verification pass (`tools/audit_tv_g6.py`). It is not automatically
    satisfied.
+2a. **10-foot type (Ear Drama Android, Dec 2026):** the app's six type levels run at
+   40, 28, 24, 24, 20 and 20 sp on a TV (`AppTypographyTv`, generated from the `androidTv`
+   sizes in `design-tokens.json`), and every focusable control wears the ring: `tvFocusMark()`
+   goes before `clickable`, never after (docs/ANDROID-DESIGN.md §9.2c).
 3. **TV-PS (since Dec 2025):** `minSdkVersion` must be **31 or lower**. The
    template default (29, per `docs/platforms/android.md`) complies with Google TV. **Fire TV is
    stricter:** Fire OS 7 is API 28, so an app that targets Fire TV must drop

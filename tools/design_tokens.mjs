@@ -638,6 +638,17 @@ function androidType(t, pkg, rPkg) {
     L.push(`    ${l.android} = TextStyle(fontFamily = ${fam}, fontWeight = FontWeight.${WEIGHT.kotlin(l.weight)}, fontSize = ${l.size}.sp${extra}), // ${l.level} ${l.id}`);
   }
   L.push(')');
+  if (t.type.every((l) => l.androidTv)) {
+    L.push('');
+    L.push('/** The same six levels at the 10-foot floor (docs/TV-PLATFORMS.md): Android TV and Fire TV. */');
+    L.push('val AppTypographyTv = Typography(');
+    for (const l of t.type) {
+      const extra = l.mono ? ', fontFeatureSettings = "tnum"' : '';
+      const fam = display && l.face === 'display' ? 'DisplayFontFamily' : 'BrandFontFamily';
+      L.push(`    ${l.android} = TextStyle(fontFamily = ${fam}, fontWeight = FontWeight.${WEIGHT.kotlin(l.weight)}, fontSize = ${l.androidTv}.sp${extra}), // ${l.level} ${l.id}`);
+    }
+    L.push(')');
+  }
   return L.join('\n') + '\n';
 }
 

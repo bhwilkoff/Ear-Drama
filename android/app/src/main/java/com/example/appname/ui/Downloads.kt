@@ -143,7 +143,7 @@ fun LazyListScope.downloadsSection(records: Map<String, DownloadRecord>, totalBy
     item(key = "downloads") {
         val count = if (records.size == 1) "1 episode" else "${records.size} episodes"
         ListItem(
-            modifier = Modifier.clickable(onClickLabel = "Open downloads", onClick = onOpen).tvFocusMark(),
+            modifier = Modifier.tvFocusMark().clickable(onClickLabel = "Open downloads", onClick = onOpen),
             leadingContent = { Icon(Icons.Outlined.Download, contentDescription = null) },
             headlineContent = { Text("Downloads") },
             trailingContent = { Text("$count · ${byteText(totalBytes)}", style = MaterialTheme.typography.labelMedium) },
@@ -187,7 +187,7 @@ fun DownloadsScreen(onBack: () -> Unit, onOpenEpisode: (String) -> Unit) {
                         SectionHeader(rows.first().seriesName, Modifier.weight(1f))
                         TextButton(
                             onClick = { removingSeries = key },
-                            modifier = Modifier.semantics { contentDescription = "Remove ${rows.first().seriesName} downloads" },
+                            modifier = Modifier.tvFocusMark().semantics { contentDescription = "Remove ${rows.first().seriesName} downloads" },
                         ) {
                             Text("Remove", color = MaterialTheme.colorScheme.error)
                         }
@@ -213,9 +213,9 @@ fun DownloadsScreen(onBack: () -> Unit, onOpenEpisode: (String) -> Unit) {
                 ) {
                     Meta("${byteText(downloads.totalBytes)} on this device", Modifier.weight(1f))
                     if (records.values.any { it.state == DownloadRecord.State.Failed }) {
-                        TextButton(onClick = { downloads.retryAll() }) { Text("Try Again") }
+                        TextButton(onClick = { downloads.retryAll() }, modifier = Modifier.tvFocusMark()) { Text("Try Again") }
                     }
-                    TextButton(onClick = { confirmingAll = true }) {
+                    TextButton(onClick = { confirmingAll = true }, modifier = Modifier.tvFocusMark()) {
                         Text("Remove All Downloads", color = MaterialTheme.colorScheme.error)
                     }
                 }
@@ -256,6 +256,12 @@ internal fun ConfirmRemove(title: String, action: String, onDismiss: () -> Unit,
 /** The words of a bulk download's question: the count, then about how much space (Decision 071). */
 fun downloadPlanTitle(plan: DownloadPlan): String =
     if (plan.count == 1) "Download 1 episode?" else "Download ${plan.count} episodes?"
+
+/** The room the system would give app files, counting what it can clear; unknown reads as plenty. */
+private fun freeBytes(context: android.content.Context): Long = runCatching {
+    val manager = context.getSystemService(android.os.storage.StorageManager::class.java)
+    manager.getAllocatableBytes(manager.getUuidForPath(context.filesDir))
+}.getOrDefault(Long.MAX_VALUE)
 
 /** The warning when a run would not fit; Apple's own words for the same fact (VoicesOffer). */
 fun notEnoughSpace(freeText: String): String = "Not enough space: $freeText free."
@@ -310,7 +316,7 @@ fun SeriesDownloadAction(seriesKey: String, allIds: List<String>, season: String
     }
     val context = LocalContext.current
     plan?.let { p ->
-        val free = context.filesDir.usableSpace
+        val free = freeBytes(context)
         val fits = p.fits(free)
         AlertDialog(
             onDismissRequest = { plan = null },
@@ -343,7 +349,7 @@ private fun DownloadItem(
     onRetry: () -> Unit = {},
 ) {
     ListItem(
-        modifier = Modifier.clickable(onClickLabel = "Open episode", onClick = onOpen),
+        modifier = Modifier.tvFocusMark().clickable(onClickLabel = "Open episode", onClick = onOpen),
         headlineContent = { Text(record.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         supportingContent = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
@@ -362,11 +368,11 @@ private fun DownloadItem(
             val active = record.isActive
             Row {
                 if (record.state == DownloadRecord.State.Failed) {
-                    IconButton(onClick = onRetry) {
+                    IconButton(onClick = onRetry, modifier = Modifier.tvFocusMark()) {
                         Icon(Icons.Outlined.Refresh, contentDescription = "Try Again")
                     }
                 }
-                IconButton(onClick = onRemove) {
+                IconButton(onClick = onRemove, modifier = Modifier.tvFocusMark()) {
                     Icon(
                         if (active) Icons.Outlined.Close else Icons.Outlined.Delete,
                         contentDescription = if (active) "Cancel Download" else "Remove Download",
