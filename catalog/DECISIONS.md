@@ -1890,3 +1890,80 @@ year signal found no title that is merely a year in the story.
 **How to apply**: add a sign or a reviewed id to `modern_signals.json` with its reason, never a code constant; a held
 item returns when a date or evidence shows it is before 1972. Publishing this removes 803 series and 4,158 episodes
 (5.6%), past the 2% merge guard: dispatch `catalog-publish.yml` with a `shrink_reason` naming this decision.
+
+## 053 — A single recording joins its program only on the program's own record; one name is one show; a grab bag's undated piece is not a series (CT-01, CT-05, CT-12)
+
+*Date: 2026-12-19*
+
+**Rule**: an upload filed as a series of its own is that program's broadcast only when a program source says so, and
+each fold records the source that said it. Four readings, each a case of a rule we had (026: a series is the program
+it spells, by evidence; 031: one broadcast in one place; 032: a grab bag is not a series, rights follow the work; 033:
+a US government service broadcasting abroad is not a foreign producer; 035: a series is one production):
+
+1. **A disc number is not a name** (`reattribute.LEAD_AFRS`, `GLUED`; `stem_program`'s gates unchanged). "AFRS - 003
+   -Everything For The Boys 44-02-01 Lost Horizon" and "Afrs184-FrontLineTheater-..." begin with the program they
+   name once the Armed Forces disc number is read as a code, and a run-together program name ("FrontLineTheater") is
+   read as its words. The file moves only when the program has its title or its date is in the program's logged run
+   (three dated broadcasts at least); recorded in `identity.reattributed` as before.
+2. **A witness of the night** (`display_text.witnessed_singles`, `build_projection.single_witness_inputs`). An
+   upload-named, non-LibriVox series serving one broadcast with a full air date joins the one program whose
+   RadioGOLDINdex record or log entry (`goldin_records`, `episode_witnesses`) of that same night carries its title:
+   the same title (six letters at least), or a title that begins or ends one of its texts (eight at least) when the
+   upload's own words also name the program ("June Lux Radio Jane Eyre"). Refused: two programs witnessed, a record
+   filed under the upload itself, no record of the night, a name alone ("Halloween Party - Side 1", a family's disc,
+   shares a title with an Art Baker broadcast that night and stays apart). `display_text.json` lists each under
+   `folded.witnessed` with the record (`goldin:<catalog number>` or the log's source).
+3. **One name, one key** (`build_projection.unit_keys`). The productions 035's split finds under one program name
+   are one show and keep the series' key: Lights Out's 1936-43 and 1945-47 runs, Chandu the Magician's two serials,
+   Stanley's Sherlock Holmes and the registry's remainder. A production under another name still takes its own key
+   (Tarzan of the Apes, The New Adventures of Sherlock Holmes). The episodes under `lightsout1945` were ids prefixed
+   `lightsout`; they are now that series' again (CT-05), and Home's two-key dedupe in `js/api.js` stays as a guard.
+4. **A grab bag's undated piece** (`display_text.bag_pieces`). A series of one undated recording that no program
+   source names (no registry, LibriVox, OTRRpedia, RadioGOLDINdex or Wikidata record), from an item the build filed
+   under five or more served series (`reattribute.BAG_FEEDS`), is a piece of that bag (032) and is withheld as
+   `series_is_a_grab_bag`, kept in the research database. A dated piece stays (a name and a date are context); an
+   undated one-off from an item of its own stays (001: not knowing is not a claim).
+
+And one hole the folds opened: an Armed Forces Radio item's description tells the BBC's part in AFN's history, so
+the series-level foreign reading (`foreign_series`, 032) read it as a BBC production once AFRS files joined their
+programs. An item in archive.org's `armedforcesradioservice` collection is read by its title only
+(`audit_audio_rights.us_service_item`), as a one-recording series already was.
+
+**Why**: CT-01 measured 2,879 one-upload series of 4,841, and the live catalog after today's holds still had 2,149
+of 4,035. Read one by one, most are what they say: a one-off recording (an undated modern reading, a station's own
+special), or a program a registry names whose only surviving copy this is (OTRR's Singles and Doubles); the clients
+already count every series under five episodes as a single recording, beside the shows (owner 2026-10-29,
+`SHOW_MIN`). What was wrong is the rest: nineteen Everything for the Boys broadcasts, each its own "series" because
+a disc number led the file name; broadcasts a RadioGOLDINdex or log record places on a program's night; sermons and
+medleys from mixed items shown as programs; and Lights Out under two keys. A name alone never folds, because a
+title shared by a home disc and a broadcast is a coincidence a reader cannot check.
+
+**How to apply**: a new lead code goes in `reattribute.py` with a fixture and a control in `tests/test_reattribute.py`;
+a witness source goes in `single_witness_inputs` with a case in `tests/test_singles.py`. A wrong fold is fixed by
+tightening the evidence, never by a list of keys. Guards over the real build (`tests/test_singles.py`, in the publish's
+contract step beside `test_productions.py`): no served upload-named single is a broadcast a program
+source's record of its night names; no undated grab-bag piece is served; no split leaves two served series of one
+name. `tests/test_productions.py`'s guard now counts a series as mixed only when its productions carry different
+names.
+MEASURED on the catalog-2026-11-24 Release rebuilt with today's tools (the unchanged build reproduces the live
+projection exactly: 4,035 series, 2,149 of one episode, 69,464 episodes; PYTHONHASHSEED 0): series 4,035 to 3,938
+(-2.4%), one-episode series 2,149 to 2,042, under five episodes (the clients' singles) 2,763 to 2,663, episodes
+69,464 to 69,475. Files a program name leads once a disc number is a code: 1,184 to 1,513 (research series 13,811 to
+13,568; Everything for the Boys 1 to 18 broadcasts, Front Line Theater, The Globe Theater, Command Performance, This
+Is the Story). Witnessed singles folded: 8 after those (on the live data, before the disc-number reading, 45 dated
+singles had one). One name, one key: `lightsout1945`, `chanduthemagician1932` and `sherlockholmes1932` leave (Lights
+Out 149, Chandu the Magician 276, Sherlock Holmes 142 under one key each). Grab-bag pieces withheld: 68 served series
+(sermons from two items, Ovaltineys medleys, a modern comedy item's sketches, station hours). The AFRS reading:
+387 research episodes no longer judged BBC (without it the folds hid Sound Off, Double Feature and Music We Love,
+served today); AFRS's Basic
+Music Library and Music Transcription Library discs are music records (`episode_out_of_scope`). Forwarding, computed
+as if launched (`FORWARDING_TEST_LAUNCHED`): 112 series keys leave, 38 aliased to the program now holding most of
+their recordings (each `afrsNNNeverythingfortheboys` to `everythingfortheboys`, `lightsout1945` to `lightsout`), 74
+tombstoned (the bag pieces and series whose files a rights rule now hides); 107 episode ids, 32 aliased, 75
+tombstoned. Before launch the tables publish empty (032). Guards seen failing on the unchanged build: 6+ bag pieces,
+6+ witnessed singles, three same-name pairs from one split.
+**Left, each by a rule**: the remaining 2,042 one-episode series are one-off recordings or programs a registry names
+with one surviving copy, and the clients already count every series under five episodes as a single recording
+(`SHOW_MIN`); AFRS music programs no longer hidden as BBC (Supper Club, Sunday Serenade, Here's to Romance, The Bob
+Carleton Show, about 20 episodes) are CT-07's music-show rule to extend, not a reason to keep a wrong foreign
+reading; "Your Radio Theater" (AFRS's name for Lux) stands as its own series because no registry maps the name to Lux.

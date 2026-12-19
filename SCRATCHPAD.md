@@ -38,7 +38,7 @@
   |---|---|
   | H1 Make an ear drama together: Join by code, parts in parallel, class page, microphone check, one lead button, first take (web, Apple, Android) | built; NOT yet run end to end (P14 running) or on a device |
   | H2 A finished drama: Recorded, M4A, one player, share link | built (web encoder, Apple, Android); unseen on devices |
-  | H3 The catalog: real shows, not upload names (59% were single uploads) | P02b running (Opus); holds published |
+  | H3 The catalog: real shows, not upload names | holds published (865 modern + the five franchises, 3 passes); single-upload rule (Decision 053) merged 2026-12-19: -2.4% series; a Singles shelf and Search that prefers shows are the open client design |
   | H4 Listening that says what is happening: one status line, a queue you can see, Search filters with counts, rows that say played/downloaded | partly built; Apple and Android Search filter bar and Now Playing status line open |
   | H5 Downloads as a managed place (rights, space, retry, Wi-Fi only) | Android place BUILT (1.2.45); Apple lacks the place, storage bar, Wi-Fi only, pause and Undo (H5-APPLE-NOTES.md) |
   | H6 A listening-entry layer: Siri, Handoff, Spotlight, car voice; Top Shelf that resumes | a resuming `play` link on all three, Handoff, a Top Shelf Play that resumes, CarPlay speed/sleep/Up next: built; Siri, App Intents, Spotlight NOT built |

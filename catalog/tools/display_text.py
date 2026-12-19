@@ -27,7 +27,7 @@ GRAB_BAG = re.compile(r"^(?:otrr\s+)?(?:singles\s*(?:&|and)\s*doubles(?:\s+colle
 FILE_NAMED = re.compile(r"\d{6,}|[A-Za-z]\d{3,}[A-Za-z]|\b(?:x{3,}|afrs\d+)\b|[^\W\d_]{16,}", re.I)
 COUNTED_BAG = re.compile(r"^\d[\d,]*\+?\s+(?:[A-Za-z']+\s+){0,3}(?:shows?|episodes?|programs?|programmes?|broadcasts?|recordings?)$", re.I)
 GENRE_YEAR = re.compile(r"^[^\W\d_]+(?:\s+[^\W\d_]+){0,3}\s+(?:19|20)\d\d$")
-V_DISC = re.compile(r"\bV[- ]?Discs?\b", re.I)
+V_DISC = re.compile(r"\bV[- ]?Discs?\b|\b(?:Basic Music|Music Transcription) Library\b", re.I)   # AFRS's music library discs
 FILE_DURATION = re.compile(r"(?<![A-Za-z0-9])\d{1,3}m\d{1,2}s(?![A-Za-z0-9])", re.I)
 DURATION_TOKEN = re.compile(r"^\(?\d{1,3}m\d{1,2}s\)?\s+|\s+(?:[-\u2013]\s*)?\(?\d{1,3}m\d{1,2}s\)?$", re.I)
 IDENTIFIER_TITLE = re.compile(r"^[^\W\d_]+\d+$")
@@ -1185,6 +1185,63 @@ def _rights_allow(keep, gone):
     projection would carry it under the clean line. Element 5 of an episode row is True for keep_clean (absent: clean)."""
     clean = lambda row: row[5] if len(row) > 5 else True
     return not clean(keep) or clean(gone)
+
+
+WITNESS_TITLE_MIN = 6   # letters a witness's title needs to name one broadcast (same_broadcasts' six)
+WITNESS_EDGE_MIN = 8    # letters it needs to name one at the start or end of a longer text (reattribute's eight)
+
+
+def witness_key(text):
+    """A title as a witness record and an upload are compared: lower case, letters and digits, no leading article."""
+    t = re.sub(r"^(the|a|an)\s+", "", (text or "").lower())
+    return re.sub(r"[^a-z0-9]", "", t)
+
+
+def witnessed_singles(singles, witnesses, program_names=None):
+    """DECISIONS 053: {single series key: (program key, witness source)} for an upload-named series of one dated
+    broadcast that a program source's record of the same night names. `singles`: key -> (full air date, [its own
+    texts: title, raw title, series name]); `witnesses`: air date -> [(program key, witness title, source)], from
+    RadioGOLDINdex and the logs (episode_witnesses); `program_names`: program key -> its shown name. The witness's
+    title must be one of the single's texts, or begin or end one (eight letters or more) when the single's texts also
+    share a word with the program's name ("June Lux Radio Jane Eyre"; never "Halloween Party - Side 1", a home
+    disc), and exactly one program may be witnessed so. A name alone never folds."""
+    out = {}
+    for k in sorted(singles):
+        air, texts = singles[k]
+        keys = [witness_key(t) for t in texts if t]
+        words = {w for t in texts if t for w in _tokens(t)} - GENERIC_WORDS - SMALL_INITIAL
+        hits = {}
+        for prog, title, src in witnesses.get(air, ()):
+            w = witness_key(title)
+            if len(w) < WITNESS_TITLE_MIN:
+                continue
+            named = bool(words & (set(_tokens((program_names or {}).get(prog) or "")) - GENERIC_WORDS - SMALL_INITIAL))
+            if any(t == w or (named and len(w) >= WITNESS_EDGE_MIN and (t.startswith(w) or t.endswith(w)))
+                   for t in keys if t):
+                hits.setdefault(prog, src)
+        if len(hits) == 1 and k not in hits:   # a record filed under the single itself says it is its own program
+            out[k] = next(iter(hits.items()))
+    return out
+
+
+def bag_pieces(rows, first_item, programs, feeds_min):
+    """DECISIONS 053: the series a build serves that are an undated piece of a grab bag (032). `rows`: [(episode id,
+    series key, air date)]; `first_item`: episode id -> the archive.org item of its default copy; `programs`: series
+    keys a program source names (a registry, LibriVox, OTRRpedia, RadioGOLDINdex, Wikidata). A piece is a series of
+    one undated recording no program source names whose item the build filed under `feeds_min` or more served
+    series. A dated one stays (a name and a date are context); one from an item of its own stays."""
+    count, only, feeds = {}, {}, {}
+    for eid, k, air in rows:
+        count[k] = count.get(k, 0) + 1
+        only[k] = (eid, air)
+        if first_item.get(eid):
+            feeds.setdefault(first_item[eid], set()).add(k)
+    out = set()
+    for k in sorted(count):
+        eid, air = only[k]
+        if count[k] == 1 and k not in programs and not air and len(feeds.get(first_item.get(eid), ())) >= feeds_min:
+            out.add(k)
+    return out
 
 
 def same_broadcasts(eps, series):

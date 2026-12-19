@@ -634,6 +634,23 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   the nine have a negative control. None of this is a headline update: it is why a catalog change stops
   turning CI red.
 
+### Tick 42, 2026-12-19 16:05 Mountain: single uploads, judged on evidence (P02b, Opus; catalog Decision 053; H3)
+- The measurement: of 4,035 series, 2,149 were single files; the cause is mostly real (910 undated one-offs, 238
+  dated, 545 programs with one surviving copy, 66 mixed), about 90 were known programs that never folded (19 "AFRS
+  - 0NN - Everything for the Boys" series: the disc number hid the program name). The clients already show every
+  series under five episodes as a single recording (`SHOW_MIN`, owner 2026-10-29).
+- The rule (Decision 053), nothing folds on a name alone and each fold records its evidence: disc numbers and
+  glued names are codes; a dated single joins the one program whose RadioGOLDINdex record or log entry for that
+  night carries its title (8); one name is one key (Lights Out, Chandu the Magician, Sherlock Holmes, Tarzan:
+  the `lightsout` id-prefix inconsistency is fixed at the source; Home's dedupe stays); undated pieces of a grab
+  bag are withheld (94 samples: sermons, medleys, station hours). Dry run: series 4,035 to 3,938 (-2.4%, under the
+  3% line), episodes 69,464 to 69,475; 112 series keys leave, forwarding tables publish empty before launch as
+  designed; every contract test over the real artifacts passes. The main session read the 20-per-class samples.
+- Honest size: the headline "59% single uploads" is mostly true to the archive (one-offs and one surviving copy),
+  so this removes about 100 series, not thousands; the listener-facing shape (a "Singles" shelf, search that
+  prefers shows) remains a client design item (gap-worker-catalog redesign 1). CT-07's music leftovers: about 20
+  AFRS music-show episodes newly shown.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

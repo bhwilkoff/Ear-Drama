@@ -149,5 +149,21 @@ check("control: LibriVox projects are works of their own", any("shakespeare" in 
 check("disc_base reads Vol., Volume, Disc, Selection", [R.disc_base(n) for n in ("Foo, Volume 001", "Foo vol. 3", "Foo Disc 4", "Foo")],
       [("Foo", 1), ("Foo", 3), ("Foo", 4), None])
 
+# DECISIONS 053: an upload per broadcast behind an Armed Forces disc number is the program it names, by the same gates.
+EFTB = {"everythingfortheboys": "everythingfortheboys", "frontlinetheater": "frontlinetheater", "escape": "escape"}
+EFTB_RUNS = lambda c: {"everythingfortheboys": (1944, 1944, 20), "frontlinetheater": (1943, 1946, 30),
+                       "escape": (1947, 1954, 200)}.get(c)
+check("AFRS disc number with spaced dashes: the program it names, its date in the run",
+      R.stem_program("AFRS - 003 -Everything For The Boys 44-02-01 Lost Horizon", EFTB, lambda c: set(), "1944-02-01",
+                     EFTB_RUNS), ("everythingfortheboys", "prefix", "date"))
+check("AFRS disc number glued to a run-together program name",
+      R.stem_program("Afrs184-FrontLineTheater-TheSunField-GeorgeRaft05-28-44", EFTB, lambda c: set(), "1944-05-28",
+                     EFTB_RUNS), ("frontlinetheater", "prefix", "date"))
+check("control: the program named, but its date outside the run and no title it has: stays",
+      R.stem_program("AFRS - 003 -Everything For The Boys 49-02-01 Lost Horizon", EFTB, lambda c: set(), "1949-02-01",
+                     EFTB_RUNS), None)
+check("control: one ordinary word is never a program's whole name ('Escape' at the head of a title)",
+      R.stem_program("Escapethebirds 54-07-10", EFTB, lambda c: set(), "1954-07-10", EFTB_RUNS), None)
+
 print(f"{ran - failed}/{ran} passed")
 sys.exit(1 if failed else 0)

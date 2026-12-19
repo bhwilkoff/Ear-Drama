@@ -38,7 +38,7 @@ PART = re.compile(r"\s+-+\s*|\s*-+\s+|\s*;\s+")
 LEAD_SHELF = re.compile(r"^\[[^\]]*\]\s*")
 LEAD_NUMBER = re.compile(r"^\d{1,4}[\s._)-]+(?=\S)")
 LEAD_DATE = re.compile(r"^(?:(?:19\d\d|\d\d)[-./]\d{1,2}[-./]\d{1,2}|19\d{6}|\d{6})(?:\s+\d{2,4}[a-z]?)?\s*[-:]?\s*(?=\S)")
-LEAD_AFRS = re.compile(r"^(?:afrs|afrts)\s*#?\s*\d+\s*-+\s*", re.I)
+LEAD_AFRS = re.compile(r"^(?:afrs|afrts)\s*[-#]?\s*\d+\s*(?:-+\s*|\s+|(?=[A-Z]))", re.I)
 CODE_PART = re.compile(r"^(?:[\dx\s.\-/]+|[a-z]?\d+[a-z]?)$", re.I)
 TRAIL_NOISE = re.compile(r"\s*[(\[](?:afrs|afrts|otr|[^)\]]*\d{2,4}[^)\]]*)[)\]]\s*$", re.I)
 GENERIC_ALBUM = {"podcast", "unknown", "album", "audio", "various", "untitled", "otr", "radio", "old time radio",
@@ -48,6 +48,7 @@ MIN_RUN_DATES = 3
 PAREN_RULE = "item title, parenthetical dropped"
 
 
+GLUED = re.compile(r"^(?:[A-Z][a-z]+){2,}$")   # "FrontLineTheater": one token, several words
 LEAD_CODE = re.compile(r"^\d{5,7}[A-Za-z]?\s*-+\s*(?=\S)")
 LEAD_SERVICE = re.compile(r"^(?:afrs|afrts)\s+(?=[A-Za-z])", re.I)
 
@@ -88,7 +89,7 @@ def stem_program(stem, k2c, titles_of, date, run_of, loose=False):
         tries = [(seg, " - ".join(segs[i + 1:]), "exact")]
         for n in range(len(words) - 1, 0, -1):
             head = " ".join(words[:n])
-            if len(P.norm_series(head)) >= 8 and n >= 2:
+            if len(P.norm_series(head)) >= 8 and (n >= 2 or GLUED.match(head)):
                 tries.append((head, " ".join(words[n:]) + (" - " + " - ".join(segs[i + 1:]) if segs[i + 1:] else ""), "prefix"))
         for head, rest, how in tries:
             found = {k2c[k] for k in _program_keys(head) if k in k2c}

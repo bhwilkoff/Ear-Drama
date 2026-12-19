@@ -1658,7 +1658,10 @@ def main():
         recs = [r for e in eps for r in e["recordings"]]
         # A one-recording series is judged on its item's title and its file name: an item's description speaks for
         # every file in it ("Afrs-MrAndMrsNorth" sits in an item whose description names the BBC).
-        got = A.foreign_series([r["item_text"] + " " + (r["file"] or "") for r in recs] if len(recs) > 1 else
+        # An Armed Forces Radio item is a US government service's (033): its history of the BBC is not its producer.
+        got = A.foreign_series([(r["item_text"] if not A.us_service_item(r.get("collections")) else
+                                 items.get(r["archive_id"], {}).get("title") or "") + " " + (r["file"] or "") for r in recs]
+                               if len(recs) > 1 else
                                [(items.get(r["archive_id"], {}).get("title") or "") + " " + (r["file"] or "") for r in recs])
         if got:
             series_foreign[k] = got

@@ -160,7 +160,10 @@ if os.path.exists(real) and os.path.exists(src_db):
     for k in sorted(inputs):
         eps, cast, wit, runs, nights, _umbrella = inputs[k]
         prods, _rest = DT.productions(eps, cast, wit, runs, nights)
-        if prods:
+        # DECISIONS 053: productions under one name are one show (build_projection.unit_keys gives them one key)
+        named = {tuple(DT.name_tokens(BP.PL.polish_name(DT.witness_text(max(sorted(p["names"]), key=lambda n: p["names"][n])))
+                                      if p["names"] else names[k])) for p in prods}
+        if len(named | {tuple(DT.name_tokens(names[k]))}) > 1:
             mixed.append((names[k], [(p["first"][:4], p["last"][:4], len(p["eps"])) for p in prods]))
     check("guard: no served series holds two productions its credits, runs, networks and witnesses separate",
           (len(mixed), mixed[:6]), (0, []))
