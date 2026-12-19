@@ -125,8 +125,9 @@ final class AlongModel {
             guard !Task.isCancelled else { return }
             if let drama = self.drama, let play = self.play {
                 drama.muted = muted
+                drama.player = player
                 self.starting = false
-                await drama.start(archiveURL: play.archiveURL, script: self.script, revision: play.scriptRevision,
+                await drama.start(archiveURL: play.archiveURL, title: play.title, script: self.script, revision: play.scriptRevision,
                                   from: self.script.lines[from].id)
                 return
             }

@@ -186,11 +186,7 @@ struct ReadRoomScreen: View {
                 Section(seatList.class.name) {
                     ForEach(seatList.seats) { s in
                         if s.taken {
-                            LabeledContent {
-                                Button("Move Here") { Task { await claim(s, move: true) } }.buttonStyle(.borderless)
-                            } label: {
-                                Text(verbatim: s.label).font(TypeRamp.body)
-                            }
+                            Text(verbatim: s.label).font(TypeRamp.body).foregroundStyle(Color.brandTextMuted)
                         } else {
                             Button { Task { await claim(s, move: false) } } label: { Text(verbatim: s.label).font(TypeRamp.body) }
                         }
@@ -315,6 +311,7 @@ struct ClassPageScreen: View {
     @State private var failure: String?
     @State private var paste = ""
     @State private var showCode = false
+    @State private var newCode = false
     @State private var choosing = false
     @State private var pickQuery = ""
     @State private var starting = false
@@ -346,7 +343,17 @@ struct ClassPageScreen: View {
                 }
             }
             if detail?.code != nil {
-                Section { Button("Show Code") { showCode = true }.accessibilityIdentifier("class-show-code") }
+                Section {
+                    Button("Show Code") { showCode = true }.accessibilityIdentifier("class-show-code")
+                    Button("New Code") { newCode = true }
+                        .accessibilityIdentifier("class-new-code")
+                        .confirmationDialog("Make a new code?", isPresented: $newCode, titleVisibility: .visible) {
+                            Button("New Code", role: .destructive) { act { _ = try await wire.rotateCode(id); showCode = true } }
+                            Button("Cancel", role: .cancel) {}
+                        } message: {
+                            Text("The old code opens nothing. Names already in keep their place.")
+                        }
+                }
             }
             Section("Seats") {
                 ForEach(detail?.seats ?? []) { s in

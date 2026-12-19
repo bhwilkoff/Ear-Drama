@@ -82,6 +82,8 @@ nonisolated protocol ReadClassWire: Sendable {
     func addSeats(_ id: String, text: String) async throws
     func removeSeat(_ id: String, seat: String) async throws
     func releaseSeat(_ id: String, seat: String) async throws
+    /// A new class code: the old one opens nothing, and held seats keep their keys (POST /classes/:id/rotate-code).
+    func rotateCode(_ id: String) async throws -> String
     func classProduction(_ id: String, scriptID: String, revision: String, cast: [PlaysShare.CastLine]) async throws -> ReadClassProduction
     /// A class production of an own script (`own: true`, its title and episode): its text is still owed.
     func classProduction(_ id: String, own body: OwnShare.MakeBody) async throws -> ReadClassProduction
@@ -154,6 +156,11 @@ nonisolated struct WorkerReadClass: ReadClassWire {
 
     func releaseSeat(_ id: String, seat: String) async throws {
         _ = try await call("POST", "\(Self.root)/classes/\(Self.esc(id))/seats/\(Self.esc(seat))/release", json: [:])
+    }
+
+    func rotateCode(_ id: String) async throws -> String {
+        struct Rotated: Decodable { let code: String }
+        return try decode(Rotated.self, try await call("POST", "\(Self.root)/classes/\(Self.esc(id))/rotate-code", json: [:])).code
     }
 
     func classProduction(_ id: String, scriptID: String, revision: String, cast: [PlaysShare.CastLine]) async throws -> ReadClassProduction {

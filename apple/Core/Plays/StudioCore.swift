@@ -54,10 +54,16 @@ nonisolated enum StudioCore {
         }
     }
 
-    /// A first take needs no account; a second production does (Decision 079, PLAYS-DESIGN §2.3 rule 3): signed out,
-    /// making a new production while another on this device holds a take. A production with no take does not count.
-    static func needsAccount(productions: [Production], signedIn: Bool, makingNew: Bool) -> Bool {
-        !signedIn && makingNew && productions.contains(where: \.hasTake)
+    /// What counts toward the account limit (Decision 099, PLAYS-DESIGN §2.3 rule 3b): a production with a take that has no
+    /// share link (a shared production, a class seat's, a member's) and no room (a reading's). Class work is free.
+    static func counting(_ productions: [Production], isShared: (String) -> Bool) -> [Production] {
+        productions.filter { $0.hasTake && !isShared($0.id) && $0.room == nil }
+    }
+
+    /// A first take needs no account; a second ear drama does: signed out, making a new one while another that counts
+    /// is on this device.
+    static func needsAccount(productions: [Production], signedIn: Bool, makingNew: Bool, isShared: (String) -> Bool) -> Bool {
+        !signedIn && makingNew && !counting(productions, isShared: isShared).isEmpty
     }
 
     /// The newest local, unshared production of the play with no take: Record This and Try a Line reuse it (rule 3a).

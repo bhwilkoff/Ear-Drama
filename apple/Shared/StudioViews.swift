@@ -187,7 +187,8 @@ final class StudioModel {
     func needsAccount(signedIn: Bool) -> Bool {
         guard !stubbed else { return false }
         let empty = !(store.production(target.production)?.hasTake ?? false)
-        return StudioCore.needsAccount(productions: store.productions, signedIn: signedIn, makingNew: empty)
+        return StudioCore.needsAccount(productions: store.productions, signedIn: signedIn, makingNew: empty,
+                                   isShared: { store.share($0) != nil })
     }
 
     /// Leaving the reader ends the session and closes the microphone, as leaving the recorder did. A local, unshared
@@ -395,7 +396,6 @@ struct StudioGate: View {
     let model: StudioModel
     @Environment(AccountStore.self) private var account
     @Environment(AudioPlayer.self) private var player
-    @Environment(CatalogStore.self) private var catalog
 
     var body: some View {
         VStack(spacing: Spacing.s2) {
@@ -403,13 +403,7 @@ struct StudioGate: View {
                 MicCheckView(check: model.session.check, headphones: model.sound == nil ? model.session.headphones : nil,
                              start: model.startRecording)
             } else if model.needsAccount(signedIn: account.status != .signedOut) {
-                Text("A second production needs an account.").font(TypeRamp.bodyStrong)
-                if catalog.isOnline {
-                    if account.status == .signedOut { SignInButtons().frame(maxWidth: 320) }
-                } else {
-                    Label(Connectivity.offlineLine, systemImage: "wifi.slash")
-                        .font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
-                }
+                SecondDramaRefusal()
             } else {
                 switch model.gate {
                 case .ready where model.sound == nil:

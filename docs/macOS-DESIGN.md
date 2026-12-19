@@ -382,6 +382,13 @@ only here:
   share sheet and **Save as Text…**, the system save panel (`fileExporter`; the sandbox entitlement is `readwrite`, as
   the class export's save panel already needs), so a file goes where the person says. Leave the Reading is in the
   Reading menu of the room bar; closing the window pauses.
+- **§4.10a Recorded, the file and shared devices** (Decision 100 and 099; the same views and rules as iOS-DESIGN §4.12d
+  items 7 to 14, "native look per platform"). The cast sheet's finished block is **Play**, **Share** (`ShareLink`:
+  the Mac's sharing picker) and **Save a Copy** (`.fileExporter`: the save panel, named `{title}.m4a`); a finished ear
+  drama's page adds Share on its https twin; both play through `AudioPlayer`, so the media keys, Control Center and
+  Now Playing work and the sound goes on when the window is left. Account holds **Clear This Device**, and Sign Out
+  asks to keep or clear listening. The menu-bar File > Save a Copy... and Share... of a Recorded production's window
+  are NOT built yet (SCRATCHPAD); the buttons are in the block. Compiled in the cloud, not seen on a Mac.
 - **§4.11 Adding a script and casting by ear** are iOS-DESIGN §4.21 and §4.22 in a window (the Mac's idiom;
   PLAYS-DESIGN §13; Decision 088.3): **File > New Script…** (⌘N where no document is open), **File > Open Script…**
   (⌘O), a text file dropped on the window or the Dock icon; the parts as an inspector column; the line sheet as a

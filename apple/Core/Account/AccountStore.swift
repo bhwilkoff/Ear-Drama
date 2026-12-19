@@ -38,6 +38,10 @@ final class AccountStore {
         static let lastSync = "account.lastSync"
         /// The user id whose anonymous merge has been sent for this sign-in.
         static let merged = "account.mergedUser"
+        /// Sign-out with Keep: the account the kept listening was last synced to, and when it signed out. Not forgotten
+        /// with the session: the next sign-in reads them (Decision 099).
+        static let keptFor = "account.keptFor"
+        static let signedOutAt = "account.signedOutAt"
         static let all = [since, lastSync, merged]
     }
 
@@ -49,6 +53,7 @@ final class AccountStore {
         self.queue = queue
         self.defaults = defaults
         self.device = device
+        AgeGate.discardLegacy(defaults)
         if !api.config.isAvailable {
             status = .unavailable
         } else if let s = api.storedSession() {
@@ -112,7 +117,11 @@ final class AccountStore {
         do {
             var merged = false
             if defaults.string(forKey: Key.merged) != session.userId {
-                try await upload(all: true)
+                try await upload(all: true, after: Self.mergeAfter(kept: defaults.string(forKey: Key.keptFor),
+                                                                     signedOutAt: defaults.object(forKey: Key.signedOutAt) as? Date,
+                                                                     signingIn: session.userId))
+                defaults.removeObject(forKey: Key.keptFor)
+                defaults.removeObject(forKey: Key.signedOutAt)
                 defaults.set(session.userId, forKey: Key.merged)
                 merged = true
             } else {
@@ -143,10 +152,10 @@ final class AccountStore {
 
     /// `all` is the anonymous merge (POST /v1/sync/merge); otherwise only the
     /// pending rows go, by PUT. At most 500 rows of a kind per upload.
-    private func upload(all: Bool) async throws {
-        let rows = history.syncRows(all: all)
-        var followRows = follows.syncRows(all: all)
-        var queueState = queue.syncState(all: all)
+    private func upload(all: Bool, after: Date? = nil) async throws {
+        let rows = history.syncRows(all: all, after: after)
+        var followRows = follows.syncRows(all: all, after: after)
+        var queueState = queue.syncState(all: all, after: after)
         var chunks = stride(from: 0, to: rows.count, by: SyncUpload.maximumRows).map {
             Array(rows[$0..<min($0 + SyncUpload.maximumRows, rows.count)])
         }
@@ -172,12 +181,37 @@ final class AccountStore {
 
     // MARK: - Sign out and deletion
 
-    /// Ends this sign-in. The device's listening stays; the account's tokens
-    /// and sync state leave.
-    func signOut() async {
+    /// Which kept rows the next sign-in may send (Decision 099): everything when nothing was kept for another
+    /// account, or when the same account signs in again; otherwise only what changed after the sign-out.
+    nonisolated static func mergeAfter(kept: String?, signedOutAt: Date?, signingIn: String) -> Date? {
+        guard let kept, kept != signingIn else { return nil }
+        return signedOutAt
+    }
+
+    /// Ends this sign-in. With `keepingListening` the device's history, queue and follows stay and are remembered as
+    /// this account's; without it they leave the device (the account keeps its copy). Takes, productions and scripts
+    /// are never touched. The account's tokens, sync state and age answer leave either way.
+    func signOut(keepingListening keep: Bool = true) async {
+        let user = api.storedSession()?.userId
         await api.signOut()
         forgetAccountState()
+        AgeGate.forget(account: user, defaults)
+        if keep, let user {
+            defaults.set(user, forKey: Key.keptFor)
+            defaults.set(Date(), forKey: Key.signedOutAt)
+        } else {
+            clearListening()
+        }
         status = api.config.isAvailable ? .signedOut : .unavailable
+    }
+
+    /// History, queue and follows leave this device; the next person starts clean (a shared device).
+    func clearListening() {
+        history.clear()
+        queue.clearAll()
+        follows.clearAll()
+        defaults.removeObject(forKey: Key.keptFor)
+        defaults.removeObject(forKey: Key.signedOutAt)
     }
 
     /// Deletes the account and all its rows at the Worker. An Apple account
@@ -186,6 +220,7 @@ final class AccountStore {
     func deleteAccount(appleAuthorizationCode: String?) async throws {
         isWorking = true
         defer { isWorking = false }
+        let user = api.storedSession()?.userId
         do {
             _ = try await api.deleteAccount(appleAuthorizationCode: appleAuthorizationCode)
         } catch {
@@ -193,6 +228,7 @@ final class AccountStore {
             throw error
         }
         forgetAccountState()
+        AgeGate.forget(account: user, defaults)
         status = .signedOut
     }
 

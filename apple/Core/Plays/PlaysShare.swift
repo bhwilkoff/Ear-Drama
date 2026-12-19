@@ -145,6 +145,21 @@ enum PlaysShare {
         [.open, .silent].contains(rec.part(part).status)
     }
 
+    /// A device that does not hold every take of a Recorded shared play says where they are (§2.14 rule 8): the
+    /// director's chosen name, else "the director's" (a class's play: "your teacher's").
+    static func recordingLine(_ rec: SharedRecord) -> String {
+        let named = rec.members.first(where: \.director)?.displayName?.trimmingCharacters(in: .whitespaces)
+        let whose = named.flatMap { $0.isEmpty ? nil : "\($0)'s" } ?? (rec.classID != nil ? "your teacher's" : "the director's")
+        return "The recording is on \(whose) device."
+    }
+
+    /// The line a cast sheet shows in the finished block's place: nil while the play is not Recorded, or this device
+    /// holds every take (then the block itself stands there).
+    static func recordedElsewhere(_ local: Production, _ script: PlayScript, _ rec: SharedRecord?) -> String? {
+        guard let rec, complete(rec, script), !Relay.isComplete(local, script) else { return nil }
+        return recordingLine(rec)
+    }
+
     /// Every speaking line chosen: the director may publish.
     static func complete(_ rec: SharedRecord, _ script: PlayScript) -> Bool {
         script.scoped(to: rec.range).speechLineIDs.allSatisfy { rec.chosen[$0] != nil }

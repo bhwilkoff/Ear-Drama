@@ -132,6 +132,7 @@ final class AudioPlayer {
     @ObservationIgnored private var notificationTokens: [NSObjectProtocol] = []
     @ObservationIgnored private var lastSaved = Date.distantPast
     @ObservationIgnored private var commandsInstalled = false
+    @ObservationIgnored private var madeAssets: [String: AVAsset] = [:]
     @ObservationIgnored private let leveler: LevelerSwitch
 
     #if os(macOS)
@@ -222,6 +223,25 @@ final class AudioPlayer {
         load(detail, recording: recording, from: offset, queue: queue, rate: speed)
     }
 
+    /// Plays what a person made (PLAYS-DESIGN §2.14, Decision 100): a Recorded play's rendered file, or a published
+    /// ear drama's line files joined in one asset. It is this player's own item, so Now Playing, the remote commands,
+    /// interruptions, seek, speed, sleep and History apply, and it keeps playing when the page is left.
+    static func madeID(_ id: String) -> String { "made-" + id }
+
+    func playMade(id: String, title: String, url: URL? = nil, asset: AVAsset? = nil, duration: Double?, from offset: Double? = nil) {
+        let key = Self.madeID(id)
+        let row = EpisodeRow(id: key, seriesKey: "ear-drama", seriesName: "Ear Drama", airDate: nil, season: nil, number: nil,
+                             title: title, lengthSeconds: duration, rights: "made", rightsBasis: nil, network: nil)
+        let recording = Recording(rank: 0, archiveID: "", url: url ?? URL(fileURLWithPath: "/"), format: "m4a", kbps: nil,
+                                  lengthSeconds: duration, variant: nil, partial: false)
+        if let asset { madeAssets[key] = asset }
+        play(EpisodeDetail(episode: row, sponsor: nil, credits: [], recordings: [recording], rightsLine: nil),
+             from: offset, queue: false)
+    }
+
+    /// Whether the player's item is this made play (a page asks, to show Pause and a position).
+    func isMade(_ id: String) -> Bool { item?.episode.id == Self.madeID(id) }
+
     private func load(_ detail: EpisodeDetail, recording: Recording?, from offset: Double?, queue: Bool, rate: Float?) {
         guard let recording = recording ?? detail.defaultRecording else {
             errorMessage = "No recording survives for this episode."
@@ -301,9 +321,10 @@ final class AudioPlayer {
         // Precise timing fixes that by reading the whole file before the first
         // sound, so only such a file gets it (`StartTiming`); a download reads
         // locally and keeps it.
-        let known: Bool? = source.isLocal ? true : preciseByURL[source.url]
+        let made = madeAssets[detail.episode.id]
+        let known: Bool? = (source.isLocal || made != nil) ? true : preciseByURL[source.url]
         let precise = known == true
-        let asset = AVURLAsset(url: source.url, options: precise ? [AVURLAssetPreferPreciseDurationAndTimingKey: true] : [:])
+        let asset: AVAsset = made ?? AVURLAsset(url: source.url, options: precise ? [AVURLAssetPreferPreciseDurationAndTimingKey: true] : [:])
         let playerItem = AVPlayerItem(asset: asset)
         playerItem.audioTimePitchAlgorithm = .timeDomain
         let serial = ObjectIdentifier(playerItem).hashValue & 0xFFF
@@ -806,6 +827,7 @@ final class AudioPlayer {
     nonisolated static func source(episodeID: String, recording: Recording,
                                    localFile: (String, Recording) -> URL?) -> (url: URL, isLocal: Bool) {
         if let local = localFile(episodeID, recording) { return (local, true) }
+        if recording.url.isFileURL { return (recording.url, true) }
         return (recording.url, false)
     }
 

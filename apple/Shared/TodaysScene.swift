@@ -216,7 +216,7 @@ struct TodaysSceneCard: View {
             await openDoor()
         }
         .onDisappear { reading.stop() }
-        .sheet(isPresented: $asking) { SecondProductionSheet() }
+        .sheet(isPresented: $asking) { SecondProductionSheet { Task { await tryLine() } } }
     }
 
     private func head(ink: Color) -> some View {
@@ -314,7 +314,8 @@ struct TodaysSceneCard: View {
         case .make: true
         case let .resume(id), let .take(id): !(store.production(id)?.hasTake ?? false)
         }
-        if StudioCore.needsAccount(productions: store.productions, signedIn: account.status != .signedOut, makingNew: makingNew) {
+        if StudioCore.needsAccount(productions: store.productions, signedIn: account.status != .signedOut, makingNew: makingNew,
+                                   isShared: { store.share($0) != nil }) {
             asking = true
             return
         }
@@ -337,30 +338,50 @@ struct TodaysSceneCard: View {
     }
 }
 
-/// Signed out, a second production: the reason and the sign-in, in place of the studio (PLAYS-DESIGN §2.3 rule 3).
-struct SecondProductionSheet: View {
+/// Signed out, a second ear drama: the reason and the two ways on, in place of the studio (PLAYS-DESIGN §2.3 rule 3b):
+/// sign in, or delete the one ear drama that counts, which asks as every delete does and then goes on to what was pressed.
+struct SecondDramaRefusal: View {
+    var onDeleted: () -> Void = {}
+    @Environment(PlaysLibrary.self) private var plays
     @Environment(AccountStore.self) private var account
     @Environment(CatalogStore.self) private var catalog
+    @State private var confirming = false
+
+    var body: some View {
+        let store = plays.store
+        let counting = StudioCore.counting(store.productions, isShared: { store.share($0) != nil })
+        VStack(spacing: Spacing.s4) {
+            Text("A second ear drama needs an account.")
+                .font(TypeRamp.bodyStrong)
+                .multilineTextAlignment(.center)
+            if catalog.isOnline {
+                if account.status == .signedOut { SignInButtons().frame(maxWidth: 320) }
+            } else {
+                Label(Connectivity.offlineLine, systemImage: "wifi.slash")
+                    .font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
+            }
+            if counting.count == 1, let only = counting.first {
+                Button("Delete \(only.title)", role: .destructive) { confirming = true }
+                    .deleteProductionDialog(only, isPresented: $confirming, then: onDeleted)
+                    .accessibilityIdentifier("second-delete")
+            }
+        }
+    }
+}
+
+struct SecondProductionSheet: View {
+    var onDeleted: () -> Void = {}
+    @Environment(AccountStore.self) private var account
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: Spacing.s4) {
-                Text("A second production needs an account.")
-                    .font(TypeRamp.bodyStrong)
-                    .multilineTextAlignment(.center)
-                if catalog.isOnline {
-                    SignInButtons().frame(maxWidth: 320)
-                } else {
-                    Label(Connectivity.offlineLine, systemImage: "wifi.slash")
-                        .font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
+            SecondDramaRefusal { dismiss(); onDeleted() }
+                .padding(Spacing.s6)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 }
-            }
-            .padding(Spacing.s6)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-            }
         }
         #if os(macOS)
         .frame(minWidth: 360, minHeight: 240)

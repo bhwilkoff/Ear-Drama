@@ -96,7 +96,8 @@ nonisolated enum MixRenderer {
 
     /// `loadSound` returns the samples of a pack or own cue; without it a timeline that holds one cannot be mixed.
     static func render(_ timeline: MixTimeline, takesFolder: URL, to destination: URL,
-                       loadSound: (@Sendable (SoundSource) throws -> [Float])? = nil) throws {
+                       loadSound: (@Sendable (SoundSource) throws -> [Float])? = nil,
+                       progress: (@Sendable (Double) -> Void)? = nil) throws {
         if let flagged = timeline.placements.first(where: \.bleed) { throw Failure.bleed(lineID: flagged.lineID) }
         if loadSound == nil {
             let unreachable = timeline.sounds.filter { if case .take = $0.src { false } else { true } }.map(\.soundID)
@@ -142,8 +143,11 @@ nonisolated enum MixRenderer {
         do {
             let output = try AVAudioFile(forWriting: partial, settings: settings, commonFormat: .pcmFormatFloat32,
                                          interleaved: false)
+            var written = 0
             try finalChunks(timeline, chunk: chunk, scalar: scalar, load: load, evict: evict) { samples in
                 if let buffer = TakeAudio.buffer(samples, format: format) { try output.write(from: buffer) }
+                written += samples.count
+                progress?(min(1, Double(written) / Double(max(1, timeline.totalFrames))))
             }
             output.close()
         } catch {

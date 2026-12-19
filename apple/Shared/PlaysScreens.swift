@@ -76,7 +76,7 @@ struct StartEarDramaButton: View {
                 Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(Color.semanticError)
             }
         }
-        .sheet(isPresented: $asking) { SecondProductionSheet() }
+        .sheet(isPresented: $asking) { SecondProductionSheet { Task { await start() } } }
     }
 
     /// A production with no take of this play is reused; signed out, a new one while another holds a take asks for an
@@ -89,7 +89,8 @@ struct StartEarDramaButton: View {
             open(empty.id)
             return
         }
-        if StudioCore.needsAccount(productions: store.productions, signedIn: account.status != .signedOut, makingNew: true) {
+        if StudioCore.needsAccount(productions: store.productions, signedIn: account.status != .signedOut, makingNew: true,
+                                   isShared: { store.share($0) != nil }) {
             asking = true
             return
         }
@@ -157,16 +158,6 @@ struct ProductionLink: View {
             }
         }
         .accessibilityElement(children: .combine)
-    }
-}
-
-enum ProductionProgress {
-    static func line(_ production: Production, script: PlayScript?) -> String {
-        if production.isFinished { return "Finished" }
-        guard let script else { return "" }
-        let total = script.speechLineIDs.count
-        let voiced = total - Relay.missingSpeech(production, script).count
-        return "\(voiced) of \(total) lines recorded"
     }
 }
 
@@ -488,10 +479,13 @@ struct CastSheet: View {
 
     var body: some View {
         let rec = shared.record(for: production, in: plays.store)
+        let elsewhere = PlaysShare.recordedElsewhere(production, script, rec)
+        let recorded = elsewhere != nil || Relay.isComplete(production, script)
         List {
             Section {
                 HeadBoard(kicker: "Ear drama", name: production.title, genre: PlayScript.boardGenre, art: nil, first: nil,
-                          last: nil, facts: PlayHead.facts(script), credits: script.authorLineWithYears, castScript: script)
+                          last: nil, facts: PlayHead.facts(script) + [recorded ? "Recorded" : nil],
+                          credits: script.authorLineWithYears, castScript: script)
                     .padding(.horizontal, Spacing.s4)
                     .plainRow()
             }
@@ -505,7 +499,7 @@ struct CastSheet: View {
                 .modifier(CastColumnRows(on: sizeClass == .regular))
             }
             Section {
-                ListenThrough(production: production, script: script)
+                ListenThrough(production: production, script: script, elsewhere: elsewhere)
             }
             .modifier(CastColumnRows(on: sizeClass == .regular))
             SharedProductionSection(production: production, script: script)
@@ -880,28 +874,25 @@ struct PartDetail: View {
 
 // MARK: - Listen through, finish, keep
 
-/// Listen through, any time (C5, C6; §2.6-2.7). A complete play plays its
-/// rendered mix, and hearing it to the end finishes it. An incomplete one runs
-/// the listen plan live: takes from their files, the other speaking lines read
-/// by the device voice, labeled, never stored. Export is there whenever the
-/// play is complete.
+/// Listen through, any time (C5, C6; §2.6-2.7). A complete play is Recorded (§2.14): the finished block leads, with
+/// Play, Share and Save a Copy. An incomplete one runs the listen plan live: takes from their files, the other
+/// speaking lines read by the device voice, labeled, never stored.
 struct ListenThrough: View {
     let production: Production
     let script: PlayScript
+    /// Set where this device does not hold every take of a Recorded shared play: the one fact in the block's place.
+    var elsewhere: String? = nil
     @Environment(PlaysLibrary.self) private var plays
     @Environment(AudioPlayer.self) private var player
-    @State private var mix = MixPlayback()
     @State private var live: LiveListenThrough
-    @State private var mixing = false
     @State private var error: String?
-    @State private var listenedFrom: String?
-    /// Sounds this device lacks, named before a mix or an export (B32 §7); `without` once the person said Export Without Them.
+    /// Sounds this device lacks, named before a mix, a share or a save (B32 §7).
     @State private var lacking: [String] = []
-    @State private var without = false
 
-    init(production: Production, script: PlayScript) {
+    init(production: Production, script: PlayScript, elsewhere: String? = nil) {
         self.production = production
         self.script = script
+        self.elsewhere = elsewhere
         _live = State(initialValue: .system(cast: .production(production.id, script: script)))
     }
 
@@ -910,26 +901,26 @@ struct ListenThrough: View {
         let retake = Relay.needsRetake(production, script).count
         let complete = missing == 0 && retake == 0
         Group {
-            if live.isRunning {
+            if complete {
+                RecordedBlock(production: production, script: script, sources: sources, lacking: lacking)
+            } else if live.isRunning {
                 liveTransport
-            } else if mixing {
-                ProgressView()
-            } else if complete, mix.duration > 0 {
-                transport
             } else {
+                if let elsewhere {
+                    Text(verbatim: elsewhere).foregroundStyle(Color.brandTextMuted)
+                }
                 ActionRow {
                     Button {
-                        if complete { Task { await prepare() } } else { Task { await listenLive() } }
+                        Task { await listenLive() }
                     } label: {
-                        Label(production.isFinished ? "Play" : "Listen through", systemImage: "play.fill")
+                        Label("Listen Through", systemImage: "play.fill")
                     }
                     .pageAction(primary: true)
-                    if complete { export.pageAction() }
                     #if os(iOS) || os(macOS)
                     ReadAlongButton(production: production)
                     #endif
                 }
-                if !complete { PersonalVoiceToggle(live: live) }
+                PersonalVoiceToggle(live: live)
             }
             if missing > 0 {
                 Text(missing == 1 ? "1 line still needs a voice." : "\(missing) lines still need a voice.")
@@ -938,30 +929,13 @@ struct ListenThrough: View {
                 Text(retake == 1 ? "1 line needs a re-take with headphones." : "\(retake) lines need a re-take with headphones.")
                     .foregroundStyle(Color.brandTextMuted)
             }
-            if complete, !lacking.isEmpty, !without {
-                Label(SoundBoard.missingLine(lacking), systemImage: "exclamationmark.triangle").foregroundStyle(Color.semanticWarning)
-                HStack {
-                    Button("Export Without Them") { without = true }.buttonStyle(.play(.way))
-                    Button("Cancel") { lacking = [] }.buttonStyle(.play(.way))
-                }
-            }
             if let error {
                 Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(Color.semanticError)
             }
         }
         .task(id: production.chosenFingerprint) { lacking = missingSounds() }
-        .onChange(of: mix.reachedEnd) { _, ended in
-            guard ended, !mix.skipped, let from = listenedFrom else { return }
-            plays.store.markListenedThrough(production.id, fingerprint: from)
-        }
-        .onChange(of: production.chosenFingerprint) {
-            mix.stop()
-            live.stop()
-        }
-        .onDisappear {
-            mix.stop()
-            live.stop()
-        }
+        .onChange(of: production.chosenFingerprint) { live.stop() }
+        .onDisappear { live.stop() }
     }
 
     private var sources: SoundSources? {
@@ -979,43 +953,6 @@ struct ListenThrough: View {
             return MissingSounds.names(ids, in: production, plays: plays)
         } catch {
             return []
-        }
-    }
-
-    @ViewBuilder private var export: some View {
-        if lacking.isEmpty || without {
-            ShareLink(item: MixExport(store: plays.store, productionID: production.id, sources: sources, withoutMissing: without),
-                      preview: SharePreview(production.title)) {
-                ActionLabel(title: "Export", systemImage: "square.and.arrow.up")
-            }
-        }
-    }
-
-    private var transport: some View {
-        VStack(alignment: .leading, spacing: Spacing.s2) {
-            HStack(spacing: Spacing.s4) {
-                Button {
-                    player.pause()
-                    mix.toggle()
-                } label: {
-                    Label(mix.isPlaying ? "Pause" : "Play", systemImage: mix.isPlaying ? "pause.fill" : "play.fill")
-                        .foregroundStyle(Color.brandPrimary)
-                }
-                .tint(Color.brandPrimary)
-                #if os(iOS)
-                .sensoryFeedback(Haptic.selection.feedback, trigger: mix.isPlaying)
-                #endif
-                export
-            }
-            TimelineView(.periodic(from: .now, by: 0.5)) { _ in
-                if production.isFinished {
-                    Slider(value: Binding(get: { mix.currentTime }, set: { mix.seek(to: $0) }), in: 0...max(mix.duration, 1))
-                        .accessibilityLabel("Position")
-                } else {
-                    ProgressView(value: min(mix.currentTime, mix.duration), total: max(mix.duration, 1))
-                }
-            }
-            .tint(Color.brandPrimary)
         }
     }
 
@@ -1040,27 +977,8 @@ struct ListenThrough: View {
         .tint(Color.brandPrimary)
     }
 
-    private func prepare() async {
-        mixing = true
-        defer { mixing = false }
-        do {
-            let sources = sources
-            if !lacking.isEmpty, !without { return }
-            let url = try await plays.store.renderMix(production.id, resolveSound: sources?.resolver,
-                                                      loadSound: sources?.loader, withoutMissing: without)
-            listenedFrom = plays.store.production(production.id)?.chosenFingerprint
-            try mix.load(url)
-            error = nil
-            player.pause()
-            mix.toggle()
-        } catch {
-            self.error = error.localizedDescription
-        }
-    }
-
     private func listenLive() async {
         guard let latest = plays.store.production(production.id) else { return }
-        mix.stop()
         player.pause()
         error = nil
         let store = plays.store
@@ -1097,25 +1015,6 @@ private struct PersonalVoiceToggle: View {
                     live.usesPersonalVoice = status == .authorized
                 }
             })
-        }
-    }
-}
-
-/// The mix as the share sheet asks for it: rendered first when it is missing
-/// or stale (§2.7).
-nonisolated struct MixExport: Transferable {
-    let store: ProductionStore
-    let productionID: String
-    /// Where the Sound part's pack and own sounds are read from (B32), nil for a production with no sound.
-    var sources: SoundSources? = nil
-    var withoutMissing = false
-
-    static var transferRepresentation: some TransferRepresentation {
-        FileRepresentation(exportedContentType: .mpeg4Audio) { export in
-            let s = export.sources
-            return SentTransferredFile(try await export.store.exportMix(
-                export.productionID, resolveSound: s?.resolver,
-                loadSound: s?.loader, withoutMissing: export.withoutMissing))
         }
     }
 }

@@ -96,6 +96,9 @@ struct SharedPlayScreen_tvOS: View {
         List {
             Section {
                 Text(rec.title).font(TypeRamp.pageTitle)
+                if let script, PlaysShare.complete(rec, script), PlaysShare.archiveLine(rec) == nil {
+                    Text("Recorded").foregroundStyle(Color.brandTextMuted)
+                }
                 if let script {
                     Button {
                         if live.isRunning { live.stop() } else { Task { await listen(rec, script) } }

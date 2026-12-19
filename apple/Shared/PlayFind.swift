@@ -317,7 +317,8 @@ struct SceneCard: View {
         let range = ProductionRange(from: s.line, to: to)
         let store = plays.store
         if let have = store.newest(of: hit.row.id, range: range) { open(have.id); return }
-        if StudioCore.needsAccount(productions: store.productions, signedIn: account.status != .signedOut, makingNew: true) {
+        if StudioCore.needsAccount(productions: store.productions, signedIn: account.status != .signedOut, makingNew: true,
+                                   isShared: { store.share($0) != nil }) {
             asking = true
             return
         }
@@ -373,7 +374,7 @@ struct SceneCard: View {
         .accessibilityIdentifier("scene-card")
         if s.to != nil { ReadTileButton(scriptID: hit.row.id, title: s.heading ?? hit.row.title, line: s.line) }
         }
-        .sheet(isPresented: $asking) { SecondProductionSheet() }
+        .sheet(isPresented: $asking) { SecondProductionSheet { Task { await door() } } }
     }
 
     #if os(macOS)

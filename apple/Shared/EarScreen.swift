@@ -6,7 +6,7 @@ import SwiftUI
 // in lines, the episode in the app's own player, the line being said outlined, and the parts in reach. What a tap does
 // is EarCore's; what is kept is OwnScripts'. It proposes no speaker. Not on the TV.
 
-/// Record This on an episode with no castable script: it stands only when it is sure to open (the transcript's times
+/// Cast by Ear on an episode with no castable script: it stands only when it is sure to open (the transcript's times
 /// were read, or a casting was begun here). 88% of episodes have no transcript, and nothing is said of them.
 struct EarDoor: View {
     let episodeID: String
@@ -14,7 +14,7 @@ struct EarDoor: View {
 
     var body: some View {
         // A Button, not a link: a List draws a link as a row of its own.
-        Button { app.push(PlayRoute.cast(episodeID)) } label: { Label("Record This", systemImage: "mic") }
+        Button { app.push(PlayRoute.cast(episodeID)) } label: { Label("Cast by Ear", systemImage: "waveform") }
             .pageAction(primary: true)
             .accessibilityIdentifier("ear-door")
     }
@@ -45,15 +45,15 @@ struct EarScreen: View {
         Group {
             switch phase {
             case .loading:
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).accessibilityLabel("Loading").navigationTitle("Record This")
+                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).accessibilityLabel("Loading").navigationTitle("Cast by Ear")
             case .missing:
-                EmptyState("Not in the catalog.", systemImage: "questionmark.square.dashed").navigationTitle("Record This")
+                EmptyState("Not in the catalog.", systemImage: "questionmark.square.dashed").navigationTitle("Cast by Ear")
             case .failed:
                 VStack(spacing: Spacing.s3) {
                     EmptyState(catalog.isOnline ? "This did not load." : "You are offline.", systemImage: catalog.isOnline ? "exclamationmark.triangle" : "wifi.slash")
                     Button("Try Again") { Task { await load() } }.buttonStyle(.bordered)
                 }
-                .navigationTitle("Record This")
+                .navigationTitle("Cast by Ear")
             case let .ready(model):
                 EarPage(model: model)
             }
@@ -487,6 +487,10 @@ private struct EarDock: View {
 
     var body: some View {
         VStack(spacing: Spacing.s1) {
+            if model.parts.isEmpty {
+                Text("Name the first voice you hear.").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
             if model.parts.count > 4 {
                 ScrollViewReader { proxy in
                     ScrollView { chips }

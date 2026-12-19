@@ -378,6 +378,17 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   answer is stored per device where WEB-DESIGN §4.10d item 10 and ruling 099 say per account (package P04);
   "Record this" keeps its name (renaming it is the owner's call). Apple and Android: P13-PORT-NOTES.md.
 
+### Tick 23, 2026-12-19: Recorded, the file, one player and shared devices on Apple (P05; 1.2.32)
+- am:A16, ga:G1 to G4, G9, am:A3, A11, R3 closed in code: Play, Share, Save a Copy and a Mixing bar; an M4A
+  named by `mixFileName` (the golden passes with mutants); a finished drama plays through `AudioPlayer`
+  with Now Playing, remote commands and seek; it can be shared; the age answer is per account; Sign Out
+  asks Keep or Clear; Clear This Device; Move Here gone, New Code added. The plays check is green in the
+  cloud and every mutant fails its suite. Not on a device or a Mac.
+- Open: the Mac menu-bar Save a Copy and Share; the class-device mode that clears when a seat leaves; no
+  automated test covers New Code or the removal of Move Here; the cloud tests compile Core and Tests only,
+  so the new Shared views were built but not run; the plays check now takes about 30 minutes after its
+  tests (limit 75): watch it.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

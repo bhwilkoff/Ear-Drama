@@ -83,6 +83,21 @@ struct AppleSignInButton: View {
     }
 }
 
+/// Sign Out asks about this device's listening (Decision 099, iOS-DESIGN §4.13): Keep merges it only into the same
+/// account later; Clear removes history, queue and follows from the device. Takes, productions and scripts stay.
+struct SignOutModifier: ViewModifier {
+    @Environment(AccountStore.self) private var account
+    @Binding var isPresented: Bool
+
+    func body(content: Content) -> some View {
+        content.confirmationDialog("Sign Out", isPresented: $isPresented, titleVisibility: .visible) {
+            Button("Keep Listening on This Device") { Task { await account.signOut(keepingListening: true) } }
+            Button("Clear Listening from This Device", role: .destructive) { Task { await account.signOut(keepingListening: false) } }
+            Button("Cancel", role: .cancel) {}
+        }
+    }
+}
+
 /// The confirmation, then (for an Apple account) a fresh authorization code,
 /// then the deletion.
 struct DeleteAccountModifier: ViewModifier {
@@ -117,6 +132,7 @@ struct DeleteAccountModifier: ViewModifier {
 struct AccountScreen: View {
     @Environment(AccountStore.self) private var account
     @State private var confirmDelete = false
+    @State private var confirmSignOut = false
 
     var body: some View {
         List {
@@ -132,13 +148,15 @@ struct AccountScreen: View {
             case .signedIn(let provider):
                 AccountStatusSection(provider: provider)
                 Section {
-                    Button("Sign Out") { Task { await account.signOut() } }
+                    Button("Sign Out") { confirmSignOut = true }
+                        .modifier(SignOutModifier(isPresented: $confirmSignOut))
                     Button("Delete Account", role: .destructive) { confirmDelete = true }
                         .modifier(DeleteAccountModifier(isPresented: $confirmDelete))
                 }
                 .disabled(account.isWorking)
             }
             ExportSection()
+            Section { ClearDeviceButton() }
         }
         .pageMargins()
         .navigationTitle("Account")

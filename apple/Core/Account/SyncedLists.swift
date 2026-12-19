@@ -7,10 +7,13 @@ import Observation
 // rows and apply the Worker's rows back, last write wins per row.
 
 extension ListeningHistory {
-    /// The pending rows, or everything kept (`all`, the anonymous merge).
-    func syncRows(all: Bool = false) -> [HistoryRow] {
-        let ids = all ? Set(entries.keys).union(removals.keys) : pending
+    /// The pending rows, or everything kept (`all`, the anonymous merge); with `after`, only rows changed since then
+    /// (a merge into an account other than the one the kept listening was last synced to). A play someone made
+    /// (`AudioPlayer.madeID`) stays on this device.
+    func syncRows(all: Bool = false, after: Date? = nil) -> [HistoryRow] {
+        let ids = (all ? Set(entries.keys).union(removals.keys) : pending).filter { !$0.hasPrefix(AudioPlayer.madeID("")) }
         return ids.sorted().compactMap { id in
+            if let after, max(entries[id]?.updatedAt ?? .distantPast, removals[id] ?? .distantPast) <= after { return nil }
             if let e = entries[id] {
                 return HistoryRow(episodeId: id, position: e.position, duration: e.duration,
                                   finished: e.finished, deleted: false, updatedAt: e.updatedAt.millis)
@@ -85,9 +88,10 @@ final class FollowedSeries {
         return on
     }
 
-    func syncRows(all: Bool = false) -> [FollowRow] {
+    func syncRows(all: Bool = false, after: Date? = nil) -> [FollowRow] {
         (all ? Set(states.keys) : pending).sorted().compactMap { key in
-            states[key].map { FollowRow(seriesId: key, following: $0.following, updatedAt: $0.updatedAt.millis) }
+            if let after, (states[key]?.updatedAt ?? .distantPast) <= after { return nil }
+            return states[key].map { FollowRow(seriesId: key, following: $0.following, updatedAt: $0.updatedAt.millis) }
         }
     }
 
@@ -127,6 +131,13 @@ final class FollowedSeries {
         }
         if !moved.isEmpty { save() }
         return moved.count
+    }
+
+    /// Clear Listening from This Device: every follow leaves, and nothing is sent for it.
+    func clearAll() {
+        states = [:]
+        pending = []
+        save()
     }
 
     private func save() {
@@ -204,8 +215,9 @@ final class ListeningQueue {
 
     /// The queue to upload: only a change made here (or, for the merge, a
     /// non-empty queue), so a device never empties another's.
-    func syncState(all: Bool = false) -> QueueState? {
+    func syncState(all: Bool = false, after: Date? = nil) -> QueueState? {
         guard let updatedAt, all ? !items.isEmpty : dirty else { return nil }
+        if let after, updatedAt <= after { return nil }
         return QueueState(items: items, updatedAt: updatedAt.millis)
     }
 
@@ -244,6 +256,15 @@ final class ListeningQueue {
     func markSynced(_ sent: QueueState) {
         if let updatedAt, updatedAt.millis <= sent.updatedAt { dirty = false }
         save()
+    }
+
+    /// Clear Listening from This Device: the queue leaves, and nothing is sent for it.
+    func clearAll() {
+        items = []
+        updatedAt = nil
+        dirty = false
+        save()
+        onChange?()
     }
 
     private func save() {
