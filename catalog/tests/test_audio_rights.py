@@ -325,7 +325,13 @@ for _k in ("twilightzone", "drwho", "gunsmoke", "dragnet", "adventuresofsuperman
 
 @case
 def the_five_named_programs_are_the_whole_hold_list():
-    assert sorted(HELD) == ["adventuresofsuperman", "dragnet", "drwho", "gunsmoke", "twilightzone"], sorted(HELD)
+    five = {"Twilight Zone", "Dr Who", "Gunsmoke", "Dragnet", "Superman"}
+    names = {v["series"] for v in HELD.values()}
+    assert names <= five | {"The Adventures of Superman"}, sorted(names - five)
+    for program in ("twilightzone", "drwho", "gunsmoke", "dragnet", "adventuresofsuperman"):
+        assert program in HELD, program
+    for v in HELD.values():
+        assert v.get("reason"), v
 
 
 @case

@@ -18,6 +18,8 @@ run "Apple design rules"      python3 tools/test_apple_design_rules.py
 run "no third-party code"     node tools/test_no_third_party_code.mjs
 run "design tokens"           node tools/test_design_tokens.mjs
 run "no secrets"              python3 tools/test_no_secrets.py
+run "audio rights (catalog)"  python3 catalog/tests/test_audio_rights.py
+run "script rights (catalog)" python3 catalog/tests/test_script_rights.py
 if [ -f .git/MERGE_HEAD ]; then
   if git diff --name-only --diff-filter=U | grep -q .; then echo "FAIL  unresolved merge conflicts"; fail=1; fi
 fi
