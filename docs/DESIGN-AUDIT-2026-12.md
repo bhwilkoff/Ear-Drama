@@ -202,6 +202,8 @@ opens on a large blank square where its label should be (to trace). No app code 
   Show Code, `/read` and `/parts`. Compiles on iOS, macOS and tvOS. **No screen seen**, and the
   builder's Swift tests had run nowhere, so the Join and deep-link suites now run in
   `apple-plays-check.yml`. The site-association file gains `/read` for the https link.
+- **My miss**: that merge was pushed with `tools/test_deep_links.mjs` red (the Android manifest did not
+  claim `/read`); fixed in the next commit (1.2.21). A check's result is read before the commit, not after.
 - Fixed at the merge: Apple had invented "A class needs an account."; the web's words are "Classes need
   an account.". Open: a pasted Listen Together link is refused (Apple has no route for it); A14's
   room-kind probe relies on the Worker's order of refusals.
