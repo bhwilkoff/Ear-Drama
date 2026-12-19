@@ -1643,6 +1643,8 @@ web app follows today.
      lines** appears beside Fill evenly: each name with nothing takes a run of lines from the heaviest
      holder, halved at the middle of its words (`ReadCore.shareLines`, by the script's numbers, never
      by the reader). Walk WK-01, 2026-12-19.
+     The share card (item 1, the Here sheet) carries **Show on screen** where the browser has full
+     screen: the card alone, its QR code and code sized to the window, a click or Escape leaves (WK-09).
   7. **Review**: while the class page is open and shown the teacher's device holds the pickup
      (`GET .../takes/inbox`) so seats' takes pass through to it (Decision 082; nothing waits on
      the Worker); a hidden tab holds none, and after 30 minutes with no take the pickup stops and

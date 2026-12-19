@@ -318,6 +318,21 @@ def main():
             if not f['other'] or f['other']['words'] != 'On another device' or f['other']['live']:
                 bad(f'a take this device does not hold: {f["other"]}')
             shot('class')
+            # The projector view (WK-09): the share card offers Show on screen, and in full screen the code is as large as the window.
+            if ev("document.fullscreenEnabled"):
+                if not ev("!!document.querySelector('#class-body .sc-screen')"): bad('the class code card does not offer Show on screen (WK-09)')
+                else:
+                    ev("document.querySelector('#class-body .sc-screen').click()")
+                    entered = False
+                    for _ in range(15):
+                        if ev('!!document.fullscreenElement'): entered = True; break
+                        time.sleep(0.2)
+                    if entered:
+                        size_of = json.loads(ev("JSON.stringify((() => { const q = document.fullscreenElement.querySelector('.qr').getBoundingClientRect(), c = document.fullscreenElement.querySelector('.sc-code').getBoundingClientRect(); return { qr: Math.round(q.width), code: Math.round(c.height), vw: innerWidth, vh: innerHeight }; })())"))
+                        if size_of['qr'] < min(size_of['vw'], size_of['vh']) * 0.4: bad(f'in full screen the QR code is {size_of["qr"]} px in a {size_of["vw"]} by {size_of["vh"]} window')
+                        ev("document.exitFullscreen()")
+                    else: print('  (full screen did not open in this headless Chrome: the scaling is not measured)')
+            else: print('  (no full screen in this headless Chrome: Show on screen is not asserted)')
 
             # ---- The reload (W03): what was received is still here and plays ----
             go('?class=C1&mute=1')
