@@ -111,8 +111,8 @@ def main():
                 if ev(f"{DOC}.documentElement.scrollWidth > {WIN}.innerWidth"):
                     bad.append('the cast sheet scrolls sideways')
                 shot('sheet', w, dark)
-                ev(f"(() => {{ const b = [...{DOC}.querySelectorAll('form.take-form button[type=submit]')][0]; if (b) b.click(); }})()")
-                if not wait(r'Start recording|Headphones|headphones'):
+                ev(f"(() => {{ const b = {DOC}.querySelector('button.btn-primary[aria-label^=\"Take part\"], button[aria-label^=\"Take part\"]'); if (b) b.click(); }})()")
+                if not wait(r'Start recording'):
                     bad.append('Take part did not land in the studio')
                 lines = ev(f"JSON.stringify([...{DOC}.querySelectorAll('.rd-line[data-line]')].map(n => n.dataset.line))")
                 ids = json.loads(lines or '[]')

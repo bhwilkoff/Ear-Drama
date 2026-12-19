@@ -6,6 +6,7 @@ Reads the live catalog (network) in headless Chrome, muted; never presses Play.
 
     python3 tools/web_fit_pages.py              # exit 1 on any problem
     python3 tools/web_fit_pages.py --shots DIR  # also write a PNG per frame
+    python3 tools/web_fit_pages.py --widths 375,1440   # only these widths (default: 320, 375, 390, 430 and each item page's own)
 
 Negative control: delete the `.g-round` rule from css/styles.css; a person's window stops being round and the check fails.
 
@@ -31,12 +32,30 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import web_run  # noqa: E402
 
+ZONE = 'America/Denver'
+
+
 def after_the_evening():
-    """An instant (ISO, UTC) one hour after today's published evening ends, for the harness's ?now= door."""
-    import datetime, urllib.request
-    day = json.load(urllib.request.urlopen('https://eardrama.org/data/tonight.json', timeout=30))['days'][time.strftime('%Y-%m-%d')]
+    """An instant (ISO, UTC) a minute after today's published evening ends, for the harness's ?now= door. Today is the
+    day in ZONE, and the browser is pinned to ZONE, so the page and this agree on which evening is tonight on any runner."""
+    import datetime, urllib.request, zoneinfo
+    today = datetime.datetime.now(zoneinfo.ZoneInfo(ZONE)).strftime('%Y-%m-%d')
+    day = json.load(urllib.request.urlopen('https://eardrama.org/data/tonight.json', timeout=30))['days'][today]
     last = max(datetime.datetime.fromisoformat(s['utc_end'].replace('Z', '+00:00')) for s in day['slots'])
-    return (last + datetime.timedelta(hours=1)).strftime('%Y-%m-%dT%H:%M:%SZ')
+    return (last + datetime.timedelta(minutes=1)).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+
+def person_routes():
+    """A person with a portrait and one without, chosen from the published voices (never pinned: a name's art changes)."""
+    import urllib.request
+    voices = json.load(urllib.request.urlopen('https://eardrama.org/data/index/voices.json', timeout=30))
+    VF = {k: i for i, k in enumerate(voices['fields'])}
+    vs = sorted(voices['rows'], key=lambda v: (-(v[VF['episodes']] or 0), v[VF['id']]))
+    face = next(v for v in vs if v[VF['art']])
+    bare = next(v for v in vs if not v[VF['art']])
+    last = lambda v: re.escape(v[VF['name']].split()[-1])
+    return [('person-portrait', f"?person={face[VF['id']]}&mute=1", last(face), '.g-head .g-window img', 1),
+            ('person-monogram', f"?person={bare[VF['id']]}&mute=1", last(bare), '.g-head .g-window[data-fill="block"]', 1)]
 
 
 def item_routes():
@@ -101,15 +120,13 @@ STUB = r"""(() => {
   };
 })()"""
 
-ROUTES = [('stations', '?view=radio&mute=1', r'Stations', '.station.g-row', 1),
+STATIC_ROUTES = [('stations', '?view=radio&mute=1', r'Stations', '.station.g-row', 1),
           ('stations-ended', '?view=radio&mute=1&now=' + after_the_evening(), r'Stations',
            '.station.g-row .station-go[aria-label^="Replay"]', 1),
           ('surprise', '?view=surprise&mute=1', r'Surprise', '.pick .g-head', 2),
           ('search', '?view=search&q=welles&mute=1', r'People', '#search-body .g-row .g-window', 2),
           ('search-filtered', '?view=search&q=welles&genre=drama&mute=1', r'Episodes', '#search-body .ep-list .g-row', 2),
-          ('episode-air', '?item=xminusone%7C1956-04-24&mute=1', r'On the air', '.g-face .g-window[data-fill="block"]', 1),
-          ('person-portrait', '?person=otrr:6237&mute=1', r'Webb', '.g-head .g-window img', 1),
-          ('person-monogram', '?person=otrr:6267&mute=1', r'Welles', '.g-head .g-window[data-fill="block"]', 1)]
+          ('episode-air', '?item=xminusone%7C1956-04-24&mute=1', r'On the air', '.g-face .g-window[data-fill="block"]', 1)]
 JS = r"""(async () => {
   const bad = [];
   await new Promise(r => setTimeout(r, 2500));
@@ -200,6 +217,7 @@ def main():
 
     def call(self, method, params=None, timeout=20):
         if method == 'Page.navigate':
+            orig(self, 'Emulation.setTimezoneOverride', {'timezoneId': ZONE})
             orig(self, 'Emulation.setEmulatedMedia', {'features': [
                 {'name': 'prefers-color-scheme', 'value': 'dark' if state['dark'] else 'light'}]})
             if state['stub']:
@@ -213,7 +231,10 @@ def main():
     problems = 0
     try:
         only = sys.argv[sys.argv.index('--only') + 1] if '--only' in sys.argv else None
-        routes = [(n, q, r, s, (320, 375, 390, 430), {}) for n, q, r, s, _ in ROUTES] + item_routes()
+        given = tuple(int(x) for x in sys.argv[sys.argv.index('--widths') + 1].split(',')) if '--widths' in sys.argv else None
+        routes = [(n, q, r, s, given or (320, 375, 390, 430), {}) for n, q, r, s, _ in STATIC_ROUTES + person_routes()] + item_routes()
+        if given:
+            routes = [(n, q, r, s, tuple(w for w in ws if w in given), st) for n, q, r, s, ws, st in routes]
         for name, query, ready, sel, widths, stub in routes:
             if only and not name.startswith(only):
                 continue

@@ -25,7 +25,6 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import web_run  # noqa: E402
 
 WIDTHS = (320, 375, 430, 1440)
-LIB = os.path.join(ROOT, 'catalog', 'out', 'plays-library')
 BUNDLE = os.path.join(ROOT, 'catalog', 'plays', 'castable-scripts.json')
 
 
@@ -36,11 +35,6 @@ def pick_script():
     def ok(s):
         heads = len(s.get('sections', [])) + sum(1 for l in s['lines'] if l['kind'] != 'speech' and P.section_level(l.get('source')))
         return heads >= 4 and max((r['lines'] for r in s['roles']), default=0) >= 20
-    if os.path.exists(os.path.join(LIB, 'index.json')):
-        for row in json.load(open(os.path.join(LIB, 'index.json')))['plays']:
-            s = json.load(open(os.path.join(LIB, row['path'])))['scripts'][0]
-            if ok(s):
-                return s
     for s in json.load(open(BUNDLE))['scripts']:
         if ok(s):
             return s
@@ -68,16 +62,17 @@ STATE = r"""(() => {
 
 def main():
     shots = sys.argv[sys.argv.index('--shots') + 1] if '--shots' in sys.argv else None
-    data = sys.argv[sys.argv.index('--data') + 1] if '--data' in sys.argv else (
-        None if os.path.isdir(os.path.join(ROOT, 'catalog', 'out')) else 'https://eardrama.org/data/')
+    data = sys.argv[sys.argv.index('--data') + 1] if '--data' in sys.argv else None
     if shots:
         os.makedirs(shots, exist_ok=True)
     widths = [int(x) for x in sys.argv[sys.argv.index('--widths') + 1].split(',')] if '--widths' in sys.argv else WIDTHS
     script = pick_script()
     work = tempfile.mkdtemp(prefix='fit-reader-')
     for f in os.listdir(ROOT):
-        if f not in ('index.html', '.git', 'build', 'android', 'apple', 'docs', 'worker', 'windows'):
+        if f not in ('index.html', '.git', 'build', 'android', 'apple', 'docs', 'worker', 'windows', 'data'):
             os.symlink(os.path.join(ROOT, f), os.path.join(work, f))
+    os.makedirs(os.path.join(work, 'data', 'plays'))
+    os.symlink(BUNDLE, os.path.join(work, 'data', 'plays', 'castable-scripts.json'))
     html = open(os.path.join(ROOT, 'index.html')).read()
     if data:
         html = html.replace('<meta name="ed-data" content="data/">', f'<meta name="ed-data" content="{data}">', 1)

@@ -339,6 +339,18 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
 - Open: WK-03 and WK-04 (suspected cost) need a measurement, not a guess; the seat UIs on Apple and
   Android should drop "Move here" and add a rotate-code action (Package P06/P07).
 
+### Tick 20, 2026-12-19: the web fit gates are green, and run on every push (G1; 1.2.30)
+- All five red gates repaired, each with its cause: own (three stale assertions and a missing fixture),
+  ear (the headphones step), marks (a gate bug: a leading apostrophe), pages (pinned a person who now has
+  a portrait), reader (served live data without the script it picked). Beyond them: scene, along and the
+  Stations-ended gate (it failed on a UTC runner; the browser is pinned to America/Denver). One REAL
+  product bug found at 1440 px and fixed: the Surprise names were clipped.
+- `tools/web_fit_all.py` runs every gate and fails on a gate with no verdict or no checks;
+  `.github/workflows/web-fit.yml` runs 8 shards at 375 and 1440 on every push that touches the site (20
+  gates, 374 checks, about 13 minutes, frames kept on failure). Each repaired gate was seen to fail on a
+  planted defect. The catalog-reading gates still read eardrama.org/data: a preflight names the failure.
+- The cloud run is the signal from now on: a change to the site is not done until `web-fit` is green.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

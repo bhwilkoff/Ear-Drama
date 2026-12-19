@@ -225,10 +225,10 @@ def main():
             nxt = ev(NOW)
             if nxt <= lit:
                 bad(f'Next did not move on ({lit} -> {nxt})')
-            ev("document.querySelector('.rd-t-prev').click()")
-            time.sleep(0.3)
-            if ev(NOW) >= nxt:
+            # Read in the same turn as the click: a playing line is over at once with the stub voice, and the reading walks on.
+            if ev(f"(() => {{ document.querySelector('.rd-t-prev').click(); return {NOW}; }})()") >= nxt:
                 bad('Previous did not move back')
+            time.sleep(0.3)
             # 6. Speed: kept, and the next line at the new rate.
             ev("(() => { const s = document.querySelector('.rd-speed'); s.value = '2'; s.dispatchEvent(new Event('change')); })()")
             if ev("localStorage.getItem('ed.along.speed')") != '2':

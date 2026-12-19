@@ -122,7 +122,7 @@ STUB = r"""(() => {
 
 def launch(profile):
     proc = subprocess.Popen(
-        [web_run.CHROME, '--headless=new', '--disable-gpu', '--hide-scrollbars', '--mute-audio', '--no-first-run',
+        [web_run.CHROME, *web_run.NO_SANDBOX, '--headless=new', '--disable-gpu', '--hide-scrollbars', '--mute-audio', '--no-first-run',
          '--no-default-browser-check', '--autoplay-policy=no-user-gesture-required', '--disable-features=Translate,MediaRouter',
          '--remote-debugging-port=0', f'--user-data-dir={profile}', 'about:blank'],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)

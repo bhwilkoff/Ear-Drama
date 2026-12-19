@@ -18,13 +18,18 @@ handshake plus masked frames. No new dependency for the repo to carry.
 import base64
 import json
 import os
+import shutil
 import socket
 import struct
 import subprocess
 import time
 import urllib.request
 
-CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+CHROME = next((c for c in (os.environ.get("CHROME_BIN"), "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+                           shutil.which("google-chrome"), shutil.which("chromium")) if c and os.path.exists(c)),
+              "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
+# A CI runner's Chrome cannot make its sandbox (unprivileged user namespaces are off); a private headless instance on a throwaway profile needs none.
+NO_SANDBOX = ["--no-sandbox"] if os.environ.get("CI") else []
 
 
 class WS:
@@ -110,7 +115,7 @@ class Browser:
         # Muted unless a run opts in: a render of Now Playing pressed Play and an
         # episode played aloud on the owner's Mac (2026-10-30). Ask before audible=True.
         self.proc = subprocess.Popen(
-            [CHROME, f"--remote-debugging-port={port}", f"--user-data-dir={profile}",
+            [CHROME, *NO_SANDBOX, f"--remote-debugging-port={port}", f"--user-data-dir={profile}",
              "--no-first-run", "--no-default-browser-check",
              *([] if audible else ["--mute-audio"]),
              "--disable-features=Translate,MediaRouter",
