@@ -2,6 +2,7 @@ package com.example.appname.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import com.example.appname.ui.PrimaryButton
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,7 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
-import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -149,7 +150,7 @@ fun PartsScreen(onBack: () -> Unit, onRecord: OpenStudio) {
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(Spacing.S4.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
             if (asking || homeSeats.load().isEmpty()) {
                 OutlinedTextField(classCode, { classCode = it.uppercase() }, label = { Text("Class code") }, singleLine = true)
-                Button(onClick = {
+                PrimaryButton(onClick = {
                     scope.launch {
                         failure = null
                         try { seatList = wire.seatList(classCode) } catch (e: CancellationException) { throw e } catch (e: Exception) { failure = say(e) }
@@ -179,6 +180,14 @@ fun PartsScreen(onBack: () -> Unit, onRecord: OpenStudio) {
             } else if (loaded && blocks.isEmpty() && failure == null) {
                 Text("No parts yet.", style = MaterialTheme.typography.bodySmall)
             }
+            fun mineOf(b: Block, part: String): List<com.example.appname.plays.ScriptLine> {
+                val mine = RelayCore.assignedLines(b.script.lines.map { it.id to it.part.raw }, b.production.assignments).toSet()
+                return b.script.lines.filter { it.part.raw == part && it.id in mine }
+            }
+            fun sentOf(b: Block, lines: List<com.example.appname.plays.ScriptLine>) = lines.count { line -> b.production.takes.any { it.chosen && it.lineID == line.id } }
+            val leadAt = blocks.firstNotNullOfOrNull { b ->
+                b.production.assignments.map { it.part }.distinct().firstOrNull { part -> mineOf(b, part).let { sentOf(b, it) < it.size } }?.let { b.production.id to it }
+            }
             blocks.forEach { b ->
                 SectionHeader("${b.seat.label} · ${b.className}")
                 Text(b.production.title, style = MaterialTheme.typography.titleMedium)
@@ -186,14 +195,22 @@ fun PartsScreen(onBack: () -> Unit, onRecord: OpenStudio) {
                 val mine = RelayCore.assignedLines(cast, b.production.assignments).toSet()
                 b.production.assignments.map { it.part }.distinct().forEach { part ->
                     val lines = b.script.lines.filter { it.part.raw == part && it.id in mine }
+                    val sent = sentOf(b, lines)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        Text("${PartID(part).title} · ${lines.size} ${if (lines.size == 1) "line" else "lines"}", style = MaterialTheme.typography.titleMedium)
-                        Button(onClick = {
-                            val local = store.findShared(b.production.id) ?: store.create(b.script)
-                            relay.linkSeat(local.id, b.production.id, b.seat.classId, b.seat.label, b.key, b.production.assignments)
-                            scope.launch { relay.kick(local.id) }
-                            onRecord(b.script.id, null, local.id, part)
-                        }) { Text("Record") }
+                        Column(Modifier.weight(1f)) {
+                            Text("${PartID(part).title} · ${lines.size} ${if (lines.size == 1) "line" else "lines"}", style = MaterialTheme.typography.titleMedium)
+                            Text("$sent of ${lines.size} sent", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        if (sent < lines.size) {
+                            val open = {
+                                val local = store.findShared(b.production.id) ?: store.create(b.script)
+                                relay.linkSeat(local.id, b.production.id, b.seat.classId, b.seat.label, b.key, b.production.assignments)
+                                scope.launch { relay.kick(local.id) }
+                                onRecord(b.script.id, null, local.id, part)
+                            }
+                            if (leadAt == b.production.id to part) PrimaryButton(onClick = open) { Text("Record") }
+                            else OutlinedButton(onClick = open) { Text("Record") }
+                        }
                     }
                     val local = store.findShared(b.production.id)
                     val link = local?.let { store.share(it.id) }

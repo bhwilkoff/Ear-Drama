@@ -1,5 +1,6 @@
 package com.example.appname.ui.screens
 
+import com.example.appname.ui.PrimaryButton
 import androidx.compose.foundation.background
 import androidx.core.content.edit
 import androidx.compose.foundation.clickable
@@ -350,7 +351,7 @@ fun ReadRoomScreen(code: String, onBack: () -> Unit, onOpenScreen: (String) -> U
                             name, { name = it.take(ReadCore.NAME_MAX) }, label = { Text("Your name, optional") }, singleLine = true,
                             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(autoCorrectEnabled = false),
                         )
-                        Button(onClick = { asking = false }) { Text("Join") }
+                        PrimaryButton(onClick = { asking = false }) { Text("Join") }
                         androidx.compose.material3.TextButton(onClick = nav.openParts) { Text("Your parts") }
                     }
                 }
@@ -438,7 +439,7 @@ private fun SeatPicker(wire: com.example.appname.plays.ReadClassWire, seatDoor: 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.S4.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
         if (list == null || held == null) {
             OutlinedTextField(classCode, { classCode = it.uppercase() }, label = { Text("Class code") }, singleLine = true)
-            Button(onClick = { scope.launch { load() } }, enabled = classCode.isNotBlank()) { Text("Show names") }
+            PrimaryButton(onClick = { scope.launch { load() } }, enabled = classCode.isNotBlank()) { Text("Show names") }
         }
         failure?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         list?.let { l ->
@@ -785,17 +786,16 @@ fun ClassPageScreen(id: String, onBack: () -> Unit, onCasting: (String, String) 
                 val rec = classRecords[p.id]
                 val local = container.plays.store.findShared(p.id)
                 val script = reviewScripts[recordScripts[p.id]]
-                val whole = local != null && script != null && com.example.appname.plays.Relay.isComplete(local, script)
                 SectionHeader(p.title)
                 rec?.let { OwnClassRow(it, classNotSent[p.id], busy) { guard { sendClassScript(container, it, classNotSent) { n -> classNotSent = n }; attempt += 1 } } }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
                     val room = ClassRooms.codeFor(p.id)
-                    if (room != null) Button(onClick = { onOpenRoom(room) }) { Text("Rejoin reading") }
-                    else Button(onClick = { startReading(p.id) }, enabled = rec != null && !busy) { Text("Start reading") }
+                    if (room != null) PrimaryButton(onClick = { onOpenRoom(room) }) { Text("Rejoin reading") }
+                    else PrimaryButton(onClick = { startReading(p.id) }, enabled = rec != null && !busy) { Text("Start reading") }
                     OutlinedButton(onClick = { onCasting(id, p.id) }) { Text("Casting") }
                     if (openProduction != null && local != null) OutlinedButton(onClick = { openProduction(local.id) }) { Text("Open") }
                 }
-                if (whole && local != null && script != null) ClassListen(local, script)
+                if (local != null && script != null && com.example.appname.plays.Relay.isComplete(local, script)) ClassListen(local, script)
                 if (p.seats.isEmpty()) Text("Nobody cast yet.", style = MaterialTheme.typography.bodySmall)
                 p.seats.forEach { row ->
                     val lines = row.parts.sumOf { it.lines }
@@ -808,7 +808,7 @@ fun ClassPageScreen(id: String, onBack: () -> Unit, onCasting: (String, String) 
             }
             if (made.isEmpty()) Text("No production yet.", style = MaterialTheme.typography.bodySmall)
             if (made.isEmpty()) Button(onClick = onNewProduction) { Text("New production") } else OutlinedButton(onClick = onNewProduction) { Text("New production") }
-            if (receivingIdle) Button(onClick = { inbox.keepReceiving() }) { Text("Keep receiving takes") }
+            if (receivingIdle) OutlinedButton(onClick = { inbox.keepReceiving() }) { Text("Keep receiving takes") }
             if (waiting.isNotEmpty()) {
                 SectionHeader("Review")
                 waiting.forEach { item ->
@@ -846,7 +846,7 @@ fun ClassPageScreen(id: String, onBack: () -> Unit, onCasting: (String, String) 
                 )
             }
             OutlinedTextField(paste, { paste = it }, label = { Text("Paste names, one a line") }, minLines = 2, modifier = Modifier.fillMaxWidth())
-            Button(onClick = { val t = paste; paste = ""; act { wire.addSeats(id, t) } }, enabled = paste.isNotBlank()) { Text("Add names") }
+            PrimaryButton(onClick = { val t = paste; paste = ""; act { wire.addSeats(id, t) } }, enabled = paste.isNotBlank()) { Text("Add names") }
             detail?.let { d ->
                 ClassSection(
                     endsOn = d.endsOn, busy = busy,
@@ -1020,7 +1020,7 @@ fun CastingBoardContent(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
                 OutlinedButton(onClick = onFill) { Text("Fill evenly") }
                 OutlinedButton(onClick = onClear) { Text("Clear") }
-                Button(onClick = onSave, enabled = dirty) { Text("Save") }
+                PrimaryButton(onClick = onSave, enabled = dirty) { Text("Save") }
                 if (onShowCode != null) TextButton(onClick = onShowCode) { Text("Show code") }
             }
             if (facts != null) {

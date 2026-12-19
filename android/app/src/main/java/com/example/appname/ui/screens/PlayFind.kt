@@ -27,6 +27,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -281,7 +282,7 @@ fun SceneCard(hit: FindCore.SceneHit, modifier: Modifier = Modifier, inPlay: Boo
     val range = s.range
     val records = range != null && openProduction != null
     val kick = listOfNotNull(s.heading, if (s.minutes > 0) "${s.minutes} min" else null).joinToString(" · ")
-    val spoken = listOfNotNull(if (inPlay) null else hit.row.title, s.heading, if (s.minutes > 0) "${s.minutes} min" else null, FindCore.names(s.parts)).joinToString(", ")
+    val spoken = listOfNotNull(if (records) "Record" else null, if (inPlay) null else hit.row.title, s.heading, if (s.minutes > 0) "${s.minutes} min" else null, FindCore.names(s.parts)).joinToString(", ")
     val record: () -> Unit = {
         scope.launch {
             val id = runCatching {
@@ -307,7 +308,14 @@ fun SceneCard(hit: FindCore.SceneHit, modifier: Modifier = Modifier, inPlay: Boo
                 .semantics(mergeDescendants = true) { contentDescription = spoken },
             verticalArrangement = Arrangement.spacedBy(Spacing.S1.dp),
         ) {
-            if (kick.isNotEmpty()) Text(kick, style = MaterialTheme.typography.labelMedium, color = ink.copy(alpha = 0.8f), modifier = if (records) Modifier.padding(end = Spacing.S6.dp) else Modifier)
+            if (kick.isNotEmpty()) Row(
+                if (records) Modifier.padding(end = Spacing.S6.dp) else Modifier,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.S1.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (records) Icon(Icons.Filled.Mic, contentDescription = null, tint = ink.copy(alpha = 0.8f), modifier = Modifier.size(16.dp))
+                Text(kick, style = MaterialTheme.typography.labelMedium, color = ink.copy(alpha = 0.8f))
+            }
             if (!inPlay) Text(hit.row.title, style = MaterialTheme.typography.titleMedium, color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(FindCore.names(s.parts), style = MaterialTheme.typography.labelMedium, color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }

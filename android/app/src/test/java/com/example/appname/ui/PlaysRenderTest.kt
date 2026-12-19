@@ -27,21 +27,15 @@ import com.example.appname.ui.playButtonColors
 import com.example.appname.plays.CastableLibrary
 import com.example.appname.plays.PartID
 import com.example.appname.plays.PartState
+import com.example.appname.plays.PlayLead
 import com.example.appname.plays.PlayScript
 import com.example.appname.plays.Production
-import com.example.appname.plays.RecordingSession.Mode
-import com.example.appname.plays.RecordingSession.Phase
 import com.example.appname.plays.Take
 import com.example.appname.ui.screens.CastRow
-import com.example.appname.ui.screens.RecorderActions
-import com.example.appname.ui.screens.RecorderUi
-import com.example.appname.ui.screens.RecorderView
 import com.example.appname.ui.screens.playPage
 import com.example.appname.ui.theme.AppTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import java.io.File
-import kotlin.math.abs
-import kotlin.math.sin
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
@@ -52,10 +46,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Renders the ear drama pages and the recorder in direction D (ANDROID-DESIGN §4.9a-b) to PNGs for a
- * human to read, light and dark: the play page, the cast sheet, and the recorder in Step ready,
- * recording and review, Run through playing, recording and review, and Line by line, idle and
- * recording. Runs only when GRAMMAR_RENDER_DIR names a directory (as GrammarRenderTest does). The
+ * Renders the ear drama pages in direction D (ANDROID-DESIGN §4.9a-b) to PNGs for a
+ * human to read, light and dark: the play page and the cast sheet. Runs only when GRAMMAR_RENDER_DIR names a directory (as GrammarRenderTest does). The
  * play is the bundled Caesar Rodney's Ride, as the prototype's; nothing plays or records.
  */
 abstract class PlaysRenderBase {
@@ -118,61 +110,6 @@ abstract class PlaysRenderBase {
     private fun take(id: String, line: String, bleed: Boolean, seconds: Double = 3.1) =
         Take(id, line, rodney, "$id.wav", 0.0, (seconds * 48_000).toInt(), 48_000.0, Take.Capture.Direct, emptyMap(), -16.0, 0.5f, bleed)
 
-    protected val wave: suspend (Take) -> FloatArray? = { t ->
-        val phase = abs(t.id.hashCode() % 7).toDouble()
-        FloatArray(72) { i -> (0.25 + 0.75 * abs(sin(i * 0.55 + phase))).toFloat() }
-    }
-
-    private val meter = List(30) { i -> (0.15 + 0.85 * abs(sin(i * 0.5))).toFloat() }
-
-    private fun ui(
-        p: Production,
-        index: Int,
-        phase: Phase,
-        mode: Mode,
-        runTakes: List<Take> = emptyList(),
-        running: Boolean = false,
-        seconds: Int = 0,
-    ) = RecorderUi(script, rodney, p, phase, mode, runTakes, running, index, meter, seconds)
-
-    private fun recorder(name: String, width: Dp, height: Dp, build: (Production, Int) -> RecorderUi) {
-        val (p, here) = when {
-            name.contains("review") && name.startsWith("recorder-step") -> production(extraTakes = 2)
-            name.contains("run-review") -> production(takenBefore = 2, bleedAt = 3)
-            else -> production()
-        }
-        shoot(name) {
-            Box(Modifier.width(width).height(height)) {
-                RecorderView(build(p, here), RecorderActions(loadWave = wave), Modifier.fillMaxSize())
-            }
-        }
-    }
-
-    fun recorderStates(suffix: String, width: Dp, height: Dp) {
-        val cueLine = { p: Production, here: Int ->
-            script.lines.let { all -> val mine = all.first { it.id == script.lines(rodney)[here].id }; all[all.indexOf(mine) - 1].id }
-        }
-        recorder("recorder-step-ready$suffix", width, height) { p, here -> ui(p, here, Phase.Idle, Mode.Step) }
-        recorder("recorder-step-cue$suffix", width, height) { p, here -> ui(p, here, Phase.Cue(cueLine(p, here), true), Mode.Step) }
-        recorder("recorder-step-recording$suffix", width, height) { p, here ->
-            ui(p, here, Phase.Listening(script.lines(rodney)[here].id), Mode.Step, seconds = 2)
-        }
-        recorder("recorder-step-review$suffix", width, height) { p, here -> ui(p, here, Phase.Review(script.lines(rodney)[here].id), Mode.Step) }
-        recorder("recorder-run-playing$suffix", width, height) { p, here ->
-            ui(p, here, Phase.Cue(cueLine(p, here), true, run = true), Mode.Run, runTakes = p.takes.takeLast(2), running = true)
-        }
-        recorder("recorder-run-recording$suffix", width, height) { p, here ->
-            ui(p, here, Phase.Listening(script.lines(rodney)[here].id, run = true), Mode.Run, runTakes = p.takes.takeLast(3), running = true, seconds = 2)
-        }
-        recorder("recorder-run-review$suffix", width, height) { p, _ ->
-            ui(p, 3, Phase.RunReview, Mode.Run, runTakes = p.takes.takeLast(3), running = true)
-        }
-        recorder("recorder-lines$suffix", width, height) { p, here -> ui(p, here, Phase.Idle, Mode.Lines) }
-        recorder("recorder-lines-recording$suffix", width, height) { p, here ->
-            ui(p, here, Phase.Listening(script.lines(rodney)[here].id), Mode.Lines, seconds = 2)
-        }
-    }
-
     fun pages(suffix: String, width: Dp) {
         shoot("play-page$suffix") {
             Box(Modifier.width(width).height(1500.dp)) {
@@ -196,7 +133,7 @@ abstract class PlaysRenderBase {
                         PartGrid(script.castParts) { part, m ->
                             CastRow(
                                 script = script, part = part, production = p, modifier = m,
-                                isNext = part.id == script.castParts.first { p.state(it.id).status == PartState.Status.Open }.id,
+                                lead = PlayLead.Take(script.castParts.first { p.state(it.id).status == PartState.Status.Open }.id),
                                 onRecord = {}, onTake = {}, onLeaveSilent = {}, onPutDown = {},
                             )
                         }
@@ -213,7 +150,6 @@ abstract class PlaysRenderBase {
 @Config(sdk = [35], qualifiers = "w412dp-h900dp-xhdpi")
 class PlaysRenderTest : PlaysRenderBase() {
     @Test fun phonePages() = pages("-412", 412.dp)
-    @Test fun phoneRecorder() = recorderStates("-412", 412.dp, 880.dp)
 }
 
 @RunWith(RobolectricTestRunner::class)
@@ -221,5 +157,4 @@ class PlaysRenderTest : PlaysRenderBase() {
 @Config(sdk = [35], qualifiers = "w840dp-h900dp-xhdpi")
 class PlaysRender840Test : PlaysRenderBase() {
     @Test fun widePages() = pages("-840", 840.dp)
-    @Test fun wideRecorder() = recorderStates("-840", 840.dp, 800.dp)
 }

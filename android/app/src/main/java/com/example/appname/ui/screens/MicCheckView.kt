@@ -84,6 +84,7 @@ fun MicCheckPanel(check: MicCheckState, route: AudioRoute?, onStart: () -> Unit,
             }
         }
         if (check.silent) MicrophoneRefusal("No sound from this microphone.", centered = true)
+        else if (!check.ready) Text("Say a few words.", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Button(onClick = onStart, enabled = check.ready, colors = recordButtonColors()) {
             Icon(Icons.Filled.Mic, contentDescription = null)
             Text("Start recording", Modifier.padding(start = Spacing.S2.dp))

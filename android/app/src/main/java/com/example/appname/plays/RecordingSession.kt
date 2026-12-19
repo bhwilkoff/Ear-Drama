@@ -37,10 +37,10 @@ class RecordingSession(
             private const val PREFS = "recorder"
             private const val KEY = "mode"
 
-            /** The person's last mode on this device; Run through the first time. */
+            /** The person's last mode on this device; Step the first time (PLAYS-DESIGN §2.16 rule 5). */
             fun remembered(context: Context): Mode =
                 context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
-                    ?.let { name -> entries.firstOrNull { it.name == name } } ?: Run
+                    ?.let { name -> entries.firstOrNull { it.name == name } } ?: Step
         }
 
         fun remember(context: Context) {

@@ -64,6 +64,7 @@ import com.example.appname.plays.Production
 import com.example.appname.plays.Relay
 import com.example.appname.plays.PlayScript
 import com.example.appname.plays.PlaysLibrary
+import com.example.appname.plays.PlayLead
 import com.example.appname.plays.PlaysShare
 import com.example.appname.plays.SharedPart
 import com.example.appname.plays.SharedPlays
@@ -74,6 +75,7 @@ import com.example.appname.ui.PartCard
 import com.example.appname.ui.PartGrid
 import com.example.appname.ui.LocalAppContainer
 import com.example.appname.ui.SectionHeader
+import com.example.appname.ui.PrimaryButton
 import com.example.appname.ui.playButtonColors
 import com.example.appname.ui.shareLink
 import com.example.appname.ui.theme.AppSemantics
@@ -259,6 +261,7 @@ fun LazyListScope.sharedCastRows(
             }
         }
     }
+    val lead = sharedLead(sheet, rec, me, local)
     item(key = "shared-parts-h") { SectionHeader("Parts") }
     item(key = "shared-parts") {
         // The Worker's cast lists Sound only where its record holds the part; the board's Sound part stays local (B32).
@@ -278,7 +281,7 @@ fun LazyListScope.sharedCastRows(
             },
             director = director,
             canClaim = PlaysShare.canClaim(rec, part.id.raw),
-            isNext = rec.next == part.id.raw,
+            lead = lead,
             warns = !rec.uploads,
             fact = when {
                 !PlaysShare.isMine(rec, part.id.raw, me) -> null
@@ -309,7 +312,7 @@ fun LazyListScope.sharedCastRows(
             if (words != null && words.publishes && !notNow) {
                 Column(Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
                     ConsentWords(words.text)
-                    Button(onClick = { age.ask { sheet.agree(words) } }, enabled = !sheet.busy, colors = playButtonColors()) {
+                    PrimaryButton(onClick = { age.ask { sheet.agree(words) } }, enabled = !sheet.busy) {
                         Text("I agree to publish my recording under CC0.")
                     }
                     TextButton(onClick = { notNow = true }) { Text("Not now") }
@@ -327,7 +330,7 @@ fun LazyListScope.sharedCastRows(
             if (words != null && words.publishes) {
                 PlaysShare.performers(rec).forEach { m ->
                     ListItem(
-                        headlineContent = { Text(m.displayName ?: "No name") },
+                        headlineContent = { Text(m.displayName ?: "Someone") },
                         trailingContent = {
                             Icon(
                                 if (m.consented) Icons.Filled.CheckCircle else Icons.Outlined.Circle,
@@ -336,7 +339,7 @@ fun LazyListScope.sharedCastRows(
                         },
                     )
                 }
-                Button(onClick = { age.ask { asking = true } }, enabled = !sheet.busy && PlaysShare.waitingOn(rec).isEmpty(), modifier = Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp)) {
+                PrimaryButton(onClick = { age.ask { asking = true } }, enabled = !sheet.busy && PlaysShare.waitingOn(rec).isEmpty(), modifier = Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp)) {
                     Text("Publish")
                 }
                 if (asking) {
@@ -471,6 +474,16 @@ private fun ConsentWords(text: String, modifier: Modifier = Modifier) {
  * held (the suggestion in ink) and, for sound and directions, Leave silent; done and mine, Record again; held by another,
  * the name and count, and for the director Put down.
  */
+/** The shared sheet's lead (§2.16 rule 2): a part I hold with a line missing on this device, else the suggested part while I hold none. */
+internal fun sharedLead(sheet: SharedSheet, rec: SharedRecord, me: String?, local: Production?): PlayLead {
+    val mineHeld = sheet.script.castParts.filter { PlaysShare.isMine(rec, it.id.raw, me) && PartWords.status(rec.parts[it.id.raw]?.status ?: "open") == PartState.Status.Recording }
+    val held = mineHeld.filter { p ->
+        if (local != null) Relay.missingLines(p.id, local, sheet.script).isNotEmpty() else sheet.script.lines(p.id).any { rec.chosen[it.id] == null }
+    }.map { it.id }
+    val suggested = rec.next?.let { raw -> sheet.script.castParts.firstOrNull { it.id.raw == raw }?.id }
+    return PlayLead.of(PlaysShare.unvoiced(rec, sheet.script).isEmpty(), held, suggested.takeIf { mineHeld.isEmpty() })
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SharedCastRow(
@@ -483,7 +496,7 @@ private fun SharedCastRow(
     have: Int,
     director: Boolean,
     canClaim: Boolean,
-    isNext: Boolean,
+    lead: PlayLead?,
     fact: String?,
     warns: Boolean,
     busy: Boolean,
@@ -511,14 +524,18 @@ private fun SharedCastRow(
                 mine && status == PartState.Status.Done ->
                     OutlinedButton(onClick = onRecord, enabled = !busy, modifier = full, colors = wayColors()) { Text("Record again") }
                 mine -> {
-                    Button(onClick = onRecord, enabled = !busy, modifier = full, colors = playButtonColors()) { Text("Record") }
+                    if (lead == PlayLead.Record(part.id)) {
+                        PrimaryButton(onClick = onRecord, enabled = !busy, modifier = full) { Text("Record") }
+                    } else {
+                        OutlinedButton(onClick = onRecord, enabled = !busy, modifier = full, colors = wayColors()) { Text("Record") }
+                    }
                     OutlinedButton(onClick = { sheet.putDown(raw) }, enabled = !busy, modifier = full, colors = wayColors()) { Text("Put down") }
                     if (!part.id.isSpeaking) OutlinedButton(onClick = { sheet.leaveSilent(raw) }, enabled = !busy, modifier = full, colors = wayColors()) { Text("Leave silent") }
                 }
                 // The owner removed the script: no part is taken (PLAYS-DESIGN §13 item 11).
                 canClaim && !held -> {
-                    if (isNext) {
-                        Button(onClick = { sheet.take(raw) }, enabled = !busy, modifier = full, colors = playButtonColors()) { Text("Take part") }
+                    if (lead == PlayLead.Take(part.id)) {
+                        PrimaryButton(onClick = { sheet.take(raw) }, enabled = !busy, modifier = full) { Text("Take part") }
                     } else {
                         OutlinedButton(onClick = { sheet.take(raw) }, enabled = !busy, modifier = full, colors = wayColors()) { Text("Take part") }
                     }
@@ -544,7 +561,7 @@ private fun PersonRow(displayName: String?, isMe: Boolean, isDirector: Boolean, 
     var menu by remember { mutableStateOf(false) }
     var reporting by remember { mutableStateOf(false) }
     var blocking by remember { mutableStateOf(false) }
-    val shown = displayName?.takeIf { it.isNotBlank() } ?: "Member"
+    val shown = displayName?.takeIf { it.isNotBlank() } ?: "Someone"
     val tags = listOfNotNull("You".takeIf { isMe }, "Director".takeIf { isDirector }).joinToString(" · ")
     ListItem(
         headlineContent = { Text(shown) },

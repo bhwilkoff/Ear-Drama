@@ -68,7 +68,7 @@ fun AccountRow(modifier: Modifier = Modifier) {
             if (current != null || canSignIn) Modifier.tvFocusMark().clickable(onClickLabel = "Open account") { open = true } else Modifier,
         ),
         leadingContent = { Icon(Icons.Outlined.AccountCircle, contentDescription = null) },
-        headlineContent = { Text(if (current == null) "Sign in to sync" else signedInWith(current)) },
+        headlineContent = { Text(if (current == null) "Sign in" else signedInWith(current)) },
         supportingContent = when {
             current == null && !canSignIn -> ({ Text("Sign-in is not set up in this build.") })
             problem != null -> ({ Text(problem, color = MaterialTheme.colorScheme.error) })

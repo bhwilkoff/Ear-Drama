@@ -82,9 +82,9 @@ object LibraryModel {
         val count: Int get() = rows.size
         val newest: PlaysShare.LibraryRow get() = rows.first()
         val state: String
-            get() = newest.local?.let { if (it.isFinished) "Finished" else "In progress" } ?: "Shared"
+            get() = newest.local?.let { if (it.isFinished) "Recorded" else "In progress" } ?: "Shared"
 
-        /** "Finished" for one; "9 ear dramas · newest finished" for several. */
+        /** "Recorded" for one; "9 ear dramas · newest recorded" for several. */
         val line: String
             get() = if (count == 1) state else "$count ear dramas · newest ${state.lowercase()}"
     }

@@ -1,5 +1,6 @@
 package com.example.appname.ui.screens
 
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -138,7 +139,8 @@ private fun secondsWords(ms: Double) = if (ms == 0.0) "0 s" else String.format(j
 @Composable
 fun SoundBoard(model: BoardModel, act: BoardActions, modifier: Modifier = Modifier) {
     val pack = model.pack
-    val mineOn = model.category == MINE
+    val absent = pack is PackUi.Absent
+    val mineOn = model.category == MINE || absent
     val hasQuery = model.query.isNotBlank()
     val results = remember(pack, model.query, model.category) {
         if (pack is PackUi.Ready && !mineOn) SoundCore.search(pack.cues, model.query, model.category) else emptyList()
@@ -166,8 +168,8 @@ fun SoundBoard(model: BoardModel, act: BoardActions, modifier: Modifier = Modifi
             items(model.inCue, key = { "in-${it.id}" }) { row -> InCue(row, row.id == model.auditioning, act) }
             model.selected?.let { x -> item(key = "controls") { Controls(x, model, act) } }
         }
-        item(key = "find-h") { BoardHeader("Sounds") }
-        item(key = "search") {
+        item(key = "find-h") { BoardHeader(if (absent) "Your sounds" else "Sounds") }
+        if (!absent) item(key = "search") {
             OutlinedTextField(
                 value = model.query, onValueChange = act.onQuery, singleLine = true,
                 label = { Text("Search sounds") },
@@ -175,7 +177,7 @@ fun SoundBoard(model: BoardModel, act: BoardActions, modifier: Modifier = Modifi
                 modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.S4.dp),
             )
         }
-        item(key = "chips") {
+        if (!absent) item(key = "chips") {
             FlowRow(Modifier.fillMaxWidth().padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp), horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
                 val cats = (pack as? PackUi.Ready)?.categories.orEmpty()
                 cats.forEach { c ->
@@ -232,7 +234,7 @@ fun SoundBoard(model: BoardModel, act: BoardActions, modifier: Modifier = Modifi
             item(key = "none") {
                 Column(Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
                     Text("No sound called “${model.query.trim()}”.", style = MaterialTheme.typography.bodyMedium)
-                    OutlinedButton(onClick = act.onRecordIt, colors = wayColors()) { Text("Record it") }
+                    OutlinedButton(onClick = act.onRecordIt, colors = wayColors()) { Text("Perform it") }
                 }
             }
         } else if (hasQuery) {
@@ -328,7 +330,7 @@ private fun Stepper(label: String, value: String, canLess: Boolean = true, onLes
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         IconButton(onClick = onLess, enabled = canLess, modifier = Modifier.semantics { contentDescription = "$label less" }) { Icon(Icons.Filled.Remove, contentDescription = null) }
-        Text(value, Modifier.size(width = 64.dp, height = 24.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
+        Text(value, Modifier.widthIn(min = 64.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
         IconButton(onClick = onMore, modifier = Modifier.semantics { contentDescription = "$label more" }) { Icon(Icons.Filled.Add, contentDescription = null) }
     }
 }
