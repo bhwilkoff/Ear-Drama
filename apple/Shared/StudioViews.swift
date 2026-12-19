@@ -1042,7 +1042,7 @@ struct StudioInspector: ViewModifier {
     }
 }
 
-/// The Recording menu for a studio window: Space, J, K, R, Return and the inspector; disabled, never hidden.
+/// The Recording menu for a studio window; disabled, never hidden. The keys (Space, J, K, R, Return) are the reader's own key handling, never a menu key (macOS-DESIGN §5.3).
 struct StudioCommandItems: View {
     let studio: StudioModel
 
@@ -1063,48 +1063,36 @@ struct StudioCommandItems: View {
     /// the slot in place.
     @ViewBuilder private func soundItems(_ sound: SoundStudio) -> some View {
         Button(studio.isListening ? "Stop" : studio.isCue ? "Cancel" : "Record This Cue") { sound.recordCue(player: player) }
-            .keyboardShortcut(.space, modifiers: [])
             .disabled(sound.current == nil)
         Divider()
         Button("Next Cue") { sound.move(1) }
-            .keyboardShortcut("j", modifiers: [])
         Button("Previous Cue") { sound.move(-1) }
-            .keyboardShortcut("k", modifiers: [])
         Button("Add a Sound Here") { if let line = studio.studio.current ?? sound.current?.line { sound.addHere(line) } }
             .disabled(sound.current == nil)
         Divider()
         Button("Hear It in Place") { sound.hearInPlace() }
-            .keyboardShortcut("l", modifiers: [])
             .disabled(sound.current == nil)
         Button(studio.inspector ? "Hide Sounds" : "Show Sounds") { studio.inspector.toggle() }
-            .keyboardShortcut("s", modifiers: [])
         Button(studio.inspector ? "Hide Studio" : "Show Studio") { studio.inspector.toggle() }
-            .keyboardShortcut("i", modifiers: [.command, .option])
     }
 
     @ViewBuilder private var lineItems: some View {
         let session = studio.session
         Button(studio.isListening ? "Stop" : session.run != nil ? "Pause" : studio.isCue ? "Cancel" : "Record") { studio.primary() }
-            .keyboardShortcut(.space, modifiers: [])
             .disabled(!studio.started || session.phase == .runReview)
         if studio.whole, !studio.inReview {
             Button("Done") { studio.done() }
-                .keyboardShortcut(.return, modifiers: [])
                 .disabled(studio.studio.locked)
         } else {
             Button("Keep") { studio.keep() }
-                .keyboardShortcut(.return, modifiers: [])
                 .disabled(!studio.inReview)
         }
         Button("Record Again") { studio.again() }
-            .keyboardShortcut("r", modifiers: [])
             .disabled(!studio.started || session.isBusy)
         Divider()
         Button("My Next Line") { studio.studio.move(1) }
-            .keyboardShortcut("j", modifiers: [])
             .disabled(studio.studio.locked)
         Button("My Previous Line") { studio.studio.move(-1) }
-            .keyboardShortcut("k", modifiers: [])
             .disabled(studio.studio.locked)
         Divider()
         Button(studio.inspector ? "Hide Studio" : "Show Studio") { studio.inspector.toggle() }

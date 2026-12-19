@@ -1146,7 +1146,7 @@ private struct ReaderScreen: View {
         .scrollIndicators(.hidden)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { model.areaChanged($0) }
         .overlay { if model.layout == nil { ProgressView() } }
-        #if os(iOS)
+        #if os(iOS) || os(macOS)
         .modifier(ReaderKeys(model: model))
         #endif
         .accessibilityIdentifier("reader-pager")
@@ -1171,7 +1171,7 @@ private struct ReaderScreen: View {
         .onScrollTargetVisibilityChange(idType: String.self, threshold: 0.5) { model.visible($0) }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { model.areaChanged($0) }
         .task { model.scroll.scrollTo(id: model.script.lines[model.position].id, anchor: .top) }
-        #if os(iOS)
+        #if os(iOS) || os(macOS)
         .modifier(ReaderKeys(model: model))
         #endif
     }
@@ -1207,7 +1207,7 @@ private struct ReaderSubtitle: ViewModifier {
     }
 }
 
-#if os(iOS)
+#if os(iOS) || os(macOS)
 /// The pager holds key focus when the reader opens, so a pedal's arrow turns the page instead of moving focus.
 private struct ReaderKeys: ViewModifier {
     let model: ReaderModel
@@ -1906,19 +1906,18 @@ struct ReaderCommands_macOS: Commands {
 
     var body: some Commands {
         CommandMenu("Reader") {
-            Button("Next Page") { reader?.turn(1) }.keyboardShortcut(.rightArrow, modifiers: []).disabled(reader == nil)
-            Button("Previous Page") { reader?.turn(-1) }.keyboardShortcut(.leftArrow, modifiers: []).disabled(reader == nil)
-            Button("Page Down") { reader?.turn(1) }.keyboardShortcut(.pageDown, modifiers: []).disabled(reader == nil)
-            Button("Page Up") { reader?.turn(-1) }.keyboardShortcut(.pageUp, modifiers: []).disabled(reader == nil)
-            // In a studio Space is the record control's (the Recording menu).
-            // Space is the read-along's Play and Pause while its transport shows (PLAYS-DESIGN §2.11 rule 6).
-            Button("Turn Page") { reader?.turn(1) }.keyboardShortcut(.space, modifiers: []).disabled(reader == nil || reader?.studio != nil || reader?.along != nil)
-            Button("Turn Page Back") { reader?.turn(-1) }.keyboardShortcut(.space, modifiers: .shift).disabled(reader == nil)
-            Button("First Page") { reader?.turnToEdge(last: false) }.keyboardShortcut(.home, modifiers: []).disabled(reader == nil)
-            Button("Last Page") { reader?.turnToEdge(last: true) }.keyboardShortcut(.end, modifiers: []).disabled(reader == nil)
+            Button("Next Page") { reader?.turn(1) }.disabled(reader == nil)
+            Button("Previous Page") { reader?.turn(-1) }.disabled(reader == nil)
+            Button("Page Down") { reader?.turn(1) }.disabled(reader == nil)
+            Button("Page Up") { reader?.turn(-1) }.disabled(reader == nil)
+            // No item takes a bare key (macOS-DESIGN §5.3): the page's own key handling (ReaderKeys) answers them.
+            Button("Turn Page") { reader?.turn(1) }.disabled(reader == nil || reader?.studio != nil || reader?.along != nil)
+            Button("Turn Page Back") { reader?.turn(-1) }.disabled(reader == nil)
+            Button("First Page") { reader?.turnToEdge(last: false) }.disabled(reader == nil)
+            Button("Last Page") { reader?.turnToEdge(last: true) }.disabled(reader == nil)
             Divider()
-            Button("My Next Line") { reader?.nextMine(1) }.keyboardShortcut("j", modifiers: []).disabled(reader?.part == nil || reader?.studio != nil)
-            Button("My Previous Line") { reader?.nextMine(-1) }.keyboardShortcut("k", modifiers: []).disabled(reader?.part == nil || reader?.studio != nil)
+            Button("My Next Line") { reader?.nextMine(1) }.disabled(reader?.part == nil || reader?.studio != nil)
+            Button("My Previous Line") { reader?.nextMine(-1) }.disabled(reader?.part == nil || reader?.studio != nil)
             Divider()
             Button("Bigger Text") { reader?.bigger() }.keyboardShortcut("+", modifiers: .command).disabled(reader == nil)
             Button("Smaller Text") { reader?.smaller() }.keyboardShortcut("-", modifiers: .command).disabled(reader == nil)
@@ -1935,7 +1934,7 @@ struct ReaderCommands_macOS: Commands {
                 .disabled(reader?.selection == nil)
             Button("Beat") { reader?.markSelection(.beat) }.keyboardShortcut("b", modifiers: [.command, .shift])
                 .disabled(reader?.selection == nil)
-            Button("Note") { reader?.markSelection(.note) }.keyboardShortcut("n", modifiers: [.command, .shift])
+            Button("Note") { reader?.markSelection(.note) }.keyboardShortcut("n", modifiers: [.command, .option])
                 .disabled(reader?.selection == nil)
             Divider()
             Button(reader?.showMarks == false ? "Show Marks" : "Hide Marks") { reader?.showMarks.toggle() }
