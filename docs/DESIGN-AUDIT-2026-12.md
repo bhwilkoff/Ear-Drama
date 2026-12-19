@@ -510,6 +510,18 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   85 and older TV browsers drop. `build-tv-packages.sh` aborts on it, so no smart-TV package can be built
   until the CSS carries fallbacks: the next Sonnet job (P12b), after which the check joins prepush.
 
+### Tick 33, 2026-12-19 14:40 Mountain: the GitHub API budget ran out (HTTP 403 until 15:37)
+- Four agents each ran `gh run watch`, which polls every 3 seconds by default, and polling loops in agent
+  briefs added to it; the account's 5,000 requests an hour were gone and no cloud result could be read by
+  anyone, including P07b (Android make-flow leftovers, pushed at a91c526f, compile/test/lint UNKNOWN: it
+  is not merged until its android-build run is read). Rule from now: `gh run watch <id> --interval 60`,
+  read the end state once, no loops; briefs say so.
+- P07b, as reported (unverified in the cloud): A44 (the old recorder and its route removed), the §2.16 lead
+  on Android (`PlayLead` with five tests), one primary button and a red Start recording in the room, Your
+  parts with "{n} of {m} sent", "Say a few words.", Library says Recorded, A33, A43, A20; A18, A37, A41
+  partly. Not done: A26, A28 to A30, A34 to A36, A38, A39, A42, "The recording is on {name}'s device.", the
+  invitation's signed-out reason and the invite link row.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit
