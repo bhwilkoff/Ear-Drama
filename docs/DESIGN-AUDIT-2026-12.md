@@ -522,6 +522,20 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   partly. Not done: A26, A28 to A30, A34 to A36, A38, A39, A42, "The recording is on {name}'s device.", the
   invitation's signed-out reason and the invite link row.
 
+### Course change, 2026-12-19 15:00 Mountain (owner: "Are we doing significant work? ... very low level fixes ... not to great impact")
+- The owner is right about the last stretch: after the make-flow, Worker and catalog work, the hours went to
+  fixtures, TV CSS, retired words and lint. About 300 changes are merged and NONE has been seen running on a
+  device; nothing since 1.2.13 is on TestFlight or Play; the core promise (a director and friends in different
+  places each recording their own part of one ear drama at the same time, ending in a finished, shareable
+  play) has never been run end to end.
+- New priority order, replacing "more fixes first": (1) P14, an Opus task: prove the make flow end to end with
+  three real browser profiles against the real Worker code running locally (friends apart, a class, Put down and
+  recovery), fix what breaks, keep it as a CI gate; (2) at 15:37 (the GitHub budget resets) read the Android P07b
+  run and merge it if green, then dispatch TestFlight (iOS, macOS, tvOS; no submission) and Play internal builds
+  of main so the owner's and the agents' real devices run the current app; (3) device passes on the Pixel 8a,
+  iPhone 12, Duo, iPad, Mac and the TVs against the walk's scripts, frames read, defects fixed; (4) the Apple and
+  Android words sweeps and the remaining packages only after those, as the list of what the passes found.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit
