@@ -150,6 +150,7 @@ enum PlaysShare {
         script.scoped(to: rec.range).speechLineIDs.allSatisfy { rec.chosen[$0] != nil }
     }
 
+    #if os(iOS) || os(macOS)
     /// My takes of the parts I hold that have not reached the director yet: the fact under my card.
     static func onThisDevice(_ local: Production, _ script: PlayScript, _ rec: SharedRecord, _ me: String?, sent: [String]?) -> Int {
         let gone = Set(sent ?? [])
@@ -158,7 +159,6 @@ enum PlaysShare {
 
     static func onThisDeviceLine(_ n: Int) -> String { n == 1 ? "1 take on this device" : "\(n) takes on this device" }
 
-    #if os(iOS) || os(macOS)
     /// The local record follows the Worker's parts: a part this person holds is held here (the store then settles
     /// it done from this device's takes, §2.13 rule 6); done and silent come across with the performer's name;
     /// anyone else's held part is open here, since this device has nothing to record in it.
