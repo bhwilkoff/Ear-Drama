@@ -867,6 +867,13 @@ button.rx-ctl { border-radius: 10px; cursor: pointer; }
 .witness a { color: var(--color-link); }
 
 /* ---- Filters ---- */
+.filters-box { margin-bottom: var(--space-3); }
+.filters-box > summary { display: flex; align-items: center; gap: var(--space-2); min-height: var(--tap); cursor: pointer; list-style: none; }
+.filters-box > summary::-webkit-details-marker { display: none; }
+.filters-box > summary .caption { color: var(--color-text-muted); }
+.filters-box > summary::after { content: ''; width: 7px; height: 7px; margin: -3px 0 0 var(--space-1); border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.filters-box[open] > summary::after { margin-top: 3px; transform: rotate(-135deg); }
+@media (min-width: 768px) { .filters-box > summary { display: none; } }
 .filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-3); margin-bottom: var(--space-3); }
 .filter { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .filter select { width: 100%; }
@@ -1241,6 +1248,10 @@ li.pl-lx.sel .pl-mine { margin-left: 0; }
 .np-options > * { flex: 0 0 20%; min-width: 0; }
 .np-slot { display: inline-flex; align-items: center; justify-content: center; gap: 2px; width: 100%; min-width: 0; min-height: var(--tap);
   padding: 0; border: 0; border-radius: var(--radius-card); background: none; color: var(--color-text); cursor: pointer; }
+.np-options .np-slot { flex-direction: column; justify-content: flex-start; gap: 0; min-height: 56px; padding-top: 6px; }
+.np-options .np-speed select { min-height: 24px; height: 24px; }
+.np-cap { font-size: var(--type-caption-size); line-height: 1.2; color: var(--color-text-muted); white-space: nowrap; }
+.np-slot-value:not([hidden]) ~ .np-cap { display: none; }
 .np-slot svg { width: 24px; height: 24px; flex: none; fill: currentColor; }
 .np-slot:hover:not(:disabled) { background: var(--color-surface-alt); }
 .np-slot:disabled { opacity: 0.35; cursor: default; }
@@ -1440,6 +1451,8 @@ html.tv .np-together { display: none; }
 .lib-about-links a { display: inline-flex; align-items: center; min-height: var(--tap); text-decoration: none; }
 .lib-about-links a:hover { text-decoration: underline; }
 #main-content:has(#view-library:not([hidden])) .site-footer { display: none; }
+/* The site's links stay out of the screens where work is under way (WK-20); Library's About holds them. */
+#main-content:has(#view-reader:not([hidden]), #view-readroom:not([hidden]), #view-class:not([hidden]), #view-plays:not([hidden]), #view-own:not([hidden]), #view-invite:not([hidden])) .site-footer { display: none; }
 html.tv .lib-voices { display: none; }
 @media (min-width: 1024px) {
   .lib-cols { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr); gap: var(--space-8); align-items: start; }

@@ -75,6 +75,7 @@
 
   const ICONS = {
     play: 'M8 5v14l11-7z',
+    pause: 'M7 5h4v14H7zm6 0h4v14h-4z',
     chev: 'M9 6l6 6-6 6-1.4-1.4 4.6-4.6-4.6-4.6z',
     back: 'M15.4 7.4 14 6l-6 6 6 6 1.4-1.4-4.6-4.6z',
     download: 'M5 20h14v-2H5zm7-16-5 5h3v6h4V9h3z',
@@ -1076,7 +1077,7 @@
     const id = row.id;
     const lines = PlaysCore.openingOf(script, 4, ReaderCore);
     const v = PlaysCore.voicesOf(row);
-    const facts = [PlaysCore.authorLine(row), `${num.format(v)} ${v === 1 ? 'voice' : 'voices'}`, `About ${num.format(PlaysCore.minutesOf(row))} min`];
+    const facts = [PlaysCore.authorLine(row), FindCore.FORM_LABEL[row.form] || null, `${num.format(v)} ${v === 1 ? 'voice' : 'voices'}`, `About ${num.format(PlaysCore.minutesOf(row))} min`].filter(Boolean);
     const hueOf = (part) => (whole ? PlaysCore.partHue(whole, part) : '') || 'none';
     const page = el('ol', { class: 'pl-scene-page', 'aria-label': 'The opening' },
       ...lines.map(l => el('li', { class: 'pl-scene-sp', dataset: { hue: hueOf(l.part) } },
@@ -1183,7 +1184,8 @@
         castWindow(script),
         el('span', { class: 'g-name', dataset: { step: String(API.nameStep(script.title)) } }, script.title),
         PlaysUI.fingerprint(script),
-        el('span', { class: 'g-facts caption' }, el('span', {}, `${num.format(v)} ${v === 1 ? 'voice' : 'voices'}`),
+        el('span', { class: 'g-facts caption' }, FindCore.FORM_LABEL[script.form] ? el('span', {}, FindCore.FORM_LABEL[script.form]) : null,
+          el('span', {}, `${num.format(v)} ${v === 1 ? 'voice' : 'voices'}`),
           el('span', {}, `About ${num.format(PlaysCore.minutesOf(script))} min`))),
       PlaysUI.readLink(script.id, { icon: true }));
   }
@@ -1898,12 +1900,13 @@
   function renderVoices(body, countLine, q = '') {
     countLine.replaceChildren();
     const words = API.tokens(q).filter(w => w.length >= 2);
+    const refusal = q.trim() && !words.length ? el('span', { class: 'caption nw' }, 'Type two letters or more.') : null;
     load(body, () => API.voices().then(all => (words.length
       ? all.filter(p => { const t = API.tokens(p.name); return words.every(w => t.some(x => x.startsWith(w))); })
       : all)), (rows) => {
       if (!rows.length && words.length) { body.append(stateBox('empty', { text: `No voices match “${q.trim()}”.` })); return; }
       if (!rows.length) { body.append(stateBox('empty', { text: 'No voices listed yet.' })); return; }
-      countLine.replaceChildren(el('span', { class: 'g-count nw' }, plural(rows.length, 'voice', 'voices')));
+      countLine.replaceChildren(...[refusal, el('span', { class: 'g-count nw' }, plural(rows.length, 'voice', 'voices'))].filter(Boolean));
       body.append(el('ul', { class: 'g-faces g-faces-voices', 'aria-label': 'Most heard voices' }, ...rows.map(p => voiceFace(p))));
       const owed = pictureCredit(rows.map(p => p.art).filter(a => a && API.windowFill(a, 84).kind !== 'block'));
       if (owed) body.append(owed);
@@ -1981,16 +1984,22 @@
     const f = filtersOf(p);
     $('f-sort').value = f.sort;
     $('f-script').checked = f.script;
+    /* One Filters control on a phone (WL-07): shut until a filter is in use, always open from 768 px. */
+    const active = ['genre', 'decade', 'network'].filter(k => f[k]).length + (f.sort !== 'popular' ? 1 : 0) + (f.script ? 1 : 0);
+    $('filters-count').textContent = active ? String(active) : '';
+    const box = $('browse-filters');
+    if (!box.dataset.set) { box.dataset.set = '1'; box.open = active > 0 || prefersMedia('(min-width: 768px)'); }
+    else if (active && !box.open) box.open = true;
     if (API.tokens(q).some(w => w.length >= 2)) {
       body.replaceChildren();
       $('browse-count').replaceChildren();
       runSearch(q, f);
       return;
     }
-    drawBrowse(f);
+    drawBrowse(f, q.trim() ? 'Type two letters or more.' : null);
   }
 
-  function drawBrowse(f) {
+  function drawBrowse(f, refusal) {
     const body = $('browse-body');
     load(body, async () => {
       const [idx, m] = await Promise.all([API.seriesIndex(), API.manifest()]);
@@ -2015,6 +2024,7 @@
       const other = browseFilter(rows, { ...f, singles: !f.singles }).filter(s => s.kind === 'series').length;
       const countLine = $('browse-count');
       countLine.replaceChildren(...[
+        refusal ? el('span', { class: 'caption nw' }, refusal) : null,
         el('span', { class: 'g-count nw' }, plural(series, f.singles ? 'single recording' : 'show', f.singles ? 'single recordings' : 'shows')),
         plays ? el('span', { class: 'caption nw' }, plural(plays, 'play', 'plays')) : null,
         other ? el('a', { class: 'caption nw', href: here({ singles: !f.singles }) },
@@ -2026,7 +2036,7 @@
         sectionHead('By decade and genre', fld.none ? el('span', { class: 'caption' }, `${num.format(fld.none)} with no genre or date`) : null),
         el('div', { class: 'g-field', role: 'grid', style: `--n: ${fld.decades.length}` },
           el('span', { class: 'g-field-corner' }),
-          ...fld.decades.map(d => el('span', { class: 'g-field-head caption tabular', role: 'columnheader', 'aria-label': `${d}s` }, `\u2019${String(d % 100).padStart(2, '0')}s`)),
+          ...fld.decades.map(d => el('span', { class: 'g-field-head caption tabular', role: 'columnheader', 'aria-label': `${d}s` }, `${String(d % 100).padStart(2, '0')}s`)),
           ...fld.genres.flatMap(g => [
             el('span', { class: 'g-field-label caption', dataset: { genre: g } }, el('i', { 'aria-hidden': 'true' }), el('span', {}, genreLabel(g))),
             ...fld.decades.map(d => {
@@ -2184,9 +2194,9 @@
       shareBtn.addEventListener('click', () => share(s.name, API.shareLink('series', s.key)));
       const target = API.showPlayTarget(s.episodes, Store.history(), Store.resumeAt);
       const playLabel = target && { resume: 'Resume', next: 'Play next', first: 'Play' }[target.kind];
-      const playBtn = target ? el('button', { type: 'button', class: 'btn btn-primary btn-play',
-        'aria-label': `${playLabel}: ${epTitle(target.ep)}, ${API.mediumDate(target.ep.date) || 'undated'}`,
-        onclick: () => Player.load({ ...target.ep, title: epTitle(target.ep) }) }, icon('play'), playLabel) : null;
+      const playBtn = target ? bindPlayButton(el('button', { type: 'button', class: 'btn btn-primary btn-play',
+        onclick: () => { if (Player.current && Player.current.id === target.ep.id) Player.toggle(); else Player.load({ ...target.ep, title: epTitle(target.ep) }); } }),
+        target.ep.id, playLabel, `${playLabel}: ${epTitle(target.ep)}, ${API.mediumDate(target.ep.date) || 'undated'}`) : null;
 
       const undated = s.episodes.some(e => !e.date);
       const scopes = [['', 'All'], ...s.seasons.map(x => [x, x]), ...(undated ? [['undated', 'Undated']] : [])];
@@ -2282,9 +2292,9 @@
                             li: chosen === 0 ? d.li : null, ltp: chosen === 0 ? d.ltp : null });
 
       const resume = Store.resumeAt(d.id, d.recordings[0].length || d.length);
-      const playBtn = el('button', { type: 'button', class: 'btn btn-primary btn-play' }, icon('play'),
+      const playBtn = bindPlayButton(el('button', { type: 'button', class: 'btn btn-primary btn-play' }), d.id,
         resume ? `Resume at ${fmtClock(resume)}` : 'Play');
-      playBtn.addEventListener('click', () => Player.load(card()));
+      playBtn.addEventListener('click', () => { if (Player.current && Player.current.id === d.id) Player.toggle(); else Player.load(card()); });
       const queued = Store.inQueue(d.id);
       const queueLabel = (on) => [icon(on ? 'queued' : 'queue'), el('span', { class: 'btn-lab' }, on ? 'In queue' : 'Add to queue')];
       const queueBtn = el('button', { type: 'button', class: 'btn btn-fold', 'aria-pressed': String(queued),
@@ -2370,7 +2380,7 @@
         input.addEventListener('change', () => {
           chosen = i;
           const at = Store.resumeAt(d.id, rec.length || d.length);
-          playBtn.lastChild.textContent = at ? `Resume at ${fmtClock(at)}` : 'Play';
+          playBtn.dataset.idle = at ? `Resume at ${fmtClock(at)}` : 'Play';
           Player.load(card());
           announce(`Playing ${label}`);
         });
@@ -2554,6 +2564,7 @@
           && !said.length && !mine.length) {
         body.append(stateBox('empty', narrowed ? { text: `No matches for “${q.trim()}” with these filters.`, action: { label: 'Clear filters', href: `?view=search&q=${encodeURIComponent(q.trim())}` } }
           : { text: `No matches for “${q.trim()}”.` }), ...[addOwn].filter(Boolean));
+        announce('No matches');
         return;
       }
       const settle = () => {
@@ -2603,6 +2614,8 @@
           (from, to) => API.searchDocs(said.slice(from, to)), byKey, seq, q, 10, (ep, row) => quoteInto(ep, row, heard), keep, f, settle));
       }
       if (addOwn) body.append(addOwn);
+      announce([series.total ? plural(series.total, 'series', 'series') : null, people.total ? plural(people.total, 'person', 'people') : null,
+        mine.length ? plural(mine.length, 'script', 'scripts') : null].filter(Boolean).join(', ') || 'Results');
     } catch (err) {
       if (seq !== searchSeq) return;
       console.error(err);
@@ -3144,6 +3157,24 @@
     return `Sleep: ${fmtClock(Player.sleepRemaining())}`;
   }
 
+  /** A page's own Play button follows the player (WK-13): Pause while its episode plays, Resume while it is paused, its own words otherwise. */
+  function bindPlayButton(btn, id, idle, ariaIdle) {
+    btn.dataset.playEp = id;
+    btn.dataset.idle = idle;
+    if (ariaIdle) btn.dataset.ariaIdle = ariaIdle;
+    paintPlayButton(btn);
+    return btn;
+  }
+  function paintPlayButton(b) {
+    const mine = Player.current && Player.current.id === b.dataset.playEp;
+    const state = mine ? (Player.audio.paused ? 'paused' : 'playing') : 'idle';
+    const label = state === 'playing' ? 'Pause' : state === 'paused' ? 'Resume' : b.dataset.idle;
+    b.replaceChildren(icon(state === 'playing' ? 'pause' : 'play'), label);
+    if (state === 'idle' && b.dataset.ariaIdle) b.setAttribute('aria-label', b.dataset.ariaIdle); else b.removeAttribute('aria-label');
+    b.dataset.state = state;
+  }
+  const paintPlayButtons = () => document.querySelectorAll('button[data-play-ep]').forEach(paintPlayButton);
+
   function paintPlayer(kind) {
     const cur = Player.current;
     const a = Player.audio;
@@ -3222,6 +3253,7 @@
     if (kind === 'load') radioResolve(); else radioPaint(kind);
   }
   Player.onChange(paintPlayer);
+  Player.onChange(paintPlayButtons);
 
   /** Now Playing's queue verb, the Detail page's own: add, or take out, the episode that is playing. */
   function paintQueueVerb(cur) {
@@ -3664,7 +3696,7 @@
     if (e.metaKey || e.ctrlKey || e.altKey || !Player.current) return;
     const t = e.target;
     if (t.closest('input, select, textarea, [contenteditable="true"]')) return;
-    if (e.key === 'k' || (e.key === ' ' && !t.closest('button, a'))) { e.preventDefault(); togglePressed(); }
+    if (e.key === 'k' || (e.key === ' ' && !t.closest('button, a, summary, label, [role="radio"], [role="slider"], [role="button"], [tabindex]:not([tabindex="-1"])'))) { e.preventDefault(); togglePressed(); }
     else if (e.key === 'j') Player.back();
     else if (e.key === 'l') Player.forward();
   });

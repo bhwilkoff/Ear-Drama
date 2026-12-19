@@ -1785,8 +1785,16 @@ web app follows today.
      offline."); an episode the catalog does not serve, "Not in the catalog."; a recording that fails, "This recording did not
      load." above the lines with Try again, the casting kept; a transcript or copy remade since, a caption under the
      bar, in sight wherever casting is taken up; a write that fails, as §4.21 item 8. With no network a casting begun here opens if its episode's data was read before.
+- **§4.7a Search's filters are one control on a phone, and a page's Play follows the player** (December 2026 audit WL-07, GL-08,
+  WK-13, WK-15). Under 768 px Genre, Decade, Network, Sort and Has a script sit behind one **Filters** disclosure (the count of those in use
+  beside it), shut until one is in use; from 768 px it is always open. A field holding one letter keeps Browse and says "Type two letters
+  or more." in the count line. A show's or an episode's Play button reads **Pause** while its episode plays and **Resume** while it is paused
+  (`bindPlayButton`). A play's row and page add its form (Comedy, Farce, Tragedy ...) from the catalog's own row to its voices and minutes;
+  no rating or level is written.
+
 - **§4.8 Site pages live in a quiet footer**, at the end of every view's
-  scroll except Home's (Decision 075) and Library's, whose About Ear Drama row holds the same pages (Decision 087), and on each site page: Acknowledgments, Privacy, Take-down requests,
+  scroll except Home's (Decision 075), Library's, whose About Ear Drama row holds the same pages (Decision 087), and the working screens
+  (the reader and studio, a read room, a class, a play, an own script, an invitation; December 2026 audit WK-20), and on each site page: Acknowledgments, Privacy, Take-down requests,
   Delete an account (§4.11).
   They are never featured in the main UI (AGENTS.md "side doors").
 
@@ -2201,8 +2209,11 @@ web app follows today.
     2026-11-29, Decision 094; owner: *"The controls are extremely crowded
     on this view."*): speed (its value, `1×`), sleep (a moon; minutes left
     only while running), Level volume, Listen together, Cast, each the
-    row's width over five and at least 44 px tall, icons and those two
-    values only, each with its accessible name; Radio is a header button
+    row's width over five and at least 56 px tall, an icon over **one
+    visible word** (Speed, Sleep, Levels, Together; December 2026 audit
+    WK-11: a row of bare icons said nothing to a new listener; the
+    minutes left replace Sleep's word while the timer runs) and the speed
+    value, each with its accessible name; Radio is a header button
     (§5.11). Five slots at 320 px are 57 px each, so nothing wraps. Speed is
     a native `<select>` showing its value; Sleep and Level volume open
     Popover API menus; Listen together opens its sheet; Cast or AirPlay
@@ -2468,10 +2479,20 @@ web app follows today.
 
 ## §7 States, PWA, and offline
 
+The site's icon set (GL-04) is rendered from `branding/icon-master.svg` by `tools/render-web-icons.py`: a 192, a 512 and a maskable 512 PNG in
+the manifest, `favicon.svg`, `apple-touch-icon.png` and `/favicon.ico`, linked from every page and kept by `sw.js`; `tools/test_web_icons.py`
+fails on a page without them. `404.html` is a styled page with the site bar and a way home.
+
 - **§7.1 Every list has loading, empty, error, and offline states**
   (`universal-feature-states`), drawn by one function, `stateBox`. Empty
   is a sentence (§7.1a); error and offline carry Try again; "Not in the catalog"
   has no retry because retrying cannot help.
+- **§7.1b One alert per page, and every state keeps its sign** (December 2026
+  audit GL-09, GL-13, GL-05). `stateBox` draws `role="alert"` for the first
+  failed block of a visible view and `role="status"` for offline (the
+  offline line already speaks) and every later block. Under Reduce Motion the
+  spinner pulses in place (no travel). A radio that cannot load says "The radio
+  did not load." with Try again where the radio would be, and keeps the pick.
 - **§7.1c An outcome or a refusal is seen as well as heard** (WL-05,
   WL-06). `announce(text, true)` speaks to `#announcer` and shows the same
   words for four seconds in `#status-note`, a line in the document flow

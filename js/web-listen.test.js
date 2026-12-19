@@ -65,5 +65,18 @@ function ok(cond, name) { if (cond) console.log(`ok ${name}`); else { failures++
   const nf = read('404.html');
   ok(/css\/styles\.css/.test(nf) && /<h1[^>]*>Not found<\/h1>/.test(nf) && /href="\/"/.test(nf), 'the 404 page is styled and leads home');
 
+  /* Unit 3: listening (WK-11, WK-12, WK-13, WK-15, WK-20, GL-08, WL-07, WL-17, WL-20, WL-32). */
+  const index = read('index.html');
+  for (const w of ['Speed', 'Sleep', 'Levels', 'Together']) ok(new RegExp(`class="np-cap"[^>]*>${w}<`).test(index), `the player's options row says ${w}`);
+  ok(/<details id="browse-filters" class="filters-box">/.test(index) && /<summary>[\s\S]*Filters/.test(index), 'Search has one Filters disclosure');
+  ok(/Type two letters or more\./.test(app) && /drawBrowse\(f, q\.trim\(\) \? /.test(app), 'one letter is refused in words, not ignored');
+  ok(!/\u2019\$\{String\(d % 100\)/.test(app), 'decade headers carry no apostrophe to run together');
+  ok(/function bindPlayButton/.test(app) && /Player\.onChange\(paintPlayButtons\)/.test(app) && /'Pause'/.test(app), 'a page Play button follows the player');
+  ok(/FindCore\.FORM_LABEL\[script\.form\]/.test(app), 'a play shows its form from the catalog row');
+  ok(/#view-reader:not\(\[hidden\]\)[^{]*\.site-footer \{ display: none/.test(css), 'the footer leaves the working screens');
+  ok(/t\.closest\('button, a, summary, label, \[role="radio"\]/.test(app), 'Space on a disclosure or a year does not pause');
+  ok(!/id="search-body" aria-live/.test(index), 'the search results are not a live region');
+  ok(!/id="mini-open"[^>]*aria-label/.test(index), "the mini player's name is what is playing");
+
   process.exit(failures ? 1 : 0);
 })();
