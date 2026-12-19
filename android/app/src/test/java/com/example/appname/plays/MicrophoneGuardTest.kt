@@ -25,7 +25,7 @@ import org.junit.Test
 class MicrophoneGuardTest {
     private val molly = PartID.role("MOLLY")
 
-    /** Hands out one prepared capture per [beginCapture] (the first is the room tone) and counts opens and closes. */
+    /** Hands out one prepared capture per [beginCapture] and counts opens and closes. */
     private class GuardAudio(vararg captures: FloatArray) : LiveAudio {
         private val next = ArrayDeque(captures.toList())
         private var captured = FloatArray(0)
@@ -34,7 +34,7 @@ class MicrophoneGuardTest {
         var stops = 0
 
         override fun outputRoute() = AudioRoute.Headphones
-        override fun start(echoCancelled: Boolean) { starts += 1 }
+        override fun start() { starts += 1 }
         override fun stop() { stops += 1 }
         override suspend fun play(cue: CueAudio) {}
         override fun onInterruption(listener: ((AudioInterruption) -> Unit)?) { this.listener = listener }
@@ -50,7 +50,6 @@ class MicrophoneGuardTest {
         fun files(): List<String> = store.takesFolder(id).list()?.toList().orEmpty()
     }
 
-    private val roomTone = FloatArray(48_000)
     private val silence = FloatArray(48_000)
 
     /** Speech the detector hears begin but not end: the line is still open when the test interrupts it. */
@@ -62,9 +61,9 @@ class MicrophoneGuardTest {
         var p = store.create(script)
         p = Relay.take(molly, null, p, script)
         store.save(p)
-        val audio = GuardAudio(roomTone, *lines)
+        val audio = GuardAudio(*lines)
         val session = RecordingSession(p, script, molly, store, audio, SilentVoice(), wait = {}, announce = {})
-        session.begin(echoCancelled = false)
+        session.begin()
         session.setMode(RecordingSession.Mode.Lines)
         return Rig(session, store, audio)
     }
@@ -161,7 +160,7 @@ class MicrophoneGuardTest {
         advanceUntilIdle()
         assertEquals("nothing opened it again", 1, r.audio.starts)
         assertFalse(r.session.started)
-        r.session.begin(echoCancelled = false)
+        r.session.begin()
         assertEquals("the person's own press opens it", 2, r.audio.starts)
         assertNull("and the sentence goes", r.session.notice.value)
         tidy(r)
@@ -254,13 +253,12 @@ class MicrophoneGuardTest {
         assertEquals("Android will show its prompt again", StudioGate.MicrophoneDenied, StudioGate.denied(mayAskAgain = true))
         assertEquals("don't ask again", StudioGate.MicrophoneBlocked, StudioGate.denied(mayAskAgain = false))
         assertTrue(StudioGate.MicrophoneDenied.microphoneOff && StudioGate.MicrophoneBlocked.microphoneOff)
-        assertFalse(StudioGate.Ready.microphoneOff || StudioGate.NeedsHeadphones.microphoneOff)
+        assertFalse(StudioGate.Ready.microphoneOff)
 
         assertEquals("allowed in Settings, then back", StudioGate.Ready, StudioGate.MicrophoneBlocked.resumed(granted = true))
         assertEquals(StudioGate.Ready, StudioGate.MicrophoneDenied.resumed(granted = true))
         assertEquals("back without allowing it", StudioGate.MicrophoneBlocked, StudioGate.MicrophoneBlocked.resumed(granted = false))
         assertEquals(StudioGate.MicrophoneDenied, StudioGate.MicrophoneDenied.resumed(granted = false))
         assertEquals("a resume never invents a refusal: the press asks", StudioGate.Ready, StudioGate.Ready.resumed(granted = false))
-        assertEquals("the headphones check is not the permission's to clear", StudioGate.NeedsHeadphones, StudioGate.NeedsHeadphones.resumed(granted = true))
     }
 }

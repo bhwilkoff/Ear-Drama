@@ -11,7 +11,6 @@ import java.io.File
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
-import kotlin.random.Random
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -52,24 +51,17 @@ class StandInNeverStoredTest {
     private class FakeLiveAudio(val leaky: Boolean) : LiveAudio {
         private var lastPlayed = FloatArray(0)
         private var captured = FloatArray(0)
-        private var captures = 0
-        private val random = Random(7)
 
         override fun outputRoute() = AudioRoute.Headphones
-        override fun start(echoCancelled: Boolean) {}
+        override fun start() {}
         override fun stop() {}
         override suspend fun play(cue: CueAudio) {
             if (cue is CueAudio.StandIn) lastPlayed = cue.audio.samples
         }
 
         override fun beginCapture(onChunk: (FloatArray) -> Unit) {
-            captures += 1
-            val signal = if (captures == 1) {
-                FloatArray(48_000) { random.nextFloat() * 0.001f - 0.0005f } // room tone
-            } else {
-                val voice = if (leaky && lastPlayed.isNotEmpty()) lastPlayed else tone(listOf(150.0, 175.0), 0.6)
-                FloatArray(9_600) + voice + FloatArray(60_000)
-            }
+            val voice = if (leaky && lastPlayed.isNotEmpty()) lastPlayed else tone(listOf(150.0, 175.0), 0.6)
+            val signal = FloatArray(9_600) + voice + FloatArray(60_000)
             captured = signal
             for (start in signal.indices step 960) onChunk(signal.copyOfRange(start, minOf(start + 960, signal.size)))
         }
@@ -90,7 +82,7 @@ class StandInNeverStoredTest {
                 production = Relay.take(part, null, production, script)
                 store.save(production)
                 val session = RecordingSession(production, script, part, store, FakeLiveAudio(leaky), voice, wait = {}, announce = {})
-                session.begin(echoCancelled = false)
+                session.begin()
                 for (l in session.lines) session.record(l.id)
                 session.end()
                 production = store.production(production.id)!!

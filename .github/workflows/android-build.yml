@@ -38,6 +38,7 @@ on:
       - 'tools/test_no_model_in_bundle.py'
       - 'tools/bundle_report.py'
       - 'catalog/tests/golden/part_states.json'
+      - 'catalog/tests/golden/room_floor.json'
       - '.github/workflows/android-build.yml'
   push:
     # Every branch that touches Android builds here, so agents verify in the cloud, not on the owner's Mac
@@ -53,6 +54,7 @@ on:
       - 'design-radios.json'
       - 'design-tokens.json'
       - 'catalog/tests/golden/part_states.json'
+      - 'catalog/tests/golden/room_floor.json'
       - 'art/radios/**'
       - 'apple/Resources/RadioArt/**'
       - 'AppVersion.xcconfig'
@@ -135,6 +137,19 @@ jobs:
           git diff --quiet -- $f && { echo "the mutant did not apply"; exit 1; }
           if ./gradlew :app:testDebugUnitTest --tests '*PartStatesTest' --no-daemon; then echo "the mutant survived"; git checkout -- $f; exit 1; fi
           grep -q "<failure" app/build/test-results/testDebugUnitTest/TEST-com.example.appname.plays.PartStatesTest.xml || { echo "the run failed but no test did"; git checkout -- $f; exit 1; }
+          git checkout -- $f
+          echo "the mutant failed the golden, as it must"
+
+      # Decision 097 (PLAYS-DESIGN section 4.3 rule 5): the floor is the mean of the quietest fifth of the frames. A mean of every
+      # frame must fail the room-floor golden, and the failure must be a test's, not a build error.
+      - name: Control, a floor taken as the mean of every frame fails the golden
+        if: github.event_name != 'push' || !startsWith(github.ref, 'refs/tags/')
+        run: |
+          f=app/src/main/java/com/example/appname/plays/PlayAudioMath.kt
+          sed -i '/^    fun of(frames: List<Double>): Double {/a\        if (frames.isNotEmpty()) return frames.sum() / frames.size' $f
+          git diff --quiet -- $f && { echo "the mutant did not apply"; exit 1; }
+          if ./gradlew :app:testDebugUnitTest --tests '*MicCheckTest' --no-daemon; then echo "the mutant survived"; git checkout -- $f; exit 1; fi
+          grep -q "<failure" app/build/test-results/testDebugUnitTest/TEST-com.example.appname.plays.MicCheckTest.xml || { echo "the run failed but no test did"; git checkout -- $f; exit 1; }
           git checkout -- $f
           echo "the mutant failed the golden, as it must"
 

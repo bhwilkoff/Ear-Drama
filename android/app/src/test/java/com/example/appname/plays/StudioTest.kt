@@ -3,7 +3,6 @@ package com.example.appname.plays
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
-import kotlin.random.Random
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
@@ -47,16 +46,12 @@ class StudioTest {
 
     private class FakeAudio : LiveAudio {
         private var captured = FloatArray(0)
-        private var captures = 0
-        private val random = Random(7)
         override fun outputRoute() = AudioRoute.Headphones
-        override fun start(echoCancelled: Boolean) {}
+        override fun start() {}
         override fun stop() {}
         override suspend fun play(cue: CueAudio) {}
         override fun beginCapture(onChunk: (FloatArray) -> Unit) {
-            captures += 1
-            val signal = if (captures == 1) FloatArray(48_000) { random.nextFloat() * 0.001f - 0.0005f }
-            else FloatArray(9_600) + tone(listOf(150.0, 175.0), 0.6) + FloatArray(60_000)
+            val signal = FloatArray(9_600) + tone(listOf(150.0, 175.0), 0.6) + FloatArray(60_000)
             captured = signal
             for (start in signal.indices step 960) onChunk(signal.copyOfRange(start, minOf(start + 960, signal.size)))
         }
@@ -74,7 +69,7 @@ class StudioTest {
         p = seed(Relay.take(part, null, p, script))
         store.save(p)
         val session = RecordingSession(p, script, part, store, FakeAudio(), ChirpVoice(), wait = {}, announce = {})
-        session.begin(echoCancelled = false)
+        session.begin()
         return Rig(StudioController(session, store, line), session, store)
     }
 
@@ -173,19 +168,16 @@ class StudioTest {
         tidy(r)
     }
 
-    /** Nothing is heard (after the room tone), and a cue holds until [stopPlayback]: a single take stays in its cue or listening phase. */
+    /** Nothing is heard and a cue holds until [stopPlayback]: a single take stays in its cue or listening phase. */
     private class HoldAudio : LiveAudio {
-        private var captures = 0
         private val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
         var stopped = false
         override fun outputRoute() = AudioRoute.Headphones
-        override fun start(echoCancelled: Boolean) {}
+        override fun start() {}
         override fun stop() {}
         override suspend fun play(cue: CueAudio) { gate.await() }
         override fun stopPlayback() { stopped = true; gate.complete(Unit) }
         override fun beginCapture(onChunk: (FloatArray) -> Unit) {
-            captures += 1
-            if (captures == 1) for (start in 0 until 48_000 step 960) onChunk(FloatArray(960))
         }
         override fun endCapture(): MicrophoneCapture = MicrophoneCapture(FloatArray(0), 48_000.0)
     }
@@ -198,7 +190,7 @@ class StudioTest {
         store.save(p)
         val audio = HoldAudio()
         val session = RecordingSession(p, script, molly, store, audio, ChirpVoice(), wait = {}, announce = {})
-        session.begin(echoCancelled = false)
+        session.begin()
         session.setMode(RecordingSession.Mode.Run)
         return StudioController(session, store, null) to audio
     }

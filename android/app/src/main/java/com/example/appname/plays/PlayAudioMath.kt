@@ -147,7 +147,8 @@ class LineEndDetector(val sampleRate: Double, roomToneRMS: Float, val trailingSi
         private set
     var end: Int? = null
         private set
-    private var position = 0
+    var position = 0
+        private set
     private var loudRun = 0
     private var lastLoud = 0
     private var pending = FloatArray(0)
@@ -204,6 +205,35 @@ class LineEndDetector(val sampleRate: Double, roomToneRMS: Float, val trailingSi
             for (s in samples) sum += s * s
             return sqrt(sum / samples.size).toFloat()
         }
+    }
+}
+
+/**
+ * The room's floor from a microphone check (PLAYS-DESIGN section 4.3 rule 5): the mean of the quietest fifth of its 20 ms
+ * frames' RMS, the last 5 seconds at most, so speaking to see the meter move does not raise it.
+ * catalog/tests/golden/room_floor.json; js/plays-core.js roomFloor.
+ */
+object RoomFloor {
+    const val FRAMES = 250
+
+    fun of(frames: List<Double>): Double {
+        val last = frames.takeLast(FRAMES).sorted()
+        if (last.isEmpty()) return 0.0
+        val n = max(1, last.size / 5)
+        var sum = 0.0
+        for (i in 0 until n) sum += last[i]
+        return sum / n
+    }
+}
+
+/** How long a line may run (PLAYS-DESIGN section 4.7 rule 6); js/plays-core.js lineOverrunSeconds and TAKE_MAX_SECONDS. */
+object LineLength {
+    const val TAKE_MAX_SECONDS = 180
+
+    /** Seconds after a line's onset by which it should have ended: twice its words at 2.5 a second, and 3. */
+    fun overrunSeconds(line: ScriptLine?): Double {
+        val words = line?.spokenText?.split(Regex("\\s+"))?.count { it.isNotEmpty() } ?: 0
+        return 2 * (words / 2.5) + 3
     }
 }
 

@@ -36,7 +36,7 @@ interface RoomEngine {
 class SessionRoomEngine(private val session: RecordingSession) : RoomEngine {
     override val started get() = session.started
     override val failed get() = (session.phase.value as? RecordingSession.Phase.Failed)?.message
-    override suspend fun begin() = session.begin(echoCancelled = false)
+    override suspend fun begin() = session.begin()
     override fun stopListening() = session.stopListening()
     override suspend fun record(line: String, credit: PartID) = session.recordInRoom(line, credit)
     override fun end() = session.end()

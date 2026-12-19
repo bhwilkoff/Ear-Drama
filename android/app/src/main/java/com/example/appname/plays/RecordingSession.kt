@@ -10,9 +10,10 @@ import kotlinx.coroutines.flow.StateFlow
 
 /**
  * One performer recording one part (PLAYS-DESIGN §2.3-2.4) in one of the three modes of owner
- * ruling 4 (Run through, Line by line, Step): five seconds of room tone, then for each line the
- * cue before it (a human take where one exists, the device voice live where not), then the device
- * listens until the line ends or the performer stops. Only the microphone window is kept. The
+ * ruling 4 (Run through, Line by line, Step): for each line the cue before it (a human take where
+ * one exists, the device voice live where not; with no headphones nothing is played, §4.3 rule 7),
+ * then the device listens until the line ends or the performer stops. The room's floor is the
+ * microphone check's ([MicCheck]). Only the microphone window is kept. The
  * same machine as apple/Core/Plays/RecordingSession.swift and js/plays-session.js; every call is
  * on the main thread.
  */
@@ -26,6 +27,7 @@ class RecordingSession(
     private val wait: suspend (Long) -> Unit = { delay(it) },
     /** Says "Your line" to a screen reader before listening starts, and returns once it has been said (§7). */
     private val announce: suspend () -> Unit = {},
+    private val mic: MicCheck = MicCheck.session,
 ) {
     /** Run through, Line by line, or Step (owner ruling 4); only what follows a take differs. */
     enum class Mode {
@@ -51,7 +53,6 @@ class RecordingSession(
 
     sealed interface Phase {
         data object Idle : Phase
-        data class RoomTone(val secondsLeft: Int) : Phase
         /** A cue line is playing; [deviceVoice] labels a stand-in on screen (§5 rule 3); [run] is Run through's pass. */
         data class Cue(val lineID: String, val deviceVoice: Boolean, val run: Boolean = false) : Phase
         data class Listening(val lineID: String, val run: Boolean = false) : Phase
@@ -70,7 +71,7 @@ class RecordingSession(
     private var phaseNow: Phase
         get() = _phase.value
         set(value) {
-            if (value is Phase.RoomTone || value is Phase.Cue || value is Phase.Listening) _notice.value = null
+            if (value is Phase.Cue || value is Phase.Listening) _notice.value = null
             _phase.value = value
             onPhase?.invoke(value)
         }
@@ -105,17 +106,22 @@ class RecordingSession(
             field = value
             _open.value = value
         }
-    private var beginToken = 0
 
     /** Why the microphone was taken away under an open take, which may still be kept (PLAYS-DESIGN §4.7 rules 3 and 4). */
     private var salvage: AudioInterruption? = null
-    var echoCancelled = false
-        private set
     var lastTakeBleed = false
         private set
 
     private var detector: LineEndDetector? = null
-    private var roomToneRMS = 0f
+    private val _lit = MutableStateFlow<List<String>>(emptyList())
+
+    /** The cue lines of the line being taken that were shown and not played, because there are no headphones (§4.3 rule 7). */
+    val lit: StateFlow<List<String>> = _lit
+    private val _overrun = MutableStateFlow(false)
+
+    /** The line being taken has run twice its expected length: the Stop control pulses (§4.7 rule 6). */
+    val overrun: StateFlow<Boolean> = _overrun
+    private var overrunAt = Double.POSITIVE_INFINITY
     private var listening: CompletableDeferred<Unit>? = null
 
     /** The stand-ins played for the line being taken, held only until the bleed check has read them (§5 rules 1-2). */
@@ -125,7 +131,7 @@ class RecordingSession(
 
     val isBusy: Boolean
         get() = when (_phase.value) {
-            is Phase.RoomTone, is Phase.Cue, is Phase.Listening -> true
+            is Phase.Cue, is Phase.Listening -> true
             else -> false
         }
 
@@ -143,38 +149,31 @@ class RecordingSession(
         return true
     }
 
-    suspend fun begin(echoCancelled: Boolean) {
+    suspend fun begin() {
         if (started || heldElsewhere()) return
-        val token = ++beginToken
         _notice.value = null
         try {
-            audio.start(echoCancelled)
+            audio.start()
         } catch (e: Exception) {
             phaseNow = Phase.Failed(e.message ?: "The microphone could not be opened.")
             return
         }
-        this.echoCancelled = echoCancelled
         started = true
-        audio.beginCapture { }
-        for (second in ROOM_TONE_SECONDS downTo 1) {
-            phaseNow = Phase.RoomTone(second)
-            wait(1_000)
-            if (!started || token != beginToken) return
-        }
-        val tone = audio.endCapture()
-        roomToneRMS = LineEndDetector.rms(tone.samples)
-        if (tone.samples.isNotEmpty()) {
-            runCatching { store.writeRoomTone(tone, _production.value) }.getOrNull()?.let { name ->
-                mutate { it.copy(roomTone = it.roomTone + name) }
-            }
-        }
         phaseNow = Phase.Idle
     }
 
+    /** Without headphones the cue is shown and nothing sounds while a microphone is open or about to open (§4.3 rule 7). */
+    private val aloud: Boolean get() = audio.outputRoute() == AudioRoute.Headphones
+
     /** Plays the cue lines (a usable human take where one exists, the device voice live where not); [heard] says what each was. */
-    private suspend fun playCues(cues: List<ScriptLine>, heard: MutableMap<String, String>, live: () -> Boolean = { started }) {
+    private suspend fun playCues(cues: List<ScriptLine>, heard: MutableMap<String, String>, live: () -> Boolean = { started }, always: Boolean = false) {
+        _lit.value = emptyList()
         for (cue in cues) {
             if (!live()) return
+            if (!always && !aloud) {
+                _lit.value = _lit.value + cue.id
+                continue
+            }
             val take = _production.value.usableTake(cue.id)
             if (take != null) {
                 phaseNow = Phase.Cue(cue.id, deviceVoice = false, run = _run.value != null)
@@ -195,21 +194,26 @@ class RecordingSession(
     private suspend fun listenAndKeep(lineID: String, heard: Map<String, String>, credit: PartID = part, kind: Take.Capture? = null, cue: String? = null): Take? {
         announce()
         if (!started) return null
+        val cueHeard = aloud
         salvage = null
         phaseNow = Phase.Listening(lineID, run = _run.value != null)
-        detector = LineEndDetector(TakeAudio.SAMPLE_RATE.toDouble(), roomToneRMS)
+        detector = LineEndDetector(TakeAudio.SAMPLE_RATE.toDouble(), mic.floor)
+        _overrun.value = false
+        overrunAt = if (credit == PartID.SOUND) Double.POSITIVE_INFINITY else LineLength.overrunSeconds(script.lines.firstOrNull { it.id == lineID })
         val done = CompletableDeferred<Unit>()
         listening = done
         audio.beginCapture { chunk -> hear(chunk) }
         done.await()
         val capture = audio.endCapture()
+        _overrun.value = false
+        _lit.value = emptyList()
         val onset = detector?.onset
         val window = LineEndDetector.window(onset, detector?.end, capture.samples.size, capture.sampleRate)
         detector = null
         val salvaged = salvage
         salvage = null
         val kept = capture.slice(window)
-        val bleed = heldStandIns.any {
+        val bleed = cueHeard && heldStandIns.any {
             BleedCheck.score(kept.samples, it.samples, kept.sampleRate) >= BleedCheck.THRESHOLD
         }
         heldStandIns = ArrayList()
@@ -232,8 +236,8 @@ class RecordingSession(
                     created = ReferenceDate.now(),
                     frames = kept.samples.size,
                     sampleRate = kept.sampleRate,
-                    capture = kind ?: if (echoCancelled) Take.Capture.Aec else Take.Capture.Direct,
-                    heard = heard,
+                    capture = kind ?: if (cueHeard) Take.Capture.Direct else Take.Capture.Room,
+                    heard = if (kind == null && !cueHeard) emptyMap() else heard,
                     loudness = BS1770.integratedLoudness(kept.samples, kept.sampleRate),
                     peak = BS1770.samplePeak(kept.samples),
                     bleed = bleed,
@@ -399,7 +403,7 @@ class RecordingSession(
         if (!started || isBusy) return
         val back = _phase.value
         heldStandIns = ArrayList()
-        playCues(Relay.cueLines(lineID, script, runUp = false), LinkedHashMap())
+        playCues(Relay.cueLines(lineID, script, runUp = false), LinkedHashMap(), always = true)
         heldStandIns = ArrayList()
         settle(back)
     }
@@ -409,7 +413,7 @@ class RecordingSession(
         if (!started || isBusy) return
         val back = _phase.value
         heldStandIns = ArrayList()
-        playCues(Relay.cueLines(take.lineID, script, runUp = false), LinkedHashMap())
+        playCues(Relay.cueLines(take.lineID, script, runUp = false), LinkedHashMap(), always = true)
         heldStandIns = ArrayList()
         if (!started) return
         phaseNow = Phase.Cue(take.lineID, deviceVoice = false, run = _run.value != null)
@@ -505,7 +509,9 @@ class RecordingSession(
         val d = detector ?: return
         if (listening == null) return
         _level.value = (LineEndDetector.rms(chunk) * LEVEL_GAIN).coerceIn(0f, 1f)
-        if (d.feed(chunk) is LineEndDetector.Event.End) finishListening()
+        if (d.feed(chunk) is LineEndDetector.Event.End || d.position >= LineLength.TAKE_MAX_SECONDS * d.sampleRate) { finishListening(); return }
+        val onset = d.onset
+        if (!_overrun.value && onset != null && d.position - onset >= overrunAt * d.sampleRate) _overrun.value = true
     }
 
     private fun finishListening() {
@@ -515,7 +521,6 @@ class RecordingSession(
     }
 
     companion object {
-        const val ROOM_TONE_SECONDS = 5
         const val HEARD_NOTHING = "The microphone heard nothing."
         const val LEFT_APP = "The take stopped when you left the app."
         private const val LEVEL_GAIN = 6f

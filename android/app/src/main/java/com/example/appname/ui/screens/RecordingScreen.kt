@@ -13,9 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -51,6 +49,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.example.appname.plays.AudioRoute
+import com.example.appname.plays.MicCheck
+import com.example.appname.plays.MicCheckState
 import com.example.appname.plays.DeviceLiveAudio
 import com.example.appname.plays.PartID
 import com.example.appname.plays.RecordingSession
@@ -70,7 +70,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private enum class Preflight { Ready, MicrophoneDenied, NeedsHeadphones }
+private enum class Preflight { Ready, MicrophoneDenied }
 
 /**
  * Recording one part in one of three modes (PLAYS-DESIGN §2.3-2.4, owner ruling 4, ANDROID-DESIGN
@@ -92,13 +92,17 @@ fun RecordingScreen(productionId: String, part: PartID, onBack: () -> Unit, star
     val voices = rememberDeviceVoices()
     val castHandle = rememberCast(voices, script, productionId)
     var preflight by remember { mutableStateOf(Preflight.Ready) }
-    var pendingEcho by remember { mutableStateOf(false) }
+    val audio = remember { DeviceLiveAudio(context) }
+    val mic = MicCheck.session
+    val check by mic.state.collectAsState()
+    var failure by remember { mutableStateOf<String?>(null) }
     var announcing by remember { mutableStateOf(false) }
     var index by remember { mutableIntStateOf(0) }
 
     DisposableEffect(Unit) {
         plays.store.hold(productionId)
         onDispose {
+            mic.cancel(audio)
             session?.end()
             voice?.close()
             plays.store.release(productionId)
@@ -107,15 +111,10 @@ fun RecordingScreen(productionId: String, part: PartID, onBack: () -> Unit, star
     }
 
     /** The microphone is asked for here, at the moment of recording, never at launch. */
-    fun begin(echoCancelled: Boolean) {
+    fun open() {
         val production = plays.store.production(productionId) ?: return
         val cast = script ?: return
         val voiceCast = castHandle?.cast ?: return
-        val audio = DeviceLiveAudio(context)
-        if (audio.outputRoute() == AudioRoute.Speaker && !echoCancelled) {
-            preflight = Preflight.NeedsHeadphones
-            return
-        }
         preflight = Preflight.Ready
         if (container.playback.state.value.isPlaying) container.playback.togglePlay()
         val standIn = voice ?: SystemStandInVoice(context, voiceCast).also { voice = it }
@@ -135,17 +134,26 @@ fun RecordingScreen(productionId: String, part: PartID, onBack: () -> Unit, star
         s.setMode(RecordingSession.Mode.remembered(context))
         session = s
         index = (if (startLine != null) s.lines.indexOfFirst { it.id == startLine } else s.lines.indexOfFirst { production.usableTake(it.id) == null }).coerceAtLeast(0)
-        scope.launch { s.begin(echoCancelled) }
+        scope.launch { s.begin() }
+    }
+
+    /** The check takes the screen first when it is due (PLAYS-DESIGN §4.3); its way on opens the session. */
+    fun begin() {
+        failure = null
+        if (mic.needed(audio.inputKey())) {
+            try { mic.open(audio) } catch (e: Exception) { failure = e.message ?: "The microphone could not be opened." }
+            return
+        }
+        open()
     }
 
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) begin(pendingEcho) else preflight = Preflight.MicrophoneDenied
+        if (granted) begin() else preflight = Preflight.MicrophoneDenied
     }
 
-    fun start(echoCancelled: Boolean) {
-        pendingEcho = echoCancelled
+    fun start() {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-            begin(echoCancelled)
+            begin()
         } else {
             permission.launch(Manifest.permission.RECORD_AUDIO)
         }
@@ -153,11 +161,11 @@ fun RecordingScreen(productionId: String, part: PartID, onBack: () -> Unit, star
 
     val s = session
     val phase = s?.phase?.collectAsState()?.value
-    val inRecorder = s != null && s.started && phase !is Phase.RoomTone
+    val inRecorder = s != null && s.started
+    val route by rememberRoute(audio, check != null)
     Scaffold(topBar = { if (!inRecorder) BackBar(onBack, part.title) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             when {
-                phase is Phase.RoomTone -> RoomTone(phase.secondsLeft)
                 s != null && s.started -> Prompter(
                     session = s,
                     index = index,
@@ -185,9 +193,11 @@ fun RecordingScreen(productionId: String, part: PartID, onBack: () -> Unit, star
                 )
                 else -> StartPanel(
                     preflight = preflight,
-                    failure = (phase as? Phase.Failed)?.message,
-                    onStart = { start(echoCancelled = false) },
-                    onWithoutHeadphones = { start(echoCancelled = true) },
+                    failure = failure ?: (phase as? Phase.Failed)?.message,
+                    check = check,
+                    route = route,
+                    onStart = { start() },
+                    onAnswer = { if (mic.answer(audio)) open() },
                     onSettings = {
                         context.startActivity(
                             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
@@ -203,8 +213,10 @@ fun RecordingScreen(productionId: String, part: PartID, onBack: () -> Unit, star
 private fun StartPanel(
     preflight: Preflight,
     failure: String?,
+    check: MicCheckState?,
+    route: AudioRoute,
     onStart: () -> Unit,
-    onWithoutHeadphones: () -> Unit,
+    onAnswer: () -> Unit,
     onSettings: () -> Unit,
 ) {
     Column(
@@ -213,8 +225,8 @@ private fun StartPanel(
         verticalArrangement = Arrangement.spacedBy(Spacing.S4.dp, Alignment.CenterVertically),
     ) {
         when {
+            check != null -> MicCheckPanel(check, route, onStart = onAnswer)
             preflight == Preflight.Ready -> {
-                Icon(Icons.Filled.Headphones, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(48.dp))
                 Button(onClick = onStart, colors = recordButtonColors()) {
                     Icon(Icons.Filled.Mic, contentDescription = null)
                     Text("Start recording", Modifier.padding(start = Spacing.S2.dp))
@@ -224,29 +236,8 @@ private fun StartPanel(
                 Text("Ear Drama needs the microphone to record your part.", textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
                 OutlinedButton(onClick = onSettings) { Text("Open settings") }
             }
-            else -> {
-                Text(
-                    "Plug in headphones.",
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Button(onClick = onStart) { Text("Check again") }
-                TextButton(onClick = onWithoutHeadphones) { Text("Record without headphones") }
-            }
         }
         failure?.let { ErrorLine(it) }
-    }
-}
-
-@Composable
-private fun RoomTone(seconds: Int) {
-    Column(
-        Modifier.fillMaxSize().semantics(mergeDescendants = true) {},
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.S3.dp, Alignment.CenterVertically),
-    ) {
-        Text("Quiet, please. Recording the room.", style = MaterialTheme.typography.titleMedium)
-        Text("$seconds", style = MaterialTheme.typography.displaySmall)
     }
 }
 
@@ -270,6 +261,8 @@ private fun Prompter(
     val production by session.production.collectAsState()
     val mode by session.mode.collectAsState()
     val run by session.run.collectAsState()
+    val lit by session.lit.collectAsState()
+    val overrun by session.overrun.collectAsState()
     val lines = session.lines
     if (lines.isEmpty()) {
         Text("No lines in this part.", Modifier.padding(Spacing.S6.dp), style = MaterialTheme.typography.bodyMedium)
@@ -341,6 +334,8 @@ private fun Prompter(
         announcing = announcing,
         rate = rate,
         refusal = refusal,
+        lit = lit,
+        overrun = overrun,
     )
     val actions = RecorderActions(
         onClose = onClose,
