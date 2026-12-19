@@ -1,0 +1,23 @@
+{
+ "_doc": "Series hidden until a rights position is documented (owner 2026-12-19): programs with an active rights holder that sat in the catalog as 'no rights claim known'. Key: the series key the build derives (otr_parse.norm_series). A held series is judged rec_held_rights, state hide_unidentified, and leaves every client's data. Remove an entry only with a source a reader can open that settles the position; an entry with a source belongs in audio_claims.json instead.",
+ "twilightzone": {
+  "series": "Twilight Zone",
+  "reason": "A CBS television series of 1959 to 1964 and later radio revivals; the rights holder is active and no position is documented."
+ },
+ "drwho": {
+  "series": "Dr Who",
+  "reason": "A BBC television series (1963 onward) with an active rights holder; no position is documented."
+ },
+ "gunsmoke": {
+  "series": "Gunsmoke",
+  "reason": "A CBS radio and television franchise with an active rights holder; no position is documented."
+ },
+ "dragnet": {
+  "series": "Dragnet",
+  "reason": "An NBC radio and television franchise with an active rights holder (Jack Webb's estate and Universal); no position is documented."
+ },
+ "adventuresofsuperman": {
+  "series": "The Adventures of Superman",
+  "reason": "A DC Comics franchise whose rights holder actively enforces; no position is documented."
+ }
+}

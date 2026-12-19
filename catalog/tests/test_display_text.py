@@ -423,5 +423,23 @@ check("control: Part 1 is not a king's number", DT.numeral_from_files("King John
       "King John Part 1")
 check("control: another title's -0 file is no evidence", DT.strip_file_zero("The Brute-0", ["Escape Beau Geste-0.mp3"]), "The Brute-0")
 
+# CT-09 (audit 2026-12): raw file codes and upload tags never show; what is left is the title or nothing.
+for raw, want in (("of 5 The Big Strike (Play)", "The Big Strike (Play)"), ("Hogan Murder Case (256-44) OTRRPG", "Hogan Murder Case (256-44)"),
+                  ("Casacsh 002240 a access", ""), ("cueth 000353 a access.HD", ""), ("A access", ""),
+                  ("Access to Heaven", "Access to Heaven"), ("Of Mice and Men", "Of Mice and Men")):
+    check("file residue: " + raw, DT.strip_uploader_note(raw), want)
+check("a title that was only a file code is composed from the date", DT.decide_episode("A access", "Odyssey", "1950-03-04", None)[1], "composed")
+# CT-07: music sets, albums, jingles and concerts are out of scope by name (026).
+for n, want in (("Allied Radio Artists Radio Jingles", "out_of_scope_music_set"), ("Basic Music Library", "out_of_scope_music_set"),
+                ("Space Original Album", "out_of_scope_music_set"), ("Lux Radio Theater", None), ("Family Album", None)):
+    check("scope by name: " + n, DT.series_withheld(n, "x", False), want)
+
+# CT-10: an upload-named series whose name is a label or tape number is a file name (028).
+for n, own, want in (("AFRS-040", True, "series_name_is_an_identifier"), ("Parlophone R5387", True, "series_name_is_an_identifier"),
+                     ("Episode8", True, "series_name_is_an_identifier"), ("Thackeray1", True, "series_name_is_an_identifier"),
+                     ("Track 2 of 6", True, "series_name_is_an_identifier"), ("Unit 99", False, None), ("Unit 99", True, "series_name_is_an_identifier")):
+    got = DT.series_withheld(n, "x", own)
+    check(f"label number {n} (own={own})", got, want)
+
 print(f"{ran - failed}/{ran} passed")
 sys.exit(1 if failed else 0)

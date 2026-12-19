@@ -351,6 +351,18 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   planted defect. The catalog-reading gates still read eardrama.org/data: a preflight names the failure.
 - The cloud run is the signal from now on: a change to the site is not done until `web-fit` is green.
 
+### Tick 21, 2026-12-19: the catalog holds and wrong matches (P02; Decision 052 in catalog/)
+- Owner rulings applied: 865 undated series with a modern sign are held (606 BBC Radio 3 or 4, 224 a year
+  in the name, 25 Afternoon Drama, 10 other); Twilight Zone, Dr Who, Gunsmoke, Dragnet and Superman are
+  hidden. The main session read a 45-name sample of the year signal: all genuine post-1971 dates, no
+  false positive. Also fixed: duplicate same-number pairs 66 to 0, Ogg-first episodes 45 to 6, zero
+  lengths to unknown, file-code titles 140 to 21, 8 film and TV stills dropped as series art, 57 series
+  run dates corrected, and "public domain" removed from the Chromecast loading screen.
+- Dry run on release catalog-2026-11-24: 4,841 series to 4,038 (-803, 16.6%), 73,630 episodes to 69,472
+  (-5.6%). That is past the 2% merge guard, so the publish names this decision as its `shrink_reason`.
+- Left open by the owner's direction or by size: how to group single uploads into shows (CT-01), the rest
+  of CT-14, non-US originators (CT-08 partial), cut-off fixed-width titles, six Ogg-only episodes.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

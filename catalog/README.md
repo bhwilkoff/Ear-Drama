@@ -141,6 +141,8 @@ used when the image's own record carries the evidence, removed on request.
 | `keep_unclaimed` | `rec_orphan_unclaimed` | plays; rights line "no claim known; removed on request", never "public domain" |
 | `hide_claim` | `rec_takedown`, `rec_schedule_claim`, `rec_rights_holder_claim`, `rec_post_1972`, `rec_foreign_origin`, `work_script_claim`, `work_adapted_renewed` | hidden |
 | `hide_unidentified` | `rec_no_evidence` | hidden: no series and date to check a claim against |
+| `hide_unidentified` | `rec_held_rights` | hidden: a program named in `editorial/held_series.json` (an active rights holder, no documented position; owner 2026-12-19) |
+| `hide_unidentified` | `rec_held_modern` | hidden: undated, with a modern sign from `editorial/modern_signals.json` (a post-1971 year, BBC Radio 3 or 4 branding, a modern author); re-checked every build as dates fill in |
 | `hide_out_of_scope` | `rec_out_of_scope` | hidden: identified as music, a modern podcast, scripture, a DJ/Top-40 aircheck or shortwave DX (`content_kind`). Vintage commercials and station lectures are broadcasts and stay in. Airchecks and shortwave are out by default — owner questions |
 
 Order: hides before rescues, first match wins; the stricter of the recording and

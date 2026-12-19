@@ -430,7 +430,7 @@ def build(src, dst, clean_only=False, loudness=None, transcripts=None, scripts=N
         if gallery:
             galleries[sk] = json.dumps([art_id(g) for g in gallery])
     for sk, f in face_of.items():
-        if f and sk not in pictures:
+        if f and sk not in pictures and not AP.screen_still(portraits["rows"][portraits["by_person"][f[0]] - 1][0]):
             pictures[sk] = (portraits["by_person"][f[0]], f[1], f[2])
     # R3b V5 (Decision 040): pages of unrenewed radio magazine issues that name the program or a marked person.
     # They join the gallery only: a magazine page is a page, not a tile, so it never leads.
@@ -489,12 +489,12 @@ def build(src, dst, clean_only=False, loudness=None, transcripts=None, scripts=N
         searchable += shown
         for i, (_, _rank, aid, file, fmt, kbps, length, variant, partial) in enumerate(recs):
             d.execute("INSERT INTO recordings VALUES (?,?,?,?,?,?,?,?,?,?)",
-                      (eid, i, aid, download_url(aid, file), fmt, kbps, length, variant, int(bool(partial)), copy_label[eid][i]))
+                      (eid, i, aid, download_url(aid, file), fmt, kbps, length or None, variant, int(bool(partial)), copy_label[eid][i]))
         credits = credits_by_ep.get(eid, [])
         for pid, _name, role, ch in credits:
             d.execute("INSERT INTO credits VALUES (?,?,?,?)", (eid, pid, role, ch))
         cur = d.execute("INSERT INTO episodes VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (
-            eid, sk, air, dsrc, season(air), num, display[eid], PL.polish_title(aka) if aka else aka, recs[0][6],
+            eid, sk, air, dsrc, season(air), num, display[eid], PL.polish_title(aka) if aka else aka, recs[0][6] or None,
             "clean" if state == "keep_clean" else "unclaimed", rb, nr, net, nsrc, int(shown), None,
             None, lr and lr["I"], lr and lr["TP"], turl if shown else None,
             AP.episode_star([(p, r) for p, _n, r, _c in credits], faces, stars.get(sk)), script_of.get(eid), PL.small_words(SP.sponsor_for(sponsor_runs, split_parent.get(sk, sk), air, title) or "") or None,
@@ -526,6 +526,8 @@ def build(src, dst, clean_only=False, loudness=None, transcripts=None, scripts=N
             first, last = (ds[0], ds[-1]) if ds else (None, None)
             seen = list(dict.fromkeys(n for _a, n in sorted(nets_of.get(key) or [])))
             nets = json.dumps(seen) if seen else None
+        elif years_of.get(key):   # CT-04: the run a series shows is the run its served episodes cover
+            first, last = min(years_of[key]), max(years_of[key])
         if key in per_series:
             genre, gsrc = genre_of(json.loads(otrr_genres) if otrr_genres else None, re_genre, bool(lv))
             if genre is None and key in kept_genre:   # enrich_genres.py: a keyword the records carry (DECISIONS 024)
@@ -816,6 +818,8 @@ def split_productions(s, by_series_eps, served, got, series, shown_name, eps_fol
             if i == keep:
                 key = k
                 shown_name[k] = name
+            elif rest and i == len(prods) and DT.name_tokens(name) == DT.name_tokens(shown_name.get(k) or parent):
+                key = k   # CT-05: the broadcasts the evidence does not place stay in the show they were filed under
             else:
                 key = RA.P.norm_series(name)
                 if key in used:
@@ -1001,6 +1005,9 @@ def fold_same_broadcasts(s, by_series_eps, served, series, got, display, compose
     rows = {eid: (cur.get(k0, k0), air, display.get(eid) or "", eid in composed, k0, eid in clean)
             for eid, (k0, air, _n) in eps_of.items() if eid not in folds}
     folds.update(DT.same_day_in_series(rows, moved, one_show))
+    folds.update({e: k for e, k in DT.same_numbered_broadcasts(
+        {eid: (cur.get(k0, k0), air, num, eid in clean) for eid, (k0, air, num) in eps_of.items()
+         if eid not in folds}).items() if e not in folds})
     folds = DT.resolve_chains(folds)
     served.difference_update(folds)
     # DECISIONS 034: the folds are decided; the group keeps the program's own title, and the key follows the name.

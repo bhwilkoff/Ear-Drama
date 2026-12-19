@@ -168,6 +168,17 @@ NOT_A_PORTRAIT = re.compile(r"(?<![a-z])(trailers?|screenshots?|screen\s?capture
                             r"advertisements?)(?![a-z])", re.I)
 
 
+def screen_still(file):
+    """A frame of a film or television production, by its file name ("Paul_Frees_in_Suddenly_(1954).jpg",
+    "Dean_Jagger_in_Dangerous_Number_trailer.jpg"): the person in a role, not the program's face (DECISIONS 040:
+    a still of a production is another work's picture). "_in_London,_1942" (a place) and "_in_1942" are not stills."""
+    base = urllib.parse.unquote((file or "").rsplit("/", 1)[-1])
+    base = re.sub(r"\.\w{2,4}$", "", base)
+    if NOT_A_PORTRAIT.search(base.replace("_", " ")):
+        return True
+    return bool(re.search(r"_in_(?!\d{4}\b)[A-Z][^,]*$", base))
+
+
 def norm_name(name):
     t = re.sub(r"[^a-z0-9]+", " ", PL.unescape(name or "").casefold().replace("’", "'").replace("'", ""))
     return t.strip()
