@@ -37,6 +37,7 @@ on:
       - 'tools/set_app_identity.py'
       - 'tools/test_no_model_in_bundle.py'
       - 'tools/bundle_report.py'
+      - 'catalog/tests/golden/part_states.json'
       - '.github/workflows/android-build.yml'
   push:
     # Every branch that touches Android builds here, so agents verify in the cloud, not on the owner's Mac
@@ -51,6 +52,7 @@ on:
       - 'assets/**'
       - 'design-radios.json'
       - 'design-tokens.json'
+      - 'catalog/tests/golden/part_states.json'
       - 'art/radios/**'
       - 'apple/Resources/RadioArt/**'
       - 'AppVersion.xcconfig'
@@ -122,6 +124,19 @@ jobs:
         run: |
           python3 ../tools/test_no_model_in_bundle.py
           python3 ../tools/bundle_report.py app/build/outputs/apk/debug/app-debug.apk
+
+      # Decision 098 (PLAYS-DESIGN section 2.13): applied to the checkout only, never committed. "A claim is refused while
+      # another part records" must fail the part-states golden, and the failure must be a test's, not a build error.
+      - name: Control, a claim refused while another part records fails the golden
+        if: github.event_name != 'push' || !startsWith(github.ref, 'refs/tags/')
+        run: |
+          f=app/src/main/java/com/example/appname/plays/Relay.kt
+          sed -i '/^    fun take(part: PartID/a\        if (production.parts.values.any { it.status == PartState.Status.Recording }) throw Refusal.NotOpen(part)' $f
+          git diff --quiet -- $f && { echo "the mutant did not apply"; exit 1; }
+          if ./gradlew :app:testDebugUnitTest --tests '*PartStatesTest' --no-daemon; then echo "the mutant survived"; git checkout -- $f; exit 1; fi
+          grep -q "<failure" app/build/test-results/testDebugUnitTest/TEST-com.example.appname.plays.PartStatesTest.xml || { echo "the run failed but no test did"; git checkout -- $f; exit 1; }
+          git checkout -- $f
+          echo "the mutant failed the golden, as it must"
 
       - name: Keep the debug APK with this run
         if: github.event_name != 'push' || !startsWith(github.ref, 'refs/tags/')

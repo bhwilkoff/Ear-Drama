@@ -155,7 +155,7 @@ class StudioModel(
 ) {
     val part: PartID get() = target.part
     var gate by mutableStateOf(StudioGate.Ready)
-    /** The phone's sheet: takes, cast, listen through, delete unused, done. */
+    /** The phone's sheet: takes, cast, listen from here, delete unused. */
     var sheet by mutableStateOf(false)
     var refusal by mutableStateOf<String?>(null)
     var confirmingUnused by mutableStateOf(false)
@@ -348,15 +348,15 @@ private fun AccessibilityManager.isTouchExploration() = isTouchExplorationEnable
 
 /** Under the page on a phone (§2.9 rule 6): the mode, one status row, the transport; before the first take, the gate. */
 @Composable
-fun StudioDock(model: StudioModel, onTakes: (String) -> Unit, onListen: (() -> Unit)?, modifier: Modifier = Modifier) {
+fun StudioDock(model: StudioModel, onTakes: (String) -> Unit, onListen: (() -> Unit)?, onDone: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth().padding(horizontal = Spacing.S4.dp).padding(top = Spacing.S2.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S1.dp)) {
-        StudioControls(model, onTakes, onListen)
+        StudioControls(model, onTakes, onListen, onDone)
     }
 }
 
 /** The mode, the status row and the transport, or before the first take the gate. One composable for the dock and the pane. */
 @Composable
-fun StudioControls(model: StudioModel, onTakes: (String) -> Unit, onListen: (() -> Unit)?) {
+fun StudioControls(model: StudioModel, onTakes: (String) -> Unit, onListen: (() -> Unit)?, onDone: () -> Unit) {
     val session = model.session
     val phase by session.phase.collectAsState()
     val now = phase
@@ -389,8 +389,15 @@ fun StudioControls(model: StudioModel, onTakes: (String) -> Unit, onListen: (() 
         if (session.setMode(m)) { m.remember(context); haptics(Haptic.Selection) }
     }
     LaunchedEffect(phase is Phase.Listening) { if (phase is Phase.Listening) haptics(Haptic.Selection) }
-    StudioStatus(model, phase, mode, run != null, current, onTakes)
-    StudioTransport(model, phase, mode, run != null, current, onListen)
+    // Every line of my part has a usable take (PLAYS-DESIGN §2.13 rule 5): the part is done by itself and the dock offers Done.
+    val whole = model.studio.mine.isNotEmpty() && model.studio.kept == model.studio.mine.size
+    var was by remember { mutableStateOf(whole) }
+    LaunchedEffect(whole) {
+        if (whole && !was) haptics(Haptic.Success)
+        was = whole
+    }
+    StudioStatus(model, phase, mode, run != null, current, whole, onTakes)
+    StudioTransport(model, phase, mode, run != null, current, whole, onListen, onDone)
 }
 
 private val ModeLabels = listOf(Mode.Run to "Run through", Mode.Lines to "Line by line", Mode.Step to "Step")
@@ -513,7 +520,7 @@ private fun StudioModel.openDoor(start: () -> Unit) {
 private fun clock(seconds: Int) = String.format(Locale.US, "%d:%02d", seconds / 60, seconds % 60)
 
 @Composable
-private fun StudioStatus(model: StudioModel, phase: Phase, mode: Mode, running: Boolean, current: String?, onTakes: (String) -> Unit) {
+private fun StudioStatus(model: StudioModel, phase: Phase, mode: Mode, running: Boolean, current: String?, whole: Boolean, onTakes: (String) -> Unit) {
     val session = model.session
     val scope = rememberCoroutineScope()
     val record = OnAir.colors.record
@@ -566,6 +573,12 @@ private fun StudioStatus(model: StudioModel, phase: Phase, mode: Mode, running: 
                     Text(
                         said, style = MaterialTheme.typography.bodySmall, color = AppSemantics.colors.error,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                } else if (whole) {
+                    val recorded = "${model.part.title} recorded"
+                    Text(
+                        "${place.second} of ${place.second}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite; contentDescription = recorded },
                     )
                 } else {
                     Text("Line ${place.first} of ${place.second}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -633,9 +646,12 @@ private fun LevelMeter(levels: List<Float>, red: Color, modifier: Modifier = Mod
 
 // MARK: Transport
 
-/** Previous, the one round control, Next; Step's review Again, With cue, Keep; a run's review Discard or Keep N. */
+/**
+ * Previous, the one round control, Next; Step's review Again, With cue, Keep; a run's review Discard or Keep N. Once my last
+ * line has its take the primary control is Done, in ink: it closes the studio and changes no state (§2.13 rule 5).
+ */
 @Composable
-private fun StudioTransport(model: StudioModel, phase: Phase, mode: Mode, running: Boolean, current: String?, onListen: (() -> Unit)?) {
+private fun StudioTransport(model: StudioModel, phase: Phase, mode: Mode, running: Boolean, current: String?, whole: Boolean, onListen: (() -> Unit)?, onDone: () -> Unit) {
     val session = model.session
     val studio = model.studio
     val scope = rememberCoroutineScope()
@@ -705,6 +721,11 @@ private fun StudioTransport(model: StudioModel, phase: Phase, mode: Mode, runnin
                     enabled = !(session.isBusy && !listening && !cueing && !running),
                     onClick = { scope.launch { model.primary() } },
                 )
+                if (whole && !listening && !cueing && !running && model.listen == null) {
+                    Button(onClick = onDone, modifier = Modifier.padding(start = Spacing.S2.dp), colors = inkColors(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+                        Text("Done", maxLines = 1)
+                    }
+                }
                 Box(Modifier.weight(1f))
                 IconButton(onClick = { move(model, 1) }, enabled = !locked && current != mine.lastOrNull()) {
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next line")
@@ -763,18 +784,18 @@ fun rememberListenAction(model: StudioModel, handle: CastHandle?, muted: Boolean
 /** The panel in a bottom sheet on a phone, from the Studio button or a line's takes (§2.9 rule 7). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StudioSheet(model: StudioModel, handle: CastHandle?, muted: Boolean, onPickVoice: (PartID) -> Unit, onFollow: (String) -> Unit, onDone: () -> Unit) {
+fun StudioSheet(model: StudioModel, handle: CastHandle?, muted: Boolean, onPickVoice: (PartID) -> Unit, onFollow: (String) -> Unit) {
     ModalBottomSheet(
         onDismissRequest = { model.sheet = false },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
     ) {
-        StudioPanel(model, handle, muted, full = false, onPickVoice = onPickVoice, onFollow = onFollow, onDone = onDone, onTakes = {})
+        StudioPanel(model, handle, muted, full = false, onPickVoice = onPickVoice, onFollow = onFollow, onDone = {}, onTakes = {})
     }
 }
 
 /**
- * Takes for the current line, the cast, Listen through from here, Delete unused takes, Done with this part and the keys. [full]
- * (the pane, below the hinge) adds the mode, status and transport, since there is no dock there.
+ * Takes for the current line, the cast, Listen from here, Delete unused takes and the keys. [full] (the pane, below the
+ * hinge) adds the mode, status and transport, since there is no dock there; [onDone] is that transport's Done.
  */
 @Composable
 fun StudioPanel(
@@ -798,10 +819,8 @@ fun StudioPanel(
     val run by session.run.collectAsState()
     @Suppress("UNUSED_EXPRESSION") production
     val hue = com.example.appname.ui.theme.genreColor(model.script.partHue(model.part), OnAir.colors.dark) ?: MaterialTheme.colorScheme.onSurface
-    val shared = remember(model) { container.sharing.linkOf(model.target.production) != null }
     val open by session.open.collectAsState()
     val started = open && phase !is Phase.RoomTone
-    val missing = Relay.missingLines(model.part, production, model.script).size
     val unused = studio.unused
     val keyboard = hasKeyboard()
 
@@ -818,7 +837,7 @@ fun StudioPanel(
         if (full) {
             item(key = "controls") {
                 Column(Modifier.padding(horizontal = Spacing.S4.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S1.dp)) {
-                    StudioControls(model, onTakes, rememberListenAction(model, handle, muted, onFollow))
+                    StudioControls(model, onTakes, rememberListenAction(model, handle, muted, onFollow), onDone)
                 }
             }
         }
@@ -882,22 +901,13 @@ fun StudioPanel(
                         enabled = !session.isBusy,
                     ) {
                         Icon(if (model.listen != null) Icons.Filled.Stop else Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text(if (model.listen != null) "Stop listening" else "Listen through from here", Modifier.padding(start = Spacing.S2.dp))
+                        Text(if (model.listen != null) "Stop listening" else "Listen from here", Modifier.padding(start = Spacing.S2.dp))
                     }
                 }
                 if (unused.isNotEmpty()) {
                     TextButton(onClick = { model.confirmingUnused = true }, enabled = !studio.locked, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
                         Icon(Icons.Filled.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
                         Text("Delete unused takes", Modifier.padding(start = Spacing.S2.dp))
-                    }
-                }
-                if (!shared) {
-                    OutlinedButton(onClick = onDone, enabled = !studio.locked && missing == 0, modifier = Modifier.fillMaxWidth()) { Text("Done with this part") }
-                    if (missing > 0) {
-                        Text(
-                            if (missing == 1) "1 line to go" else "$missing lines to go",
-                            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
                     }
                 }
                 model.refusal?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = AppSemantics.colors.error) }

@@ -1103,13 +1103,13 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   1. **A part card** (`CastRow`, one composable for local and shared; one filled `Button` a card): open,
      "44 lines" or "12 of 44" and **Take part** (the largest open part's is the filled ink button, the rest
      `OutlinedButton`), with **Leave silent** on sound and directions; held by me, "Pat · 12 of 44",
-     **Record** (filled) and **Put down** (`TextButton`); held by another in a shared ear drama, the name
+     **Record** (filled) and **Put down** (`OutlinedButton`); held by another in a shared ear drama, the name
      and count and no button (the director has **Put down** in the `⋮` menu); done, "Pat · recorded" and
      **Record again** (`OutlinedButton`). `canTake = current == null` is removed: Take part is always drawn
      on an open part. `Relay.take`, `putDown`, `leaveSilent`, `settle`; `Relay.finish`, `reopen`, `current`
      and `Refusal.AnotherPartIsRecording` as a rule of the relay are removed.
   2. **One microphone**: one `RecordingSession` a process; a second door pressed while a cue, a take or a
-     run is on shows "{Part} is still recording." as the card's supporting line.
+     run is on is refused where it was pressed: the session's notice reads "{Part} is still recording." (`RecordingSession.holder`).
   3. **The dock when my part is whole**: the status row "12 of 12", and the transport leads with a filled
      **Done** (pops to the cast sheet), then Previous, the round record control, Next, Listen from here.
      `announceForAccessibility("{Part} recorded")` and the `success` haptic. `StudioPanel` loses Done with

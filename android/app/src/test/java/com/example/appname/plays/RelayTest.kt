@@ -1,20 +1,16 @@
 package com.example.appname.plays
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 
 /**
- * The relay (PLAYS-DESIGN §2, pending owner C6 and C7): one part at a time,
- * largest first, a speaking part done only when every line has a take.
- *
- * Broken control, 2026-10-23: Relay.take without the "another part is
- * recording" guard fails this test.
+ * The relay (PLAYS-DESIGN §2.13, Decision 098): any part in any order whatever else is held, put down without loss,
+ * done by itself when its last line has a take. The golden file is PartStatesTest; these are the shapes around it.
  */
 class RelayTest {
-    private inline fun <reified R : Relay.Refusal> refused(expected: R, block: () -> Unit) {
+    private fun refused(expected: Relay.Refusal, block: () -> Unit) {
         try {
             block()
             fail("expected $expected")
@@ -23,7 +19,7 @@ class RelayTest {
         }
     }
 
-    @Test fun `the relay records one part at a time, in any order`() {
+    @Test fun `any open part is taken whatever else is held`() {
         val script = fixtureScript()
         val molly = PartID.role("MOLLY")
         val fibber = PartID.role("FIBBER")
@@ -33,33 +29,50 @@ class RelayTest {
         assertEquals("the suggestion is the largest open part", molly, Relay.next(p, script))
 
         p = Relay.take(doc, "  Ada ", p, script)
-        assertEquals("a smaller part can be taken first", PartState(PartState.Status.Recording, "Ada"), p.state(doc))
-        assertNull("nothing is suggested while a part records", Relay.next(p, script))
-        refused(Relay.Refusal.AnotherPartIsRecording(doc)) { Relay.take(fibber, null, p, script) }
-
-        val docLines = script.lines(doc).map { it.id }
-        refused(Relay.Refusal.LinesMissing(docLines)) { Relay.finish(doc, p, script) }
-        for (id in docLines) p = p.add(take("t-$id", id, doc, 100))
-        p = Relay.finish(doc, p, script)
-        assertEquals("the suggestion skips the part that is through", molly, Relay.next(p, script))
-
-        refused(Relay.Refusal.SpeakingPartCannotBeSilent) { Relay.leaveSilent(fibber, p, script) }
+        assertEquals(PartState(PartState.Status.Recording, "Ada"), p.state(doc))
+        assertEquals("the suggestion stays while a part is held", molly, Relay.next(p, script))
+        p = Relay.take(fibber, "Bo", p, script)
+        assertEquals("two parts are held at once", PartState.Status.Recording, p.state(doc).status)
+        assertEquals(PartState.Status.Recording, p.state(fibber).status)
         refused(Relay.Refusal.NotOpen(doc)) { Relay.take(doc, null, p, script) }
-        for (part in listOf(fibber, molly)) {
+        refused(Relay.Refusal.SpeakingPartCannotBeSilent) { Relay.leaveSilent(fibber, p, script) }
+    }
+
+    @Test fun `put down loses nothing and the last take makes a part done`() {
+        val script = fixtureScript()
+        val doc = PartID.role("DOC")
+        val lines = script.lines(doc).map { it.id }
+        var p = Relay.take(doc, "Ada", Production.create(script), script)
+        p = p.add(take("t-a", lines.first(), doc, 100))
+        val down = Relay.putDown(doc, p)
+        assertEquals(PartState(), down.state(doc))
+        assertEquals("every take stays", p.takes, down.takes)
+        assertEquals("the chosen map stays", p.chosen, down.chosen)
+        refused(Relay.Refusal.NotOpen(doc)) { Relay.putDown(doc, down) }
+
+        var whole = Relay.take(doc, "Bo", down, script)
+        assertEquals(PartState(PartState.Status.Recording, "Bo"), whole.state(doc))
+        for (id in lines) whole = whole.add(take("t-$id", id, doc, 100))
+        assertEquals(PartState.Status.Done, Relay.settle(whole, script).state(doc).status)
+        val full = lines.fold(Production.create(script)) { acc, id -> acc.add(take("u-$id", id, doc, 100)) }
+        assertEquals("a part whose lines are all in is done when taken", PartState.Status.Done, Relay.take(doc, "Cy", full, script).state(doc).status)
+    }
+
+    @Test fun `a play is complete when every speaking part is through`() {
+        val script = fixtureScript()
+        var p = Production.create(script)
+        for (part in Relay.order(script).filter { it.isSpeaking }) {
             p = Relay.take(part, null, p, script)
             for (l in script.lines(part)) p = p.add(take("t-${l.id}", l.id, part, 100))
-            p = Relay.finish(part, p, script)
+            p = Relay.settle(p, script)
+            assertEquals(PartState.Status.Done, p.state(part).status)
         }
         assertTrue("every speaking line has a human take", Relay.isComplete(p, script))
         assertEquals(PartID.SOUND, Relay.next(p, script))
         p = Relay.leaveSilent(PartID.DIRECTIONS, p, script)
-        assertEquals("any open sound or directions part can be left silent", PartID.SOUND, Relay.next(p, script))
+        assertEquals(PartID.SOUND, Relay.next(p, script))
         refused(Relay.Refusal.NotOpen(PartID.DIRECTIONS)) { Relay.leaveSilent(PartID.DIRECTIONS, p, script) }
-
-        p = Relay.reopen(doc, p, script)
-        assertEquals(doc, Relay.current(p, script))
-        refused(Relay.Refusal.AnotherPartIsRecording(doc)) { Relay.reopen(molly, p, script) }
-        refused(Relay.Refusal.NotOpen(PartID.SOUND)) { Relay.reopen(PartID.SOUND, Production.create(script), script) }
+        assertEquals("a silent part is taken", PartState.Status.Recording, Relay.take(PartID.DIRECTIONS, null, p, script).state(PartID.DIRECTIONS).status)
     }
 
     @Test fun `the listen plan is takes and device-voice text, in script order`() {
@@ -92,8 +105,7 @@ class RelayTest {
     }
 
     @Test fun `refusals read as one sentence`() {
-        assertEquals("MOLLY is still recording.", Relay.Refusal.AnotherPartIsRecording(PartID.role("MOLLY")).text)
-        assertEquals("1 line still needs a take.", Relay.Refusal.LinesMissing(listOf("L1")).text)
-        assertEquals("Stage directions is not open.", Relay.Refusal.NotOpen(PartID.DIRECTIONS).text)
+        assertEquals("MOLLY is still recording.", Relay.stillRecording(PartID.role("MOLLY")))
+        assertEquals("This part is taken.", Relay.Refusal.NotOpen(PartID.DIRECTIONS).text)
     }
 }

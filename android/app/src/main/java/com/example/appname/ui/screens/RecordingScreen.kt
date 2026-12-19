@@ -56,7 +56,6 @@ import com.example.appname.plays.PartID
 import com.example.appname.plays.RecordingSession
 import com.example.appname.plays.RecordingSession.Mode
 import com.example.appname.plays.RecordingSession.Phase
-import com.example.appname.plays.Relay
 import com.example.appname.plays.SystemStandInVoice
 import com.example.appname.plays.TakeAudio
 import com.example.appname.ui.rememberCast
@@ -96,7 +95,6 @@ fun RecordingScreen(productionId: String, part: PartID, onBack: () -> Unit, star
     var pendingEcho by remember { mutableStateOf(false) }
     var announcing by remember { mutableStateOf(false) }
     var index by remember { mutableIntStateOf(0) }
-    var refusal by remember { mutableStateOf<String?>(null) }
 
     DisposableEffect(Unit) {
         plays.store.hold(productionId)
@@ -166,7 +164,7 @@ fun RecordingScreen(productionId: String, part: PartID, onBack: () -> Unit, star
                     announcing = announcing,
                     onIndex = { index = it.coerceIn(0, (s.lines.size - 1).coerceAtLeast(0)) },
                     onAnnounced = { announcing = false },
-                    refusal = refusal,
+                    refusal = null,
                     loadWave = { take ->
                         withContext(Dispatchers.IO) {
                             runCatching {
@@ -179,20 +177,9 @@ fun RecordingScreen(productionId: String, part: PartID, onBack: () -> Unit, star
                         onBack()
                     },
                     onDone = {
-                        val latest = plays.store.production(productionId)
-                        if (latest != null && container.sharing.linkOf(productionId) != null) {
-                            // A shared part is finished on the Worker, from the cast sheet, once its takes are up (§11.7 rule 5).
-                            s.end()
-                            onBack()
-                        } else if (latest != null) {
-                            try {
-                                plays.store.save(Relay.finish(part, latest, s.script))
-                                s.end()
-                                onBack()
-                            } catch (e: Relay.Refusal) {
-                                refusal = e.text
-                            }
-                        }
+                        // Done closes the recorder and changes no state (PLAYS-DESIGN §2.13 rule 5).
+                        s.end()
+                        onBack()
                     },
                     haptics = haptics,
                 )

@@ -1,20 +1,19 @@
 package com.example.appname.plays
 
 /**
- * The relay (PLAYS-DESIGN §2.3-2.5): pure functions of the script and the
+ * The relay (PLAYS-DESIGN §2.3-2.5, §2.13): pure functions of the script and the
  * production, the same as apple/Core/Plays/Relay.swift, so every platform
  * proves the same order.
  *
- * Decision 067 (C7): one microphone, so one part records at a time, but any
- * open part can be taken, in any order. [next] only suggests the largest open
+ * C7 and Decision 098 (owner 2026-12-18): any open part, in any order, whatever
+ * else is held; a part is put down unfinished and picked up again, and is done
+ * by itself when its last line has a take. [next] only suggests the largest open
  * part. Sound effects and stage directions may be left silent; a speaking
  * part may not (C6).
  */
 object Relay {
     sealed class Refusal : Exception() {
-        data class AnotherPartIsRecording(val part: PartID) : Refusal()
         data class NotOpen(val part: PartID?) : Refusal()
-        data class LinesMissing(val lines: List<String>) : Refusal()
         data object SpeakingPartCannotBeSilent : Refusal() {
             private fun readResolve(): Any = SpeakingPartCannotBeSilent
         }
@@ -22,30 +21,51 @@ object Relay {
         /** The sentence the cast sheet shows. */
         val text: String
             get() = when (this) {
-                is AnotherPartIsRecording -> "${part.title} is still recording."
-                is NotOpen -> part?.let { "${it.title} is not open." } ?: "Nothing to open."
-                is LinesMissing -> if (lines.size == 1) "1 line still needs a take." else "${lines.size} lines still need a take."
+                is NotOpen -> TAKEN
                 SpeakingPartCannotBeSilent -> "A speaking part needs a voice."
             }
     }
 
+    const val TAKEN = "This part is taken."
+
+    /** One microphone a device (§2.13 rule 3): what a second door into a studio says where it was pressed. */
+    fun stillRecording(part: PartID): String = "${part.title} is still recording."
+
     fun order(script: PlayScript, production: Production? = null): List<PartID> = (production?.scoped(script) ?: script).castParts.map { it.id }
 
-    /** The part being recorded now, if any. */
-    fun current(production: Production, script: PlayScript): PartID? =
-        order(script, production).firstOrNull { production.state(it).status == PartState.Status.Recording }
+    /** The part the relay suggests: the largest open part, whatever else is held. */
+    fun next(production: Production, script: PlayScript): PartID? =
+        order(script, production).firstOrNull { production.state(it).status == PartState.Status.Open }
 
-    /** The part the relay suggests: the first open part in cast order, or null while a part records or when all are through. */
-    fun next(production: Production, script: PlayScript): PartID? {
-        if (current(production, script) != null) return null
-        return order(script, production).firstOrNull { production.state(it).status == PartState.Status.Open }
+    /** `open` or `silent` to held. A part taken with every line already in is done at once. */
+    fun take(part: PartID, performer: String?, production: Production, script: PlayScript): Production {
+        val status = production.state(part).status
+        if (part !in order(script, production) || (status != PartState.Status.Open && status != PartState.Status.Silent)) throw Refusal.NotOpen(part)
+        val name = performer?.trim()?.takeIf { it.isNotEmpty() }
+        return settle(production.withPart(part, PartState(PartState.Status.Recording, name)), script)
     }
 
-    fun take(part: PartID, performer: String?, production: Production, script: PlayScript): Production {
-        current(production, script)?.let { throw Refusal.AnotherPartIsRecording(it) }
-        if (part !in order(script, production) || production.state(part).status != PartState.Status.Open) throw Refusal.NotOpen(part)
-        val name = performer?.trim()?.takeIf { it.isNotEmpty() }
-        return production.withPart(part, PartState(PartState.Status.Recording, name))
+    /** Held to open: every take and the chosen map stay, the name leaves. */
+    fun putDown(part: PartID, production: Production): Production {
+        if (production.state(part).status != PartState.Status.Recording) throw Refusal.NotOpen(part)
+        return production.withPart(part, PartState())
+    }
+
+    /**
+     * The only thing that writes `done`: a held part with no line missing is done, a done part with a line missing is
+     * held again by the same person. Open and silent parts are never touched. [forwardOnly] is a shared production's
+     * rule: the Worker never moves `done` back by itself.
+     */
+    fun settle(production: Production, script: PlayScript, forwardOnly: Boolean = false): Production {
+        var p = production
+        for (part in order(script, production)) {
+            val state = production.state(part)
+            if (state.status != PartState.Status.Recording && state.status != PartState.Status.Done) continue
+            val whole = missingLines(part, production, script).isEmpty()
+            if (state.status == PartState.Status.Recording && whole) p = p.withPart(part, state.copy(status = PartState.Status.Done))
+            if (state.status == PartState.Status.Done && !whole && !forwardOnly) p = p.withPart(part, state.copy(status = PartState.Status.Recording))
+        }
+        return p
     }
 
     /** Lines of the part with no chosen take, or whose chosen take the bleed check flagged. */
@@ -53,40 +73,15 @@ object Relay {
         production.scoped(script).lines(part).map { it.id }.filter { production.usableTake(it) == null }
 
     /**
-     * "Done with this part" (§2.5). A speaking part is done only when every one
-     * of its lines has a take, because a play cannot be finished with a stand-in
-     * in it (§5 rule 4). A sound or directions part may leave lines silent.
-     */
-    fun finish(part: PartID, production: Production, script: PlayScript): Production {
-        if (production.state(part).status != PartState.Status.Recording) throw Refusal.NotOpen(part)
-        if (part.isSpeaking) {
-            val missing = missingLines(part, production, script)
-            if (missing.isNotEmpty()) throw Refusal.LinesMissing(missing)
-        }
-        return production.withPart(part, production.state(part).copy(status = PartState.Status.Done))
-    }
-
-    /**
-     * Pending owner (C6): only sound effects and stage directions may be left
-     * silent; a speaking part nobody takes leaves the play unfinished, and it
-     * never gets a stored synthetic voice.
+     * C6: only sound effects and stage directions may be left silent; a speaking part nobody takes leaves the play
+     * unfinished, and it never gets a stored synthetic voice.
      */
     fun leaveSilent(part: PartID, production: Production, script: PlayScript): Production {
         if (part.isSpeaking) throw Refusal.SpeakingPartCannotBeSilent
         val status = production.state(part).status
         if (status != PartState.Status.Recording && status != PartState.Status.Open) throw Refusal.NotOpen(part)
         if (status == PartState.Status.Open && part !in order(script, production)) throw Refusal.NotOpen(part)
-        return production.withPart(part, production.state(part).copy(status = PartState.Status.Silent))
-    }
-
-    /** Back to a part that is through, to re-take a line. Still one part at a time. */
-    fun reopen(part: PartID, production: Production, script: PlayScript): Production {
-        current(production, script)?.let { throw Refusal.AnotherPartIsRecording(it) }
-        val status = production.state(part).status
-        if (status != PartState.Status.Done && status != PartState.Status.Silent) {
-            throw Refusal.NotOpen(part)
-        }
-        return production.withPart(part, production.state(part).copy(status = PartState.Status.Recording))
+        return production.withPart(part, PartState(PartState.Status.Silent))
     }
 
     sealed interface ListenEntry {

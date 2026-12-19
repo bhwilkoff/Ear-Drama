@@ -166,7 +166,7 @@ private fun SoundTopBar(onBack: () -> Unit, onDone: (() -> Unit)? = null) {
     TopAppBar(
         title = { Text("Sound") },
         navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") } },
-        actions = { if (onDone != null) TextButton(onClick = onDone) { Text("Done with this part") } },
+        actions = { if (onDone != null) TextButton(onClick = onDone) { Text("Done") } },
     )
 }
 
@@ -543,12 +543,9 @@ private fun SoundStudio(productionId: String, script: PlayScript, onBack: () -> 
 
     Scaffold(
         topBar = {
-            // The part is finished from here, as every part is: Sound may leave cues empty and never blocks the play (§3.1 item 4).
-            val finishable = production.state(PartID.SOUND).status == com.example.appname.plays.PartState.Status.Recording && !session.isBusy
-            SoundTopBar(onBack, onDone = if (finishable) ({
-                latest()?.let { p ->
-                    runCatching { com.example.appname.plays.Relay.finish(PartID.SOUND, SoundCore.prune(p), script) }.onSuccess { store.save(it); onBack() }
-                }
+            // Done closes the board and changes no part's state (PLAYS-DESIGN §2.13 rule 5); slots left empty are not kept.
+            SoundTopBar(onBack, onDone = if (!session.isBusy) ({
+                latest()?.let { p -> runCatching { store.save(SoundCore.prune(p)) }.onSuccess { onBack() } }
             }) else null)
         },
         bottomBar = {

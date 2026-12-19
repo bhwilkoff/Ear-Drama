@@ -93,17 +93,12 @@ class StandInNeverStoredTest {
                 session.begin(echoCancelled = false)
                 for (l in session.lines) session.record(l.id)
                 session.end()
+                production = store.production(production.id)!!
                 if (leaky) {
-                    try {
-                        Relay.finish(part, store.production(production.id)!!, script)
-                        fail("a part whose takes are flagged is not done")
-                    } catch (_: Relay.Refusal.LinesMissing) {
-                    }
-                    production = store.production(production.id)!!
+                    assertEquals("a part whose takes are flagged stays held", PartState.Status.Recording, production.state(part).status)
                     break
                 }
-                production = Relay.finish(part, store.production(production.id)!!, script)
-                store.save(production)
+                assertEquals("the last take makes the part done", PartState.Status.Done, production.state(part).status)
             }
             if (leaky) {
                 assertFalse("flagged takes leave the play unfinished", Relay.isComplete(production, script))

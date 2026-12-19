@@ -1966,16 +1966,11 @@ internal fun ReaderBody(
         }
     }
 
-    fun finishPart() {
+    /** Done (PLAYS-DESIGN §2.13 rule 5): the studio closes to the cast sheet and no state changes. */
+    fun donePart() {
         val t = studio ?: return
-        val latest = container.plays.store.production(t.target.production) ?: return
-        try {
-            container.plays.store.save(Relay.finish(t.part, latest, t.script))
-            t.close()
-            onBack()
-        } catch (e: Relay.Refusal) {
-            t.refusal = e.text
-        }
+        t.close()
+        onBack()
     }
 
     SelectionToolbar(
@@ -2250,7 +2245,7 @@ internal fun ReaderBody(
     val panel: @Composable (Boolean) -> Unit = { full ->
         if (studio != null) {
             StudioPanel(
-                studio, castHandle, muted, full = full, onPickVoice = pickVoice, onFollow = { follow(it) }, onDone = { finishPart() },
+                studio, castHandle, muted, full = full, onPickVoice = pickVoice, onFollow = { follow(it) }, onDone = { donePart() },
                 onTakes = { id -> studio.studio.select(id) },
             )
         }
@@ -2313,7 +2308,7 @@ internal fun ReaderBody(
                             }
                         }
                         if (studio != null) {
-                            StudioDock(studio, onTakes = { id -> studio.studio.select(id); studio.sheet = true }, onListen = rememberListenAction(studio, castHandle, muted) { follow(it) })
+                            StudioDock(studio, onTakes = { id -> studio.studio.select(id); studio.sheet = true }, onListen = rememberListenAction(studio, castHandle, muted) { follow(it) }, onDone = { donePart() })
                         }
                         if (alongActive) transport() else bar()
                     }
@@ -2350,7 +2345,7 @@ internal fun ReaderBody(
 
     if (studio != null && studio.sheet && !paneMode) {
         StudioSheet(
-            studio, castHandle, muted, onPickVoice = pickVoice, onFollow = { follow(it) }, onDone = { finishPart() },
+            studio, castHandle, muted, onPickVoice = pickVoice, onFollow = { follow(it) },
         )
     }
     when (sheet) {

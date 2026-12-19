@@ -119,6 +119,26 @@ data class PartState(val status: Status = Status.Open, val performer: String? = 
     }
 }
 
+/**
+ * What a part's card says (PLAYS-DESIGN §2.13 rule 1), the same for a part on this device, one on the Worker and an
+ * invitation's. An open part with no take says nothing: its line count already stands on the card.
+ */
+object PartWords {
+    fun line(status: PartState.Status, name: String?, have: Int, of: Int): String? = when (status) {
+        PartState.Status.Open -> if (have > 0) "$have of $of" else null
+        PartState.Status.Recording -> name?.let { "$it · " }.orEmpty() + "$have of $of"
+        PartState.Status.Done -> name?.let { "$it · recorded" } ?: "Recorded"
+        PartState.Status.Silent -> "Left silent"
+    }
+
+    fun status(raw: String): PartState.Status = when (raw) {
+        "recording" -> PartState.Status.Recording
+        "done" -> PartState.Status.Done
+        "silent" -> PartState.Status.Silent
+        else -> PartState.Status.Open
+    }
+}
+
 /** A scene's range (PLAYS-DESIGN §2.12): two line ids of the script, the scene's first line and its last. */
 @Serializable
 data class ProductionRange(val from: String, val to: String)

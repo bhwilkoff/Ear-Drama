@@ -231,7 +231,24 @@ class ProductionStore(val root: File) : ShareStore {
         val gone = Production.abandoned(read) { it in madeHere || holds.containsKey(it) || pendingTakes.containsKey(it) || share(it) != null }.toSet()
         gone.forEach { folder(it).deleteRecursively() }
         _productions.value = read.filter { it.id !in gone }.sortedByDescending { it.created }
+        // No migration (§2.13 rule 1): a record an older app left with a part held and every line in is done once read.
+        for (production in _productions.value) if (settled(production) != production) runCatching { save(production) }
     }
+
+    /**
+     * §2.13 rule 2: a production is settled whenever it is written or read. A shared one only moves forward here (my held
+     * part whose lines are all on this device reads recorded); the Worker's record governs the rest.
+     */
+    override fun settled(production: Production): Production {
+        if (production.parts.values.none { it.status == PartState.Status.Recording || it.status == PartState.Status.Done }) return production
+        val script = wholeScript(production) ?: return production
+        return Relay.settle(production, script, forwardOnly = share(production.id) != null)
+    }
+
+    /** A recording session saved or chose a take in a shared production: the sender starts on it (§2.13 rule 6). */
+    @Volatile var onSharedTakes: ((String) -> Unit)? = null
+
+    fun takesChanged(id: String) { if (share(id) != null) onSharedTakes?.invoke(id) }
 
     override fun create(script: PlayScript): Production = create(script, null, null)
 
@@ -279,6 +296,7 @@ class ProductionStore(val root: File) : ShareStore {
     }
 
     override fun save(production: Production) {
+        @Suppress("NAME_SHADOWING") val production = settled(production)
         folder(production.id).mkdirs()
         writeAtomically(File(folder(production.id), "production.json"), encodeRecord(production))
         val list = _productions.value

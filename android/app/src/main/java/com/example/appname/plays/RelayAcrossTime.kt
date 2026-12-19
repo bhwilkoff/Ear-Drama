@@ -420,6 +420,15 @@ class MemberRelaySource(
         val rec = runCatching { transport.get(pid) }.getOrNull() ?: return emptyList()
         if (!rec.uploads) return emptyList()
         val local = store.production(localId) ?: return emptyList()
+        // The person's own choice among takes the director already has wins there too; nothing is reopened first.
+        for (part in PlaysShare.ownParts(rec, me())) {
+            for (line in script.lines(PartID(part))) {
+                val mine = local.chosen[line.id] ?: continue
+                if (rec.chosen[line.id] != mine && rec.takes.any { it.id == mine }) {
+                    try { transport.choose(pid, mine) } catch (e: CancellationException) { throw e } catch (_: Exception) { }
+                }
+            }
+        }
         return PlaysShare.pending(local, script, rec, me()).filter { !it.bleed && link?.refused?.get(it.id) == null }
     }
 

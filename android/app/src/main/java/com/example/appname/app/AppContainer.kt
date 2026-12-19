@@ -147,6 +147,11 @@ class AppContainer(context: Context, scope: CoroutineScope) {
         )
     }
 
+    init {
+        // A shared part's takes send themselves, starting when the take is saved (PLAYS-DESIGN §2.13 rule 6).
+        plays.store.onSharedTakes = { id -> scope.launch { relay.kick(id) } }
+    }
+
     /** Plays that need no account: an invite read and the finished ear dramas (owner, 2026-10-29). */
     val openPlays: OpenPlaysApi by lazy { OpenPlaysApi(accounts.worker) }
 

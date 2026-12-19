@@ -88,6 +88,7 @@ import com.example.appname.plays.OwnScript
 import com.example.appname.plays.OwnWords
 import com.example.appname.plays.PartID
 import com.example.appname.plays.PartState
+import com.example.appname.plays.PartWords
 import com.example.appname.plays.StudioOpen
 import com.example.appname.plays.PlayScript
 import com.example.appname.plays.PlayLibraryFeed
@@ -122,6 +123,7 @@ import com.example.appname.ui.SectionCaption
 import com.example.appname.ui.SectionHeader
 import com.example.appname.ui.formatClock
 import com.example.appname.ui.rememberHaptics
+import com.example.appname.ui.shareLink
 import com.example.appname.ui.theme.AppSemantics
 import com.example.appname.ui.theme.OnAir
 import com.example.appname.ui.theme.genreColor
@@ -442,6 +444,7 @@ fun ProductionScreen(
     var taking by remember { mutableStateOf<PartID?>(null) }
     var confirmingDelete by remember { mutableStateOf(false) }
     var confirmingDeleteAll by remember { mutableStateOf(false) }
+    var confirmingUnused by remember { mutableStateOf(false) }
     val haptics = rememberHaptics()
     val container = LocalAppContainer.current
     val sharing = container.sharing
@@ -466,9 +469,12 @@ fun ProductionScreen(
     var pickingVoice by remember { mutableStateOf<PartID?>(null) }
     var syncError by remember { mutableStateOf<String?>(null) }
     var shareError by remember { mutableStateOf<String?>(null) }
+    var invited by remember { mutableStateOf<String?>(null) }
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(link?.pid, me, lifecycle) {
         if (link == null || me == null) return@LaunchedEffect
+        // Takes kept while the director was away go when the sheet is opened again (§2.13 rule 6).
+        launch { container.relay.kick(id) }
         // Re-read on every return to the screen and while it shows, never in the background (§11.7 rule 7).
         lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
             while (true) {
@@ -506,9 +512,15 @@ fun ProductionScreen(
             return@Scaffold
         }
         val next = Relay.next(production, script)
-        val current = Relay.current(production, script)
-        val pendingByPart = remember(production, rec, me) {
-            if (rec == null) emptyMap() else PlaysShare.pending(production, script, rec, me).groupingBy { it.part.raw }.eachCount()
+        // My takes the director does not have yet (§2.13 rule 6), read again as the sender moves.
+        val sending by container.relay.revision.collectAsState()
+        val pendingByPart = remember(production, rec, me, sending) {
+            if (rec == null) {
+                emptyMap()
+            } else {
+                val gone = plays.store.share(id)?.sent.orEmpty().toSet()
+                PlaysShare.pending(production, script, rec, me).filter { it.id !in gone }.groupingBy { it.part.raw }.eachCount()
+            }
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
             item(key = "head") { PlayHeadBoard(script, kicker = "Ear drama", title = production.title) }
@@ -529,7 +541,13 @@ fun ProductionScreen(
                             shareError = null
                             scope.launch {
                                 try {
-                                    sharing.share(id, script, name)
+                                    val shared = sharing.share(id, script, name)
+                                    // One act (§2.15): the link is made with the share, unless an own script's text is still owed.
+                                    if (com.example.appname.plays.OwnShare.ownState(shared, me)?.let { it.state == "kept" } != false) {
+                                        val (url, works) = sharing.makeInvite(id)
+                                        invited = works
+                                        context.shareLink(script.title, url)
+                                    }
                                 } catch (e: kotlinx.coroutines.CancellationException) {
                                     throw e
                                 } catch (e: Exception) {
@@ -552,7 +570,7 @@ fun ProductionScreen(
                 if (!sheet.reported) syncError?.let { item(key = "sync-error") { Column(Modifier.padding(horizontal = Spacing.S4.dp)) { ErrorLine(it) } } }
                 sharedCastRows(
                     sheet, rec, me, pendingByPart, onRecord, onReplace, voiceChip = castHandle?.takeIf { !television }?.let { h -> { p: PartID -> VoiceChip(h, p, onClick = { pickingVoice = p }) } },
-                    notSent = notSent[id], onReadTogether = { ReadTogetherButton(script) },
+                    notSent = notSent[id], invited = invited, local = production, onReadTogether = { ReadTogetherButton(script) },
                     onEditCopy = {
                         scope.launch {
                             try {
@@ -578,13 +596,13 @@ fun ProductionScreen(
                             production = production,
                             modifier = modifier,
                             isNext = part.id == next,
-                            canTake = current == null,
-                            canReopen = current == null,
+                            // A TV plays back only (PLAYS-DESIGN §11.7): it draws each part's state and no verb.
+                            verbs = !television,
                             voiceChip = castHandle?.takeIf { !television }?.let { h -> { VoiceChip(h, part.id, onClick = { pickingVoice = part.id }) } },
                             onRecord = { onRecord(part.id) },
                             onTake = { taking = part.id },
                             onLeaveSilent = { apply { Relay.leaveSilent(part.id, it, script) } },
-                            onReopen = { if (apply { Relay.reopen(part.id, it, script) }) haptics(Haptic.Selection) },
+                            onPutDown = { if (apply { Relay.putDown(part.id, it) }) haptics(Haptic.Selection) },
                         )
                     }
                 }
@@ -605,9 +623,7 @@ fun ProductionScreen(
                         TextButton(onClick = { castHandle.cast.recast(); castHandle.changed(); haptics(Haptic.Selection) }) { Text("Recast all") }
                     }
                     if (production.unusedTakes.isNotEmpty()) {
-                        TextButton(onClick = { runCatching { plays.store.discardUnusedTakes(id) }.onFailure { refusal = it.message } }) {
-                            Text("Discard unused takes")
-                        }
+                        TextButton(onClick = { confirmingUnused = true }) { Text("Delete unused takes") }
                     }
                     TextButton(onClick = { confirmingDelete = true }) {
                         Text("Delete production", color = AppSemantics.colors.error)
@@ -631,6 +647,18 @@ fun ProductionScreen(
             )
         }
         if (castHandle != null) pickingVoice?.let { VoicePickerSheet(castHandle, script, it) { pickingVoice = null } }
+        if (confirmingUnused) {
+            val n = production.unusedTakes.size
+            DestructiveConfirm(
+                message = if (n == 1) "Delete 1 unused take?" else "Delete $n unused takes?",
+                action = "Delete",
+                onConfirm = {
+                    confirmingUnused = false
+                    runCatching { plays.store.discardUnusedTakes(id) }.onFailure { refusal = it.message }
+                },
+                onDismiss = { confirmingUnused = false },
+            )
+        }
         if (confirmingDelete) DeleteProductionDialog(production, onDismiss = { confirmingDelete = false }, onDeleted = onBack)
         if (confirmingDeleteAll) {
             DestructiveConfirm(
@@ -656,44 +684,36 @@ fun ProductionScreen(
     }
 }
 
-/** The who line of a part card: who holds it and how far it is, or that it is open or left silent. */
-internal fun partWho(part: CastPart, production: Production, script: PlayScript): String {
+/** The who line of a part card (PLAYS-DESIGN §2.13 rule 1): who holds it and how far it is, or that it was left silent. */
+internal fun partWho(part: CastPart, production: Production, script: PlayScript): String? {
     val state = production.state(part.id)
     // Sound counts cues and beds, Stage directions what is recorded, the rest silent (B32 §2 item 3, §3.1 item 1).
     val sound = part.id == PartID.SOUND
     val directions = part.id == PartID.DIRECTIONS
-    val soundHolds = sound && com.example.appname.plays.SoundCore.summary(script, production).sounds > 0
     val by = state.performer?.let { "$it · " }.orEmpty()
-    return when (state.status) {
-        PartState.Status.Open -> if (soundHolds) com.example.appname.plays.SoundCore.partLine(script, production, taken = false) else "Open"
-        PartState.Status.Recording -> when {
-            sound -> "You · " + com.example.appname.plays.SoundCore.partLine(script, production, taken = true)
-            directions -> "You · " + com.example.appname.plays.SoundCore.directionsLine(script, production)
-            else -> "You · ${part.lineCount - Relay.missingLines(part.id, production, script).size} of ${part.lineCount}"
-        }
-        PartState.Status.Done -> when {
-            sound -> by + com.example.appname.plays.SoundCore.partLine(script, production, taken = true)
-            directions -> by + com.example.appname.plays.SoundCore.directionsLine(script, production)
-            else -> state.performer?.let { "$it · recorded" } ?: "Recorded"
-        }
-        PartState.Status.Silent -> "Left silent"
+    return when {
+        state.status == PartState.Status.Silent -> PartWords.line(state.status, null, 0, part.lineCount)
+        sound && state.status == PartState.Status.Recording -> by + com.example.appname.plays.SoundCore.partLine(script, production, taken = true)
+        sound && state.status == PartState.Status.Open ->
+            com.example.appname.plays.SoundCore.partLine(script, production, taken = false).takeIf { com.example.appname.plays.SoundCore.summary(script, production).sounds > 0 }
+        directions && state.status == PartState.Status.Recording -> by + com.example.appname.plays.SoundCore.directionsLine(script, production)
+        else -> PartWords.line(state.status, state.performer, part.lineCount - Relay.missingLines(part.id, production, script).size, part.lineCount)
     }
 }
 
-/** A part's card on the cast sheet, with the verbs this part has now (Record, Take part, Open part, Leave silent). */
+/** A part's card on the cast sheet, with the verbs this part has now (§2.13 rule 1): Take part, Record and Put down, Record again, Leave silent. */
 @Composable
 internal fun CastRow(
     script: PlayScript,
     part: CastPart,
     production: Production,
     isNext: Boolean,
-    canTake: Boolean,
-    canReopen: Boolean,
     onRecord: () -> Unit,
     onTake: () -> Unit,
     onLeaveSilent: () -> Unit,
-    onReopen: () -> Unit,
+    onPutDown: () -> Unit,
     modifier: Modifier = Modifier,
+    verbs: Boolean = true,
     voiceChip: (@Composable () -> Unit)? = null,
 ) {
     val state = production.state(part.id)
@@ -707,23 +727,27 @@ internal fun CastRow(
         who = partWho(part, production, script),
         highlight = state.status == PartState.Status.Recording,
         whoSlot = if (state.status == PartState.Status.Open) voiceChip else null,
-    ) {
+        actions = if (!verbs) null else ({
         when (state.status) {
-            PartState.Status.Recording -> Button(onClick = onRecord, modifier = full, colors = playButtonColors()) { Text("Record") }
-            PartState.Status.Open -> {
-                if (canTake) {
-                    if (isNext) {
-                        Button(onClick = onTake, modifier = full, colors = playButtonColors()) { Text("Take part") }
-                    } else {
-                        OutlinedButton(onClick = onTake, modifier = full, colors = wayColors()) { Text("Take part") }
-                    }
-                }
+            PartState.Status.Recording -> {
+                Button(onClick = onRecord, modifier = full, colors = playButtonColors()) { Text("Record") }
+                OutlinedButton(onClick = onPutDown, modifier = full, colors = wayColors()) { Text("Put down") }
                 if (!part.id.isSpeaking) OutlinedButton(onClick = onLeaveSilent, modifier = full, colors = wayColors()) { Text("Leave silent") }
             }
-            PartState.Status.Done, PartState.Status.Silent ->
-                OutlinedButton(onClick = onReopen, enabled = canReopen, modifier = full, colors = wayColors()) { Text("Open part") }
+            PartState.Status.Open, PartState.Status.Silent -> {
+                if (isNext) {
+                    Button(onClick = onTake, modifier = full, colors = playButtonColors()) { Text("Take part") }
+                } else {
+                    OutlinedButton(onClick = onTake, modifier = full, colors = wayColors()) { Text("Take part") }
+                }
+                if (!part.id.isSpeaking && state.status == PartState.Status.Open) {
+                    OutlinedButton(onClick = onLeaveSilent, modifier = full, colors = wayColors()) { Text("Leave silent") }
+                }
+            }
+            PartState.Status.Done -> OutlinedButton(onClick = onRecord, modifier = full, colors = wayColors()) { Text("Record again") }
         }
-    }
+        }),
+    )
 }
 
 

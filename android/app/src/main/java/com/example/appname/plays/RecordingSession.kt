@@ -131,10 +131,20 @@ class RecordingSession(
 
     init {
         audio.onInterruption { interrupt(it) }
+        synchronized(sessions) { sessions += this }
+    }
+
+    /** A cue plays, the microphone is open, or a run or its review is on screen (PLAYS-DESIGN §2.13 rule 3). */
+    val holdsMicrophone: Boolean get() = started && (isBusy || _run.value != null || _phase.value is Phase.RunReview)
+
+    private fun heldElsewhere(): Boolean {
+        val other = holder(store, besides = this) ?: return false
+        _notice.value = Relay.stillRecording(other)
+        return true
     }
 
     suspend fun begin(echoCancelled: Boolean) {
-        if (started) return
+        if (started || heldElsewhere()) return
         val token = ++beginToken
         _notice.value = null
         try {
@@ -245,7 +255,7 @@ class RecordingSession(
      * is kept as `room` capture credited to [credit] (the line's own part, which may not be this session's). Null when nothing was kept.
      */
     suspend fun recordInRoom(lineID: String, credit: PartID): Take? {
-        if (!started || isBusy) return null
+        if (!started || isBusy || heldElsewhere()) return null
         heldStandIns = ArrayList()
         val take = listenAndKeep(lineID, LinkedHashMap(), credit, Take.Capture.Room)
         if (started && _phase.value !is Phase.Failed) phaseNow = Phase.Idle
@@ -258,7 +268,7 @@ class RecordingSession(
      * never in the actor's take list; [SoundCore.addPerformed] places it. Null when nothing was kept.
      */
     suspend fun recordCue(slotID: String, lineID: String): Take? {
-        if (!started || isBusy) return null
+        if (!started || isBusy || heldElsewhere()) return null
         heldStandIns = ArrayList()
         val take = listenAndKeep(lineID, LinkedHashMap(), PartID.SOUND, null, slotID)
         if (started && _phase.value !is Phase.Failed) phaseNow = Phase.Idle
@@ -283,7 +293,7 @@ class RecordingSession(
      * line on the line, ready; Again in a run's review returns to the review.
      */
     suspend fun record(lineID: String, runUp: Boolean = false) {
-        if (!started || isBusy) return
+        if (!started || isBusy || heldElsewhere()) return
         val prior = _production.value.chosen[lineID]
         val heard = LinkedHashMap<String, String>()
         heldStandIns = ArrayList()
@@ -315,7 +325,7 @@ class RecordingSession(
      * written by the same [listenAndKeep] as [record].
      */
     suspend fun runThrough(fromLineID: String) {
-        if (!started || isBusy || _run.value != null) return
+        if (!started || isBusy || _run.value != null || heldElsewhere()) return
         val token = ++runToken
         _run.value = RunState(fromLineID, emptyList())
         val live = { started && token == runToken }
@@ -455,7 +465,9 @@ class RecordingSession(
     private fun mutate(change: (Production) -> Production) {
         val latest = change(store.production(_production.value.id) ?: _production.value)
         store.save(latest)
-        _production.value = latest
+        // The store settles what it writes (§2.13 rule 2): the part is done with its last take.
+        _production.value = store.production(latest.id) ?: latest
+        store.takesChanged(latest.id)
     }
 
     /**
@@ -507,5 +519,15 @@ class RecordingSession(
         const val HEARD_NOTHING = "The microphone heard nothing."
         const val LEFT_APP = "The take stopped when you left the app."
         private const val LEVEL_GAIN = 6f
+
+        /** One microphone a device (§2.13 rule 3): every live session of this process, held weakly. */
+        private val sessions: MutableSet<RecordingSession> = java.util.Collections.newSetFromMap(java.util.WeakHashMap())
+
+        /**
+         * The part whose session holds the microphone, other than [besides]: a session of the same store, which is the
+         * device's one store in the app (a test's sessions on their own stores never meet).
+         */
+        fun holder(store: ProductionStore, besides: RecordingSession? = null): PartID? =
+            synchronized(sessions) { sessions.firstOrNull { it !== besides && it.store === store && it.holdsMicrophone }?.part }
     }
 }
