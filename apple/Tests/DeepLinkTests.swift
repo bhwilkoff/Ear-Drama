@@ -30,7 +30,12 @@ struct DeepLinkTests {
         #expect(parse("eardrama://read/pair?screen") == .readPair)
         #expect(parse("https://eardrama.org/read/pair") == .readPair)
         #expect(parse("eardrama://read/ABCDEU") == nil)
-        #expect(parse("https://eardrama.org/read") == nil)
+        #expect(parse("https://eardrama.org/read") == .join)
+        #expect(parse("https://eardrama.org/read/") == .join)
+        #expect(parse("eardrama://read") == .join)
+        #expect(parse("https://eardrama.org/read/ABC123#class=abcd-2345") == .seat(classCode: "ABCD2345", room: "ABC123"))
+        #expect(parse("https://eardrama.org/read/ABC123?screen#class=ABCD2345") == .readRoom("ABC123", screen: true))
+        #expect(parse("https://eardrama.org/read/ABC123#class=short") == .readRoom("ABC123", screen: false))
         #expect(parse("https://eardrama.org/drama/P1abc") == .drama("P1abc"))
         #expect(parse("https://eardrama.org/drama/") == nil)
         #expect(parse("https://example.com/drama/P1abc") == nil)
@@ -53,6 +58,31 @@ struct DeepLinkTests {
         #expect(parse("https://eardrama.org/library/") == .tab("library"))
         #expect(parse("eardrama://parts") == .parts)
         #expect(parse("https://eardrama.org/parts") == .parts)
+        #expect(parse("https://eardrama.org/parts#class=ABCD2345") == .seat(classCode: "ABCD2345", room: nil))
+        #expect(parse("eardrama://parts#class=abcd%202345") == .seat(classCode: "ABCD2345", room: nil))
+        #expect(parse("https://eardrama.org/parts#class=nope") == .parts)
+    }
+
+    /// `read` with no code opens Record at its root with the Join field asked for; a class's link holds its code for the names.
+    @MainActor @Test func theJoinFieldAndAClassLinkDrain() {
+        let store = AppStore()
+        store.selectedTab = .home
+        store.post(.join)
+        _ = store.drainInbox()
+        #if !os(tvOS)
+        #expect(store.selectedTab == .record)
+        #expect(store.paths[.record]?.count == 0)
+        #expect(store.wantsJoin)
+        store.post(.seat(classCode: "ABCD2345", room: "ABC123"))
+        _ = store.drainInbox()
+        #expect(JoinHold.held?.code == "ABCD2345" && JoinHold.held?.room == "ABC123")
+        #expect(store.paths[.record]?.count == 1)
+        store.post(.seat(classCode: "ABCD2345", room: nil))
+        _ = store.drainInbox()
+        #expect(JoinHold.held?.room == nil)
+        #expect(store.paths[.record]?.count == 2)
+        JoinHold.hold(nil)
+        #endif
     }
 
     /// Decision 092: Search's address carries its filters, and a `browse` link opens the same page with the same ones.

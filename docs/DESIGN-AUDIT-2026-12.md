@@ -197,6 +197,15 @@ opens on a large blank square where its label should be (to trace). No app code 
 - Open on Android: the overrun rule (a line that never ends); the own-sound recorder's denial has no
   Open settings; the old recorder's route remains (A44).
 
+### Tick 9, 2026-12-18: Join on Apple (1.2.20)
+- A2, A4, A12, A14 closed in code: the Code or Link field on Record, the share card, the Here sheet,
+  Show Code, `/read` and `/parts`. Compiles on iOS, macOS and tvOS. **No screen seen**, and the
+  builder's Swift tests had run nowhere, so the Join and deep-link suites now run in
+  `apple-plays-check.yml`. The site-association file gains `/read` for the https link.
+- Fixed at the merge: Apple had invented "A class needs an account."; the web's words are "Classes need
+  an account.". Open: a pasted Listen Together link is refused (Apple has no route for it); A14's
+  room-kind probe relies on the Worker's order of refusals.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit
@@ -204,7 +213,6 @@ keeps its worktree under `.claude/worktrees/`; resume it or finish its branch by
 
 | Unit | Branch | State |
 |---|---|---|
-| Apple: Join and the share card | `worktree-agent-a9680ba94e5fc946b` (pushed) | waiting on the cloud Apple build |
 | Android: Join and the share card | `worktree-agent-a355fe3bef0ca5729` (pushed) | waiting on the cloud Android build |
 | Worker: parallel parts (Decision 098) | on main, **deployed 2026-12-18 17:20 Mountain**, version c2ab6130 from 9b2c354e | health and read routes answer; two accounts claiming at once on the live Worker is not yet seen (unit 8) |
 

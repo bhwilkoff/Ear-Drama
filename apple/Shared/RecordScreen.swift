@@ -1,7 +1,7 @@
 #if os(iOS) || os(macOS)
 import SwiftUI
 
-// Record (iOS-DESIGN §4.14, macOS-DESIGN §3.1, Decision 075): the section for making an ear drama. Yours,
+// Record (iOS-DESIGN §4.14, macOS-DESIGN §3.1, Decision 075): the section for making an ear drama. The Join field, Yours,
 // Today's Scene (Decision 079), finding a play (B31 §3: search, facets, the ways in, the grid), then Made here. Not
 // compiled for the TV: it has no microphone and records nothing (tvOS-DESIGN §2.1).
 
@@ -18,6 +18,7 @@ struct RecordScreen: View {
     var body: some View {
         PageBody {
             if !searching {
+                PageSection { JoinField().gridRow(.words) }
                 YoursSection()
                 YourScriptsSection()
             }
@@ -101,12 +102,13 @@ extension RecordScreen {
     }
 }
 
-/// Make a Class and Join a Class: Record's class door, signed in only.
+/// Record's class door: the classes this person teaches and Make a Class. Signed out it stands too, and Make a Class
+/// asks for the account there (a student joins by the class code at the Join field, with no account).
 struct ClassDoorsSection: View {
     @Environment(AccountStore.self) private var account
 
     var body: some View {
-        if account.isSignedIn {
+        if account.status != .unavailable {
             PageRows("Classes") { ClassDoors().pageRow() }
         }
     }

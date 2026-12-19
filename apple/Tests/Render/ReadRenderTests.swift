@@ -232,6 +232,15 @@ nonisolated final class ReadRenderTests: XCTestCase {
                 ReadScreenView(snapshot: hostSnap, status: "", script: play)
             }
         }
+        // The share card (PLAYS-DESIGN §12.1 rule 2a): a reading's, as it heads Here, and a class's, as Show Code.
+        for dark in [false, true] {
+            try png("apple-share-card-room", width: 375, height: 440, dark: dark, out: out) {
+                ShareCard(room: "KLS456").padding(Spacing.s6)
+            }
+            try png("apple-share-card-class", width: 440, height: 520, dark: dark, out: out) {
+                ShareCard(klass: "ABCD2345", name: "Period 3").padding(Spacing.s6)
+            }
+        }
         session.pause()
         hostSession.pause()
         waitSession.pause()

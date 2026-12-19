@@ -40,7 +40,10 @@ sealed interface InboxRequest {
     data class ReadRoom(val code: String, val screen: Boolean = false, val seat: String? = null, val classCode: String? = null) : InboxRequest
 
     /** `read` with no code (`eardrama.org/read`, the address a share card names): Record's Join field. A TV says where to open it. */
-    data object Join : InboxRequest
+    data object Join : InboxRequest {
+        /** Where the field is: Record, never Home (Decision 089). */
+        val tab = Tab.Record
+    }
 
     /** `read/pair` or the DEBUG door `appname_start_read_pair`: a TV's pairing screen. */
     data object ReadPair : InboxRequest

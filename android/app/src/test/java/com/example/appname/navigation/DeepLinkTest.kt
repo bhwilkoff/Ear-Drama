@@ -14,6 +14,7 @@ class DeepLinkTest {
         assertEquals("the address a share card names is the Join field", InboxRequest.Join, DeepLink.parse("https://eardrama.org/read"))
         assertEquals(InboxRequest.Join, DeepLink.parse("https://eardrama.org/read/"))
         assertEquals(InboxRequest.Join, DeepLink.parse("eardrama://read"))
+        assertEquals("the field is on Record, never Home", Tab.Record, InboxRequest.Join.tab)
         assertEquals(InboxRequest.ReadPair, DeepLink.parse("eardrama://read/pair"))
         assertEquals(InboxRequest.ReadPair, DeepLink.parse("https://eardrama.org/read/pair"))
         assertEquals(InboxRequest.Parts, DeepLink.parse("eardrama://parts"))

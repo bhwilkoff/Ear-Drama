@@ -10,7 +10,8 @@ on:
     paths: ['apple/Core/Plays/MicWatch.swift', 'apple/Core/Plays/RecordingSession.swift', 'apple/Core/Plays/LiveAudio.swift',
             'apple/Core/Plays/PlayAudioMath.swift', 'apple/Core/Plays/ReadRecord.swift', 'apple/Core/Plays/RelayAcrossTime.swift',
             'apple/Tests/MicWatchTests.swift', 'apple/Tests/PlaysTests.swift', 'apple/Tests/ReadRecordTests.swift',
-            'apple/Tests/FoldContinuityTests.swift', '.github/workflows/apple-plays-check.yml']
+            'apple/Tests/FoldContinuityTests.swift', 'apple/Core/Plays/JoinCore.swift', 'apple/Tests/JoinCoreTests.swift',
+            'apple/Tests/DeepLinkTests.swift', '.github/workflows/apple-plays-check.yml']
   workflow_dispatch:
 
 concurrency:
@@ -42,7 +43,8 @@ jobs:
             -only-testing:EarDramaTests/RecordingModeTests -only-testing:EarDramaTests/StandInNeverStoredTests \
             -only-testing:EarDramaTests/FlaggedTakeTests -only-testing:EarDramaTests/StudioTests \
             -only-testing:EarDramaTests/FoldContinuityTests -only-testing:EarDramaTests/ReadRecordTests \
-            -only-testing:EarDramaTests/RelayAcrossTimeTests \
+            -only-testing:EarDramaTests/RelayAcrossTimeTests -only-testing:EarDramaTests/JoinCoreTests \
+            -only-testing:EarDramaTests/DeepLinkTests \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log \
             | grep -E "error:|warning:|Test (Suite|Case|run)|✔|✘|passed|failed|TEST (SUCCEEDED|FAILED)" | tail -200
       # Applied to the checkout only, never committed. The first is the code as it was before the audit.

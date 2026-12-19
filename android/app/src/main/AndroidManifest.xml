@@ -62,6 +62,8 @@
                 <data android:pathPrefix="/person/"/>
                 <data android:pathPrefix="/drama/"/>
                 <data android:pathPrefix="/read/"/>
+                <data android:path="/read"/>
+                <data android:path="/read/"/>
                 <data android:path="/search"/>
                 <data android:path="/library"/>
                 <data android:path="/library/"/>

@@ -8,7 +8,8 @@ import SwiftUI
 // MARK: - The room
 
 /// The door to a room: the name and Join (an adult room), a class's seat picker, a refusal in its own words; once
-/// joined, the reader itself (`ScriptReaderView(room:)`) follows the room (PLAYS-DESIGN §12.5, §12.10).
+/// joined, the reader itself (`ScriptReaderView(room:)`) follows the room (PLAYS-DESIGN §12.5, §12.10). The room is
+/// asked which it is before a form is drawn, so a class's reader is never asked for a name the class does not use.
 struct ReadRoomScreen: View {
     let code: String
     var seat: String?
@@ -20,6 +21,7 @@ struct ReadRoomScreen: View {
     @State private var failure: String?
     @State private var goneCode: String?
     @State private var needsSeat = false
+    @State private var asking = true
     @State private var joining = false
     @State private var name = ReadName.remembered
     @State private var classCode = ""
@@ -49,6 +51,8 @@ struct ReadRoomScreen: View {
                 ContentUnavailableView(ReadCore.refusal(goneCode), systemImage: "waveform.slash")
             } else if needsSeat {
                 seatPicker
+            } else if held == nil, asking {
+                ProgressView()
             } else if held == nil {
                 joinForm
             } else {
@@ -63,6 +67,7 @@ struct ReadRoomScreen: View {
     }
 
     private func begin() async {
+        defer { asking = false }
         if let h = held, session.snapshot == nil {
             session = h
             held = nil
@@ -75,8 +80,32 @@ struct ReadRoomScreen: View {
             return
         }
         #if DEBUG
-        if seat != nil, session.snapshot == nil { await join() }
+        if seat != nil, session.snapshot == nil { await join(); return }
         #endif
+        if session.snapshot == nil, !needsSeat, let normal = ReadCore.normalizeCode(code) { await ask(normal) }
+    }
+
+    /// Which kind of room this is, asked without joining it: a join that names a seat is refused by an adult room
+    /// (`adult_rooms_have_no_seats`) and, with no seat key, by a class room (`seat_key_required`); see `joinRefusal`
+    /// in worker/src/read-protocol.js. A class room goes to its names; a locked or full room says so at once.
+    private func ask(_ normal: String) async {
+        do {
+            try await session.join(code: normal, ["seat": "-"])
+            loadScript(session.snapshot?.scriptID)
+        } catch let f as ReadFailure {
+            switch f.code {
+            case "seat_key_required", "seat_required":
+                needsSeat = true
+                if let held = JoinHold.classCode {
+                    classCode = held
+                    await loadSeats()
+                }
+            case "joining_locked", "room_full", "room_ended", "no_such_room":
+                failure = ReadCore.refusal(f.code)
+            default:
+                break
+            }
+        } catch {}
     }
 
     private func loadScript(_ id: String?) {
@@ -156,14 +185,14 @@ struct ReadRoomScreen: View {
             if let seatList {
                 Section(seatList.class.name) {
                     ForEach(seatList.seats) { s in
-                        Button { Task { await claim(s, move: false) } } label: {
-                            HStack {
+                        if s.taken {
+                            LabeledContent {
+                                Button("Move Here") { Task { await claim(s, move: true) } }.buttonStyle(.borderless)
+                            } label: {
                                 Text(verbatim: s.label).font(TypeRamp.body)
-                                Spacer()
-                                if s.taken {
-                                    Button("Move Here") { Task { await claim(s, move: true) } }.buttonStyle(.borderless)
-                                }
                             }
+                        } else {
+                            Button { Task { await claim(s, move: false) } } label: { Text(verbatim: s.label).font(TypeRamp.body) }
                         }
                     }
                 }
@@ -185,7 +214,7 @@ struct ReadRoomScreen: View {
 
     private func loadSeats() async {
         failure = nil
-        do { seatList = try await classWire.seatList(code: classCode) } catch let f as ReadFailure { failure = ReadCore.refusal(f.code) } catch { failure = ReadCore.refusal("error") }
+        do { seatList = try await classWire.seatList(code: classCode) } catch let f as ReadFailure { failure = ReadCore.refusal(f.code); JoinHold.hold(nil) } catch { failure = ReadCore.refusal("error"); JoinHold.hold(nil) }
     }
 
     private func claim(_ s: ReadSeatList.Seat, move: Bool) async {
@@ -193,6 +222,7 @@ struct ReadRoomScreen: View {
         do {
             let r = try await classWire.seatClaim(code: classCode, seat: s.id, move: move)
             ReadSeatKeys.set(r.seatKey, forSeat: r.seat)
+            JoinHold.hold(nil)
             await join(seatKey: r.seatKey, seatID: r.seat, move: move)
         } catch let f as ReadFailure {
             failure = ReadCore.refusal(f.code)
@@ -315,14 +345,8 @@ struct ClassPageScreen: View {
                     SchoolApprovalRows(failure: approvalFailure, busy: working) { reference in recordApproval(reference) }
                 }
             }
-            if let code = detail?.code {
-                Section {
-                    HStack {
-                        Text(verbatim: showCode ? SharedPlays.grouped(code) : "\u{2022}\u{2022}\u{2022}\u{2022} \u{2022}\u{2022}\u{2022}\u{2022}").font(TypeRamp.tabular)
-                        Spacer()
-                        Button(showCode ? "Hide Code" : "Show Code") { showCode.toggle() }
-                    }
-                }
+            if detail?.code != nil {
+                Section { Button("Show Code") { showCode = true }.accessibilityIdentifier("class-show-code") }
             }
             Section("Seats") {
                 ForEach(detail?.seats ?? []) { s in
@@ -383,6 +407,7 @@ struct ClassPageScreen: View {
         .onDisappear { inbox?.release() }
         .onChange(of: scenePhase) { _, phase in inbox?.setActive(phase == .active) }
         .sheet(isPresented: $choosing) { playPicker }
+        .sheet(isPresented: $showCode) { ClassCodeSheet(name: detail?.name ?? "", code: detail?.code ?? "") }
     }
 
     private func recordApproval(_ reference: String) {
@@ -548,6 +573,26 @@ struct ClassPageScreen: View {
     }
 }
 
+/// Show Code (PLAYS-DESIGN §12.4): the class's share card, set for a room to read.
+struct ClassCodeSheet: View {
+    let name: String
+    let code: String
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                ShareCard(klass: code, name: name).padding(Spacing.s6)
+            }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+        #if os(macOS)
+        .frame(minWidth: 440, minHeight: 520)
+        #endif
+        .accessibilityIdentifier("class-code-sheet")
+    }
+}
+
 // MARK: - The casting board
 
 struct CastingBoardScreen: View {
@@ -562,6 +607,8 @@ struct CastingBoardScreen: View {
     @State private var dirty = false
     @State private var failure: String?
     @State private var saved = false
+    @State private var showCode = false
+    @State private var shown = false
 
     private let wire = WorkerReadClass(api: .shared)
 
@@ -596,7 +643,11 @@ struct CastingBoardScreen: View {
                     }
                 }
             }
+            if detail?.code != nil {
+                Section { Button("Show Code") { showCode = true }.accessibilityIdentifier("casting-show-code") }
+            }
         }
+        .sheet(isPresented: $showCode) { ClassCodeSheet(name: detail?.name ?? "", code: detail?.code ?? "") }
         .navigationTitle("Casting")
         .toolbar {
             ToolbarItemGroup {
@@ -674,6 +725,8 @@ struct CastingBoardScreen: View {
                 dirty = false
                 saved = true
                 failure = nil
+                // The cast is saved; what the class needs next is the way in. Once a visit, and only when someone is cast.
+                if !shown, !assignments.isEmpty, detail?.code != nil { shown = true; showCode = true }
             } catch let f as ReadFailure { failure = ReadCore.refusal(f.code) } catch { failure = ReadCore.refusal("error") }
         }
     }

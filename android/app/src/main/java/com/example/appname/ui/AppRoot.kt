@@ -167,9 +167,9 @@ fun AppRoot(
                 is InboxRequest.Join -> if (container.isTelevision) {
                     stacks.getValue(selected).navigateTo(Route.PhoneOnly(READ_ADDRESS))
                 } else {
-                    val record = stacks.getValue(Tab.Record)
+                    val record = stacks.getValue(InboxRequest.Join.tab)
                     while (record.size > 1) record.removeAt(record.lastIndex)
-                    selected = Tab.Record
+                    selected = InboxRequest.Join.tab
                 }
                 is InboxRequest.Series -> stacks.getValue(selected).navigateTo(Route.Series(request.key))
                 is InboxRequest.Person -> stacks.getValue(selected).navigateTo(Route.Person(request.id))
