@@ -32,12 +32,17 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import web_run  # noqa: E402
 
+ZONE = 'America/Denver'
+
+
 def after_the_evening():
-    """An instant (ISO, UTC) one hour after today's published evening ends, for the harness's ?now= door."""
-    import datetime, urllib.request
-    day = json.load(urllib.request.urlopen('https://eardrama.org/data/tonight.json', timeout=30))['days'][time.strftime('%Y-%m-%d')]
+    """An instant (ISO, UTC) a minute after today's published evening ends, for the harness's ?now= door. Today is the
+    day in ZONE, and the browser is pinned to ZONE, so the page and this agree on which evening is tonight on any runner."""
+    import datetime, urllib.request, zoneinfo
+    today = datetime.datetime.now(zoneinfo.ZoneInfo(ZONE)).strftime('%Y-%m-%d')
+    day = json.load(urllib.request.urlopen('https://eardrama.org/data/tonight.json', timeout=30))['days'][today]
     last = max(datetime.datetime.fromisoformat(s['utc_end'].replace('Z', '+00:00')) for s in day['slots'])
-    return (last + datetime.timedelta(hours=1)).strftime('%Y-%m-%dT%H:%M:%SZ')
+    return (last + datetime.timedelta(minutes=1)).strftime('%Y-%m-%dT%H:%M:%SZ')
 
 
 def person_routes():
@@ -212,6 +217,7 @@ def main():
 
     def call(self, method, params=None, timeout=20):
         if method == 'Page.navigate':
+            orig(self, 'Emulation.setTimezoneOverride', {'timezoneId': ZONE})
             orig(self, 'Emulation.setEmulatedMedia', {'features': [
                 {'name': 'prefers-color-scheme', 'value': 'dark' if state['dark'] else 'light'}]})
             if state['stub']:
