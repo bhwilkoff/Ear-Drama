@@ -46,7 +46,7 @@ class ScriptImportTest {
 
     private fun zipOf(deflated: Boolean, vararg files: Pair<String, String>) = zip(files.associate { it.first to it.second.toByteArray() }, deflated)
 
-    private fun w(body: String) = "<?xml version=\"1.0\"?><w:document xmlns:w=\"w\"><w:body>$body</w:body></w:document>"
+    private fun w(body: String) = "<?xml version=\"1.0\"?><w:document xmlns:w=\"w\" xmlns:mc=\"mc\"><w:body>$body</w:body></w:document>"
     private fun p(vararg runs: String) = "<w:p><w:pPr><w:rPr><w:b/></w:rPr></w:pPr>${runs.joinToString("")}</w:p>"
     private fun r(t: String) = "<w:r><w:rPr><w:b/><w:i/></w:rPr><w:t xml:space=\"preserve\">$t</w:t></w:r>"
 
@@ -71,7 +71,7 @@ class ScriptImportTest {
         "word/footnotes.xml" to "<w:footnotes><w:p><w:r><w:t>FOOT</w:t></w:r></w:p></w:footnotes>",
     )
 
-    private val odt = """<?xml version="1.0"?><office:document-content><office:automatic-styles><style:style>STYLE</style:style></office:automatic-styles><office:body><office:text>
+    private val odt = """<?xml version="1.0"?><office:document-content xmlns:office="o" xmlns:style="s" xmlns:text="t" xmlns:table="b"><office:automatic-styles><style:style>STYLE</style:style></office:automatic-styles><office:body><office:text>
   <text:h text:outline-level="1">THE PLAY</text:h>
   <text:p text:style-name="P1">ANNA<text:tab/>Who  is <text:span text:style-name="B">there</text:span>?<text:line-break/>Say it<text:s text:c="3"/>again.<office:annotation><text:p>COMMENT</text:p></office:annotation><text:note><text:note-body><text:p>FOOTNOTE</text:p></text:note-body></text:note></text:p>
   <text:p/>
