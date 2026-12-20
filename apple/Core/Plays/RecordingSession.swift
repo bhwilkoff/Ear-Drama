@@ -92,6 +92,7 @@ final class RecordingSession {
     @ObservationIgnored private var runToken = 0
     @ObservationIgnored private var cancelled = false
     @ObservationIgnored private var ended = false
+    @ObservationIgnored private var keepOnEnd = false
     @ObservationIgnored private var heldStandIns: [StandInAudio] = []
     @ObservationIgnored private var losses = 0
 
@@ -241,7 +242,9 @@ final class RecordingSession {
                 >= BleedCheck.threshold
         }
         heldStandIns = []
-        guard !ended else { return nil }
+        let closing = keepOnEnd
+        keepOnEnd = false
+        guard !ended || closing else { return nil }
         guard !kept.samples.isEmpty else {
             if notice == nil { notice = .heardNothing }
             return nil
@@ -549,6 +552,7 @@ final class RecordingSession {
     }
 
     func end() {
+        keepOnEnd = listening != nil
         ended = true
         runToken += 1
         check.cancel()

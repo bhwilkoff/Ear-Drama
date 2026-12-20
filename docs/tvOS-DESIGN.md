@@ -166,6 +166,7 @@ The only shapes; a new one needs a new rule.
   resolver with the library as its catalog: a member's route with the account, a room's with the screen's member key.
   Nothing draws that did not arrive whole; a refusal is one line ("This script was removed.", "This script did not arrive
   whole.") with Try Again where trying again can help. Surprise draws from the published library, not the bundle.
+- **§3.5b Focus stops that do something (2026-12-20, I067, gz:G25)**: a play tile opens the small page naming the play, the one line "Read and record on iPhone, iPad or Mac." and Show a Reading. A Part row in a shared drama's page is a plain read-only row, never a focus stop (VoiceOver reads it combined), so Down from Listen reaches People in one press.
 - **§3.6 Share is a QR code sheet** (BACKLOG-LOOP B9, 2026-11-23; §8 promised it; tvOS has no
   share sheet). An episode's action row carries **Share** (`qrcode`), last. It opens a system
   `.sheet`: a QR code of the episode's https twin (`SiteLinks.episode`, the address every other

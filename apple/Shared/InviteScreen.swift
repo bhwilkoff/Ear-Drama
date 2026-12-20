@@ -249,7 +249,7 @@ struct InviteScreen: View {
         #if os(macOS)
         openWindow(id: ProductionWindow_macOS.id, value: production.id)
         #else
-        app.selectedTab = .library
+        app.selectedTab = .record
         app.push(PlayRoute.production(production.id))
         #endif
     }

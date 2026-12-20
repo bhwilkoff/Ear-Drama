@@ -306,6 +306,17 @@ struct FirstTakeTests {
         #expect(StudioCore.reusableEmpty([new], isShared: { _ in false }, scriptID: "other") == nil)
     }
 
+    @Test func aProductionWithANamedPartIsHeldAfterTheStudioCloses() {
+        var p = Production(id: "n", script: Self.script(), created: .now)
+        #expect(!StudioCore.holdsAName(p))
+        p.parts[.role("A")] = PartState(status: .recording, performer: "")
+        #expect(!StudioCore.holdsAName(p), "a part taken with no name is not held")
+        p.parts[.role("A")] = PartState(status: .recording, performer: "Maya")
+        #expect(StudioCore.holdsAName(p), "a typed name is kept for the rest of the run")
+        p.parts[.role("A")] = PartState(status: .open, performer: "Maya")
+        #expect(!StudioCore.holdsAName(p))
+    }
+
     @Test func theStoreDeletesEmptyUnsharedProductionsWhenItLoads() throws {
         let store = ProductionStore(root: Self.root())
         defer { try? FileManager.default.removeItem(at: store.root) }

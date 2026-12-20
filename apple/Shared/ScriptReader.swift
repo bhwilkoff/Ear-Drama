@@ -773,10 +773,12 @@ private struct ReaderScreen: View {
     @Environment(\.undoManager) private var undoManager
     #if os(iOS)
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
     @ScaledMetric(relativeTo: .body) private var body17: CGFloat = 17
     @State private var sheet: ReaderSheet?
     @State private var showContents = false
+    @State private var recordFailed = false
     /// The reader holds 860 pt: the studio stands beside the script (§2.9 rule 7), measured, never the idiom.
     @State private var wide = false
     @State private var width: CGFloat = 0
@@ -802,7 +804,11 @@ private struct ReaderScreen: View {
         .modifier(StudioInspector(studio: studio, voices: model.voices))
         .focusedSceneValue(\.reader, model)
         .focusedSceneValue(\.studio, studio)
-        .onChange(of: studio?.finished ?? false) { _, done in if done { dismiss() } }
+        .onChange(of: studio?.finished ?? false) { _, done in
+            guard done else { return }
+            if let id = studio?.target.production { openWindow(id: ProductionWindow_macOS.id, value: id) }
+            dismiss()
+        }
         #else
         arranged
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0; wide = $0 >= ReaderMath.spreadMin }
@@ -990,8 +996,11 @@ private struct ReaderScreen: View {
             }
         }
         ToolbarItemGroup(placement: .primaryAction) {
-            Button { sheet = .contents } label: { Label("Contents", systemImage: "list.bullet") }
-            Button { sheet = .search } label: { Label("Search", systemImage: "magnifyingglass") }
+            let compact = horizontalSizeClass == .compact
+            if studio == nil {
+                Button { sheet = .contents } label: { Label("Contents", systemImage: "list.bullet") }
+                if !compact { Button { sheet = .search } label: { Label("Search", systemImage: "magnifyingglass") } }
+            }
             // Three controls: a popover on its button at regular width, the medium sheet on a phone (iOS-DESIGN §3.6c;
             // on the open Duo the sheet stood 650 pt wide and two-thirds empty).
             Button { sheet = .text } label: { Label("Text", systemImage: "textformat.size") }
@@ -1002,8 +1011,20 @@ private struct ReaderScreen: View {
                         .presentationCompactAdaptation(.sheet)
                         .presentationDetents([.medium])
                 }
-            Button { sheet = .voices } label: { Label("Voices", systemImage: "person.wave.2") }
-            Button { sheet = .marks } label: { Label("Marks", systemImage: "bookmark") }
+            if studio != nil || !compact {
+                Button { sheet = .voices } label: { Label("Voices", systemImage: "person.wave.2") }
+            }
+            if studio == nil, !compact {
+                Button { sheet = .marks } label: { Label("Marks", systemImage: "bookmark") }
+            }
+            if studio == nil, compact {
+                Menu {
+                    Button { sheet = .search } label: { Label("Search", systemImage: "magnifyingglass") }
+                    Button { sheet = .voices } label: { Label("Voices", systemImage: "person.wave.2") }
+                    Button { sheet = .marks } label: { Label("Marks", systemImage: "bookmark") }
+                } label: { Label("More", systemImage: "ellipsis.circle") }
+                    .accessibilityIdentifier("reader-more")
+            }
             if ReaderModel.canDrawInk, model.prefs.layout == .pages {
                 Toggle(isOn: $model.inkMode) { Label("Ink", systemImage: "pencil.tip") }
                     .toggleStyle(.button)
@@ -1082,7 +1103,7 @@ private struct ReaderScreen: View {
 
     /// Record (§2.9 rule 1): continue the part where it records, else take it, else a new production; the studio opens.
     private func record(_ part: PartID) {
-        guard let target = StudioOpen.resolve(plays, script: model.script, part: part) else { return }
+        guard let target = StudioOpen.resolve(plays, script: model.script, part: part) else { recordFailed = true; return }
         let line = model.script.lines.indices.contains(model.position) ? model.script.lines[model.position].id : nil
         StudioOpen.open(target, scriptID: model.script.id, line: line, app: app, openWindow: openWindow)
     }
@@ -1117,7 +1138,18 @@ private struct ReaderScreen: View {
             .accessibilityIdentifier("reader-hear-cast")
             if let part = model.part {
                 Button { record(part) } label: { Label("Record", systemImage: "mic") }
-                    .labelStyle(.iconOnly)
+                    .labelStyle(RecordDoorLabelStyle())
+                    .accessibilityIdentifier("reader-record")
+            } else {
+                Menu {
+                    ForEach(model.playable) { cast in
+                        Button("\(cast.title) (\(cast.lineCount))") {
+                            model.part = cast.id
+                            record(cast.id)
+                        }
+                    }
+                } label: { Label("Record", systemImage: "mic") }
+                    .labelStyle(RecordDoorLabelStyle())
                     .accessibilityIdentifier("reader-record")
             }
             Spacer(minLength: 0)
@@ -1133,6 +1165,7 @@ private struct ReaderScreen: View {
         .padding(.horizontal, Spacing.s4)
         .padding(.vertical, Spacing.s2)
         .background(Color.brandSurface)
+        .alert("This device could not save a production.", isPresented: $recordFailed) {}
     }
 
     /// One line while the cast reads: a device voice never passes as a person (§5 rule 3). Nil (a take) keeps the row's

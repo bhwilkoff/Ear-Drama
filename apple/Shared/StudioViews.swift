@@ -204,6 +204,7 @@ final class StudioModel {
         ended = true
         let store = store, id = target.production
         ProductionPresence.disappear(id)
+        if let held = store.production(id), StudioCore.holdsAName(held) { return }
         Task { await store.removeWhenSettled(id, isHeld: { ProductionPresence.shows(id) }) }
     }
 
@@ -610,6 +611,7 @@ private struct StudioMeter: View {
 /// Previous, the one round control, Next; Step's review Again, With Cue, Keep; a run's review Discard or Keep N.
 struct StudioTransport: View {
     let model: StudioModel
+    @State private var discarding = false
 
     var body: some View {
         let session = model.session
@@ -636,8 +638,12 @@ struct StudioTransport: View {
             } else if session.phase == .runReview {
                 let n = session.runTakes.count
                 HStack(spacing: Spacing.s2) {
-                    Button { session.discardRun() } label: { Text("Discard the Run").frame(maxWidth: .infinity) }
+                    Button { discarding = true } label: { Text("Discard the Run").frame(maxWidth: .infinity) }
                         .buttonStyle(.play(.way))
+                        .confirmationDialog(n == 1 ? "Discard 1 take?" : "Discard \(n) takes?", isPresented: $discarding,
+                                            titleVisibility: .visible) {
+                            Button("Discard the Run", role: .destructive) { session.discardRun() }
+                        }
                     Button { model.keep() } label: {
                         Label(n == 1 ? "Keep 1 Take" : "Keep \(n) Takes", systemImage: "checkmark").frame(maxWidth: .infinity)
                     }
@@ -785,6 +791,21 @@ struct StudioPanel: View {
                 .disabled(model.session.isBusy)
                 .accessibilityIdentifier("studio-microphone")
                 Button {
+                    if let id = studio.current { Task { await model.session.hearItRead(id) } }
+                } label: {
+                    Label("Hear My Line", systemImage: "ear")
+                }
+                .disabled(model.session.isBusy || model.session.run != nil || studio.current == nil)
+                .accessibilityIdentifier("studio-hear-line")
+                Picker(selection: Binding(get: { model.session.standInRate }, set: { model.session.standInRate = $0 })) {
+                    Text("Slower").tag(Float(0.8))
+                    Text("Normal").tag(Float(1))
+                    Text("Faster").tag(Float(1.2))
+                } label: {
+                    Label("Device Voice Speed", systemImage: "speedometer")
+                }
+                .accessibilityIdentifier("studio-voice-speed")
+                Button {
                     model.listenFromHere()
                 } label: {
                     Label(model.listen.isRunning ? "Stop Listening" : "Listen From Here",
@@ -907,6 +928,7 @@ private struct TakeRow: View {
     let number: Int
     let chosen: Bool
     @Environment(PlaysLibrary.self) private var plays
+    @State private var deleting = false
 
     var body: some View {
         let session = model.session
@@ -945,20 +967,23 @@ private struct TakeRow: View {
             Button { Task { await session.playWithCue(take) } } label: { Text("With Cue") }
                 .disabled(!model.started || session.isBusy)
             if !chosen {
-                Button(role: .destructive) { model.studio.deleteTake(take) } label: { Label("Delete", systemImage: "trash") }
+                Button(role: .destructive) { deleting = true } label: { Label("Delete", systemImage: "trash") }
                     .labelStyle(.iconOnly)
                     .disabled(session.isBusy)
                     .accessibilityIdentifier("take-delete")
             }
         }
         .buttonStyle(.borderless)
+        .confirmationDialog("Delete Take \(number)?", isPresented: $deleting, titleVisibility: .visible) {
+            Button("Delete", role: .destructive) { model.studio.deleteTake(take) }
+        }
         .contextMenu {
             Button("Choose") { model.studio.choose(take) }
-            if !chosen { Button("Delete", role: .destructive) { model.studio.deleteTake(take) } }
+            if !chosen { Button("Delete", role: .destructive) { deleting = true } }
         }
         #if os(iOS)
         .swipeActions {
-            if !chosen { Button("Delete", role: .destructive) { model.studio.deleteTake(take) } }
+            if !chosen { Button("Delete", role: .destructive) { deleting = true } }
         }
         #endif
     }

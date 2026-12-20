@@ -354,7 +354,11 @@ struct SceneCard: View {
         ZStack(alignment: .topTrailing) {
         Button { Task { await door() } } label: {
             VStack(alignment: .leading, spacing: Spacing.s1) {
-                Text(verbatim: kick).font(TypeRamp.caption).foregroundStyle(ink.opacity(0.8)).padding(.trailing, s.to == nil ? 0 : 36)
+                HStack(spacing: Spacing.s1) {
+                    if s.to != nil { Image(systemName: "mic").accessibilityHidden(true) }
+                    Text(verbatim: kick)
+                }
+                .font(TypeRamp.caption).foregroundStyle(ink.opacity(0.8)).padding(.trailing, s.to == nil ? 0 : 36)
                 if !inPlay {
                     Text(verbatim: hit.row.title).font(TypeRamp.bodyStrong).foregroundStyle(ink).lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -370,7 +374,7 @@ struct SceneCard: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel([inPlay ? nil : hit.row.title, s.heading, s.minutes > 0 ? "\(s.minutes) min" : nil, FindCore.names(s.parts)]
+        .accessibilityLabel([s.to == nil ? nil : "Record", inPlay ? nil : hit.row.title, s.heading, s.minutes > 0 ? "\(s.minutes) min" : nil, FindCore.names(s.parts)]
             .compactMap { $0 }.joined(separator: ", "))
         .accessibilityHint(s.to == nil ? "Opens the reader at this scene" : "Records this scene")
         .accessibilityIdentifier("scene-card")
