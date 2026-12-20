@@ -121,3 +121,24 @@ the devices). D2, D4 and D5 each show their failing state on the device in the f
 
 ## Update 2026-12-20
 D6 (phone landscape, studio open: blank page, dock over half the screen): fixed in 1.2.61 by `ReaderMath.studioPlace`: on a compact-height phone narrower than 860 pt the dock sits in a 320 pt column beside the page. Built and tested in Core; the landscape page has not been seen on a device.
+
+
+## iPad pass 2026-12-20
+
+iPad Pro 12.9 (5th generation), bench name `ipad`, UI Automation on, muted, real device. `MakeFlowUITests`, first run on 1.2.62 debug (3 of 5 failing), then three runs after the fixes below. Frames are in `device-pass-apple/` with an `ipad-` prefix.
+
+| Step | Frame | Verdict |
+|---|---|---|
+| testStranger (Record's first look) | not kept | PASS before and after. |
+| testInterruptions (Home, return, rotate) | not kept | PASS. One full-suite run died with "Test crashed with signal kill" right after the rotation back to portrait (no EarDrama crash log, no jetsam entry on the device); the same test alone, and the next full run, passed. Open: an intermittent runner death on the iPad, not yet explained. |
+| testDirector: the mic check | `ipad-mic-check-landscape-headphones.jpg` | TEST problem, fixed. The check showed ("iPad Microphone", "Headphones" row, Start Recording held until the meter moves). The test asserted the iPhone's route text ("No Headphones", "Cues are shown, not played", "iPhone Microphone"); the iPad had a headphone route, where the note is absent by design (`MicCheckView`). The test now reads the route first and asserts the matching words, and the input name as "(iPhone\|iPad) Microphone". The sideways frame was the harness leaving the iPad in landscape from an earlier test (the screenshot is the raw portrait buffer); `start` now sets portrait. |
+| testShort: the studio | `ipad-before-studio-no-pane-portrait.jpg`, `ipad-after-studio-pane-portrait.jpg` | APP defect, fixed. In portrait (1024 pt, over the 860 pt switch) the studio opened with no pane and no dock: nothing to press. On iOS 27.1 and later `ArrangementView` was used on the iPad and drew no secondary pane in portrait (landscape drew it). The iPad now takes the plain side-by-side (`ScriptReader.swift` `arranged`); `ArrangementView` stays for the Duo and the iPhone. |
+| testShort: Recorded leads with Play | `ipad-after-recorded.jpg` | PASS once the studio could be used: Recorded, Play, share, save. |
+| Studio pane's round Record control | `ipad-after-studio-pane-portrait.jpg` | APP defect, fixed. The caption wrapped to "Recor / d" under a 52 pt button; it is now one line (`StudioViews.swift` `RecordControl`). |
+| Cast column, Two Doors in portrait | `ipad-before-part-cards-truncated.jpg`, `ipad-after-cast-column.jpg` | APP defect, fixed. The part cards' verbs read "P...", "R...", "Le...", "T..." in a column about 37 percent of the width. `CardVerbs` stacks them when the row does not fit, and `PlayButtonStyle` scales a label down to 0.7 before it truncates ("Leave Sil..." is now "Leave Silent"). Applies to the held, open and shared part rows. |
+| testJoin | `join-1-record` | TEST problem, fixed. The run died ("signal kill") while `snap` read up to 120 elements one by one on a tall iPad Record page with the keyboard up. `snap` now attaches one `app.debugDescription`. PASS after. |
+| "Delete Ear Drama" in red | `ipad-after-cast-column.jpg` | Owner-rule conflict, not changed: red means a take being recorded only, and this row is the system's destructive role (a red `Button(role: .destructive)`). The owner decides whether it takes the ink color with a confirmation. |
+
+Seen and not changed: in portrait the production page keeps its left column (about 600 pt) beside a nearly empty "Choose a part" pane; wasted width, no defect. The iPad's quiet room moved the meter within 10 s in all three runs after the first; the dead-microphone message did not appear.
+
+Result: after the fixes `MakeFlowUITests` 5 of 5 on the iPad (last run, build 248); once in a full run `testInterruptions` was killed (above) and passed alone.

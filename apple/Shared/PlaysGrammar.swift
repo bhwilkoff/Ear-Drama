@@ -29,6 +29,7 @@ struct PlayButtonStyle: ButtonStyle {
         return configuration.label
             .font(TypeRamp.bodyStrong)
             .lineLimit(1)
+            .minimumScaleFactor(0.7)
             .foregroundStyle(foreground)
             .padding(.horizontal, Spacing.s4)
             .frame(minWidth: 44, minHeight: 44)

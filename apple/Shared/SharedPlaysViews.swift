@@ -385,7 +385,7 @@ struct SharedPartRow: View {
                     HeldPartActions(silent: part.id.isSpeaking ? nil : { act("silent") }, putDown: { act("release") },
                                     leads: lead.leadsRecord(part.id), record: { open(part.id) })
                 } else if PlaysShare.canClaim(rec, part.id) {
-                    HStack(spacing: Spacing.s2) {
+                    CardVerbs {
                         if !part.id.isSpeaking, state.status == .open {
                             Button("Leave Silent") { act("silent") }.buttonStyle(.play(.way))
                         }
