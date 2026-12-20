@@ -101,9 +101,9 @@ describe("an open invite is read without an account", () => {
     expect(view).toEqual({ id: t.patTake, lineID: t.patLine, part: firstPart, frames: 4800, sampleRate: 48000 });
   });
 
-  it("sends cache headers on the read", async () => {
+  it("is never kept by a cache: the parts change under it, and its address is the same for every invite", async () => {
     const t = await setup("cache");
-    expect((await open(t.inv.token)).headers.get("cache-control")).toBe("private, max-age=30");
+    expect((await open(t.inv.token)).headers.get("cache-control")).toBe("no-store");
   });
 
   it("shows only each line's chosen take, never an older one", async () => {

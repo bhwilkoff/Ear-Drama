@@ -683,6 +683,24 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   of build output. Removed 38 fully merged, clean worktrees (about 9 GB; 16 GB free, 97% used). Rule: remove a
   worktree when its branch is merged; do not let them pile up.
 
+### Tick 45, 2026-12-19 17:20 Mountain: the make flow run end to end with real clients (P14, Opus; web 1.2.49), H1
+- `tools/walk_together.py`: separate Chrome profiles against the real Worker code running locally with a fixture
+  play library (`tools/local_site.py`, `tools/local_worker.py --library-url`: the 503 that blocked the earlier walk).
+  S1: a director and three friends claim parts at the same moment, record every line, and the play reaches
+  Recorded, Play, Save a copy and Share; the file is a valid M4A (afinfo, 74 s). S3: Put down, a hand-over, and a
+  reload mid-take. S1 and S3 are a CI gate (`web_fit_together.py`, two deliberate-break controls seen to fail);
+  web-fit run 50558534745 green on all 8 shards.
+- FIVE PRODUCT DEFECTS found by running it and fixed (web): WT-01 a friend who lost a simultaneous claim still saw
+  "Take part" (the invite response was cached: now no-store and the invitation says why); WT-02 a take could be
+  LOST on the director's device during a redraw (kept until the record shows it chosen); WT-02b the director hit a
+  429 from two record reads per arriving take (the redraw reuses the record it read); WT-03 the name typed under
+  "Recording as" never reached the friends (Invite sends it); WT-04 someone taking over a put-down part pressed
+  Record and the studio started at line 1: they re-recorded lines that already had takes, those takes counted
+  for nothing, and nobody told them (the studio now opens at the first line with no take).
+- Native clients need the same fixes: the exact call sequences are in `docs/audit/2026-12/WALK-TOGETHER-NOTES.md`
+  (a package for Apple and Android). Not verified: S2 (the class walk) was not run to completion after its last
+  selector fixes; it is not in the gate.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

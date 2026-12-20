@@ -36,7 +36,7 @@
   are iOS/macOS 1.2.9 and tvOS 1.2.8; nothing since is on any device or store.
   | 1.3 headline update | State |
   |---|---|
-  | H1 Make an ear drama together: Join by code, parts in parallel, class page, microphone check, one lead button, first take (web, Apple, Android) | built; NOT yet run end to end (P14 running) or on a device |
+  | H1 Make an ear drama together: Join by code, parts in parallel, class page, microphone check, one lead button, first take (web, Apple, Android) | RUN END TO END on the web with separate clients against the real Worker code (director + 3 friends claim parts at once, record, reach Recorded, valid M4A): 5 defects found and fixed (web 1.2.49); the native clients still need the same fixes (WALK-TOGETHER-NOTES.md) and a first on-device run (Apple pass running; the Pixel is locked: owner unlock) |
   | H2 A finished drama: Recorded, M4A, one player, share link | built (web encoder, Apple, Android); unseen on devices |
   | H3 The catalog: real shows, not upload names | holds published (865 modern + the five franchises, 3 passes); single-upload rule (Decision 053) merged 2026-12-19: -2.4% series; a Singles shelf and Search that prefers shows are the open client design |
   | H4 Listening that says what is happening: one status line, a queue you can see, Search filters with counts, rows that say played/downloaded | partly built; Apple and Android Search filter bar and Now Playing status line open |

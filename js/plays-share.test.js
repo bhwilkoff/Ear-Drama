@@ -275,6 +275,26 @@ test('bringing takes home: theirs arrive, my unsent choice stands, a hidden take
   eq(store.production(local.id).chosen.L0002, undefined, 'a hidden take is no longer chosen here');
 });
 
+test('a take handed over before the Worker wrote it still comes home (walk WT-02)', async () => {
+  const { script, store, local } = await sharedLocal();
+  const take = { id: 'T-RACE', lineID: 'L0002', part: FIBBER, file: 'T-RACE.wav', frames: 480, sampleRate: 48000, capture: 'direct' };
+  const stale = record({ takes: [], chosen: {} });
+  const written = record({ takes: [{ ...take, created: 2, heard: {}, peak: 0.1, user_id: THEM }], chosen: { L0002: 'T-RACE' } });
+  // The old pickup read the record once, at once: the take was not in it, and the bytes were dropped.
+  eq(await S.bringHome({ store, localId: local.id, rec: stale, script, me: ME, delivered: new Map([['T-RACE', new Uint8Array([1, 2]).buffer]]) }), 0,
+     'a record read before the write has no place for the bytes');
+  const reads = [stale, stale, written];
+  const rec = await S.receivedTake({ store, localId: local.id, read: async () => reads.shift() || written, take, bytes: new Uint8Array([1, 2, 3]).buffer,
+                                     script, me: ME, sleep: async () => {} });
+  eq(rec.chosen.L0002, 'T-RACE', 'the record is read again until it chooses the take');
+  eq(store.production(local.id).chosen.L0002, 'T-RACE', 'the take is chosen here');
+  ok(await store.readTake(local.id, 'm-T-RACE.wav'), 'its audio is a file here');
+  // A Worker that never shows it in time: the take is kept as it is about to be written, never dropped.
+  const { store: s2, local: l2 } = await sharedLocal();
+  await S.receivedTake({ store: s2, localId: l2.id, read: async () => stale, take, bytes: new Uint8Array([1]).buffer, script, me: ME, tries: 3, sleep: async () => {} });
+  eq(s2.production(l2.id).chosen.L0002, 'T-RACE', 'kept after the last read');
+});
+
 test('invite tokens: both link shapes, and nothing else', () => {
   const tok = 'A'.repeat(20) + '_-' + 'b'.repeat(21);
   eq(tok.length, 43, 'fixture length');
