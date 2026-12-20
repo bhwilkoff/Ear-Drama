@@ -16,6 +16,7 @@ the owner's store items are done. Update the State column at each merge.
 | Android | P11 listening remainder (shelves, Marks, Continue Undo, Auto, Cast, backup) | Android | agent running |
 | Android | P10 TV and Auto (Back keeps the item, focus ring, Auto reach) | Android | queued |
 | Android | H6 App Actions and shortcuts | Android | queued |
+| Web (RED ON MAIN, first) | web_fit_pages stations-ended fails on every day but the snapshot's day: tools/web_fixture.py serves index/days/12-19.json for any other day, so the page shows 'Tonight in 1949 / Not surviving' (screenshot read 2026-12-20); make the fixture day-proof or freeze the gate clock, then re-run `python3 tools/web_fit_pages.py --only stations-ended --widths 375` | Web | next free slot |
 | Web | P12 listening remainder; P04 make remainder; web "my work on this device" | Web | agent running |
 | Worker/catalog | P01b Worker remainder; P02 and P02b catalog; H3 Singles shelf | Worker, all | queued |
 | All | H10 radio as optional download, persisted Home, TV contract | all | queued, not started |
