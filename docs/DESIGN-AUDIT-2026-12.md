@@ -982,6 +982,18 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   media after a failed dump (O8). Not done: Back memory on Home, Search results, a person's page and Browse's
   grid; O2, O3. Auto's Up next already existed. Nothing seen on a device.
 
+### Tick 72, 2026-12-20: Android re-pass on the Pixel, Google TV and Fire TV (1.2.76)
+- On glass (1.2.75 debug): kept Home on a cold start, offline Home with "You are offline.", the radio download ask
+  ("1 episode, about 29 MB. Wi-Fi only.") with Downloads row, Remove and Undo; Resume, Radio, Record shortcuts
+  listed; Search Series then Single recordings then People with Show more; Voices search past 300 (382 rows);
+  Library "On this device"; Continue Remove and Undo; mini-player Cast; rotation keeps the clock; TV Back lands on
+  the item left (Google TV), round focus rings, focus on Resume. Failed and fixed: `eardrama://resume` and Play a
+  Show were dropped (AppRoot removed the request before resolving it); a TV's first-ever launch spun (now a held
+  row, verified after `pm clear`); "Add to queue" cut under the gesture bar (picture bound 560 dp). Open: a series
+  page opened cold by a link does not claim TV focus; the hero draws only after the catalog opens; first content
+  under 2 s not measurable on a debug build (Google TV about 25 s, Fire TV splash past 8 s, release build owed).
+  Not reached: Tonight's download control (no clean slot), TV offline, Fire TV Back, taps on shortcuts.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

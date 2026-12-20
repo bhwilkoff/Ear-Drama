@@ -254,7 +254,7 @@ fun PlayerSheet(
             val shown = (face as? Loadable.Ready)?.value ?: episode.seriesFace
             val art = episode.seriesWindowArt ?: shown?.art
             val screenH = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
-            val maxSide = minOf(screenH * 0.44f, screenH - 480.dp).coerceAtLeast(160.dp)
+            val maxSide = minOf(screenH * 0.44f, screenH - 560.dp).coerceAtLeast(160.dp)
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 NowPlayingArt(art, episode.seriesName, episode.seriesGenre, label = episode.labelItem(), maxSide = maxSide)
                 // Shown larger than a page's head, so a credited portrait carries its credit (Decision 069).
