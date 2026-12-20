@@ -99,6 +99,7 @@ const SHELL = [
   'js/label-core.js',
   'js/label.js',
   'js/find-core.js',
+  'js/home-snapshot.js',
   'js/app.js',
   'js/site.js',
   'js/takedown.js',

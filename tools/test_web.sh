@@ -50,6 +50,7 @@ DEFAULT_SUITES="js/api.test.js
   tools/test_radios_data.mjs
   tools/test_radio_scale_fit.mjs
   js/find.test.js
+  js/home-snapshot.test.js
   js/own-core.test.js
   js/script-import.test.js
   js/device-work.test.js

@@ -913,6 +913,15 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   when the pack went live (it assumed no manifest): a local-only `?sounds=none` now stands for "absent" and the
   gate passes. Native mirrors of I097, I100, I033 and the O1 name-prefix fix are open.
 
+### Tick 65, 2026-12-20: H10 designed, and built on the web (1.2.69)
+- `docs/audit/2026-12/H10-NOTES.md`: the radio download saves the real episode files of tonight's or a station's
+  evening as ordinary Downloads rows (only `rights == clean` slots; the rest stream; cost asked first; expires 12
+  hours after the evening; no control on Home or any TV); Home is kept on disk per platform and drawn first, cold or
+  offline, then refreshed (a snapshot over 3 days old is not drawn); the TV contract is first focusable content
+  under 2 s, focus on Resume's Play else Listen live, layered Back, offline Home from disk with "You are offline."
+  Web built (`js/home-snapshot.js`, `tv.js` first focus); no radio download on the web (Decision 071). Build list:
+  Apple L, Android phone L, tvOS M, Android TV and Fire TV M, smart-TV web S (a panel run owed).
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

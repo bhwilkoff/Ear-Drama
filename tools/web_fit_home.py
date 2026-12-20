@@ -43,6 +43,16 @@ HISTORY = {'ed.history': [dict(e, at=10**12 - i) for i, e in enumerate(EPS)],
            'ed.positions': {e['id']: {'t': 600, 'd': 1800, 'at': 10**12 - i} for i, e in enumerate(EPS)}}
 WIDTHS = (320, 375, 390, 430, 1440)
 
+SNAP_JS = r"""(() => {
+  const bad = [];
+  const live = document.querySelector('#view-listen .home-live');
+  if (!live) bad.push('no On the air block drawn from the kept evening');
+  else if (!/On the air/.test(live.textContent)) bad.push('the kept evening drew no On the air kicker');
+  if (document.querySelector('#view-listen .home-live-box .spinner')) bad.push('a spinner where the hero is');
+  if (!document.querySelector('#view-listen .btn-live-home')) bad.push('no Listen live from the kept evening');
+  return JSON.stringify(bad);
+})()"""
+
 JS = r"""(() => {
   const bad = [];
   const view = %s;
@@ -157,6 +167,9 @@ def main():
         '<meta name="ed-data" content="data/">', f'<meta name="ed-data" content="{data}">', 1)
     open(os.path.join(work, 'index.html'), 'w').write(html)
     open(os.path.join(work, 'fx.html'), 'w').write(html.replace(f'content="{data}"', 'content="fx/"', 1))
+    # snap.html reads a projection that refuses every connection: Home must still draw On the air from the
+    # snapshot kept by the last start (H10, js/home-snapshot.js).
+    open(os.path.join(work, 'snap.html'), 'w').write(html.replace(f'content="{data}"', 'content="http://127.0.0.1:9/"', 1))
     # fx.html reads the same data through /fx/, where every slot's episode in tonight.json and
     # stations.json carries a raw upload title: On the air must never show it (AGENTS.md).
     srv_code = ("import sys,json,http.server,functools,urllib.request\n"
@@ -193,7 +206,14 @@ def main():
                 {'name': 'prefers-color-scheme', 'value': 'dark' if state['dark'] else 'light'}]})
             seed = ''.join(f"localStorage.setItem({k!r},{json.dumps(json.dumps(v))});"
                            for k, v in HISTORY.items()) if state['hist'] else ''
+            if state.get('snap'):
+                seed += f"localStorage.setItem('ed.home.v1',{json.dumps(json.dumps(state['snap']))});"
             orig(self, 'Page.addScriptToEvaluateOnNewDocument', {'source': seed})
+        if method == 'Page.captureScreenshot' and state.get('snap'):
+            time.sleep(3)
+            r = orig(self, 'Runtime.evaluate', {'expression': SNAP_JS, 'returnByValue': True})
+            state['out'] = json.loads(r['result']['value'])
+            return orig(self, method, params, timeout)
         if method == 'Page.captureScreenshot':
             # The rows load one by one: wait (up to 20 s) for the first tile, then let the rest land. A
             # fixed wait alone failed the fixture frames, whose data comes through the /fx/ proxy.
@@ -239,17 +259,23 @@ def main():
     raw_cases = [('home-raw-evening', 'home', f'fx.html?view=home&mute=1&now={iso(evening_at)}', False, True),
                  ('home-raw-day', 'home', f'fx.html?view=home&mute=1&now={iso(day_at)}', False, True)]
     runs = [(c, d, w) for c in cases for d in (False, True) for w in WIDTHS] + [(c, False, 375) for c in raw_cases]
+    near = lambda sl: parse(sl['utc_end']) > evening_at - datetime.timedelta(hours=2) and parse(sl['utc_start']) < evening_at + datetime.timedelta(hours=36)
+    snap = {'v': 1, 'at': int(evening_at.timestamp() * 1000),
+            'day': next(d for d in tonight['days'].values() if any(parse(sl['utc_start']) <= evening_at < parse(sl['utc_end']) for sl in d['slots'])),
+            'stations': [dict(st, slots=[sl for sl in st['slots'] if near(sl)]) for st in stations['stations']]}
+    runs.append((('home-kept-offline', 'home', f'snap.html?view=home&mute=1&now={iso(evening_at)}', False, True), False, 375))
     runs.append((('home-resume-press', 'home', f'?view=home&mute=1&now={iso(day_at)}', True, True), False, 375))
     if '--only' in sys.argv:   # a prefix of the frame names, for a negative control
         runs = [r for r in runs if r[0][0].startswith(sys.argv[sys.argv.index('--only') + 1])]
     problems = 0
     try:
         for (name, view, q, hist, live), dark, w in runs:
-            state.update(dark=dark, hist=hist, view=view, live=live, out=['never measured'], press=name == 'home-resume-press')
+            state.update(dark=dark, hist=hist, view=view, live=live, out=['never measured'], press=name == 'home-resume-press',
+                         snap=snap if name == 'home-kept-offline' else None)
             fn = f'{name}-{"dark" if dark else "light"}-{w}.png'
             out = os.path.join(shots, fn) if shots else os.path.join(work, 'fit.png')
             rec = web_run.shoot(f'http://127.0.0.1:{port}/{q}', w, 2400 if w < 600 else 1600, out,
-                                r'Plays' if view == 'record' else r'Start a show')
+                                r'Plays' if view == 'record' else (r'On the air' if name == 'home-kept-offline' else r'Start a show'))
             if rec.get('timed_out'):
                 state['out'].append('timed out waiting')
             problems += len(state['out'])
