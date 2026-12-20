@@ -35,7 +35,7 @@ class _Handler(http.server.SimpleHTTPRequestHandler):
             if rel in ('tonight.json', 'stations.json'):
                 return self._send(_moved(os.path.join(DIR, rel)))
             if rel.startswith('index/days/') and not os.path.exists(os.path.join(DIR, rel)):
-                self.path = '/index/days/12-19.json'
+                return self._send(_day_as(rel[len('index/days/'):-len('.json')]))
         rec = os.environ.get('ED_WEB_RECORD')
         if rec:
             rel = self.path.split('?')[0].lstrip('/')
@@ -72,6 +72,17 @@ def _moved(path):
     return text.encode()
 
 
+def _day_as(md):
+    """The snapshot's day file with each row's date moved to `md` (MM-DD), so the page's "this day" filter (a date ending
+    in the asked-for month and day) keeps the rows whatever day it is. Ids are left alone: they are opaque keys."""
+    d = json.load(open(os.path.join(DIR, 'index', 'days', SNAPSHOT_DAY.strftime('%m-%d') + '.json')))
+    at = d['fields'].index('date')
+    for r in d['rows']:
+        if isinstance(r[at], str) and re.fullmatch(r'\d{4}-\d\d-\d\d', r[at]):
+            r[at] = r[at][:5] + md
+    return json.dumps(d, separators=(',', ':')).encode()
+
+
 class _Server(http.server.ThreadingHTTPServer):
     request_queue_size = 256
     daemon_threads = True
@@ -93,5 +104,7 @@ def get(path):
     if LIVE or os.environ.get('ED_WEB_RECORD'):
         import urllib.request
         return json.load(urllib.request.urlopen(LIVE_URL + path, timeout=30))
+    if path in ('tonight.json', 'stations.json'):
+        return json.loads(_moved(os.path.join(DIR, path)))
     with open(os.path.join(DIR, path)) as f:
         return json.load(f)

@@ -2698,8 +2698,9 @@ fails on a page without them. `404.html` is a styled page with the site bar and 
 
 The fit gates read a frozen catalog, not the live site: `tools/fixtures/web-data/`, served on a loopback port by
 `tools/web_fixture.py` (`base()` is what a gate puts in `<meta name="ed-data">`). A catalog publish therefore cannot turn
-a gate red. `tonight.json` and `stations.json` move by whole days so the snapshot's evening is always tonight, and any
-`index/days/MM-DD.json` answers with the snapshot's day. Pass `--live` (or `ED_WEB_LIVE=1`) to a gate to read the real
+a gate red. `tonight.json` and `stations.json` move by whole days so the snapshot's evening is always tonight (a gate
+that reads them through `web_fixture.get` gets the moved copy, the page's own), and any `index/days/MM-DD.json` that is
+not in the fixture answers with the snapshot's day, each row's date moved to that MM-DD so "this day" keeps its rows. Pass `--live` (or `ED_WEB_LIVE=1`) to a gate to read the real
 site, for a human checking the real data. To refresh the fixture on purpose: run the gates with `ED_WEB_RECORD=DIR`
 (they record what they ask the site for), then `python3 tools/make_web_fixture.py DIR` and review the diff. Gates on the
 fixture: actions, class, home, invite, join, label, library, nowplaying, pages (item, stations, search and surprise
