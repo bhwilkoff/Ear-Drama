@@ -141,6 +141,7 @@ STATIC_ROUTES = [('stations', '?view=radio&mute=1', r'Stations', '.station.g-row
            '.station.g-row .station-go[aria-label^="Replay"]', 1),
           ('surprise', '?view=surprise&mute=1', r'Surprise', '.pick .g-head', 2),
           ('search', '?view=search&q=welles&mute=1', r'People', '#search-body .g-row .g-window', 2),
+          ('search-singles', '?view=search&q=suspense&mute=1', r'Single recordings', '#search-body h2', 2),
           ('search-filtered', '?view=search&q=welles&genre=drama&mute=1', r'Episodes', '#search-body .ep-list .g-row', 2),
           ('episode-air', '?item=xminusone%7C1956-04-24&mute=1', r'On the air', '.g-face .g-window[data-fill="block"]', 1)]
 JS = r"""(async () => {
@@ -184,6 +185,9 @@ JS = r"""(async () => {
   if (!view.querySelector(%r)) bad.push('nothing drew for %s');
   // Decision 092: a filter hides the sections it cannot describe (People, Plays, Characters, Lines, Your scripts).
   if (new URLSearchParams(location.search).get('genre') && [...view.querySelectorAll('#search-body h2')].some(h => /^(People|Plays|Characters|Lines|Your scripts)$/.test(h.textContent))) bad.push('a section a filter cannot describe is shown');
+  // H3: Search puts the shows before the single recordings, and a show's row is never filed under Single recordings.
+  const heads = [...view.querySelectorAll('#search-body h2')].map(h => h.textContent);
+  if (heads.includes('Single recordings') && heads.includes('Series') && heads.indexOf('Series') > heads.indexOf('Single recordings')) bad.push('Search lists single recordings before the shows');
   // V7 (WEB-DESIGN 6.4g): an item page's head art is never a blank box, and its h1 never raw upload text.
   const hero = view.querySelector('.g-head-hero');
   if (hero) {

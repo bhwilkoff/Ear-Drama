@@ -2630,7 +2630,8 @@
       manifest = await API.manifest();
       fillFacets(matches, qf);
       const kept = API.sortSeries(API.browseFilter(matches, qf), f.sort);
-      const series = { total: kept.length, rows: kept };
+      const { shows, singles } = API.partitionShows(kept);
+      const series = { total: shows.length, rows: shows };
       const keep = narrowed ? (d) => API.episodeKept(byKey.has(d.series) ? indexRow(byKey.get(d.series)) : null, d, f) : null;
       const playBox = el('div');
       const playsFound = !onTV() && scripts.length ? await playSearch(playBox, q, scripts, { current: () => seq === searchSeq, ids: 'rs' }) : false;
@@ -2639,7 +2640,7 @@
       const said = saidAll.filter(n => !titled.has(n));
       body.replaceChildren();
       const addOwn = !playsFound && !mine.length && !onTV() && !narrowed ? el('div', { class: 'actions' }, OwnUI.addLink(playsHelpers, 'btn')) : null;
-      if (!series.total && !people.total && !numbers.length && !playsFound && !(aired && aired.rows.length)
+      if (!series.total && !singles.length && !people.total && !numbers.length && !playsFound && !(aired && aired.rows.length)
           && !said.length && !mine.length) {
         body.append(stateBox('empty', narrowed ? { text: `No matches for “${q.trim()}” with these filters.`, action: { label: 'Clear filters', href: `?view=search&q=${encodeURIComponent(q.trim())}` } }
           : { text: `No matches for “${q.trim()}”.` }), ...[addOwn].filter(Boolean));
@@ -2666,6 +2667,9 @@
         }
         body.append(sec);
       }
+      if (singles.length) {
+        body.append(pagedRows('rs1-h', 'Single recordings', plural(singles.length, 'single recording', 'single recordings'), singles, seriesRow, series.total ? 3 : 8));
+      }
       if (people.total) {
         body.append(pagedRows('rpe-h', 'People', plural(people.total, 'person', 'people'), people.rows, personRow, 8));
       }
@@ -2690,7 +2694,7 @@
           (from, to) => API.searchDocs(said.slice(from, to)), byKey, seq, q, 10, (ep, row) => quoteInto(ep, row, heard), keep, f, settle));
       }
       if (addOwn) body.append(addOwn);
-      announce([series.total ? plural(series.total, 'series', 'series') : null, people.total ? plural(people.total, 'person', 'people') : null,
+      announce([series.total ? plural(series.total, 'series', 'series') : null, singles.length ? plural(singles.length, 'single recording', 'single recordings') : null, people.total ? plural(people.total, 'person', 'people') : null,
         mine.length ? plural(mine.length, 'script', 'scripts') : null].filter(Boolean).join(', ') || 'Results');
     } catch (err) {
       if (seq !== searchSeq) return;

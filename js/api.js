@@ -430,6 +430,13 @@ const API = (() => {
   /** A show is a series of at least this many episodes (owner, 2026-10-29); the rest are single recordings, counted. */
   const SHOW_MIN = 5;
   const isShow = (episodes) => (episodes || 0) >= SHOW_MIN;
+  /** Search's order of series rows: the shows, then the single recordings, each in the order it came (H3). A play
+      is neither: it stays among the shows. */
+  function partitionShows(rows) {
+    const shows = [], singles = [];
+    for (const r of rows) (r.kind === 'plays' || isShow(r.episodes) ? shows : singles).push(r);
+    return { shows, singles };
+  }
 
   /* ---- Search's filters (Decision 092, WEB-DESIGN §4.3, §4.6): one rule for the empty field and for a query ---- */
 
@@ -2066,7 +2073,7 @@ const API = (() => {
   return {
     rooms, read, plays, isOffline, offlineLine,
     DataError, dataBase, getJSON, fnv1a, shardOf, tokens, termFile, rowsOf, byDownloads, artOf, artURL, ART_STEPS, wideAspect, artAspect, artShape, cropRect, cropBlobURL,
-    monogram, blockSize, nameStep, headNameStep, windowFill, eventParts, RUN_AXIS, runSpan, runBars, undatedBare, azLetter, azLetters, gradeOf, SHOW_MIN, isShow, decadesOf, networksOf, filterActive, browseFilter, episodeKept, sortSeries, genreOrder, dayYears, nightShows, decadeField, fieldSide, pathQuery, shareLink,
+    monogram, blockSize, nameStep, headNameStep, windowFill, eventParts, RUN_AXIS, runSpan, runBars, undatedBare, azLetter, azLetters, gradeOf, SHOW_MIN, isShow, partitionShows, decadesOf, networksOf, filterActive, browseFilter, episodeKept, sortSeries, genreOrder, dayYears, nightShows, decadeField, fieldSide, pathQuery, shareLink,
     dropCatalog, manifest, seriesIndex, leadPicture, artRow, galleryOf, seriesLead, playLead, onAirOf, episodeFacts, mediumDate, titleDates, looksLikeIdentifier, recordingLabel, recordingNamed, safeLink, aboutParagraphs, aboutLink, showFacts, recordingFacts, listen, thisDay, onThisDay, episodesByIds, sameDay, listenShelves, homeShelves, homeShows, resumeCard, resumeLeft, uploadTagged, placeholderTitle, LENGTH_BANDS, seriesPage, episodeDetail, showPlayTarget, arcOf,
     forwarding, forwardingOf,
     searchSeries, searchEpisodeNumbers, searchDocs, rightsLine,
