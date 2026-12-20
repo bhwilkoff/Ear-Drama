@@ -25,7 +25,7 @@ step; a step that redraws more than a tenth of the lines
 Negative controls (2026-11-24, each run): `.os-chip` at min-height 36px fails "under 44 px"; js/plays-ui.js without READERS on
 shareBox fails "who can read it"; js/own-ui.js drawing every line on each step (`fill(n.el, l)` with no test before it) fails "a step redrew".
 """
-import base64, json, os, shutil, subprocess, sys, tempfile, time
+import base64, json, os, shutil, subprocess, sys, tempfile, time, zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
@@ -71,6 +71,22 @@ FIT = r"""JSON.stringify((() => {
   return out; })())"""
 
 
+def docx(path, paragraphs):
+    """A real .docx: bold runs, one paragraph per line, a table row, a comment and a header that must not be read."""
+    def para(t):
+        return f'<w:p><w:pPr><w:rPr><w:b/></w:rPr></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">{t}</w:t></w:r></w:p>' if t else '<w:p/>'
+    body = ''.join(para(t) for t in paragraphs)
+    with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as z:
+        z.writestr('[Content_Types].xml', '<Types/>')
+        z.writestr('word/document.xml', f'<?xml version="1.0"?><w:document xmlns:w="w"><w:body>{body}</w:body></w:document>')
+        z.writestr('word/comments.xml', '<w:comments><w:p><w:r><w:t>A COMMENT</w:t></w:r></w:p></w:comments>')
+        z.writestr('word/header1.xml', '<w:hdr><w:p><w:r><w:t>A HEADER</w:t></w:r></w:p></w:hdr>')
+
+
+LANTERN = ['THE LANTERN', '', 'ANNA: Who is there?', '', '(A knock.)', '', 'BEN: Only me.', '', 'ANNA: Come in out of the rain.', '', 'BEN: Is the lamp lit?', '', 'ANNA: It always is.', '', 'BEN: Then I am home.']
+PROSE = ['A walk in the dark', '', 'The road bends past the mill and the water is loud.', '', 'Nobody is on it but one boy with a lantern.', '', 'He stops at the gate and listens.']
+
+
 def the_text():
     if '--text' in sys.argv:
         return open(sys.argv[sys.argv.index('--text') + 1], encoding='utf-8').read()
@@ -93,6 +109,9 @@ def main():
     themes = arg('--themes', 'light,dark').split(',')
     text = the_text()
     work = tempfile.mkdtemp(prefix='fit-own-')
+    fixtures = tempfile.mkdtemp(prefix='fit-own-files-')
+    docx(os.path.join(fixtures, 'The Lantern.docx'), LANTERN)
+    docx(os.path.join(fixtures, 'A walk.docx'), PROSE)
     for f in os.listdir(ROOT):
         if f not in ('index.html', 'build', 'android', 'apple', 'docs', 'worker', 'windows', 'data') and not f.startswith('.'):
             os.symlink(os.path.join(ROOT, f), os.path.join(work, f))
@@ -175,6 +194,11 @@ def main():
                     out.append(ev("(() => { const a = document.activeElement; return a.getAttribute('aria-label') || a.id || (a.textContent || '').trim().slice(0, 40); })()"))
                 return out
 
+            def attach(name):
+                root = cdp.call('DOM.getDocument', {'depth': 0})['root']['nodeId']
+                node = cdp.call('DOM.querySelector', {'nodeId': root, 'selector': '#os-file'})['nodeId']
+                cdp.call('DOM.setFileInputFiles', {'files': [os.path.join(fixtures, name)], 'nodeId': node})
+
             def no_sheet(where):
                 if ev("!!document.querySelector('dialog.account-sheet[open]')"): bad(f'{where}: an account is asked for')
 
@@ -204,7 +228,24 @@ def main():
             fit('add, empty')
             if w in (375, 1440): shot('add-empty')
             ev("(async () => { const dt = new DataTransfer(); dt.items.add(new File([new Uint8Array([37,80,68,70,45,0])], 'x.pdf')); document.querySelector('.os').dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true })); })()")
-            wait("document.querySelector('#os-err').textContent === 'That is not a text file.'", 'the refusal of a file that is not text')
+            wait("document.querySelector('#os-err').textContent === 'Copy the text from the PDF and paste it.'", 'the sentence a PDF gets')
+            if w in (375, 1440): shot('add-pdf')
+            if ev("document.querySelector('#os-text').placeholder") != 'ANNA: Who is there.\n(A knock.)\nBEN: Only me.': bad('the empty Script field shows no sample')
+            if 'docx' not in ev("document.querySelector('#os-file').accept") or 'rtf' not in ev("document.querySelector('#os-file').accept"): bad('the file door does not take Word and RTF files')
+            # A Word file through the real file input: its paragraphs land in the Script field as if pasted, and the parts are proposed.
+            cdp.call('DOM.enable')
+            attach('The Lantern.docx')
+            wait("document.querySelector('#os-text').value.includes('BEN: Only me.')", 'the words of a .docx in the Script field')
+            wait("/2 parts/.test(document.querySelector('.os-count .tabular').textContent)", 'the parts proposed from a .docx')
+            got = ev("document.querySelector('#os-text').value")
+            if 'COMMENT' in got or 'HEADER' in got: bad('a .docx comment or header is read as the script')
+            if ev("document.querySelector('#os-title').value") != 'The Lantern': bad('the title is not the file name')
+            if ev("document.querySelector('#os-err').textContent"): bad('a refusal stays after a .docx is read')
+            if ev("document.querySelector('.os-next').disabled"): bad('Next is not offered after a .docx is read')
+            fit('add, from a .docx')
+            if w in (375, 1440): shot('add-docx')
+            ev("(() => { for (const n of ['#os-title', '#os-text']) { const e = document.querySelector(n); e.value = ''; e.dispatchEvent(new Event('input', { bubbles: true })); } })()")
+            wait("document.querySelector('.os-next').disabled && !document.querySelector('.os-count .tabular').textContent", 'the fields cleared')
             ev(f"navigator.clipboard.writeText({json.dumps(text)})", True)
             ev("document.querySelector('#os-paste').click()")
             wait("/ parts · /.test(document.querySelector('.os-count').textContent)", 'the count')
@@ -513,6 +554,21 @@ def main():
             go(f'?play={sid}')
             wait("/This script is not in this browser/.test(document.querySelector('#plays-body').innerText)", 'a deleted script says so')
             fit('gone')
+            # Prose with no part named: Next still goes on, to a parts page where every line is No part.
+            go('?view=record&add=1')
+            wait("document.querySelector('#os-file')", 'the Add a script page again')
+            attach('A walk.docx')
+            wait("document.querySelector('#os-text').value.includes('boy with a lantern')", 'the words of a prose .docx')
+            wait("/0 parts/.test(document.querySelector('.os-count .tabular').textContent)", 'no part found in prose')
+            if ev("document.querySelector('.os-next').disabled"): bad('Next is refused when no part is found')
+            if w in (375, 1440): shot('add-noparts')
+            ev("document.querySelector('.os-next').click()")
+            wait("document.querySelector('.os-list .os-line')", 'the parts page of a script with no part')
+            settle()
+            lines = int(ev("document.querySelectorAll('.os-list [role=listitem]').length"))
+            if lines < 4 or int(ev("document.querySelectorAll('.os-open').length")) != lines: bad('the lines of prose are not all No part')
+            fit('parts, no part found')
+            if w in (375, 1440): shot('parts-noparts')
             no_sheet('the end')
             errs = [e for e in json.loads(ev("JSON.stringify(window.__errors)")) if not e.startswith('sync ') and 'full' not in e]
             if errs: bad(f'page errors: {errs[:3]}')
@@ -534,6 +590,7 @@ def main():
     finally:
         srv.terminate()
         shutil.rmtree(work, ignore_errors=True)
+        shutil.rmtree(fixtures, ignore_errors=True)
     print(f'the slowest step: {worst[0]:.0f} ms')
     print(f'{"FAIL" if problems else "PASS"}: {len(problems)} problems')
     return 1 if problems else 0

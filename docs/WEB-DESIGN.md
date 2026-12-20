@@ -1754,10 +1754,16 @@ web app follows today.
      primary action (Next, then Done). The tab bar steps aside on a phone (`body.scripting`); the sidebar stays.
   2. **The text**: a Title field and a native `<textarea>`, **Paste** (`navigator.clipboard.readText`,
      absent where the browser has none) and **Open a file** (`<input type=file
-     accept=".txt,.fountain,.md,text/plain">`); a drop on the page and a paste outside the fields are the
-     same. A file over text already there asks first ("Replace the text?"). The foot is one caption: the
+     accept=".txt,.fountain,.md,.docx,.odt,.rtf,.html,.htm,text/plain">`); a drop on the page and a paste outside the fields are the
+     same. A Word, OpenDocument, RTF or web-page file is read by `js/script-import.js` into plain lines
+     (a paragraph a line, a table row a line of cells between tabs; bold, comments, headers and footnotes
+     left out) and lands in the Script field as if pasted (Google Docs "download as" gives any of them). A
+     PDF cannot be read here: "Copy the text from the PDF and paste it." The empty Script field shows a
+     three-line sample as its placeholder (`ANNA: Who is there.` / `(A knock.)` / `BEN: Only me.`), and when
+     no part is found Next still goes on, to a parts page where every line is No part.
+     Tests `js/script-import.test.js`, gate `tools/web_fit_own.py` (opens a .docx through the file input). A file over text already there asks first ("Replace the text?"). The foot is one caption: the
      count ("9 parts · 297 lines") and, once it is true, "Kept on this device". Refusals stand there:
-     "That file is too long.", "That is not a text file.", "That text is too long.", "This browser is out
+     "That file is too long.", "That file is over 5 MB.", "That file could not be read.", "That is not a text file.", "That text is too long.", "This browser is out
      of space."; Next with no title puts the focus there with "Add a title." "That text is too long." is judged as it
      is typed, on what Done would keep (`OwnCore.builtRefusal`: every line with its id and its part).
   3. **The parts page**: Back, the title (a button that renames the script) over its count, Undo, Done. Under
