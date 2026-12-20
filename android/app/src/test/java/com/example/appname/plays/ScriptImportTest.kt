@@ -5,7 +5,6 @@ import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import org.junit.After
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -164,18 +163,35 @@ rows</pre><div>Caf&eacute; &#233; &#xE9;</div></body></html>"""
     @Test fun inflatesPastBound() = check("inflatesPastBound")
     @Test fun blocksAndCells() = check("blocksAndCells")
 
-    @Test fun eachRuleIsHeldByTheCases() {
-        val rules = listOf(
-            "cells", "docx-tabs", "docx-breaks", "docx-paragraph", "docx-deleted", "docx-fallback", "docx-instr", "odt-notes", "odt-comments",
-            "odt-spaces", "odt-collapse", "rtf-fonttbl", "rtf-info", "rtf-hex", "rtf-drop", "rtf-unicode", "rtf-par", "html-script", "html-entities",
-            "html-blocks", "bound", "size", "pdf",
-        )
-        val missed = mutableListOf<String>()
-        for (rule in rules) {
-            ScriptImport.without = setOf(rule)
-            if (suite().isEmpty()) missed += rule
-        }
+    /** The cases that can see [rule] go; the 33 MB one only for the bound it tests. */
+    private fun held(rule: String) {
+        ScriptImport.without = setOf(rule)
+        val fails = groups.keys.filter { (it == "inflatesPastBound") == (rule == "bound") }.flatMap(::run)
         ScriptImport.without = emptySet()
-        assertEquals("rules the cases do not hold: $missed", emptyList<String>(), missed)
+        assertTrue("no case fails without the rule $rule", fails.isNotEmpty())
     }
+
+    @Test fun heldCells() = held("cells")
+    @Test fun heldDocxTabs() = held("docx-tabs")
+    @Test fun heldDocxBreaks() = held("docx-breaks")
+    @Test fun heldDocxParagraph() = held("docx-paragraph")
+    @Test fun heldDocxDeleted() = held("docx-deleted")
+    @Test fun heldDocxFallback() = held("docx-fallback")
+    @Test fun heldDocxInstr() = held("docx-instr")
+    @Test fun heldOdtNotes() = held("odt-notes")
+    @Test fun heldOdtComments() = held("odt-comments")
+    @Test fun heldOdtSpaces() = held("odt-spaces")
+    @Test fun heldOdtCollapse() = held("odt-collapse")
+    @Test fun heldRtfFonttbl() = held("rtf-fonttbl")
+    @Test fun heldRtfInfo() = held("rtf-info")
+    @Test fun heldRtfHex() = held("rtf-hex")
+    @Test fun heldRtfDrop() = held("rtf-drop")
+    @Test fun heldRtfUnicode() = held("rtf-unicode")
+    @Test fun heldRtfPar() = held("rtf-par")
+    @Test fun heldHtmlScript() = held("html-script")
+    @Test fun heldHtmlEntities() = held("html-entities")
+    @Test fun heldHtmlBlocks() = held("html-blocks")
+    @Test fun heldBound() = held("bound")
+    @Test fun heldSize() = held("size")
+    @Test fun heldPdf() = held("pdf")
 }
