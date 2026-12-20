@@ -35,6 +35,11 @@ data class DownloadRecord(
      */
     val token: String,
     val failure: Failure? = null,
+    /**
+     * Set when the file was saved for a radio evening: the instant it may be removed (the evening's end and
+     * a grace). Zero for a download the person made on their own, which the radio never removes (H10).
+     */
+    val radioUntilMs: Long = 0,
 ) {
     @Serializable
     enum class State { Queued, Downloading, Downloaded, Failed }
@@ -108,6 +113,19 @@ class DownloadPlan(candidates: List<DownloadRequest>, records: Map<String, Downl
 
     /** False only when the catalog could size the run and the room left is smaller. */
     fun fits(freeBytes: Long): Boolean = estimatedBytes?.let { it <= freeBytes } ?: true
+}
+
+/** The radio's hold on a downloaded slot (H10): ends 12 hours after the evening does; a download of the person's own has none. */
+object RadioHold {
+    const val GRACE_MS = 12L * 3600 * 1000
+
+    fun until(eveningEndMs: Long): Long = eveningEndMs + GRACE_MS
+
+    /** Zero (the person's own) wins over any hold; two holds keep the later. */
+    fun merge(current: Long, asked: Long): Long = if (current == 0L || asked == 0L) 0L else maxOf(current, asked)
+
+    fun expired(records: Collection<DownloadRecord>, nowMs: Long): List<String> =
+        records.filter { it.radioUntilMs in 1..nowMs }.map { it.episodeId }
 }
 
 /** What the player opens: the finished file when there is one, else the network copy. */
@@ -232,9 +250,17 @@ open class DownloadStore(
         seriesKey: String,
         url: String,
         addedAtMs: Long = clock(),
+        radioUntilMs: Long = 0,
     ) = synchronized(lock) {
         val existing = _records.value[episodeId]
-        if (existing != null && existing.state != DownloadRecord.State.Failed) return@synchronized
+        if (existing != null && existing.state != DownloadRecord.State.Failed) {
+            val held = RadioHold.merge(existing.radioUntilMs, radioUntilMs)
+            if (held != existing.radioUntilMs) {
+                put(existing.copy(radioUntilMs = held))
+                saveIndex()
+            }
+            return@synchronized
+        }
         existing?.let { deleteFiles(it) }
         if (_records.value.values.none { it.isActive }) {
             _runStart.value = addedAtMs
@@ -246,7 +272,7 @@ open class DownloadStore(
         val record = DownloadRecord(
             episodeId = episodeId, title = title, seriesName = seriesName, storedSeriesKey = seriesKey, remoteUrl = url,
             fileName = "${fileStem(episodeId)}.$ext", state = DownloadRecord.State.Queued,
-            addedAtMs = addedAtMs, token = UUID.randomUUID().toString(),
+            addedAtMs = addedAtMs, token = UUID.randomUUID().toString(), radioUntilMs = radioUntilMs,
         )
         put(record)
         saveIndex()
@@ -256,7 +282,7 @@ open class DownloadStore(
     /** Starts a failed download over from its own record. */
     fun retry(episodeId: String) {
         val r = record(episodeId)?.takeIf { it.state == DownloadRecord.State.Failed } ?: return
-        download(r.episodeId, r.title, r.seriesName, r.seriesKey, r.remoteUrl)
+        download(r.episodeId, r.title, r.seriesName, r.seriesKey, r.remoteUrl, radioUntilMs = r.radioUntilMs)
     }
 
     /** Starts every failed download over. */
@@ -269,6 +295,19 @@ open class DownloadStore(
     fun download(plan: DownloadPlan) {
         val start = clock()
         plan.requests.forEachIndexed { i, r -> download(r.episodeId, r.title, r.seriesName, r.seriesKey, r.url, addedAtMs = start + i) }
+    }
+
+    /** A radio evening's clean slots (H10): ordinary rows, each held only until [untilMs] unless the person also downloads it. */
+    fun downloadRadio(plan: DownloadPlan, untilMs: Long) {
+        val start = clock()
+        plan.requests.forEachIndexed { i, r ->
+            download(r.episodeId, r.title, r.seriesName, r.seriesKey, r.url, addedAtMs = start + i, radioUntilMs = untilMs)
+        }
+    }
+
+    /** Removes the files saved only for a radio evening that is over; a download the person made is never touched. */
+    fun expireRadio(nowMs: Long = clock()) {
+        RadioHold.expired(_records.value.values, nowMs).forEach(::remove)
     }
 
     /** Holds every queued or running transfer where it is; the partial files stay for [resume]. */

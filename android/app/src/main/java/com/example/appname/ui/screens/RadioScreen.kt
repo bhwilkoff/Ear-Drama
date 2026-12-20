@@ -80,6 +80,7 @@ import com.example.appname.ui.Haptic
 import com.example.appname.ui.LocalAppContainer
 import com.example.appname.ui.LocalIsTelevision
 import com.example.appname.ui.LocalOnline
+import com.example.appname.ui.RadioDownloadButton
 import com.example.appname.ui.OFFLINE_LINE
 import com.example.appname.ui.STATIONS_MEMO
 import com.example.appname.ui.ScreenMemo
@@ -225,6 +226,7 @@ private fun Evening(
                         onPickYear(year)
                     }
                 }
+                RadioDownloadButton(slots, { evening.details })
             }
         }
         entries.forEach { entry ->
@@ -381,6 +383,9 @@ private fun LazyListScope.stationRows(evening: RadioEvening?, stations: List<Sta
                     }
                 },
                 onStop = { container.live.pauseAndStop() },
+                download = {
+                    RadioDownloadButton(StationClock.ahead(station.slots, now), { StationClock.details(StationClock.ahead(station.slots, now), container.catalog.awaitDb()) })
+                },
             )
         }
     }
@@ -402,6 +407,7 @@ private fun StationRow(
     onListen: () -> Unit,
     onStop: () -> Unit,
     startOver: Boolean = false,
+    download: (@Composable () -> Unit)? = null,
 ) {
     val episode = slot?.playableEpisode
     GrammarRow(
@@ -416,7 +422,7 @@ private fun StationRow(
         openLabel = if (isLive) "Stop" else if (startOver) "Replay" else "Listen live",
         description = if (isLive) "Listening live to $name" else if (startOver) "Replay $name from the start" else if (canListen) "Listen live to $name" else null,
         sub = listOf(episode?.series, episode?.title, note),
-        trailing = when {
+        trailing = trailingWith(download, when {
             isLive -> {
                 {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
@@ -444,9 +450,23 @@ private fun StationRow(
                 }
             }
             else -> null
-        },
+        }),
     )
 }
+
+/** The station's own trailing control, with the radio download beside it when there is one. */
+private fun trailingWith(download: (@Composable () -> Unit)?, trailing: (@Composable () -> Unit)?): (@Composable () -> Unit)? =
+    if (download == null) {
+        trailing
+    } else {
+        val both: @Composable () -> Unit = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                download()
+                trailing?.invoke()
+            }
+        }
+        both
+    }
 
 /** Decision 067: another published year for the same date; picking one ends listening live. */
 @Composable

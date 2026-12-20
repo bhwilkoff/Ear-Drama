@@ -72,7 +72,10 @@ class AppNameApplication : Application(), SingletonImageLoader.Factory, Configur
         // Before the engine builds its player, which wraps itself in Cast when Cast is offered.
         CastRoute.initialize(this)
         container = AppContainer(this, appScope)
-        appScope.launch { container.downloads.reconnect() }
+        appScope.launch {
+            container.downloads.reconnect()
+            container.downloads.expireRadio()
+        }
         if (!container.isTelevision) DownloadRunNotifier(this, container.downloads, appScope)
         appScope.launch {
             container.catalog.initialize()
