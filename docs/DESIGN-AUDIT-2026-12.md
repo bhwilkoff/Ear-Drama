@@ -666,6 +666,23 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   chance of finding a seat not yet on a device; New code is the answer. The TV-compat guard caught one `inset`
   in the card page's CSS before it deployed.
 
+### Tick 44, 2026-12-19 17:05 Mountain: the first real-device pass, Android TVs (DEVICES-A; 1.2.48), the phone not yet
+- Driven on the real Google TV (10.0.0.55) and Fire TV (AFTKRT, 10.0.0.139) with a local 1.2.46-debug build
+  installed over the bench's debug install (data kept; first install on the Fire TV). 17 steps judged: 14
+  passed, 3 failed. Two defects FOUND ON THE GLASS and fixed: (1) the Google TV Home hero filled the screen
+  (a full-width photo; Listen live and the show name sat below it; the first Right press lost focus off screen):
+  `ItemLead.hero` caps it at 30% of the screen height, `ItemLeadTest` fails without the cap; (2) TV Search: after
+  Back hid the keyboard no D-pad key left the field (`TvFocusDownWhenKeyboardCloses`, `TvLeaveFieldTest`).
+  Verified on both TVs. Open: Back from an episode returns to the series page's first row (ANDROID-DESIGN §9.2c).
+- THE PIXEL 8a NEVER RAN: it sat behind its secure lock screen for about 50 minutes (checked eight times); an
+  agent never types a passcode. It is awake, plugged in and set to stay on, so ONE owner unlock keeps it open.
+  Every phone path is still unverified: Home, Record, the real microphone and the dead-input path, Join, the
+  reader, Recorded, Share and Save a copy, rotation, home button and shade mid-take, audio focus. `tools/adb_drive.py`
+  (new) drives a phone by label; checked against the Fire TV only.
+- The Mac's disk hit 100% twice during the pass and blocked all shell commands; 42 agent worktrees held 10 GB
+  of build output. Removed 38 fully merged, clean worktrees (about 9 GB; 16 GB free, 97% used). Rule: remove a
+  worktree when its branch is merged; do not let them pile up.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

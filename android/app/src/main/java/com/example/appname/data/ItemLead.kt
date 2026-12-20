@@ -18,6 +18,15 @@ object ItemLead {
     /** True when a plate is capped so far under the board's width that it stands left of the words like an upright picture. */
     fun cappedPlate(frame: Window, width: Float): Boolean = frame.plate && width >= BESIDE_FROM && frame.width < width * PLATE_SPAN_MIN
 
+    /**
+     * Home's hero: its window, and whether the words stand beside it. A TV caps a wide plate to 30% of the screen's height, so
+     * the name and Listen live are drawn on the first screen and not under a full-screen picture where a focus ring cannot be seen.
+     */
+    fun hero(art: Artwork?, width: Float, screenHeight: Float, tv: Boolean): Pair<Window, Boolean> {
+        val frame = window(art, width, if (tv) screenHeight * 0.3f else null)
+        return frame to (width >= BESIDE_FROM && (!frame.plate || cappedPlate(frame, width)))
+    }
+
     /** The window's column beside the words, and the tallest an upright picture stands (dp). */
     const val COLUMN = 320f
     const val UPRIGHT_HEIGHT = 400f

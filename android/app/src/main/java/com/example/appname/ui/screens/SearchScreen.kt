@@ -56,6 +56,7 @@ import com.example.appname.ui.SectionHeader
 import com.example.appname.ui.SeriesListItem
 import com.example.appname.ui.VoicesScope
 import com.example.appname.ui.isTelevision
+import com.example.appname.ui.TvFocusDownWhenKeyboardCloses
 import com.example.appname.ui.rememberCatalogQuery
 import com.example.appname.ui.rememberHaptics
 import com.example.appname.ui.theme.Spacing
@@ -124,6 +125,7 @@ fun SearchScreen(
     // On a TV the D-pad starts in the search field (§9.2).
     val field = remember { FocusRequester() }
     ClaimTvFocus(field, Unit)
+    TvFocusDownWhenKeyboardCloses()
     LaunchedEffect(query) {
         delay(250)
         settled = query.trim()

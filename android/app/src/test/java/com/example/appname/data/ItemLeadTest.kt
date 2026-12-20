@@ -84,6 +84,16 @@ class ItemLeadTest {
         assertTrue("an upright picture is no plate", !ItemLead.cappedPlate(ItemLead.window(pic("u", 600, 900), 960f), 960f))
     }
 
+    /** A09 (Google TV, 2026-12-19): Home's hero plate filled the 540 dp screen, so Listen live took focus off screen. */
+    @Test fun aTvHeroPlateLeavesRoomForItsWordsAndAPhonesDoesNot() {
+        val (tv, tvBeside) = ItemLead.hero(pic("w", 1600, 800), 960f, 540f, tv = true)
+        assertTrue("the hero's window is at most 30% of the screen", tv.height <= 162f + 0.01f)
+        assertTrue("a capped plate stands beside the words", tvBeside)
+        val (phone, phoneBeside) = ItemLead.hero(pic("w", 1600, 800), 390f, 800f, tv = false)
+        assertEquals(ItemLead.window(pic("w", 1600, 800), 390f), phone)
+        assertTrue("a phone's plate stays over the words", !phoneBeside)
+    }
+
     @Test fun anUploadTaggedTitleGivesWayToTheBroadcastDate() {
         fun ep(title: String?, date: String?, num: Int? = null) = EpisodeRow("s|${date ?: ""}", "s", "Suspense", date, null, num, title, null)
         val own = { r: EpisodeRow -> r.title ?: "" }
