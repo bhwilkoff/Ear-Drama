@@ -199,6 +199,17 @@ struct AddScriptScreen: View {
                     .frame(minHeight: max(200, height - 330))
                     .accessibilityLabel("Script")
                     .accessibilityIdentifier("own-text")
+                    .overlay(alignment: .topLeading) {
+                        if text.isEmpty {
+                            Text(verbatim: OwnText.sample)
+                                .font(TypeRamp.body)
+                                .foregroundStyle(Color.brandTextMuted)
+                                .padding(.leading, 5)
+                                .padding(.top, 8)
+                                .allowsHitTesting(false)
+                                .accessibilityHidden(true)
+                        }
+                    }
             } header: {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: Spacing.s2) {
@@ -229,7 +240,7 @@ struct AddScriptScreen: View {
                     .accessibilityIdentifier("own-next")
             }
         }
-        .fileImporter(isPresented: $importing, allowedContentTypes: [.plainText, .text]) { result in
+        .fileImporter(isPresented: $importing, allowedContentTypes: OwnFile.openTypes) { result in
             if case let .success(url) = result { app.incomingScript = OwnIncoming(url) }
         }
         .dropDestination(for: URL.self) { urls, _ in

@@ -35,6 +35,7 @@ on:
             'apple/Tests/SeatCardsTests.swift', 'apple/Tests/DownloadPlaceTests.swift', 'apple/Shared/SeatPinStep.swift', 'apple/Shared/SeatCardsViews.swift',
             'apple/Shared/Downloads.swift', 'apple/Shared/ReadViews.swift', 'apple/Shared/RelayViews.swift', 'apple/Shared/JoinField.swift',
             'apple/Core/Plays/PlayLead.swift', 'apple/Core/Plays/ReadScreenView.swift', 'apple/Core/Plays/ReadCore.swift', 'apple/Core/Plays/PlaysLibrary.swift', 'apple/Tests/PlayLeadTests.swift', 'apple/Tests/ListenFixesTests.swift', 'apple/Core/Downloads/DownloadStore.swift', 'apple/Core/Downloads/DownloadSpace.swift', 'apple/Core/Account/DataExport.swift', 'apple/Core/Account/AccountSyncText.swift', 'apple/Tests/CarSceneManifestTests.swift', 'project.yml', 'apple/Core/Player/PlayRefusal.swift', 'apple/Core/Player/SleepTimer.swift', 'apple/Core/Catalog/SearchFilters.swift', 'apple/Core/Store/AppStore.swift', 'apple/Tests/RecorderModeMemoryTests.swift',
+            'apple/Core/Plays/ScriptImport.swift', 'apple/Core/Plays/OwnStore.swift', 'apple/Tests/ScriptImportTests.swift', 'apple/Tests/ScriptImportFixtures.swift',
             '.github/workflows/apple-plays-check.yml']
   workflow_dispatch:
 
@@ -79,6 +80,7 @@ jobs:
             -only-testing:EarDramaTests/PlayLeadTests -only-testing:EarDramaTests/RecorderModeMemoryTests \
             -only-testing:EarDramaTests/ListenFixesTests -only-testing:EarDramaTests/DownloadAndExportFixesTests -only-testing:EarDramaTests/CarSceneManifestTests \
             -only-testing:EarDramaTests/SeatCardsTests -only-testing:EarDramaTests/DownloadPlaceTests -only-testing:EarDramaTests/DownloadStoreTests \
+            -only-testing:EarDramaTests/ScriptImportTests \
             -test-timeouts-enabled YES -default-test-execution-time-allowance 120 CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log \
             | grep -E "error:|warning:|Test (Suite|Case|run)|✔|✘|passed|failed|TEST (SUCCEEDED|FAILED)" | tail -200
       - name: Which tests failed
@@ -137,3 +139,6 @@ jobs:
           # H7 and H5: a PIN is four digits only, and a download asked while paused resumes the run.
           run_mutant apple/Core/Plays/SeatCards.swift 's#d.count == length \&\& d.allSatisfy#d.count >= length \&\& d.allSatisfy#' SeatCardsTests
           run_mutant apple/Core/Downloads/DownloadStore.swift 's#if paused { resume() }#if false { resume() }#' DownloadPlaceTests
+          # H11: a Word file keeps its tabs, and a file over 5 MB is refused before it is read.
+          run_mutant apple/Core/Plays/ScriptImport.swift 's#n == "w:tab" || n == "w:ptab"#n == "w:ptab"#' ScriptImportTests
+          run_mutant apple/Core/Plays/ScriptImport.swift 's#if data.count > maxFile { throw Failure.tooBig }#if false { throw Failure.tooBig }#' ScriptImportTests
