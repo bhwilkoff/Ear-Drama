@@ -26,4 +26,14 @@ class DayCacheTest {
         try { cache.get { error("offline") } } catch (_: IllegalStateException) {}
         assertEquals("ok", cache.get { "ok" })
     }
+
+    @Test
+    fun `a kept value that is spent is loaded again the same day`() = runTest {
+        var loads = 0
+        val cache = DayCache<Int> { LocalDate.of(2026, 11, 14) }
+        assertEquals(1, cache.get({ it > 1 }) { ++loads })
+        assertEquals("the spent value is read again", 2, cache.get({ it > 1 }) { ++loads })
+        assertEquals("a usable value is kept", 2, cache.get({ it > 1 }) { ++loads })
+        assertEquals(2, loads)
+    }
 }

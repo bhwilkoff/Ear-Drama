@@ -120,6 +120,9 @@ fun AppRoot(
     // Before any screen's focus claim runs: a key pressed from here on belongs to the new screen.
     val top = stack.lastOrNull()
     LaunchedEffect(selected, top) { TvFocusClock.screenOpened() }
+    // A screen that left every back stack is forgotten, so opening it afresh starts at its default (§9.2c).
+    val stacked = stacks.values.sumOf { it.size }
+    LaunchedEffect(stacked) { TvFocusMemory.keepOnly(stacks.values.flatMap { s -> s.map { it.toString() } }.toSet()) }
 
     LaunchedEffect(studioDoor) {
         val door = studioDoor ?: return@LaunchedEffect

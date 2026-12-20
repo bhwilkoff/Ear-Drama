@@ -85,7 +85,7 @@ fun FoldButton(
     description: String = label,
 ) {
     if (folded) {
-        OutlinedIconButton(onClick, modifier.size(48.dp).tvFocusMark(), enabled = enabled, border = ButtonDefaults.outlinedButtonBorder(enabled)) {
+        OutlinedIconButton(onClick, modifier.size(48.dp).tvFocusMark(CircleShape), enabled = enabled, border = ButtonDefaults.outlinedButtonBorder(enabled)) {
             Icon(icon, contentDescription = description)
         }
     } else {

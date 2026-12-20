@@ -2,6 +2,7 @@ package com.example.appname.ui
 
 import android.text.format.Formatter
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -113,7 +114,7 @@ fun DownloadButton(detail: EpisodeDetail, folded: Boolean, modifier: Modifier = 
         }
         DownloadRecord.State.Queued, DownloadRecord.State.Downloading -> {
             val fraction = record.fraction
-            IconButton(onClick = { downloads.cancel(id) }, modifier = modifier.size(48.dp).tvFocusMark()) {
+            IconButton(onClick = { downloads.cancel(id) }, modifier = modifier.size(48.dp).tvFocusMark(CircleShape)) {
                 if (fraction != null) {
                     CircularProgressIndicator(progress = { fraction }, modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
                 } else {
@@ -129,7 +130,7 @@ fun DownloadButton(detail: EpisodeDetail, folded: Boolean, modifier: Modifier = 
         DownloadRecord.State.Downloaded -> {
             var menu by remember { mutableStateOf(false) }
             Box(modifier.size(48.dp)) {
-                IconButton(onClick = { menu = true }, modifier = Modifier.size(48.dp).tvFocusMark()) {
+                IconButton(onClick = { menu = true }, modifier = Modifier.size(48.dp).tvFocusMark(CircleShape)) {
                     Icon(Icons.Filled.CheckCircle, contentDescription = "Downloaded, ${byteText(record.receivedBytes)}. Options")
                 }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
@@ -140,7 +141,7 @@ fun DownloadButton(detail: EpisodeDetail, folded: Boolean, modifier: Modifier = 
                 }
             }
         }
-        DownloadRecord.State.Failed -> IconButton(onClick = start, modifier = modifier.size(48.dp).tvFocusMark()) {
+        DownloadRecord.State.Failed -> IconButton(onClick = start, modifier = modifier.size(48.dp).tvFocusMark(CircleShape)) {
             Icon(Icons.Outlined.Refresh, contentDescription = "Download failed. Try again", tint = AppSemantics.colors.error)
         }
     }
@@ -436,7 +437,7 @@ fun SeriesDownloadAction(seriesKey: String, allIds: List<String>, season: String
         }
     }
     Box {
-        IconButton(onClick = { open = true }, modifier = Modifier.tvFocusMark()) {
+        IconButton(onClick = { open = true }, modifier = Modifier.tvFocusMark(CircleShape)) {
             Icon(Icons.Outlined.Download, contentDescription = "Download")
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -535,11 +536,11 @@ private fun DownloadRow(
         trailingContent = {
             Row {
                 if (failed) {
-                    IconButton(onClick = onRetry, modifier = Modifier.tvFocusMark()) {
+                    IconButton(onClick = onRetry, modifier = Modifier.tvFocusMark(CircleShape)) {
                         Icon(Icons.Outlined.Refresh, contentDescription = "Try again")
                     }
                 }
-                IconButton(onClick = onRemove, modifier = Modifier.tvFocusMark()) {
+                IconButton(onClick = onRemove, modifier = Modifier.tvFocusMark(CircleShape)) {
                     Icon(
                         if (record.isActive) Icons.Outlined.Close else Icons.Outlined.Delete,
                         contentDescription = if (record.isActive) "Cancel download" else "Remove download",
@@ -577,7 +578,7 @@ fun RadioDownloadButton(slots: List<RadioSlot>, details: suspend () -> Map<Strin
         }
     } ?: return
     var asking by remember { mutableStateOf(false) }
-    IconButton(onClick = { asking = true }, modifier = modifier.tvFocusMark()) {
+    IconButton(onClick = { asking = true }, modifier = modifier.tvFocusMark(CircleShape)) {
         Icon(Icons.Outlined.Download, contentDescription = "Download for offline")
     }
     if (asking) {

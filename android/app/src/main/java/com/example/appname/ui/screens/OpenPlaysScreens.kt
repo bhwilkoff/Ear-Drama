@@ -422,7 +422,7 @@ fun InvitePartRow(
             }
         }
         if (hearable) {
-            IconButton(onClick = onPlay, modifier = Modifier.size(48.dp).tvFocusMark()) {
+            IconButton(onClick = onPlay, modifier = Modifier.size(48.dp).tvFocusMark(CircleShape)) {
                 Box(Modifier.size(36.dp).clip(CircleShape).background(OnAir.colors.play), contentAlignment = Alignment.Center) {
                     Icon(
                         if (playing) Icons.Filled.Stop else Icons.Filled.PlayArrow,

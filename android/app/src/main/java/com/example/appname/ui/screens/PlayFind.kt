@@ -1,6 +1,7 @@
 package com.example.appname.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -320,7 +321,7 @@ fun SceneCard(hit: FindCore.SceneHit, modifier: Modifier = Modifier, inPlay: Boo
             Text(FindCore.names(s.parts), style = MaterialTheme.typography.labelMedium, color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         if (records) {
-            IconButton(onClick = onClick, modifier = Modifier.align(Alignment.TopEnd).size(48.dp).tvFocusMark()) {
+            IconButton(onClick = onClick, modifier = Modifier.align(Alignment.TopEnd).size(48.dp).tvFocusMark(CircleShape)) {
                 Icon(Icons.AutoMirrored.Outlined.MenuBook, contentDescription = "Read this scene", tint = ink)
             }
         }

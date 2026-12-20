@@ -441,7 +441,7 @@ fun PlayTile(
             facts.forEach { Text(it, style = MaterialTheme.typography.labelMedium, color = on) }
         }
         if (onRead != null) {
-            IconButton(onClick = onRead, modifier = Modifier.align(Alignment.TopEnd).size(48.dp).tvFocusMark()) {
+            IconButton(onClick = onRead, modifier = Modifier.align(Alignment.TopEnd).size(48.dp).tvFocusMark(CircleShape)) {
                 Icon(Icons.AutoMirrored.Outlined.MenuBook, contentDescription = "Read ${script.title}", tint = on)
             }
         }
@@ -635,7 +635,7 @@ fun GrammarRow(
         if (trailing != null) {
             Box(Modifier.padding(start = Spacing.S2.dp, end = Spacing.S2.dp)) { trailing() }
         } else if (onPlay != null) {
-            IconButton(onClick = onPlay, modifier = Modifier.size(48.dp).tvFocusMark()) {
+            IconButton(onClick = onPlay, modifier = Modifier.size(48.dp).tvFocusMark(CircleShape)) {
                 Box(
                     Modifier.size(36.dp).clip(CircleShape).background(OnAir.colors.play),
                     contentAlignment = Alignment.Center,

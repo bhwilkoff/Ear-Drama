@@ -28,6 +28,10 @@ object StationsFile {
             Station(s.genre, s.name, s.slots.map { it.radioSlot() })
         }
 
+    /** A published list whose every slot has ended: nothing is on at any station, so it is read again (I097). */
+    fun finished(stations: List<Station>, now: Instant): Boolean =
+        stations.isNotEmpty() && stations.none { s -> s.slots.any { it.utcEnd > now } }
+
     @Serializable
     private data class Wire(val stations: List<WireStation> = emptyList())
 

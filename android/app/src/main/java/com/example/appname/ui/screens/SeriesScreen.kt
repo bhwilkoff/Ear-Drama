@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -25,6 +26,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.appname.data.DisplayVocabulary
 import com.example.appname.data.SeriesRow
+import com.example.appname.navigation.Route
 import com.example.appname.navigation.SiteLinks
 import com.example.appname.ui.AboutBlock
 import com.example.appname.ui.ActionRow
@@ -62,7 +65,9 @@ import com.example.appname.ui.rememberHaptics
 import com.example.appname.ui.seasonLabel
 import com.example.appname.ui.seriesYears
 import com.example.appname.ui.theme.Spacing
+import com.example.appname.ui.TvFocusMemory
 import com.example.appname.ui.tvFocusMark
+import com.example.appname.ui.tvRemember
 import kotlinx.coroutines.launch
 import com.example.appname.data.ItemLead
 import com.example.appname.data.labelItem
@@ -138,10 +143,20 @@ fun SeriesScreen(key: String, onBack: () -> Unit, onOpenEpisode: (String) -> Uni
             // On a TV the D-pad starts on the first episode (§9.2); Follow and the seasons are above it.
             val firstRow = remember { FocusRequester() }
             val rows = (episodes as? Loadable.Ready)?.value.orEmpty()
-            ClaimTvFocus(firstRow, rows.firstOrNull()?.id)
+            val screen = Route.Series(seriesKey).toString()
+            val left = remember { TvFocusMemory.item(screen) }
+            val claimId = TvFocusMemory.claim(left, rows.map { it.id })
             val series = seriesPage.series
+            val list = rememberLazyListState()
+            // Back from an episode: the row left may be far below the first screen, so it is scrolled to before the claim.
+            val headItems = seriesHeadItems(series, seriesPage.seasons.size > 1)
+            LaunchedEffect(claimId) {
+                val at = rows.indexOfFirst { it.id == claimId }
+                if (left != null && claimId == left && at >= 0) list.scrollToItem(headItems + at)
+            }
+            ClaimTvFocus(firstRow, claimId)
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                LazyColumn(Modifier.widthIn(max = 720.dp).fillMaxSize(), contentPadding = padding) {
+                LazyColumn(Modifier.widthIn(max = 720.dp).fillMaxSize(), state = list, contentPadding = padding) {
                     // §4.3: the web's Follow and Following; the store is the one sync carries (§2.3).
                     val on = (following as? Loadable.Ready)?.value == true
                     seriesHead(series, on, onOpenGenre = onOpenGenre, onPlay = rows.firstOrNull()?.let { first -> { container.playback.play(first) } }) {
@@ -175,7 +190,7 @@ fun SeriesScreen(key: String, onBack: () -> Unit, onOpenEpisode: (String) -> Uni
                             showSeries = false,
                             onOpen = { onOpenEpisode(row.id) },
                             onPlay = { container.playback.play(row) },
-                            modifier = if (row.id == rows.first().id) Modifier.focusRequester(firstRow) else Modifier,
+                            modifier = (if (row.id == claimId) Modifier.focusRequester(firstRow) else Modifier).tvRemember(screen, row.id),
                         )
                     }
                 }
@@ -183,6 +198,10 @@ fun SeriesScreen(key: String, onBack: () -> Unit, onOpenEpisode: (String) -> Uni
         }
     }
 }
+
+/** How many list items [seriesHead] and the season chips put above the episodes. */
+fun seriesHeadItems(series: SeriesRow, seasons: Boolean): Int =
+    1 + (if (series.aboutText != null) 1 else 0) + (if (ItemLead.gallery(series.gallery, series.lead).isNotEmpty()) 1 else 0) + (if (seasons) 1 else 0)
 
 /** The series page down to the pictures row: the head board, its credit, the one button row, About, the gallery. */
 fun LazyListScope.seriesHead(series: SeriesRow, following: Boolean, onOpenGenre: (String) -> Unit = {}, onPlay: (() -> Unit)? = null, toggle: () -> Unit) {

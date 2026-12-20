@@ -146,7 +146,7 @@ class ApiClient @Inject constructor() {
      * when none is published (404). Throws on any other failed status.
      */
     suspend fun stations(url: String = STATIONS_URL): List<Station> =
-        (if (url == STATIONS_URL) stationsDay.get { fetchStations(url).ifEmpty { null } } else fetchStations(url))
+        (if (url == STATIONS_URL) stationsDay.get(usable = { !StationsFile.finished(it, java.time.Instant.now()) }) { fetchStations(url).ifEmpty { null } } else fetchStations(url))
             ?: emptyList()
 
     private suspend fun fetchStations(url: String): List<Station> = withContext(Dispatchers.IO) {

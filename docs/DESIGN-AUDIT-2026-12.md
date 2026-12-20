@@ -973,6 +973,15 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   Cloud green incl. both negative controls. Not seen on a device; 2 s unmeasured; a first launch with nothing kept
   still spins on tvOS. `tools/prepush.sh` now parses Swift with bare-slash regex literals enabled.
 
+### Tick 71, 2026-12-20: Android TV Back, the Singles shelf, and unlimited people search (P10, H3, I033, I097, I100; 1.2.75)
+- Back from an episode lands on the row left (`TvFocusMemory`, I049/F6); every icon button wears a circular focus
+  mark (F23); a first-ever TV launch draws the Home hero box at once with no spinner; Search lists Series, then
+  Single recordings (3 rows, 8 if no show matched), then People, each behind "Show more"; People no longer cut at 8
+  (I100); the Voices scope searches every person (I033); a station list whose slots have all ended is read again
+  (I097); Now Playing's `navigationBarsPadding` moved outside the scroll (O7, unverified); `adb_drive.py` pauses
+  media after a failed dump (O8). Not done: Back memory on Home, Search results, a person's page and Browse's
+  grid; O2, O3. Auto's Up next already existed. Nothing seen on a device.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

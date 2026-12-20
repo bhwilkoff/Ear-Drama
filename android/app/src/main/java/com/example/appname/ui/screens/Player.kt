@@ -1,6 +1,7 @@
 package com.example.appname.ui.screens
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -175,7 +176,7 @@ internal fun PlayPauseButton(now: NowPlaying, engine: PlaybackEngine, filled: Bo
             }
         }
     } else {
-        IconButton(onClick = engine::togglePlay, enabled = enabled, modifier = modifier.tvFocusMark()) {
+        IconButton(onClick = engine::togglePlay, enabled = enabled, modifier = modifier.tvFocusMark(CircleShape)) {
             Box(contentAlignment = Alignment.Center) {
                 if (loading) CircularProgressIndicator(Modifier.size(36.dp), color = OnAir.colors.play, strokeWidth = 2.dp)
                 Icon(icon, contentDescription = label, tint = if (enabled) OnAir.colors.play else LocalContentColor.current)
@@ -237,7 +238,7 @@ fun PlayerSheet(
             val tv = LocalIsTelevision.current
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 if ((hasTranscript as? Loadable.Ready)?.value == true) {
-                    IconButton(onClick = { onOpenTranscript(episode.id) }, modifier = Modifier.tvFocusMark()) {
+                    IconButton(onClick = { onOpenTranscript(episode.id) }, modifier = Modifier.tvFocusMark(CircleShape)) {
                         Icon(Icons.Filled.FormatQuote, contentDescription = Transcript.LABEL)
                     }
                 }
@@ -312,15 +313,15 @@ fun PlayerSheet(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.S6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onClick = engine::skipBack, enabled = NowPlayingStatus.seekable(guest, onAir), modifier = Modifier.size(56.dp).tvFocusMark()) {
+                IconButton(onClick = engine::skipBack, enabled = NowPlayingStatus.seekable(guest, onAir), modifier = Modifier.size(56.dp).tvFocusMark(CircleShape)) {
                     Icon(
                         painterResource(androidx.media3.session.R.drawable.media3_icon_skip_back_15),
                         contentDescription = "Back 15 seconds",
                         modifier = Modifier.size(32.dp),
                     )
                 }
-                PlayPauseButton(now, engine, filled = true, enabled = true, modifier = Modifier.focusRequester(playPause).tvFocusMark())
-                IconButton(onClick = engine::skipForward, enabled = NowPlayingStatus.seekable(guest, onAir), modifier = Modifier.size(56.dp).tvFocusMark()) {
+                PlayPauseButton(now, engine, filled = true, enabled = true, modifier = Modifier.focusRequester(playPause).tvFocusMark(CircleShape))
+                IconButton(onClick = engine::skipForward, enabled = NowPlayingStatus.seekable(guest, onAir), modifier = Modifier.size(56.dp).tvFocusMark(CircleShape)) {
                     Icon(
                         painterResource(androidx.media3.session.R.drawable.media3_icon_skip_forward_30),
                         contentDescription = "Forward 30 seconds",
@@ -379,7 +380,7 @@ fun PlayerSheet(
                 PlayerQueuePane(now.upNext, onPlay = { engine.play(it) }, modifier = Modifier.weight(1f))
             }
         } else {
-            Column(Modifier.fillMaxWidth().verticalScroll(playerScroll).navigationBarsPadding()) { controls() }
+            Column(Modifier.fillMaxWidth().navigationBarsPadding().verticalScroll(playerScroll)) { controls() }
         }
     }
 }
@@ -406,7 +407,7 @@ internal fun PlayerOptionsRow(
         Box(slot.weight(1f), contentAlignment = Alignment.Center) { SleepMenu(now, engine) { onMenu("sleep", it) } }
         Box(slot.weight(1f), contentAlignment = Alignment.Center) { LevelToggle(engine, enabled = !now.remote) }
         Box(slot.weight(1f), contentAlignment = Alignment.Center) {
-            IconButton(onClick = onListenTogether, modifier = Modifier.tvFocusMark()) {
+            IconButton(onClick = onListenTogether, modifier = Modifier.tvFocusMark(CircleShape)) {
                 Icon(
                     Icons.Filled.Groups,
                     contentDescription = "Listen together",

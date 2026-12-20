@@ -34,7 +34,12 @@ def adb(serial, *args, binary=False, timeout=60):
 
 
 def tree(serial, retries=3):
-    for _ in range(retries):
+    """uiautomator cannot reach idle while media plays or a progress bar animates ("could not get idle state"):
+    after a first failed dump the media is paused (muted, harmless), and a screen that still gives no tree is None."""
+    for attempt in range(retries):
+        if attempt == 1:
+            adb(serial, "shell", "input", "keyevent", "KEYCODE_MEDIA_PAUSE")
+            time.sleep(1)
         adb(serial, "shell", "rm", "-f", "/sdcard/ui.xml")
         adb(serial, "shell", "uiautomator", "dump", "/sdcard/ui.xml")
         xml = adb(serial, "shell", "cat", "/sdcard/ui.xml")
@@ -104,6 +109,9 @@ def main():
         print(f"{'tapped' if v == 'tap' else 'found'}: {t or d!r} {b}")
     elif v == "labels":
         root = tree(s)
+        if root is None:
+            print("NO TREE: the screen never went idle; use `shot` for this step")
+            return 1
         for n, b, t, d in nodes(root):
             if t or d:
                 print(f"{b} {'C' if n.get('clickable') == 'true' else ' '} {t!r} {d!r}")

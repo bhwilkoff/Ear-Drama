@@ -636,7 +636,7 @@ class CatalogDatabase internal constructor(private val connection: SQLiteConnect
      */
     suspend fun search(query: String, limit: Int = 100): SearchResults = read { searchBlocking(query, limit) }
 
-    private fun searchBlocking(query: String, limit: Int, seriesLimit: Int = 20, transcriptLimit: Int = 50): SearchResults {
+    private fun searchBlocking(query: String, limit: Int, seriesLimit: Int = 20, transcriptLimit: Int = 50, peopleLimit: Int = 8): SearchResults {
         val aired = airedBlocking(query, limit)
         val all = matchExpression(query, column = if (ftsHasTranscript) NON_TRANSCRIPT_COLUMNS else null)
             ?: return SearchResults(emptyList(), emptyList(), aired = aired)
@@ -655,7 +655,7 @@ class CatalogDatabase internal constructor(private val connection: SQLiteConnect
             listOf(all, limit),
             ::episodeRow,
         )
-        return SearchResults(series, episodes, searchPeopleBlocking(query), aired, transcriptBlocking(query, all, transcriptLimit))
+        return SearchResults(series, episodes, searchPeopleBlocking(query, peopleLimit), aired, transcriptBlocking(query, all, transcriptLimit))
     }
 
     private val WIDE_EPISODES = 10_000
@@ -666,7 +666,7 @@ class CatalogDatabase internal constructor(private val connection: SQLiteConnect
      * matches. [scripted] is the series keys "Has a script" keeps (a script this device holds).
      */
     suspend fun searchFiltered(query: String, filters: SearchFilters, scripted: Set<String>): FilteredSearch = read {
-        val wide = searchBlocking(query, limit = WIDE_EPISODES, seriesLimit = 1000, transcriptLimit = 500)
+        val wide = searchBlocking(query, limit = WIDE_EPISODES, seriesLimit = 1000, transcriptLimit = 500, peopleLimit = Int.MAX_VALUE)
         val index = seriesBrowseBlocking(BrowseFilter(sort = filters.sort), Int.MAX_VALUE, 0)
         val byKey = index.associateBy { it.key }
         val order = index.withIndex().associate { (i, s) -> s.key to i }
