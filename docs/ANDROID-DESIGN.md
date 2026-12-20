@@ -1613,7 +1613,14 @@ Bring the next change back to a rule here, or bring a new rule first.
   `plays/OwnScript.kt` (the grammar), `OwnScripts.kt` (what is kept), `EarCore.kt` (what is lit, heard and tapped). Not on a TV:
   no entry, and a script sent to one opens nothing. Full screen, as the reader: the tab bar and the mini player step aside.
   1. **Add a script** (`Route.AddScript`, pushed on Record): a `TopAppBar` with Close and **Next**; an `OutlinedTextField` for
-     the title and one for the text, **Paste** (the clipboard, at the cursor) and **Open a file** (`OpenDocument`, `text/*`).
+     the title and one for the text, **Paste** (the clipboard, at the cursor) and **Open a file** (`OpenDocument`: Word, OpenDocument, RTF,
+     web pages, text, and PDF so that it can say why it is not read; H11). `plays/ScriptImport.kt` is the port of
+     `js/script-import.js`: a `.docx` and `.odt` through `ZipInputStream` and `XmlPullParser` (an entry inflating past 32 MB is
+     refused), an `.rtf` and `.html` by the web's tokenizers, the kind found by its bytes before its name. The text lands in the
+     Script field as if pasted (the title from the file name when the Title is empty) and the count runs. A file over 5 MB says
+     "That file is over 5 MB."; a damaged one "That file could not be read."; a PDF "Copy the text from the PDF and paste it."
+     (no reader of a PDF's text ships with Android). The empty Script field shows `ANNA: Who is there.`, `(A knock.)`,
+     `BEN: Only me.` as its placeholder; Next continues when no part is found.
      A text shared from any app (`ACTION_SEND` `text/plain`, its words or its file) and a text file opened from one
      (`ACTION_VIEW` `text/plain`) land in the inbox the root drains and open the same page; nothing is read past the cap
      (`OwnText`, twice 400,000 bytes), so the cap holds before any parsing. Text over text already there asks "Replace the

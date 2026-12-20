@@ -1,0 +1,154 @@
+package com.example.appname.plays
+
+import java.io.ByteArrayOutputStream
+import java.util.zip.CRC32
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/**
+ * A script from a Word, OpenDocument, RTF or web-page file (PLAYS-DESIGN §13 item 2), the port of js/script-import.test.js over the
+ * shipped [ScriptImport]: tiny real .docx and .odt files built here (a stored ZIP and a deflated one), an .rtf, an .html; each must
+ * read back as the lines of the script. Every rule is switched off in turn ([ScriptImport.without]) and the same cases must fail.
+ * Robolectric supplies the platform's XmlPullParser.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class ScriptImportTest {
+    @After fun restore() { ScriptImport.without = emptySet() }
+
+    private fun zip(files: Map<String, ByteArray>, deflated: Boolean): ByteArray {
+        val out = ByteArrayOutputStream()
+        ZipOutputStream(out).use { z ->
+            for ((name, raw) in files) {
+                val e = ZipEntry(name)
+                if (deflated) {
+                    e.method = ZipEntry.DEFLATED
+                } else {
+                    e.method = ZipEntry.STORED
+                    e.size = raw.size.toLong()
+                    e.compressedSize = raw.size.toLong()
+                    e.crc = CRC32().also { it.update(raw) }.value
+                }
+                z.putNextEntry(e)
+                z.write(raw)
+                z.closeEntry()
+            }
+        }
+        return out.toByteArray()
+    }
+
+    private fun zipOf(deflated: Boolean, vararg files: Pair<String, String>) = zip(files.associate { it.first to it.second.toByteArray() }, deflated)
+
+    private fun w(body: String) = "<?xml version=\"1.0\"?><w:document xmlns:w=\"w\"><w:body>$body</w:body></w:document>"
+    private fun p(vararg runs: String) = "<w:p><w:pPr><w:rPr><w:b/></w:rPr></w:pPr>${runs.joinToString("")}</w:p>"
+    private fun r(t: String) = "<w:r><w:rPr><w:b/><w:i/></w:rPr><w:t xml:space=\"preserve\">$t</w:t></w:r>"
+
+    private val docxBody = w(
+        p(r("ANNA"), "<w:r><w:tab/></w:r>", r("Who is there &amp; why?")) +
+            p("<w:r><w:rPr><w:i/></w:rPr><w:t>(A knock.)</w:t></w:r>") +
+            p() +
+            p(
+                r("BEN: Only me."), "<w:r><w:br/></w:r>", r("Let me in."), "<w:r><w:instrText>PAGE</w:instrText></w:r>",
+                "<w:del><w:r><w:delText>gone</w:delText></w:r></w:del>",
+                "<mc:AlternateContent><mc:Choice><w:r><w:t>box</w:t></w:r></mc:Choice><mc:Fallback><w:r><w:t>box</w:t></w:r></mc:Fallback></mc:AlternateContent>",
+            ) +
+            "<w:tbl><w:tr><w:tc><w:p><w:r><w:t>CAL</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Hello</w:t></w:r></w:p><w:p><w:r><w:t>there.</w:t></w:r></w:p></w:tc></w:tr>" +
+            "<w:tr><w:tc><w:p><w:r><w:t>DOT</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Hi.</w:t></w:r></w:p></w:tc></w:tr></w:tbl>" +
+            p(r("Caf&#233; ")),
+    )
+    private val docxWant = "ANNA\tWho is there & why?\n(A knock.)\n\nBEN: Only me.\nLet me in.box\nCAL\tHello there.\nDOT\tHi.\nCafé"
+    private val docxFiles = arrayOf(
+        "[Content_Types].xml" to "<Types/>", "word/document.xml" to docxBody,
+        "word/comments.xml" to "<w:comments><w:comment><w:p><w:r><w:t>NOTE</w:t></w:r></w:p></w:comment></w:comments>",
+        "word/header1.xml" to "<w:hdr><w:p><w:r><w:t>HEAD</w:t></w:r></w:p></w:hdr>",
+        "word/footnotes.xml" to "<w:footnotes><w:p><w:r><w:t>FOOT</w:t></w:r></w:p></w:footnotes>",
+    )
+
+    private val odt = """<?xml version="1.0"?><office:document-content><office:automatic-styles><style:style>STYLE</style:style></office:automatic-styles><office:body><office:text>
+  <text:h text:outline-level="1">THE PLAY</text:h>
+  <text:p text:style-name="P1">ANNA<text:tab/>Who  is <text:span text:style-name="B">there</text:span>?<text:line-break/>Say it<text:s text:c="3"/>again.<office:annotation><text:p>COMMENT</text:p></office:annotation><text:note><text:note-body><text:p>FOOTNOTE</text:p></text:note-body></text:note></text:p>
+  <text:p/>
+  <table:table><table:table-row><table:table-cell><text:p>BEN</text:p></table:table-cell><table:table-cell><text:p>Only me.</text:p></table:table-cell></table:table-row></table:table>
+  <text:p>Caf&#xe9; &amp; co</text:p></office:text></office:body></office:document-content>"""
+    private val odtWant = "THE PLAY\nANNA\tWho is there?\nSay it   again.\n\nBEN\tOnly me.\nCafé & co"
+
+    private val rtf = """{\rtf1\ansi\ansicpg1252\deff0{\fonttbl{\f0 Arial;}}{\colortbl;\red0\green0\blue0;}{\stylesheet{\s0 Normal;}}{\info{\title SECRET}}{\*\generator Word;}\pard\b ANNA\b0\tab Who is there?\par (A knock.)\par\par BEN\tab Caf\'e9 舒? and \u-10179?\u-8976?\uc0\u233 x\line Next\par {\pict\wmetafile8 deadbeef}{\header HEADTEXT}\trowd\intbl A\cell B\cell\row\pard Last \{ok\} \\ done\par}"""
+    private val rtfWant = "ANNA\tWho is there?\n(A knock.)\n\nBEN\tCafé — and 📰éx\nNext\nA\tB\nLast {ok} \\ done"
+
+    private val html = """<!DOCTYPE html><html><head><title>TITLE</title></head><body><style>p{color:red}</style><script>var x = "<p>no</p>";</script>
+<h1>THE PLAY</h1>
+<p><b>ANNA:</b> Who is there?</p>
+<p><br></p>
+<p>(A knock.)<br>BEN: Only&nbsp;me &amp; you.</p>
+<table><tr><td>CAL</td><td>Hello</td></tr><tr><td>DOT</td><td>Hi.</td></tr></table>
+<pre>kept
+rows</pre><div>Caf&eacute; &#233; &#xE9;</div></body></html>"""
+    private val htmlWant = "THE PLAY\nANNA: Who is there?\n\n(A knock.)\nBEN: Only me & you.\nCAL\tHello\nDOT\tHi.\nkept\nrows\nCafé é é"
+
+    private fun text(b: ByteArray, name: String): OwnText = ScriptImport.read(b, name)
+    private fun words(b: ByteArray, name: String): String? = (text(b, name) as? OwnText.Read)?.text
+    private fun why(b: ByteArray, name: String): String? = (text(b, name) as? OwnText.Refused)?.why
+
+    /** Every case, each answered as the words or the refusal; the failures it finds, by name. */
+    private fun suite(): List<String> {
+        val fails = mutableListOf<String>()
+        fun eq(got: Any?, want: Any?, name: String) { if (got != want) fails += "$name\n   got  $got\n   want $want" }
+        for (deflated in listOf(false, true)) {
+            val tag = if (deflated) "deflated" else "stored"
+            eq(words(zipOf(deflated, *docxFiles), "play.docx"), docxWant, "docx $tag: paragraphs, tabs, breaks, tables; no comments, header, footnote, bold or deleted text")
+            val odtFile = zipOf(deflated, "mimetype" to "application/vnd.oasis.opendocument.text", "content.xml" to odt, "meta.xml" to "<m>META</m>")
+            eq(words(odtFile, "play.odt"), odtWant, "odt $tag: paragraphs, breaks, spaces, cells; no comment, note or styles")
+        }
+        eq(words(rtf.toByteArray(Charsets.ISO_8859_1), "play.rtf"), rtfWant, "rtf: par, line, tab, hex and unicode escapes, the groups to skip, a table row")
+        eq(words(html.toByteArray(), "play.html"), htmlWant, "html: block elements are lines, scripts and styles are not read, a row is cells between tabs")
+        eq(words("<p>ANNA: Hi.</p>".toByteArray(), "notes.txt"), "<p>ANNA: Hi.</p>", "a .txt without a doctype is text as it is")
+        eq(words("<!doctype html><p>ANNA: Hi.</p>".toByteArray(), "notes.txt"), "ANNA: Hi.", "a page with a doctype is read as a page whatever its name")
+        eq(words("ANNA: Hi.\nBEN: Yo.\n".toByteArray(), "play.txt"), "ANNA: Hi.\nBEN: Yo.\n", "plain text is read as it was")
+        eq(why("%PDF-1.4\n".toByteArray(), "x.pdf"), "pdf", "a PDF is named, by its bytes")
+        eq(why("plain".toByteArray(), "x.pdf"), null, "a PDF by name alone is not guessed")
+        eq(why(zipOf(false, "a.txt" to "x"), "x.docx"), "unreadable", "a ZIP that is not a document is refused")
+        val broken = zipOf(true, *docxFiles)
+        val at = String(broken, Charsets.ISO_8859_1).indexOf("word/document.xml") + 17
+        eq(why(broken.copyOf(at + 100), "x.docx"), "unreadable", "a ZIP cut short is refused")
+        val lie = broken.copyOf()
+        for (i in at until at + 40) lie[i] = (lie[i].toInt() xor 0xff).toByte()
+        eq(why(lie, "x.docx"), "unreadable", "a deflate stream that is not one is refused")
+        eq(why(zipOf(false, "word/document.xml" to w("<w:p/>")), "x.docx"), "empty", "a document with no words is refused")
+        eq(why(ByteArray(5 * 1024 * 1024 + 1), "x.docx"), "too_big", "a file over 5 MB is refused before it is read")
+        val huge = "<w:document><w:body><w:p><w:r><w:t>".toByteArray() + ByteArray(33 * 1024 * 1024) { 'a'.code.toByte() } + "</w:t></w:r></w:p></w:body></w:document>".toByteArray()
+        eq(why(zip(mapOf("word/document.xml" to huge), true), "x.docx"), "unreadable", "an entry that inflates past 32 MB is refused")
+        eq(ScriptImport.fromHtml("<p>a</p>\n  <p>b</p>"), "a\nb", "whitespace between blocks makes no line")
+        val nested = w("<w:p><w:r><w:t>x</w:t></w:r></w:p><w:tbl><w:tr><w:tc><w:tbl><w:tr><w:tc><w:p><w:r><w:t>in</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:tc><w:tc><w:p><w:r><w:t>out</w:t></w:r></w:p></w:tc></w:tr></w:tbl>")
+        eq(words(zipOf(false, "word/document.xml" to nested), "n.docx"), "x\nin\tout", "a table inside a cell stays in it")
+        eq(words(zipOf(false, *docxFiles), "a.zip"), docxWant, "a Word file is known by what is in it, not its name")
+        eq(words("ANNA: Hi.".toByteArray(), "x.docx"), "ANNA: Hi.", "a .docx name over plain text is read as text")
+        return fails
+    }
+
+    @Test fun everyFormatReadsAsTheScript() {
+        val fails = suite()
+        assertTrue(fails.joinToString("\n"), fails.isEmpty())
+    }
+
+    @Test fun eachRuleIsHeldByTheCases() {
+        val rules = listOf(
+            "cells", "docx-tabs", "docx-breaks", "docx-paragraph", "docx-deleted", "docx-fallback", "docx-instr", "odt-notes", "odt-comments",
+            "odt-spaces", "odt-collapse", "rtf-fonttbl", "rtf-info", "rtf-hex", "rtf-drop", "rtf-unicode", "rtf-par", "html-script", "html-entities",
+            "html-blocks", "bound", "size", "pdf",
+        )
+        val missed = mutableListOf<String>()
+        for (rule in rules) {
+            ScriptImport.without = setOf(rule)
+            if (suite().isEmpty()) missed += rule
+        }
+        ScriptImport.without = emptySet()
+        assertEquals("rules the cases do not hold: $missed", emptyList<String>(), missed)
+    }
+}
