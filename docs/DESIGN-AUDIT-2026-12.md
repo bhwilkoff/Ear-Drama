@@ -731,6 +731,17 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   that students need 1.3 to join a class made on 1.3; give the go-ahead to dispatch the build and submit
   workflows (the auto-mode rule: confirm intent first).
 
+### Tick 48, 2026-12-19 18:10 Mountain: seat cards and the five walk defects on Android (H7, WT-01 to WT-04; 1.2.51)
+- Android now has the PIN step (Your parts, a class room, a `#class=` link, the Join field), New PIN, Print
+  seat cards (PDF, 8 a page, QR, PrintManager and ACTION_SEND), Way in and New code, in the web's words.
+  The walk's defects: WT-01 the invite read is no-store and a lost claim redraws with its sentence; WT-02 a
+  received take is not overwritten (`bringHome` re-reads just before writing; `mergedChosen` keeps a take chosen
+  here until the record shows one); WT-03 Invite sends the director's name; WT-04 `Relay.firstOpenLine` skips lines
+  already chosen on the Worker; WT-02b needed no change on Android (no per-take record read). Cloud: compile,
+  tests and lint green on the second push (the first lacked a `dp` import). Never run on a device.
+- Not done on Android: a director's pickup for non-class shared plays (takes arrive only through `bringHome` or
+  the class page's inbox: a separate gap); the print dialog, share sheet and PIN door unseen.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

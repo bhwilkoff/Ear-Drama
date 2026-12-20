@@ -92,7 +92,7 @@ fun JoinField(modifier: Modifier = Modifier) {
                 val out = JoinDoor.open(
                     typed, online,
                     roomAnswer = { code -> try { container.readWire.poll(code, "-"); null } catch (e: ReadFailure) { e.code } },
-                    seatList = { code -> container.readClass.seatList(code) },
+                    seatList = { code -> com.example.appname.plays.ReadClass.classWay(container.readClass, code) },
                 )
                 when (out) {
                     is JoinDoor.Outcome.Refused -> refusal = out.words

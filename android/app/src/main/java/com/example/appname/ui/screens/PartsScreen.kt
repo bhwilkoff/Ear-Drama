@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.appname.plays.PartID
 import com.example.appname.plays.PlayScript
+import com.example.appname.plays.ReadClass
 import com.example.appname.plays.ReadCore
 import com.example.appname.plays.ReadFailure
 import com.example.appname.plays.RelayCore
@@ -92,6 +93,8 @@ fun PartsScreen(onBack: () -> Unit, onRecord: OpenStudio) {
     var failure by remember { mutableStateOf<String?>(null) }
     var classCode by remember { mutableStateOf("") }
     var seatList by remember { mutableStateOf<com.example.appname.plays.ReadSeatList?>(null) }
+    // A Seat cards class asks for the PIN on the card and nothing else: this is the code it was asked with.
+    var pinCode by remember { mutableStateOf<String?>(null) }
     var receiverName by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var attempt by remember { mutableStateOf(0) }
     // A class code from a link or the Join field goes to that class's names, unless this device already holds a seat in it.
@@ -101,6 +104,13 @@ fun PartsScreen(onBack: () -> Unit, onRecord: OpenStudio) {
         if (held == null) return@LaunchedEffect
         classCode = held
         try {
+            // A card class's code names no class, so a seat taken with that code is known by the code it was taken with.
+            if (homeSeats.load().any { it.code != null && it.code == com.example.appname.plays.JoinCore.clean(held) }) {
+                com.example.appname.plays.JoinHold.hold(null)
+                asking = false
+                return@LaunchedEffect
+            }
+            if (ReadClass.classWay(wire, held) == ReadClass.Way.Card) { pinCode = held; return@LaunchedEffect }
             val l = wire.seatList(held)
             if (homeSeats.load().any { it.classId == l.`class`.id }) { com.example.appname.plays.JoinHold.hold(null); asking = false } else seatList = l
         } catch (e: CancellationException) { throw e } catch (e: Exception) {
@@ -149,13 +159,25 @@ fun PartsScreen(onBack: () -> Unit, onRecord: OpenStudio) {
     Scaffold(topBar = { BackBar(onBack, "Your parts") }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(Spacing.S4.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
             if (asking || homeSeats.load().isEmpty()) {
-                OutlinedTextField(classCode, { classCode = it.uppercase() }, label = { Text("Class code") }, singleLine = true)
-                PrimaryButton(onClick = {
+                if (pinCode == null) OutlinedTextField(classCode, { classCode = it.uppercase() }, label = { Text("Class code") }, singleLine = true)
+                if (pinCode == null) PrimaryButton(onClick = {
                     scope.launch {
                         failure = null
-                        try { seatList = wire.seatList(classCode) } catch (e: CancellationException) { throw e } catch (e: Exception) { failure = say(e) }
+                        try {
+                            if (ReadClass.classWay(wire, classCode) == ReadClass.Way.Card) pinCode = classCode else seatList = wire.seatList(classCode)
+                        } catch (e: CancellationException) { throw e } catch (e: Exception) { failure = say(e) }
                     }
-                }, enabled = classCode.isNotBlank()) { Text("Show names") }
+                }, enabled = classCode.isNotBlank()) { Text("Next") }
+                pinCode?.let { code ->
+                    PinStep(wire, code, onSeat = { got ->
+                        relay.vault.set(got.`class`.id, got.seatKey)
+                        homeSeats.add(SeatLink(got.`class`.id, got.seat.label, com.example.appname.plays.JoinCore.clean(code)))
+                        com.example.appname.plays.JoinHold.hold(null)
+                        asking = false
+                        pinCode = null
+                        attempt += 1
+                    })
+                }
                 seatList?.let { l ->
                     SectionHeader(l.`class`.name)
                     l.seats.forEach { s ->

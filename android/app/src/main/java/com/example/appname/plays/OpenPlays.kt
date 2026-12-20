@@ -113,7 +113,7 @@ class OpenPlaysApi(private val worker: WorkerApi) {
         ShareJson.decodeFromString(read(path, headers).decodeToString())
 
     /** The token rides the `x-invite` header, never the path. */
-    suspend fun openInvite(token: String): OpenInvite = decode("$p/open/invite", mapOf(INVITE_HEADER to token))
+    suspend fun openInvite(token: String): OpenInvite = decode("$p/open/invite", mapOf(INVITE_HEADER to token, "cache-control" to "no-store"))
 
     suspend fun finished(limit: Int? = null, cursor: String? = null): FinishedPage {
         val query = listOfNotNull(limit?.let { "limit=$it" }, cursor?.let { "cursor=${enc(it)}" })
@@ -160,6 +160,12 @@ object OpenPlaysView {
         if (millis <= 0) null
         else java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneOffset.UTC)
             .format(java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy", java.util.Locale.US))
+
+    /** A part is offered Take part only while it is open or silent. */
+    fun takeable(status: String): Boolean = status == "open" || status == "silent"
+
+    /** A claim lost to someone else's press: the invitation is read again and drawn as it stands now (walk WT-01). */
+    fun redrawsOn(e: Throwable): Boolean = (e as? PlaysException)?.code == "not_open"
 
     /** A part that has a take to hear. */
     fun hearable(invite: OpenInvite, part: String): Boolean = invite.takes.any { it.part == part }

@@ -468,8 +468,13 @@ fun ProductionScreen(
     // A TV plays back only (PLAYS-DESIGN §11.7): a shared production there is just a local one.
     val link = remember(id, links, television) { if (television) null else links[id] ?: sharing.linkOf(id) }
     val rec = records[id]
+    // Record opens at the part's first line with no take, here or on the Worker, so going on never records a kept line again (walk WT-04).
+    val record: (PartID) -> Unit = { part ->
+        val at = script?.let { s -> plays.store.production(id)?.let { Relay.firstOpenLine(part, it, s, sharing.records.value[id]?.chosen.orEmpty()) } }
+        if (at != null) onReplace(part, at) else onRecord(part)
+    }
     val sheet = if (link != null && script != null) {
-        remember(id, script) { SharedSheet(id, script, sharing, scope, context, onRecord) }
+        remember(id, script) { SharedSheet(id, script, sharing, scope, context) { part -> record(part) } }
     } else {
         null
     }
@@ -590,7 +595,7 @@ fun ProductionScreen(
             if (link != null && sheet != null) {
                 if (!sheet.reported) syncError?.let { item(key = "sync-error") { Column(Modifier.padding(horizontal = Spacing.S4.dp)) { ErrorLine(it) } } }
                 sharedCastRows(
-                    sheet, rec, me, pendingByPart, onRecord, onReplace, voiceChip = castHandle?.takeIf { !television }?.let { h -> { p: PartID -> VoiceChip(h, p, onClick = { pickingVoice = p }) } },
+                    sheet, rec, me, pendingByPart, record, onReplace, voiceChip = castHandle?.takeIf { !television }?.let { h -> { p: PartID -> VoiceChip(h, p, onClick = { pickingVoice = p }) } },
                     notSent = notSent[id], invited = invited, local = production, onReadTogether = { ReadTogetherButton(script) },
                     onEditCopy = {
                         scope.launch {
@@ -620,7 +625,7 @@ fun ProductionScreen(
                             // A TV plays back only (PLAYS-DESIGN §11.7): it draws each part's state and no verb.
                             verbs = !television,
                             voiceChip = castHandle?.takeIf { !television }?.let { h -> { VoiceChip(h, part.id, onClick = { pickingVoice = part.id }) } },
-                            onRecord = { onRecord(part.id) },
+                            onRecord = { record(part.id) },
                             onTake = { taking = part.id },
                             onLeaveSilent = { apply { Relay.leaveSilent(part.id, it, script) } },
                             onPutDown = { if (apply { Relay.putDown(part.id, it) }) haptics(Haptic.Selection) },
@@ -663,7 +668,7 @@ fun ProductionScreen(
                 onDismiss = { taking = null },
                 onTake = { name ->
                     taking = null
-                    if (apply { Relay.take(part, name, it, script) }) onRecord(part)
+                    if (apply { Relay.take(part, name, it, script) }) record(part)
                 },
             )
         }

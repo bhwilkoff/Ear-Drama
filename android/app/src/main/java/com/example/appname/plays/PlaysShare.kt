@@ -37,7 +37,7 @@ data class ShareLink(
 )
 
 @Serializable
-data class SeatLink(val classId: String, val label: String)
+data class SeatLink(val classId: String, val label: String, val code: String? = null)
 
 /** A maker with no account, credited by the name they gave (PLAYS-DESIGN §12.11): each must consent in person. */
 @Serializable
@@ -476,6 +476,9 @@ object PlaysShare {
         for (part in ownParts(rec, me)) {
             for (l in script.lines(PartID(part))) local.chosen[l.id]?.let { out[l.id] = it }
         }
+        // A take that passed through to this device before the Worker's record shows it stays chosen until the record does (walk WT-02).
+        val onWorker = rec.takes.map { it.id }.toSet()
+        for ((line, id) in local.chosen) if (out[line] == null && id !in onWorker) out[line] = id
         return out
     }
 
@@ -511,11 +514,21 @@ object PlaysShare {
                 heard = emptyMap(), loudness = null, peak = 0f, bleed = false,
             )
         }
-        val withTakes = local.copy(takes = local.takes + add)
+        // Read again before writing: a take that arrived on the pickup while these were fetched is on the device now, and is kept (walk WT-02).
+        val latest = store.production(localId) ?: return add.size
+        val withTakes = latest.copy(takes = latest.takes + add.filter { latest.take(it.id) == null })
         val chosen = mergedChosen(withTakes, script, rec, me)
-        store.save(withTakes.copy(chosen = chosen, listenedThrough = withTakes.listenedThrough && chosen == local.chosen))
+        store.save(withTakes.copy(chosen = chosen, listenedThrough = withTakes.listenedThrough && chosen == latest.chosen))
         return add.size
     }
+
+    /**
+     * The name the friends see for the director: the one typed in the Invite form, else the name already given to a part on
+     * this device (the web's Recording as). A director who typed it once is never nameless to the friends (walk WT-03).
+     */
+    fun directorName(typed: String?, local: Production): String? =
+        typed?.trim()?.takeIf { it.isNotEmpty() }
+            ?: local.parts.values.firstNotNullOfOrNull { it.performer?.trim()?.takeIf { n -> n.isNotEmpty() } }
 
     /** "Share": the Worker makes the record; the caller directs it. */
     suspend fun share(api: PlaysTransport, store: ShareStore, local: Production, script: PlayScript, displayName: String?): SharedRecord {
