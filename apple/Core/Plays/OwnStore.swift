@@ -184,8 +184,11 @@ nonisolated enum OwnFile {
     }
 
     /// What Open a File offers: text, Word, OpenDocument, RTF, a page, a PDF.
-    static let openTypes: [UTType] = [.plainText, .text, .rtf, .html, .pdf, UTType("org.openxmlformats.wordprocessingml.document"),
-                                      UTType("org.oasis.opendocument.text")].compactMap { $0 }
+    static let openTypes: [UTType] = [
+        .plainText, .text, .rtf, .html, .pdf,
+        UTType("org.openxmlformats.wordprocessingml.document") ?? UTType(importedAs: "org.openxmlformats.wordprocessingml.document", conformingTo: .data),
+        UTType("org.oasis.opendocument.text") ?? UTType(importedAs: "org.oasis.opendocument.text", conformingTo: .data),
+    ]
 
     /// A file's bytes as its words: by what the bytes are first, the name after.
     static func words(_ data: Data, name: String) throws -> String {
