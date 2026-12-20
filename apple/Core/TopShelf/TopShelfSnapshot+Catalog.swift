@@ -9,12 +9,12 @@ nonisolated extension TopShelfSnapshot {
     /// so a credited portrait rides the shelf only as the face Detail credits.
     /// The series' face, which Detail may not show, rides only when it owes none.
     static func make(from episodes: [EpisodeRow], pageFaces: [String: Face] = [:],
-                     limit: Int = limit) -> TopShelfSnapshot {
+                     left: [String: String] = [:], limit: Int = limit) -> TopShelfSnapshot {
         TopShelfSnapshot(items: episodes.prefix(limit).map { episode in
             let art = pageFaces[episode.id]?.art ?? (episode.seriesFace?.art).flatMap { $0.credit == nil ? $0 : nil }
             return Item(id: episode.id, title: episode.displayTitle, series: episode.seriesName,
                         artURL: art?.url(pixels: 500),
-                        link: link(forEpisode: episode.id))
+                        link: link(forEpisode: episode.id), left: left[episode.id])
         })
     }
 }
@@ -26,9 +26,9 @@ extension TopShelfSnapshot {
     /// Writes the Continue items into the App Group and tells tvOS to reload
     /// the shelf. Silent where the group is not provisioned (a plain Simulator
     /// run), so the app never fails over its Top Shelf.
-    static func publish(_ episodes: [EpisodeRow], pageFaces: [String: Face] = [:]) {
+    static func publish(_ episodes: [EpisodeRow], pageFaces: [String: Face] = [:], left: [String: String] = [:]) {
         guard let directory = groupContainer() else { return }
-        let snapshot = make(from: episodes, pageFaces: pageFaces)
+        let snapshot = make(from: episodes, pageFaces: pageFaces, left: left)
         if read(from: directory) == snapshot { return }
         do { try snapshot.write(to: directory) } catch { print("Top Shelf snapshot not written: \(error)"); return }
         TVTopShelfContentProvider.topShelfContentDidChange()

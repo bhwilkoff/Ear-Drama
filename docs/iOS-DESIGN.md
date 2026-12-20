@@ -446,14 +446,15 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   *"Can we combine the search and browse functionalities? It seems strange to have all of the filters without the ability to search and it seems strange to search without the ability to filter. I don't know that we need two different surfaces/pages at all."*).
   The Search tab is ONE page (`SearchScreen`, `apple/Shared/ListScreens.swift`): the `.searchable` field (the
   tab's own on iOS 26, prompt "Titles, people, spoken words"), then Browse's scope bar (Shows | Voices | Ear dramas),
-  then on Shows Browse's chips (Genre, Decade, Network, Has a script, Sort), pinned under the title as below. **With
+  then on Shows ONE filter control (§4.2b), pinned under the title as below. **With
   the field empty it is Browse as it was** (the rest of this rule). **With words in it** the Shows scope is §4.5's
   results, and the chips narrow them (`SearchNarrowing`, `apple/Core/Catalog/SearchFilters.swift`): Series by the
   series' genre, network, decade (its run overlaps it, Browse's rule) and script; episodes, Aired and Automatic
   transcript by their series' genre, network and script and by their own air date's decade. **While any filter is
   set, Your Scripts, People and the plays (Plays, Characters, Lines) leave**, and return when the filters are
-  cleared; a filtered search with nothing left offers Clear Filters. **Sort orders the Series section** (the catalog's
-  order for that sort). Typed, each chip's menu offers only the values the query's matches and the other filters
+  cleared; a filtered search with nothing left says "No matches for “q” with these filters." and offers Clear filters
+  (the web's words; with the field empty, "Nothing matches these filters."). **Sort orders the Series section** (the
+  catalog's order for that sort). Typed, the panel offers only the values the query's matches and the other filters
   leave, each with its count ("Comedy (12)"), so no offered choice yields nothing; "Has a script" leaves when none
   would. The Voices and Ear dramas scopes keep the names and titles the words begin (word prefix, as every search).
   `eardrama://search?q=&genre=&decade=&network=&script=1&sort=` and `eardrama://browse…` (and their https twins)
@@ -463,15 +464,12 @@ device. Audit frames: `build/qa/duo-audit/` (local).
     "Browse" title shows as on Home and Library", Browse being its own tab beside Search.
 - **§4.2 (Browse, the field empty)** (was Series) is a `List` of radio series (the plays
   moved to Record, §4.14, Decision 075: the Kind chip goes, and so does
-  every sentence below about plays in Browse), under a horizontally scrolling row of capsule chips,
-  as Archive Watch's iOS-DESIGN §4.2a: Kind, Genre, Decade, Network,
-  each a native `Menu` naming its current value, and "Has a script", a
-  toggle, then "Sort: Popular", a `Menu` of the orders that is never
-  filled and never cleared (an order, not a filter, as Archive Watch's
-  "Sort: Popular"). Sort is Popular (the default), A to Z, Most episodes, and Oldest first. Popular is the published `downloads` (contract §3.3): counted series first, most downloaded first, then every row without a count by `sortName`. A play has no count, so under Popular it sorts after every counted series; a catalog published before the field has no counts, so Popular is A to Z. Plays
+  every sentence below about plays in Browse), under one row of controls (§4.2b; *replaced* 2026-12-19: the row of
+  capsule menus, Genre, Decade, Network, a Has a script toggle and "Sort: Popular", each its own control, uncounted
+  while browsing). Sort is an order, not a filter, so it is never a chip and Clear leaves it. Sort is Popular (the default), A to Z, Most episodes, and Oldest first. Popular is the published `downloads` (contract §3.3): counted series first, most downloaded first, then every row without a count by `sortName`. A play has no count, so under Popular it sorts after every counted series; a catalog published before the field has no counts, so Popular is A to Z. Plays
   follow the series under every order. A chip that narrows the list is
   filled with the brand's blue (Decision 064), and Clear leads the row
-  once anything is set. The scope and chips are a bar under the navigation bar
+  once anything is set. The scope and the filter row are a bar under the navigation bar
   (`safeAreaBar` on 26, an inset whose material stops at the safe area
   before), or the list's own first row in a short window (§3.6i), over ONE
   `List` for every state, so the large "Search" title
@@ -483,7 +481,24 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   script: the plays, and the series with an episode whose `script` is
   set (contract §3.1). A play row is its title, then its author and
   part count, and pushes the play's page (`PlayRoute.script`). An empty
-  result offers Clear Filters.
+  result says "Nothing matches these filters." and offers Clear filters.
+- **§4.2b One Filters control on Search** (December 2026 audit, apple-listen redesign 3; the web's Filters, WEB-DESIGN §4.7a;
+  `FiltersControl`, `apple/Shared/FiltersControl.swift`; rules `FilterPanel`, `apple/Core/Catalog/FilterPanel.swift`). The
+  row under the scope bar is, left to right: **Clear filters** (only while a filter is set), **Filters** (**Filters · N**
+  with N filters in use, a sort other than Popular counting, as the web), then each set value as a chip that removes
+  itself (a Genre, Decade, Network or Has a script chip; a chip's mark is an x and VoiceOver says "Remove Genre Comedy").
+  Every chip and button is 44 pt tall. Filters opens a **sheet** on the iPhone and iPad (medium and large detents) listing
+  every facet as a section (Genre, Decade, Network, Has a script, Sort), each choice a row with its count and a check; a
+  press sets it, a press on a set one clears it, the counts redraw against the new set, and Done closes. Only choices
+  that leave results appear (the chosen one always stays); the counts are the query's matches when words are typed and
+  Browse's over every show when not (`SearchNarrowing`). The text toggle between shows and single recordings keeps its
+  44 pt press. The Genre-by-decade field in the results is a chart, not a control, and stays.
+- **§4.1 Resume leads Home** (December 2026 audit WK-10; `HomeResumeSection`, `apple/Shared/HomeResume.swift`; rule
+  `ResumeCard`, `apple/Core/Player/ResumeCard.swift`). When an episode is half heard (30 s in, not within 45 s of the end,
+  not finished) Home's first section is **Resume**: one grammar row, the show as its title, the episode and the time
+  left ("15 min left", "1 hr 5 min left") beneath, a part-played bar, a play mark; pressing anywhere on it plays from
+  where it stopped. Absent when nothing is in progress. **Continue** stays under On the air with the other started
+  episodes and skips the one Resume shows.
 - **§4.3g Item pages wear Home's hero** (Decision 081, Round 3 V7; owner, 2026-11-19: *"We need to continue making the app more visually appealing, both from the home screen perspective ... and the individual item perspective."* Shared rules: WEB-DESIGN §6.4g 1-7, binding over
   R11d's head-board sizes on these pages; skills `artwork-presentation-design`, `uniform-imagery-design`). The series, episode,
   person, play and finished ear drama pages open on `ItemHeadBoard`: the window at tier L across the board's top on a phone and a
