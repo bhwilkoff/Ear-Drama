@@ -825,6 +825,21 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   plays on one press (muted); web-fit green (run 50580900051). Frames read at 375 and 1440 in light and dark. The
   "Untitled" in the frame is the fixture's null episode title.
 
+### Tick 57, 2026-12-20 00:05 Mountain: the first Apple pass on real devices found two crashes in the make flow (1.2.59)
+- iPhone 12 (build 1.2.48, local debug): the FIRST Start Recording after the microphone was allowed crashed
+  (`installTap` on a 0 Hz input node, read from the crash log); rotating the phone with the studio open crashed
+  (`ReaderSpread` range); the signed-out cast sheet put two sign-in buttons above the parts and Take Part off
+  screen; Save a Copy produced `Two Doors.mp4`; "With Cue" truncated. All five fixed, each with a unit test and a
+  CI mutant (the plays check went red twice on the check's own scaffolding: a mutant that did not compile read as
+  passing; fixed). Passed: stranger first look, mic refusal, mic check, two real-mic takes, Put Down and re-take, a
+  typed play recorded by two parts to Recorded, Save a Copy (M4A validated with afinfo and ffprobe), Join
+  refusals, Home button mid-take, rotation.
+- Open: D3 (a take on a cue line showed Cancel for 2+ minutes, once, not reproducible); D6 (phone landscape with
+  the studio open: blank page and a dock over half the screen). Not tested: iPad (UI Automation passcode prompt:
+  never typed), Duo fold and its Recorded state, dead-mic refusal, share card, real room, class sign-in, audible
+  Listen Through, Apple TV show page and radio mode, the Mac's interactive studio. Report:
+  `DEVICE-PASS-APPLE.md`; 28 frames read.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

@@ -417,6 +417,14 @@ nonisolated enum ReaderMath {
         return ends.isEmpty ? -1 : ends.count - 1
     }
 
+    /// The pages a spread shows. A spread past the last page (the pager still on its old index while the layout is
+    /// rebuilt for a turned phone) shows none; `first..<last` with first past last aborts the app.
+    static func pages(spread: Int, per: Int, count: Int) -> Range<Int> {
+        let total = max(0, count)
+        let first = min(max(0, spread) * per, total)
+        return first..<min(first + per, total)
+    }
+
     /// The first page of the screen that shows `page`: spreads begin on even pages.
     static func spreadStart(_ page: Int, per: Int) -> Int { page / per * per }
 

@@ -627,3 +627,5 @@ Closed 2026-10-23: a way back to Now Playing (§5.4), Versions on Detail
 **E1 rules (2026-10-30, D4 review).** The player row carries Add to queue (`player-queue`). Share is deliberately absent: tvOS has no share sheet. Export is absent for the same reason (docs/EXPORT.md); the data exports from a phone. Stations after the evening ends: the Tonight card reads "Ended at ..." and "Replay from the start", and pressing it plays the first playable slot and opens Now Playing.
 
 Bring the next change back to a rule here, or bring a new rule first.
+
+**Device pass 2026-12-19** (`docs/audit/2026-12/DEVICE-PASS-APPLE.md`): Home, Search (Shows and Plays scopes) drew on Ben Bedroom from the launch doors with focus on Listen Live and on the first key. The TV has no make flow (it does not record); a show page, radio mode, Top Shelf Continue and the pairing screen were not reached because the doors reach none of them and nothing was pressed.

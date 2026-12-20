@@ -624,7 +624,7 @@ struct StudioTransport: View {
                     Button {
                         if let take = session.production.chosenTake(for: id) { Task { await session.playWithCue(take) } }
                     } label: {
-                        Label("With Cue", systemImage: "play.fill").frame(maxWidth: .infinity)
+                        Label("With Cue", systemImage: "play.fill").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.play(.way))
                     Button { model.keep() } label: {

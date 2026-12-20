@@ -441,3 +441,17 @@ struct ScriptReadingTests {
 }
 
 nonisolated private enum KeyTurnNone { static let value = ReaderMath.KeyTurn.none }
+
+struct ReaderSpreadTests {
+    /// iPhone 12, 2026-12-19: turning the phone with the studio open crashed in `ReaderSpread.body` (a range whose
+    /// start was past its end). A spread past the last page shows nothing; the rest are unchanged.
+    @Test func aSpreadPastTheLastPageShowsNone() {
+        #expect(ReaderMath.pages(spread: 0, per: 1, count: 5) == 0..<1)
+        #expect(ReaderMath.pages(spread: 4, per: 1, count: 5) == 4..<5)
+        #expect(ReaderMath.pages(spread: 1, per: 2, count: 5) == 2..<4)
+        #expect(ReaderMath.pages(spread: 2, per: 2, count: 5) == 4..<5)
+        #expect(ReaderMath.pages(spread: 7, per: 1, count: 5).isEmpty)
+        #expect(ReaderMath.pages(spread: 3, per: 2, count: 5).isEmpty)
+        #expect(ReaderMath.pages(spread: 0, per: 2, count: 0).isEmpty)
+    }
+}

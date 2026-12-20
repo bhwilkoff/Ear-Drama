@@ -7,6 +7,32 @@ import SwiftUI
 
 // MARK: - The cast sheet's sharing rows
 
+/// Invite, signed out: the refusal and the platform's sign-in, asked for when the person presses Invite, so the
+/// cast sheet's first screen is the parts (PLAYS-DESIGN §2.3 casting row: Take Part leads, Invite outlined).
+struct InviteSignInSheet: View {
+    @Environment(AccountStore.self) private var account
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: Spacing.s4) {
+                Text("Inviting needs an account.")
+                SignInButtons().frame(maxWidth: 320)
+            }
+            .padding(Spacing.s6)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        }
+        #if os(macOS)
+        .frame(minWidth: 360, minHeight: 240)
+        #else
+        .presentationDetents([.medium])
+        #endif
+        .onChange(of: account.isSignedIn) { _, signedIn in if signedIn { dismiss() } }
+        .accessibilityIdentifier("invite-sign-in")
+    }
+}
+
 /// Above the parts: Invite, and for a shared ear drama People
 /// and the facts the Worker gives. Publish asks the CC0 consent first (`ConsentSheet`).
 struct SharedProductionSection: View {
@@ -23,6 +49,7 @@ struct SharedProductionSection: View {
     @State private var notNow = false
     @State private var age = AgeQuestion()
     @State private var deleting = false
+    @State private var signingIn = false
     @State private var sharing: InviteLink?
     @Environment(\.dismiss) private var dismiss
 
@@ -45,15 +72,19 @@ struct SharedProductionSection: View {
                     .buttonStyle(.play(.way))
                     if script.isOwn { Text(OwnShare.readers).font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted) }
                 } else {
-                    Text("Inviting needs an account.")
-                    if script.isOwn { Text(OwnShare.readers).font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted) }
-                    SignInButtons()
+                    VStack(alignment: .leading, spacing: Spacing.s2) {
+                        Button("Invite") { signingIn = true }
+                            .buttonStyle(.play(.way))
+                        Text("Inviting needs an account.").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
+                        if script.isOwn { Text(OwnShare.readers).font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted) }
+                    }
                 }
                 if let refusal = shared.refusal(production.id) {
                     Label(refusal, systemImage: "exclamationmark.triangle").foregroundStyle(Color.semanticError)
                 }
             }
             .disabled(shared.busy.contains(production.id))
+            .sheet(isPresented: $signingIn) { InviteSignInSheet() }
             .ageQuestion(age)
             .alert("Invite", isPresented: $naming) {
                 TextField("Your name", text: $name)

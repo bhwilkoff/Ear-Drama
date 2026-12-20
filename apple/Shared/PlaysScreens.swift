@@ -460,6 +460,7 @@ struct CastSheet: View {
     let replace: (PartID, String) -> Void
     @Environment(PlaysLibrary.self) private var plays
     @Environment(SharedPlays.self) private var shared
+    @Environment(AccountStore.self) private var account
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var taking: PartID?
     @State private var performer = ""
@@ -504,8 +505,11 @@ struct CastSheet: View {
                 ListenThrough(production: production, script: script, elsewhere: elsewhere, leads: lead == .listen)
             }
             .modifier(CastColumnRows(on: sizeClass == .regular))
-            SharedProductionSection(production: production, script: script)
-                .modifier(CastColumnRows(on: sizeClass == .regular))
+            let inviteAfter = !account.isSignedIn && plays.store.share(production.id) == nil
+            if !inviteAfter {
+                SharedProductionSection(production: production, script: script)
+                    .modifier(CastColumnRows(on: sizeClass == .regular))
+            }
             Section {
                 PartGrid {
                     ForEach(PlaysShare.castParts(script, rec)) { part in
@@ -520,6 +524,10 @@ struct CastSheet: View {
                 .plainRow()
             } footer: {
                 if let refusal { Text(verbatim: refusal).foregroundStyle(Color.semanticError).padding(.horizontal, Spacing.s4) }
+            }
+            if inviteAfter {
+                SharedProductionSection(production: production, script: script)
+                    .modifier(CastColumnRows(on: sizeClass == .regular))
             }
             if let rec, PlaysShare.published(rec) {
                 ChangeLinesSection(production: production, script: script, rec: rec, replace: replace)

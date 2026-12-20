@@ -1283,9 +1283,8 @@ private struct ReaderSpread: View {
 
     var body: some View {
         if let layout = model.layout {
-            let first = spread * model.per
             HStack(spacing: ReaderModel.gutter) {
-                ForEach(first..<min(first + model.per, layout.pageCount), id: \.self) { page in
+                ForEach(ReaderMath.pages(spread: spread, per: model.per, count: layout.pageCount), id: \.self) { page in
                     ReaderPageView(model: model, layout: layout, page: page)
                 }
             }
