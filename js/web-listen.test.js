@@ -78,5 +78,39 @@ function ok(cond, name) { if (cond) console.log(`ok ${name}`); else { failures++
   ok(!/id="search-body" aria-live/.test(index), 'the search results are not a live region');
   ok(!/id="mini-open"[^>]*aria-label/.test(index), "the mini player's name is what is playing");
 
+
+  /* P12 (December 2026 audit): the listening remainder. */
+  const radioCss = (css.match(/\.radio-mode\.chrome-off \.np-chrome \{[^}]*\}/) || [''])[0];
+  ok(/opacity: 0/.test(radioCss) && !/visibility: hidden/.test(radioCss), 'radio mode fades its chrome without removing it from the accessibility tree (WL-18)');
+  ok(!/f\.matches\(':focus-visible'\)/.test(app), 'any focus inside the radio chrome brings it back (WL-18)');
+  ok(/if \(!t\.closest\('#player, #now-playing'\)\) return;/.test(app), 'the single-letter player keys act only inside the player (WL-36)');
+  ok(!/role: 'gridcell'|role: 'columnheader'|role: 'grid'/.test(app), 'the decade chart is links, not a broken grid (WL-35)');
+  ok(!/\\25BE|\\25B4/.test(css), "Stations' disclosure arrows are drawn, not text glyphs (GL-17)");
+  ok(/MutationObserver[\s\S]{0,160}attributeFilter: \['data-theme'\]/.test(app), 'the radio is drawn again when the theme changes (GL-18)');
+  ok(/nearest\(ev, true\)/.test(read('js/radio.js')) && /ev\.timeStamp - wheeledAt < 150/.test(read('js/radio.js')), 'the knobs take the wheel only inside the drawn knob, one step per burst (GL-19)');
+  ok(/'No recording of this broadcast is in the catalog\.'/.test(app) && /heard \? \[playBtn, queueBtn, shareBtn\]/.test(app), 'an episode with no recording opens without Play (WL-27)');
+  ok(/API\.searchPeople\(q, Infinity\)/.test(app) && /pagedRows\('rpe-h'/.test(app) && /pagedRows\(`\$\{ids\}-p-h`/.test(app), 'People and Plays page with Show more (WL-25)');
+  ok(/API\.searchPeople\(q, Infinity\)\.then/.test(app) && !/all\.filter\(p => \{ const t = API\.tokens/.test(app), 'the Voices search covers every person, not the 300 most heard (WL-26)');
+  ok(/href: `\?view=stations&evening=/.test(app) && /'Play the first show'/.test(app), "Surprise's evening opens that evening on Stations (WL-29)");
+  ok(/This room has ended\./.test(read('js/together-ui.js')) && /room\.notice === 'room_ended'/.test(app), 'a guest whose room ended is told outside the sheet (WL-31)');
+  ok(!/Volume leveling/.test(app), 'one name for Level volume (WL-34)');
+  for (const page of ['credits', 'delete-account', 'privacy', 'schools', 'security', 'support', 'takedown']) {
+    ok(/theme-color" content="#0F0F11"/.test(read(`${page}/index.html`)), `${page}'s dark browser bar is the app's (WL-39)`);
+  }
+  ok(!/iconColor": "#E3384B"/.test(read('tv/webos/appinfo.json')), 'the webOS icon color is not the recording red (GL-20)');
+
+  /* WL-37: run the SHIPPED js/compat.js as a page on the live site, then on this machine. */
+  const doorsOn = (hostname, search, flag) => {
+    const kept = [];
+    const win = { location: { protocol: 'https:', hostname, search, pathname: '/', hash: '' },
+      localStorage: { getItem: () => flag || null }, history: { state: null, replaceState: (_s, _t, url) => kept.push(url) } };
+    win.window = win;
+    vm.runInNewContext(read('js/compat.js'), { ...win, AbortSignal: { timeout: () => 0 }, Element: null, Document: null, DocumentFragment: null, URLSearchParams, setTimeout });
+    return kept;
+  };
+  ok(doorsOn('eardrama.org', '?item=x&mute=1&door_seconds=5')[0] === '/?item=x', 'a shared link carrying a harness door loses it on the live site');
+  ok(doorsOn('127.0.0.1', '?mute=1').length === 0, 'control: the doors stay on this machine');
+  ok(doorsOn('eardrama.org', '?mute=1', '1').length === 0, 'control: a bench sets ed.doors and keeps them');
+
   process.exit(failures ? 1 : 0);
 })();

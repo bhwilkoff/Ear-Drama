@@ -26,12 +26,8 @@ ACCENT = (0xA7, 0xBF, 0xD6, 255)     # color.brand.primary.dark
 TEXT = (0xEB, 0xEB, 0xEB, 255)       # broadcast-safe text (no channel above 235)
 MUTED = (0xA2, 0xA9, 0xB4, 255)      # color.brand.textMuted.dark
 
-# (path, width, height). Sizes are each vendor's required slot.
+# (path, width, height). Sizes are each vendor's required slot. The webOS and Tizen art is tools/render-tv-icons.py's.
 PLACEHOLDERS = [
-    ("tv/webos/icon.png", 80, 80),            # LG: app icon
-    ("tv/webos/largeIcon.png", 130, 130),     # LG: large icon
-    ("tv/webos/splash.png", 1920, 1080),      # LG: splash background
-    ("tv/tizen/icon.png", 512, 423),          # Samsung: TV app icon
     ("roku/images/poster_fhd.png", 540, 405),  # Roku: channel poster, FHD
     ("roku/images/poster_hd.png", 290, 218),   # Roku: channel poster, HD
     ("roku/images/splash_fhd.png", 1920, 1080),

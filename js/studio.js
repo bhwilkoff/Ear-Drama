@@ -365,7 +365,10 @@ const Studio = (() => {
       if (ph.kind === 'runReview') {
         const n = s.runTakes().length;
         transport.replaceChildren(
-          el('button', { type: 'button', class: 'btn btn-way', dataset: { act: 'discard' }, onclick: () => s.discardRun() }, 'Discard the run'),
+          el('button', { type: 'button', class: 'btn btn-way', dataset: { act: 'discard' }, onclick: () => {
+            // eslint-disable-next-line no-alert
+            if (confirm(`Discard ${n === 1 ? '1 take' : `${num.format(n)} takes`} of this run?`)) s.discardRun();
+          } }, 'Discard the run'),
           el('button', { type: 'button', class: 'btn btn-primary', dataset: { act: 'keep' }, onclick: () => core.keep() },
             icon('check', 'i-inline'), n === 1 ? 'Keep 1 take' : `Keep ${num.format(n)} takes`));
         return;
@@ -447,7 +450,10 @@ const Studio = (() => {
             el('button', { type: 'button', class: 'pl-play-dot', 'aria-label': `Play take ${k + 1}`, disabled: s.isBusy(), onclick: () => hear(t) }, icon('play')),
             el('button', { type: 'button', class: 'btn btn-way st-cue', disabled: !s.started || busy, onclick: () => s.playWithCue(t) }, 'With cue'),
             on ? el('span', { class: 'st-del-gap' }) : el('button', { type: 'button', class: 'icon-btn st-del', 'aria-label': `Delete take ${k + 1}`, title: `Delete take ${k + 1}`,
-                                                                       disabled: busy, onclick: async () => { await core.deleteTake(t); } }, icon('trash')));
+                                                                       disabled: busy, onclick: async () => {
+                                                                         // eslint-disable-next-line no-alert
+                                                                         if (confirm(`Delete take ${k + 1}?`)) await core.deleteTake(t);
+                                                                       } }, icon('trash')));
         })));
         const c = C.chosenTake(s.production, lid);
         // Where the kept take is, for a seat or a member: the relay's own words (§12.11; PLAYS-DESIGN §2.16 rule 5).

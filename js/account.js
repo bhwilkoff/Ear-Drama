@@ -234,20 +234,24 @@ const AccountUI = (() => {
       msg);
   }
 
-  /** Sign out asks what this device keeps of the listening: Keep, or Clear (Decision 099). `after` runs once it is done. */
+  let eraser = null;
+  /** The page's own way to erase the making kept here: Clear at sign-out runs it after the listening is cleared (H7). */
+  function setEraser(fn) { eraser = fn; }
+
+  /** Sign out asks what this device keeps: Keep on this device, or Clear this device (Decision 099, H7). `after` runs once it is done. */
   function leave(after) {
     const d = el('dialog', { class: 'account-sheet', 'aria-labelledby': 'signout-h' });
     const go = (keep) => async () => {
       d.close();
       if (hasSync) await Sync.signOut(keep); else await acct.signOut();
+      if (!keep && eraser) { try { await eraser(); } catch (e) { console.error(e); } }
       after();
     };
     d.addEventListener('close', () => d.remove());
     d.append(el('h2', { id: 'signout-h', class: 'section-header' }, 'Sign out'),
-      el('p', { class: 'body' }, 'Keep or clear what this device has played?'),
       el('div', { class: 'actions' },
-        el('button', { type: 'button', class: 'btn btn-primary', onclick: go(true) }, 'Keep'),
-        el('button', { type: 'button', class: 'btn', onclick: go(false) }, 'Clear'),
+        el('button', { type: 'button', class: 'btn btn-primary', onclick: go(true) }, 'Keep on this device'),
+        el('button', { type: 'button', class: 'btn', onclick: go(false) }, 'Clear this device'),
         el('button', { type: 'button', class: 'btn btn-ghost', onclick: () => d.close() }, 'Cancel')));
     document.body.append(d);
     d.showModal();
@@ -314,5 +318,5 @@ const AccountUI = (() => {
   const deleteBox = document.getElementById('delete-account');
   if (deleteBox) mountDeletePage(deleteBox);
 
-  return { paintRow, openSheet, mountDeletePage };
+  return { paintRow, openSheet, mountDeletePage, setEraser };
 })();

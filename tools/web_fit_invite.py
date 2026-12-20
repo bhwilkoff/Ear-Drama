@@ -87,6 +87,8 @@ CHECK = r"""(() => {
     if (!vis('view-invite')) bad.push('invitation not shown');
     if (q('#invite-body .pl-part') !== 8) bad.push('parts drawn: ' + q('#invite-body .pl-part'));
     if (q('#invite-body .pl-play-dot')) bad.push('a play control: takes pass through to the director (Decision 082)');
+    if (out && !/Taking a part needs an account\./.test(document.getElementById('invite-body').textContent)) bad.push('signed out, the page does not say before the press that taking a part needs an account');
+    if (!out && /Taking a part needs an account\./.test(document.getElementById('invite-body').textContent)) bad.push('signed in, the page says taking a part needs an account');
     const take = [...document.querySelectorAll('#invite-body .pl-part-acts .btn')].filter(b => b.textContent.trim() === 'Take part').length;
     if (take !== 5) bad.push('Take part buttons: ' + take);
     const heldCard = document.querySelector('#invite-body .pl-part[data-state=recording]');
@@ -139,7 +141,8 @@ FRAMES = [  # name, path, kind, ready, signed
     ('invite-out', '/?view=invite&mute=1', 'invite', r'Take part', False),
     ('invite-in', '/?view=invite&mute=1', 'invite', r'Take part', True),
     ('invite-gone', '/?view=invite&mute=1', 'gone', r'has ended', False),
-    ('invite-take', '/?view=invite&mute=1', 'invite-take', r'Taking a part needs an account', False),
+    # The page says it once before the press (W28); the sheet says it again.
+    ('invite-take', '/?view=invite&mute=1', 'invite-take', r'(?s)Taking a part needs an account.*Taking a part needs an account', False),
     ('dramas', '/?view=search&scope=dramas&mute=1', 'dramas', r'Newest first', False),
     ('drama', '/?drama=d0&mute=1', 'drama', r'Play', False),
     ('drama-wait', '/?drama=d1&mute=1', 'preparing', r'still being prepared', False),

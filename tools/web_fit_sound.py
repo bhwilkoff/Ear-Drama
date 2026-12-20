@@ -174,6 +174,14 @@ def main():
             if not wait("document.querySelector('.sb-chips button')", 'the categories', 10): return
             fit('studio')
             shot('studio')
+            # Adding a sound where none is printed is a button, not a gesture (W19): it asks for the line, and Cancel puts it back.
+            if not ev("[...document.querySelectorAll('.sb-dock button')].some(b => b.dataset.act === 'add-sound' && b.getAttribute('aria-label') === 'Add a sound' && b.getBoundingClientRect().height >= 43.5)"): bad('the dock has no Add a sound button of 44 px')
+            else:
+                ev("document.querySelector('.sb-dock [data-act=\"add-sound\"]').click()")
+                if not wait("/Tap the line it starts on\\./.test(document.querySelector('.sb-dock').textContent)", 'the Add a sound pick', 5): return
+                ev("[...document.querySelectorAll('.sb-dock button')].find(b => b.textContent === 'Cancel').click()")
+                if not wait("document.querySelector('.sb-dock [data-act=\"add-sound\"]')", 'the dock after Cancel', 5): return
+                close_board()
             if not board(): return
             if not wait("[...document.querySelectorAll('.sb-chips button')].length === 4", 'the pack categories and Mine', 10): return
             chips = json.loads(ev("JSON.stringify([...document.querySelectorAll('.sb-chips button')].map(b => b.textContent))"))

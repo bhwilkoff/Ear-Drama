@@ -900,6 +900,27 @@ test('search page: four destinations, no Browse, Browse links forward to Search'
   assert(!/href: `?view=browse|href: '\?view=browse/.test(js), 'no link in the app opens ?view=browse');
 });
 
+test('stale tab: past the last slot refetches the stations once, and dropCatalog reads the network again (WL-19)', async () => {
+  const realFetch = globalThis.fetch;
+  const calls = [];
+  const slot = (a, b) => ({ utc_start: a, utc_end: b });
+  const old = { stations: [{ genre: 'g', name: 'N', slots: [slot('2026-01-01T00:00:00Z', '2026-01-04T00:00:00Z')] }] };
+  const fresh = { stations: [{ genre: 'g', name: 'N', slots: [slot('2026-01-04T00:00:00Z', '2026-01-08T00:00:00Z')] }] };
+  globalThis.fetch = async (url) => { calls.push(String(url)); const body = calls.length === 1 ? old : fresh; return { ok: true, status: 200, json: async () => body }; };
+  try {
+    API.dropCatalog();
+    const now = Date.parse('2026-01-05T00:00:00Z');
+    const list = await API.stations(now);
+    assertEq(calls.length, 2, 'a station list that ended before now is fetched again');
+    assertEq(list[0].slots[0].utc_start, '2026-01-04T00:00:00Z', 'the fresh list is what comes back');
+    await API.stations(now);
+    assertEq(calls.length, 2, 'control: a current list is served from the page, not refetched');
+    API.dropCatalog();
+    await API.stations(now);
+    assertEq(calls.length, 3, 'dropCatalog makes the next read go to the network');
+  } finally { globalThis.fetch = realFetch; API.dropCatalog(); }
+});
+
 // --- RUNNER ----------------------------------------------------------
 
 async function run() {

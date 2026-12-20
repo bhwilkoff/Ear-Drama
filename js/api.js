@@ -45,6 +45,9 @@ const API = (() => {
 
   const cache = new Map();
 
+  /** A page left open for hours: the next read of any published file goes to the network again (WL-19). */
+  function dropCatalog() { cache.clear(); }
+
   class DataError extends Error {
     constructor(kind, message) { super(message); this.kind = kind; }
   }
@@ -1300,10 +1303,16 @@ const API = (() => {
   /* ---- Genre stations (contract §8, R10): published back to back on the one clock ---- */
 
   /** The published stations, [{ genre, name, slots }], or [] when none is published. */
-  async function stations() {
+  async function stations(now = Date.now()) {
     try {
-      const d = await getJSON('stations.json');
-      return Array.isArray(d.stations) ? d.stations : [];
+      let d = await getJSON('stations.json');
+      let list = Array.isArray(d.stations) ? d.stations : [];
+      if (list.length && !list.some(s => (s.slots || []).some(x => Date.parse(x.utc_end) > now))) {
+        cache.delete('stations.json'); cache.delete('tonight.json');
+        d = await getJSON('stations.json');
+        list = Array.isArray(d.stations) ? d.stations : [];
+      }
+      return list;
     } catch (e) {
       if (e.kind === 'missing') return [];
       throw e;
@@ -2057,7 +2066,7 @@ const API = (() => {
     rooms, read, plays, isOffline, offlineLine,
     DataError, dataBase, getJSON, fnv1a, shardOf, tokens, termFile, rowsOf, byDownloads, artOf, artURL, ART_STEPS, wideAspect, artAspect, artShape, cropRect, cropBlobURL,
     monogram, blockSize, nameStep, headNameStep, windowFill, eventParts, RUN_AXIS, runSpan, runBars, undatedBare, azLetter, azLetters, gradeOf, SHOW_MIN, isShow, decadesOf, networksOf, filterActive, browseFilter, episodeKept, sortSeries, genreOrder, dayYears, nightShows, decadeField, fieldSide, pathQuery, shareLink,
-    manifest, seriesIndex, leadPicture, artRow, galleryOf, seriesLead, playLead, onAirOf, episodeFacts, mediumDate, titleDates, looksLikeIdentifier, recordingLabel, recordingNamed, safeLink, aboutParagraphs, aboutLink, showFacts, recordingFacts, listen, thisDay, onThisDay, episodesByIds, sameDay, listenShelves, homeShelves, homeShows, resumeCard, resumeLeft, uploadTagged, placeholderTitle, LENGTH_BANDS, seriesPage, episodeDetail, showPlayTarget, arcOf,
+    dropCatalog, manifest, seriesIndex, leadPicture, artRow, galleryOf, seriesLead, playLead, onAirOf, episodeFacts, mediumDate, titleDates, looksLikeIdentifier, recordingLabel, recordingNamed, safeLink, aboutParagraphs, aboutLink, showFacts, recordingFacts, listen, thisDay, onThisDay, episodesByIds, sameDay, listenShelves, homeShelves, homeShows, resumeCard, resumeLeft, uploadTagged, placeholderTitle, LENGTH_BANDS, seriesPage, episodeDetail, showPlayTarget, arcOf,
     forwarding, forwardingOf,
     searchSeries, searchEpisodeNumbers, searchDocs, rightsLine,
     personPage, lifeYears, personGroups, searchPeople, voices,

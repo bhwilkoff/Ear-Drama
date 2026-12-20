@@ -27,4 +27,23 @@
       };
     }
   });
+  // Harness doors (?mute, ?door_seconds, ?radio, ?a11y, ?offline, ?diag, ?kokoro_manifest) are no-ops on the live
+  // site: a shared link carrying one would otherwise silence or redirect whoever opens it (WL-37). They work on this
+  // machine, on a private network address, and where localStorage 'ed.doors' is '1' (a device bench).
+  try {
+    var loc = window.location;
+    var here = /^https?:$/.test(loc.protocol)
+      && !/^(localhost|127\.\d+\.\d+\.\d+|\[::1\]|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|[^.]+\.local)$/.test(loc.hostname)
+      && window.localStorage.getItem('ed.doors') !== '1';
+    if (here && loc.search) {
+      var doors = ['mute', 'door_seconds', 'radio', 'a11y', 'offline', 'diag', 'kokoro_manifest'];
+      var q = new URLSearchParams(loc.search);
+      var had = false;
+      doors.forEach(function (k) { if (q.has(k)) { q.delete(k); had = true; } });
+      if (had) {
+        var rest = q.toString();
+        window.history.replaceState(window.history.state, '', loc.pathname + (rest ? '?' + rest : '') + loc.hash);
+      }
+    }
+  } catch (e) { /* a blocked store or history: the doors stay as they were */ }
 })();

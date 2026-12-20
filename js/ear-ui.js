@@ -46,7 +46,7 @@ const EarUI = (() => {
   const speedWas = () => { try { return Number(localStorage.getItem(SPEED_KEY)) || E.SPEED; } catch { return E.SPEED; } };
   const speedIs = (x) => { try { localStorage.setItem(SPEED_KEY, String(x)); } catch { /* kept for this page only */ } };
 
-  /* ---- The door (§4.5): Record this on an episode with a transcript and no script ---- */
+  /* ---- The door (§4.5): Cast this episode on an episode with a transcript and no script ---- */
 
   /** This device's script of an episode, by the id it has now or one it had when the casting began. */
   async function kept(id) {
@@ -58,7 +58,7 @@ const EarUI = (() => {
     return (fwd && rows.find(r => fwd.resolve(r.episode) === id)) || null;
   }
   /**
-   * Puts Record this in `box` once it is sure to open: the transcript's times were read, or the casting
+   * Puts Cast this episode in `box` once it is sure to open: the transcript's times were read, or the casting
    * was begun on this device. Nothing otherwise, and nothing is said: 88% of episodes have no transcript.
    */
   async function door(box, d, helpers) {
@@ -67,7 +67,7 @@ const EarUI = (() => {
       if (!(await kept(d.id).catch(() => null)) && E.refusalOf(O.fromCues(await API.transcriptCues(d.transcript)))) return;
     } catch { return; }
     if (!box.isConnected) return;
-    box.append(helpers.el('span', { class: 'start-drama' }, helpers.el('a', { class: 'btn ear-drama-only', href: `?cast=${encodeURIComponent(d.id)}` }, 'Record this')));
+    box.append(helpers.el('span', { class: 'start-drama' }, helpers.el('a', { class: 'btn ear-drama-only', href: `?cast=${encodeURIComponent(d.id)}` }, 'Cast this episode')));
     box.hidden = false;
   }
 
@@ -76,13 +76,13 @@ const EarUI = (() => {
   /** A state in the page's own bar: on a phone the tab bar is away, so there is always a way out. */
   function state(body, id, box) {
     body.replaceChildren(h.el('div', { class: 'os ec' },
-      kit.bar({ out: 'close', outLabel: 'Close', onOut: () => kit.goBack(`?item=${encodeURIComponent(id)}`), titles: h.el('p', { class: 'body-strong rd-title' }, 'Record this'), primary: null }),
+      kit.bar({ out: 'close', outLabel: 'Close', onOut: () => kit.goBack(`?item=${encodeURIComponent(id)}`), titles: h.el('p', { class: 'body-strong rd-title' }, 'Cast by ear'), primary: null }),
       h.el('div', { class: 'ec-state' }, box)));
   }
 
   async function open(body, my, id) {
-    $('own-h').textContent = 'Record this';
-    h.setTitle('Record this');
+    $('own-h').textContent = 'Cast by ear';
+    h.setTitle('Cast by ear');
     if (document.documentElement.classList.contains('tv')) { h.navigate(`?item=${encodeURIComponent(id)}`, true); return; }
     state(body, id, h.stateBox('loading'));
     let d, rec, doc, seriesName = null, taken = [], cues = null;
