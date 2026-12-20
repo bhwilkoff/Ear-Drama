@@ -79,10 +79,10 @@ class ScriptImportTest {
   <text:p>Caf&#xe9; &amp; co</text:p></office:text></office:body></office:document-content>"""
     private val odtWant = "THE PLAY\nANNA\tWho is there?\nSay it   again.\n\nBEN\tOnly me.\nCafé & co"
 
-    private val rtf = """{\rtf1\ansi\ansicpg1252\deff0{\fonttbl{\f0 Arial;}}{\colortbl;\red0\green0\blue0;}{\stylesheet{\s0 Normal;}}{\info{\title SECRET}}{\*\generator Word;}\pard\b ANNA\b0\tab Who is there?\par (A knock.)\par\par BEN\tab Caf\'e9 舒? and \u-10179?\u-8976?\uc0\u233 x\line Next\par {\pict\wmetafile8 deadbeef}{\header HEADTEXT}\trowd\intbl A\cell B\cell\row\pard Last \{ok\} \\ done\par}"""
+    private val rtfText = """{\rtf1\ansi\ansicpg1252\deff0{\fonttbl{\f0 Arial;}}{\colortbl;\red0\green0\blue0;}{\stylesheet{\s0 Normal;}}{\info{\title SECRET}}{\*\generator Word;}\pard\b ANNA\b0\tab Who is there?\par (A knock.)\par\par BEN\tab Caf\'e9 \u8212? and \u-10179?\u-8976?\uc0\u233 x\line Next\par {\pict\wmetafile8 deadbeef}{\header HEADTEXT}\trowd\intbl A\cell B\cell\row\pard Last \{ok\} \\ done\par}"""
     private val rtfWant = "ANNA\tWho is there?\n(A knock.)\n\nBEN\tCafé — and 📰éx\nNext\nA\tB\nLast {ok} \\ done"
 
-    private val html = """<!DOCTYPE html><html><head><title>TITLE</title></head><body><style>p{color:red}</style><script>var x = "<p>no</p>";</script>
+    private val htmlText = """<!DOCTYPE html><html><head><title>TITLE</title></head><body><style>p{color:red}</style><script>var x = "<p>no</p>";</script>
 <h1>THE PLAY</h1>
 <p><b>ANNA:</b> Who is there?</p>
 <p><br></p>
@@ -96,46 +96,73 @@ rows</pre><div>Caf&eacute; &#233; &#xE9;</div></body></html>"""
     private fun words(b: ByteArray, name: String): String? = (text(b, name) as? OwnText.Read)?.text
     private fun why(b: ByteArray, name: String): String? = (text(b, name) as? OwnText.Refused)?.why
 
-    /** Every case, each answered as the words or the refusal; the failures it finds, by name. */
-    private fun suite(): List<String> {
-        val fails = mutableListOf<String>()
-        fun eq(got: Any?, want: Any?, name: String) { if (got != want) fails += "$name\n   got  $got\n   want $want" }
-        for (deflated in listOf(false, true)) {
-            val tag = if (deflated) "deflated" else "stored"
-            eq(words(zipOf(deflated, *docxFiles), "play.docx"), docxWant, "docx $tag: paragraphs, tabs, breaks, tables; no comments, header, footnote, bold or deleted text")
-            val odtFile = zipOf(deflated, "mimetype" to "application/vnd.oasis.opendocument.text", "content.xml" to odt, "meta.xml" to "<m>META</m>")
-            eq(words(odtFile, "play.odt"), odtWant, "odt $tag: paragraphs, breaks, spaces, cells; no comment, note or styles")
-        }
-        eq(words(rtf.toByteArray(Charsets.ISO_8859_1), "play.rtf"), rtfWant, "rtf: par, line, tab, hex and unicode escapes, the groups to skip, a table row")
-        eq(words(html.toByteArray(), "play.html"), htmlWant, "html: block elements are lines, scripts and styles are not read, a row is cells between tabs")
-        eq(words("<p>ANNA: Hi.</p>".toByteArray(), "notes.txt"), "<p>ANNA: Hi.</p>", "a .txt without a doctype is text as it is")
-        eq(words("<!doctype html><p>ANNA: Hi.</p>".toByteArray(), "notes.txt"), "ANNA: Hi.", "a page with a doctype is read as a page whatever its name")
-        eq(words("ANNA: Hi.\nBEN: Yo.\n".toByteArray(), "play.txt"), "ANNA: Hi.\nBEN: Yo.\n", "plain text is read as it was")
-        eq(why("%PDF-1.4\n".toByteArray(), "x.pdf"), "pdf", "a PDF is named, by its bytes")
-        eq(why("plain".toByteArray(), "x.pdf"), null, "a PDF by name alone is not guessed")
-        eq(why(zipOf(false, "a.txt" to "x"), "x.docx"), "unreadable", "a ZIP that is not a document is refused")
-        val broken = zipOf(true, *docxFiles)
-        val at = String(broken, Charsets.ISO_8859_1).indexOf("word/document.xml") + 17
-        eq(why(broken.copyOf(at + 100), "x.docx"), "unreadable", "a ZIP cut short is refused")
-        val lie = broken.copyOf()
-        for (i in at until at + 40) lie[i] = (lie[i].toInt() xor 0xff).toByte()
-        eq(why(lie, "x.docx"), "unreadable", "a deflate stream that is not one is refused")
-        eq(why(zipOf(false, "word/document.xml" to w("<w:p/>")), "x.docx"), "empty", "a document with no words is refused")
-        eq(why(ByteArray(5 * 1024 * 1024 + 1), "x.docx"), "too_big", "a file over 5 MB is refused before it is read")
-        val huge = "<w:document><w:body><w:p><w:r><w:t>".toByteArray() + ByteArray(33 * 1024 * 1024) { 'a'.code.toByte() } + "</w:t></w:r></w:p></w:body></w:document>".toByteArray()
-        eq(why(zip(mapOf("word/document.xml" to huge), true), "x.docx"), "unreadable", "an entry that inflates past 32 MB is refused")
-        eq(ScriptImport.fromHtml("<p>a</p>\n  <p>b</p>"), "a\nb", "whitespace between blocks makes no line")
-        val nested = w("<w:p><w:r><w:t>x</w:t></w:r></w:p><w:tbl><w:tr><w:tc><w:tbl><w:tr><w:tc><w:p><w:r><w:t>in</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:tc><w:tc><w:p><w:r><w:t>out</w:t></w:r></w:p></w:tc></w:tr></w:tbl>")
-        eq(words(zipOf(false, "word/document.xml" to nested), "n.docx"), "x\nin\tout", "a table inside a cell stays in it")
-        eq(words(zipOf(false, *docxFiles), "a.zip"), docxWant, "a Word file is known by what is in it, not its name")
-        eq(words("ANNA: Hi.".toByteArray(), "x.docx"), "ANNA: Hi.", "a .docx name over plain text is read as text")
-        return fails
+    private class Fails {
+        val list = mutableListOf<String>()
+        fun eq(got: Any?, want: Any?, name: String) { if (got != want) list += "$name\n   got  $got\n   want $want" }
     }
 
-    @Test fun everyFormatReadsAsTheScript() {
-        val fails = suite()
-        assertTrue(fails.joinToString("\n"), fails.isEmpty())
-    }
+    private val groups: Map<String, (Fails) -> Unit> = linkedMapOf(
+        "docxStored" to { f -> f.eq(words(zipOf(false, *docxFiles), "play.docx"), docxWant, "docx stored") },
+        "docxDeflated" to { f -> f.eq(words(zipOf(true, *docxFiles), "play.docx"), docxWant, "docx deflated") },
+        "odtStored" to { f -> f.eq(words(zipOf(false, "mimetype" to "application/vnd.oasis.opendocument.text", "content.xml" to odt, "meta.xml" to "<m>META</m>"), "play.odt"), odtWant, "odt stored") },
+        "odtDeflated" to { f -> f.eq(words(zipOf(true, "mimetype" to "application/vnd.oasis.opendocument.text", "content.xml" to odt, "meta.xml" to "<m>META</m>"), "play.odt"), odtWant, "odt deflated") },
+        "rtf" to { f -> f.eq(words(rtfText.toByteArray(Charsets.ISO_8859_1), "play.rtf"), rtfWant, "rtf") },
+        "html" to { f -> f.eq(words(htmlText.toByteArray(), "play.html"), htmlWant, "html") },
+        "textRouting" to { f ->
+            f.eq(words("<p>ANNA: Hi.</p>".toByteArray(), "notes.txt"), "<p>ANNA: Hi.</p>", "a .txt without a doctype is text as it is")
+            f.eq(words("<!doctype html><p>ANNA: Hi.</p>".toByteArray(), "notes.txt"), "ANNA: Hi.", "a page with a doctype is read as a page whatever its name")
+            f.eq(words("ANNA: Hi.\nBEN: Yo.\n".toByteArray(), "play.txt"), "ANNA: Hi.\nBEN: Yo.\n", "plain text is read as it was")
+            f.eq(words("ANNA: Hi.".toByteArray(), "x.docx"), "ANNA: Hi.", "a .docx name over plain text is read as text")
+            f.eq(words(zipOf(false, *docxFiles), "a.zip"), docxWant, "a Word file is known by what is in it, not its name")
+        },
+        "pdf" to { f ->
+            f.eq(why("%PDF-1.4\n".toByteArray(), "x.pdf"), "pdf", "a PDF is named, by its bytes")
+            f.eq(why("plain".toByteArray(), "x.pdf"), null, "a PDF by name alone is not guessed")
+        },
+        "notADocument" to { f -> f.eq(why(zipOf(false, "a.txt" to "x"), "x.docx"), "unreadable", "a ZIP that is not a document is refused") },
+        "cutShort" to { f ->
+            val broken = zipOf(true, *docxFiles)
+            val at = String(broken, Charsets.ISO_8859_1).indexOf("word/document.xml") + 17
+            f.eq(why(broken.copyOf(at + 100), "x.docx"), "unreadable", "a ZIP cut short is refused")
+        },
+        "notDeflate" to { f ->
+            val lie = zipOf(true, *docxFiles)
+            val at = String(lie, Charsets.ISO_8859_1).indexOf("word/document.xml") + 17
+            for (i in at until at + 40) lie[i] = (lie[i].toInt() xor 0xff).toByte()
+            f.eq(why(lie, "x.docx"), "unreadable", "a deflate stream that is not one is refused")
+        },
+        "noWords" to { f -> f.eq(why(zipOf(false, "word/document.xml" to w("<w:p/>")), "x.docx"), "empty", "a document with no words is refused") },
+        "tooBig" to { f -> f.eq(why(ByteArray(5 * 1024 * 1024 + 1), "x.docx"), "too_big", "a file over 5 MB is refused before it is read") },
+        "inflatesPastBound" to { f ->
+            val huge = "<w:document><w:body><w:p><w:r><w:t>".toByteArray() + ByteArray(33 * 1024 * 1024) { 'a'.code.toByte() } + "</w:t></w:r></w:p></w:body></w:document>".toByteArray()
+            f.eq(why(zip(mapOf("word/document.xml" to huge), true), "x.docx"), "unreadable", "an entry that inflates past 32 MB is refused")
+        },
+        "blocksAndCells" to { f ->
+            f.eq(ScriptImport.fromHtml("<p>a</p>\n  <p>b</p>"), "a\nb", "whitespace between blocks makes no line")
+            val nested = w("<w:p><w:r><w:t>x</w:t></w:r></w:p><w:tbl><w:tr><w:tc><w:tbl><w:tr><w:tc><w:p><w:r><w:t>in</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:tc><w:tc><w:p><w:r><w:t>out</w:t></w:r></w:p></w:tc></w:tr></w:tbl>")
+            f.eq(words(zipOf(false, "word/document.xml" to nested), "n.docx"), "x\nin\tout", "a table inside a cell stays in it")
+        },
+    )
+
+    private fun run(name: String): List<String> = Fails().also { groups.getValue(name)(it) }.list
+    private fun suite(): List<String> = groups.keys.flatMap(::run)
+    private fun check(name: String) { val fails = run(name); assertTrue(fails.joinToString("\n"), fails.isEmpty()) }
+
+    @Test fun docxStored() = check("docxStored")
+    @Test fun docxDeflated() = check("docxDeflated")
+    @Test fun odtStored() = check("odtStored")
+    @Test fun odtDeflated() = check("odtDeflated")
+    @Test fun rtf() = check("rtf")
+    @Test fun html() = check("html")
+    @Test fun textRouting() = check("textRouting")
+    @Test fun pdf() = check("pdf")
+    @Test fun notADocument() = check("notADocument")
+    @Test fun cutShort() = check("cutShort")
+    @Test fun notDeflate() = check("notDeflate")
+    @Test fun noWords() = check("noWords")
+    @Test fun tooBig() = check("tooBig")
+    @Test fun inflatesPastBound() = check("inflatesPastBound")
+    @Test fun blocksAndCells() = check("blocksAndCells")
 
     @Test fun eachRuleIsHeldByTheCases() {
         val rules = listOf(
