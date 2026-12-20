@@ -907,7 +907,10 @@ rules 3 to 5, §12.4); C7's "any order, the largest suggested, never forced" and
 2. **The moves**, one pure function each, named alike in `js/plays-core.js`, `Relay.swift`, `Relay.kt` and
    `worker/src/plays-relay.js`:
    - `take(part, performer)`: `open` or `silent` to `recording`. Allowed at any time, whatever else is held; one
-     person may hold several. Refused only when the part is held or done: **"This part is taken."**
+     person may hold several. Refused only when the part is held or done: **"This part is taken."** On an
+     invitation the refusal redraws the parts as they stand now, the sentence and the typed name kept, so the
+     person who lost a part pressed at the same moment sees who has it and what is still open (December 2026
+     walk WT-01); the open invite is never cached (`no-store`, docs/WORKER.md).
    - `putDown(part)`: `recording` to `open`. Every take and the chosen map stay; the name leaves the card. No
      confirmation: nothing is lost and Take part undoes it.
    - `leaveSilent(part)`: `open` or `recording` to `silent`, sound and directions only (C6).

@@ -32,7 +32,8 @@ import { newPersonRefusal, ownScriptOut, sendScript } from "./plays-own.js";
 export const INVITE_HEADER = "x-invite";
 export const FINISHED_DEFAULT = 20;
 export const FINISHED_MAX = 50;
-const INVITE_CACHE = "private, max-age=30";
+// Never cached: claims change it from one second to the next, and the address is one for every invite (the token is a header).
+const INVITE_CACHE = "no-store";
 const FINISHED_CACHE = "public, max-age=300, s-maxage=300";
 const CURSOR = /^(\d{1,16}):([A-Za-z0-9_-]{8,64})$/;
 

@@ -175,6 +175,26 @@ const PlaysShare = (() => {
     return add.length;
   }
 
+  /**
+   * A take the pickup was handed (Decision 082), brought home. The Worker passes the bytes through before it writes the
+   * take's row and makes it its line's chosen one, so a record read at once can lack it, and bytes not in the record
+   * are dropped: nothing keeps them anywhere else (walk WT-02). The record is read again until it chooses this take;
+   * after `tries` it is taken as the Worker is about to write it. Answers the record used.
+   */
+  async function receivedTake({ store, localId, read, take, bytes, script, me, tries = 10, wait = 300,
+                                sleep = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
+    let rec = null;
+    for (let i = 0; i < tries; i++) {
+      try { rec = await read(); } catch (err) { console.error(err); }
+      if (rec && rec.chosen && rec.chosen[take.lineID] === take.id && (rec.takes || []).some((t) => t.id === take.id)) break;
+      if (i < tries - 1) await sleep(wait);
+      else if (rec) rec = { ...rec, takes: [...(rec.takes || []).filter((t) => t.id !== take.id), take], chosen: { ...(rec.chosen || {}), [take.lineID]: take.id } };
+    }
+    if (!rec) throw Object.assign(new Error('the record did not load'), { code: 'error' });
+    await bringHome({ store, localId, rec, script, me, delivered: new Map([[take.id, bytes]]) });
+    return rec;
+  }
+
   /** Members who hold a chosen take: each consents for their own recording (Decision 059). */
   const performers = (rec) => [
     ...(rec.members || []).filter(m => m.performer),
@@ -604,6 +624,6 @@ const PlaysShare = (() => {
 
   return {
     consentBlocks, PUBLISH_WAITS, archiveStatus, canPublishAgain, changeableLines, published, ownParts, canPublish, publishPlay, performers, needsMyConsent, waitingOn, agreeToPublish, castSheet, isMine, uploadsOpen, canClaim, unvoiced, complete, mirror, follow, pending, metaOf,
-    upload, mergedChosen, missingHere, inStep, bringHome, share, makeBody, sendScript, sendOrUndo, passes, isOwnId, ownState, publishable, neverPublishes, fits, scriptOf, forgetFetched, reconcileOwed, scriptLine, join, localFor, scriptFor, libraryRows, inviteLink, inviteToken, pendingInvite, holdInvite, pickAudio, line,
+    upload, mergedChosen, missingHere, inStep, bringHome, receivedTake, share, makeBody, sendScript, sendOrUndo, passes, isOwnId, ownState, publishable, neverPublishes, fits, scriptOf, forgetFetched, reconcileOwed, scriptLine, join, localFor, scriptFor, libraryRows, inviteLink, inviteToken, pendingInvite, holdInvite, pickAudio, line,
   };
 })();

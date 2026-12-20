@@ -189,8 +189,8 @@ const ClassUI = (() => {
     receiveAll();
     function receiveFor(p) {
       pickup(p.id, async (got) => {
-        try { p.rec = await API.plays.get(p.id); } catch { p.rec.takes = [...(p.rec.takes || []), got.take]; p.rec.chosen = { ...(p.rec.chosen || {}), [got.take.lineID]: got.take.id }; }
-        await PlaysShare.bringHome({ store, localId: p.local.id, rec: p.rec, script: p.script, me, delivered: new Map([[got.take.id, got.bytes]]) });
+        const before = p.rec;
+        p.rec = await PlaysShare.receivedTake({ store, localId: p.local.id, read: () => API.plays.get(p.id).catch(() => before), take: got.take, bytes: got.bytes, script: p.script, me });
         if (my !== token) return;
         paintReview();
         try {

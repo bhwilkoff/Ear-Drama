@@ -527,11 +527,12 @@ web app follows today.
     depth stays two.
   - **The cast sheet** (`?production=`; D3-6, §4.10b): the head board
     (kicker "Ear drama", "N of M lines recorded"), Listen through, one
-    optional "Recording as" name field, and the part cards, each with its
+    optional "Recording as" name field (Invite sends it as the director's name when
+    Invite's own name field is empty, walk WT-03), and the part cards, each with its
     state ("Pat · 12 of 44", "Pat · recorded", "Device voice", "Left
     silent"). Every open or silent part offers "Take part" whatever else is held;
     the largest open part's button is ink, the others `btn` (C7, owner 2026-10-23: any order, largest suggested);
-    sound and directions may "Leave silent"; a held part offers Record and "Put down",
+    sound and directions may "Leave silent"; a held part offers Record (it opens the studio at the part's first line with no take here or on the Worker, so one who takes a part over goes on from where it stands, walk WT-04) and "Put down",
     a done one "Record again" (§4.10d item 1). The name field stays while any part can be taken.
     A refusal is one line in the error color. Below: Listen through, any time (§2.6, C5), with no heading
     above its button (it said the same thing twice): until every
@@ -1668,7 +1669,11 @@ web app follows today.
      2026 audit W03): the class page makes this browser's production of that class play
      (`PlaysShare.localFor`, the one the cast sheet opens) and writes the take into it
      (`bringHome`), exactly as the cast sheet's pickup does, so a reload, a closed laptop or the
-     next day loses nothing and Listen through and export hold it. A pickup is held only for a
+     next day loses nothing and Listen through and export hold it. The Worker hands a take over
+     before it writes the take's row, so both pickups bring it home through
+     `PlaysShare.receivedTake`, which reads the record until it chooses the take and never drops
+     the bytes (December 2026 walk WT-02); the cast sheet then redraws from that record, one read
+     a take (WT-02b). A pickup is held only for a
      play whose production is in this browser (its script loaded), so nothing is accepted that
      cannot be kept; and a take that arrives while a pickup is being stopped is still handed
      over. The Worker keeps no take and refuses a second send of one (`take_exists`), so a take
