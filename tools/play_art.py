@@ -161,12 +161,37 @@ def feature_b():
     return c
 
 
+def tv_banner():
+    """The Play TV listing asset, 1280x720: feature_b's family drawn natively at 1.25x plus height, never upscaled.
+    Not the in-app leanback banner (320x180, drawable-xhdpi/tv_banner.png; tools/make_tv_banner.py)."""
+    w, h = 1280, 720
+    c = Image.new("RGB", (w, h), S.INK_BG)
+    d = ImageDraw.Draw(c)
+    mid = w // 2
+    d.rectangle([0, 0, mid - 1, h - 1], fill=S.SURFACE)
+    d.line([(mid, 0), (mid, h - 1)], fill=S.BORDER, width=2)
+    d.text((mid, 70), "Ear Drama", font=S.display(112), fill=S.TEXT, anchor="mt")
+    lab = S.body(30, 700)
+    big = S.display(72)
+    for cx, word, l1, l2 in ((290, "LISTEN", "Old radio drama", "to hear"), (990, "MAKE", "New ones", "to record")):
+        d.text((cx, 310), " ".join(word), font=lab, fill=S.MUTED, anchor="mm")
+        d.text((cx, 400), l1, font=big, fill=S.TEXT, anchor="mm")
+        d.text((cx, 484), l2, font=big, fill=S.TEXT, anchor="mm")
+    d.text((mid, 650), "Free, no ads.", font=S.body(34, 600), fill=S.MUTED, anchor="mm")
+    icon = mic_icon(150, RECORD_RED, (255, 255, 255), RECORD_RED)
+    mask = Image.new("L", (150, 150), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, 149, 149], radius=34, fill=255)
+    c.paste(icon, (mid - 75, 345), mask)
+    return c
+
+
 def features(out):
-    for name, fn in (("feature-graphic-a", feature_a), ("feature-graphic-b", feature_b)):
+    for name, fn, size in (("feature-graphic-a", feature_a, (1024, 500)), ("feature-graphic-b", feature_b, (1024, 500)),
+                           ("tv-banner-1280x720", tv_banner, (1280, 720))):
         img = fn()
         path = os.path.join(out, f"{name}.png")
         img.save(path, "PNG")
-        verify(path, 1024, 500)
+        verify(path, *size)
         print("OK  ", path, os.path.getsize(path))
 
 

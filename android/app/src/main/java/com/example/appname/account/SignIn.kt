@@ -8,6 +8,7 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.GetCredentialProviderConfigurationException
 import androidx.credentials.exceptions.NoCredentialException
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -35,6 +36,11 @@ class SignInStopped(message: String?) : Exception(message)
  * bound to a fresh raw nonce, which Google puts in the token as sent.
  */
 object GoogleSignIn {
+    /** Credential Manager finds no Google provider on a device without Google Play services (Fire OS, Huawei, de-Googled). */
+    internal const val NO_PLAY_SERVICES = "Google sign-in needs Google Play services, which this device does not have."
+
+    internal fun stoppedMessage(noProvider: Boolean): String = if (noProvider) NO_PLAY_SERVICES else "Google sign-in did not finish."
+
     suspend fun token(activity: Activity, webClientId: String): ProviderToken {
         val nonce = randomToken()
         val option = GetSignInWithGoogleOption.Builder(webClientId).setNonce(nonce).build()
@@ -46,7 +52,7 @@ object GoogleSignIn {
         } catch (e: NoCredentialException) {
             throw SignInStopped("No Google account is on this device.")
         } catch (e: GetCredentialException) {
-            throw SignInStopped("Google sign-in did not finish.")
+            throw SignInStopped(stoppedMessage(noProvider = e is GetCredentialProviderConfigurationException))
         }
         if (credential !is CustomCredential || credential.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
             throw SignInStopped("Google sign-in did not finish.")

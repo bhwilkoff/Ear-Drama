@@ -1004,6 +1004,15 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   Unobserved: Select on the TV tile, the Run-Up button, a speed change during a running Hear the Cast. Not done: a
   Mac Recording menu Run-Up item. Cloud green incl. negative controls (one mutant's sed updated for new wording).
 
+### Tick 74, 2026-12-20: Play readiness, the TV banner and the manifest without AD_ID (H8; 1.2.78)
+- `docs/audit/2026-12/PLAY-READINESS.md`: targetSdk 36 meets Play's rule for new apps (TV needs 34); Cast is gated
+  on Play services; no ML Kit, Play Integrity, Firebase or Billing; edge-to-edge on; permissions match the Console
+  drafts. Not verified, need the cloud bundle: 16 KB alignment of androidx.sqlite 2.7.1 and onnxruntime 1.31.1,
+  arm64 libraries, AD_ID absent from the merged manifest (the manifest now strips it). Google sign-in on a device
+  without Google services says so. `tv-banner-1280x720.png` made (the in-app banner is a plain slab, valid). Open:
+  a sentence for the voice-pack download without the Play Store; Teacher Approved (owner call: likely the Families
+  policy, which a 13+ listing is not).
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

@@ -12,6 +12,9 @@
     <!-- Plays (PLAYS-DESIGN §2.3): asked when a performer presses Start recording, never at launch. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
 
+    <!-- The app shows no ads and uses no advertising ID (Data safety: No); a library must not add the permission back. -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove"/>
+
     <!-- Android TV / Fire TV (TV-MT): the same app, so nothing a TV lacks is required. -->
     <uses-feature android:name="android.software.leanback" android:required="false"/>
     <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
