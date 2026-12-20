@@ -130,6 +130,14 @@ class SearchFiltersTest {
             val fifties = db.searchFiltered("sorry", SearchFilters(decade = 1950), emptySet())
             assertTrue(fifties.results.episodes.isEmpty())
             assertEquals(mapOf(1940 to 1), fifties.counts.decades)
+            val scripted = db.searchFiltered("sorry", SearchFilters(hasScript = true), setOf("suspense"))
+            assertEquals(listOf("sus|1943-05-25"), scripted.results.episodes.map { it.id })
+            assertTrue("control: no script held", db.searchFiltered("sorry", SearchFilters(hasScript = true), setOf("commandperformance")).results.episodes.isEmpty())
+            assertTrue("control: no scripts at all", db.searchFiltered("sorry", SearchFilters(hasScript = true), emptySet()).results.episodes.isEmpty())
+            assertEquals(listOf("sus|1943-05-25"), db.searchFiltered("sorry", SearchFilters(network = "CBS"), emptySet()).results.episodes.map { it.id })
+            assertTrue("control: another network", db.searchFiltered("sorry", SearchFilters(network = "NBC"), emptySet()).results.episodes.isEmpty())
+            val forties = db.searchFiltered("sorry", SearchFilters(decade = 1940), emptySet())
+            assertEquals(listOf("sus|1943-05-25"), forties.results.episodes.map { it.id })
         } finally {
             db.close()
         }

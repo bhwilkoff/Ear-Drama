@@ -44,6 +44,7 @@ import kotlinx.coroutines.launch
 fun QueueMenu(episodeId: String, open: Boolean, onDismiss: () -> Unit, inQueueList: Boolean = false) {
     val container = LocalAppContainer.current
     val scope = rememberCoroutineScope()
+    val undoBar = LocalUndoBar.current
     val queued by produceState(emptyList<String>(), open) { if (open) value = container.user.queue() }
     val index = queued.indexOf(episodeId)
     val started by produceState<Progress?>(null, open) {
@@ -54,12 +55,20 @@ fun QueueMenu(episodeId: String, open: Boolean, onDismiss: () -> Unit, inQueueLi
             if (p.durationMs > 0) {
                 DropdownMenuItem(
                     text = { Text("Mark as played") },
-                    onClick = { onDismiss(); scope.launch { container.user.save(episodeId, p.durationMs, p.durationMs) } },
+                    onClick = {
+                        onDismiss()
+                        scope.launch { container.user.save(episodeId, p.durationMs, p.durationMs) }
+                        undoBar?.offer("Marked as played") { container.user.save(episodeId, p.positionMs, p.durationMs) }
+                    },
                 )
             }
             DropdownMenuItem(
                 text = { Text("Remove from Continue") },
-                onClick = { onDismiss(); scope.launch { container.user.forget(episodeId) } },
+                onClick = {
+                    onDismiss()
+                    scope.launch { container.user.forget(episodeId) }
+                    undoBar?.offer("Removed from Continue") { container.user.save(episodeId, p.positionMs, p.durationMs) }
+                },
             )
         }
         if (index < 0) {

@@ -820,8 +820,8 @@ fun ClassPageScreen(id: String, onBack: () -> Unit, onCasting: (String, String) 
                     ListItem(headlineContent = { Text(row.label) }, trailingContent = { Text(facts.joinToString(" \u00b7 "), style = MaterialTheme.typography.labelMedium) })
                 }
             }
-            if (made.isEmpty()) Text("No production yet.", style = MaterialTheme.typography.bodySmall)
-            if (made.isEmpty()) Button(onClick = onNewProduction) { Text("New production") } else OutlinedButton(onClick = onNewProduction) { Text("New production") }
+            if (made.isEmpty()) Text("No ear drama yet.", style = MaterialTheme.typography.bodySmall)
+            if (made.isEmpty()) Button(onClick = onNewProduction) { Text("New ear drama") } else OutlinedButton(onClick = onNewProduction) { Text("New ear drama") }
             if (receivingIdle) OutlinedButton(onClick = { inbox.keepReceiving() }) { Text("Keep receiving takes") }
             if (waiting.isNotEmpty()) {
                 SectionHeader("Review")
@@ -830,7 +830,7 @@ fun ClassPageScreen(id: String, onBack: () -> Unit, onCasting: (String, String) 
                     val local = container.plays.store.findShared(item.pid)
                     val take = local?.take(item.take.id)
                     com.example.appname.ui.screens.ClassReviewRow(
-                        item = item, seatLabel = detail?.seats.orEmpty().firstOrNull { it.id == item.take.seat }?.label ?: "A seat",
+                        item = item, seatLabel = detail?.seats.orEmpty().firstOrNull { it.id == item.take.seat }?.label ?: "Someone",
                         partTitle = com.example.appname.plays.PartID(item.take.part).title, words = line?.spokenText.orEmpty(), canPlay = take != null,
                         onPlay = { if (local != null && take != null) scope.launch { runCatching { heard.stop(); heard.load(container.plays.store.takeFile(local, take)); heard.toggle() } } },
                         onDecide = { state, note ->

@@ -332,6 +332,22 @@ class OwnScriptTest {
         }
     }
 
+    @Test fun `a line that printed its speaker once gives the name to the label when that part takes it`() {
+        val d = OwnScript.newDoc(
+            listOf(
+                OwnLine(kind = "speech", role = "ANNA", text = "Is anyone there?", label = "ANNA:"),
+                OwnLine(kind = "open", text = "BEN: Only me."),
+                OwnLine(kind = "speech", role = "ANNA", text = "Then who is singing?", label = "ANNA:"),
+            ),
+        )
+        val ben = OwnScript.apply(d, OwnOp("assign", line = 2, to = OwnTarget.Role("Ben"))).doc.lines[1]
+        assertEquals("BEN", ben.role)
+        assertEquals("Only me.", ben.text)
+        assertEquals("BEN:", ben.label)
+        val anna = OwnScript.apply(d, OwnOp("assign", line = 2, to = OwnTarget.Role("Anna"))).doc.lines[1]
+        assertEquals("control: another part keeps the printed words", "BEN: Only me.", anna.text)
+    }
+
     @Test fun `a kept doc and a copy of a script go on where they were`() {
         var d = OwnScript.done(OwnScript.newDoc(OwnScript.parse("ANNA: One two.\nBEN: Three.\nANNA: Four.\nBEN: Five.").lines))
         d = OwnScript.apply(d, OwnOp("split", line = 1, at = 4)).doc

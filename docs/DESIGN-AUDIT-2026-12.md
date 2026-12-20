@@ -893,6 +893,17 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   Owner calls: G27/I039 'Streams only' line vs Decision 071, G20 the Settings command.
 - Nothing seen on a device.
 
+### Tick 63, 2026-12-20: Android listening remainder and the phone-pass leftovers (P11, P07b, O1 to O6; 1.2.67)
+- Checked each id against the code first: the sound library (I077), read room modes (I079) and most of P07b were
+  already on main (the FIX-LIST states were stale; the live manifest parses, 120 cues, all CC0 or PDM). Fixed:
+  filtered typed search reads its episodes in SQL (I130); Continue's Remove and Mark as played offer Undo
+  (I055, I143); Auto gets Up next and a next-episode button, folders say "1 episode" (I043, I200); a Cast button
+  on the mini player (I205); radio mode with nothing loaded closes, Reduce Motion read live (I044, I045); account
+  notices lose the status number (I041); Export has a busy state (I028); a single take's Delete asks (I012); the
+  Android words sweep passes (I025); O1 name prefix, O4 download retry timing (a hypothesis), O6 the day made.
+  Open: allowBackup stays false (owner call), O2, O3, O5, O7, O8, I198, I204, I022. Needs mirrors: O1 on web and
+  Apple. Nothing seen on a device.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

@@ -407,7 +407,7 @@ class PlaysShareTest {
         assertEquals("Uploads are off.", said("uploads_off"))
         assertEquals("This part is taken.", said("not_open"))
         assertEquals("This invite does not work.", said("invite_not_found"))
-        assertEquals("This production is not shared with you.", said("not_found"))
+        assertEquals("This ear drama is not shared with you.", said("not_found"))
         assertEquals("The consent changed. Read it again.", said("consent_version_mismatch"))
         assertEquals("This play has changed since it was cast.", said("revision_mismatch"))
         assertEquals("A take holds the device voice. Re-take it with headphones.", said("bleed_flagged"))

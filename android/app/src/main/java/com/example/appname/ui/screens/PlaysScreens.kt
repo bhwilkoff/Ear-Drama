@@ -210,7 +210,7 @@ fun StartEarDramaButton(script: PlayListing, onOpenProduction: (String) -> Unit)
                     StudioOpen.recordThis(plays, whole)
                 }
                     .onSuccess { id -> id?.let(onOpenProduction) }
-                    .onFailure { error = it.message ?: "The production could not be saved." }
+                    .onFailure { error = it.message ?: "The ear drama could not be saved." }
             }
         }) {
             Icon(Icons.Filled.Mic, contentDescription = null)
@@ -254,13 +254,15 @@ internal fun ProductionRow(production: Production, onOpen: () -> Unit) {
     var confirming by remember { mutableStateOf(false) }
     ListItem(
         headlineContent = { Text(production.title, style = MaterialTheme.typography.titleMedium) },
-        supportingContent = { Text(progressLine(production, script), style = MaterialTheme.typography.labelMedium) },
+        supportingContent = {
+            Text(listOfNotNull(progressLine(production, script).ifEmpty { null }, com.example.appname.plays.DeviceWork.day(production.created)).joinToString(" · "), style = MaterialTheme.typography.labelMedium)
+        },
         trailingContent = {
             IconButton(onClick = { confirming = true }) {
-                Icon(Icons.Outlined.Delete, contentDescription = "Delete production")
+                Icon(Icons.Outlined.Delete, contentDescription = "Delete ear drama")
             }
         },
-        modifier = Modifier.clickable(onClickLabel = "Open production", onClick = onOpen),
+        modifier = Modifier.clickable(onClickLabel = "Open ear drama", onClick = onOpen),
     )
     if (confirming) DeleteProductionDialog(production, onDismiss = { confirming = false }, onDeleted = {})
 }
@@ -522,7 +524,7 @@ fun ProductionScreen(
 
     Scaffold(topBar = { BackBar(onBack, production?.title.orEmpty()) }) { padding ->
         if (production == null || script == null) {
-            if (production == null) EmptyMessage("This production is not on this device.", Modifier.padding(padding))
+            if (production == null) EmptyMessage("This ear drama is not on this device.", Modifier.padding(padding))
             else {
                 var late by remember { mutableStateOf(false) }
                 LaunchedEffect(Unit) { delay(5000); late = true }
@@ -551,7 +553,7 @@ fun ProductionScreen(
         LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
             item(key = "head") { PlayHeadBoard(script, kicker = "Ear drama", title = production.title) }
             if (id in drifted) {
-                item(key = "drift") { SectionCaption("The scene's lines changed. This production is the whole play now.") }
+                item(key = "drift") { SectionCaption("The scene's lines changed. This ear drama is the whole play now.") }
             }
             item(key = "listen") {
                 Box(Modifier.padding(top = Spacing.S3.dp)) { ListenThrough(production, script, sheet, castHandle, onReadAlong, lead = lead == PlayLead.Listen) }
@@ -654,7 +656,7 @@ fun ProductionScreen(
                         TextButton(onClick = { confirmingUnused = true }) { Text("Delete unused takes") }
                     }
                     TextButton(onClick = { confirmingDelete = true }) {
-                        Text("Delete production", color = AppSemantics.colors.error)
+                        Text("Delete ear drama", color = AppSemantics.colors.error)
                     }
                     if (link != null && rec != null && rec.archive == null && PlaysShare.isDirector(rec, me)) {
                         TextButton(onClick = { confirmingDeleteAll = true }) {

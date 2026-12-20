@@ -183,7 +183,7 @@ private fun SceneCard(
                 throw e
             } catch (e: Exception) {
                 println("[Scene] Try a line failed: ${e.message}")
-                error = "The production could not be saved."
+                error = "The ear drama could not be saved."
             } finally {
                 trying = false
             }

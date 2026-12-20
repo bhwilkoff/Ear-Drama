@@ -671,11 +671,40 @@ class CatalogDatabase internal constructor(private val connection: SQLiteConnect
         val byKey = index.associateBy { it.key }
         val order = index.withIndex().associate { (i, s) -> s.key to i }
         val full = wide.copy(series = wide.series.map { byKey[it.key] ?: it })
+        val narrowed = SearchNarrowing.narrow(full, filters, byKey, order, scripted)
+        // The episodes listed are narrowed in SQL so a filter reaches past the wide read's first matches; the counts stay over the wide read.
+        val exact = if (filters.isSet) narrowedEpisodesBlocking(query, filters, scripted) else null
         FilteredSearch(
-            SearchNarrowing.narrow(full, filters, byKey, order, scripted),
+            if (exact != null) narrowed.copy(episodes = exact) else narrowed,
             SearchNarrowing.counts(full, filters, byKey, scripted),
         )
     }
+
+    /** The query's episode matches that the filters keep, best match first, cut to [limit]; null when the query has no words or a script list is too long to send. */
+    private fun narrowedEpisodesBlocking(query: String, f: SearchFilters, scripted: Set<String>, limit: Int = 100): List<EpisodeRow>? {
+        val all = matchExpression(query, column = if (ftsHasTranscript) NON_TRANSCRIPT_COLUMNS else null) ?: return null
+        if (f.hasScript && scripted.size > MAX_SCRIPT_KEYS) return null
+        val where = StringBuilder()
+        val binds = ArrayList<Any>()
+        binds += all
+        f.genre?.let { where.append(" AND s.genre = ?"); binds += it }
+        f.network?.let { where.append(" AND EXISTS (SELECT 1 FROM json_each($NETWORKS_JSON) n WHERE n.value = ?)"); binds += it }
+        f.decade?.let { where.append(" AND substr(e.air_date, 1, 3) = ?"); binds += (it / 10).toString() }
+        if (f.hasScript) {
+            if (scripted.isEmpty()) return emptyList()
+            where.append(" AND e.series_key IN (${scripted.joinToString(",") { "?" }})")
+            binds.addAll(scripted)
+        }
+        binds += limit
+        return queryRaw(
+            "SELECT $EPISODE_COLUMNS FROM episodes_fts f JOIN episodes e ON e.rowid = f.rowid " +
+                "JOIN series s ON s.key = e.series_key WHERE episodes_fts MATCH ?$where ORDER BY f.rank, $OLDEST_FIRST LIMIT ?",
+            binds,
+            ::episodeRow,
+        )
+    }
+
+    private val MAX_SCRIPT_KEYS = 500
 
     /**
      * Search's transcript section: episodes whose shown automatic transcript

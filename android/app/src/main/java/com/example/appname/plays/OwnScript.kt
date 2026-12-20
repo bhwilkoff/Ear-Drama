@@ -925,7 +925,11 @@ object OwnScript {
             if (kind == "speech") { val why = partNameRefusal(role); if (why != null) return refuse(doc, why) }
             if (l.kind == kind && l.role == role) return OwnResult(doc, null)
             if (taken(l)) return refuse(doc, "line_has_take")
-            return accept(doc, holdCast(doc, put(l.copy(kind = kind, role = role, mark = null)), i + 1))
+            // A line that printed its speaker once is open; giving it that speaker's part moves the name into the label.
+            val said = if (l.kind == "open" && kind == "speech" && l.text.indexOf('\n') < 0) {
+                labels(trim(l.text)).firstOrNull { it.form == "colon" && !it.bare && it.key == role }
+            } else null
+            return accept(doc, holdCast(doc, put(l.copy(kind = kind, role = role, mark = null, text = said?.text ?: l.text, label = said?.label ?: l.label)), i + 1))
         }
         if (op.op == "leaveOutAbove" || op.op == "leaveOutBelow") {
             val above = op.op == "leaveOutAbove"

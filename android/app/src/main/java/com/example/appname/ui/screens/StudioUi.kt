@@ -1007,8 +1007,17 @@ private fun TakeRow(model: StudioModel, take: Take, number: Int, chosen: Boolean
             Text("With cue", maxLines = 1)
         }
         if (!chosen) {
-            IconButton(onClick = { model.studio.deleteTake(take) }, enabled = !busy) {
+            var asking by remember { mutableStateOf(false) }
+            IconButton(onClick = { asking = true }, enabled = !busy) {
                 Icon(Icons.Filled.Delete, contentDescription = "Delete take $number")
+            }
+            if (asking) {
+                AlertDialog(
+                    onDismissRequest = { asking = false },
+                    title = { Text("Delete take $number?") },
+                    confirmButton = { TextButton(onClick = { asking = false; model.studio.deleteTake(take) }) { Text("Delete") } },
+                    dismissButton = { TextButton(onClick = { asking = false }) { Text("Cancel") } },
+                )
             }
         } else {
             Box(Modifier.size(48.dp))

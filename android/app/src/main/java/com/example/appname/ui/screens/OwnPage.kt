@@ -157,7 +157,7 @@ internal fun OwnFoot(script: PlayScript, onDeleted: () -> Unit, onOpenEpisode: (
             TextButton(onClick = {
                 scope.launch {
                     val made = withContext(Dispatchers.IO) { plays.own.productions(script.id) }
-                    asking = "Delete ${script.title}?" + if (made.isEmpty()) "" else " Its productions keep their copy."
+                    asking = "Delete ${script.title}?" + if (made.isEmpty()) "" else " Its ear dramas keep their copy."
                 }
             }) { Text("Delete", color = com.example.appname.ui.theme.AppSemantics.colors.error) }
         }

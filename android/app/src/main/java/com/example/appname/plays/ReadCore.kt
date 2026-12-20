@@ -190,7 +190,7 @@ object ReadCore {
         if (!(you.owner || (snap.kind == "adult" && you.leads))) return emptyList()
         return snap.members.filter { it.id != you.id }.map { m ->
             val seat = m.seat?.let { id -> snap.seats.firstOrNull { it.id == id }?.label }
-            Removable(m.id, seat ?: m.name?.takeIf { it.isNotEmpty() } ?: if (m.role == "screen") "A screen" else "A reader", m.live)
+            Removable(m.id, seat ?: m.name?.takeIf { it.isNotEmpty() } ?: if (m.role == "screen") "A screen" else "Someone", m.live)
         }
     }
 

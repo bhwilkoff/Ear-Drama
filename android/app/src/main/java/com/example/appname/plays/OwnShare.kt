@@ -47,7 +47,7 @@ object OwnShare {
     const val MEMBER_READERS = "Only people invited can read this script."
     const val CANT_PUBLISH = "This script can’t be published."
     const val NOT_SENT = "The script was not sent."
-    const val REPORTED = "Reported. This production is hidden from you."
+    const val REPORTED = "Reported. This ear drama is hidden from you."
 
     fun isOwn(id: String): Boolean = OwnScript.isOwnId(id)
 

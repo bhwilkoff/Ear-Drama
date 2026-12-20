@@ -146,6 +146,7 @@ fun MiniPlayer(onExpand: () -> Unit) {
                     description = "Now playing: $title, ${episode.seriesName}",
                     openLabel = "Open player",
                 )
+                CastButton()
                 // A guest's Play and Pause are their own (Decision 067): pause holds, play catches up.
                 PlayPauseButton(now, engine, filled = false, enabled = true)
             }
