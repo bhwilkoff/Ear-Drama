@@ -1,3 +1,4 @@
+#if !os(tvOS)
 import AppIntents
 import Foundation
 
@@ -139,3 +140,4 @@ nonisolated struct EarDramaShortcuts: AppShortcutsProvider {
         #endif
     }
 }
+#endif

@@ -86,9 +86,11 @@ struct EarDramaApp: App {
         CarPlayServices.live = live
         CarPlayServices.follows = follows
         #endif
+        #if !os(tvOS)
         IntentBridge.store = store
         IntentBridge.catalog = catalog
         IntentBridge.history = history
+        #endif
         _store = State(initialValue: store)
         _catalog = State(initialValue: catalog)
         _history = State(initialValue: history)
@@ -301,7 +303,9 @@ struct RootView: View {
                 activity.webpageURL = playing.url
                 activity.persistentIdentifier = playing.persistentID
                 activity.isEligibleForHandoff = true
+                #if os(iOS)
                 activity.isEligibleForPrediction = true
+                #endif
             }
             #endif
             .onChange(of: store.isMuted, initial: true) { _, muted in player.isMuted = muted }
