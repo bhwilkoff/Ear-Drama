@@ -59,6 +59,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.appname.data.BrowseFilter
 import com.example.appname.data.DisplayVocabulary
+import com.example.appname.data.SearchFilterBar
 import com.example.appname.data.SeriesRow
 import com.example.appname.data.SeriesSort
 import com.example.appname.data.azLetter
@@ -125,8 +126,8 @@ fun BrowseShows(
         else (scripted as? Loadable.Ready)?.value.orEmpty().filterValues { ids -> ids.any { it in bundled } }.keys
     }
     val shows = !singles
-    val genres by rememberCatalogQuery(decade, network, shows, scriptKeys) { db -> db.genres(decade, network, shows, scriptKeys) }
-    val decades by rememberCatalogQuery(genre, network, shows, scriptKeys) { db -> db.seriesDecades(genre, network, shows, scriptKeys) }
+    val genres by rememberCatalogQuery(decade, network, shows, scriptKeys) { db -> db.genreCounts(decade, network, shows, scriptKeys) }
+    val decades by rememberCatalogQuery(genre, network, shows, scriptKeys) { db -> db.decadeCounts(genre, network, shows, scriptKeys) }
     val networks by rememberCatalogQuery(genre, decade, shows, scriptKeys) { db -> db.networks(genre, decade, showLine = shows, seriesKeys = scriptKeys) }
     val series by rememberCatalogQuery(genre, decade, network, sort, pages, singles, scriptKeys) { db ->
         db.seriesBrowse(
@@ -175,9 +176,13 @@ fun BrowseShows(
                 SearchFilterRow(
                     state,
                     scriptAvailable = allPlays.isNotEmpty(),
-                    networks = (networks as? Loadable.Ready)?.value.orEmpty().map { it.value to it.series },
-                    decades = (decades as? Loadable.Ready)?.value.orEmpty(),
-                    genres = (genres as? Loadable.Ready)?.value.orEmpty(),
+                    genres = SearchFilterBar.choices((genres as? Loadable.Ready)?.value.orEmpty(), genre, { DisplayVocabulary.genreName(it) }),
+                    decades = SearchFilterBar.choices(
+                        (decades as? Loadable.Ready)?.value.orEmpty(), decade, SearchFilterBar::decadeLabel, compareBy<SearchFilterBar.Choice<Int>> { it.value },
+                    ),
+                    networks = SearchFilterBar.choices(
+                        (networks as? Loadable.Ready)?.value.orEmpty().associate { it.value to it.series }, network, { it },
+                    ),
                     letters = if (isTv && letters.size > 1) letters else emptyList(),
                     onJump = jumpTo,
                 )

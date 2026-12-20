@@ -325,6 +325,28 @@ class CatalogDatabase internal constructor(private val connection: SQLiteConnect
         ) { FacetCount(it.getText(0), it.getLong(1).toInt()) }
     }
 
+    /** Each genre with the series it would list against the decade and network picked (the menu's counts). */
+    suspend fun genreCounts(decade: Int? = null, network: String? = null, showLine: Boolean? = null, seriesKeys: Set<String>? = null): Map<String, Int> = read {
+        val (clause, binds) = facetClause(BrowseFilter(decade = decade, network = network, showLine = showLine, seriesKeys = seriesKeys))
+        queryRaw(
+            "SELECT s.genre, COUNT(*) FROM series s WHERE s.genre IS NOT NULL AND s.genre <> ''$clause GROUP BY s.genre",
+            binds,
+        ) { it.getText(0) to it.getLong(1).toInt() }.toMap()
+    }
+
+    /** Each decade a run touches with the series it would list against the genre and network picked. */
+    suspend fun decadeCounts(genre: String? = null, network: String? = null, showLine: Boolean? = null, seriesKeys: Set<String>? = null): Map<Int, Int> = read {
+        val (clause, binds) = facetClause(BrowseFilter(genre = genre, network = network, showLine = showLine, seriesKeys = seriesKeys))
+        val out = HashMap<Int, Int>()
+        queryRaw(
+            "SELECT substr(s.first_date, 1, 4), substr(COALESCE(s.last_date, s.first_date), 1, 4), COUNT(*) " +
+                "FROM series s WHERE s.first_date IS NOT NULL$clause GROUP BY 1, 2",
+            binds,
+        ) { Triple(it.getText(0).toIntOrNull(), it.getText(1).toIntOrNull(), it.getLong(2).toInt()) }
+            .forEach { (first, last, n) -> for (d in decadesSpanning(first, last)) out.merge(d, n, Int::plus) }
+        out
+    }
+
     /** The WHERE tail every facet and the browse list share, so a count and its list never disagree. */
     private fun facetClause(filter: BrowseFilter): Pair<String, List<Any?>> {
         val where = StringBuilder()

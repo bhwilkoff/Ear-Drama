@@ -122,4 +122,17 @@ class SeriesFacetsTest {
             for (g in db.genres(showLine = shows)) assertTrue(db.seriesBrowse(BrowseFilter(genre = g, showLine = shows)).isNotEmpty())
         }
     }
+
+    @Test fun `the bar's genre and decade counts are the list's, and name the same choices (H4)`() = runBlocking {
+        for (network in db.networks().map { it.value } + listOf<String?>(null)) {
+            assertEquals(db.genres(network = network), db.genreCounts(network = network).keys.sorted())
+            assertEquals(db.seriesDecades(network = network), db.decadeCounts(network = network).keys.sorted())
+            for ((g, n) in db.genreCounts(network = network)) {
+                assertEquals("$g in $network", n, db.seriesBrowse(BrowseFilter(genre = g, network = network)).size)
+            }
+            for ((d, n) in db.decadeCounts(network = network)) {
+                assertEquals("$d in $network", n, db.seriesBrowse(BrowseFilter(decade = d, network = network)).size)
+            }
+        }
+    }
 }

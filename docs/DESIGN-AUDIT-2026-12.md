@@ -799,6 +799,14 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   mutants failing as they must. Open: a director's Apple device picks up takes only on open, pull-to-refresh and
   foreground (no timer), so a friend's take shows on the next refresh; two phones at one invitation untested.
 
+### Tick 54, 2026-12-19 19:50 Mountain: Android's Search, Now Playing and Home say what is happening (H4; 1.2.56)
+- One Search filter bar with a state, a count on every choice and only choices that give results; one status
+  line under the Now Playing title and an Up next button; a Resume card first on Home with the show, the episode
+  and the time left (TV focus claims it first), and Home's shelves and the hero's height saved to disk so a cold
+  start draws at once. Cloud green on the third push (a missing `Icon` import, then `UseKtx`: two avoidable
+  failures); the new tests' mutants were not run against old code. Open: "Listening with N" vs the web's
+  "Listening together · N"; Continue rows and the day board are not persisted; F14's cap beyond 10,000 matches.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit
