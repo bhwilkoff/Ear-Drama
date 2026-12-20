@@ -43,7 +43,7 @@ nonisolated struct Take: Codable, Identifiable, Equatable, Sendable {
 nonisolated struct PartState: Codable, Equatable, Sendable {
     enum Status: String, Codable, Sendable { case open, recording, done, silent }
     var status: Status = .open
-    /// The name the performer typed, or nil. It never leaves the device.
+    /// The name the performer typed, or nil. It leaves the device only as the director's name when the production is shared.
     var performer: String?
 }
 

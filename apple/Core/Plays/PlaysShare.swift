@@ -288,6 +288,9 @@ enum PlaysShare {
                 if let mine = local.chosen[line.id] { out[line.id] = mine }
             }
         }
+        // A take that passed through to this device before the record shows it stays chosen until the record chooses one (walk WT-02).
+        let onWorker = Set(rec.takes.map(\.id))
+        for (line, id) in local.chosen where out[line] == nil && !onWorker.contains(id) { out[line] = id }
         return out
     }
 
@@ -328,13 +331,21 @@ enum PlaysShare {
                             sampleRate: t.sampleRate, capture: Take.Capture(rawValue: t.capture ?? "") ?? .direct,
                             heard: [:], loudness: nil, peak: 0, bleed: false))
         }
+        // Read again before writing: a take that arrived on the pickup while these were fetched is on the device now, and is kept (walk WT-02).
         guard var n = store.production(localID) else { return 0 }
-        n.takes.append(contentsOf: add)
-        let chosen = mergedChosen(n, script, rec, me)
+        n.takes.append(contentsOf: add.filter { t in !n.takes.contains { $0.id == t.id } })
+        var chosen = mergedChosen(n, script, rec, me)
+        for t in add where chosen[t.lineID] == nil { chosen[t.lineID] = t.id }
         if chosen != n.chosen { n.listenedThrough = false }
         n.chosen = chosen
         try store.save(n)
         return add.count
+    }
+
+    /// The name the friends see for the director: the one typed in the Invite form, else the name already given to a part on
+    /// this device (Recording as). A director who typed it once is never nameless to the friends (walk WT-03).
+    static func directorName(_ typed: String?, _ local: Production) -> String? {
+        trimmed(typed) ?? local.parts.values.lazy.compactMap { trimmed($0.performer) }.first
     }
 
     /// "Share": the Worker makes the record; the caller directs it. An own script's text follows (PLAYS-DESIGN §13 item 11): a
@@ -343,10 +354,10 @@ enum PlaysShare {
     static func share(api: any PlaysTransport, store: ProductionStore, local: Production, script: PlayScript,
                       displayName: String?, freeze: () async -> Void = {}) async throws -> (record: SharedRecord, unsent: (any Error)?) {
         let own = PlayScript.isOwnID(script.id)
-        let rec = own ? try await api.createOwn(OwnShare.makeBody(script), displayName: trimmed(displayName))
+        let rec = own ? try await api.createOwn(OwnShare.makeBody(script), displayName: directorName(displayName, local))
             : try await api.create(scriptID: script.id, revision: script.revision, cast: castSheet(script), range: local.range,
                                    heading: local.range == nil ? nil : ProductionRange.heading(ofTitle: local.title, play: script.whole.title),
-                                   displayName: trimmed(displayName))
+                                   displayName: directorName(displayName, local))
         try store.setShare(local.id, ProductionShare(pid: rec.id))
         guard own else { return (rec, nil) }
         guard let unsent = await OwnShare.sendOrUndo(api, pid: rec.id, script: script, freeze: freeze) else { return (rec, nil) }
@@ -468,6 +479,12 @@ enum PlaysShare {
         "rate_limited": "Too many tries. Try again in a minute.",
         "submitted": "A published play stays.",
     ]
+
+    /// A claim lost to someone else's press: the invitation is read again and drawn as it stands now (walk WT-01).
+    static func redrawsOn(_ error: (any Error)?) -> Bool {
+        guard let error else { return false }
+        return PlaysRefusal.from(error).code == "not_open"
+    }
 
     static func line(_ error: (any Error)?) -> String {
         guard let error else { return "" }

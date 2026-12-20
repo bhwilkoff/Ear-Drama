@@ -69,6 +69,21 @@ Sequence to check on a native client: `POST /v1/plays/productions/:pid/parts/rol
 first holder; the second claims (`POST /v1/plays/invites/claim`); `GET /v1/plays/productions/:pid` shows
 `chosen` for PETER's first two lines; the studio the second person opens must start at PETER's third line.
 
+## Apple result (iPhone, iPad, Mac; compiled and tested in the cloud, not seen on a device)
+
+- WT-01 fixed. `APIClient.openWorkerResponse(fresh:)` sets `.reloadIgnoringLocalCacheData` and `WorkerOpenPlays.openInvite` asks for it
+  (`apple/Core/Plays/OpenPlays.swift`). A lost claim (`PlaysShare.redrawsOn`, code `not_open`) sets `SharedPlays.invitationLost`; `InviteScreen.join`
+  shows "This part is taken." and reads the invitation again; the typed name stays (the two `name = ""` resets are gone). Take Part was already only
+  beside open or silent parts (`InviteRules.canTake`). `SharedPlays.act` reads the record again after a lost claim on the cast sheet.
+- WT-02 fixed. `PlaysShare.mergedChosen` keeps a take chosen here that the record does not show; `bringHome` adds only takes not already on the
+  device and chooses a picked take for a line the record leaves unchosen. The Apple director's device picks takes up inside `refresh`
+  (`bringHome` through `nextTake`); `RelayAcrossTime.accept` (the class page) already read the production again after the import.
+- WT-02b already fine: `SharedPlays.refresh` reads the record once and `bringHome` reads none (held by a test that counts `get`).
+- WT-03 fixed. Apple has no "Recording as" field; the equivalent is the name typed in Take this part. `PlaysShare.share` sends the Invite
+  form's name, else that one (`PlaysShare.directorName`).
+- WT-04 fixed. `StudioCore.startLine` already skipped lines with a take on this device; the Worker's chosen lines were not skipped. `Relay.firstOpenLine`
+  adds them, and `StudioOpen.firstOpen` feeds the studio from the cast sheet and the part panel.
+
 ## Not product defects, for the record
 
 - A reload "signed out" a friend: the harness's `?worker=` door is read once per load and the app's own navigation

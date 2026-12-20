@@ -265,6 +265,14 @@ enum StudioOpen {
         return StudioTarget(production: id, part: part.rawValue)
     }
 
+    /// Record opens at the part's first line with no take, here or on the Worker, so a person who takes a part over never
+    /// records a kept line again (walk WT-04).
+    static func firstOpen(_ part: PartID, production id: String, script: PlayScript, plays: PlaysLibrary, shared: SharedPlays) -> String? {
+        guard let production = plays.store.production(id) else { return nil }
+        let chosen = shared.record(for: production, in: plays.store)?.chosen ?? [:]
+        return Relay.firstOpenLine(part, in: production, script: script, chosen: chosen)
+    }
+
     /// Opens the reader with the studio: a full-screen cover on iPhone and iPad, its own window on a Mac.
     static func open(_ target: StudioTarget, scriptID: String, line: String?, app: AppStore, openWindow: OpenWindowAction) {
         #if os(macOS)
