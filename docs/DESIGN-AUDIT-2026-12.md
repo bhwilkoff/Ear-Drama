@@ -778,6 +778,17 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   declares. Not done: the sample prompt's padding on `TextEditor` is a guess; no `CFBundleDocumentTypes` additions
   (Open In and the share sheet still offer text only); nothing seen on a device.
 
+### Tick 52, 2026-12-19 19:10 Mountain: bring your own script on Android (H11; 1.2.54): H11 is on all three platforms
+- `ScriptImport.kt`: .docx and .odt through ZipInputStream and XmlPullParser, .rtf and .html through the web's
+  tokenizers (hand-scanned, so a long attribute cannot overflow the stack); a PDF says "Copy the text from the
+  PDF and paste it."; an entry that inflates past 32 MB, a corrupt or cut-short file, and a document with no words
+  are each refused in one sentence. A real finding: Android's XML parser is namespace-aware, so `w:t` comes back as
+  `t`: the reader rebuilds the tag as written. Cloud green on the sixth push; the first five went red on the
+  agent's own tests (an escape the tool turned into a literal character, undeclared XML prefixes, a vacuous
+  rule-off check): `prepush.sh` cannot catch a test that is wrong, only guards.
+- Not done: the manifest's share intent filters list only text/plain (sharing a .docx from another app needs
+  more); a hostile zip with a huge skipped entry costs CPU (over 5 MB is refused first); nothing on a device.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit
