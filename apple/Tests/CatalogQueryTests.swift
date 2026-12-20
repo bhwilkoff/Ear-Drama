@@ -786,6 +786,7 @@ struct CatalogQueryTests {
         #expect(db.searchPeople("oore").isEmpty, "control: never a substring")
         #expect(db.searchPeople("o").isEmpty, "one character finds no one, as on the web")
         #expect(db.search("moorehead").people.map(\.id) == ["p1"])
+        #expect(db.searchPeople("moore", limit: .max).map(\.id) == ["p1"], "every hit is reachable, not the first eight (I100)")
     }
 
     @Test func lifeYearsComeFromThePeopleRowOnly() {

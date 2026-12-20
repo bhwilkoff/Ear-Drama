@@ -165,6 +165,11 @@ final class CatalogStore {
         await run { $0.sameDay(date: date, excluding: id) } ?? []
     }
 
+    /// Every credited person whose name the words begin (I033): Voices' search is not the most heard alone.
+    func people(matching query: String) async -> [PersonRow] {
+        await run { $0.searchPeople(query, limit: .max) } ?? []
+    }
+
     func voices(limit: Int = 300) async -> [PersonRow] {
         await run { $0.voices(limit: limit) } ?? []
     }

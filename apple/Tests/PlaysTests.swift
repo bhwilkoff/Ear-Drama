@@ -1108,6 +1108,18 @@ struct StudioTests {
         return (StudioController(session: s, store: store, line: line), s, store)
     }
 
+    @Test func theStandInSpeedIsTheReadersSavedSpeedAndRunUpIsThePerformersAid() {
+        let suite = "studio-speed-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        ReadAlong.saveSpeed(0.75, defaults)
+        #expect(ReadAlong.savedSpeed(defaults) == 0.75, "the studio and Hear the Cast read one saved speed")
+        #expect(ReadAlong.speeds.contains(0.75) && ReadAlong.speeds.contains(1), "control: a step the pickers can offer")
+        let script = fixtureScript()
+        #expect(Relay.cueLines(before: "L0009", in: script, runUp: true).count == 2, "Run-up cues a line with the two before it")
+        #expect(Relay.cueLines(before: "L0009", in: script, runUp: false).count <= 1, "control: a plain cue is the previous line alone")
+    }
+
     // MARK: The current line and the take states
 
     @Test func theStudioOpensAtThePartsFirstLineWithNoTakeOrAtTheLineAskedFor() {

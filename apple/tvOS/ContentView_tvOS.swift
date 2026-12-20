@@ -613,9 +613,15 @@ private struct SearchScreen_tvOS: View {
                     }
                     .focusSection()
                 }
-                if !results.series.isEmpty {
+                let split = ShowLine.partition(results.series)
+                if !split.shows.isEmpty {
                     TVShelf(title: "Shows") {
-                        ForEach(results.series) { TileLink(value: Route.series($0.key), series: $0) }
+                        ForEach(split.shows) { TileLink(value: Route.series($0.key), series: $0) }
+                    }
+                }
+                if !split.singles.isEmpty {
+                    TVShelf(title: "Single recordings") {
+                        ForEach(split.singles) { TileLink(value: Route.series($0.key), series: $0) }
                     }
                 }
                 if !filtered, !results.people.isEmpty {

@@ -320,7 +320,7 @@ struct ProductionsByPlay: View {
     #endif
 
     var body: some View {
-        Section("Productions") {
+        Section("Ear dramas") {
             ForEach(groups) { group in
                 if group.rows.count == 1, let production = group.rows[0].local {
                     ProductionLink(production: production)

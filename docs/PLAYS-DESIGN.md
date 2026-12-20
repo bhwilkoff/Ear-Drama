@@ -2690,7 +2690,9 @@ no Read together, no Invite and no Publish: the buttons are absent, never dead.
    lives in Word or Google Docs; "download as" gives any of these). A file is read into plain text, a
    paragraph a line and a table row a line of cells between tabs; bold and italic, comments, headers,
    footnotes and pictures are left out, and the person's words are never changed. A file over 5 MB is
-   refused ("That file is over 5 MB."), one that cannot be opened too ("That file could not be read.").
+   refused ("That file is over 5 MB."), one that cannot be opened too ("That file could not be read."), and a
+   refusal names what failed and, where there is one, the way on: "That is not a text file. Copy the words and
+   paste them.", "Nothing to undo.", "That part is not in the script.", "No line above." (the audit's I018).
    A PDF is not read on a platform with no text extraction of its own: it says "Copy the text from the
    PDF and paste it." where the platform can read one (Apple's PDFKit) it reads it as text the same way.
    The empty Script field shows what a readable script looks like, three lines (`ANNA: Who is there.` /

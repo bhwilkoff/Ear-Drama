@@ -344,11 +344,27 @@ nonisolated enum PictureGrade {
 // Home and Browse's decisions (WEB-DESIGN §6.4c, R11c): the web's `isShow`, `dayYears`,
 // `nightShows`, `decadeField` and `fieldSide`, with the same golden cases (HomeBrowseRulesTests).
 
+/// How many rows Search draws before Show more: every person and play found is reachable (I100, the web's
+/// `pagedRows`).
+nonisolated enum SearchPaging {
+    static let peopleFirst = 8
+    static let playsFirst = 30
+}
+
 nonisolated enum ShowLine {
     /// A show is a series of at least this many episodes (owner, 2026-10-29: "Having more shows is
     /// better, so 5."); the rest are single recordings, counted.
     static let showMin = 5
     static func isShow(_ episodes: Int?) -> Bool { (episodes ?? 0) >= showMin }
+
+    /// Search's order of series rows: the shows, then the single recordings, each in the order it came (H3; the web's
+    /// `API.partitionShows`). A query never ranks an upload-named one-off above a show of the same words.
+    static func partition(_ rows: [SeriesRow]) -> (shows: [SeriesRow], singles: [SeriesRow]) {
+        (rows.filter { isShow($0.episodeCount) }, rows.filter { !isShow($0.episodeCount) })
+    }
+
+    /// Single recordings drawn before Show more: three under a matched show, eight when no show matched.
+    static func singlesFirst(showsFound: Bool) -> Int { showsFound ? 3 : 8 }
 
     /// The genre order of every stacked mark and legend; a series with no genre stacks last, in no hue.
     static let genreOrder = ["drama", "mystery", "comedy", "serial", "western", "scifi", "documentary", "news"]

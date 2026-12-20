@@ -405,7 +405,7 @@ nonisolated struct SeriesAbout: Hashable, Sendable {
 nonisolated struct SearchResults: Hashable, Sendable {
     var series: [SeriesRow] = []
     var episodes: [EpisodeRow] = []
-    /// `searchPeople(q)` (contract §5): credited people, most episodes first.
+    /// `searchPeople(q)` (contract §5): every credited person found, most episodes first; the screen pages them.
     var people: [PersonRow] = []
     /// What aired on the date the query names, or nil when it names none.
     var aired: AiredResults? = nil

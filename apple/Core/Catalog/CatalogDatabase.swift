@@ -541,7 +541,7 @@ nonisolated final class CatalogDatabase: @unchecked Sendable {
             WHERE s.episodes > 0 AND (s.name LIKE ? OR s.name LIKE ?)
             ORDER BY s.episodes DESC LIMIT \(seriesLimit)
             """, [.text("\(phrase)%"), .text("% \(phrase)%")], decodeSeries)
-        return SearchResults(series: series, episodes: episodes, people: searchPeople(query), aired: aired,
+        return SearchResults(series: series, episodes: episodes, people: searchPeople(query, limit: .max), aired: aired,
                              transcript: searchTranscripts(query, excluding: match, limit: transcriptLimit))
     }
 

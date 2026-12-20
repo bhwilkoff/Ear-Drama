@@ -329,6 +329,30 @@ struct PageRows<Rows: View>: View {
     }
 }
 
+/// A titled section of rows already in hand: `first` of them, then Show more a page at a time (Search's single
+/// recordings, people and plays; the web's `pagedRows`). Each row draws itself, with its own `pageRow()`.
+struct PagedPageRows<Item: Identifiable, Row: View>: View {
+    let title: String
+    let items: [Item]
+    let first: Int
+    var page = 30
+    @ViewBuilder let row: (Item) -> Row
+    @State private var shown: Int?
+
+    var body: some View {
+        let count = shown ?? first
+        PageRows(title) {
+            ForEach(items.prefix(count)) { row($0) }
+            if items.count > count {
+                Button("Show more") { shown = count + page }
+                    .buttonStyle(.borderless)
+                    .font(TypeRamp.caption)
+                    .pageRow()
+            }
+        }
+    }
+}
+
 #if os(macOS)
 /// Two things read side by side once the page is wide enough, stacked otherwise.
 struct TwoPanes<Left: View, Right: View>: View {

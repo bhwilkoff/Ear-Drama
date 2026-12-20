@@ -166,7 +166,7 @@ The only shapes; a new one needs a new rule.
   resolver with the library as its catalog: a member's route with the account, a room's with the screen's member key.
   Nothing draws that did not arrive whole; a refusal is one line ("This script was removed.", "This script did not arrive
   whole.") with Try Again where trying again can help. Surprise draws from the published library, not the bundle.
-- **§3.5b Focus stops that do something (2026-12-20, I067, gz:G25)**: a play tile opens the small page naming the play, the one line "Read and record on iPhone, iPad or Mac." and Show a Reading. A Part row in a shared drama's page is a plain read-only row, never a focus stop (VoiceOver reads it combined), so Down from Listen reaches People in one press.
+- **§3.5b Focus stops that do something (2026-12-20, I067, gz:G25)**: a play tile is a real `Button` (never `onTapGesture` on a focusable view), lifting under focus through `\.isFocused`, and opens the small page naming the play, the one line "Read and record on iPhone, iPad or Mac." and Show a Reading. A Part row in a shared drama's page is a plain read-only row, never a focus stop (VoiceOver reads it combined), so Down from Listen reaches People in one press.
 - **§3.6 Share is a QR code sheet** (BACKLOG-LOOP B9, 2026-11-23; §8 promised it; tvOS has no
   share sheet). An episode's action row carries **Share** (`qrcode`), last. It opens a system
   `.sheet`: a QR code of the episode's https twin (`SiteLinks.episode`, the address every other
@@ -255,7 +255,7 @@ The only shapes; a new one needs a new rule.
   bit rate and length (never "Recording 2", never the identifier), and plays that copy in Now
   Playing. Play on the episode already loaded opens Now Playing where
   it is, never from the start (§5.4).
-- **§4.5 Search's results** (the words typed, §4.2; prompt "Titles, people, spoken words") are series first, then People (§4.11), then "Aired {date}" when
+- **§4.5 Search's results** (the words typed, §4.2; prompt "Titles, people, spoken words") are the shows first, then a Single recordings shelf (series of fewer than five episodes; no More row, the shelf scrolls; H3), then People (§4.11), every person found, then "Aired {date}" when
   the query names an air date, then episodes, then **Automatic
   transcript**: each row the episode row plus the line where the words
   are said, verbatim (iOS-DESIGN §4.5).

@@ -491,7 +491,7 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   every facet as a section (Genre, Decade, Network, Has a script, Sort), each choice a row with its count and a check; a
   press sets it, a press on a set one clears it, the counts redraw against the new set, and Done closes. Only choices
   that leave results appear (the chosen one always stays); the counts are the query's matches when words are typed and
-  Browse's over every show when not (`SearchNarrowing`). The text toggle between shows and single recordings keeps its
+  Browse's over every show when not (`SearchNarrowing`). With words typed the results list the shows first, then a **Single recordings** section (`ShowLine.partition`: three rows and Show more, eight when no show matched; December 2026 audit H3, the web's `partitionShows`), and People and Plays page with Show more, so every hit is reachable (I100; `SearchPaging`, `PagedPageRows`). The text toggle between shows and single recordings keeps its
   44 pt press. The Genre-by-decade field in the results is a chart, not a control, and stays.
 - **§4.1 Resume leads Home** (December 2026 audit WK-10; `HomeResumeSection`, `apple/Shared/HomeResume.swift`; rule
   `ResumeCard`, `apple/Core/Player/ResumeCard.swift`). When an episode is half heard (30 s in, not within 45 s of the end,

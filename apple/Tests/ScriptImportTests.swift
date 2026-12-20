@@ -68,7 +68,7 @@ struct ScriptImportTests {
         #expect(OwnFile.Refusal.unreadable.words == "That file could not be read.")
         #expect(OwnFile.Refusal.empty.words == "There are no words.")
         #expect(OwnFile.Refusal.no_pdf_text.words == "This PDF has no text to read. Copy the text and paste it.")
-        #expect(OwnFile.Refusal.too_long.words == "That file is too long." && OwnFile.Refusal.not_text.words == "That is not a text file.")
+        #expect(OwnFile.Refusal.too_long.words == "That file is too long." && OwnFile.Refusal.not_text.words == "That is not a text file. Copy the words and paste them.")
     }
 
     @Test func theAppReadsAWordFileThroughItsOwnTextReader() throws {
