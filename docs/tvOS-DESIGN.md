@@ -411,7 +411,7 @@ The only shapes; a new one needs a new rule.
 - **§5.1 One engine**, the shared `AudioPlayer`, with the `.playback`
   and `.spokenAudio` session and remote commands as on iOS
   (`docs/iOS-DESIGN.md` §5.1, §5.4, §5.5).
-- **§5.2a Now Playing at ten feet** (2026-11-04; replaces what disagrees in §5.2): the hero with the show as its kicker and no actions, then the progress line, then one row: back 15, Pause, forward 30, three identical round buttons, and the options at one height to their right. Focus opens on Pause. The output picker is light on the dark page.
+- **§5.2a Now Playing at ten feet** (2026-11-04; replaces what disagrees in §5.2): the hero with the show as its kicker and no actions, then the progress line, then one row: back 15, Pause, forward 30, three identical round buttons, and the options at one height to their right. Focus opens on Pause. The output picker is light on the dark page. The options row (speed, Sleep, Level, Radio, queue, SharePlay, Next story, Transcript) is labeled while it fits the 1,740 pt between the safe margins and drops to icons only when it does not (`ViewThatFits`), so no button sits past the edge.
 - **§5.2 Now Playing is full screen** (`NowPlaying_tvOS`): the episode's
   picture at 400 pt (D3-4: the grammar's `PictureWindow`, the show's
   picture, else its star's, else the title block, Decision 069), then the

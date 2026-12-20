@@ -1376,28 +1376,37 @@ private struct NowPlaying_tvOS: View {
                 RoutePicker_tvOS()
                     .frame(width: 88, height: 88)
             }
-            HStack(spacing: Spacing.s3) {
-                SpeedMenu()
-                SleepButton()
-                LevelToggle()
-                RadioMenu()
-                if let item = player.item {
-                    PlayerQueueButton(episodeID: item.episode.id)
-                }
-                ListenTogetherButton()
-                NextStoryButton()
-                if player.item?.episode.transcriptURL != nil {
-                    Button {
-                        transcriptOpen = true
-                    } label: {
-                        Label(Transcript.label, systemImage: "text.quote")
-                    }
-                    .accessibilityLabel(Transcript.label)
-                }
+            // Labeled while the line fits the safe margins, icon-only when the options outgrow it.
+            ViewThatFits(in: .horizontal) {
+                optionsRow
+                optionsRow.labelStyle(.iconOnly)
             }
         }
         .lineLimit(1)
         .focusSection()
+    }
+
+    private var optionsRow: some View {
+        HStack(spacing: Spacing.s3) {
+            SpeedMenu()
+            SleepButton()
+            LevelToggle()
+            RadioMenu()
+            if let item = player.item {
+                PlayerQueueButton(episodeID: item.episode.id)
+            }
+            ListenTogetherButton()
+            NextStoryButton()
+            if player.item?.episode.transcriptURL != nil {
+                Button {
+                    transcriptOpen = true
+                } label: {
+                    Label(Transcript.label, systemImage: "text.quote")
+                }
+                .accessibilityLabel(Transcript.label)
+            }
+        }
+        .fixedSize(horizontal: true, vertical: false)
     }
 
     /// One size for all three (§5.2a): the circle is the system's, the glyph sits in one frame.

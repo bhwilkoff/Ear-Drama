@@ -612,6 +612,9 @@ the Mac target.
 Closed 2026-12-19 (P09b unit 2): below 1240 pt the transport bar folds Level, Add to queue, Share, On the air and
 the transcript into one More menu (`transport-more`), so it fits the 920 pt minimum (§2.1); Surprise is on Home's
 toolbar; Show Radio opens the Radio window even with the main window closed; Play / Pause shows ⌥Space in the Controls menu.
+Closed 2026-12-20 (P09): below 1240 pt SharePlay, Radio and Next story fold into More as well, the gaps narrow, and the
+transport is one VoiceOver group ("Playback") with AirPlay named; the Controls menu always lists Download Episode (dimmed
+on an episode that streams only), Cancel Download while one runs, Level Volume and Next Story.
 
 - **Every iOS §12 item that lives in shared code holds here too**: the
   queue and arc rule (the transport bar carries "Next story" on an arc's
