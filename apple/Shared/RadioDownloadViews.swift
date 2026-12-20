@@ -1,7 +1,7 @@
 #if os(iOS) || os(macOS)
 import SwiftUI
 
-// The radio as an optional download (H10 part a, docs/audit/2026-12/H10-NOTES.md; iOS-DESIGN §4.9): one quiet
+// The radio as an optional download (H10 part a, docs/audit/2026-12/H10-NOTES.md; iOS-DESIGN §4.9b): one quiet
 // Download on Stations, naming tonight's evening and each station that has clean episodes to keep. It asks first
 // with the count and the size, and its files are ordinary rows in the Downloads place. Absent when nothing on the
 // clock is a clean episode, and never on Home.

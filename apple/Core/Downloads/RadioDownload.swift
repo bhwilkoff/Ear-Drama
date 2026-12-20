@@ -3,7 +3,7 @@ import Foundation
 
 // The radio as an optional download (H10 part a, docs/audit/2026-12/H10-NOTES.md): tonight's evening or one
 // station's evening, as the real episode files the Radio already plays, saved as ordinary Downloads rows. Clean
-// episodes only (Decision 071); there is no new file type. The rule lives here, the control in Shared/RadioDownload.swift.
+// episodes only (Decision 071); there is no new file type. The rule lives here, the control in Shared/RadioDownloadViews.swift.
 
 nonisolated enum RadioDownload {
     /// A radio file is held this long after its evening has ended on the clock.
