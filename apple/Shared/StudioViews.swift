@@ -797,10 +797,16 @@ struct StudioPanel: View {
                 }
                 .disabled(model.session.isBusy || model.session.run != nil || studio.current == nil)
                 .accessibilityIdentifier("studio-hear-line")
-                Picker(selection: Binding(get: { model.session.standInRate }, set: { model.session.standInRate = $0 })) {
-                    Text("Slower").tag(Float(0.8))
-                    Text("Normal").tag(Float(1))
-                    Text("Faster").tag(Float(1.2))
+                Button {
+                    Task { await studio.runUp() }
+                } label: {
+                    Label("Run-Up", systemImage: "backward.end")
+                }
+                .disabled(model.session.isBusy || model.session.run != nil || studio.current == nil)
+                .accessibilityIdentifier("studio-run-up")
+                Picker(selection: Binding(get: { Double(model.session.standInRate) },
+                                          set: { ReadAlong.saveSpeed($0); model.session.standInRate = Float(ReadAlong.savedSpeed()) })) {
+                    ForEach(ReadAlong.speeds, id: \.self) { Text(verbatim: ReadAlong.speedLabel($0)).tag($0) }
                 } label: {
                     Label("Device Voice Speed", systemImage: "speedometer")
                 }

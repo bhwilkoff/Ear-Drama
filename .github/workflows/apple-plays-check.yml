@@ -136,7 +136,7 @@ jobs:
           run_mutant apple/Core/Plays/ProductionProgress.swift 's#if Relay.isComplete(production, script) { return "Recorded" }#if production.listenedThrough { return "Recorded" }#' RecordedTests
           run_mutant apple/Core/Plays/ProductionMix.swift 's#appending(path: mixFileName(title, "m4a"))#appending(path: "mix.m4a")#' RecordedTests
           run_mutant apple/Core/Plays/MixRenderer.swift 's#progress?(min(1, #_ = (min(1, #' RecordedTests
-          run_mutant apple/Core/Plays/PlaysShare.swift 's#"your teacher'"'"'s" : "the director'"'"'s"#"the director'"'"'s" : "the director'"'"'s"#' RecordedTests
+          run_mutant apple/Core/Plays/PlaysShare.swift 's#"your teacher" : "the director"#"the director" : "the director"#' RecordedTests
           run_mutant apple/Core/Player/AudioPlayer.swift '/if recording.url.isFileURL { return (recording.url, true) }/d' RecordedTests
           run_mutant apple/Core/Store/SiteLinks.swift 's#eardrama.org/drama/#eardrama.org/episode/#' DeepLinkTests
           # Decision 099: what counts, whose answer, what a sign-out clears and what a merge may send.

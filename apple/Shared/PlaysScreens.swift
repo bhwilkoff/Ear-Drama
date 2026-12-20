@@ -493,7 +493,7 @@ struct CastSheet: View {
             }
             if plays.store.droppedRanges.contains(production.id) {
                 Section {
-                    Text("The scene's lines changed. This production is the whole play now.")
+                    Text("The scene's lines changed. This ear drama is the whole play now.")
                         .font(TypeRamp.body)
                         .padding(.horizontal, Spacing.s4)
                         .plainRow()

@@ -66,7 +66,7 @@ final class RecordingSession {
     let script: PlayScript
     let part: PartID
     /// The stand-in's speed, adjustable (§7).
-    var standInRate: Float = 1
+    var standInRate: Float = Float(ReadAlong.savedSpeed())
     private(set) var started = false
     private(set) var lastTakeBleed = false
     /// What the status line says about the last take when it ended some other way than a press or the line's own

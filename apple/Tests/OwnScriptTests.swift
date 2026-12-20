@@ -418,6 +418,18 @@ struct OwnScriptTests {
         }
     }
 
+    @Test func aLineThatPrintedItsSpeakerOnceGivesTheNameToTheLabelWhenThatPartTakesIt() {
+        let d = OwnScript.newDoc([
+            OwnLine(kind: "speech", role: "ANNA", text: "Is anyone there?", label: "ANNA:"),
+            OwnLine(kind: "open", text: "BEN: Only me."),
+            OwnLine(kind: "speech", role: "ANNA", text: "Then who is singing?", label: "ANNA:"),
+        ])
+        let ben = OwnScript.apply(d, OwnOp(op: .assign, line: 2, to: .role("Ben"))).doc.lines[1]
+        #expect(ben.role == "BEN" && ben.text == "Only me." && ben.label == "BEN:")
+        let anna = OwnScript.apply(d, OwnOp(op: .assign, line: 2, to: .role("Anna"))).doc.lines[1]
+        #expect(anna.text == "BEN: Only me.", "control: another part keeps the printed words")
+    }
+
     @Test func aKeptDocAndACopyOfAScriptGoOnWhereTheyWere() {
         var d = OwnScript.done(OwnScript.newDoc(OwnScript.parse("ANNA: One two.\nBEN: Three.\nANNA: Four.\nBEN: Five.").lines))
         d = OwnScript.apply(d, OwnOp(op: .split, line: 1, at: 4)).doc

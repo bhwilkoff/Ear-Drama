@@ -469,7 +469,7 @@ private struct DeleteOwnScriptDialog: ViewModifier {
             .confirmationDialog("Delete \(title)?", isPresented: $isPresented, titleVisibility: .visible) {
                 Button("Delete", role: .destructive) { Task { await delete(made.isEmpty) } }
             } message: {
-                if !made.isEmpty { Text("Its productions keep their copy.") }
+                if !made.isEmpty { Text("Its ear dramas keep their copy.") }
             }
             .alert("This device could not delete it.", isPresented: $failed) {}
     }

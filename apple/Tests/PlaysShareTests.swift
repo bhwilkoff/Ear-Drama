@@ -577,7 +577,7 @@ struct PlaysShareLineTests {
         #expect(PlaysShare.line(PlaysRefusal.code("lines_missing", count: 1)) == "1 line still needs a take.")
         #expect(PlaysShare.line(PlaysRefusal.code("lines_missing", count: 3)) == "3 lines still need a take.")
         #expect(PlaysShare.line(PlaysRefusal.code("invite_not_found", status: 404)) == "This invite does not work.")
-        #expect(PlaysShare.line(PlaysRefusal.code("not_found", status: 404)) == "This production is not shared with you.")
+        #expect(PlaysShare.line(PlaysRefusal.code("not_found", status: 404)) == "This ear drama is not shared with you.")
         #expect(PlaysShare.line(PlaysRefusal.code("consent_version_mismatch")) == "The consent changed. Read it again.")
         #expect(PlaysShare.line(PlaysRefusal.code("something_new", status: 500)) == "Ear Drama could not be reached.")
         #expect(PlaysShare.line(PlaysRefusal(status: 429)) == "Too many tries. Try again in a minute.")

@@ -1307,20 +1307,26 @@ struct SearchResultsList: View {
                         if !mine.isEmpty {
                             PageRows("Your Scripts") { ForEach(mine) { OwnScriptLink(row: $0).pageRow() } }
                         }
-                        if !results.series.isEmpty {
+                        let split = ShowLine.partition(results.series)
+                        if !split.shows.isEmpty {
                             PageRows("Shows") {
-                                ForEach(results.series) { row in
+                                ForEach(split.shows) { row in
                                     NavigationLink(value: Route.series(row.key)) { SeriesRowLabel(series: row) }
                                         .pageRow()
                                 }
                             }
                         }
+                        if !split.singles.isEmpty {
+                            PagedPageRows(title: "Single recordings", items: split.singles,
+                                          first: ShowLine.singlesFirst(showsFound: !split.shows.isEmpty)) { row in
+                                NavigationLink(value: Route.series(row.key)) { SeriesRowLabel(series: row) }
+                                    .pageRow()
+                            }
+                        }
                         if !people.isEmpty {
-                            PageRows("People") {
-                                ForEach(people) { row in
-                                    NavigationLink(value: Route.person(row.id)) { PersonRowLabel(row: row) }
-                                        .pageRow()
-                                }
+                            PagedPageRows(title: "People", items: people, first: SearchPaging.peopleFirst) { row in
+                                NavigationLink(value: Route.person(row.id)) { PersonRowLabel(row: row) }
+                                    .pageRow()
                             }
                         }
                         if !filtered { PlaySearchSections(query: query, search: playSearch) }

@@ -1166,7 +1166,7 @@ private struct ReaderScreen: View {
         .padding(.horizontal, Spacing.s4)
         .padding(.vertical, Spacing.s2)
         .background(Color.brandSurface)
-        .alert("This device could not save a production.", isPresented: $recordFailed) {}
+        .alert("This device could not save the ear drama.", isPresented: $recordFailed) {}
     }
 
     /// One line while the cast reads: a device voice never passes as a person (§5 rule 3). Nil (a take) keeps the row's

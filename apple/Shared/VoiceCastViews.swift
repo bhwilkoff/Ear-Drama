@@ -297,6 +297,7 @@ struct ReaderVoices: View {
     /// A seat is not the director: it hears the cast and never recasts (PLAYS-DESIGN §2.16 rule 4).
     var recasts = true
     @State private var recasting = false
+    @State private var speed = ReadAlong.savedSpeed()
     #if os(iOS)
     @State private var picking: PartID?
     #endif
@@ -323,6 +324,15 @@ struct ReaderVoices: View {
                             }
                     }
                     BetterVoicesLink()
+                }
+                Section {
+                    Picker(selection: $speed) {
+                        ForEach(ReadAlong.speeds, id: \.self) { Text(verbatim: ReadAlong.speedLabel($0)).tag($0) }
+                    } label: {
+                        Label("Device Voice Speed", systemImage: "speedometer")
+                    }
+                    .onChange(of: speed) { _, now in ReadAlong.saveSpeed(now) }
+                    .accessibilityIdentifier("reader-voice-speed")
                 }
             }
             .navigationTitle("Voices")

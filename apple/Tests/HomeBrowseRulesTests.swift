@@ -26,6 +26,17 @@ struct HomeBrowseRulesTests {
         #expect(!ShowLine.isShow(nil), "control: no count is not a show")
     }
 
+    @Test func searchListsTheShowsBeforeTheSingleRecordings() {
+        func row(_ key: String, _ n: Int) -> SeriesRow {
+            SeriesRow(key: key, name: key, genre: "drama", firstDate: nil, lastDate: nil, networks: [], episodeCount: n)
+        }
+        let split = ShowLine.partition([row("single", 1), row("show", 40), row("four", 4), row("five", 5)])
+        #expect(split.shows.map(\.key) == ["show", "five"], "a query lists the shows first")
+        #expect(split.singles.map(\.key) == ["single", "four"], "control: the one-offs come after, in their order")
+        #expect(ShowLine.singlesFirst(showsFound: true) == 3)
+        #expect(ShowLine.singlesFirst(showsFound: false) == 8, "control: with no show matched there are eight")
+    }
+
     @Test func aDayByYearStacksByGenre() {
         let dy = ShowLine.dayYears(rows, date: { $0.date }, genre: { series[$0.series]?.genre })
         #expect(dy.years.map { [$0.year, $0.total] } == [[1938, 1], [1944, 4]], "an undated row is left off the strip")

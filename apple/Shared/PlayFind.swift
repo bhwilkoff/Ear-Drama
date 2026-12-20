@@ -480,9 +480,7 @@ struct PlaySearchSections: View {
                 PageSection { ProgressView().frame(maxWidth: .infinity).gridRow() }
             } else {
                 if !s.titled.isEmpty {
-                    PageRows("Plays") {
-                        ForEach(s.titled.prefix(30)) { PlayListRow(row: $0).pageRow() }
-                    }
+                    PagedPageRows(title: "Plays", items: s.titled, first: SearchPaging.playsFirst) { PlayListRow(row: $0).pageRow() }
                 }
                 if !s.characters.isEmpty {
                     PageRows("Characters") {

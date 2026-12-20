@@ -149,8 +149,8 @@ enum PlaysShare {
     /// director's chosen name, else "the director's" (a class's play: "your teacher's").
     static func recordingLine(_ rec: SharedRecord) -> String {
         let named = rec.members.first(where: \.director)?.displayName?.trimmingCharacters(in: .whitespaces)
-        let whose = named.flatMap { $0.isEmpty ? nil : "\($0)'s" } ?? (rec.classID != nil ? "your teacher's" : "the director's")
-        return "The recording is on \(whose) device."
+        let whose = named.flatMap { $0.isEmpty ? nil : $0 } ?? (rec.classID != nil ? "your teacher" : "the director")
+        return "The recording is on \(whose)'s device."
     }
 
     /// The line a cast sheet shows in the finished block's place: nil while the play is not Recorded, or this device
@@ -453,9 +453,9 @@ enum PlaysShare {
         "speaking_part_needs_a_voice": "A speaking part needs a voice.",
         "not_finished": "This part is not finished.",
         "invite_not_found": "This invite does not work.",
-        "not_found": "This production is not shared with you.",
+        "not_found": "This ear drama is not shared with you.",
         "no_such_take": "This take is not available.",
-        "incomplete": "Every part must be done or left silent first.",
+        "incomplete": "Some lines still need a take.",
         "reported_take": "A chosen take has been reported.",
         "consent_missing": "Not every performer has agreed to the consent.",
         "school_consent_required": "This class needs its school's consent before anyone can join.",
@@ -465,8 +465,8 @@ enum PlaysShare {
         "not_castable": "This play cannot be shared.",
         "cast_mismatch": "This play cannot be shared.",
         "script_not_publishable": "This play cannot be published.",
-        "production_full": "This production is full.",
-        "too_many_productions": "You have too many shared productions.",
+        "production_full": "This ear drama is full.",
+        "too_many_productions": "You have too many shared ear dramas.",
         "too_many_takes": "This line has too many takes.",
         "take_too_long": "A take is too long.",
         "too_large": "A take is too long.",

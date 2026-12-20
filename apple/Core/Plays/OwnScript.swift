@@ -1146,6 +1146,12 @@ nonisolated enum OwnScript {
             if l.kind == kind && eq(l.role, role) { return OwnResult(doc: doc, refusal: nil) }
             if taken(l) { return refuse(doc, .line_has_take) }
             var n = l
+            // A line that printed its speaker once is open; giving it that speaker's part moves the name into the label.
+            if l.kind == "open", kind == "speech", !l.text.contains("\n"),
+               let said = labels(trim(l.text)).first(where: { $0.form == "colon" && !$0.bare && eq($0.key, role) }) {
+                n.text = said.text
+                n.label = said.label
+            }
             n.kind = kind
             n.role = role
             n.mark = nil

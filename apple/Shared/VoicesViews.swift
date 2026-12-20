@@ -56,7 +56,7 @@ struct VoicesBrowse: View {
     @Environment(CatalogStore.self) private var catalog
     @State private var loaded: [PersonRow]?
 
-    private var voices: [PersonRow]? { loaded?.filter { SearchNarrowing.nameMatches($0.person.name, matching) } }
+    private var voices: [PersonRow]? { loaded }
 
     #if os(tvOS)
     private let side: CGFloat = 190
@@ -68,7 +68,7 @@ struct VoicesBrowse: View {
         VStack(alignment: .leading, spacing: Spacing.s4) {
             if let voices {
                 if voices.isEmpty {
-                    EmptyState(loaded?.isEmpty == false ? "No matches for “\(matching)”" : "No voices listed yet",
+                    EmptyState(typing ? "No matches for “\(matching)”" : "No voices listed yet",
                                systemImage: "person.wave.2")
                 } else {
                     Text(verbatim: countText(voices.count, "voice", "voices"))
@@ -93,9 +93,18 @@ struct VoicesBrowse: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .task(id: "\(catalog.loadKey)#\(typing)") {
+        .task(id: "\(catalog.loadKey)#\(matching)") {
             guard catalog.state == .ready else { return }
-            loaded = await catalog.voices(limit: typing ? 100_000 : 300)
+            let asked = matching
+            let found = typing ? await catalog.people(matching: asked) : await catalog.voices(limit: 300)
+            guard !Task.isCancelled else { return }
+            if typing, found.isEmpty {
+                let all = await catalog.voices(limit: 100_000)
+                guard !Task.isCancelled else { return }
+                loaded = all.filter { SearchNarrowing.nameMatches($0.person.name, asked) }
+            } else {
+                loaded = found
+            }
         }
     }
 

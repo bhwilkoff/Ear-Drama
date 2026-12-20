@@ -320,7 +320,7 @@ struct TodaysSceneCard: View {
             return
         }
         guard let target = StudioOpen.resolve(plays, script: script, part: part) else {
-            error = "This device could not save a production."
+            error = "This device could not save the ear drama."
             return
         }
         let line = first.first { $0.part == part }?.lineID ?? script.lines(for: part).first?.id

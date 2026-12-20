@@ -66,22 +66,28 @@ struct PlaysBrowse_tvOS: View {
 /// board and the one fact that a play is read and recorded on a phone, tablet or Mac.
 struct PlayTile_tvOS: View {
     let row: PlayRow
-    @FocusState private var focused: Bool
     @State private var about = false
 
     var body: some View {
-        // The card style's lift by hand: `.hoverEffect(.highlight)` drew no mark on Ben Bedroom (2026-11-26), so the
-        // focused tile could not be told from the rest. Only the focused tile is bright (§3.0).
-        ShowTile(series: row.tileRow, facts: [row.voicesText, row.minutesText], cast: row.cast, playLabel: row.labelItem)
-            .focusable()
-            .focused($focused)
+        Button { about = true } label: { PlayTileLift { ShowTile(series: row.tileRow, facts: [row.voicesText, row.minutesText], cast: row.cast, playLabel: row.labelItem) } }
+            .buttonStyle(TVBareButtonStyle())
+            .sheet(isPresented: $about) { PlayAbout_tvOS(row: row) }
+            .accessibilityIdentifier("tv-play-tile")
+    }
+}
+
+/// The card style's lift by hand: `.hoverEffect(.highlight)` drew no mark on Ben Bedroom (2026-11-26), so the
+/// focused tile could not be told from the rest. Only the focused tile is bright (§3.0).
+private struct PlayTileLift<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+    @Environment(\.isFocused) private var focused
+
+    var body: some View {
+        content()
             .scaleEffect(focused ? 1.08 : 1)
             .brightness(focused ? 0 : -0.06)
             .shadow(color: .black.opacity(focused ? 0.45 : 0), radius: focused ? 24 : 0, y: focused ? 14 : 0)
             .animation(.easeOut(duration: 0.15), value: focused)
-            .onTapGesture { about = true }
-            .sheet(isPresented: $about) { PlayAbout_tvOS(row: row) }
-            .accessibilityIdentifier("tv-play-tile")
     }
 }
 

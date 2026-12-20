@@ -994,6 +994,16 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   under 2 s not measurable on a debug build (Google TV about 25 s, Fire TV splash past 8 s, release build owed).
   Not reached: Tonight's download control (no clean slot), TV offline, Fire TV Back, taps on shortcuts.
 
+### Tick 73, 2026-12-20: Apple Singles shelf, refusals that name something, the words sweep, Run-Up (H3, I018, I025, I033, I067, I069, I100; 1.2.77)
+- Search with words lists Shows, then Single recordings on iPhone, iPad, Mac and Apple TV (`ShowLine.partition`;
+  three rows then Show more, eight when no show matched; the TV a shelf); People and Plays page with Show more
+  instead of stopping at 8 and 30 (I100); Voices search asks every person (I033); own-script refusals name what
+  failed and the way on (I018, PLAYS-DESIGN §13); `test_make_words --strict` passes with 0 problems and is required
+  for Apple again (I025); the studio gains Run-Up and one saved device-voice speed shared with a new picker in the
+  reader's Voices sheet (I069); the tvOS play tile is a real Button (I067); O1 name moves into the label.
+  Unobserved: Select on the TV tile, the Run-Up button, a speed change during a running Hear the Cast. Not done: a
+  Mac Recording menu Run-Up item. Cloud green incl. negative controls (one mutant's sed updated for new wording).
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

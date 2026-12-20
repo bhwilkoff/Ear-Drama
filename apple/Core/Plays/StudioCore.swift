@@ -199,6 +199,13 @@ final class StudioController {
         }
     }
 
+    /// Run-up: the two lines before the current one cue it, then the microphone opens (the recorder's rehearsal aid).
+    func runUp(_ lineID: String? = nil) async {
+        guard session.started, !session.isBusy, let lineID = lineID ?? current else { return }
+        if session.run == nil { current = lineID }
+        await session.record(lineID, runUp: true)
+    }
+
     /// Record again (R): a new take of the line, chosen at once; every older take stays.
     func again(_ lineID: String? = nil) async {
         guard session.started, !session.isBusy, let lineID = lineID ?? current else { return }

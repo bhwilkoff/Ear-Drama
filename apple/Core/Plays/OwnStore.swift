@@ -140,6 +140,11 @@ nonisolated enum OwnText {
         case .no_title: "Add a title."
         case .title_too_long: "That title is too long."
         case .no_such_line: "No line is lit."
+        case .shared: shared
+        case .nothing_to_undo: "Nothing to undo."
+        case .no_such_part: "That part is not in the script."
+        case .no_line_above: "No line above."
+        case .no_line_below: "No line below."
         default: "That did not work."
         }
     }
@@ -174,7 +179,7 @@ nonisolated enum OwnFile {
         var words: String {
             switch self {
             case .too_long: "That file is too long."
-            case .not_text: "That is not a text file."
+            case .not_text: "That is not a text file. Copy the words and paste them."
             case .too_big: "That file is over 5 MB."
             case .unreadable: "That file could not be read."
             case .empty: "There are no words."
