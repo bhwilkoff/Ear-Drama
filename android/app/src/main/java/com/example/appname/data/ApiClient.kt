@@ -119,7 +119,9 @@ class ApiClient @Inject constructor() {
         runCatching { homeCache?.let { it.mkdirs(); java.io.File(it, name).writeText(text) } }
     }
 
-    private fun kept(name: String): String? = runCatching { homeCache?.let { java.io.File(it, name).takeIf(java.io.File::isFile)?.readText() } }.getOrNull()
+    private fun kept(name: String): String? = runCatching {
+        homeCache?.let { java.io.File(it, name).takeIf { f -> f.isFile && HomeFreshness.usable(f.lastModified(), System.currentTimeMillis()) }?.readText() }
+    }.getOrNull()
 
     /** The tonight.json this device last fetched, from disk; null when none or unreadable. */
     suspend fun keptTonight(): TonightFile? = withContext(Dispatchers.IO) { kept(TONIGHT_FILE)?.let { runCatching { TonightFile.decode(it) }.getOrNull() } }

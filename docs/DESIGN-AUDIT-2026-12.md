@@ -922,6 +922,14 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   Web built (`js/home-snapshot.js`, `tv.js` first focus); no radio download on the web (Decision 071). Build list:
   Apple L, Android phone L, tvOS M, Android TV and Fire TV M, smart-TV web S (a panel run owed).
 
+### Tick 66, 2026-12-20: H10 on Android: the radio download and a Home that expires (1.2.70)
+- `RadioDownloadButton` on Tonight's header and each station row (phone and tablet; none on Home or a TV): asks
+  "N episodes, about X. Wi-Fi only." first, saves only clean slots that have not ended as ordinary Downloads
+  rows that expire 12 hours after the evening (removed at launch unless also downloaded on their own);
+  `HomeFreshness` stops drawing a kept Home, tonight.json or stations.json older than 3 days. Resume, offline line
+  and TV focus order were already in place. Not built: persisted day rows, a first-ever TV launch still spins,
+  expiry only at launch, layered Back and the 2 s budget unmeasured. Nothing seen on a device.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

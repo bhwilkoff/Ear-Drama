@@ -3,5 +3,5 @@
 // Xcode identity panel; that creates a per-target override that shadows
 // this file and causes targets to drift apart again.
 
-MARKETING_VERSION = 1.2.69
-CURRENT_PROJECT_VERSION = 251
+MARKETING_VERSION = 1.2.70
+CURRENT_PROJECT_VERSION = 252

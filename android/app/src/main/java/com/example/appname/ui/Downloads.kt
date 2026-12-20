@@ -80,6 +80,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.appname.data.DownloadRecord
 import com.example.appname.data.EpisodeDetail
+import com.example.appname.radio.RadioDownload
+import com.example.appname.radio.RadioSlot
+import androidx.compose.runtime.produceState
 import com.example.appname.ui.theme.AppSemantics
 import com.example.appname.ui.theme.Spacing
 
@@ -553,4 +556,41 @@ fun failureText(failure: DownloadRecord.Failure?): String = when (failure) {
     DownloadRecord.Failure.Unavailable -> "Not available"
     DownloadRecord.Failure.Network -> "Connection lost"
     null -> "Download failed"
+}
+
+/**
+ * Saves an evening's or a station's real episodes for the radio to play with no network (H10): only the slots that have not ended
+ * and whose rights are documented, as ordinary rows in the Downloads place, after the ask "N episodes, about X. Wi-Fi only." Absent
+ * on a TV, and absent when nothing is left to save. [details] resolves the slots' episodes.
+ */
+@Composable
+fun RadioDownloadButton(slots: List<RadioSlot>, details: suspend () -> Map<String, EpisodeDetail>, modifier: Modifier = Modifier) {
+    if (LocalIsTelevision.current) return
+    val container = LocalAppContainer.current
+    val downloads = container.downloads
+    val records by downloads.records.collectAsState()
+    val wifiOnly by downloads.wifiOnly.collectAsState()
+    val resolved by produceState<Map<String, EpisodeDetail>?>(null, slots) { value = details() }
+    val plan = remember(resolved, records) {
+        resolved?.let { d ->
+            DownloadPlan(RadioDownload.requests(slots, java.time.Instant.now(), d) { episodeTitle(it.episode) }, records).takeIf { it.count > 0 }
+        }
+    } ?: return
+    var asking by remember { mutableStateOf(false) }
+    IconButton(onClick = { asking = true }, modifier = modifier.tvFocusMark()) {
+        Icon(Icons.Outlined.Download, contentDescription = "Download for offline")
+    }
+    if (asking) {
+        val context = LocalContext.current
+        val free = freeBytes(context)
+        val fits = plan.fits(free)
+        AlertDialog(
+            onDismissRequest = { asking = false },
+            text = { Text(if (fits) RadioDownload.ask(plan.count, plan.estimatedBytes?.let { byteText(it) }, wifiOnly) else notEnoughSpace(byteText(free))) },
+            confirmButton = {
+                if (fits) TextButton(onClick = { asking = false; downloads.downloadRadio(plan, RadioDownload.holdUntilMs(slots)) }) { Text("Download") }
+            },
+            dismissButton = { TextButton(onClick = { asking = false }) { Text("Cancel") } },
+        )
+    }
 }
