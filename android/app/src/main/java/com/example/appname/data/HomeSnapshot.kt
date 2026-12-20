@@ -1,6 +1,7 @@
 package com.example.appname.data
 
 import android.content.Context
+import androidx.core.content.edit
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -38,7 +39,7 @@ data class HomeSnapshot(
             decode(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null))
 
         fun write(context: Context, snapshot: HomeSnapshot) {
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, snapshot.encode()).apply()
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putString(KEY, snapshot.encode()) }
         }
     }
 }
