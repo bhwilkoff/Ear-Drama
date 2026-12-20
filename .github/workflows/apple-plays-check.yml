@@ -117,7 +117,7 @@ jobs:
           # Decision 100: the limit of 80, the forbidden characters, Recorded from a listen, the file's name, the progress, the
           # director's line for a class, a file on this device, and the drama's share link.
           run_mutant apple/Core/Plays/ScriptReading.swift 's#return first..<min(first + per, total)#return first..<(first + per)#' ReaderSpreadTests
-          run_mutant apple/Core/Plays/MixFile.swift 's#UTType("com.apple.m4a-audio") ?? .mpeg4Audio#.mpeg4Audio#' MixFileTypeTests
+          run_mutant apple/Core/Plays/MixFile.swift 's#UTType("com.apple.m4a-audio") ?? .mpeg4Audio#UTType.mpeg4Audio#' MixFileTypeTests
           run_mutant apple/Core/Plays/MixFile.swift 's#static let limit = 80#static let limit = 200#' MixFileNameTests
           run_mutant apple/Core/Plays/MixFile.swift 's#!forbidden.contains(scalar) \&\& ##' MixFileNameTests
           run_mutant apple/Core/Plays/ProductionProgress.swift 's#if Relay.isComplete(production, script) { return "Recorded" }#if production.listenedThrough { return "Recorded" }#' RecordedTests
