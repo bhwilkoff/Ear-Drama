@@ -237,6 +237,7 @@ private fun SoundStudio(productionId: String, script: PlayScript, onBack: () -> 
     val pack = (manifest as? SoundPack.State.Ready)?.pack
     val here = remember(pack, hereTick) { pack?.categories?.filter { c -> plays.soundPack.categoryHere(pack, c.id) }?.map { it.id }?.toSet().orEmpty() }
     var mine by remember { mutableStateOf(plays.ownSounds.list()) }
+    var removingOwn by remember { mutableStateOf<String?>(null) }
     val packUi: PackUi = when (val m = manifest) {
         null -> PackUi.Loading
         SoundPack.State.Absent -> PackUi.Absent
@@ -542,7 +543,7 @@ private fun SoundStudio(productionId: String, script: PlayScript, onBack: () -> 
         },
         onBring = { bring.launch(arrayOf("audio/*")) },
         onHear = { hearInPlace(slot) },
-        onRemoveOwn = { id -> plays.ownSounds.remove(id); mine = plays.ownSounds.list() },
+        onRemoveOwn = { id -> removingOwn = id },
         onRecordIt = { board = false; recordCue() },
     )
 
@@ -557,6 +558,15 @@ private fun SoundStudio(productionId: String, script: PlayScript, onBack: () -> 
         set
     }
     val slotsByLine = remember(slots) { slots.groupBy { it.line } }
+    fun addSoundAt(lineId: String) {
+        menuFor = null
+        val p = latest() ?: return
+        val (made, id) = SoundCore.addSlot(p, lineId)
+        store.save(SoundCore.prune(made, keep = id))
+        currentKey = id
+        selId = null
+        board = true
+    }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 
@@ -585,6 +595,7 @@ private fun SoundStudio(productionId: String, script: PlayScript, onBack: () -> 
                 },
                 failure = failure ?: (phase as? RecordingSession.Phase.Failed)?.message ?: notice,
                 onBoard = { current?.let { open(it) }; board = true },
+                onAdd = { script.lines.getOrNull(listState.firstVisibleItemIndex)?.let { addSoundAt(it.id) } },
                 onPrevious = { move(-1) }, onNext = { move(1) },
                 onRecord = { if (started) recordCue() else startRecording() },
             )
@@ -621,15 +632,7 @@ private fun SoundStudio(productionId: String, script: PlayScript, onBack: () -> 
                                 }
                             },
                             onSlot = { s -> currentKey = s.key; selId = null; haptics(Haptic.Selection) },
-                            onAdd = {
-                                menuFor = null
-                                val p = latest() ?: return@LineRow
-                                val (made, id) = SoundCore.addSlot(p, line.id)
-                                store.save(SoundCore.prune(made, keep = id))
-                                currentKey = id
-                                selId = null
-                                board = true
-                            },
+                            onAdd = { addSoundAt(line.id) },
                         )
                     }
                 }
@@ -645,6 +648,16 @@ private fun SoundStudio(productionId: String, script: PlayScript, onBack: () -> 
                 }
             }
         }
+    }
+    removingOwn?.let { id ->
+        val name = mine.firstOrNull { it.id == id }?.name.orEmpty()
+        val used = SoundCore.cuesUsing(plays.store.all(), id)
+        DestructiveConfirm(
+            message = "Delete $name?" + if (used > 0) " ${if (used == 1) "1 cue uses" else "$used cues use"} it." else "",
+            action = "Delete",
+            onConfirm = { plays.ownSounds.remove(id); mine = plays.ownSounds.list(); removingOwn = null },
+            onDismiss = { removingOwn = null },
+        )
     }
     if (picking) {
         Box(Modifier.fillMaxSize().navigationBarsPadding(), contentAlignment = Alignment.BottomCenter) {
@@ -771,10 +784,14 @@ internal fun SoundDock(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onRecord: () -> Unit,
+    onAdd: (() -> Unit)? = null,
 ) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, tonalElevation = 2.dp) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
-            Text(headline, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.semantics { contentDescription = headline })
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(headline, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { contentDescription = headline })
+                if (onAdd != null && check == null) TextButton(onClick = onAdd) { Text("Add a sound") }
+            }
             when {
                 check != null -> MicCheckPanel(check, null, onStart = onAnswer)
                 else -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {

@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
@@ -31,6 +32,10 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -78,7 +83,9 @@ import com.example.appname.plays.ReadSnapshot
 import com.example.appname.plays.ReadState
 import com.example.appname.plays.Relay
 import com.example.appname.plays.RoomPublish
+import com.example.appname.ui.Haptic
 import com.example.appname.ui.LocalAppContainer
+import com.example.appname.ui.rememberHaptics
 import com.example.appname.ui.rememberCast
 import com.example.appname.ui.rememberDeviceVoices
 import com.example.appname.ui.theme.OnAir
@@ -163,6 +170,7 @@ internal fun RoomBar(
     val isReader = snap.you?.role == "reader"
     val ended = state?.ended
     var menu by remember { mutableStateOf(false) }
+    val haptics = rememberHaptics()
     var parts by remember { mutableStateOf(false) }
     var ending by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
@@ -290,6 +298,18 @@ internal fun RoomBar(
             val refusal = if (records && !rec.armed && gate.microphoneOff) "Ear Drama needs the microphone to record your part." else checkFailure ?: rec.notice
             refusal?.let { MicrophoneRefusal(it) }
         }
+        if (leads) {
+            val modes = listOf("read" to "Read", "rehearse" to "Rehearse", "record" to "Record")
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                modes.forEachIndexed { i, (mode, label) ->
+                    SegmentedButton(
+                        selected = snap.mode == mode,
+                        onClick = { if (snap.mode != mode) { haptics(Haptic.Selection); send(msg("type" to "mode", "mode" to mode)) } },
+                        shape = SegmentedButtonDefaults.itemShape(i, modes.size),
+                    ) { Text(label) }
+                }
+            }
+        }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S1.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S1.dp)) {
             if (snap.mode == "rehearse" && hasMine) {
                 TextButton(onClick = { onHide(!hide) }) {
@@ -307,18 +327,11 @@ internal fun RoomBar(
                 if (snap.mode == "rehearse") OutlinedButton(onClick = { again() }) { Text("Again") }
                 PrimaryButton(onClick = { move(1) }, enabled = ReadCore.step(cast, snap.cursor, 1) != null) { Text("Next") }
                 Box {
-                    TextButton(onClick = { menu = true }) { Text("Reading") }
+                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "More") }
                     DropdownMenu(menu, { menu = false }) {
-                        listOf("read" to "Table read", "rehearse" to "Rehearse", "record" to "Record").forEach { (mode, label) ->
-                            DropdownMenuItem(
-                                text = { Text(label) },
-                                leadingIcon = if (snap.mode == mode) ({ Icon(Icons.Filled.Check, contentDescription = null) }) else null,
-                                onClick = { menu = false; if (snap.mode != mode) send(msg("type" to "mode", "mode" to mode)) },
-                            )
-                        }
                         if (snap.mode == "record") {
                             DropdownMenuItem(
-                                text = { Text("Record every line here") },
+                                text = { Text("One microphone") },
                                 leadingIcon = if (rec.oneMic) ({ Icon(Icons.Filled.Check, contentDescription = null) }) else null,
                                 onClick = { menu = false; seam.record.setOneMic(!rec.oneMic) },
                             )

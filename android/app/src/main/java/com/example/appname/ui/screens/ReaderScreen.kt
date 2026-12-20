@@ -49,6 +49,7 @@ import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.automirrored.filled.Toc
@@ -2069,6 +2070,7 @@ internal fun ReaderBody(
 
     /** The reader's own bar: the part, Hide my lines and the page count; Record once a part is chosen; the Studio button on a phone. */
     val bar: @Composable () -> Unit = {
+        var menu by remember { mutableStateOf(false) }
         Row(
             Modifier.fillMaxWidth().padding(horizontal = Spacing.S2.dp, vertical = Spacing.S1.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -2082,7 +2084,6 @@ internal fun ReaderBody(
             } else if (room != null) {
                 Box(Modifier.weight(1f))
             } else {
-                var menu by remember { mutableStateOf(false) }
                 Box(Modifier.weight(1f)) {
                     TextButton(onClick = { menu = true }) {
                         val who = part?.let { PartID(it).title }
@@ -2122,8 +2123,11 @@ internal fun ReaderBody(
                     Icon(if (hiding) Icons.Filled.VisibilityOff else Icons.Filled.Visibility, contentDescription = "Hide my lines")
                 }
             }
-            if (studio == null && part != null && !television && !alongMode && room == null) {
-                IconButton(onClick = { record() }) { Icon(Icons.Filled.Mic, contentDescription = "Record") }
+            if (studio == null && !television && !alongMode && room == null) {
+                TextButton(onClick = { if (part == null) menu = true else record() }) {
+                    Icon(Icons.Filled.Mic, contentDescription = null)
+                    Text("Record", Modifier.padding(start = Spacing.S1.dp))
+                }
             }
             // A review hides the page count and the Studio button so its three buttons fit at 320 dp.
             if (studio != null && !paneMode && !inReview) {
@@ -2251,6 +2255,7 @@ internal fun ReaderBody(
         }
     }
 
+    var barMenu by remember { mutableStateOf(false) }
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
@@ -2265,11 +2270,24 @@ internal fun ReaderBody(
                 },
                 navigationIcon = { IconButton(onClick = { stopAlong(); onBack() }) { Icon(Icons.Filled.Close, contentDescription = "Close") } },
                 actions = {
-                    if (castHandle != null && room == null) IconButton(onClick = { sheet = "voices" }) { Icon(Icons.Filled.RecordVoiceOver, contentDescription = "Voices") }
-                    IconButton(onClick = { sheet = "marks" }) { Icon(Icons.Filled.Bookmark, contentDescription = "Marks") }
+                    val voices = castHandle != null && room == null
+                    if (wide) {
+                        if (voices) IconButton(onClick = { sheet = "voices" }) { Icon(Icons.Filled.RecordVoiceOver, contentDescription = "Voices") }
+                        IconButton(onClick = { sheet = "marks" }) { Icon(Icons.Filled.Bookmark, contentDescription = "Marks") }
+                    }
                     IconButton(onClick = { sheet = "contents" }) { Icon(Icons.AutoMirrored.Filled.Toc, contentDescription = "Contents") }
-                    IconButton(onClick = { sheet = "search" }) { Icon(Icons.Filled.Search, contentDescription = "Search") }
+                    if (wide) IconButton(onClick = { sheet = "search" }) { Icon(Icons.Filled.Search, contentDescription = "Search") }
                     IconButton(onClick = { sheet = "text" }) { Icon(Icons.Filled.FormatSize, contentDescription = "Text") }
+                    if (!wide) {
+                        Box {
+                            IconButton(onClick = { barMenu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "More") }
+                            DropdownMenu(expanded = barMenu, onDismissRequest = { barMenu = false }) {
+                                if (voices) DropdownMenuItem(text = { Text("Voices") }, onClick = { barMenu = false; sheet = "voices" })
+                                DropdownMenuItem(text = { Text("Marks") }, onClick = { barMenu = false; sheet = "marks" })
+                                DropdownMenuItem(text = { Text("Search") }, onClick = { barMenu = false; sheet = "search" })
+                            }
+                        }
+                    }
                 },
             )
         },
@@ -2364,6 +2382,7 @@ internal fun ReaderBody(
         "text" -> TextSheet(
             prefs, onPrefs = { prefs = it; store.savePrefs(it) },
             volumeKeys = volumeKeys, onVolumeKeys = { volumeKeys = it; store.volumeKeys = it },
+            pagesOnly = studio != null,
             onDismiss = { sheet = "" },
         )
     }
@@ -2725,6 +2744,7 @@ private fun TextSheet(
     onPrefs: (ReaderPrefs) -> Unit,
     volumeKeys: Boolean,
     onVolumeKeys: (Boolean) -> Unit,
+    pagesOnly: Boolean,
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -2751,7 +2771,8 @@ private fun TextSheet(
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 layouts.forEachIndexed { i, (key, label) ->
                     SegmentedButton(
-                        selected = prefs.layout == key, onClick = { onPrefs(prefs.copy(layout = key)) },
+                        selected = if (pagesOnly) key == "pages" else prefs.layout == key, onClick = { onPrefs(prefs.copy(layout = key)) },
+                        enabled = !pagesOnly,
                         shape = SegmentedButtonDefaults.itemShape(i, layouts.size),
                     ) { Text(label) }
                 }

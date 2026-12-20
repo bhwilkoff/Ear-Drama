@@ -482,6 +482,18 @@ object PlaysShare {
         return out
     }
 
+    /**
+     * Every speech line has a take and this device is not the director's, yet it cannot make the file: the one fact that
+     * stands where the Recorded block would be (PLAYS-DESIGN §2.14 rule 8). Null when it can, or when something else is missing.
+     */
+    fun recordingElsewhere(local: Production, script: PlayScript, rec: SharedRecord, me: String?): String? {
+        if (rec.director == null || rec.director == me) return null
+        val chosen = mergedChosen(local, script, rec, me)
+        if (!local.scoped(script).speechLineIDs.all { it in chosen } || Relay.isComplete(local, script)) return null
+        val name = rec.members.firstOrNull { it.userId == rec.director }?.displayName?.takeIf { it.isNotBlank() } ?: "the director"
+        return "The recording is on $name\u2019s device."
+    }
+
     /** Chosen takes the Worker shows this person that this device does not hold yet. */
     fun missingHere(local: Production, rec: SharedRecord): List<String> {
         val have = local.takes.map { it.id }.toSet()

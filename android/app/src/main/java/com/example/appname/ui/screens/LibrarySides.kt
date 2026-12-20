@@ -198,11 +198,10 @@ fun LibraryListScreen(kind: String, onBack: () -> Unit, onOpenEpisode: (String) 
     }
 }
 
-/** The Making side: Waiting on you, Productions grouped by play, Marks, Classes. Nothing empty is drawn. */
+/** The Making side: Waiting on you, Productions grouped by play, Classes. Nothing empty is drawn. */
 fun LazyListScope.makingItems(
     groups: List<LibraryModel.Group>,
     waiting: List<SharedPlays.OpenPart>,
-    marksIn: Int,
     classes: List<ClassRow>,
     onOpenProduction: (String) -> Unit,
     onOpenPlay: (String) -> Unit,
@@ -231,14 +230,6 @@ fun LazyListScope.makingItems(
             }
         }
     }
-    if (marksIn > 0) {
-        item(key = "marks") {
-            ListItem(
-                headlineContent = { Text("Marks") },
-                trailingContent = { Text(if (marksIn == 1) "In 1 script" else "In $marksIn scripts", style = MaterialTheme.typography.labelMedium) },
-            )
-        }
-    }
     if (classes.isNotEmpty()) {
         item(key = "classes-h") { SectionHeader("Classes") }
         items(classes, key = { "c:" + it.id }) { c ->
@@ -250,14 +241,14 @@ fun LazyListScope.makingItems(
         }
     }
     return (if (waiting.isEmpty()) 0 else 1 + waiting.size) + (if (groups.isEmpty()) 0 else 1 + groups.size) +
-        (if (marksIn > 0) 1 else 0) + (if (classes.isEmpty()) 0 else 1 + classes.size)
+        (if (classes.isEmpty()) 0 else 1 + classes.size)
 }
 
 /** How many scripts hold a mark on this device. */
 @Composable
-fun rememberMarkedScripts(): Int {
+fun rememberMarkedScripts(refresh: Int = 0): Int {
     val context = LocalContext.current
-    val n by produceState(0) {
+    val n by produceState(0, refresh) {
         value = runCatching { MarksDatabase.get(context).marks().all().map { it.scriptId }.distinct().size }.getOrDefault(0)
     }
     return n

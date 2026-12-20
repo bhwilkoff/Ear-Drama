@@ -453,6 +453,10 @@ object SoundCore {
         return Sources(pack, own, take)
     }
 
+    /** How many cues, across [productions], play the person's own sound [ownId]: what deleting it would leave on another device. */
+    fun cuesUsing(productions: List<Production>, ownId: String): Int =
+        productions.sumOf { p -> p.sound?.slots.orEmpty().sumOf { s -> s.sounds.count { it.src.own == ownId } } }
+
     /** The block a published play may carry (§3.4 item 3): own sounds removed, a slot left holding nothing dropped unless silent. */
     fun withoutOwn(block: SoundBlock?): SoundBlock? {
         if (block == null) return null

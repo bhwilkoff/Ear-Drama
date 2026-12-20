@@ -556,6 +556,8 @@ fun ProductionScreen(
             item(key = "listen") {
                 Box(Modifier.padding(top = Spacing.S3.dp)) { ListenThrough(production, script, sheet, castHandle, onReadAlong, lead = lead == PlayLead.Listen) }
             }
+            val elsewhere = rec?.let { PlaysShare.recordingElsewhere(production, script, it, me) }
+            if (elsewhere != null) item(key = "elsewhere") { SectionCaption(elsewhere) }
             // An own script's production is shared from nowhere yet (PLAYS-DESIGN §13): the button is absent, never dead.
             if (!television && link == null) {
                 item(key = "share") {
