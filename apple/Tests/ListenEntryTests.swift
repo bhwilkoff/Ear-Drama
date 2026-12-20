@@ -53,20 +53,20 @@ struct ListenEntryTests {
 
     @Test func playResumesTheHalfHeardEpisodeAsAPlayRequest() {
         let entries = ["b": entry(600)]
-        #expect(ListenEntry.resume([episode("a"), episode("b")]) { entries[$0] } == .play("b"))
-        #expect(ListenEntry.resume([episode("a")]) { _ in nil } == nil)
+        #expect(ListenStart.resume([episode("a"), episode("b")]) { entries[$0] } == .play("b"))
+        #expect(ListenStart.resume([episode("a")]) { _ in nil } == nil)
     }
 
     @Test func aShowResumesItsHalfHeardEpisodeElseTheFirstNotHeardToTheEnd() {
         let run = [episode("e1"), episode("e2"), episode("e3")]
         let half = ["e3": entry(900)]
-        #expect(ListenEntry.show(run) { half[$0] } == .play("e3"))
+        #expect(ListenStart.show(run) { half[$0] } == .play("e3"))
         let done = ["e1": entry(1790, finished: true), "e2": entry(1790, finished: true)]
-        #expect(ListenEntry.show(run) { done[$0] } == .play("e3"))
-        #expect(ListenEntry.show(run) { _ in nil } == .play("e1"))
+        #expect(ListenStart.show(run) { done[$0] } == .play("e3"))
+        #expect(ListenStart.show(run) { _ in nil } == .play("e1"))
         let allDone = Dictionary(uniqueKeysWithValues: run.map { ($0.id, entry(1790, finished: true)) })
-        #expect(ListenEntry.show(run) { allDone[$0] } == .play("e1"))
-        #expect(ListenEntry.show([]) { _ in nil } == nil)
+        #expect(ListenStart.show(run) { allDone[$0] } == .play("e1"))
+        #expect(ListenStart.show([]) { _ in nil } == nil)
     }
 
     @Test func aPlayedEpisodeDonatesItsResumingLinkAndWhatAPersonMadeDonatesNothing() throws {

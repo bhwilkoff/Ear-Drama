@@ -64,7 +64,7 @@ nonisolated struct ResumeListeningIntent: AppIntent {
     func perform() async throws -> some IntentResult & ProvidesDialog {
         guard let bridge = await IntentBridge.ready() else { return .result(dialog: "Ear Drama is not ready.") }
         let episodes = await bridge.catalog.episodes(Array(bridge.history.inProgressIDs.prefix(10)))
-        guard let request = ListenEntry.resume(episodes, entry: { bridge.history.entry(for: $0) }) else {
+        guard let request = ListenStart.resume(episodes, entry: { bridge.history.entry(for: $0) }) else {
             bridge.store.post(.tab("home"))
             return .result(dialog: "Nothing is half heard.")
         }
@@ -73,7 +73,7 @@ nonisolated struct ResumeListeningIntent: AppIntent {
     }
 }
 
-nonisolated struct PlayShowIntent: AppIntent {
+struct PlayShowIntent: AppIntent {
     static let title: LocalizedStringResource = "Play a Show"
     static let description = IntentDescription("Plays a show, from where you left off or its first episode.")
     static let openAppWhenRun = true
@@ -86,7 +86,7 @@ nonisolated struct PlayShowIntent: AppIntent {
     func perform() async throws -> some IntentResult & ProvidesDialog {
         guard let bridge = await IntentBridge.ready() else { return .result(dialog: "Ear Drama is not ready.") }
         let episodes = await bridge.catalog.seriesPage(show.id)?.episodes ?? []
-        guard let request = ListenEntry.show(episodes, entry: { bridge.history.entry(for: $0) }) else {
+        guard let request = ListenStart.show(episodes, entry: { bridge.history.entry(for: $0) }) else {
             bridge.store.post(.series(show.id))
             return .result(dialog: "No episodes yet.")
         }

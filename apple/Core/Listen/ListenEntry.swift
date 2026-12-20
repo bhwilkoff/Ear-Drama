@@ -33,7 +33,7 @@ nonisolated enum SpokenShow {
 
 /// The inbox request each spoken or tapped way in hands over: the one playback and deep-link path (DeepLink.swift),
 /// never a second one.
-enum ListenEntry {
+enum ListenStart {
     /// "Play Ear Drama": the half-heard episode Home's Resume card shows (`ResumeCard`), as the resuming `play` link.
     static func resume(_ episodes: [EpisodeRow], entry: (String) -> ListeningHistory.Entry?) -> AppStore.InboxRequest? {
         ResumeCard.pick(episodes, entry: entry).map { .play($0.episode.id) }
