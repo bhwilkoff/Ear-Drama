@@ -1,0 +1,15 @@
+1.3 is about making one together. I want a class, or three friends in three towns, to end up with one finished ear drama.
+
+Join by code. Record has one field for a reading's code, a class's code or an eardrama.org link. You do not need an account.
+
+Parts record at once. Take any open part, put it down when you need to, and pick it up again. A part is done when its last line has a take.
+
+A microphone check, once a session. You see the input's name and a level before your first take.
+
+Classes have seat cards. A teacher prints one PIN per student, so a class code alone opens nothing. The class page shows how far each seat has come.
+
+A finished ear drama says Recorded. Play it, Share it as an M4A named for the play, or Save a Copy.
+
+Downloads are a place now: one run with a count, Pause and Resume, Wi-Fi only, your free space, and Undo when you remove one.
+
+A link can resume an episode, and Handoff carries an episode or a series to another device.
