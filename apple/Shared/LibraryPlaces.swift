@@ -13,7 +13,7 @@ enum LibrarySide: String, CaseIterable, Identifiable {
 
 /// Library's pushed places: the full Up next and History lists, a play's productions, About.
 enum LibraryRoute: Hashable {
-    case upNext, history, about
+    case upNext, history, about, device
     case play(String)
 }
 
@@ -77,6 +77,57 @@ struct VoicesFootRow: View {
         }
         .buttonStyle(.plain)
         .accessibilityValue(open ? "Expanded" : "Collapsed")
+    }
+}
+
+/// "On this device" (Making's place, PLAYS-DESIGN §12.12): every ear drama and reading kept here, who made it, its size,
+/// each with its own Delete, and the one action that clears the lot for the next person on a shared device.
+struct OnThisDeviceScreen: View {
+    @Environment(PlaysLibrary.self) private var plays
+    @Environment(AccountStore.self) private var account
+    @State private var asking: DeviceItem?
+
+    var body: some View {
+        let items = DeviceInventory.items(plays.store) { DeviceInventory.bytes(in: plays.store.folder($0)) }
+        List {
+            if !items.isEmpty {
+                Section {
+                    ForEach(items) { item in
+                        DeviceItemRow(item: item, account: account.isSignedIn)
+                            .swipeActions { Button("Delete", role: .destructive) { asking = item } }
+                            .contextMenu { Button("Delete", role: .destructive) { asking = item } }
+                    }
+                }
+            }
+            Section { ClearDeviceButton() }
+        }
+        .pageMargins()
+        .navigationTitle("On this device")
+        .confirmationDialog(asking.map { "Delete \($0.title)?" } ?? "", isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }),
+                            titleVisibility: .visible, presenting: asking) { item in
+            Button("Delete", role: .destructive) { DeviceWork.delete(item.id, plays: plays) }
+        }
+    }
+}
+
+private extension DeviceInventory {
+    static func items(_ store: ProductionStore, size: (String) -> Int64) -> [DeviceItem] {
+        items(store.productions, shares: store.shares, size: size)
+    }
+}
+
+struct DeviceItemRow: View {
+    let item: DeviceItem
+    let account: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.s1) {
+            Text(verbatim: item.title)
+            Text(verbatim: DeviceItemText.detail(item, account: account))
+                .font(.footnote)
+                .foregroundStyle(Color.brandTextMuted)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

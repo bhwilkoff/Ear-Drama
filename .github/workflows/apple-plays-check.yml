@@ -28,7 +28,7 @@ on:
             'apple/Core/Player/AudioPlayer.swift', 'apple/Core/Store/SiteLinks.swift', 'apple/Shared/PlaysScreens.swift',
             'apple/Shared/RecordedBlock.swift', 'apple/Tests/RecordedTests.swift', 'catalog/tests/golden/mix_file_name.json',
             'apple/Core/Account/AccountStore.swift', 'apple/Core/Account/SyncedLists.swift', 'apple/Core/Plays/AgeGate.swift',
-            'apple/Core/Plays/DeviceWork.swift', 'apple/Shared/TodaysScene.swift', 'apple/Shared/ClassPrivacyViews.swift',
+            'apple/Core/Plays/DeviceWork.swift', 'apple/Core/Plays/DeviceInventory.swift', 'apple/Shared/LibraryPlaces.swift', 'apple/Shared/ScriptReader.swift', 'apple/Shared/TodaysScene.swift', 'apple/Shared/ClassPrivacyViews.swift',
             'apple/Shared/ClearDeviceViews.swift', 'apple/Tests/AgeGateTests.swift', 'apple/Tests/AccountSyncTests.swift',
             'apple/Tests/DeviceWorkTests.swift', 'apple/Tests/PlayBrowseTests.swift',
             'apple/Core/Plays/SeatCards.swift', 'apple/Core/Plays/ReadClass.swift', 'apple/Core/Downloads/DownloadRun.swift', 'apple/Core/Downloads/BackgroundDownloadTransport.swift',
@@ -142,6 +142,8 @@ jobs:
           run_mutant apple/Core/Account/AccountStore.swift 's#guard let kept, kept != signingIn else { return nil }#guard kept != nil else { return nil }#' AccountSyncTests
           run_mutant apple/Core/Account/AccountStore.swift 's#AgeGate.forget(account: user, defaults)#_ = user#' AccountSyncTests
           run_mutant apple/Core/Plays/DeviceWork.swift 's#try? plays.own.setDraft(nil)#_ = 0#' DeviceWorkTests
+          run_mutant apple/Core/Plays/DeviceWork.swift 's#for item in DeviceInventory.items(plays.store) { delete(item.id, plays: plays) }#_ = 0#' DeviceWorkTests
+          run_mutant apple/Core/Plays/DeviceWork.swift 's#(try? plays.store.delete(id)) != nil#(try? plays.store.productions.map(\\.id).forEach { try plays.store.delete($0) }) != nil#' DeviceWorkTests
           # H7 and H5: a PIN is four digits only, and a download asked while paused resumes the run.
           run_mutant apple/Core/Plays/SeatCards.swift 's#d.count == length \&\& d.allSatisfy#d.count >= length \&\& d.allSatisfy#' SeatCardsTests
           run_mutant apple/Core/Downloads/DownloadStore.swift 's#if paused { resume() }#if false { resume() }#' DownloadPlaceTests

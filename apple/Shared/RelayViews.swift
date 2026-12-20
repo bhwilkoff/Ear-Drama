@@ -29,19 +29,6 @@ struct RelayLinesView: View {
     }
 }
 
-/// The classes this device holds a seat in (names only; the key is in the Keychain).
-nonisolated enum HomeSeats {
-    private static let key = "ed.homeSeats"
-    static func load() -> [SeatLink] {
-        guard let d = UserDefaults.standard.data(forKey: key), let l = try? JSONDecoder().decode([SeatLink].self, from: d) else { return [] }
-        return l
-    }
-    static func add(_ s: SeatLink) {
-        let l = load().filter { $0.classID != s.classID } + [s]
-        if let d = try? JSONEncoder().encode(l) { UserDefaults.standard.set(d, forKey: key) }
-    }
-}
-
 struct PartsScreen: View {
     @Environment(PlaysLibrary.self) private var plays
     @Environment(AppStore.self) private var app

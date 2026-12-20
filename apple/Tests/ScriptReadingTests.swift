@@ -454,4 +454,15 @@ struct ReaderSpreadTests {
         #expect(ReaderMath.pages(spread: 3, per: 2, count: 5).isEmpty)
         #expect(ReaderMath.pages(spread: 0, per: 2, count: 0).isEmpty)
     }
+
+    /// D6, iPhone 12 in landscape (844 x 390): the dock under the page left no page. A compact height puts the dock to
+    /// the side; a tall phone keeps it below; 860 pt and wider keeps the pane; no studio draws nothing.
+    @Test func aLandscapePhoneKeepsItsDockBesideThePage() {
+        #expect(ReaderMath.studioPlace(width: 844, compactHeight: true, hasStudio: true) == .side)
+        #expect(ReaderMath.studioPlace(width: 390, compactHeight: false, hasStudio: true) == .below)
+        #expect(ReaderMath.studioPlace(width: 932, compactHeight: true, hasStudio: true) == .pane)
+        #expect(ReaderMath.studioPlace(width: 1024, compactHeight: false, hasStudio: true) == .pane)
+        #expect(ReaderMath.studioPlace(width: 844, compactHeight: true, hasStudio: false) == .none)
+        #expect(ReaderMath.sideDockWidth < 844 / 2, "the page keeps more than half the width")
+    }
 }
