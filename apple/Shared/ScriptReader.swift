@@ -1138,7 +1138,7 @@ private struct ReaderScreen: View {
             .accessibilityIdentifier("reader-hear-cast")
             if let part = model.part {
                 Button { record(part) } label: { Label("Record", systemImage: "mic") }
-                    .labelStyle(RecordDoorLabelStyle())
+                    .labelStyle(HearTheCastLabelStyle())
                     .accessibilityIdentifier("reader-record")
             } else {
                 Menu {
@@ -1149,7 +1149,7 @@ private struct ReaderScreen: View {
                         }
                     }
                 } label: { Label("Record", systemImage: "mic") }
-                    .labelStyle(RecordDoorLabelStyle())
+                    .labelStyle(HearTheCastLabelStyle())
                     .accessibilityIdentifier("reader-record")
             }
             Spacer(minLength: 0)
