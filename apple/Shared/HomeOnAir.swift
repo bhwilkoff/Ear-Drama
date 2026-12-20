@@ -14,12 +14,17 @@ struct HomeOnAirSection: View {
     @Environment(AudioPlayer.self) private var player
     @Environment(AppStore.self) private var store
     @Environment(LiveRadio.self) private var radio
-    @State private var load: OnAirLoad = .loading
+    @State private var load: OnAirLoad
     @State private var attempt = 0
     @State private var now = Date()
     @State private var tuning = false
     @State private var series: SeriesRow?
     private struct Key: Hashable { let date: String; let attempt: Int }
+
+    init(heroKey: Binding<String?>) {
+        _heroKey = heroKey
+        _load = State(initialValue: OnAirLoad.kept() ?? .loading)
+    }
 
     private var on: OnAirNow? {
         if case let .ready(day, stations) = load { return OnAirNow.pick(day: day, stations: stations, now: now) }
@@ -61,7 +66,7 @@ struct HomeOnAirSection: View {
             }
         }
         .task(id: Key(date: RadioClock.localDate(now), attempt: attempt)) {
-            load = await OnAirLoad.load(now: now)
+            load = await OnAirLoad.refreshed(over: load, now: now)
         }
         .task {
             while !Task.isCancelled {

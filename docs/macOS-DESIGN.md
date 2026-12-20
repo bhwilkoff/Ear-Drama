@@ -217,6 +217,7 @@ only here:
   reaches without opening the episode; the listing's credit is a link
   the default browser opens. Space pauses as anywhere (§5.3), and a
   pause ends listening live.
+- **§4.3b Home kept on disk and the radio download** are iOS-DESIGN §4.1h and §4.9b unchanged: the snapshot is in the app's Application Support, and the Download menu sits in the right pane's evening heading.
 - **§4.4 The account is Library's last row**, as on iOS
   (`docs/iOS-DESIGN.md` §4.10), pushed in the detail column: not a
   Settings scene (§2.3 holds; an account is not a preference) and not a

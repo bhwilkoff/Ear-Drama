@@ -50,6 +50,7 @@ struct EarDramaApp: App {
         player.dequeue = { [weak queue] id in queue?.remove(id) }
         queue.onChange = { [weak player] in player?.refreshUpNext() }
         let live = LiveRadio(player: player)
+        live.isOnline = { [weak catalog] in catalog?.isOnline ?? true }
         let follows = FollowedSeries()
         let account = AccountStore(history: history, follows: follows, queue: queue)
         player.onTransport = { [weak live] event in live?.handle(event) }
@@ -128,7 +129,10 @@ struct EarDramaApp: App {
                 .environment(downloads)
                 .environment(plays)
                 .environment(shared)
-                .task { await downloads.reconnect() }
+                .task {
+                    await downloads.reconnect()
+                    downloads.expireRadio()
+                }
                 #if DEBUG
                 .task { await KokoroBench.runIfAsked() }
                 #endif

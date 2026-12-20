@@ -129,18 +129,44 @@ private struct ListenScreen_tvOS: View {
     @Environment(AudioPlayer.self) private var player
     @Environment(LiveRadio.self) private var radio
     @State private var day: HomeDay?
-    @State private var shelves = HomeShelves()
+    @State private var shelves: HomeShelves
     @State private var loaded = false
-    @State private var continuing: [EpisodeRow] = []
+    @State private var continuing: [EpisodeRow]
     @State private var voices: [PersonRow] = []
-    @State private var onAirLoad: OnAirLoad = .loading
+    @State private var onAirLoad: OnAirLoad
     @State private var now = Date()
     @State private var onAirSeries: SeriesRow?
     @State private var tuning = false
     @State private var attempt = 0
-    @FocusState private var heroFocused: Bool
+    @FocusState private var landing: Landing?
 
     private static let voiceCount = 12
+
+    /// Where focus lands (H10 part c, tvOS-DESIGN §4.1): Resume's Play, else Listen Live; a screen offline has neither,
+    /// so it is the hero's first button that is left.
+    private enum Landing: Hashable { case resume, listen, stations }
+
+    /// Home from disk (H10): the evening, the stations, the Continue rows and the chips the last Home drew, there
+    /// before the catalog and the network are, so the first focus is on content at once.
+    init() {
+        let now = Date()
+        let kept = HomeSnapshotStore.shared.read().rows(now: now)
+        _shelves = State(initialValue: kept?.shelves ?? HomeShelves())
+        _continuing = State(initialValue: kept?.continuing ?? [])
+        _onAirLoad = State(initialValue: OnAirLoad.kept(now: now) ?? .loading)
+    }
+
+    /// The Continue rows still in progress, most recent first.
+    private var continuingShown: [EpisodeRow] {
+        history.inProgressIDs.compactMap { id in continuing.first { $0.id == id } }
+    }
+
+    private var resumeCard: ResumeCard? { ResumeCard.pick(continuingShown) { history.entry(for: $0) } }
+
+    private var landingTarget: Landing {
+        guard catalog.isOnline else { return .stations }
+        return resumeCard != nil || (onAir == nil && !continuingShown.isEmpty) ? .resume : .listen
+    }
 
     /// A show at most once per Home (WEB-DESIGN §4.2r rule 5), in the order On the air, Start a show, By length, the night.
     private var rows: (start: [HomeChip], length: [HomeChip], above: Set<String>) {
@@ -161,7 +187,7 @@ private struct ListenScreen_tvOS: View {
         Group {
             if catalog.state == .unavailable {
                 CatalogUnavailableView()
-            } else if loaded {
+            } else if loaded || onAir != nil || !continuingShown.isEmpty || !shelves.start.isEmpty {
                 ScrollView(.vertical) {
                     LazyVStack(alignment: .leading, spacing: TV.rowGap) {
                         let rows = rows
@@ -184,13 +210,13 @@ private struct ListenScreen_tvOS: View {
                     }
                     .padding(.bottom, 60)
                 }
-                .defaultFocus($heroFocused, true)
+                .defaultFocus($landing, landingTarget)
             } else {
                 ProgressView()
             }
         }
         .task(id: Key(date: RadioClock.localDate(now), attempt: attempt)) {
-            onAirLoad = await OnAirLoad.load(now: now)
+            onAirLoad = await OnAirLoad.refreshed(over: onAirLoad, now: now)
         }
         .task {
             while !Task.isCancelled {
@@ -206,12 +232,15 @@ private struct ListenScreen_tvOS: View {
             guard catalog.state == .ready else { return }
             let loadedDay = await HomeDay.load(catalog)
             shelves = await catalog.homeShelves()
+            HomeSnapshotStore.shared.update { $0.setRows(shelves: shelves, now: Date()) }
             day = loadedDay.years.years.isEmpty ? nil : loadedDay
             voices = await catalog.voices(limit: Self.voiceCount)
             loaded = true
         }
         .task(id: history.inProgressIDs.joined(separator: "\n") + "#\(catalog.loadKey)") {
+            guard catalog.state == .ready else { return }
             continuing = await catalog.episodes(Array(history.inProgressIDs.prefix(10)))
+            HomeSnapshotStore.shared.update { $0.setRows(continuing: continuing, now: Date()) }
         }
     }
 
@@ -228,8 +257,8 @@ private struct ListenScreen_tvOS: View {
     }
 
     /// The episode standing as the hero when nothing is on the air, so its shelf does not repeat it.
-    private var fallbackContinue: EpisodeRow? { onAir == nil ? continuing.first : nil }
-    private var fallbackLeadID: String? { onAir == nil && continuing.isEmpty ? lead(day)?.id : nil }
+    private var fallbackContinue: EpisodeRow? { onAir == nil ? continuingShown.first : nil }
+    private var fallbackLeadID: String? { onAir == nil && continuingShown.isEmpty ? lead(day)?.id : nil }
 
     private func heroLabel(_ on: OnAirNow) -> LabelItem {
         var label = onAirSeries?.labelItem ?? LabelItem(kind: .series, name: on.episode.series, genre: onAirSeries?.genre)
@@ -246,27 +275,34 @@ private struct ListenScreen_tvOS: View {
                    facts: [on.minutesInText(now)],
                    genre: onAirSeries?.genre, art: onAirSeries?.windowArt, pictureName: on.episode.series,
                    years: onAirSeries?.yearCounts, clearance: TV.rootClearance, label: label) {
-                Button {
-                    if listening {
-                        on.stopListening(live: radio, player: player)
-                    } else {
-                        tuning = true
-                        Task {
-                            await on.tuneIn(catalog: catalog, live: radio, player: player, muted: app.isMuted)
-                            tuning = false
-                        }
-                    }
-                } label: {
-                    Label(listening ? "Listening Live" : "Listen Live",
-                          systemImage: listening ? "waveform" : "dot.radiowaves.left.and.right")
+                if catalog.isOnline, let resume = resumeCard {
+                    Button { play(resume.episode) } label: { Label("Resume", systemImage: "play.fill") }
+                        .focused($landing, equals: .resume)
                 }
-                .focused($heroFocused)
-                .disabled(tuning)
-                .accessibilityIdentifier("listen-live")
+                if catalog.isOnline {
+                    Button {
+                        if listening {
+                            on.stopListening(live: radio, player: player)
+                        } else {
+                            tuning = true
+                            Task {
+                                await on.tuneIn(catalog: catalog, live: radio, player: player, muted: app.isMuted)
+                                tuning = false
+                            }
+                        }
+                    } label: {
+                        Label(listening ? "Listening Live" : "Listen Live",
+                              systemImage: listening ? "waveform" : "dot.radiowaves.left.and.right")
+                    }
+                    .focused($landing, equals: .listen)
+                    .disabled(tuning)
+                    .accessibilityIdentifier("listen-live")
+                }
                 Button { app.push(Route.stations) } label: { Label("All Stations", systemImage: "radio") }
+                    .focused($landing, equals: .stations)
                 Button { app.push(Route.surprise) } label: { Label("Surprise", systemImage: "shuffle") }
             }
-        } else if let episode = continuing.first {
+        } else if let episode = continuingShown.first {
             TVHero(kicker: "Continue", title: episode.seriesName, subtitle: episode.displayTitle,
                    facts: [AirDate.medium(episode.airDate), resumeLeft(episode) ?? episode.durationText], genre: episode.seriesGenre,
                    art: episode.seriesWindowArt, progress: history.progress(for: episode.id), clearance: TV.rootClearance,
@@ -283,30 +319,34 @@ private struct ListenScreen_tvOS: View {
         } else {
             TVHero(title: "Ear Drama", genre: nil, art: nil, clearance: TV.rootClearance) {
                 Button { app.push(Route.stations) } label: { Label("All Stations", systemImage: "radio") }
-                    .focused($heroFocused)
+                    .focused($landing, equals: catalog.isOnline ? .listen : .stations)
                 Button { app.push(Route.surprise) } label: { Label("Surprise", systemImage: "shuffle") }
             }
         }
     }
 
+    /// Plays the episode from where it stopped and opens the player; one already on the player just opens it.
+    private func play(_ episode: EpisodeRow) {
+        if player.item?.episode.id == episode.id {
+            app.isPlayerPresented = true
+        } else {
+            PlayEpisodeAction(catalog: catalog, player: player, store: app)(episode.id, presentPlayer: true)
+        }
+    }
+
     @ViewBuilder private func heroActions(_ episode: EpisodeRow, verb: String) -> some View {
-        Button {
-            if player.item?.episode.id == episode.id {
-                app.isPlayerPresented = true
-            } else {
-                PlayEpisodeAction(catalog: catalog, player: player, store: app)(episode.id, presentPlayer: true)
-            }
-        } label: {
+        Button { play(episode) } label: {
             Label(verb, systemImage: "play.fill")
         }
-        .focused($heroFocused)
+        .focused($landing, equals: verb == "Resume" ? .resume : .listen)
         NavigationLink(value: Route.episode(episode.id)) { Text("Details") }
         Button { app.push(Route.stations) } label: { Label("All Stations", systemImage: "radio") }
+            .focused($landing, equals: .stations)
         Button { app.push(Route.surprise) } label: { Label("Surprise", systemImage: "shuffle") }
     }
 
     @ViewBuilder private var continueShelf: some View {
-        let rest = fallbackContinue == nil ? continuing : Array(continuing.dropFirst())
+        let rest = fallbackContinue == nil ? continuingShown : Array(continuingShown.dropFirst())
         if !rest.isEmpty {
             TVShelf(title: "Continue") {
                 ForEach(rest) { TVEpisodeLink(episode: $0, quote: resumeLeft($0)) }

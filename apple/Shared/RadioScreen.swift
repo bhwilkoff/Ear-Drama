@@ -13,8 +13,29 @@ struct RadioScreen: View {
     @State private var attempt = 0
     /// The year the listener picked for today, or nil for the published one.
     @State private var picked: String?
+    @State private var offer = RadioDownloadOffer()
 
     private struct Key: Hashable { let date: String; let load: Int; let attempt: Int; let picked: String? }
+    private struct OfferKey: Hashable { let evening: String?; let stations: [String]; let load: Int }
+
+    private var eveningID: String? {
+        if case let .evening(evening) = load { return evening.day.evening }
+        return nil
+    }
+
+    /// What the radio could save: tonight's evening, then each genre station's next hours.
+    private func downloadSources(now: Date) -> [RadioDownloadSource] {
+        var sources: [RadioDownloadSource] = []
+        if case let .evening(evening) = load {
+            sources.append(RadioDownloadSource(id: "tonight", name: "Tonight in \(evening.day.year)",
+                                               slots: RadioDownload.slots(evening.day.slots, now: now)))
+        }
+        for station in stations.stations {
+            sources.append(RadioDownloadSource(id: station.genre, name: station.name,
+                                               slots: RadioDownload.slots(station.slots, now: now, span: RadioDownload.stationSpan)))
+        }
+        return sources
+    }
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 15)) { context in
@@ -25,6 +46,9 @@ struct RadioScreen: View {
                 }
         }
         .task(id: attempt) { stations = await StationsLoad.load() }
+        .task(id: OfferKey(evening: eveningID, stations: stations.stations.map(\.genre), load: catalog.loadKey)) {
+            await offer.resolve(downloadSources(now: Date()), catalog: catalog)
+        }
         .navigationTitle("Stations")
     }
 
@@ -40,7 +64,8 @@ struct RadioScreen: View {
             EmptyState("Tonight could not load", systemImage: "wifi.slash",
                        action: .init(title: "Try Again") { attempt += 1 })
         case let .evening(evening):
-            EveningList(evening: evening, stations: stations.stations, now: now, picked: $picked)
+            EveningList(evening: evening, stations: stations.stations, now: now, picked: $picked,
+                        download: RadioDownloadMenu(offer: offer, sources: downloadSources(now: now)))
         }
     }
 }
@@ -50,6 +75,7 @@ private struct EveningList: View {
     let stations: [Station]
     let now: Date
     @Binding var picked: String?
+    let download: RadioDownloadMenu
     @Environment(AudioPlayer.self) private var player
     @Environment(AppStore.self) private var store
     @Environment(LiveRadio.self) private var live
@@ -108,6 +134,7 @@ private struct EveningList: View {
             .fixedSize()
             #endif
         }
+        download
     }
 
     private var listing: some View {

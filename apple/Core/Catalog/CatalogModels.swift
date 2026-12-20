@@ -6,7 +6,7 @@ import Foundation
 
 /// A served image (contract §3.3a, Decision 069): a Commons file with its
 /// evidence. `url` takes a width; `credit` is set only where the license asks.
-nonisolated struct Artwork: Hashable, Sendable {
+nonisolated struct Artwork: Codable, Hashable, Sendable {
     let url: URL
     var width: Int? = nil
     var height: Int? = nil
@@ -18,7 +18,7 @@ nonisolated struct Artwork: Hashable, Sendable {
     var grade: Grade? = nil
 
     /// The linear levels `k * v + o` a picture takes after the monochrome, in sRGB.
-    struct Grade: Hashable, Sendable {
+    struct Grade: Codable, Hashable, Sendable {
         var k: Double
         var o: Double
         static let identity = Grade(k: 1, o: 0)
@@ -35,7 +35,7 @@ nonisolated struct Artwork: Hashable, Sendable {
     }
 
     /// A face box normalized to the image, origin at its top left: "x,y,w,h" in the projection.
-    struct FaceBox: Hashable, Sendable {
+    struct FaceBox: Codable, Hashable, Sendable {
         let x, y, w, h: Double
 
         init(x: Double, y: Double, w: Double, h: Double) {
@@ -123,7 +123,7 @@ nonisolated enum ArtInitial {
 }
 
 /// Whose face a series or episode wears: a person's name and served portrait.
-nonisolated struct Face: Hashable, Sendable {
+nonisolated struct Face: Codable, Hashable, Sendable {
     let name: String
     let art: Artwork
 }
@@ -197,7 +197,7 @@ nonisolated struct SeriesRow: Hashable, Sendable, Identifiable {
     }
 }
 
-nonisolated struct EpisodeRow: Hashable, Sendable, Identifiable {
+nonisolated struct EpisodeRow: Codable, Hashable, Sendable, Identifiable {
     let id: String
     let seriesKey: String
     let seriesName: String
