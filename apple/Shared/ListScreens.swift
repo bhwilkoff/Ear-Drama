@@ -32,6 +32,7 @@ struct RouteDestinations: ViewModifier {
             case .upNext: UpNextScreen()
             case .history: HistoryScreen()
             case .about: AboutScreen()
+            case .device: OnThisDeviceScreen()
             case let .play(key): PlayProductionsScreen(key: key)
             }
         }
@@ -1533,6 +1534,12 @@ struct LibraryScreen: View {
         }
         if !groups.isEmpty { ProductionsByPlay(groups: groups) }
         if account.isSignedIn { ClassesSection() }
+        if !plays.store.productions.isEmpty {
+            Section {
+                LibraryCountLink(title: "On this device", systemImage: "internaldrive",
+                                 count: plays.store.productions.count.formatted(), route: .device)
+            }
+        }
     }
 
     // MARK: The foot

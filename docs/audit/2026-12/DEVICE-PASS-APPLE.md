@@ -117,3 +117,7 @@ the devices). D2, D4 and D5 each show their failing state on the device in the f
 ## Changes to the binding docs
 
 `docs/iOS-DESIGN.md` §4.12a (Invite signed out) and §4.19a (the make flow has now run on the iPhone 12).
+
+
+## Update 2026-12-20
+D6 (phone landscape, studio open: blank page, dock over half the screen): fixed in 1.2.61 by `ReaderMath.studioPlace`: on a compact-height phone narrower than 860 pt the dock sits in a 320 pt column beside the page. Built and tested in Core; the landscape page has not been seen on a device.

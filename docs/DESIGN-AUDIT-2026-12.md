@@ -850,6 +850,16 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   already fixed. Cloud green on one push. Open: the invitation's signed-out reason, the invite link row first,
   Library's "Shared · n lines to go"; Clear does not touch Keystore seat keys or `home-seats.json`.
 
+### Tick 59, 2026-12-20 01:10 Mountain: Apple's "On this device" place and the landscape studio (H7; 1.2.61)
+- `DeviceInventory`, an "On this device" row on Making, Delete per item, "Clear This Device" naming the counts;
+  Clear now removes ear dramas, readings and held class seats with their Keychain keys (it left ear dramas
+  alone); sign-out offers Keep or Clear with the same erase (tvOS keeps listening-only words). D6: on a
+  compact-height phone narrower than 860 pt the studio dock sits beside the page. Cloud: build and plays checks
+  green on the second push (the first went red on the agent's own test fixture); both new mutants fail their
+  suite. Not done: Delete does not act while a take write is pending; work that lives only on the Worker is
+  untouched; the landscape page unseen on a device; docs still to update: iOS-DESIGN §4.6, §4.12, §4.13 and
+  PLAYS-DESIGN §12.12.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

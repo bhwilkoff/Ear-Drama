@@ -83,18 +83,38 @@ struct AppleSignInButton: View {
     }
 }
 
-/// Sign Out asks about this device's listening (Decision 099, iOS-DESIGN §4.13): Keep merges it only into the same
-/// account later; Clear removes history, queue and follows from the device. Takes, productions and scripts stay.
+/// Sign Out asks about this device's work (Decision 099, iOS-DESIGN §4.13): Keep merges listening only into the same
+/// account later and leaves the ear dramas; Clear removes listening and everything made here (`DeviceWork`), the same
+/// erase as Library's Clear This Device. tvOS holds listening only.
 struct SignOutModifier: ViewModifier {
     @Environment(AccountStore.self) private var account
     @Binding var isPresented: Bool
+    #if os(iOS) || os(macOS)
+    @Environment(PlaysLibrary.self) private var plays
+    #endif
 
     func body(content: Content) -> some View {
+        #if os(iOS) || os(macOS)
+        content.confirmationDialog("Sign Out", isPresented: $isPresented, titleVisibility: .visible) {
+            Button("Keep on This Device") { Task { await account.signOut(keepingListening: true) } }
+            Button("Clear This Device", role: .destructive) {
+                Task {
+                    await account.signOut(keepingListening: false)
+                    await DeviceWork.clear(plays: plays)
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            let counts = DeviceWork.counts(plays: plays)
+            if !counts.isEmpty { Text(counts.sentence) }
+        }
+        #else
         content.confirmationDialog("Sign Out", isPresented: $isPresented, titleVisibility: .visible) {
             Button("Keep Listening on This Device") { Task { await account.signOut(keepingListening: true) } }
             Button("Clear Listening from This Device", role: .destructive) { Task { await account.signOut(keepingListening: false) } }
             Button("Cancel", role: .cancel) {}
         }
+        #endif
     }
 }
 

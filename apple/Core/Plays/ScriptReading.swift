@@ -407,6 +407,20 @@ nonisolated enum ReaderMath {
     /// How many pages one screen shows: two from `spreadMin`, else one.
     static func perSpread(_ width: CGFloat) -> Int { width >= spreadMin ? 2 : 1 }
 
+    /// Where the studio stands with the script: beside it as a pane once the reader holds `spreadMin`, to the side
+    /// as the dock in a phone turned on its side (a compact height leaves a page no room under a dock), else under it.
+    enum StudioPlace: Equatable { case none, below, side, pane }
+
+    /// A landscape iPhone 12 is 844 pt wide and 390 high: the dock under the page left the page nothing (D6).
+    static func studioPlace(width: CGFloat, compactHeight: Bool, hasStudio: Bool) -> StudioPlace {
+        guard hasStudio else { return .none }
+        if width >= spreadMin { return .pane }
+        return compactHeight ? .side : .below
+    }
+
+    /// The side dock's width (points).
+    static let sideDockWidth: CGFloat = 320
+
     /// The reading position on a page: the first line still showing on it, which is the line carried over
     /// from the page before when there is one (so a restore never skips words). -1 when none.
     static func lineAtPage(starts: [Int], ends: [Int], page: Int) -> Int {

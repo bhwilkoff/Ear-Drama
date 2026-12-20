@@ -771,11 +771,15 @@ private struct ReaderScreen: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openWindow) private var openWindow
     @Environment(\.undoManager) private var undoManager
+    #if os(iOS)
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    #endif
     @ScaledMetric(relativeTo: .body) private var body17: CGFloat = 17
     @State private var sheet: ReaderSheet?
     @State private var showContents = false
     /// The reader holds 860 pt: the studio stands beside the script (§2.9 rule 7), measured, never the idiom.
     @State private var wide = false
+    @State private var width: CGFloat = 0
 
     var body: some View {
         #if os(macOS)
@@ -801,7 +805,7 @@ private struct ReaderScreen: View {
         .onChange(of: studio?.finished ?? false) { _, done in if done { dismiss() } }
         #else
         arranged
-            .onGeometryChange(for: Bool.self) { $0.size.width >= ReaderMath.spreadMin } action: { wide = $0 }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0; wide = $0 >= ReaderMath.spreadMin }
             .onChange(of: studio?.finished ?? false) { _, done in if done { app.reading = nil } }
             .sheet(item: Binding(get: { sheet == .text ? nil : sheet }, set: { sheet = $0 })) { which in
                 switch which {
@@ -820,6 +824,10 @@ private struct ReaderScreen: View {
     }
 
     #if os(iOS)
+    private var place: ReaderMath.StudioPlace {
+        ReaderMath.studioPlace(width: width, compactHeight: verticalSizeClass == .compact, hasStudio: studio != nil)
+    }
+
     /// The script and, once the reader holds 860 pt with the studio attached, the studio's pane beside it: an
     /// `ArrangementView` on iOS 27.1 (the open iPhone Duo), a plain side-by-side before it.
     @ViewBuilder private var arranged: some View {
@@ -834,6 +842,14 @@ private struct ReaderScreen: View {
             #else
             sideBySide(studio)
             #endif
+        } else if let studio, place == .side {
+            HStack(spacing: 0) {
+                reader
+                Divider()
+                ScrollView { StudioDock(model: studio).modifier(AvoidsFold()) }
+                    .frame(width: ReaderMath.sideDockWidth)
+                    .background(Color.brandSurface)
+            }
         } else {
             reader
         }
@@ -868,7 +884,7 @@ private struct ReaderScreen: View {
             if model.backToLine { backToLineButton() }
             if let dock { dock }
             #if os(iOS)
-            if let studio, !wide { StudioDock(model: studio).modifier(AvoidsFold()) }
+            if let studio, place == .below { StudioDock(model: studio).modifier(AvoidsFold()) }
             #endif
             bottomBar
         }
