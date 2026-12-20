@@ -869,6 +869,15 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   third push; both mutants fail their suite. Not done: nothing driven by Siri or Spotlight (the agent cannot);
   MediaIntents needs iOS 27; Android App Actions not built.
 
+### Tick 61, 2026-12-20: the Android phone pass on the Pixel 8a (H1, H2, H4, H7, H11; 1.2.64)
+- First run of the phone paths on a device (local 1.2.62 debug, muted): search, show, play, Resume, add a script,
+  cast, mic permission refusal, take, put down, Recorded, Save a copy (valid M4A), Join refusals, Library
+  "On this device", Downloads, file import, light and dark. Four defects fixed: Home hid the Resume card on a cold
+  start; the show kicker sat on two baselines; rotating mid-take stranded the recorder (the studio now runs
+  takes in `TakeWork`, which outlives the dock); the Recording clock restarted on rotation. Open: O1 to O8 in
+  DEVICE-PASS-ANDROID.md (a hand-assigned line keeps its name prefix, a 30 s "Waiting" before a download,
+  duplicate rows, a clipped "Add to queue"). Not reached: Join to a real room, the dead-input refusal.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

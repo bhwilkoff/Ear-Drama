@@ -211,7 +211,7 @@ fun HeadCredit(art: Artwork?, modifier: Modifier = Modifier) {
 @Composable
 fun GenreKicker(name: String, rest: String, ink: Color, onOpen: () -> Unit) {
     val t = MaterialTheme.typography
-    Row {
+    Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             name.uppercase(),
             style = t.labelMedium.copy(letterSpacing = 1.sp, textDecoration = TextDecoration.Underline),

@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -94,6 +95,7 @@ import com.example.appname.navigation.StudioDoor
 import com.example.appname.plays.AudioInterruption
 import com.example.appname.plays.AudioRoute
 import com.example.appname.plays.CueAudio
+import com.example.appname.plays.TakeWork
 import com.example.appname.plays.DeviceLiveAudio
 import com.example.appname.plays.LineEndDetector
 import com.example.appname.plays.LiveAudio
@@ -161,14 +163,19 @@ class StudioModel(
     var refusal by mutableStateOf<String?>(null)
     var confirmingUnused by mutableStateOf(false)
     var announcing by mutableStateOf(false)
+    /** When this take's microphone opened, so a layout change shows the same clock. */
+    var listenSince = 0L
     var failure by mutableStateOf<String?>(null)
     var listen by mutableStateOf<LiveListen?>(null)
     private var listenJob: Job? = null
+    private val work = TakeWork()
+
+    fun launch(block: suspend () -> Unit) = work.launch(block)
     var doorTaken = false
     var pendingDoor by mutableStateOf<String?>(null)
 
     /** The microphone is asked for before this, at Start recording, never at launch; the check takes the dock first when it is due (§4.3). */
-    fun begin(scope: CoroutineScope, pause: () -> Unit) {
+    fun begin(pause: () -> Unit) {
         gate = StudioGate.Ready
         failure = null
         if (!stubbed && mic.needed(audio.inputKey())) {
@@ -180,14 +187,14 @@ class StudioModel(
             return
         }
         pause()
-        scope.launch { session.begin() }
+        launch { session.begin() }
     }
 
     /** The check's way on: its floor is taken and the session opens on the microphone the check already holds. */
-    fun answerCheck(scope: CoroutineScope, pause: () -> Unit) {
+    fun answerCheck(pause: () -> Unit) {
         if (!mic.answer(audio)) return
         pause()
-        scope.launch { session.begin() }
+        launch { session.begin() }
     }
 
     /** Listen through from the current line: takes from their files, the rest in the cast's device voices, live; the reader follows. */
@@ -228,6 +235,7 @@ class StudioModel(
 
     /** Leaving the reader ends the session and closes the microphone, as leaving the recorder did. */
     fun close() {
+        work.cancel()
         stopListen()
         mic.cancel(audio)
         session.end()
@@ -450,14 +458,13 @@ private fun ModeRow(mode: Mode, enabled: Boolean, onMode: (Mode) -> Unit) {
 @Composable
 private fun StudioGateView(model: StudioModel) {
     val container = LocalAppContainer.current
-    val scope = rememberCoroutineScope()
     val phase by model.session.phase.collectAsState()
 
     fun pause() { if (container.playback.state.value.isPlaying) container.playback.togglePlay() }
     val notice by model.session.notice.collectAsState()
     val check by model.mic.state.collectAsState()
     val route by rememberRoute(model.audio, check != null)
-    val ask = rememberMicrophoneAsk(model.gate, model.stubbed, onGate = { model.gate = it }) { model.begin(scope) { pause() } }
+    val ask = rememberMicrophoneAsk(model.gate, model.stubbed, onGate = { model.gate = it }) { model.begin { pause() } }
     fun start() { ask() }
     LaunchedEffect(model) { model.openDoor { start() } }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { model.mic.cancel(model.audio) }
@@ -469,7 +476,7 @@ private fun StudioGateView(model: StudioModel) {
     ) {
         val p = phase
         when {
-            check != null -> MicCheckPanel(check!!, route, onStart = { model.answerCheck(scope) { pause() } })
+            check != null -> MicCheckPanel(check!!, route, onStart = { model.answerCheck { pause() } })
             else -> when (model.gate) {
                 StudioGate.Ready -> {
                     Button(onClick = { start() }, colors = com.example.appname.ui.recordButtonColors()) {
@@ -512,22 +519,23 @@ private fun clock(seconds: Int) = String.format(Locale.US, "%d:%02d", seconds / 
 @Composable
 private fun StudioStatus(model: StudioModel, phase: Phase, mode: Mode, running: Boolean, current: String?, whole: Boolean, onTakes: (String) -> Unit) {
     val session = model.session
-    val scope = rememberCoroutineScope()
     val record = OnAir.colors.record
     val listening = phase is Phase.Listening
     val levels = remember { mutableStateListOf<Float>() }
     var seconds by remember { mutableIntStateOf(0) }
     LaunchedEffect(listening) {
         levels.clear()
-        seconds = 0
-        if (!listening) return@LaunchedEffect
-        var elapsed = 0
+        if (!listening) {
+            model.listenSince = 0L
+            seconds = 0
+            return@LaunchedEffect
+        }
+        if (model.listenSince == 0L) model.listenSince = SystemClock.elapsedRealtime()
         while (true) {
+            seconds = ((SystemClock.elapsedRealtime() - model.listenSince) / 1_000).toInt()
             delay(60)
             levels.add(session.level.value)
             if (levels.size > 24) levels.removeAt(0)
-            elapsed += 60
-            seconds = elapsed / 1_000
         }
     }
     LaunchedEffect(phase) { if (!listening) model.announcing = false }
@@ -577,7 +585,7 @@ private fun StudioStatus(model: StudioModel, phase: Phase, mode: Mode, running: 
                 // Run through's round control runs on from here; a line gone back to is re-taken alone.
                 if (mode == Mode.Run && !running && current != null && state != null && state.state != StudioCore.LineState.Kind.None) {
                     OutlinedButton(
-                        onClick = { scope.launch { model.again(current) } },
+                        onClick = { model.launch { model.again(current) } },
                         enabled = !session.isBusy,
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = record),
                         contentPadding = ButtonDefaults.TextButtonContentPadding,
@@ -644,7 +652,6 @@ private fun LevelMeter(levels: List<Float>, red: Color, modifier: Modifier = Mod
 private fun StudioTransport(model: StudioModel, phase: Phase, mode: Mode, running: Boolean, current: String?, whole: Boolean, onListen: (() -> Unit)?, onDone: () -> Unit) {
     val session = model.session
     val studio = model.studio
-    val scope = rememberCoroutineScope()
     val padded = Modifier.padding(bottom = Spacing.S2.dp)
     var discarding by remember { mutableStateOf(false) }
     if (discarding && phase is Phase.RunReview) {
@@ -658,12 +665,12 @@ private fun StudioTransport(model: StudioModel, phase: Phase, mode: Mode, runnin
     }
     when {
         phase is Phase.Review -> Row(padded.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
-            OutlinedButton(onClick = { scope.launch { model.again(phase.lineID) } }, modifier = Modifier.weight(1f), colors = wayColors(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+            OutlinedButton(onClick = { model.launch { model.again(phase.lineID) } }, modifier = Modifier.weight(1f), colors = wayColors(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                 Icon(Icons.Filled.Replay, contentDescription = null, modifier = Modifier.size(18.dp))
                 Text("Again", Modifier.padding(start = Spacing.S1.dp), maxLines = 1)
             }
             OutlinedButton(
-                onClick = { session.production.value.chosenTake(phase.lineID)?.let { t -> scope.launch { session.playWithCue(t) } } },
+                onClick = { session.production.value.chosenTake(phase.lineID)?.let { t -> model.launch { session.playWithCue(t) } } },
                 modifier = Modifier.weight(1f), colors = wayColors(), contentPadding = ButtonDefaults.TextButtonContentPadding,
             ) {
                 Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -710,7 +717,7 @@ private fun StudioTransport(model: StudioModel, phase: Phase, mode: Mode, runnin
                     container = if (red) OnAir.colors.record else OnAir.colors.play,
                     content = if (red) OnAir.colors.onRecord else OnAir.colors.onPlay,
                     enabled = !(session.isBusy && !listening && !cueing && !running),
-                    onClick = { scope.launch { model.primary() } },
+                    onClick = { model.launch { model.primary() } },
                     pulse = listening && overrun,
                 )
                 if (whole && !listening && !cueing && !running && model.listen == null) {
@@ -840,10 +847,10 @@ fun StudioPanel(
                 Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.S4.dp).heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Line ${(studio.mine.indexOf(take.lineID) + 1)}", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                     Text(seconds(take), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    IconButton(onClick = { scope.launch { session.playWithCue(take) } }, enabled = !session.isBusy) {
+                    IconButton(onClick = { model.launch { session.playWithCue(take) } }, enabled = !session.isBusy) {
                         Icon(Icons.Filled.PlayArrow, contentDescription = "Play line ${studio.mine.indexOf(take.lineID) + 1} with its cue")
                     }
-                    TextButton(onClick = { scope.launch { model.again(take.lineID) } }, enabled = !session.isBusy) { Text("Again") }
+                    TextButton(onClick = { model.launch { model.again(take.lineID) } }, enabled = !session.isBusy) { Text("Again") }
                 }
             }
         } else if (current != null) {
@@ -861,7 +868,7 @@ fun StudioPanel(
             }
             item(key = "again") {
                 OutlinedButton(
-                    onClick = { scope.launch { model.again(line) } },
+                    onClick = { model.launch { model.again(line) } },
                     enabled = started && !session.isBusy && run == null,
                     modifier = Modifier.padding(horizontal = Spacing.S4.dp),
                     colors = wayColors(),
@@ -964,7 +971,6 @@ private fun seconds(take: Take) = String.format(Locale.US, "%.1f s", take.second
 @Composable
 private fun TakeRow(model: StudioModel, take: Take, number: Int, chosen: Boolean, hue: Color, started: Boolean) {
     val session = model.session
-    val scope = rememberCoroutineScope()
     val busy = session.isBusy
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = Spacing.S4.dp, end = Spacing.S1.dp),
@@ -994,10 +1000,10 @@ private fun TakeRow(model: StudioModel, take: Take, number: Int, chosen: Boolean
                 }
             }
         }
-        IconButton(onClick = { scope.launch { session.playTake(take) } }, enabled = started && !busy) {
+        IconButton(onClick = { model.launch { session.playTake(take) } }, enabled = started && !busy) {
             Icon(Icons.Filled.PlayArrow, contentDescription = "Play take $number")
         }
-        TextButton(onClick = { scope.launch { session.playWithCue(take) } }, enabled = started && !busy, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp)) {
+        TextButton(onClick = { model.launch { session.playWithCue(take) } }, enabled = started && !busy, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp)) {
             Text("With cue", maxLines = 1)
         }
         if (!chosen) {
