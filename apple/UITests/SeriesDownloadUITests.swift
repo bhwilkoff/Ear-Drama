@@ -53,7 +53,7 @@ final class SeriesDownloadUITests: DeviceTestCase {
 
         remove.tap()
         confirm(app, "Remove Downloads")
-        XCTAssertTrue(app.staticTexts["No downloads"].waitForExistence(timeout: 10), "removed; the place is empty")
+        XCTAssertTrue(app.staticTexts["No downloads."].waitForExistence(timeout: 10), "removed; the place is empty")
         shot(app, "03-removed")
     }
 }

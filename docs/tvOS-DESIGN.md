@@ -79,7 +79,12 @@ The common text is in `docs/WEB-DESIGN.md` and `docs/iOS-DESIGN.md`
 - **Downloads are n/a**: the TV has no durable storage for media, and
   Library says nothing about it (owner 2026-10-28: "No need for downloads
   on tv"). A sentence on screen is for a capability a device lacks for now;
-  one it can never have is n/a and silent.
+  one it can never have is n/a and silent. H5 (December 2026) built the
+  Downloads place on iPhone, iPad and Mac only: the download store is
+  compiled out of tvOS, so there is no read-only rail, storage line or run
+  line here, and Android's TV rail has no Apple counterpart. H7 (seat
+  cards): a TV has no class page, joins no class and records nothing, so
+  nothing to port.
 
 ## §2 Information architecture
 

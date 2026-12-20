@@ -24,6 +24,8 @@ nonisolated struct ProductionShare: Codable, Equatable, Sendable {
 nonisolated struct SeatLink: Codable, Equatable, Sendable {
     var classID: String
     var label: String
+    /// The class code it came in by, so a second open of the same class link skips the door (not the PIN, never kept).
+    var code: String?
 }
 
 /// The production record as the Worker merges it (GET /productions/:pid).
@@ -432,7 +434,7 @@ struct WorkerPlays: PlaysTransport {
     }
     private struct Block: Encodable { let user_id: String }
     private struct RemoveLine: Encodable { let reason: String }
-    private struct NewClass: Encodable { let name: String; let under13: Bool }
+    private struct NewClass: Encodable { let name: String; let under13: Bool; var access = "card" }
     private struct JoinClass: Encodable { let code: String; let display_name: String? }
     private struct Empty: Encodable {}
     private struct Credit: Encodable { let credit_name: String; let performers_agreed = true; let media_release = true }

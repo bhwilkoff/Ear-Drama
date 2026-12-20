@@ -701,6 +701,16 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   (a package for Apple and Android). Not verified: S2 (the class walk) was not run to completion after its last
   selector fixes; it is not in the gate.
 
+### Tick 46, 2026-12-19 17:35 Mountain: seat cards and the Downloads place on Apple (H7 and H5; 1.2.50)
+- iPhone, iPad and Mac: the student's PIN step (Join, Your Parts, a class room; a `#class=` link asks only for the
+  PIN), the teacher's New PIN, Print Seat Cards (a Core Graphics PDF, 8 a page, A4 or Letter by locale), Way In,
+  New Code; the class-code button reads "Next" (a card class shows no names). The Downloads place: run, rows,
+  storage bar, pause and resume keeping partials, Wi-Fi only, Remove all, Undo. Cloud: build, radio and plays
+  checks green (both new mutants killed); nothing run on a device. tvOS: the download store is compiled out, so
+  no read-only variant (the design docs say so).
+- Not done: the run's ongoing notification, the PDF page count at the UI tier, a shared words guard; the real risk
+  to watch on a device is recreating the background session with the same identifier after a Wi-Fi flip.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

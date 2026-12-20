@@ -22,10 +22,14 @@ nonisolated struct ReadClassDetail: Codable, Equatable, Sendable {
         var id: String
         var label: String
         var claimed: Bool
+        /// A Seat cards seat has a PIN issued.
+        var pin: Bool?
     }
     var id: String
     var name: String
     var code: String?
+    /// "card" (Seat cards) or "name" (Code and name); nil from a Worker that has not heard of the choice.
+    var access: String?
     var seats: [Seat]?
     var under13: Bool?
     var schoolConsent: Bool?
@@ -76,6 +80,11 @@ nonisolated struct ReadProductionInfo: Codable, Equatable, Sendable {
 nonisolated protocol ReadClassWire: Sendable {
     func seatList(code: String) async throws -> ReadSeatList
     func seatClaim(code: String, seat: String, move: Bool) async throws -> ReadSeatClaim
+    /// The seat card door (POST /seat/join): with `pin: ""` it asks the way in and names nobody.
+    func seatJoin(code: String, pin: String) async throws -> ReadSeatJoin
+    func seatCards(_ id: String) async throws -> ReadSeatCards
+    func newPin(_ id: String, seat: String) async throws -> ReadNewPin
+    func setAccess(_ id: String, access: String) async throws
     func detail(_ id: String) async throws -> ReadClassDetail
     func progress(_ id: String) async throws -> ReadProgress
     func production(_ pid: String) async throws -> ReadProductionInfo
@@ -132,6 +141,22 @@ nonisolated struct WorkerReadClass: ReadClassWire {
         var body: [String: Any] = ["code": code, "seat": seat]
         if move { body["move"] = true }
         return try decode(ReadSeatClaim.self, try await call("POST", "\(Self.root)/seat/claim", json: body, bearer: false))
+    }
+
+    func seatJoin(code: String, pin: String) async throws -> ReadSeatJoin {
+        try decode(ReadSeatJoin.self, try await call("POST", "\(Self.root)/seat/join", json: ["code": code, "pin": pin], bearer: false))
+    }
+
+    func seatCards(_ id: String) async throws -> ReadSeatCards {
+        try decode(ReadSeatCards.self, try await call("POST", "\(Self.root)/classes/\(Self.esc(id))/cards", json: [:]))
+    }
+
+    func newPin(_ id: String, seat: String) async throws -> ReadNewPin {
+        try decode(ReadNewPin.self, try await call("POST", "\(Self.root)/classes/\(Self.esc(id))/seats/\(Self.esc(seat))/pin", json: [:]))
+    }
+
+    func setAccess(_ id: String, access: String) async throws {
+        _ = try await call("PATCH", "\(Self.root)/classes/\(Self.esc(id))", json: ["access": access])
     }
 
     func detail(_ id: String) async throws -> ReadClassDetail {
@@ -213,6 +238,17 @@ nonisolated extension ReadCore {
             }
             return o
         }
+    }
+}
+
+nonisolated extension ReadClassWire {
+    /// Which way the class lets a student in, asked as a join with no PIN; any other answer is thrown.
+    func classWay(code: String) async throws -> SeatDoor.Way {
+        do { _ = try await seatJoin(code: code, pin: "") } catch let f as ReadFailure {
+            if let way = SeatDoor.way(ofRefusal: f.code) { return way }
+            throw f
+        }
+        return .card
     }
 }
 
