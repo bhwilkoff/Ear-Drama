@@ -63,7 +63,8 @@ class PlaysShareTest {
         override fun setShare(id: String, link: ShareLink) { links[id] = link }
         override fun findShared(pid: String) = list.firstOrNull { links[it.id]?.pid == pid }
         override fun readTake(id: String, file: String) = files[file] ?: ByteArray(0)
-        override fun importTake(id: String, file: String, bytes: ByteArray) { files.putIfAbsent(file, bytes) }
+        var whileImporting: (() -> Unit)? = null
+        override fun importTake(id: String, file: String, bytes: ByteArray) { files.putIfAbsent(file, bytes); whileImporting?.invoke() }
     }
 
     private inner class FakeApi(var consent: Consent = Consent("v1", "The owner's words.", true)) : PlaysTransport {
@@ -511,5 +512,70 @@ class PlaysShareTest {
         val bare = SharedPlays(FakeApi(), MemoryShareStore(), { me }, bundleEmpty)
         val refused = runCatching { bare.join("tok", molly.raw, "Bo", script.id, script.revision) }.exceptionOrNull()
         assertEquals("revision_mismatch", (refused as? PlaysException)?.code)
+    }
+
+    // MARK: the make-flow walk (WT-02, WT-03)
+
+    @Test fun `a take that passed through before the record shows it stays chosen`() {
+        val arrived = take("passed", "L0002", PartID.role("FIBBER"), 4_800)
+        val local = Production.create(script).add(arrived)
+        val rec = record(parts = mapOf("role:FIBBER" to SharedPart("done", "Bo", userId = "other")), takes = emptyList(), chosen = emptyMap())
+        assertEquals("passed", PlaysShare.mergedChosen(local, script, rec, me)["L0002"])
+        val chosen = rec.copy(takes = listOf(SharedTake("other-take", "L0002", "role:FIBBER", "x.wav", userId = "other")), chosen = mapOf("L0002" to "other-take"))
+        assertEquals("once the record chooses a take, the record decides", "other-take", PlaysShare.mergedChosen(local, script, chosen, me)["L0002"])
+    }
+
+    @Test fun `a take that arrives while the others are fetched is not written over`() = runBlocking {
+        val store = MemoryShareStore()
+        val api = FakeApi()
+        val local = Production.create(script)
+        store.save(local)
+        store.setShare(local.id, ShareLink("pid-1"))
+        val late = take("late", "L0005", PartID.role("DOC"), 4_800)
+        store.whileImporting = { store.save(store.production(local.id)!!.add(late)) }
+        val theirs = SharedTake("theirs", "L0002", "role:FIBBER", "x.wav", frames = 4_800, capture = "aec", userId = "other")
+        val rec = record(
+            parts = mapOf("role:FIBBER" to SharedPart("done", "Bo", userId = "other")),
+            takes = listOf(theirs), chosen = mapOf("L0002" to "theirs"),
+        )
+        PlaysShare.bringHome(api, store, local.id, rec, script, me)
+        val after = store.production(local.id)!!
+        assertTrue("the take that arrived on the pickup is still here", after.take("late") != null)
+        assertEquals("late", after.chosen["L0005"])
+        assertEquals("theirs", after.chosen["L0002"])
+    }
+
+    @Test fun `bringing a take home reads the record once`() = runBlocking {
+        val store = MemoryShareStore()
+        val api = FakeApi()
+        val local = Production.create(script)
+        store.save(local)
+        val sharing = SharedPlays(api, store, { me }, { listOf(script) })
+        store.setShare(local.id, ShareLink("pid-1"))
+        api.fresh = record(
+            parts = mapOf("role:FIBBER" to SharedPart("done", "Bo", userId = "other")),
+            takes = listOf(SharedTake("theirs", "L0002", "role:FIBBER", "x.wav", frames = 4_800, capture = "aec", userId = "other")),
+            chosen = mapOf("L0002" to "theirs"),
+        )
+        sharing.bringHome(local.id, script)
+        assertEquals("one record read for a take that arrives", 1, api.count("get"))
+    }
+
+    @Test fun `the director is named for the friends by the name already typed`() {
+        val named = Production.create(script).withPart(molly, PartState(PartState.Status.Recording, "Ann"))
+        assertEquals("Ann", PlaysShare.directorName("", named))
+        assertEquals("Ann", PlaysShare.directorName(null, named))
+        assertEquals("Bea", PlaysShare.directorName(" Bea ", named))
+        assertNull(PlaysShare.directorName("  ", Production.create(script)))
+    }
+
+    @Test fun `sharing sends the recording name when the invite form is empty`() = runBlocking {
+        val store = MemoryShareStore()
+        val api = FakeApi()
+        val local = Production.create(script).withPart(molly, PartState(PartState.Status.Recording, "Ann"))
+        store.save(local)
+        val sharing = SharedPlays(api, store, { me }, { listOf(script) })
+        sharing.share(local.id, script, "")
+        assertEquals("Ann", api.created!!["display_name"]!!.jsonPrimitive.content)
     }
 }

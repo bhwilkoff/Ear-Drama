@@ -146,7 +146,7 @@ class PlaysApi(private val worker: WorkerApi) : PlaysTransport, ScriptWire {
     override suspend fun classDetail(id: String): ClassRow = decode(HttpMethod.Get, "$p/classes/${enc(id)}")
 
     override suspend fun createClass(name: String, under13: Boolean): ClassRow =
-        decode(HttpMethod.Post, "$p/classes", buildJsonObject { put("name", name); put("under13", under13) })
+        decode(HttpMethod.Post, "$p/classes", buildJsonObject { put("name", name); put("under13", under13); put("access", "card") })
 
     override suspend fun joinClass(code: String, displayName: String?): ClassRow =
         decode(

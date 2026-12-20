@@ -68,6 +68,13 @@ object Relay {
         return p
     }
 
+    /**
+     * Where Record opens for a part: its first line with no take on this device and none chosen on the Worker (`chosen`, the
+     * record's line to take), so a person who takes a part over goes on from where it stands, never from line 1 (walk WT-04).
+     */
+    fun firstOpenLine(part: PartID, production: Production, script: PlayScript, chosen: Map<String, String> = emptyMap()): String? =
+        missingLines(part, production, script).firstOrNull { it !in chosen }
+
     /** Lines of the part with no chosen take, or whose chosen take the bleed check flagged. */
     fun missingLines(part: PartID, production: Production, script: PlayScript): List<String> =
         production.scoped(script).lines(part).map { it.id }.filter { production.usableTake(it) == null }
