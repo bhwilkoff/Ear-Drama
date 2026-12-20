@@ -724,6 +724,30 @@ const API = (() => {
     }
     return out;
   }
+  /**
+   * Home's Resume card (December 2026 audit WK-10; the rule is Apple's `ResumeCard`): the first of the listening
+   * history (most recent first) that is half heard: started (30 s in), not finished, and more than 45 s from the
+   * end. `left` is the seconds remaining, null when no length is known. A place saved past the end is finished.
+   */
+  const RESUME_STARTED = 30, RESUME_SLACK = 45;
+  function resumeCard(history, positions) {
+    for (const ep of history || []) {
+      const p = ep && positions && positions[ep.id];
+      if (!p || !(p.t >= RESUME_STARTED)) continue;
+      const length = p.d > 0 ? p.d : ep.length > 0 ? ep.length : 0;
+      if (length && p.t >= length - RESUME_SLACK) continue;
+      return { episode: ep, left: length ? length - p.t : null };
+    }
+    return null;
+  }
+  /** "42 min left", "1 hr 5 min left", "Under a minute left". */
+  function resumeLeft(seconds) {
+    if (seconds < 60) return 'Under a minute left';
+    const minutes = Math.ceil(seconds / 60);
+    if (minutes < 60) return `${minutes} min left`;
+    const h = Math.floor(minutes / 60), m = minutes % 60;
+    return m === 0 ? `${h} hr left` : `${h} hr ${m} min left`;
+  }
   /** A log's or an uploader's stand-in for a title it did not have ("?? Title Unknown ??", "Ceiling Unlimited Title
       Unknown", "No Title Given", "Untitled"): never a title (owner 2026-11-27). The same rule as display_text.py. */
   const PLACEHOLDER_TITLE = /^(?:.*\s)?[?*\s.\-–]*(?:title\s+(?:unknown|not\s+known)|unknown\s+title|no\s+title(?:\s+given)?)[?*\s.\-–]*$|^[?*\s.\-–]*(?:untitled(?:\s+episode)?|unknown|n\/a|tba|tbd)[?*\s.\-–]*$/i;
@@ -2033,7 +2057,7 @@ const API = (() => {
     rooms, read, plays, isOffline, offlineLine,
     DataError, dataBase, getJSON, fnv1a, shardOf, tokens, termFile, rowsOf, byDownloads, artOf, artURL, ART_STEPS, wideAspect, artAspect, artShape, cropRect, cropBlobURL,
     monogram, blockSize, nameStep, headNameStep, windowFill, eventParts, RUN_AXIS, runSpan, runBars, undatedBare, azLetter, azLetters, gradeOf, SHOW_MIN, isShow, decadesOf, networksOf, filterActive, browseFilter, episodeKept, sortSeries, genreOrder, dayYears, nightShows, decadeField, fieldSide, pathQuery, shareLink,
-    manifest, seriesIndex, leadPicture, artRow, galleryOf, seriesLead, playLead, onAirOf, episodeFacts, mediumDate, titleDates, looksLikeIdentifier, recordingLabel, recordingNamed, safeLink, aboutParagraphs, aboutLink, showFacts, recordingFacts, listen, thisDay, onThisDay, episodesByIds, sameDay, listenShelves, homeShelves, homeShows, uploadTagged, placeholderTitle, LENGTH_BANDS, seriesPage, episodeDetail, showPlayTarget, arcOf,
+    manifest, seriesIndex, leadPicture, artRow, galleryOf, seriesLead, playLead, onAirOf, episodeFacts, mediumDate, titleDates, looksLikeIdentifier, recordingLabel, recordingNamed, safeLink, aboutParagraphs, aboutLink, showFacts, recordingFacts, listen, thisDay, onThisDay, episodesByIds, sameDay, listenShelves, homeShelves, homeShows, resumeCard, resumeLeft, uploadTagged, placeholderTitle, LENGTH_BANDS, seriesPage, episodeDetail, showPlayTarget, arcOf,
     forwarding, forwardingOf,
     searchSeries, searchEpisodeNumbers, searchDocs, rightsLine,
     personPage, lifeYears, personGroups, searchPeople, voices,

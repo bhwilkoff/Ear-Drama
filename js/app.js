@@ -780,6 +780,7 @@
     setTitle();
     const body = $('listen-body');
     const liveBox = el('div', { class: 'home-live-box' });
+    const resumeBox = el('div');
     const contBox = el('div');
     const startBox = el('div');
     const lengthBox = el('div');
@@ -790,16 +791,18 @@
     const leadBox = el('div', { class: 'ear-drama-only' });
     // §4.2r rhythm: the hero (L) and its dial (S), Start a show (M), Today's scene (L),
     // By length (M), voices (S), This day in radio (L), Made here (M).
-    body.replaceChildren(liveBox, contBox, leadBox, startBox, recordBox, lengthBox, voicesBox, dayBox, madeBox);
+    body.replaceChildren(resumeBox, liveBox, contBox, leadBox, startBox, recordBox, lengthBox, voicesBox, dayBox, madeBox);
 
     // §4.2r rule 5: rows that show shows wait for the rows above them, then skip any show already drawn.
-    const above = homeOrder();
+    const resume = API.resumeCard(Store.history(), Store.positions());
+    const above = homeOrder(resume ? [resume.episode.series, resume.episode.id.split('|')[0]] : []);
     const heroStage = above.stage();
     const startStage = above.stage();
     const lengthStage = above.stage();
     const dayStage = above.stage();
     renderLiveBlock(liveBox, heroStage);
-    const cont = Store.inProgress(10);
+    if (resume) resumeBox.append(resumeSection(resume));
+    const cont = Store.inProgress(11).filter(x => !resume || x.id !== resume.episode.id).slice(0, 10);
     if (cont.length) {
       contBox.append(el('section', { class: 'block', 'aria-labelledby': 'cont-h' },
         el('h2', { class: 'section-header', id: 'cont-h' }, 'Continue'),
@@ -858,8 +861,8 @@
   /** Home's draw order for shows (§4.2r rule 5): each stage's `above` resolves to the shows drawn higher
       up once every stage before it is done; a stage adds its own (API.homeShows) and calls `done`, on
       failure too, so one row that fails never holds the rows under it. */
-  function homeOrder() {
-    const seen = new Set();
+  function homeOrder(first = []) {
+    const seen = new Set(first.filter(Boolean));
     let chain = Promise.resolve();
     return {
       stage() {
@@ -870,6 +873,28 @@
         return { above, done: () => release() };
       },
     };
+  }
+
+  /** Home's first row when an episode is half heard (WK-10): the show, the episode, the time left; Play continues it. */
+  function resumeSection({ episode: ep, left }) {
+    const dated = ep.date ? (ep.date.length === 10 ? fmtLongDate(ep.date) : API.mediumDate(ep.date)) : null;
+    const sub = eventLine([epTitle(ep), left === null ? null : API.resumeLeft(left)]);
+    const progress = Store.progress(ep.id);
+    const link = el('a', { class: 'ep-link g-link', href: `?item=${encodeURIComponent(ep.id)}`,
+                           'aria-label': ['Resume', ep.seriesName, epTitle(ep), left === null ? null : API.resumeLeft(left)].filter(Boolean).join(', ') },
+      pictureWindow({ key: ep.series, name: ep.seriesName }, 48, false, ep),
+      el('span', { class: 'g-text' },
+        el('span', { class: 'ep-title body-strong' }, ep.seriesName || epTitle(ep)),
+        sub ? el('span', { class: 'ep-sub' }, sub) : null,
+        progress > 0 ? el('span', { class: 'ep-progress', 'aria-hidden': 'true' },
+          el('span', { dataset: { p: String(Math.round(progress * 100)) } })) : null));
+    const row = el('li', { class: 'ep-row g-row home-resume' }, link,
+      ep.url ? el('button', { type: 'button', class: 'icon-btn icon-btn-primary g-play', 'aria-label': `Resume ${epTitle(ep)}${dated ? `, ${dated}` : ''}`,
+        onclick: () => Player.load({ ...ep, title: epTitle(ep) }) }, icon('play')) : null);
+    const ul = el('ul', { class: 'ep-list' }, row);
+    paintProgress(ul);
+    return el('section', { class: 'block', 'aria-labelledby': 'resume-h' },
+      el('h2', { class: 'section-header', id: 'resume-h' }, 'Resume'), ul);
   }
 
   /** An episode as a show tile with Play on it: its series' window and name, the title and length. */

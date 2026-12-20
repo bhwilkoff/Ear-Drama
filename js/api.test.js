@@ -291,6 +291,29 @@ test('homeShows: a show at most once per Home, in each row\'s own order (WEB-DES
   assert([...seen].join() === 'gunsmoke,dragnet,suspense,xminusone', 'seen grows in draw order');
 });
 
+test('resumeCard: half heard counts; unstarted, finished and the last seconds do not (WK-10)', () => {
+  const ep = (id, length) => ({ id, series: id, length });
+  const pos = { half: { t: 600, d: 1800 }, fresh: { t: 12, d: 1800 }, done: { t: 1790, d: 1800 }, past: { t: 2000, d: 1800 }, nolen: { t: 300, d: 0 } };
+  const hist = (...ids) => ids.map(i => ep(i, i === 'nolen' ? 0 : 1800));
+  assert(API.resumeCard(hist('half'), pos).episode.id === 'half', 'half heard is in progress');
+  assert(API.resumeCard(hist('half'), pos).left === 1200, 'left is length minus place');
+  assert(API.resumeCard(hist('fresh'), pos) === null, 'under 30 s is unstarted');
+  assert(API.resumeCard(hist('done'), pos) === null, 'inside the last 45 s is finished');
+  assert(API.resumeCard(hist('past'), pos) === null, 'a place past the end is finished');
+  assert(API.resumeCard(hist('unknown'), pos) === null, 'no saved place is not in progress');
+  assert(API.resumeCard([], pos) === null && API.resumeCard(hist('half'), {}) === null, 'empty history or places: no card');
+  assert(API.resumeCard(hist('fresh', 'done', 'half'), pos).episode.id === 'half', 'the first that counts, in history order');
+  assert(API.resumeCard(hist('nolen'), pos).left === null, 'no length: a card without time left');
+});
+
+test('resumeLeft: the words match Apple and Android', () => {
+  assert(API.resumeLeft(30) === 'Under a minute left', 'under a minute');
+  assert(API.resumeLeft(900) === '15 min left', '15 min');
+  assert(API.resumeLeft(3900) === '1 hr 5 min left', '1 hr 5 min');
+  assert(API.resumeLeft(7200) === '2 hr left', 'whole hours');
+  assert(API.resumeLeft(61) === '2 min left', 'rounds up');
+});
+
 test('homeShows: one show under two series keys is still one show (id prefix lightsout, series lightsout1945)', () => {
   const ep = (id, series) => ({ id, series });
   const row = API.homeShows([ep('lightsout|1937-03-10', 'lightsout'), ep('lightsout|1945-09-01', 'lightsout1945'), ep('suspense|1940-07-21', 'suspense')], new Set());

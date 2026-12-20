@@ -79,6 +79,7 @@ const Store = (() => {
     if (length > 0 && p.t >= length * 0.95) return 0;
     return p.t >= 10 && p.t < p.d * 0.95 ? p.t : 0;
   }
+  function positions() { return read(KEYS.positions, {}); }
   function progress(id) {
     const p = position(id);
     return p && p.d ? Math.min(1, p.t / p.d) : 0;
@@ -378,7 +379,7 @@ const Store = (() => {
     saveStamps(s);
   }
 
-  return { position, savePosition, resumeAt, progress, history, addHistory, clearHistory, inProgress,
+  return { position, positions, savePosition, resumeAt, progress, history, addHistory, clearHistory, inProgress,
            queue, enqueue, dequeue, moveInQueue, inQueue, follows, isFollowing, toggleFollow, rate, setRate, recorderMode, setRecorderMode,
            onChange, card, syncUpload, markSynced, hasPending, applyRemote, stubs, fillCards, forgetSync, clearListening, forward };
 })();
