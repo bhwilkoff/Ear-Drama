@@ -17,4 +17,11 @@ object HomeResume {
         }
         return null
     }
+
+    /**
+     * The card loads after the on-air block, and a lazy list keeps the item it was showing when one appears above it: the card
+     * ended up off the top (Pixel 8a, 2026-12-20). True when the list still rests where the card's arrival pushed it, so the
+     * list goes to the top; a list the person has scrolled is left alone.
+     */
+    fun revealAfterArrival(firstVisibleIndex: Int, firstVisibleOffset: Int): Boolean = firstVisibleIndex == 1 && firstVisibleOffset == 0
 }

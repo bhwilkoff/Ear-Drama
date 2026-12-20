@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -36,6 +37,7 @@ import com.example.appname.ui.ScreenMemo
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.dp
@@ -170,6 +172,12 @@ fun ListenScreen(
     if (resume != null) ClaimTvFocus(resumeFocus, resume.episode.id)
     else if (liveShown == true) ClaimTvFocus(liveFocus, true)
     else if (liveShown == false && rest.isNotEmpty()) ClaimTvFocus(firstRow, rest.first().id)
+    val listState = rememberLazyListState()
+    LaunchedEffect(resume?.episode?.id) {
+        if (resume == null) return@LaunchedEffect
+        withFrameNanos { }
+        if (HomeResume.revealAfterArrival(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset)) listState.scrollToItem(0)
+    }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -180,7 +188,7 @@ fun ListenScreen(
             )
         },
     ) { padding ->
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
+        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = padding) {
             if (resume != null) {
                 item(key = "resume") {
                     ResumeCard(resume, onResume = { container.playback.play(resume.episode) }, modifier = Modifier.focusRequester(resumeFocus))
