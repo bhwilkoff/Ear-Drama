@@ -102,7 +102,7 @@ export default {
     // The local bench's test keys never answer a public host (auth.js testKeys): a deploy that carried them refuses everything.
     if (testAuthRefused(env, url)) return problem(503, "test_auth_refused");
     const origin = request.headers.get("origin");
-    if (!originAllowed(origin, env)) return problem(403, "origin_not_allowed");
+    if (!originAllowed(origin, env, request)) return problem(403, "origin_not_allowed");
 
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: origin ? corsHeaders(origin) : {} });

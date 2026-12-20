@@ -1967,3 +1967,36 @@ with one surviving copy, and the clients already count every series under five e
 (`SHOW_MIN`); AFRS music programs no longer hidden as BBC (Supper Club, Sunday Serenade, Here's to Romance, The Bob
 Carleton Show, about 20 episodes) are CT-07's music-show rule to extend, not a reason to keep a wrong foreign
 reading; "Your Radio Theater" (AFRS's name for Lux) stands as its own series because no registry maps the name to Lux.
+
+## 054 — A series whose titles open with other shows' names is a compilation, not a show; a repository's access-copy code is not a title (CT-12, CT-09)
+
+*Date: 2026-12-20*
+
+**Rule**: a series of five episodes or more whose served titles open with another served show's name (a whole word,
+six letters or more) in a third of them, across three shows or more, is a collection of those shows' broadcasts
+(`display_text.compilations`). It is withheld as `series_is_a_compilation` and kept in the research database, as a
+grab bag is (032): a series is one production (035). A series named for the program its titles open with ("Othello",
+"Othello Johnson Holm ..." and its acts) and a LibriVox volume, which collects its readers' own pieces, are not. And a
+title that is only a repository's call number and copy class ("Casacsh 002125 P01 access", "Tape1 access.HD") is not
+readable (`ACCESS_COPY_CODE`): it composes from the number or date like every unreadable title, or is withheld.
+
+**Why**: CT-12 named `caseclosed` (190 episodes, 86 titles open with another show's name) and `relicradioshow` (145; 78
+such), which Decision 053 left because a name alone never folds a single recording. These are not singles: a third of
+their titles name three or more other programs in the catalog, so the series is an uploader's shelf, and each of its
+broadcasts is already findable in, or a copy of, the program it names. The 19 access-code titles are the repository's file
+names (CT-09); nothing a listener can read.
+
+**How to apply**: tighten `COMPILATION_SHARE` or `COMPILATION_PROGRAMS` when a real show is caught (a series titled for
+its parts); never a list of keys. The guard over the real build is in `tests/test_singles.py` ("no served series is a
+compilation"; seen failing on the build before this change, naming `caseclosed` and `relicradioshow`).
+MEASURED on the catalog-2026-11-24 Release, rebuilt from scratch by `tools/catalog_dryrun.py --with-suites` (all 60
+suites and the contract tests green): live 3,938 series and 69,475 episodes to 3,930 and 69,125 (-0.50%, under the
+merge guard's 2%; no `shrink_reason` needed). Eight series leave and none arrives: `caseclosed` and `relicradioshow` as
+compilations (335 episodes), six more whose every title was an access code and had no date or number to compose from
+(`allstarfootballbanquet`, `recollectionsofjohnmuir`, `signingofthenorthatlantictreatyorganizationnato`,
+`governorearlwarrenspeech`, `kfbkinterviewsbaseballplayersguyfletcherandkelly`, `coronathenandnowjoegreer`); three lose one
+episode each. One-episode series 2,042 to 2,040.
+**Left, each by a reason**: CT-08 (non-US network on a series: Springbok, Australian, CBC copies) is the owner's
+originator call and stays open (Jerry at Fair Oaks, 143 episodes, is the clear case); CT-11 (genres), CT-13 (networks
+that are not networks) and CT-14 (rights position for television and franchise programs) need evidence the pipeline
+does not hold; CT-16's six Ogg-only episodes have no native copy to prefer (`recordings` carries one copy each).

@@ -370,6 +370,18 @@ def build(src, dst, clean_only=False, loudness=None, transcripts=None, scripts=N
             withheld["series"][sk] = "series_is_a_grab_bag"
             withheld["episodes"][eid] = "series_is_a_grab_bag"
             served.discard(eid)
+    # DECISIONS 054: a series whose titles open with the names of three other shows or more is a compilation of their
+    # broadcasts (035), withheld as the bag it is (032), kept in the research database.
+    held_titles = {}
+    for eid, sk in s.execute("SELECT id, series_key FROM episodes"):
+        if eid in served:
+            held_titles.setdefault(sk, []).append(display[eid])
+    compiled = DT.compilations(held_titles, {sk: shown_name.get(sk) or names.get(sk) for sk in held_titles})
+    for eid, sk in s.execute("SELECT id, series_key FROM episodes"):
+        if sk in compiled and eid in served:
+            withheld["series"][sk] = "series_is_a_compilation"
+            withheld["episodes"][eid] = "series_is_a_compilation"
+            served.discard(eid)
     script_of, script_report = ES.links(s, served, ES.load_bundle() if scripts is None else scripts)
     script_out = ES.link_outs(s, served)
     print(json.dumps({"episodeScripts": script_report}), file=sys.stderr)

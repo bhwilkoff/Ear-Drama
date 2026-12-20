@@ -950,6 +950,19 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   "Delete Ear Drama" row (the system's destructive role vs red = recording only: owner call), an empty "Choose a
   part" pane in portrait. Cloud: build and plays checks green on the branch.
 
+### Tick 69, 2026-12-20: Worker remainder, catalog compilations and the web Singles shelf (P01b, P02, P02b, H3; 1.2.73)
+- Worker (migration 0016 adds `sessions.spent_at`; deploy after applying it): a director's take carries `credit`
+  (I057, web flow not built); sign-in without a nonce is 400 (the live App Store clients send one since M5);
+  a refresh retried within 30 s gets a new pair; duplicate reports collapse, 20 a day each; take-down body capped
+  at 32 KB; idle sweep reads null `seen_at` as `created_at`; account-deletion pre-steps in one batch; `Origin: null`
+  may GET health and finished; shared error codes. 749 Worker tests. Open: WK-12 guess lockout, WK-18 replay
+  cases, the leave route, WK-03/04 unmeasured (budget table is an estimate).
+- Catalog (Decision 054): compilations `caseclosed` and `relicradioshow` withheld (CT-12); repository access-copy
+  codes are no longer titles (CT-09); dry run on catalog-2026-11-24 green, 3,938 to 3,930 series, 69,475 to 69,125
+  episodes (-0.50%, under the 2% guard). Open: CT-08, CT-11, CT-13, CT-14, six Ogg-only episodes.
+- H3 web: Search lists shows (five episodes or more) first, then "Single recordings"; Apple, tvOS and Android
+  rows planned in PARITY.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

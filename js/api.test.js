@@ -171,6 +171,11 @@ test('home and browse: the show line, the day by year, the night, the decade fie
   assertEq(API.isShow(5), true, 'five episodes is a show');
   assertEq(API.isShow(4), false, 'control: four is a single recording');
   assertEq(API.isShow(null), false, 'control: no count is not a show');
+  const mixed = [{ key: 'a', episodes: 1 }, { key: 'b', episodes: 40 }, { key: 'c', episodes: 4 }, { key: 'd', episodes: 5 }, { key: 'p', kind: 'plays' }];
+  const part = API.partitionShows(mixed);
+  assertEq(part.shows.map(r => r.key).join(), 'b,d,p', 'search: the shows lead, a play among them, each in the order it came');
+  assertEq(part.singles.map(r => r.key).join(), 'a,c', 'search: the single recordings follow, in the order they came');
+  assertEq(API.partitionShows([]).shows.length + API.partitionShows([]).singles.length, 0, 'control: nothing in, nothing out');
   const rows = [
     { id: 'a|1944-10-29', date: '1944-10-29', title: 'Beloved Enemy', series: 'a' },
     { id: 'a2|1944-10-29', date: '1944-10-29', title: 'Beloved  enemy!', series: 'a' },

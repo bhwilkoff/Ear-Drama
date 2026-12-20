@@ -30,6 +30,8 @@ export const PROVIDERS = {
 
 const ACCESS_TTL_S = 60 * 60;
 const REFRESH_TTL_MS = 60 * 24 * 60 * 60 * 1000;
+/** A spent refresh token is honored again for this long (a lost response retried). */
+export const REFRESH_GRACE_MS = 30 * 1000;
 const ISSUER = "eardrama-worker";
 const AUDIENCE = "eardrama";
 
@@ -128,11 +130,8 @@ export async function handleSignIn(provider, request, env) {
     }
     throw e;
   }
-  if (body.nonce !== undefined) {
-    if (typeof body.nonce !== "string" || !(await nonceMatches(claims.nonce, body.nonce))) {
-      return problem(401, "invalid_token", "bad_nonce");
-    }
-  }
+  if (typeof body.nonce !== "string" || !body.nonce) return problem(400, "bad_request", "nonce is required");
+  if (!(await nonceMatches(claims.nonce, body.nonce))) return problem(401, "invalid_token", "bad_nonce");
 
   const device = cleanDevice(body.device);
   const now = Date.now();
@@ -158,6 +157,16 @@ export async function handleSignIn(provider, request, env) {
   return json({ ...session, provider, created });
 }
 
+/** A token rotation spent moments ago, in a sign-in that has not ended: the retry of a response that never arrived. */
+async function inGrace(env, s, now) {
+  const row = await env.DB.prepare("SELECT spent_at FROM sessions WHERE id = ?1").bind(s.id).first();
+  if (!row || !row.spent_at || now - row.spent_at > REFRESH_GRACE_MS) return false;
+  const live = await env.DB.prepare("SELECT 1 AS n FROM sessions WHERE family = ?1 AND revoked = 0 AND expires_at > ?2 LIMIT 1")
+    .bind(s.family, now)
+    .first();
+  return !!live;
+}
+
 /** POST /v1/auth/refresh: { refresh_token } -> a new pair; the old one is spent. */
 export async function handleRefresh(request, env) {
   if (!sessionSecret(env)) return problem(503, "not_configured", "SESSION_SECRET is not set");
@@ -173,15 +182,24 @@ export async function handleRefresh(request, env) {
     .bind(hash)
     .first();
   if (!s) return problem(401, "invalid_refresh");
+  const now = Date.now();
   if (s.revoked) {
+    if (await inGrace(env, s, now)) return json(await issueSession(env, s.user_id, s.device || "", s.family));
     // A spent token came back: someone holds a copy. End every session of
     // this sign-in (OAuth 2.0 Security BCP, refresh token rotation).
     await env.DB.prepare("UPDATE sessions SET revoked = 1 WHERE family = ?1").bind(s.family).run();
     return problem(401, "invalid_refresh", "reused");
   }
-  if (s.expires_at < Date.now()) return problem(401, "invalid_refresh", "expired");
-  const spent = await env.DB.prepare("UPDATE sessions SET revoked = 1 WHERE id = ?1 AND revoked = 0").bind(s.id).run();
-  if (!spent.meta || spent.meta.changes !== 1) return problem(401, "invalid_refresh", "reused");
+  if (s.expires_at < now) return problem(401, "invalid_refresh", "expired");
+  const spent = await env.DB.prepare("UPDATE sessions SET revoked = 1, spent_at = ?2 WHERE id = ?1 AND revoked = 0").bind(s.id, now).run();
+  if (!spent.meta || spent.meta.changes !== 1) {
+    // Two requests with one token at once: the loser is a retry inside the window, not a thief.
+    const again = await env.DB.prepare("SELECT spent_at FROM sessions WHERE id = ?1").bind(s.id).first();
+    if (again && again.spent_at && now - again.spent_at <= REFRESH_GRACE_MS) {
+      return json(await issueSession(env, s.user_id, s.device || "", s.family));
+    }
+    return problem(401, "invalid_refresh", "reused");
+  }
   return json(await issueSession(env, s.user_id, s.device || "", s.family));
 }
 

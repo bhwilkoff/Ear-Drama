@@ -51,12 +51,15 @@ export async function mint(payload, { key = keys.apple, header = {} } = {}) {
 
 const nowS = () => Math.floor(Date.now() / 1000);
 
+/** Every sign-in carries its nonce (audit WK-08): the token claims it and the request sends it raw. */
+export const TEST_NONCE = "test-nonce";
+
 export function appleClaims(sub, over = {}) {
-  return { iss: "https://appleid.apple.com", aud: APPLE_AUD, sub, iat: nowS(), exp: nowS() + 600, ...over };
+  return { iss: "https://appleid.apple.com", aud: APPLE_AUD, sub, nonce: TEST_NONCE, iat: nowS(), exp: nowS() + 600, ...over };
 }
 
 export function googleClaims(sub, over = {}) {
-  return { iss: "https://accounts.google.com", aud: GOOGLE_AUD, sub, iat: nowS(), exp: nowS() + 600, ...over };
+  return { iss: "https://accounts.google.com", aud: GOOGLE_AUD, sub, nonce: TEST_NONCE, iat: nowS(), exp: nowS() + 600, ...over };
 }
 
 /** The claims GitHub Actions puts in a workflow's OIDC token (docs.github.com, OIDC reference), for `workflow` on main. */
@@ -108,7 +111,7 @@ export async function signIn(sub, provider = "apple", extra = {}) {
   const token = await mint(provider === "apple" ? appleClaims(sub) : googleClaims(sub), {
     key: provider === "apple" ? keys.apple : keys.google,
   });
-  const r = await call("POST", `/v1/auth/${provider}`, { body: { id_token: token, device: "test-device", ...extra } });
+  const r = await call("POST", `/v1/auth/${provider}`, { body: { id_token: token, nonce: TEST_NONCE, device: "test-device", ...extra } });
   if (r.status !== 200) throw new Error(`sign-in failed: ${r.status} ${await r.text()}`);
   return r.json();
 }

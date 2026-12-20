@@ -5,7 +5,7 @@
  * through the workflow's GitHub OIDC token and writes back only what it found about the file. No IP
  * address is stored; the rate limit is counted by Cloudflare for the window.
  */
-import { clientAddress, json, limited, problem } from "./http.js";
+import { clientAddress, json, limited, problem, readJson } from "./http.js";
 import { githubCaller } from "./github-oidc.js";
 
 /** Not an account's rows: a requester has none, and the cron erases them. */
@@ -66,12 +66,13 @@ async function insert(env, c, source, complete) {
   return ref;
 }
 
-async function body(request) {
-  try {
-    return await request.json();
-  } catch {
-    return null;
-  }
+const FORM_BODY = 32 * 1024;
+const CHECK_BODY = 256 * 1024;
+
+/** The JSON object of the body, or the refusal for one that is too large or not an object. */
+async function body(request, max = CHECK_BODY) {
+  const r = await readJson(request, max);
+  return r.error ? { error: r.error } : { body: r.body };
 }
 
 export async function handleTakedown(url, request, env) {
@@ -80,15 +81,15 @@ export async function handleTakedown(url, request, env) {
 
   // The public door: the form, and nothing else.
   if (pathname === "/v1/takedown") {
-    if (method !== "POST") return problem(405, "method");
+    if (method !== "POST") return problem(405, "method_not_allowed");
     if (await limited(env.TAKEDOWN_LIMITER, clientAddress(request))) return problem(429, "rate_limited");
-    const b = await body(request);
-    if (!b) return problem(400, "body");
+    const { body: b, error } = await body(request, FORM_BODY);
+    if (error) return error;
     // A field no person can see. A filled one is a script, answered as if it worked.
     if (b.website) return json({ ref: newRef() });
     const c = read(b);
     const gap = missing(c);
-    if (gap) return json({ error: "missing", field: gap }, 400);
+    if (gap) return json({ error: "missing", detail: gap, field: gap }, 400);
     return json({ ref: await insert(env, c, "form", c.kind === "copyright") });
   }
 
@@ -96,10 +97,10 @@ export async function handleTakedown(url, request, env) {
   if (!(await githubCaller(request, env, url, "takedown"))) return problem(403, "forbidden");
 
   if (pathname === "/v1/takedown/cases" && method === "POST") {
-    const b = await body(request);
-    if (!b) return problem(400, "body");
+    const { body: b, error } = await body(request);
+    if (error) return error;
     const c = read(b);
-    if (!c.links) return json({ error: "missing", field: "links" }, 400);
+    if (!c.links) return json({ error: "missing", detail: "links", field: "links" }, 400);
     const source = SOURCES.includes(b.source) ? b.source : "email";
     return json({ ref: await insert(env, c, source, b.complete === true) });
   }
@@ -125,8 +126,8 @@ export async function handleTakedown(url, request, env) {
     return row ? json(row) : problem(404, "unknown");
   }
   if (m && method === "POST") {
-    const b = await body(request);
-    if (!b) return problem(400, "body");
+    const { body: b, error } = await body(request);
+    if (error) return error;
     if (!STATUSES.includes(b.status)) return problem(400, "status");
     const closed = CLOSED.includes(b.status) ? Date.now() : null;
     const r = await env.DB.prepare(

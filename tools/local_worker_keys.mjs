@@ -1,7 +1,7 @@
 /* The local bench's sign-in keys (tools/local_worker.py, tools/class_bench.py; worker/src/auth.js testKeys).
  *
  *   node tools/local_worker_keys.mjs pair                      -> {"jwks":{"keys":[...]},"private":{...jwk}}
- *   node tools/local_worker_keys.mjs mint <private.json> <sub>  -> an Apple-shaped identity token for that subject
+ *   node tools/local_worker_keys.mjs mint <private.json> <sub>  -> an Apple-shaped identity token for that subject, carrying the nonce "bench-nonce" (the Worker requires one)
  *
  * The key set is passed only to a local `wrangler dev --var LOCAL_TEST_JWKS:...`; a Worker that carries it refuses
  * every public host. The private key lives in the bench's scratch directory for one run and is never committed.
@@ -23,7 +23,7 @@ if (process.argv[2] === "pair") {
   const key = await crypto.subtle.importKey("jwk", { ...priv, kid: undefined }, ALG, false, ["sign"]);
   const now = Math.floor(Date.now() / 1000);
   const head = b64u(JSON.stringify({ alg: "RS256", kid: priv.kid, typ: "JWT" }));
-  const body = b64u(JSON.stringify({ iss: "https://appleid.apple.com", aud: "app.eardrama", sub: process.argv[4], iat: now, exp: now + 600 }));
+  const body = b64u(JSON.stringify({ iss: "https://appleid.apple.com", aud: "app.eardrama", sub: process.argv[4], nonce: "bench-nonce", iat: now, exp: now + 600 }));
   const sig = await crypto.subtle.sign(ALG, key, new TextEncoder().encode(`${head}.${body}`));
   process.stdout.write(`${head}.${body}.${b64u(sig)}\n`);
 } else {

@@ -86,6 +86,28 @@ check("control: another name is another program and takes its own key (Tarzan of
       BP.unit_keys("tarzan", [("Tarzan", ["1951-01-04"], "1951-01-04"), ("Tarzan of the Apes", ["1932-09-12"], "1932-09-12")],
                    0, set(used)), ["tarzan", "tarzanoftheapes"])
 
+# ---- compilations: a series of other shows' broadcasts is not a production (DECISIONS 054, CT-12) ----
+shown = {"suspense": "Suspense", "thewhistler": "The Whistler", "box13": "Box 13", "philovance": "Philo Vance",
+         "relicshow": "Relic Radio Show", "othello": "Othello", "othelloacts": "Othello Johnson Holm", "librivox1": "Monologues vol. 1",
+         "oneprogram": "Mixed Bag", "fewprograms": "Mostly Itself"}
+T = {"suspense": [f"Suspense {i}" for i in range(8)], "thewhistler": [f"Whistler {i}" for i in range(8)],
+     "box13": [f"Box 13 Show {i}" for i in range(8)], "philovance": [f"Philo Vance Case {i}" for i in range(8)],
+     "relicshow": ["Suspense - The Dunes", "Suspense - Fire", "The Whistler - Rain", "The Whistler - Dark", "Box 13 - Kill",
+                   "Box 13 - Mask", "Philo Vance - Cane", "Plain Title 1", "Plain Title 2", "Plain Title 3"],
+     "othello": [f"Othello Act {i}" for i in range(8)], "othelloacts": [f"Othello Act {i}" for i in range(6)],
+     "librivox1": ["Hamlet speech", "Hamlet again", "Othello soliloquy", "Box 13 recital", "Suspense monologue"],
+     "oneprogram": ["Suspense A", "Suspense B", "Suspense C", "Suspense D", "Suspense E", "Suspense F"],
+     "fewprograms": ["Suspense A", "The Whistler B", "Mostly Itself 1", "Mostly Itself 2", "Mostly Itself 3", "Mostly Itself 4",
+                     "Mostly Itself 5", "Mostly Itself 6", "Mostly Itself 7"]}
+found = DT.compilations(T, shown)
+check("compilation: titles opening with three other shows' names, in a third of them", sorted(found), ["relicshow"])
+check("compilation: the programs it names are recorded", sorted(found.get("relicshow", {})), ["box13", "philovance", "suspense", "thewhistler"])
+check("control: a series named for the program its titles open with is that program, not a compilation", "othelloacts" in found, False)
+check("control: a LibriVox volume collects its readers' pieces, a compilation by no one", "librivox1" in found, False)
+check("control: titles that open with one other show are a show's copies, not a compilation", "oneprogram" in found, False)
+check("control: two other shows in a few titles are below the line", "fewprograms" in found, False)
+check("control: a show under five episodes is never judged", DT.compilations({"x": T["relicshow"][:4], **T}, {**shown, "x": "X"}).get("x"), None)
+
 # ---- the guard over a real build ----
 real = os.environ.get("PROJECTION") or os.path.join(os.path.dirname(__file__), "..", "out", "publish", "ear-drama.sqlite")
 src_db = os.environ.get("SOURCE") or os.path.join(os.path.dirname(__file__), "..", "out", "radio-catalog.sqlite")
@@ -129,6 +151,10 @@ if os.path.exists(real) and os.path.exists(src_db):
                 by.setdefault(tuple(DT.name_tokens(names[k])), []).append(k)
         twice += [tuple(ks) for ks in by.values() if len(ks) > 1]
     check("guard: no split leaves two served series of one name", twice[:6], [])
+    titles_of = {}
+    for k, title in d.execute("SELECT series_key, title FROM episodes"):
+        titles_of.setdefault(k, []).append(title)
+    check("guard: no served series is a compilation of other shows", sorted(DT.compilations(titles_of, names))[:6], [])
 elif os.environ.get("PROJECTION"):
     check("the build named by PROJECTION and SOURCE exists", False, True)
 else:

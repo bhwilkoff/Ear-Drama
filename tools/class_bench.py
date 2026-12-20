@@ -106,9 +106,9 @@ def worker_json(base, method, path, token=None, body=None):
 def sign_in(run, b, site, q, lw, sub, test):
     b.goto(f"{site}/?view=record{q}", settle=3)
     tok = lw.mint(sub)
-    got = b.js(f"API.account.signIn('apple', {json.dumps(tok)}).then(s => !!(s && s.user_id), e => 'refused ' + (e.code || e.message))", timeout=30)
+    got = b.js(f"API.account.signIn('apple', {json.dumps(tok)}, 'bench-nonce').then(s => !!(s && s.user_id), e => 'refused ' + (e.code || e.message))", timeout=30)
     run.step(test, "a test teacher signs in through the shared client", got is True, answer=got)
-    s, sess = worker_json(lw.local_base, "POST", "/v1/auth/apple", body={"id_token": lw.mint(sub), "device": "bench"})
+    s, sess = worker_json(lw.local_base, "POST", "/v1/auth/apple", body={"id_token": lw.mint(sub), "nonce": "bench-nonce", "device": "bench"})
     return sess.get("access_token") if s == 200 else None
 
 

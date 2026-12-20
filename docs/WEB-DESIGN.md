@@ -383,7 +383,9 @@ web app follows today.
   the scope bar is not drawn on a TV), then the filters
   (Genre, Decade, Network, Sort, Has a script, §4.3), then the body. With the field empty the body is the
   faceted list of every show (§4.3). With words in it the body is the results below, and the filters
-  narrow them: **Series** by the series' genre, network, decade and script and ordered by Sort; the
+  narrow them: **Series** (the shows only, five episodes or more, H3 of the December 2026 audit) by the series' genre, network, decade and script and ordered by Sort,
+  then **Single recordings** (a series of fewer than five episodes, `API.partitionShows`: three rows and Show more,
+  or eight when no show matched), so a show always comes before a single with the same words in its name; the
   episode sections (Aired, Episodes, Automatic transcript) by their series' genre, network and script
   and by the episode's own air date's decade; **People, Plays, Characters, Lines and Your scripts leave
   while any filter is set** and return when it is cleared (a filter cannot describe them). Facet counts

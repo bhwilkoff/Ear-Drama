@@ -63,6 +63,7 @@ Cloudflare, Apple, or Google is the owner's.
 | `worker/migrations/0012_script_rows.sql` | `play_productions.script_row`: the manifest row a production was made from |
 | `worker/migrations/0004_archive_uploader.sql` | the uploader's job columns and `play_archive_files` |
 | `worker/migrations/0015_seat_cards.sql` | a class's way in (`access`), its wrong-PIN counts, and each seat's salted PIN hash (H7) |
+| `worker/migrations/0016_session_spent.sql` | `sessions.spent_at`: when a refresh token was rotated, for the 30-second retry grace (WK-09) |
 | `worker/test/*.test.js` | the suite (vitest inside workerd, a throwaway local D1) |
 | `worker/test/mutations.mjs` | negative controls: breaks each guarantee and expects the suite to fail |
 
@@ -70,14 +71,16 @@ Cloudflare, Apple, or Google is the owner's.
 
 All JSON. A browser may call only from an allowed origin; native apps send no
 `Origin` and are served. Signed-in routes take `Authorization: Bearer
-<access_token>`. Errors are `{ "error": "<code>", "detail"?: "..." }`.
+<access_token>`. Errors are `{ "error": "<code>", "detail"?: "..." }` on every route (a wrong
+method is `405 method_not_allowed`, a body past a route's cap `413 too_large`, a body that is not a JSON object
+`400 bad_request`); the take-down form's `missing` also repeats its field name as `field` for the page that ships today.
 
 | Method and path | Auth | Body | Answer |
 |---|---|---|---|
 | `GET /v1/health` | none | | `{ ok: true }` |
-| `POST /v1/auth/apple` | none | `{ id_token, nonce?, device? }` | session (below) |
-| `POST /v1/auth/google` | none | `{ id_token, nonce?, device? }` | session |
-| `POST /v1/auth/refresh` | none | `{ refresh_token }` | a new session; the old refresh token is spent |
+| `POST /v1/auth/apple` | none | `{ id_token, nonce, device? }` | session (below); no `nonce` is `400 bad_request` |
+| `POST /v1/auth/google` | none | `{ id_token, nonce, device? }` | session |
+| `POST /v1/auth/refresh` | none | `{ refresh_token }` | a new session; the old refresh token is spent (and honored once more for 30 s, below) |
 | `POST /v1/auth/signout` | bearer | | `204`; this sign-in's tokens stop working |
 | `GET /v1/account` | bearer | | `{ user_id, created_at, providers, counts: { history, follows }, last_sync_at }` |
 | `DELETE /v1/account` | bearer | `{ apple_authorization_code?, apple_client_id? }` | `{ deleted: true, apple_token_revoked: true \| false \| null }` |
@@ -112,9 +115,12 @@ items per upload; anything malformed refuses the whole upload with `400`.
 
 - **Refresh before every call.** The one API client on each platform checks
   `access_expires_at` before each Worker call and refreshes when under five
-  minutes remain (AGENTS.md hard rule). Refreshes go one at a time: a refresh
-  token sent twice is treated as stolen, and every session of that sign-in
-  ends (refresh-token rotation, OAuth 2.0 Security BCP).
+  minutes remain (AGENTS.md hard rule). Refreshes go one at a time. A token
+  sent again within 30 seconds of its rotation (`sessions.spent_at`, migration
+  0016) is a lost response being retried: it gets another new pair of the same
+  sign-in, and both pairs work. A spent token that returns after 30 seconds is
+  treated as stolen, and every session of that sign-in ends (refresh-token
+  rotation, OAuth 2.0 Security BCP). A sign-out gives no grace.
 - **Last write wins, per row,** by the client's `updated_at`. An
   `updated_at` later than the server's clock is clamped to it, so a phone
   with a wrong clock cannot win forever. Equal stamps settle by device name,
@@ -128,7 +134,8 @@ items per upload; anything malformed refuses the whole upload with `400`.
   changes nothing.
 - **The nonce**: send the raw nonce. Apple's native flow puts its SHA-256 in
   the token; the web flow puts it raw; both are accepted. Clients should
-  always send one.
+  always send one: a sign-in without a nonce is refused (all five clients
+  send it; audit WK-08).
 
 ### The anonymous merge
 
@@ -190,8 +197,8 @@ carries the host's exact copy and every guest plays that file.
 a shared play". Listening together is none of those, and SharePlay asks for no
 account, so a room asks for none. Rooms take no bearer token.
 
-**Polling on D1, not a socket.** Durable Objects are not on the free plan;
-Workers KV can take a minute to show a pause; D1 is strongly consistent and
+**Polling on D1, not a socket.** Listen Together keeps no Durable Object (read rooms and
+the take relay do, as SQLite-backed objects, which the free plan allows); Workers KV can take a minute to show a pause; D1 is strongly consistent and
 already bound. The host writes when the state changes; members read every
 2 seconds, slowing to 10 when nothing has changed for a minute, and
 extrapolate between reads.
@@ -507,7 +514,7 @@ All under `/v1/plays`, all bearer except the open reads below. `:pid` is a produ
 | `POST /productions/:pid/parts/:part/reopen` | a done or silent part's performer, or the director | | the part is `recording` again, and `done` again with its next take; the record. Kept for versions that still send it |
 | `POST /productions/:pid/parts/:part/release` | the holder of a `recording` part, or the director | | put down: the part is open again and its takes and chosen takes stay; the record; `409 not_your_claim` |
 | `POST /productions/:pid/consent` | a member | `{ version }` | `204`; `409 consent_version_mismatch` with the current version |
-| `PUT /productions/:pid/takes/:takeId` | the part's holder, while it is `recording` or `done`; on a published item, the line's performer (a replacement); in a class production, the teacher (any line, `seat` in `x-take` to credit a seat) | the audio with its `Content-Length`; `x-take: <the take's fields as JSON>` | `201` the take with `delivered`; `409 nobody_receiving`, `409 one_take_at_a_time`, `502 not_delivered`, `411 length_required`; a replacement also `403 not_your_take`, `409 consent_missing`, `409 removed_by_director` |
+| `PUT /productions/:pid/takes/:takeId` | the part's holder, while it is `recording` or `done`; on a published item, the line's performer (a replacement); in a class production, the teacher (any line, `seat` in `x-take` to credit a seat); in any other production the director may add `credit` (a name that passes the name gate, `422` otherwise) to credit a part recorded for someone with no account, and Publish then waits for that person's own consent (§12.11) | the audio with its `Content-Length`; `x-take: <the take's fields as JSON>` | `201` the take with `delivered`; `409 nobody_receiving`, `409 one_take_at_a_time`, `502 not_delivered`, `411 length_required`; a replacement also `403 not_your_take`, `409 consent_missing`, `409 removed_by_director` |
 | `GET /productions/:pid/takes/inbox` | the director | | the next take: its bytes, `x-take` its fields (`id`, `lineID`, `part`, `file`, `frames`, `sampleRate`, `capture`, `seat`); `204` after 25 s with none; `409 too_many_pickups` past 4; `503 pass_through_unavailable` without `TAKE_RELAY` |
 | `GET /productions/:pid/receiver` | a member | | `{ receiving, name }`: whether the director's app holds a pickup (or did in the last 10 s) and the director's chosen name; read from the relay's memory, nothing is written |
 | `PUT /productions/:pid/assignments` | the director of a class production | `{ assignments: [{ part, from?, to?, seat }] }`: the whole casting; `from`/`to` are lines of that part (a split by scene); no line twice | `{ assignments }`; `422 not_a_class_production`, `422 bad_assignments` |
@@ -517,10 +524,10 @@ All under `/v1/plays`, all bearer except the open reads below. `:pid` is a produ
 | `POST /productions/:pid/publish` | the director | a class production: `{ credit_name?, performers_agreed: true, media_release: true }` | `201 { status: "queued", take_ids, created_at }`; again, `200` and the same job; after `failed`, `200` and queued again; `409 incomplete` with `{ parts: [], lines }` while a speaking line has no chosen take (no part's state stands in the way; `parts` is always empty); `422 script_not_publishable`; `503 publishing_unavailable` without both keys; a class production also `403 under_13_never_published`, `422 confirmations_required` (either confirmation missing or not `true`; Decision 084), `422 credit_name_required` |
 | `DELETE /productions/:pid` | the director | | `204`: the production and every row of it (takes' fields, parts, members, invites, consents, casting, reviews); `409 submitted` once it has an archive job (a submitted production stays; its lines are removed one by one) |
 | `POST /productions/:pid/archive/lines/:lineId/remove` | the line's performer, or the director | `{ reason? }`: `withdrawn` (default) or a report reason | `202 { line_id, state }`; `404 not_published` before the item is |
-| `POST /reports` | a member | `{ production_id, take_id }`, `{ production_id, user_id }`, or `{ production_id, script: true }` (an own script; reason `copyright` too), `reason`, `note?` | `201 { id }` |
+| `POST /reports` | a member | `{ production_id, take_id }`, `{ production_id, user_id }`, or `{ production_id, script: true }` (an own script; reason `copyright` too), `reason`, `note?` | `201 { id }`; the same open report again is `200` with the first one's id; the twenty-first of a day is `429 report_limit` |
 | `POST /blocks`, `GET /blocks`, `DELETE /blocks/:userId` | anyone | `{ user_id }` | `204`; `{ blocked: [...] }`; `204` |
 | `POST /classes` | anyone (the teacher) | `{ name, under13?, access? }`: `access` is `"card"` (Seat cards; 1.3 clients send it) or `"name"` (Code and name), and is `"name"` when absent (a 1.2 client) except under 13 | `201 { id, name, code, under13, access, school_consent, ends_on, deletes_on }`; an under-13 class is always `"card"` (`422 seat_cards_required` for `"name"`); `ends_on` is the July 31 that closes the school year (August to July) it was made in |
-| `GET /classes` | anyone | | `{ teaching, member_of }`; each taught class carries `code`, `access`, `school_consent`, `ends_on`, and `deletes_on` (the date a 12-month idle notice runs out, else null) |
+| `GET /classes` | anyone | | `{ teaching, member_of }`; each taught class carries `code`, `access`, `school_consent`, `ends_on`, and `deletes_on` (the date a 12-month idle notice runs out, or the day after `ends_on` once it is under 30 days off, else null) |
 | `POST /classes/join` | anyone with the code | `{ code, display_name? }` | `{ id, name, under13 }` |
 | `GET /classes/:id` | the teacher or a member | | the teacher sees the code, `access`, `ends_on`, `deletes_on`, the account members, and `seats: [{ id, label, claimed, claimed_at, pin }]` (`pin`: the seat has one; never the PIN or its hash); a student, the name. The teacher's read restarts the idle clock and ends a notice |
 | `PATCH /classes/:id` | the teacher | `{ ends_on: "YYYY-MM-DD" }` (the class's last day), or `{ access: "card" or "name" }` (the way in) | `{ id, ends_on, deletes_on: null }`; `422 bad_end_date`, `end_date_past` (before yesterday), `end_date_too_far` (more than 400 days ahead); for `access`, `{ id, access }`, `422 seat_cards_required` (an under-13 class) |
@@ -879,7 +886,8 @@ all four ways a class goes:
    class, its productions' `updated_at`, and its seats' `claimed_at`. At 11
    months the sweep sets `notice_at` (the teacher's list shows `deletes_on`);
    activity after it clears it; the class goes once the notice is 30 days old
-   and activity is 12 months old.
+   and activity is 12 months old. A class with an `ends_on` lists `deletes_on`
+   (the day after it ends) for the 30 days before.
 4. **A school asks** (below).
 
 **Delete production**: `DELETE /productions/:pid`, the director, only before it
@@ -955,9 +963,9 @@ Times are milliseconds.
 
 | Table | Key | Columns |
 |---|---|---|
-| `users` | `id` | `created_at`, `seen_at` (the last sign-in or refresh), `idle_notice_at` |
+| `users` | `id` | `created_at`, `seen_at` (the last sign-in or refresh; the sweep reads a null as `created_at`), `idle_notice_at` |
 | `identities` | `(provider, subject)` | `user_id`, `created_at` |
-| `sessions` | `id` | `user_id`, `family`, `token_hash` (SHA-256 of the refresh token), `device`, `created_at`, `expires_at`, `revoked` |
+| `sessions` | `id` | `user_id`, `family`, `token_hash` (SHA-256 of the refresh token), `device`, `created_at`, `expires_at`, `revoked`, `spent_at` (when rotation spent it) |
 | `history` | `(user_id, episode_id)` | `position`, `duration`, `finished`, `deleted`, `updated_at`, `device`, `changed_at` |
 | `follows` | `(user_id, series_id)` | `following`, `updated_at`, `device`, `changed_at` |
 | `queue_meta` | `user_id` | `updated_at`, `device`, `changed_at` |
@@ -1063,16 +1071,56 @@ kept until it would have expired, because it is what recognizes a replayed
 refresh token.
 
 CORS: a request whose `Origin` is not allowed is refused with `403`, not just
-denied the header. Smart-TV web packages send `Origin: null` and are refused
-until a TV client signs in and the owner decides how they should.
+denied the header. `Origin: null` (a smart-TV web package, a sandboxed page) is
+served on `GET /v1/health` and `GET /v1/plays/finished[/:id]` only: public,
+read-only, nothing signed in. Every other route, and every preflight, refuses it.
+
+### The free plan's budget (audit WK-03, WK-04): estimated, not measured
+
+Cloudflare's free plan allows 100,000 Worker requests a day and, for Durable
+Objects, 13,000 GB-s of duration a day. Numbers below are arithmetic from those
+limits and the code's constants, not a reading from the dashboard.
+
+| Cost | Where | Estimate |
+|---|---|---|
+| A held long poll keeps its object awake for the whole wait | `read-rooms.js` `LONG_POLL_MS` 20 s, `take-relay.js` `PICKUP_WAIT_MS` 25 s | about 0.125 GB x 3,600 s = 450 GB-s per object-hour, so roughly 29 object-hours a day across all rooms before duration errors |
+| Listen Together polls D1 through the Worker | `js/together-core.js`: every 2 s, every 10 s after a quiet minute | 360 to 1,800 requests an hour per listener, against 100,000 a day for everything (sign-in, sync, plays, 288 cron runs) |
+| A class period | one `ReadRoom` plus one `TakeRelay` | counted twice in the first row |
+| CPU, free plan | 10 ms per request; `createProduction` parses up to 6,000 lines, `recordFor` re-reads the cast sheet, `exportClass` loops productions | not tested: workerd in the test pool has no CPU cap |
+
+The number that moves the owner to the paid plan ($5 a month): a school day with
+more than about 25 classes reading at once, or any day the dashboard shows
+Worker requests past 60,000. What to measure first: the dashboard's request and
+Durable Object duration counters for one real class day, then this table is
+replaced by the reading. Read rooms use sockets with hibernation by default;
+long polls are the fallback.
+
+### What deletes what (audit WK-16)
+
+| Act | Route | What goes | What stays |
+|---|---|---|---|
+| Delete account | `DELETE /v1/account` | every row of the person, in one batch (a failure moves nothing); blocks naming them; reports about them become anonymous | a production with an archive job survives: its takes, parts and directorship move to `deleted-account` and credits are rewritten; a production with other members passes to the earliest joiner; one with no one else goes |
+| Delete for everyone | `DELETE /v1/plays/productions/:id` (director only) | the production and all its rows, for every member; refused `409 submitted` once a job exists (then lines are withdrawn one at a time, P12) | nothing of it |
+| Neither | | | a published archive.org file already copied: the consent text says so |
+
+There is no route for a member to leave a production and take only their own
+takes out; on a shared play that is Delete for everyone or, after publishing,
+withdrawing lines. A leave route is not built.
+
+### Age and publishing (audit WK-13)
+
+The 13-and-over answer for an individual's publishing is the client's alone: the
+consent route takes a version string and no age, by design (no age data is
+stored, Decision 099). Class productions are enforced here (`under_13_never_published`).
+The privacy page's "they say their birth year" is a promise the client keeps.
 
 ## Tests
 
 ```sh
 cd worker
 npm ci
-npm test                 # 717 tests in workerd with a local D1, local Durable Objects, and a fake archive.org
-npm run test:mutations   # 507 deliberate breaks; every one must turn the suite red
+npm test                 # 749 tests in workerd with a local D1, local Durable Objects, and a fake archive.org
+npm run test:mutations   # 543 deliberate breaks; every one must turn the suite red
 node test/mutations.mjs --check              # every break still matches its source, nothing run
 node test/mutations.mjs --only "name,name"   # just those, after fixing a survivor
 node tools/castable-manifest.mjs             # after every rebuild of the BUNDLED scripts; the library's rows build with the site

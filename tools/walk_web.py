@@ -233,7 +233,7 @@ def signed_in_teacher(w, c, sub=None):
     sub = sub or f"teacher-{int(time.time())}"
     """The Apple or Google sheet is the one thing a headless run cannot press: a test token the local Worker trusts stands in for it."""
     tok = c["lw"].mint(sub)
-    return w.js(f"API.account.signIn('apple', {json.dumps(tok)}).then(s => !!(s && s.user_id), e => 'refused ' + (e.code || e.message))", timeout=30)
+    return w.js(f"API.account.signIn('apple', {json.dumps(tok)}, 'bench-nonce').then(s => !!(s && s.user_id), e => 'refused ' + (e.code || e.message))", timeout=30)
 
 
 def persona_T(c, quiet=False, port=9420):
