@@ -174,6 +174,10 @@ final class EngineLiveAudio: LiveAudio {
         if let sink, !lost {
             let input = engine.inputNode
             let format = input.outputFormat(forBus: 0)
+            guard CaptureFormat.usable(sampleRate: format.sampleRate, channels: format.channelCount) else {
+                lose(.stopped)
+                return
+            }
             sink.retarget(from: format)
             input.removeTap(onBus: 0)
             input.installTap(onBus: 0, bufferSize: 2048, format: format, block: sink.block)
@@ -217,6 +221,9 @@ final class EngineLiveAudio: LiveAudio {
         try session.setPreferredIOBufferDuration(0.01)
         try session.setActive(true)
         #endif
+        // The input node is touched before the engine starts, so the engine builds its input with the session's
+        // hardware format; touched after, it reads 2 ch at 0 Hz and a tap on it aborts the app.
+        _ = engine.inputNode.outputFormat(forBus: 0)
         engine.prepare()
         try engine.start()
         running = true
@@ -281,7 +288,17 @@ final class EngineLiveAudio: LiveAudio {
         inputAtCapture = MacInput.current()
         #endif
         let input = engine.inputNode
-        let format = input.outputFormat(forBus: 0)
+        var format = input.outputFormat(forBus: 0)
+        if !CaptureFormat.usable(sampleRate: format.sampleRate, channels: format.channelCount) {
+            engine.stop()
+            engine.prepare()
+            try? engine.start()
+            format = input.outputFormat(forBus: 0)
+        }
+        guard CaptureFormat.usable(sampleRate: format.sampleRate, channels: format.channelCount) else {
+            onLoss?(.stopped)
+            return
+        }
         let sink = CaptureSink(from: format, onChunk: onChunk)
         self.sink = sink
         input.removeTap(onBus: 0)
@@ -503,3 +520,10 @@ nonisolated enum MacInput {
 }
 #endif
 #endif
+
+/// An input node that reports no rate or no channels cannot take a tap: `installTap` raises an Objective-C exception
+/// no Swift code can catch, and the app is gone (iPhone 12, 2026-12-19, the first Start Recording after the
+/// microphone was allowed).
+nonisolated enum CaptureFormat {
+    static func usable(sampleRate: Double, channels: UInt32) -> Bool { sampleRate > 0 && channels > 0 }
+}

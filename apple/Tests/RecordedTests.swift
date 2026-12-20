@@ -56,6 +56,13 @@ nonisolated private enum NameGolden {
     }()
 }
 
+struct MixFileTypeTests {
+    /// The save panel names its file by the type's extension: `.mpeg4Audio` gives `.mp4`, a video's name.
+    @Test func theFileIsAnM4A() {
+        #expect(MixFile.contentType.preferredFilenameExtension == "m4a")
+    }
+}
+
 struct MixFileNameTests {
     /// catalog/tests/golden/mix_file_name.json, the file js/plays.test.js runs. The breaks, seen to fail in the cloud
     /// run's mutants: the limit raised to 200, and the forbidden characters no longer removed.

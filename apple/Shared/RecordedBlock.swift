@@ -49,7 +49,7 @@ final class MixJob {
 
 /// The mix as the save panel and Files take it.
 struct MixDocument: FileDocument {
-    static var readableContentTypes: [UTType] { [.mpeg4Audio] }
+    static var readableContentTypes: [UTType] { [MixFile.contentType] }
     let url: URL
 
     init(url: URL) { self.url = url }
@@ -67,7 +67,7 @@ nonisolated struct MixExport: Transferable {
     var withoutMissing = false
 
     static var transferRepresentation: some TransferRepresentation {
-        FileRepresentation(exportedContentType: .mpeg4Audio) { export in
+        FileRepresentation(exportedContentType: MixFile.contentType) { export in
             let url = try await export.job.mix(store: export.store, id: export.productionID, sources: export.sources,
                                                without: export.withoutMissing)
             return SentTransferredFile(try await export.store.namedMixCopy(export.productionID, of: url))
@@ -129,7 +129,7 @@ struct RecordedBlock: View {
                 Button("Try Again") { press(last) }.buttonStyle(.play(.way))
             }
         }
-        .fileExporter(isPresented: $saving, document: document, contentType: .mpeg4Audio,
+        .fileExporter(isPresented: $saving, document: document, contentType: MixFile.contentType,
                       defaultFilename: MixFile.base(production.title)) { _ in document = nil }
         .onChange(of: production.chosenFingerprint) {
             if player.isMade(production.id) { player.stop() }

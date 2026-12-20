@@ -14,7 +14,7 @@ name: Apple plays check
 
 on:
   push:
-    paths: ['apple/Core/Plays/MicWatch.swift', 'apple/Core/Plays/RecordingSession.swift', 'apple/Core/Plays/LiveAudio.swift',
+    paths: ['apple/Core/Plays/MicWatch.swift', 'apple/Core/Plays/RecordingSession.swift', 'apple/Core/Plays/LiveAudio.swift', 'apple/Core/Plays/ScriptReading.swift', 'apple/Tests/ScriptReadingTests.swift',
             'apple/Core/Plays/PlayAudioMath.swift', 'apple/Core/Plays/ReadRecord.swift', 'apple/Core/Plays/RelayAcrossTime.swift',
             'apple/Tests/MicWatchTests.swift', 'apple/Tests/PlaysTests.swift', 'apple/Tests/ReadRecordTests.swift',
             'apple/Tests/FoldContinuityTests.swift', 'apple/Core/Plays/JoinCore.swift', 'apple/Tests/JoinCoreTests.swift',
@@ -59,7 +59,7 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild test -project EarDrama.xcodeproj -scheme EarDrama -destination 'platform=macOS' \
-            -only-testing:EarDramaTests/SilentTakeTests -only-testing:EarDramaTests/MicrophoneLossTests \
+            -only-testing:EarDramaTests/SilentTakeTests -only-testing:EarDramaTests/MicrophoneLossTests -only-testing:EarDramaTests/CaptureFormatTests -only-testing:EarDramaTests/MixFileTypeTests -only-testing:EarDramaTests/ReaderSpreadTests \
             -only-testing:EarDramaTests/SeatStudioTests -only-testing:EarDramaTests/ScreenAwakeTests \
             -only-testing:EarDramaTests/RecordingModeTests -only-testing:EarDramaTests/StandInNeverStoredTests \
             -only-testing:EarDramaTests/FlaggedTakeTests -only-testing:EarDramaTests/StudioTests \
@@ -108,6 +108,7 @@ jobs:
           run_mutant apple/Core/Plays/RecordingSession.swift 's/guard let part = Self.holder(of: store, besides: self) else { return false }/guard let part = Self.holder(of: store, besides: self), ended else { return false }/' RecordingModeTests
           # Decision 097: the golden floor, the way on waiting for sound, the check once a session and again on a new
           # input, and no cue aloud without headphones.
+          run_mutant apple/Core/Plays/LiveAudio.swift 's#sampleRate > 0 \&\& channels > 0#channels > 0#' CaptureFormatTests
           run_mutant apple/Core/Plays/MicCheck.swift 's#let count = max(1, last.count / 5)#let count = last.count#' RoomFloorTests
           run_mutant apple/Core/Plays/MicCheck.swift 's#guard open, ready, let audio else { return false }#guard open, let audio else { return false }#' MicCheckTests
           run_mutant apple/Core/Plays/MicCheck.swift 's#!checked || current != key#!checked#' MicCheckTests
@@ -115,6 +116,8 @@ jobs:
           run_mutant apple/Core/Plays/RecordingSession.swift 's#aloud: headphones,#aloud: true,#' MicCheckTests
           # Decision 100: the limit of 80, the forbidden characters, Recorded from a listen, the file's name, the progress, the
           # director's line for a class, a file on this device, and the drama's share link.
+          run_mutant apple/Core/Plays/ScriptReading.swift 's#let first = min(max(0, spread) \* per, total)#let first = max(0, spread) * per#' ReaderSpreadTests
+          run_mutant apple/Core/Plays/MixFile.swift 's#UTType("com.apple.m4a-audio") ?? .mpeg4Audio#.mpeg4Audio#' MixFileTypeTests
           run_mutant apple/Core/Plays/MixFile.swift 's#static let limit = 80#static let limit = 200#' MixFileNameTests
           run_mutant apple/Core/Plays/MixFile.swift 's#!forbidden.contains(scalar) \&\& ##' MixFileNameTests
           run_mutant apple/Core/Plays/ProductionProgress.swift 's#if Relay.isComplete(production, script) { return "Recorded" }#if production.listenedThrough { return "Recorded" }#' RecordedTests

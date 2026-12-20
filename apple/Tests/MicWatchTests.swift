@@ -373,3 +373,12 @@ struct ScreenAwakeTests {
         #expect(calls == [true, false])
     }
 }
+
+struct CaptureFormatTests {
+    @Test func an_input_with_no_rate_or_no_channels_takes_no_tap() {
+        #expect(!CaptureFormat.usable(sampleRate: 0, channels: 1))
+        #expect(!CaptureFormat.usable(sampleRate: 48_000, channels: 0))
+        #expect(CaptureFormat.usable(sampleRate: 48_000, channels: 1))
+        #expect(CaptureFormat.usable(sampleRate: 44_100, channels: 2))
+    }
+}
