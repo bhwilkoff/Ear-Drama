@@ -101,7 +101,8 @@ The common text is in `docs/WEB-DESIGN.md` and `docs/iOS-DESIGN.md`
   with a playable slot), with **Listen Live** as the default focus, then
   **All Stations** (pushes Stations, §4.8, the TV's most natural place
   to lean back) and **Surprise** (pushes §4.10) in the same action row;
-  then Continue, Start a Show, **Today's Scene**, By Length,
+  then Continue (directly under the hero, ahead of the dial; December 2026 audit WK-10: each card and the Continue hero
+  carry the time left, "15 min left", from `ResumeCard`), Start a Show, **Today's Scene**, By Length,
   This Day in Radio, and Most Heard Voices as shelves (the web's §4.2
   rules, the TV's idiom). Neither Stations nor Surprise is a sidebar entry.
   - **Today's Scene on the TV** (Decision 079: "Today's scene ... replaces
@@ -203,14 +204,19 @@ The only shapes; a new one needs a new rule.
   "You are offline."; an older library without collections shows the count and no shelves ("No plays yet").
 - **§4.2 Search holds Browse** (Decision 092): the Search tab's `.searchable` field, then Browse as below. With the
   field empty it is Browse as it was. With words in it the Shows scope is §4.5's results as shelves under the scope
-  picker and the Genre and Sort menus, narrowed by the genre and the field's decade (`SearchNarrowing`, the iOS rule:
-  Series by the series' facets, episodes by their series' genre and their own air date's decade; Sort orders the
-  Shows shelf); People leave while a filter is set, and nothing left offers Clear Filters. Voices and Ear dramas keep
-  the names the words begin; the Plays scope is unchanged (§4.2a), and the results never list plays. A link's
-  network or script filter is not drawn here (the TV has no such menus).
+  picker and the one Filters control (below), narrowed by the filters (`SearchNarrowing`, the iOS rule: Series by the
+  series' facets, episodes by their series' genre and their own air date's decade; Sort orders the Shows shelf);
+  People leave while a filter is set, and nothing left says "No matches for “q” with these filters." and offers Clear
+  filters. Voices and Ear dramas keep the names the words begin; the Plays scope is unchanged (§4.2a), and the results
+  never list plays. A link's script filter is not drawn here (a TV holds no script to read); its network is.
+  **Filters** (December 2026 audit, apple-listen redesign 3; iOS-DESIGN §4.2b; `FiltersControl`): one button, "Filters"
+  or "Filters · N", that opens a **full-screen list** of every facet (Genre, Decade, Network, Sort), each choice a row with
+  its count and a check, only choices that leave results; Done or Menu closes. The set values are buttons beside it
+  that remove themselves, with a leading Clear filters. Every control is the system's own button and list row, never
+  `.plain` (§6.1), so focus draws its own mark. The Genre and Sort pickers and the standalone decade button are gone.
   - *Replaced* (2026-11-28, Decision 092): Browse as its own sidebar entry beside Search.
 - **§4.2 (Browse, the field empty)** (was Series) is Shows, Voices, Ear dramas and Plays (§4.2a) at natural width, then one line: the
-  count, then Genre and Sort as menus (Popular by default, A to Z, Most episodes, Oldest first;
+  count, then Filters (above; Sort inside it: Popular by default, A to Z, Most episodes, Oldest first;
   Popular as `docs/iOS-DESIGN.md` §4.2), By decade and the singles switch; then the tiles. The tab
   bar names the section, so the screen draws no title, as every tvOS tab. In A to Z a letter starts
   the list at that letter and the row marks which: scroll on the TV follows focus, so a `scrollTo`
@@ -548,8 +554,8 @@ The rights line, the transcript label, and volume leveling are as in
 - **§9.2 Planned for the TV**: the layered parallax icon (waits on the
   palette and the icon, M0) and Stations' guide. SharePlay landed (§5.5).
 - **§9.3 Top Shelf** (`EarDramaTopShelf`, sectioned): the person's Continue
-  items, up to ten in Home's order, one line each (series, then episode),
-  Play and select open `eardrama://episode/{id}`. The app writes
+  items, up to ten in Home's order, one line each (series, then episode, then the time left, "15 min left", December 2026
+  audit WK-10), Play and select open `eardrama://episode/{id}`. The app writes
   `topshelf.json` into the App Group `group.app.eardrama` (the only place
   besides Caches tvOS can write; §10.1) whenever the history changes; the
   extension reads it and has no catalog or network. Each item wears the

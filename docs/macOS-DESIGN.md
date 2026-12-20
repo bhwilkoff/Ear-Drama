@@ -172,8 +172,10 @@ only here:
   Automatic transcript is a page button in the episode's button row, and a
   recording is a row, not a button shape.
 - **§4.0 Search holds Browse** (Decision 092) as iOS's (`docs/iOS-DESIGN.md` §4.2): the toolbar's field, then the
-  scope bar and the same chips, "Sort: Popular" by default, in a `safeAreaBar` under the toolbar; typed, the chips
-  narrow the results and count the query's matches, and People and the plays leave while a filter is set.
+  scope bar and the one Filters control (iOS-DESIGN §4.2b), in a `safeAreaBar` under the toolbar; Filters opens a
+  **popover** (340 by 460 pt) of the same facets and counts, and the set values are chips beside it; typed, the
+  choices count the query's matches, and People and the plays leave while a filter is set. **Resume** leads Home
+  (iOS-DESIGN §4.1, December 2026 audit WK-10): a wide row under the heading "Resume", pressed to continue.
   - *Replaced* (2026-11-28, Decision 092): "**§4.0 Browse** is iOS's (`docs/iOS-DESIGN.md` §4.2): the same chips,
     "Sort: Popular" by default, in a `safeAreaBar` under the toolbar."
 - **§4.1 The transcript opens a window** from Detail, the transport bar,

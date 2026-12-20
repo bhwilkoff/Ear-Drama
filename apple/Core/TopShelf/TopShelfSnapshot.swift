@@ -14,9 +14,14 @@ nonisolated struct TopShelfSnapshot: Codable, Equatable, Sendable {
         /// (tvOS-DESIGN §9.3). No artwork rather than a stand-in.
         let artURL: URL?
         let link: URL
+        /// The time left in the episode ("15 min left"), nil where the length is not known.
+        var left: String? = nil
 
-        /// A sectioned item has one line of text: the series, then the episode.
-        var label: String { title == series ? series : "\(series): \(title)" }
+        /// A sectioned item has one line of text: the series, then the episode, then the time left.
+        var label: String {
+            let name = title == series ? series : "\(series): \(title)"
+            return left.map { "\(name) \u{00B7} \($0)" } ?? name
+        }
     }
 
     static let appGroup = "group.app.eardrama"

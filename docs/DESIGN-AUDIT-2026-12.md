@@ -807,6 +807,17 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   failures); the new tests' mutants were not run against old code. Open: "Listening with N" vs the web's
   "Listening together · N"; Continue rows and the day board are not persisted; F14's cap beyond 10,000 matches.
 
+### Tick 55, 2026-12-19 20:05 Mountain: Apple's Search has one Filters control with counts, and Home resumes (H4; 1.2.57)
+- `FilterPanel` (Core) and `FiltersControl.swift`: a sheet, a popover or a full-screen list; every choice counted,
+  only choices that leave results, set values as removable chips, a leading Clear filters. Home's first section is
+  now a Resume card (the show, the episode, the time left, a part-played bar); Continue is below it and skips
+  that episode; on the TV, Continue sits directly under the hero and shows the time left; Top Shelf lines gain
+  the time left. Cloud: build, radio and plays checks green in a single push (37 minutes); both new mutants
+  fail their suites. Not done: Type and Length facets (Search has no Length facet anywhere: not invented), the
+  genre-by-decade chart stays a chart, `BrowseUITests` needs a device and has not run.
+- H4 is now built on web (Filters fold, status line), Android and Apple; resume on Android and Apple, not yet on
+  the web (WK-10).
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

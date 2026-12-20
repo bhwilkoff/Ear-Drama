@@ -35,6 +35,7 @@ on:
             'apple/Tests/SeatCardsTests.swift', 'apple/Tests/DownloadPlaceTests.swift', 'apple/Shared/SeatPinStep.swift', 'apple/Shared/SeatCardsViews.swift',
             'apple/Shared/Downloads.swift', 'apple/Shared/ReadViews.swift', 'apple/Shared/RelayViews.swift', 'apple/Shared/JoinField.swift',
             'apple/Core/Plays/PlayLead.swift', 'apple/Core/Plays/ReadScreenView.swift', 'apple/Core/Plays/ReadCore.swift', 'apple/Core/Plays/PlaysLibrary.swift', 'apple/Tests/PlayLeadTests.swift', 'apple/Tests/ListenFixesTests.swift', 'apple/Core/Downloads/DownloadStore.swift', 'apple/Core/Downloads/DownloadSpace.swift', 'apple/Core/Account/DataExport.swift', 'apple/Core/Account/AccountSyncText.swift', 'apple/Tests/CarSceneManifestTests.swift', 'project.yml', 'apple/Core/Player/PlayRefusal.swift', 'apple/Core/Player/SleepTimer.swift', 'apple/Core/Catalog/SearchFilters.swift', 'apple/Core/Store/AppStore.swift', 'apple/Tests/RecorderModeMemoryTests.swift',
+            'apple/Core/Catalog/FilterPanel.swift', 'apple/Core/Player/ResumeCard.swift', 'apple/Tests/FilterPanelTests.swift', 'apple/Tests/ResumeCardTests.swift', 'apple/Core/TopShelf/TopShelfSnapshot.swift', 'apple/Tests/TopShelfTests.swift',
             'apple/Core/Plays/ScriptImport.swift', 'apple/Core/Plays/OwnStore.swift', 'apple/Tests/ScriptImportTests.swift', 'apple/Tests/ScriptImportFixtures.swift',
             'apple/Core/Networking/APIClient.swift', 'apple/Core/Plays/OpenPlays.swift', 'apple/Core/Plays/SharedPlays.swift', 'apple/Tests/OpenPlaysTests.swift',
             '.github/workflows/apple-plays-check.yml']
@@ -82,6 +83,7 @@ jobs:
             -only-testing:EarDramaTests/ListenFixesTests -only-testing:EarDramaTests/DownloadAndExportFixesTests -only-testing:EarDramaTests/CarSceneManifestTests \
             -only-testing:EarDramaTests/SeatCardsTests -only-testing:EarDramaTests/DownloadPlaceTests -only-testing:EarDramaTests/DownloadStoreTests \
             -only-testing:EarDramaTests/ScriptImportTests -only-testing:EarDramaTests/WalkTogetherTests -only-testing:EarDramaTests/OpenPlaysTests \
+            -only-testing:EarDramaTests/FilterPanelTests -only-testing:EarDramaTests/ResumeCardTests -only-testing:EarDramaTests/TopShelfTests \
             -test-timeouts-enabled YES -default-test-execution-time-allowance 120 CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log \
             | grep -E "error:|warning:|Test (Suite|Case|run)|✔|✘|passed|failed|TEST (SUCCEEDED|FAILED)" | tail -200
       - name: Which tests failed
@@ -146,3 +148,6 @@ jobs:
           # Walk together (WT-01, WT-02): the invitation is never read from the local cache, and a take that passed through stays chosen until the record chooses one.
           run_mutant apple/Core/Networking/APIClient.swift 's#if fresh { request.cachePolicy#if false { request.cachePolicy#' OpenPlaysTests
           run_mutant apple/Core/Plays/PlaysShare.swift 's#for (line, id) in local.chosen where out\[line\] == nil \&\& !onWorker.contains(id) { out\[line\] = id }#_ = onWorker#' WalkTogetherTests
+          # H4: Search's Filters offers only choices that leave results, and Home's Resume skips an episode not yet started.
+          run_mutant apple/Core/Catalog/FilterPanel.swift 's#guard n.map({ $0 > 0 }) ?? true || v == chosen#guard true || v == chosen#' FilterPanelTests
+          run_mutant apple/Core/Player/ResumeCard.swift 's#e.position >= ListeningHistory.startedThreshold#e.position >= 0#' ResumeCardTests
