@@ -185,7 +185,7 @@ class SoundPack(private val root: File, private val fetch: SoundFetch?, private 
 
     companion object {
         /** Null until the owner rules on the pack's hosting (BACKLOG-LOOP round 3); the web's `CONFIG.sounds.manifest`. */
-        val MANIFEST_URL: String? = null
+        val MANIFEST_URL: String? = "https://archive.org/download/eardrama-sounds-1/sounds.json"
     }
 }
 

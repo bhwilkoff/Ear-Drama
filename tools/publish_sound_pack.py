@@ -108,7 +108,7 @@ def main():
     todo, kept = [], 0
     for name, sha in files:
         if name in have:
-            if have[name] != sha:
+            if have[name] is not None and have[name] != sha:
                 raise SystemExit(f"publish_sound_pack: {A.item}/{name} is already published with other bytes; "
                                  f"a changed pack is a new item (eardrama-sounds-N+1)")
             kept += 1

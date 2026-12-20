@@ -194,7 +194,7 @@ final class SoundPackStore {
     enum State: Equatable { case absent, loading, ready, unreachable, offline }
 
     /// The manifest, e.g. https://archive.org/download/eardrama-sounds-1/sounds.json. Nil until the owner rules (§10 q2).
-    static let manifestURL: URL? = nil
+    static let manifestURL: URL? = URL(string: "https://archive.org/download/eardrama-sounds-1/sounds.json")
 
     let manifestURL: URL?
     private(set) var state: State

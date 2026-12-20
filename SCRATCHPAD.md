@@ -47,7 +47,7 @@
   | H9 Real devices: TestFlight and Play internal builds, device passes with frames | 1.2.46 UPLOADED 2026-12-19: TestFlight (iOS, macOS, tvOS; NOT submitted: run 50549414964 success) and Play INTERNAL (versionCode 34, the first Play upload since 1.2.8; run 50549417457 success). Device passes run from LOCAL debug builds on the bench, not from the stores: Android pass (Pixel 8a, both TVs) running; Apple pass (iPhone 12, iPad, Duo, Apple TV, Mac) next, one build-heavy job at a time |
   | H10 Radio as an optional download; Home persisted and resumable; the TV contract | open |
   | H11 Bring your own script: Word, Google Docs, RTF, ODT, HTML (PDF: paste, Apple can read PDFKit) | web build running; Apple and Android ports specified after |
-  | H12 Sound in a play: a licensed sound library pack | pack BUILT (120 sounds, 10.3 MB, every license evidenced) and tested; NOT uploaded: needs the archive.org S3 keys in the Keychain, then one URL line per client |
+  | H12 Sound in a play: a licensed sound library pack | LIVE 2026-12-20 (1.2.63): 120 sounds uploaded to archive.org item eardrama-sounds-1, all 122 files read back by sha256, one manifest URL line per client; hand-listen of all 120 still owed |
 - **Owner calls still waiting**: minSdk 29 vs Fire OS 7, Android backup, the Apple Watch stub; Play's closed-test
   gate (look in the Console: Dashboard, 'Test your app'); the Play and App Store declarations (owner-only).
 - **Catalog now**: published 2026-11-03 from the daily schedule; 6,794 series served, 1,708 with five
