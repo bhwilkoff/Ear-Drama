@@ -40,15 +40,17 @@ enum DeviceWork {
 
     /// One ear drama or reading and its folder: takes, room tone, mix. Nothing else on the device is touched.
     @discardableResult
-    static func delete(_ id: String, plays: PlaysLibrary) -> Bool {
+    static func delete(_ id: String, plays: PlaysLibrary, spotlight: any SpotlightSink = SystemSpotlight()) -> Bool {
         guard !plays.store.hasPendingTake(id), (try? plays.store.delete(id)) != nil else { return false }
         VoiceCast.forget(production: id)
+        SpotlightIndex.removeDrama(id, sink: spotlight)
         return true
     }
 
     static func clear(plays: PlaysLibrary, marks: MarkStore = MarkStore(), defaults: UserDefaults = .standard,
-                      vault: any SeatKeyVault = KeychainSeatVault()) async {
-        for item in DeviceInventory.items(plays.store) { delete(item.id, plays: plays) }
+                      vault: any SeatKeyVault = KeychainSeatVault(), spotlight: any SpotlightSink = SystemSpotlight()) async {
+        for item in DeviceInventory.items(plays.store) { delete(item.id, plays: plays, spotlight: spotlight) }
+        SpotlightIndex.removeAllDramas(sink: spotlight)
         for seat in HomeSeats.load(defaults) { vault.forget(classID: seat.classID) }
         defaults.removeObject(forKey: HomeSeats.key)
         for row in plays.own.rows { try? await plays.own.remove(row.id) }

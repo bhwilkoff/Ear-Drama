@@ -76,6 +76,11 @@ struct ContentView_macOS: View {
             guard let script = try? await plays.script(id: id), let made = try? plays.store.create(script) else { return }
             openWindow(id: ProductionWindow_macOS.id, value: made.id)
         }
+        .task(id: store.openProduction) {
+            guard let id = store.openProduction else { return }
+            store.openProduction = nil
+            openWindow(id: ProductionWindow_macOS.id, value: id)
+        }
         #if DEBUG
         .task { await DoorFile_macOS.watch(store) }
         #endif

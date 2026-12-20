@@ -13,6 +13,11 @@ nonisolated enum SiteLinks {
         URL(string: "https://eardrama.org/episode/" + component(id))!
     }
 
+    /// The episode's page that resumes it where it stands (`?play=1`, DEEP_LINKS.md).
+    static func play(_ id: String) -> URL {
+        URL(string: "https://eardrama.org/episode/" + component(id) + "?play=1")!
+    }
+
     static func drama(_ id: String) -> URL {
         URL(string: "https://eardrama.org/drama/" + component(id))!
     }

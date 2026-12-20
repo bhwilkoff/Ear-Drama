@@ -1,4 +1,7 @@
 import SwiftUI
+#if os(iOS) || os(macOS)
+import CoreSpotlight
+#endif
 
 @main
 struct EarDramaApp: App {
@@ -83,6 +86,11 @@ struct EarDramaApp: App {
         CarPlayServices.live = live
         CarPlayServices.follows = follows
         #endif
+        #if !os(tvOS)
+        IntentBridge.store = store
+        IntentBridge.catalog = catalog
+        IntentBridge.history = history
+        #endif
         _store = State(initialValue: store)
         _catalog = State(initialValue: catalog)
         _history = State(initialValue: history)
@@ -131,6 +139,12 @@ struct EarDramaApp: App {
                 .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
                     if let url = activity.webpageURL { open(url) }
                 }
+                #if os(iOS) || os(macOS)
+                .onContinueUserActivity(CSSearchableItemActionType) { activity in
+                    let id = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String
+                    if let request = id.flatMap(SpotlightRow.request(forIdentifier:)) { store.post(request) }
+                }
+                #endif
         }
         #if os(macOS)
         .defaultSize(width: 1180, height: 780)
@@ -243,6 +257,7 @@ struct RootView: View {
     @Environment(CatalogStore.self) private var catalog
     @Environment(AudioPlayer.self) private var player
     @Environment(AccountStore.self) private var account
+    @Environment(LiveRadio.self) private var live
     @Environment(\.scenePhase) private var scenePhase
     #if os(iOS) || os(macOS)
     @Environment(PlaysLibrary.self) private var plays
@@ -272,7 +287,27 @@ struct RootView: View {
                 guard !pending.isEmpty else { return }
                 let play = PlayEpisodeAction(catalog: catalog, player: player, store: store)
                 for id in store.drainInbox() { play(id) }
+                if store.takeOnAir() { Task { await tuneInNow() } }
             }
+            #if os(iOS) || os(macOS)
+            .task(id: catalog.loadKey) {
+                guard catalog.state == .ready else { return }
+                SpotlightIndex.syncSeries(await catalog.seriesBrowse(genre: nil, network: nil, decade: nil))
+            }
+            .onChange(of: plays.store.productions, initial: true) { _, productions in SpotlightIndex.syncDramas(productions) }
+            #endif
+            #if !os(tvOS)
+            .userActivity(NSUserActivityTypeBrowsingWeb, isActive: playing != nil) { activity in
+                guard let playing else { return }
+                activity.title = playing.title
+                activity.webpageURL = playing.url
+                activity.persistentIdentifier = playing.persistentID
+                activity.isEligibleForHandoff = true
+                #if os(iOS)
+                activity.isEligibleForPrediction = true
+                #endif
+            }
+            #endif
             .onChange(of: store.isMuted, initial: true) { _, muted in player.isMuted = muted }
             // Test doors (DEBUG builds only; LaunchDoors.current is empty in
             // Release). APP_DOOR_SECONDS bounds the door's activity.
@@ -285,6 +320,17 @@ struct RootView: View {
                     store.endDoor()
                 }
             }
+    }
+
+    private var playing: ListenActivity? { player.item.flatMap { ListenActivity.of($0.episode) } }
+
+    private func tuneInNow() async {
+        guard case let .ready(day, stations) = await OnAirLoad.load(),
+              let on = OnAirNow.pick(day: day, stations: stations, now: Date()) else {
+            store.playNotice = "Tonight could not load"
+            return
+        }
+        await on.tuneIn(catalog: catalog, live: live, player: player, muted: store.isMuted)
     }
 
     @ViewBuilder private var platformRoot: some View {

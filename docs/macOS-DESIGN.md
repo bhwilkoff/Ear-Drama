@@ -572,6 +572,8 @@ Update `PARITY.md` in the same change set. A Core change moves the iOS,
 macOS, and tvOS columns together, so build all three. No stub lives in
 the Mac target.
 
+**§9.1 Siri, Shortcuts and Spotlight** (H6): the same four App Shortcuts, the Spotlight index and the played-episode `NSUserActivity` as iOS-DESIGN §9.2a. A Spotlight tap on an ear drama made here opens its Production window (`AppStore.openProduction`, taken by the main window), not a page in the sidebar.
+
 ## §10 Traps this codebase has already paid for
 
 - **§10.1 Own the stores in the `App`'s `@State`** (`docs/iOS-DESIGN.md`

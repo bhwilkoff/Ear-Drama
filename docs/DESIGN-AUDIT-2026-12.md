@@ -860,6 +860,15 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   untouched; the landscape page unseen on a device; docs still to update: iOS-DESIGN §4.6, §4.12, §4.13 and
   PLAYS-DESIGN §12.12.
 
+### Tick 60, 2026-12-20: Siri, Shortcuts, Spotlight and Handoff on Apple (H6; 1.2.62)
+- App Intents on iPhone, iPad and Mac (`ListenIntents.swift`): Resume (via `ResumeCard`), Play a Show
+  (`SeriesEntity` over the local catalog, no network), Radio, Record a Play; each posts to the existing inbox.
+  Spotlight index of series and the user's own ear dramas (`SpotlightIndex.swift`; `DeviceWork.delete` and
+  `.clear` remove drama rows); the playing episode is the current `NSUserActivity` (Handoff; prediction on
+  iPhone and iPad). tvOS: no App Intents, Spotlight or Handoff. Cloud: build and plays checks green on the
+  third push; both mutants fail their suite. Not done: nothing driven by Siri or Spotlight (the agent cannot);
+  MediaIntents needs iOS 27; Android App Actions not built.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit
