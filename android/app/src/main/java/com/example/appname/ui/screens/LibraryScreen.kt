@@ -153,9 +153,14 @@ fun LibraryScreen(
     val waiting by produceState(emptyList<com.example.appname.plays.SharedPlays.OpenPart>(), account?.userId, television) {
         value = if (account == null || television || emptied) emptyList() else runCatching { sharing.openParts() }.getOrDefault(emptyList())
     }
-    val storedMarks = if (television) 0 else rememberMarkedScripts()
+    var cleared by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val storedMarks = if (television) 0 else rememberMarkedScripts(cleared)
     val marksIn = if (emptied) 0 else storedMarks
     var voicesOpen by rememberSaveable { mutableStateOf(false) }
+    val device = rememberDeviceWork(marksIn, !television && !emptied, cleared)
+    var deviceOpen by rememberSaveable { mutableStateOf(false) }
+    var deletingWork by remember { mutableStateOf<com.example.appname.plays.DeviceWork.Item?>(null) }
+    var clearingDevice by remember { mutableStateOf(false) }
     var aboutOpen by rememberSaveable { mutableStateOf(false) }
     val voicesAt = remember { intArrayOf(0) }
     LaunchedEffect(voicesRequest) {
@@ -164,13 +169,21 @@ fun LibraryScreen(
             listState.animateScrollToItem(voicesAt[0])
         }
     }
+    DeviceWorkDialogs(
+        deleting = deletingWork,
+        clearing = clearingDevice,
+        counts = device.counts,
+        onDelete = { item -> deletingWork = null; scope.launch { container.plays.delete(item.id) } },
+        onClear = { clearingDevice = false; scope.launch { container.plays.clearDevice(); cleared += 1 } },
+        onDismiss = { deletingWork = null; clearingDevice = false },
+    )
     val bar = TopAppBarDefaults.enterAlwaysScrollBehavior()
     Scaffold(modifier = Modifier.nestedScroll(bar.nestedScrollConnection), topBar = { TopAppBar(title = { Text("Library") }, scrollBehavior = bar) }) { padding ->
         LoadableContent(lists, Modifier.padding(padding)) { stored ->
             val library = if (emptied) LibraryLists(emptyList(), emptyList(), emptyList(), emptyList()) else stored
             val up = remember(library) { LibraryModel.upNext(library.inProgress, library.queued) }
             val listeningEmpty = up.isEmpty() && library.following.isEmpty() && library.finished.isEmpty() && downloadRecords.isEmpty()
-            val makingEmpty = groups.isEmpty() && waiting.isEmpty() && marksIn == 0 && classRows.isEmpty()
+            val makingEmpty = groups.isEmpty() && waiting.isEmpty() && device.counts.isEmpty && classRows.isEmpty()
             // On a TV the D-pad starts on the first row (§9.2), or on an empty Library's Browse (§7.1a).
             val firstRow = remember { FocusRequester() }
             val tv = LocalIsTelevision.current
@@ -207,7 +220,8 @@ fun LibraryScreen(
                         item(key = "empty-making") { EmptyMessage("No ear dramas yet.", action = EmptyAction("Record a play", onRecord)) }
                         n++
                     }
-                    n += makingItems(groups, waiting, marksIn, classRows, onOpenProduction, onOpenPlay, onOpenClass)
+                    n += makingItems(groups, waiting, classRows, onOpenProduction, onOpenPlay, onOpenClass)
+                    n += deviceWorkItems(device, deviceOpen, { deviceOpen = !deviceOpen }, { deletingWork = it }, { clearingDevice = true })
                 }
                 // The foot, under either side (owner 2026-11-23): Account, Voices, Listen together, Export, About.
                 item(key = "foot-h") { SectionHeader("Account and preferences") }

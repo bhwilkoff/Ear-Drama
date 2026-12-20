@@ -35,6 +35,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.appname.account.Accounts
 import com.example.appname.account.StoredAccount
+import com.example.appname.plays.DeviceWork
+import com.example.appname.ui.screens.rememberDeviceWork
 
 /**
  * ANDROID-DESIGN §4.11: the account is the Library's first row, never a
@@ -93,6 +95,7 @@ private fun AccountSheet(accounts: Accounts, onDismiss: () -> Unit, why: String 
     var clearing by remember { mutableStateOf(false) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val plays = LocalAppContainer.current.plays
+    val device = rememberDeviceWork(com.example.appname.ui.screens.rememberMarkedScripts(), !television, 0)
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
@@ -141,9 +144,9 @@ private fun AccountSheet(accounts: Accounts, onDismiss: () -> Unit, why: String 
             title = { Text("Sign out") },
             text = {
                 Column {
-                    TextButton(onClick = { signingOut = false; accounts.signOut(keep = true) }, modifier = Modifier.fillMaxWidth()) { Text("Keep listening on this device") }
-                    TextButton(onClick = { signingOut = false; accounts.signOut(keep = false) }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Clear listening from this device", color = MaterialTheme.colorScheme.error)
+                    TextButton(onClick = { signingOut = false; accounts.signOut(keep = true) }, modifier = Modifier.fillMaxWidth()) { Text("Keep on this device") }
+                    TextButton(onClick = { signingOut = false; accounts.signOut(keep = false); scope.launch { plays.clearDevice() } }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Clear this device", color = MaterialTheme.colorScheme.error)
                     }
                 }
             },
@@ -153,7 +156,7 @@ private fun AccountSheet(accounts: Accounts, onDismiss: () -> Unit, why: String 
     if (clearing) {
         AlertDialog(
             onDismissRequest = { clearing = false },
-            text = { Text("Clear this device? Scripts, sounds, marks and notes made here are deleted. Recordings stay.") },
+            text = { Text("Clear this device? " + DeviceWork.confirmation(device.counts)) },
             confirmButton = {
                 TextButton(onClick = { clearing = false; scope.launch { plays.clearDevice() } }) { Text("Clear this device", color = MaterialTheme.colorScheme.error) }
             },

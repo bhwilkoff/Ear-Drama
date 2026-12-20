@@ -357,4 +357,14 @@ class SoundCoreTest {
         assertEquals(p, ProductionStore.json.decodeFromString(Production.serializer(), text))
         assertEquals("", p.chosenFingerprint)
     }
+
+    @Test fun `cuesUsing counts the cues that play one of the person's own sounds`() {
+        fun cue(id: String, own: String?) = SoundCue(id, SoundSource(own = own, pack = if (own == null) "pack" else null, cue = if (own == null) "c" else null), at = "after")
+        val base = Production.create(fixtureScript())
+        val a = base.copy(sound = SoundBlock(slots = listOf(SoundSlot("s1", "L0002", sounds = listOf(cue("c1", "owl"), cue("c2", "gate"))), SoundSlot("s2", "L0003", sounds = listOf(cue("c3", "owl"))))))
+        val b = Production.create(fixtureScript(), id = "other").copy(sound = SoundBlock(slots = listOf(SoundSlot("s3", "L0002", sounds = listOf(cue("c4", "owl"), cue("c5", null))))))
+        assertEquals(3, SoundCore.cuesUsing(listOf(a, b), "owl"))
+        assertEquals(1, SoundCore.cuesUsing(listOf(a, b), "gate"))
+        assertEquals(0, SoundCore.cuesUsing(listOf(base), "owl"))
+    }
 }

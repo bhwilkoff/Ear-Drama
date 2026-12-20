@@ -533,4 +533,11 @@ ANNA: Sit down.
         assertTrue("and shares first", File(src, "ui/screens/ReadScreens.kt").readText().contains("Share \${script.title}?"))
         assertTrue("no Kokoro voice offered", File(src, "ui/CastUi.kt").readText().contains("script?.isOwn != true"))
     }
+
+    @Test fun `a text of only spaces is refused with words Next can show`() {
+        val (why, read) = OwnScripts.judge("   \n  ")
+        assertEquals("empty", why)
+        assertNull(read)
+        assertEquals("There are no words.", OwnWords.say(why!!))
+    }
 }

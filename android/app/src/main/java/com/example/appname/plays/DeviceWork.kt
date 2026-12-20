@@ -1,0 +1,88 @@
+package com.example.appname.plays
+
+import java.util.Locale
+
+/**
+ * "On this device" (Decision 099): the ear dramas, readings and takes kept here, who made
+ * each, and the two erasures: one item, and the lot. Deleting one item touches only that item's folder.
+ */
+object DeviceWork {
+    enum class Kind { EarDrama, Reading }
+
+    data class Item(val id: String, val title: String, val kind: Kind, val maker: String, val takes: Int, val bytes: Long)
+
+    data class Counts(val earDramas: Int, val readings: Int, val takes: Int, val scripts: Int, val sounds: Int, val marked: Int) {
+        val isEmpty: Boolean get() = earDramas + readings + takes + scripts + sounds + marked == 0
+    }
+
+    /** A production that holds work: a take or a placed sound, or a reading's room (even before its first take). */
+    fun holdsWork(p: Production): Boolean = !p.isEmpty || p.room != null
+
+    /** Newest first. [maker] names who made it: a class seat's name, else the account's words, else [anonymous]. */
+    fun inventory(
+        productions: List<Production>,
+        seatOf: (String) -> String?,
+        account: String?,
+        anonymous: String,
+        bytesOf: (String) -> Long,
+    ): List<Item> = productions.filter(::holdsWork).sortedByDescending { it.created }.map { p ->
+        Item(
+            id = p.id,
+            title = p.title,
+            kind = if (p.room != null) Kind.Reading else Kind.EarDrama,
+            maker = seatOf(p.id)?.takeIf { it.isNotBlank() } ?: account ?: anonymous,
+            takes = p.takes.size,
+            bytes = bytesOf(p.id),
+        )
+    }
+
+    fun counts(items: List<Item>, scripts: Int, sounds: Int, marked: Int): Counts = Counts(
+        earDramas = items.count { it.kind == Kind.EarDrama },
+        readings = items.count { it.kind == Kind.Reading },
+        takes = items.sumOf { it.takes },
+        scripts = scripts,
+        sounds = sounds,
+        marked = marked,
+    )
+
+    private fun noun(n: Int, one: String, many: String) = "$n ${if (n == 1) one else many}"
+
+    /** The confirmation's list, naming only what is there: "3 ear dramas, 1 reading, 14 takes and 2 scripts". */
+    fun named(c: Counts): String {
+        val parts = listOfNotNull(
+            noun(c.earDramas, "ear drama", "ear dramas").takeIf { c.earDramas > 0 },
+            noun(c.readings, "reading", "readings").takeIf { c.readings > 0 },
+            noun(c.takes, "take", "takes").takeIf { c.takes > 0 },
+            noun(c.scripts, "script", "scripts").takeIf { c.scripts > 0 },
+            noun(c.sounds, "sound", "sounds").takeIf { c.sounds > 0 },
+            noun(c.marked, "marked script", "marked scripts").takeIf { c.marked > 0 },
+        )
+        return when (parts.size) {
+            0 -> ""
+            1 -> parts[0]
+            else -> parts.dropLast(1).joinToString(", ") + " and " + parts.last()
+        }
+    }
+
+    fun confirmation(c: Counts): String = if (c.isEmpty) "Nothing is kept on this device." else "${named(c)} will be deleted from this device."
+
+    fun size(bytes: Long): String = when {
+        bytes < 1_048_576L -> "${maxOf(1L, (bytes + 1023) / 1024)} KB"
+        else -> String.format(Locale.US, "%.1f MB", bytes / 1_048_576.0)
+    }
+
+    /** One item's line under its title: "Ann · 3 takes · 1.2 MB". */
+    fun line(item: Item): String = listOf(item.maker, noun(item.takes, "take", "takes"), size(item.bytes)).joinToString(" · ")
+
+    fun bytesIn(store: ProductionStore, id: String): Long =
+        store.folder(id).walkTopDown().filter { it.isFile }.sumOf { it.length() }
+
+    /** Only this production goes; every other folder is left as it was. */
+    fun eraseOne(store: ProductionStore, id: String) = store.delete(id)
+
+    /** Every production on the device, readings included, and any folder a newer app's record left. */
+    fun eraseAll(store: ProductionStore) {
+        store.all().map { it.id }.forEach(store::delete)
+        store.root.listFiles()?.forEach { it.deleteRecursively() }
+    }
+}

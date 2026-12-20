@@ -71,35 +71,6 @@ internal fun OwnScriptBox(
     }
 }
 
-/** Delete, in the sheet the title opens, for a script not yet Done (PLAYS-DESIGN §13 item 11): [delete] runs before the page goes. */
-@Composable
-internal fun DeleteNotDone(title: String, delete: suspend () -> Unit, onGone: () -> Unit) {
-    var asking by remember { mutableStateOf(false) }
-    var failed by remember { mutableStateOf<String?>(null) }
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
-    TextButton(onClick = { asking = true }) { Text("Delete", color = com.example.appname.ui.theme.AppSemantics.colors.error) }
-    failed?.let { Refusal(it) }
-    if (asking) {
-        DestructiveConfirm(
-            message = "Delete $title?", action = "Delete",
-            onConfirm = {
-                asking = false
-                scope.launch {
-                    try {
-                        delete()
-                        onGone()
-                    } catch (e: kotlinx.coroutines.CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        failed = "This device could not delete it."
-                    }
-                }
-            },
-            onDismiss = { asking = false },
-        )
-    }
-}
-
 /**
  * The production of [script] a reading of it carries (item 13): the one this person already shared, else null. A text that is
  * owed is sent first. A production gone from the Worker is passed over.

@@ -840,6 +840,16 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   Listen Through, Apple TV show page and radio mode, the Mac's interactive studio. Report:
   `DEVICE-PASS-APPLE.md`; 28 frames read.
 
+### Tick 58, 2026-12-20 00:40 Mountain: Android's "On this device" place and nine make-flow leftovers (1.2.60)
+- `DeviceWork` and a Library row: every ear drama, take and reading kept on this device, who made each, its
+  size, Delete, and "Clear this device" after one confirmation naming the counts. A real finding: Android's
+  `PlaysLibrary.clearDevice` used to leave the recordings behind; it now erases them, and sign-out's Clear uses
+  it. A26 (Read, Rehearse and Record row), A28 (a labeled Record button always in the reader's bar), A29 (the
+  top bar under 600 dp), A34, A35 (Add a sound), A36 (a sound's cues named before delete), A38, A39 (the
+  whitespace-only text: "There are no words."), A42 and "The recording is on {name}'s device." fixed; A30 was
+  already fixed. Cloud green on one push. Open: the invitation's signed-out reason, the invite link row first,
+  Library's "Shared · n lines to go"; Clear does not touch Keystore seat keys or `home-seats.json`.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

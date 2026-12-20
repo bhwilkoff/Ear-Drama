@@ -578,4 +578,21 @@ class PlaysShareTest {
         sharing.share(local.id, script, "")
         assertEquals("Ann", api.created!!["display_name"]!!.jsonPrimitive.content)
     }
+
+    @Test fun `a device without every take says whose device holds the recording`() {
+        val script = fixtureScript()
+        val local = Production.create(script)
+        val chosen = script.speechLineIDs.associateWith { "t-$it" }
+        val rec = SharedRecord(
+            id = "p1", scriptID = script.id, scriptRevision = script.revision, title = script.title, chosen = chosen,
+            director = "dir", members = listOf(SharedMember("dir", "Ms Hale", director = true)),
+        )
+        assertEquals("The recording is on Ms Hale\u2019s device.", PlaysShare.recordingElsewhere(local, script, rec, "me"))
+        assertNull("the director's own device makes the file", PlaysShare.recordingElsewhere(local, script, rec, "dir"))
+        assertEquals(
+            "without a name, the director", "The recording is on the director\u2019s device.",
+            PlaysShare.recordingElsewhere(local, script, rec.copy(members = emptyList()), "me"),
+        )
+        assertNull("a line still without a take says nothing", PlaysShare.recordingElsewhere(local, script, rec.copy(chosen = chosen - "L0002"), "me"))
+    }
 }

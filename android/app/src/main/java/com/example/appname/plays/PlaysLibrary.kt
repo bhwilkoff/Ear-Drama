@@ -79,12 +79,16 @@ class PlaysLibrary(private val context: Context, transport: LibraryTransport? = 
         }
     }
 
-    /** Clear this device (Decision 099): the scripts, sounds, marks and notes the last person left. Recordings stay; each has its own delete. */
+    /** Clear this device (Decision 099): every ear drama, reading and take, and the scripts, sounds, marks and notes the last person left. */
     suspend fun clearDevice() = withContext(Dispatchers.IO) {
         own.list().forEach { deleteOwn(it.id) }
+        store.all().forEach { VoiceCasting.forget(VoiceCasting.productionKey(it.id), PrefsCastStore(context)) }
+        DeviceWork.eraseAll(store)
+        cast.clear()
         ownSounds.list().forEach { ownSounds.remove(it.id) }
         val marks = MarksDatabase.get(context).marks()
         marks.all().map { it.scriptId }.distinct().forEach { marks.deleteFor(it) }
+        ReadSeatKeys.forget()
         AgeGate.forgetSession()
     }
 

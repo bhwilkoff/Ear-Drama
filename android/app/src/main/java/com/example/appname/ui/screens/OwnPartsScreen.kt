@@ -18,8 +18,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -254,6 +257,8 @@ internal fun OwnPartsPage(model: OwnPartsModel, onBack: () -> Unit, onDone: (Str
     val list = rememberLazyListState()
     var sheet by remember { mutableStateOf<OwnSheet?>(null) }
     var renaming by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
     var naming by remember { mutableStateOf(false) }
     var more by remember { mutableStateOf(false) }
     var refusal by remember { mutableStateOf<String?>(null) }
@@ -326,6 +331,13 @@ internal fun OwnPartsPage(model: OwnPartsModel, onBack: () -> Unit, onDone: (Str
                 },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") } },
                 actions = {
+                    Box {
+                        IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "More") }
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(text = { Text("Rename") }, onClick = { menu = false; renaming = true })
+                            if (!model.rec.done) DropdownMenuItem(text = { Text("Delete") }, onClick = { menu = false; deleting = true })
+                        }
+                    }
                     IconButton(onClick = ::undo, enabled = model.doc.undo.isNotEmpty()) { Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = "Undo") }
                     Button(onClick = ::finish, enabled = !finishing, colors = playButtonColors(), modifier = Modifier.padding(end = Spacing.S3.dp)) { Text("Done") }
                 },
@@ -406,9 +418,27 @@ internal fun OwnPartsPage(model: OwnPartsModel, onBack: () -> Unit, onDone: (Str
             renaming = false
             null
         }
-    }, onDismiss = { renaming = false }, below = if (model.rec.done) null else ({
-        DeleteNotDone(model.rec.title, delete = { keeper.drop(); container.plays.deleteOwn(model.rec.id) }, onGone = { renaming = false; onBack() })
-    }))
+    }, onDismiss = { renaming = false })
+    if (deleting) {
+        DestructiveConfirm(
+            message = "Delete ${model.rec.title}?", action = "Delete",
+            onConfirm = {
+                deleting = false
+                scope.launch {
+                    try {
+                        keeper.drop()
+                        container.plays.deleteOwn(model.rec.id)
+                        onBack()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        refusal = "This device could not delete it."
+                    }
+                }
+            },
+            onDismiss = { deleting = false },
+        )
+    }
     if (naming) NameDialog("New part", "Name", "Add", OwnScript.MAX_PART_NAME, act = { v ->
         val (_, why) = model.addPart(v)
         if (why == null) {
