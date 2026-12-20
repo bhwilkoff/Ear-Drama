@@ -20,8 +20,14 @@ export function problem(status, error, detail) {
 
 const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/;
 
-export function originAllowed(origin, env) {
+/** Public reads a sandboxed page (a smart-TV package) may make with `Origin: null`: nothing signed in, nothing written. */
+const NULL_ORIGIN_READS = [/^\/v1\/health$/, /^\/v1\/plays\/finished(\/[^/]+)?$/];
+
+export function originAllowed(origin, env, request) {
   if (!origin) return true; // native apps and curl send none
+  if (origin === "null" && request && request.method === "GET") {
+    return NULL_ORIGIN_READS.some((re) => re.test(new URL(request.url).pathname));
+  }
   if (LOCAL.test(origin)) return true;
   const list = String(env.ALLOWED_ORIGINS || "")
     .split(",")

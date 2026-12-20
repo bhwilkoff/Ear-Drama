@@ -70,6 +70,14 @@ export function endDateRefusal(endsOn, now) {
 /** The date a class in notice will be deleted, for the teacher's list. */
 export const deletesOn = (noticeAt) => (noticeAt ? dateOf(noticeAt + NOTICE_MS) : null);
 
+/** The day a class that has an end date goes, shown from NOTICE_MS before it (the sweep runs once `ends_on` is a day and a half past). */
+export function endsDeletion(endsOn, now) {
+  const at = Date.parse(endsOn || "");
+  if (!Number.isFinite(at)) return null;
+  const goes = at + DAY_MS + 12 * 60 * 60 * 1000;
+  return now >= goes - NOTICE_MS ? dateOf(goes) : null;
+}
+
 /** The class's last use: its teacher, its productions, its seats. */
 const ACTIVITY =
   "MAX(COALESCE(c.touched_at, c.created_at), " +
@@ -300,13 +308,13 @@ export async function sweepRetention(env, now = Date.now()) {
   await env.DB.batch([
     env.DB.prepare(`UPDATE play_classes AS c SET notice_at = NULL WHERE notice_at IS NOT NULL AND ${ACTIVITY} > notice_at`),
     env.DB.prepare(`UPDATE play_classes AS c SET notice_at = ?1 WHERE notice_at IS NULL AND ${ACTIVITY} < ?2`).bind(now, now - CLASS_IDLE_MS + NOTICE_MS),
-    env.DB.prepare("UPDATE users SET idle_notice_at = ?1 WHERE idle_notice_at IS NULL AND seen_at < ?2 AND id <> ?3").bind(now, now - ACCOUNT_IDLE_MS + NOTICE_MS, DELETED_PERSON),
+    env.DB.prepare("UPDATE users SET idle_notice_at = ?1 WHERE idle_notice_at IS NULL AND COALESCE(seen_at, created_at) < ?2 AND id <> ?3").bind(now, now - ACCOUNT_IDLE_MS + NOTICE_MS, DELETED_PERSON),
   ]);
   const idle = await env.DB.prepare(`SELECT c.id FROM play_classes c WHERE c.notice_at <= ?1 AND ${ACTIVITY} < ?2 LIMIT ?3`)
     .bind(now - NOTICE_MS, now - CLASS_IDLE_MS, SWEEP_BATCH)
     .all();
   for (const { id } of [...ended.results, ...idle.results]) await deleteClass(env, id);
-  const gone = await env.DB.prepare("SELECT id FROM users WHERE idle_notice_at <= ?1 AND seen_at < ?2 AND id <> ?3 LIMIT ?4")
+  const gone = await env.DB.prepare("SELECT id FROM users WHERE idle_notice_at <= ?1 AND COALESCE(seen_at, created_at) < ?2 AND id <> ?3 LIMIT ?4")
     .bind(now - NOTICE_MS, now - ACCOUNT_IDLE_MS, DELETED_PERSON, SWEEP_BATCH)
     .all();
   for (const { id } of gone.results) await deleteAccount(env, id);

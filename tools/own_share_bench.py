@@ -188,11 +188,11 @@ class Bench:
             self.step(t, f"{name}: no page error", False, errors=errs[:3])
 
     def sign_in(self, t, b, sub, over13=True):
-        got = b.js(f"API.account.signIn('apple', {json.dumps(self.lw.mint(sub))}).then(s => !!(s && s.user_id), e => 'refused ' + (e.code || e.message))", timeout=30)
+        got = b.js(f"API.account.signIn('apple', {json.dumps(self.lw.mint(sub))}, 'bench-nonce').then(s => !!(s && s.user_id), e => 'refused ' + (e.code || e.message))", timeout=30)
         if over13:
             b.js("localStorage.setItem('ed.over13', '1')")
         self.step(t, f"{sub} signs in through the shared client", got is True, answer=got)
-        return worker_json(self.lw.local_base, "POST", "/v1/auth/apple", body={"id_token": self.lw.mint(sub), "device": "bench"})[1].get("access_token")
+        return worker_json(self.lw.local_base, "POST", "/v1/auth/apple", body={"id_token": self.lw.mint(sub), "nonce": "bench-nonce", "device": "bench"})[1].get("access_token")
 
     def db(self, sql, *args):
         path = next((SP / "worker" / "state").rglob("miniflare-D1DatabaseObject/*.sqlite"))

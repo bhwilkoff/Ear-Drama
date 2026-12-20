@@ -52,7 +52,7 @@ import { castable, isPublishable, madeFrom } from "./plays-castable.js";
 import { heldRefusal, hiddenFromReporter, newOwnScript, newPersonRefusal, ownScriptOut, putScript, reportedScriptOwner, sendScript } from "./plays-own.js";
 import { extOf, fileName, iaConfigured, sendFile } from "./plays-archive.js";
 import { ACCESS, assignmentRows, classHandlers, putAssignments, review, reviewsFor, rosterFor, seatsOf, setAccess } from "./plays-seats.js";
-import { deleteClassRoute, deleteProductionRoute, deletesOn, exportClass, schoolYearEnd, setEndDate, touchClass } from "./plays-retention.js";
+import { deleteClassRoute, deleteProductionRoute, deletesOn, endsDeletion, exportClass, schoolYearEnd, setEndDate, touchClass } from "./plays-retention.js";
 
 /** Tables that hold no person's rows; test/account.test.js checks they reference no user. */
 export const PLAYS_ANONYMOUS_TABLES = ["play_archive_files", "play_class_seats", "play_assignments", "play_reviews", "play_script_total", "play_removed_scripts"];
@@ -89,6 +89,8 @@ export const SCRIPT_REPORT_REASONS = [...REPORT_REASONS, "copyright"];
 /** Why a line left the archive.org item: the performer withdrew it, or the director removed it for a report's reason. */
 export const REMOVE_REASONS = ["withdrawn", ...REPORT_REASONS];
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** Most reports one person may file in a day (audit WK-10). */
+const REPORTS_PER_DAY = 20;
 export const EXPIRED_INVITE_KEPT_MS = 30 * DAY_MS;
 /** Seconds between 1970 and 2001: production.json dates are Foundation's. */
 const REFERENCE_DATE_S = 978307200;
@@ -641,6 +643,12 @@ async function uploadTake(auth, request, env, p, takeId, now) {
   // director. The consent is asked before publishing, which goes beyond them.
   // A replacement goes to archive.org from the performer's device (archive/files), not to the director.
   const who = { userId: auth.userId, seatId, sender: `user:${auth.userId}`, direct: director || !!replacing };
+  // A director who recorded a part for someone with no account names them: the line waits for that person's consent (§12.11).
+  if (director && !p.class_id && !replacing && meta.credit !== undefined) {
+    const bad = nameRefusal(meta.credit);
+    if (bad) return problem(422, bad);
+    who.credit = cleanName(meta.credit);
+  }
   return receiveTake(env, request, p, takeId, meta, part, who, now, replacing);
 }
 
@@ -839,6 +847,15 @@ async function report(auth, request, env, now) {
     if (body.user_id === auth.userId || !(await member(env, body.production_id, body.user_id))) return problem(404, "no_such_member");
     target = body.user_id;
   } else return problem(400, "bad_request", "report a take_id, a user_id, or the script");
+  // The same report again is the first one (a double tap); a person's day of reports has a ceiling.
+  const same = await env.DB.prepare(
+    "SELECT id FROM play_reports WHERE user_id = ?1 AND production_id = ?2 AND target_user_id = ?3 AND take_id IS ?4 AND reason = ?5 AND script = ?6 AND status = 'open'",
+  )
+    .bind(auth.userId, body.production_id, target, takeId, body.reason, script ? 1 : 0)
+    .first();
+  if (same) return json({ id: same.id }, 200);
+  const today = await env.DB.prepare("SELECT COUNT(*) AS n FROM play_reports WHERE user_id = ?1 AND created_at > ?2").bind(auth.userId, now - DAY_MS).first();
+  if (today.n >= REPORTS_PER_DAY) return problem(429, "report_limit");
   const id = randomToken(12);
   await env.DB.prepare(
     "INSERT INTO play_reports (id, user_id, production_id, target_user_id, take_id, reason, note, created_at, script) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
@@ -985,7 +1002,7 @@ async function getClass(auth, env, classId, now) {
   return json({ id: c.id, name: c.name, under13: !!c.under13 });
 }
 
-async function listClasses(auth, env) {
+async function listClasses(auth, env, now) {
   const [t, m] = await env.DB.batch([
     env.DB.prepare("SELECT c.id, c.name, c.code, c.under13, c.access, c.ends_on, c.notice_at, s.policy_version FROM play_classes c LEFT JOIN play_school_consents s ON s.class_id = c.id WHERE c.user_id = ?1 ORDER BY c.created_at").bind(auth.userId),
     env.DB.prepare(
@@ -993,7 +1010,7 @@ async function listClasses(auth, env) {
     ).bind(auth.userId),
   ]);
   const flag = (r) => ({ ...r, under13: !!r.under13 });
-  const taught = ({ policy_version, notice_at, ...r }) => ({ ...flag(r), school_consent: !!policy_version, deletes_on: deletesOn(notice_at) });
+  const taught = ({ policy_version, notice_at, ...r }) => ({ ...flag(r), school_consent: !!policy_version, deletes_on: deletesOn(notice_at) || endsDeletion(r.ends_on, now) });
   return json({ teaching: t.results.map(taught), member_of: m.results.map(flag) });
 }
 
@@ -1044,7 +1061,7 @@ export async function handlePlays(url, request, env, auth) {
 
   if (a === "classes") {
     if (!b && m === "POST") return createClass(auth, request, env, now);
-    if (!b && m === "GET") return listClasses(auth, env);
+    if (!b && m === "GET") return listClasses(auth, env, now);
     if (b === "join" && !c && m === "POST") return joinClass(auth, request, env, now);
     if (b && !c && m === "GET") return getClass(auth, env, b, now);
     if (b && b !== "join" && !c && m === "DELETE") return deleteClassRoute(auth, env, b);
@@ -1101,12 +1118,13 @@ export const DELETED_PERSON = "deleted-account";
  * item's credits are queued to be rewritten. Directorship passes to no one.
  * Every other production of theirs with anyone else in it passes to the member
  * who joined first; one nobody else is in goes with them. No take audio is
- * on Cloudflare to delete (Decision 082). Returns statements for the deletion
- * batch (none today; the shape stays for account.js).
+ * on Cloudflare to delete (Decision 082). Returns the statements, in order, for
+ * account.js to run in the one batch that deletes the person: a failure part
+ * way moves nothing (audit WK-15).
  */
 export async function playsBeforeDeletion(env, userId) {
   const submitted = "SELECT production_id FROM play_archive_jobs";
-  await env.DB.batch([
+  return [
     env.DB.prepare("INSERT OR IGNORE INTO users (id, created_at) VALUES (?2, 0)").bind(userId, DELETED_PERSON),
     env.DB.prepare(
       "UPDATE play_archive_jobs SET credits = NULL WHERE status = 'published' AND production_id IN (SELECT production_id FROM play_takes WHERE user_id = ?1)",
@@ -1117,14 +1135,11 @@ export async function playsBeforeDeletion(env, userId) {
     env.DB.prepare("UPDATE play_archive_jobs SET user_id = ?2 WHERE user_id = ?1").bind(userId, DELETED_PERSON),
     // A class's production cascades with the class: a submitted one is detached first, so it stays published.
     env.DB.prepare(`UPDATE play_productions SET class_id = NULL WHERE id IN (${submitted}) AND class_id IN (SELECT id FROM play_classes WHERE user_id = ?1)`).bind(userId),
-  ]);
-  await env.DB.prepare(
-    "UPDATE play_productions SET user_id = (SELECT m.user_id FROM play_members m WHERE m.production_id = play_productions.id AND m.user_id <> ?1 ORDER BY m.joined_at, m.user_id LIMIT 1) " +
-      "WHERE user_id = ?1 AND EXISTS (SELECT 1 FROM play_members m WHERE m.production_id = play_productions.id AND m.user_id <> ?1)",
-  )
-    .bind(userId)
-    .run();
-  return [];
+    env.DB.prepare(
+      "UPDATE play_productions SET user_id = (SELECT m.user_id FROM play_members m WHERE m.production_id = play_productions.id AND m.user_id <> ?1 ORDER BY m.joined_at, m.user_id LIMIT 1) " +
+        "WHERE user_id = ?1 AND EXISTS (SELECT 1 FROM play_members m WHERE m.production_id = play_productions.id AND m.user_id <> ?1)",
+    ).bind(userId),
+  ];
 }
 
 /** The hourly sweep: lapsed claims reopen, expired invites go. */

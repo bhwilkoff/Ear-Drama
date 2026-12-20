@@ -131,7 +131,7 @@ describe("the owner's answers (worker/ops/reports.json)", () => {
   it("remove-take takes one take out of the record for everyone and closes every report of it", async () => {
     const { director, zoe, p, inv, patTake, zoeTake } = await setup("take");
     const a = await report(director, { production_id: p.id, take_id: zoeTake });
-    const b = await report(director, { production_id: p.id, take_id: zoeTake });
+    const b = await report(director, { production_id: p.id, take_id: zoeTake, reason: "offensive" });
     const other = await report(zoe, { production_id: p.id, take_id: patTake });
     await answer("remove-take", a);
     expect([await status(a), await status(b), await status(other)]).toEqual(["acted", "acted", "open"]);

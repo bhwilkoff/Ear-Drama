@@ -151,7 +151,7 @@ class Person(walk_web.Walk):
 
     def sign_in(self, sub):
         tok = self.ctx["lw"].mint(sub)
-        got = self.js(f"API.account.signIn('apple', {json.dumps(tok)}).then(s => !!(s && s.user_id), e => 'refused ' + (e.code || e.message))", timeout=30)
+        got = self.js(f"API.account.signIn('apple', {json.dumps(tok)}, 'bench-nonce').then(s => !!(s && s.user_id), e => 'refused ' + (e.code || e.message))", timeout=30)
         return got is True
 
     def answer_age(self, year="1985"):
