@@ -99,6 +99,8 @@
                 <data android:mimeType="text/plain"/>
             </intent-filter>
 
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+
             <!-- The eardrama:// scheme, the https links' twin (DeepLink.parse routes it). -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>

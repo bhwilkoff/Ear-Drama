@@ -10,6 +10,7 @@ import com.example.appname.data.EpisodeRow
 import com.example.appname.data.GENRE_ORDER
 import com.example.appname.data.SeriesRow
 import com.example.appname.data.SeriesSort
+import com.example.appname.navigation.SpokenShow
 import com.example.appname.ui.episodeTitle
 import com.example.appname.ui.formatAirDate
 import java.net.URLDecoder
@@ -160,7 +161,7 @@ class CarLibrary(
                 ?.firstOrNull { it.name.contains(q, ignoreCase = true) || q.contains(it.name, ignoreCase = true) }
                 ?.let { return it.id }
             val found = withTimeoutOrNull(budgetMs) { db()?.search(q, SEARCH_EPISODES) }
-            found?.series?.firstOrNull()?.let { s ->
+            found?.series?.let { SpokenShow.pick(q, it) ?: it.firstOrNull() }?.let { s ->
                 val inProgress = rows(inProgressIds()).firstOrNull { it.seriesKey == s.key }?.id
                 (inProgress ?: seriesEpisodes(s.key).firstOrNull()?.id)?.let { return it }
             }

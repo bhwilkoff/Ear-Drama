@@ -930,6 +930,15 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   and TV focus order were already in place. Not built: persisted day rows, a first-ever TV launch still spins,
   expiry only at launch, layered Back and the 2 s budget unmeasured. Nothing seen on a device.
 
+### Tick 67, 2026-12-20: Android launcher shortcuts, Assistant and the car (H6 on Android; 1.2.71)
+- Three static long-press shortcuts (Resume, Radio, Record a Play) and `eardrama://resume`, `radio`, `record`,
+  `listen?show=NAME` through the existing inbox; `ListenEntry.resolve` and `SpokenShow` (exact name beats a name
+  that begins with the words, which beats one that holds them) port the Apple logic; the car's `voiceTarget`
+  uses the same match; Assistant through `actions.intent.OPEN_APP_FEATURE` (no documented media play BII, so
+  "play {show}" rides the media session). Guard `tools/test_android_entry.py` keeps the release and debug
+  shortcut files in step. Unobserved: nothing run on the Pixel or in Assistant; the Open app feature XML is from
+  the docs and may need adjusting.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

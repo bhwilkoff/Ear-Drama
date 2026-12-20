@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What a person can say after "open Ear Drama" for Assistant's Open app feature; each names one shortcut. -->
+<resources>
+    <string-array name="feature_resume">
+        <item>Resume</item>
+        <item>Resume listening</item>
+        <item>Continue</item>
+    </string-array>
+    <string-array name="feature_radio">
+        <item>Radio</item>
+        <item>Tonight</item>
+        <item>Stations</item>
+    </string-array>
+    <string-array name="feature_record">
+        <item>Record a Play</item>
+        <item>Record</item>
+    </string-array>
+</resources>
