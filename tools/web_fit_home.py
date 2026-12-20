@@ -24,6 +24,9 @@ renderListen -> "the doors are back"; set `.home-live-win > .g-window` to `width
 call `sceneCard(scene)` on Home without `{ wide: true }` -> "a full-width slab"; drop `seen.has(k)` in
 API.homeShows -> "opens on a show the row above shows" and "appears twice"; draw `epTitle(ep)` in
 On the air without `API.uploadTagged` -> "raw upload title in On the air" (home-raw-*).
+Resume (WK-10): with a half-heard episode in storage the Resume card is Home's first row, names the show and
+"20 min left", Continue does not repeat it, one press loads it muted (home-resume-press); an empty history draws no
+Resume. Controls: remove `resumeBox` from renderListen -> "no Resume"; drop the `.filter` on `cont` -> "Continue repeats".
 Second (2026-11-15): delete `flex-wrap: nowrap;` from `.pl-scene-actions`; at 320 px Try a line, Hear
 it and Read wrap and "a button row wrap apart" fails (it did, before that rule).
 """
@@ -109,11 +112,35 @@ JS = r"""(() => {
     if (live && /(^|\s)#\s?\d+\b/.test(live.textContent)) bad.push('raw upload title in On the air: ' + live.textContent.match(/\S*\s?#\s?\d+[^·]*/)[0].slice(0, 40));
     if (%s && !root.querySelector('.home-live')) bad.push('no On the air block');
     if (!root.querySelector('.g-tile')) bad.push('Home drew no tiles');
-    if (%s && !root.querySelector('#cont-h')) bad.push('history but no Continue');
+    if (%s) {
+      if (!root.querySelector('#cont-h')) bad.push('history but no Continue');
+      const rs = root.querySelector('#resume-h');
+      if (!rs) bad.push('a half-heard episode but no Resume');
+      else {
+        if (root.querySelector('h2.section-header') !== rs) bad.push('Resume is not the first row on Home');
+        const txt = rs.parentElement.textContent;
+        if (!/Dragnet/.test(txt) || !/20 min left/.test(txt)) bad.push('Resume lacks the show or the time left: ' + txt.slice(0, 60));
+        const ch = root.querySelector('#cont-h');
+        if (ch && /Dragnet/.test(ch.parentElement.textContent)) bad.push('Continue repeats the Resume episode');
+        if (root.querySelectorAll('.home-resume').length !== 1) bad.push('more than one Resume card');
+      }
+    } else if (root.querySelector('#resume-h')) bad.push('Resume with nothing in progress');
   } else if (!root.querySelector('.pl-cast, .pl-open')) bad.push('Record drew no play tiles');
   if (!root.querySelector('.pl-scene .pl-scene-sp')) bad.push('no scene card with its opening');
   if (document.querySelector('.state-problem')) bad.push('a problem state is on screen: ' + document.querySelector('.state-problem').textContent.trim().slice(0, 40));
   return JSON.stringify([...new Set(bad)]);
+})()"""
+
+PRESS = r"""(async () => {
+  const bad = [];
+  const b = document.querySelector('#view-listen .home-resume .g-play');
+  if (!b) return JSON.stringify(['no Resume play button']);
+  b.click();
+  await new Promise(r => setTimeout(r, 1500));
+  const a = document.getElementById('audio');
+  if (!/dragnet/.test(a.currentSrc || a.src || '')) bad.push('one press did not load the resumed episode: ' + (a.currentSrc || a.src));
+  if (!a.muted) bad.push('the press was audible: the audio element is not muted');
+  return JSON.stringify(bad);
 })()"""
 
 
@@ -180,6 +207,9 @@ def main():
             r = orig(self, 'Runtime.evaluate', {'expression': JS % (
                 json.dumps(state['view']), js(state['live']), js(state['hist'])), 'returnByValue': True})
             state['out'] = json.loads(r['result']['value'])
+            if state.get('press'):
+                p = orig(self, 'Runtime.evaluate', {'expression': PRESS, 'returnByValue': True, 'awaitPromise': True})
+                state['out'] += json.loads(p['result']['value'])
         return orig(self, method, params, timeout)
     web_run.CDP.call = call
     # The clock is read from the published data, never from the wall clock (2026-11-25: "no On the air
@@ -209,12 +239,13 @@ def main():
     raw_cases = [('home-raw-evening', 'home', f'fx.html?view=home&mute=1&now={iso(evening_at)}', False, True),
                  ('home-raw-day', 'home', f'fx.html?view=home&mute=1&now={iso(day_at)}', False, True)]
     runs = [(c, d, w) for c in cases for d in (False, True) for w in WIDTHS] + [(c, False, 375) for c in raw_cases]
+    runs.append((('home-resume-press', 'home', f'?view=home&mute=1&now={iso(day_at)}', True, True), False, 375))
     if '--only' in sys.argv:   # a prefix of the frame names, for a negative control
         runs = [r for r in runs if r[0][0].startswith(sys.argv[sys.argv.index('--only') + 1])]
     problems = 0
     try:
         for (name, view, q, hist, live), dark, w in runs:
-            state.update(dark=dark, hist=hist, view=view, live=live, out=['never measured'])
+            state.update(dark=dark, hist=hist, view=view, live=live, out=['never measured'], press=name == 'home-resume-press')
             fn = f'{name}-{"dark" if dark else "light"}-{w}.png'
             out = os.path.join(shots, fn) if shots else os.path.join(work, 'fit.png')
             rec = web_run.shoot(f'http://127.0.0.1:{port}/{q}', w, 2400 if w < 600 else 1600, out,

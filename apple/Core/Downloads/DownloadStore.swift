@@ -169,6 +169,18 @@ protocol DownloadTransport: AnyObject {
     /// Holds until the system has delivered every event of a background
     /// relaunch (iOS).
     func finishBackgroundEvents() async
+    /// Stops a transfer and hands back what it had received (the system's resume data), or nil when it had none.
+    func pause(token: String) async -> Data?
+    /// Starts a transfer again from `data` when there is some, else from the start.
+    func resume(token: String, url: URL, data: Data?)
+    /// The Wi-Fi rule: cellular and Low Data Mode off or on for every transfer from now on.
+    func setWifiOnly(_ on: Bool)
+}
+
+extension DownloadTransport {
+    func pause(token: String) async -> Data? { cancel(token: token); return nil }
+    func resume(token: String, url: URL, data: Data?) { begin(token: token, url: url) }
+    func setWifiOnly(_ on: Bool) {}
 }
 
 /// Downloads an episode's default recording so it plays with no network
@@ -196,21 +208,35 @@ final class DownloadStore {
     @ObservationIgnored private let fileManager = FileManager.default
     /// What the device has free; a test sets it.
     @ObservationIgnored var freeBytes: () -> Int64? = { DownloadSpace.freeBytes() }
+    @ObservationIgnored private let settings: DownloadSettings
+    /// The whole run is paused: the partial files are kept and Resume carries on from them.
+    private(set) var paused: Bool
+    /// Cellular and Low Data Mode are off for every transfer (default on).
+    private(set) var wifiOnly: Bool
+    private(set) var runStart: Date
+    /// A single Remove, kept until it passes: Undo puts it back, anything else deletes its file.
+    private(set) var pendingRemoval: DownloadRecord?
+    @ObservationIgnored private var resumeData: [String: Data] = [:]
 
     static let indexName = "index.json"
     static let partialExtension = "partial"
 
-    init(directory: URL, transport: DownloadTransport) {
+    init(directory: URL, transport: DownloadTransport, settings: DownloadSettings = MemoryDownloadSettings()) {
         self.directory = directory
         self.transport = transport
+        self.settings = settings
+        paused = settings.paused
+        wifiOnly = settings.wifiOnly
+        runStart = settings.runStart
         Self.prepare(directory)
         records = Self.loadIndex(in: directory)
     }
 
     /// The app's store: the background session wired to it.
     static func live() -> DownloadStore {
-        let transport = BackgroundDownloadTransport()
-        let store = DownloadStore(directory: defaultDirectory(), transport: transport)
+        let settings = DefaultsDownloadSettings()
+        let transport = BackgroundDownloadTransport(wifiOnly: settings.wifiOnly)
+        let store = DownloadStore(directory: defaultDirectory(), transport: transport, settings: settings)
         transport.store = store
         return store
     }
@@ -260,6 +286,9 @@ final class DownloadStore {
         ids.filter { id in records[id].map { $0.state == .failed } ?? true }
     }
 
+    /// The queue read as one run, or nil when nothing is on its way and nothing failed.
+    var run: DownloadRun? { DownloadRun.of(Array(records.values), runStart: runStart, paused: paused) }
+
     /// Bytes the finished downloads hold on this device.
     var totalBytes: Int64 {
         records.values.filter { $0.state == .downloaded }.reduce(0) { $0 + $1.receivedBytes }
@@ -287,6 +316,8 @@ final class DownloadStore {
     func download(episodeID: String, title: String, seriesName: String, seriesKey: String, url: URL,
                   estimatedBytes: Int64? = nil, now: Date = Date()) {
         if let existing = records[episodeID], existing.state != .failed { return }
+        if !records.values.contains(where: \.isActive) { runStart = now; settings.runStart = now }
+        if paused { resume() }
         if let stale = records[episodeID] { deleteFiles(of: stale) }
         let refused = DownloadSpace.refusal(needed: estimatedBytes, free: freeBytes()) != nil
         let ext = url.pathExtension.isEmpty ? "mp3" : url.pathExtension.lowercased()
@@ -338,8 +369,97 @@ final class DownloadStore {
         if r.isActive { transport.cancel(token: r.token) }
         deleteFiles(of: r)
         lastPublish[r.token] = nil
+        resumeData[r.token] = nil
         saveIndex()
     }
+
+    /// Stops everything queued or running and forgets it; finished downloads stay.
+    func cancelRun() {
+        for id in records.values.filter(\.isActive).map(\.episodeID) { remove(id) }
+    }
+
+    /// A single Remove from the Downloads place: the record goes at once and its file waits for the next Remove, a
+    /// relaunch or `commitRemoval`, so Undo can put it back. An unfinished download is cancelled for good.
+    func removeWithUndo(_ episodeID: String) {
+        commitRemoval()
+        guard let r = records[episodeID] else { return }
+        guard r.state == .downloaded else { remove(episodeID); return }
+        records[episodeID] = nil
+        pendingRemoval = r
+        saveIndex()
+    }
+
+    func undoRemoval() {
+        guard let r = pendingRemoval else { return }
+        pendingRemoval = nil
+        if records[r.episodeID] == nil {
+            records[r.episodeID] = r
+            saveIndex()
+        } else {
+            deleteFiles(of: r)
+        }
+    }
+
+    func commitRemoval() {
+        guard let r = pendingRemoval else { return }
+        pendingRemoval = nil
+        if records[r.episodeID] == nil { deleteFiles(of: r) }
+    }
+
+    /// Starts one failed download over.
+    func retry(_ episodeID: String, now: Date = Date()) {
+        guard let r = records[episodeID], r.state == .failed else { return }
+        download(DownloadPlan([DownloadRequest(episodeID: r.episodeID, title: r.title, seriesName: r.seriesName,
+                                               seriesKey: r.seriesKey, url: r.remoteURL)], records: records), now: now)
+    }
+
+    // MARK: - Pause, resume, Wi-Fi
+
+    /// Stops every transfer, keeping what each had received.
+    func pause() async {
+        guard !paused else { return }
+        paused = true
+        settings.paused = true
+        await stop(records.values.filter(\.isActive))
+    }
+
+    /// Carries on from the partial files.
+    func resume() {
+        guard paused else { return }
+        paused = false
+        settings.paused = false
+        start(records.values.filter(\.isActive).sorted { $0.addedAt < $1.addedAt })
+    }
+
+    /// Wi-Fi only on or off, for what is waiting now and for what comes next: a background session's rule is fixed
+    /// when it is made, so the transfers stop with their partials, the session is made again, and they carry on.
+    func setWifiOnly(_ on: Bool) async {
+        guard on != wifiOnly else { return }
+        wifiOnly = on
+        settings.wifiOnly = on
+        let moving = paused ? [] : records.values.filter(\.isActive).sorted { $0.addedAt < $1.addedAt }
+        await stop(moving)
+        transport.setWifiOnly(on)
+        start(moving.filter { records[$0.episodeID]?.token == $0.token && records[$0.episodeID]?.isActive == true })
+    }
+
+    private func stop(_ rows: [DownloadRecord]) async {
+        for r in rows {
+            guard let data = await transport.pause(token: r.token) else { continue }
+            resumeData[r.token] = data
+            try? data.write(to: resumeURL(of: r), options: .atomic)
+        }
+    }
+
+    private func start(_ rows: [DownloadRecord]) {
+        for r in rows {
+            let data = resumeData.removeValue(forKey: r.token) ?? (try? Data(contentsOf: resumeURL(of: r)))
+            try? fileManager.removeItem(at: resumeURL(of: r))
+            transport.resume(token: r.token, url: r.remoteURL, data: data)
+        }
+    }
+
+    private func resumeURL(of r: DownloadRecord) -> URL { fileURL(r.fileName + ".resume") }
 
     /// Forwarding (contract §3.5): a download kept under an id the catalog moved
     /// is re-keyed to the id it now is; its file keeps its name. When the new id
@@ -372,6 +492,8 @@ final class DownloadStore {
     /// Every download, gone. The files go first and unconditionally: they are
     /// what the listener asked to reclaim.
     func removeAll() {
+        pendingRemoval = nil
+        resumeData = [:]
         transport.cancelAll()
         for name in (try? fileManager.contentsOfDirectory(atPath: directory.path)) ?? [] {
             try? fileManager.removeItem(at: directory.appendingPathComponent(name))
@@ -401,8 +523,12 @@ final class DownloadStore {
                 }
             case .queued, .downloading:
                 if !live.contains(r.token) {
-                    r.state = .failed
-                    records[id] = r
+                    if paused {
+                        claimed.insert(r.fileName + ".resume")
+                    } else {
+                        r.state = .failed
+                        records[id] = r
+                    }
                 }
             case .failed:
                 break
@@ -499,6 +625,7 @@ final class DownloadStore {
         let final = fileURL(record.fileName)
         try? fileManager.removeItem(at: final)
         try? fileManager.removeItem(at: final.appendingPathExtension(Self.partialExtension))
+        try? fileManager.removeItem(at: resumeURL(of: record))
     }
 
     private func saveIndex() {

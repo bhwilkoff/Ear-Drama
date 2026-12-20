@@ -12,6 +12,7 @@ DEBUG Worker-URL doors), and the teacher flows (T10-T12) can run with a test tea
   * READ_DIAG=1: the Worker prints a `[readdiag] worker ...` line per cursor-moving message (read-rooms.js engine.send).
   * Test sign-in only with --test-auth: a key pair is made for the run (tools/local_worker_keys.mjs), its public set
     passed as LOCAL_TEST_JWKS; the Worker refuses every public host while it carries one (worker/src/auth.js).
+  * No network with --library-url: the castable rows come from tools/local_site.py's fixture library, not eardrama.org.
   * SESSION_SECRET is random per run. Nothing here touches Cloudflare: no deploy, no remote resource, no account.
 """
 import argparse
@@ -45,8 +46,9 @@ def lan_ip():
 
 
 class LocalWorker:
-    def __init__(self, port=8799, scratch=None, test_auth=False, log=None):
+    def __init__(self, port=8799, scratch=None, test_auth=False, log=None, library_url=None):
         self.port = port
+        self.library_url = library_url
         self.scratch = Path(scratch or (Path(os.environ.get("TMPDIR", "/tmp")) / f"local-worker-{port}"))
         self.test_auth = test_auth
         self.log_path = Path(log) if log else self.scratch / "wrangler.log"
@@ -72,6 +74,8 @@ class LocalWorker:
         if mig.returncode != 0:
             raise RuntimeError("migrations failed: " + (mig.stdout + mig.stderr)[-600:])
         vars_ = ["--var", f"SESSION_SECRET:{secrets.token_hex(32)}", "--var", "READ_DIAG:1"]
+        if self.library_url:
+            vars_ += ["--var", f"PLAY_LIBRARY_URL:{self.library_url}"]
         if self.test_auth:
             pair = json.loads(subprocess.run(["node", str(REPO / "tools/local_worker_keys.mjs"), "pair"], capture_output=True, text=True, check=True).stdout)
             self.private = self.scratch / "bench-private.json"
@@ -122,8 +126,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8799)
     ap.add_argument("--test-auth", action="store_true")
+    ap.add_argument("--library-url", help="where the Worker reads castable rows (tools/local_site.py prints one); default eardrama.org")
     a = ap.parse_args()
-    w = LocalWorker(a.port, test_auth=a.test_auth).start()
+    w = LocalWorker(a.port, test_auth=a.test_auth, library_url=a.library_url).start()
     print(f"local Worker ready: {w.local_base} (this Mac), {w.lan_base} (home network); log {w.log_path}", flush=True)
     try:
         while w.proc.poll() is None:

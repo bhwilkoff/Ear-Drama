@@ -404,10 +404,15 @@ private fun SeatPicker(wire: com.example.appname.plays.ReadClassWire, seatDoor: 
     var classCode by remember { mutableStateOf(held.orEmpty()) }
     var list by remember { mutableStateOf<ReadSeatList?>(null) }
     var failure by remember { mutableStateOf<String?>(null) }
+    var pinCode by remember { mutableStateOf<String?>(null) }
 
+    // A Seat cards class asks for the PIN on the card; a Code and name class lists its names (PLAYS-DESIGN §12.4).
     suspend fun load() {
         failure = null
-        try { list = wire.seatList(classCode) } catch (e: CancellationException) { throw e } catch (e: Exception) { failure = say(e) }
+        try {
+            if (com.example.appname.plays.ReadClass.classWay(wire, classCode) == com.example.appname.plays.ReadClass.Way.Card) pinCode = classCode
+            else list = wire.seatList(classCode)
+        } catch (e: CancellationException) { throw e } catch (e: Exception) { failure = say(e) }
     }
 
     suspend fun claim(s: ReadSeatList.Seat, move: Boolean) {
@@ -433,13 +438,20 @@ private fun SeatPicker(wire: com.example.appname.plays.ReadClassWire, seatDoor: 
     LaunchedEffect(held) {
         if (held == null || (BuildConfig.DEBUG && seatDoor != null)) return@LaunchedEffect
         load()
-        if (list == null) com.example.appname.plays.JoinHold.hold(null)
+        if (list == null && pinCode == null) com.example.appname.plays.JoinHold.hold(null)
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.S4.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
-        if (list == null || held == null) {
+        if (pinCode == null && (list == null || held == null)) {
             OutlinedTextField(classCode, { classCode = it.uppercase() }, label = { Text("Class code") }, singleLine = true)
-            PrimaryButton(onClick = { scope.launch { load() } }, enabled = classCode.isNotBlank()) { Text("Show names") }
+            PrimaryButton(onClick = { scope.launch { load() } }, enabled = classCode.isNotBlank()) { Text("Next") }
+        }
+        pinCode?.let { code ->
+            PinStep(wire, code, onSeat = { got ->
+                ReadSeatKeys.set(got.seat.id, got.seatKey)
+                com.example.appname.plays.JoinHold.hold(null)
+                onClaimed(got.seatKey, got.seat.id, false)
+            })
         }
         failure?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         list?.let { l ->
@@ -659,6 +671,8 @@ fun ClassPageScreen(id: String, onBack: () -> Unit, onCasting: (String, String) 
     var paste by remember { mutableStateOf("") }
     var showCode by remember { mutableStateOf(false) }
     var rotating by remember { mutableStateOf(false) }
+    var cards by remember { mutableStateOf<com.example.appname.ui.SeatCardsPrint.Cards?>(null) }
+    var sharedCards by remember { mutableStateOf<java.io.File?>(null) }
     var removing by remember { mutableStateOf<ReadClassDetail.Seat?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
@@ -839,11 +853,21 @@ fun ClassPageScreen(id: String, onBack: () -> Unit, onCasting: (String, String) 
                     supportingContent = if (s.claimed) ({ Text("In") }) else null,
                     trailingContent = {
                         Row {
+                            if (detail?.access == "card") TextButton(onClick = {
+                                val d = detail ?: return@TextButton
+                                guard { val r = wire.newPin(id, s.id); cards = com.example.appname.ui.SeatCardsPrint.Cards(d.name, d.code.orEmpty(), listOf(com.example.appname.plays.ReadSeatCard(r.seat.id, r.seat.label, r.pin))) }
+                            }, enabled = !busy) { Text("New PIN") }
                             if (s.claimed) TextButton(onClick = { act { wire.releaseSeat(id, s.id) } }) { Text("Release") }
                             TextButton(onClick = { removing = s }) { Text("Remove") }
                         }
                     },
                 )
+            }
+            if (detail?.access == "card" && detail?.seats.orEmpty().isNotEmpty()) {
+                OutlinedButton(onClick = {
+                    val d = detail ?: return@OutlinedButton
+                    guard { val r = wire.cards(id); cards = com.example.appname.ui.SeatCardsPrint.Cards(r.`class`.name, r.`class`.code ?: d.code.orEmpty(), r.cards) }
+                }, enabled = !busy) { Text("Print seat cards") }
             }
             OutlinedTextField(paste, { paste = it }, label = { Text("Paste names, one a line") }, minLines = 2, modifier = Modifier.fillMaxWidth())
             PrimaryButton(onClick = { val t = paste; paste = ""; act { wire.addSeats(id, t) } }, enabled = paste.isNotBlank()) { Text("Add names") }
@@ -863,6 +887,21 @@ fun ClassPageScreen(id: String, onBack: () -> Unit, onCasting: (String, String) 
                     },
                     onDelete = { deleting = true },
                 )
+                if (!d.under13) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Way in", style = MaterialTheme.typography.bodyMedium)
+                        androidx.compose.material3.FilterChip(
+                            selected = d.access == "card", enabled = !busy,
+                            onClick = { if (d.access != "card") guard { wire.setAccess(id, "card"); attempt += 1 } },
+                            label = { Text("Seat cards") },
+                        )
+                        androidx.compose.material3.FilterChip(
+                            selected = d.access != "card", enabled = !busy,
+                            onClick = { if (d.access == "card") guard { wire.setAccess(id, "name"); attempt += 1 } },
+                            label = { Text("Code and name") },
+                        )
+                    }
+                }
                 if (d.code != null) TextButton(onClick = { rotating = true }, enabled = !busy) { Text("New code") }
             }
         }
@@ -885,10 +924,18 @@ fun ClassPageScreen(id: String, onBack: () -> Unit, onCasting: (String, String) 
     }
     if (rotating) {
         DestructiveConfirm(
-            message = "Make a new code? The old code stops opening the class. Names already in keep their seats.",
+            message = "Give the class a new code? The old code stops working.",
             action = "New code",
             onConfirm = { rotating = false; guard { wire.rotateCode(id); attempt += 1 } },
             onDismiss = { rotating = false },
+        )
+    }
+    cards?.let { shown ->
+        SeatCardsSheet(
+            shown,
+            onPrint = { com.example.appname.ui.SeatCardsPrint.print(context, shown) },
+            onShare = { sharedCards = com.example.appname.ui.SeatCardsPrint.share(context, shown) ?: sharedCards },
+            onDone = { sharedCards?.delete(); sharedCards = null; cards = null; attempt += 1 },
         )
     }
     removing?.let { seat ->

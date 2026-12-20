@@ -115,25 +115,32 @@ struct DownloadsRow: View {
     }
 }
 
-/// Every download, by series, each removable; a series' Remove and Remove All
-/// ask first; the foot is the storage held on this device.
+/// The Downloads place (H5; iOS-DESIGN §4.8, macOS-DESIGN §4.6; Android's `DownloadsScreen` is the model): the storage
+/// bar, the Wi-Fi rule, the queue as one run with Pause and Resume for the whole of it, then every download by series.
+/// A single Remove acts at once and offers Undo; Remove all asks first.
 struct DownloadsScreen: View {
     @Environment(DownloadStore.self) private var downloads
+    @Environment(CatalogStore.self) private var catalog
+    @Environment(AppStore.self) private var app
     @State private var confirmingRemoveAll = false
+    @State private var confirmingCancelRun = false
     @State private var removingSeries: String?
 
     var body: some View {
         let groups = downloads.seriesGroups
         Group {
-            if groups.isEmpty {
-                EmptyState("No downloads", systemImage: "arrow.down.circle")
+            if groups.isEmpty, downloads.pendingRemoval == nil {
+                EmptyState(DownloadWords.empty, systemImage: "arrow.down.circle",
+                           action: .init(title: "Find episodes") { app.openSearch() })
             } else {
                 List {
-                    if !downloads.failedRecords.isEmpty {
-                        Section {
-                            Button("Retry \(downloads.failedRecords.count.formatted()) failed") { downloads.retryFailed() }
-                        }
+                    storageSection
+                    Section {
+                        Toggle("Wi-Fi only", isOn: Binding(get: { downloads.wifiOnly }, set: { on in Task { await downloads.setWifiOnly(on) } }))
+                            .frame(minHeight: Hit.minimum)
+                            .accessibilityIdentifier("downloads-wifi-only")
                     }
+                    if let run = downloads.run { runSection(run) }
                     ForEach(groups, id: \.key) { group in
                         Section {
                             ForEach(group.records) { record in
@@ -151,6 +158,7 @@ struct DownloadsScreen: View {
                                 // width a dialog is a popover, and on the whole List it pointed at nothing.
                                 Button("Remove", role: .destructive) { removingSeries = group.key }
                                     .font(TypeRamp.caption)
+                                    .frame(minHeight: Hit.minimum)
                                     .accessibilityLabel("Remove \(group.name) Downloads")
                                     .confirmationDialog(
                                         "Remove this series' downloads?",
@@ -162,27 +170,120 @@ struct DownloadsScreen: View {
                             }
                         }
                     }
-                    Section {
-                        Button("Remove All Downloads", role: .destructive) { confirmingRemoveAll = true }
-                            .confirmationDialog("Remove all downloads?", isPresented: $confirmingRemoveAll) {
-                                Button("Remove All Downloads", role: .destructive) { downloads.removeAll() }
-                            }
-                    } footer: {
-                        Text(verbatim: "\(downloads.totalBytes.byteText) on this device")
-                            .font(TypeRamp.caption)
-                            .foregroundStyle(Color.brandTextMuted)
+                    if !downloads.records.isEmpty {
+                        Section {
+                            let n = downloads.records.count
+                            Button(DownloadWords.removeAll(n), role: .destructive) { confirmingRemoveAll = true }
+                                .frame(minHeight: Hit.minimum)
+                                .accessibilityIdentifier("downloads-remove-all")
+                                .confirmationDialog(DownloadWords.removeAllTitle(n), isPresented: $confirmingRemoveAll, titleVisibility: .visible) {
+                                    Button(DownloadWords.removeAll(n), role: .destructive) { downloads.removeAll() }
+                                }
+                        }
                     }
                 }
                 .pageMargins()
             }
         }
+        .overlay(alignment: .bottom) { undoBanner }
         .navigationTitle("Downloads")
+        .onDisappear { downloads.commitRemoval() }
+        .task(id: downloads.pendingRemoval?.episodeID) {
+            guard let pending = downloads.pendingRemoval?.episodeID else { return }
+            try? await Task.sleep(for: .seconds(6))
+            if downloads.pendingRemoval?.episodeID == pending { downloads.commitRemoval() }
+        }
+    }
+
+    @ViewBuilder private var storageSection: some View {
+        if let free = DownloadSpace.freeBytes(), let total = DownloadSpace.totalBytes() {
+            let ours = downloads.totalBytes
+            let line = StorageShares.line(ours: ours, free: free)
+            Section {
+                VStack(alignment: .leading, spacing: Spacing.s2) {
+                    StorageBar(shares: .of(ours: ours, free: free, total: total))
+                    Text(verbatim: line).font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted).monospacedDigit()
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(line)
+            }
+        }
+    }
+
+    private func runSection(_ run: DownloadRun) -> some View {
+        Section {
+            VStack(alignment: .leading, spacing: Spacing.s2) {
+                Text(verbatim: run.headline).font(TypeRamp.bodyStrong).monospacedDigit()
+                ProgressView(value: run.fraction)
+                    .accessibilityLabel("Downloads")
+                    .accessibilityValue("\(Int((run.fraction * 100).rounded())) percent")
+                if let bytes = run.bytesLine {
+                    Text(verbatim: bytes).font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted).monospacedDigit()
+                }
+            }
+            HStack(spacing: Spacing.s3) {
+                if run.active > 0 {
+                    Button(run.paused ? "Resume" : "Pause") { if run.paused { downloads.resume() } else { Task { await downloads.pause() } } }
+                        .accessibilityIdentifier("downloads-pause")
+                }
+                if run.failed > 0 {
+                    Button("Try again") { downloads.retryFailed() }
+                        .accessibilityIdentifier("downloads-retry")
+                }
+                if run.active > 0 {
+                    Button("Cancel", role: .destructive) { confirmingCancelRun = true }
+                        .accessibilityIdentifier("downloads-cancel-run")
+                        .confirmationDialog(DownloadWords.cancelRunTitle, isPresented: $confirmingCancelRun, titleVisibility: .visible) {
+                            Button("Cancel Downloads", role: .destructive) { downloads.cancelRun() }
+                            Button("Keep", role: .cancel) {}
+                        }
+                }
+            }
+            .buttonStyle(.borderless)
+            .frame(minHeight: Hit.minimum)
+        }
+    }
+
+    @ViewBuilder private var undoBanner: some View {
+        if downloads.pendingRemoval != nil {
+            HStack(spacing: Spacing.s3) {
+                Text("Removed").font(TypeRamp.body)
+                Spacer(minLength: Spacing.s3)
+                Button("Undo") { downloads.undoRemoval() }
+                    .frame(minWidth: Hit.minimum, minHeight: Hit.minimum)
+                    .accessibilityIdentifier("downloads-undo")
+            }
+            .padding(.horizontal, Spacing.s4)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+            .padding(Spacing.s4)
+            .accessibilityElement(children: .contain)
+        }
     }
 
     private func removeButton(_ record: DownloadRecord) -> some View {
-        Button(role: .destructive) { downloads.remove(record.episodeID) } label: {
+        Button(role: .destructive) {
+            if record.isActive { downloads.cancel(record.episodeID) } else { downloads.removeWithUndo(record.episodeID) }
+        } label: {
             Label(record.isActive ? "Cancel Download" : "Remove Download", systemImage: "trash")
         }
+    }
+}
+
+/// Ear Drama's downloads, everything else used, the rest free: three shares of the device in one bar.
+struct StorageBar: View {
+    let shares: StorageShares
+
+    var body: some View {
+        GeometryReader { geo in
+            HStack(spacing: 0) {
+                Rectangle().fill(Color.brandSecondary).frame(width: geo.size.width * shares.ours)
+                Rectangle().fill(Color.brandTextMuted.opacity(0.5)).frame(width: geo.size.width * shares.other)
+                Rectangle().fill(Color.brandSurfaceAlt)
+            }
+            .clipShape(Capsule())
+        }
+        .frame(height: 8)
+        .accessibilityHidden(true)
     }
 }
 
@@ -261,34 +362,47 @@ struct SeriesDownloadMenu: View {
     }
 }
 
-/// A download row: the record's own title and series, so it stays readable
-/// with no network and across catalog swaps.
+/// A download row: the record's own title and series, so it stays readable with no network and across catalog swaps.
+/// Its state is one line, and VoiceOver reads it with the size or the percent.
 struct DownloadRowLabel: View {
     let record: DownloadRecord
     var showSeries = true
+    @Environment(DownloadStore.self) private var downloads
+    @Environment(CatalogStore.self) private var catalog
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.s1) {
-            Text(record.title)
-                .font(TypeRamp.bodyStrong)
-                .foregroundStyle(Color.brandText)
-            HStack(spacing: Spacing.s2) {
-                if showSeries { Text(record.seriesName) }
-                switch record.state {
-                case .downloaded:
-                    Text(verbatim: record.receivedBytes.byteText).monospacedDigit()
-                case .queued, .downloading:
-                    ProgressView(value: record.fraction ?? 0)
-                        .frame(maxWidth: 80)
-                        .accessibilityLabel("Downloading")
-                case .failed:
-                    Text(record.failureLine).foregroundStyle(Color.semanticError)
+        let state = DownloadRowState.of(record, paused: downloads.paused, wifiOnly: downloads.wifiOnly, onWiFi: !catalog.isExpensive)
+        HStack(spacing: Spacing.s2) {
+            VStack(alignment: .leading, spacing: Spacing.s1) {
+                Text(record.title)
+                    .font(TypeRamp.bodyStrong)
+                    .foregroundStyle(Color.brandText)
+                HStack(spacing: Spacing.s2) {
+                    if showSeries { Text(record.seriesName) }
+                    if case .downloading = state {
+                        ProgressView(value: record.fraction ?? 0).frame(maxWidth: 80)
+                    }
+                    Text(verbatim: state.line).monospacedDigit()
+                        .foregroundStyle(isFailure(state) ? Color.semanticError : Color.brandTextMuted)
                 }
+                .font(TypeRamp.caption)
+                .foregroundStyle(Color.brandTextMuted)
             }
-            .font(TypeRamp.caption)
-            .foregroundStyle(Color.brandTextMuted)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(record.title), \(state.spoken)")
+            if isFailure(state) {
+                Spacer(minLength: 0)
+                Button("Try again") { downloads.retry(record.episodeID) }
+                    .font(TypeRamp.caption)
+                    .buttonStyle(.borderless)
+                    .frame(minHeight: Hit.minimum)
+            }
         }
-        .accessibilityElement(children: .combine)
+    }
+
+    private func isFailure(_ state: DownloadRowState) -> Bool {
+        if case .failed = state { return true }
+        return false
     }
 }
 #endif

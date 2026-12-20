@@ -15,20 +15,61 @@ final class BackgroundDownloadTransport: DownloadTransport {
     private var tasks: [String: URLSessionDownloadTask] = [:]
     private var backgroundEvents: CheckedContinuation<Void, Never>?
 
-    private lazy var session: URLSession = {
+    private var wifiOnly: Bool
+    private var made: URLSession?
+
+    init(wifiOnly: Bool = true) { self.wifiOnly = wifiOnly }
+
+    private var session: URLSession {
+        if let made { return made }
+        let session = makeSession()
+        made = session
+        return session
+    }
+
+    private func makeSession() -> URLSession {
         let config = URLSessionConfiguration.background(withIdentifier: DownloadStore.sessionIdentifier)
         // The listener asked for this episode and is watching it come in: not
         // discretionary work for the system to defer.
         config.isDiscretionary = false
-        // Low Data Mode: a download waits for a network that is not constrained rather than spend the person's data.
-        config.allowsConstrainedNetworkAccess = false
+        // Wi-Fi only (the default): a download waits for Wi-Fi rather than spend the person's cellular data, and in Low
+        // Data Mode for a network that is not constrained. Off, the person has said the data is theirs to spend.
+        config.allowsCellularAccess = !wifiOnly
+        config.allowsConstrainedNetworkAccess = !wifiOnly
         config.sessionSendsLaunchEvents = true
         // A whole run is hundreds of tasks; archive.org gets four at a time
         // (Decision 071). Its 302 to a storage node is followed by default.
         config.httpMaximumConnectionsPerHost = 4
         shim.transport = self
         return URLSession(configuration: config, delegate: shim, delegateQueue: .main)
-    }()
+    }
+
+    func pause(token: String) async -> Data? {
+        let task: URLSessionDownloadTask?
+        if let known = tasks.removeValue(forKey: token) { task = known } else {
+            task = await session.allTasks.first { $0.taskDescription == token } as? URLSessionDownloadTask
+        }
+        guard let task else { return nil }
+        return await withCheckedContinuation { (continuation: CheckedContinuation<Data?, Never>) in
+            task.cancel(byProducingResumeData: { @Sendable data in continuation.resume(returning: data) })
+        }
+    }
+
+    func resume(token: String, url: URL, data: Data?) {
+        guard let data else { begin(token: token, url: url); return }
+        let task = session.downloadTask(withResumeData: data)
+        task.taskDescription = token
+        tasks[token] = task
+        task.resume()
+    }
+
+    func setWifiOnly(_ on: Bool) {
+        guard on != wifiOnly else { return }
+        wifiOnly = on
+        made?.invalidateAndCancel()
+        made = nil
+        tasks.removeAll()
+    }
 
     func begin(token: String, url: URL) {
         var request = URLRequest(url: url)

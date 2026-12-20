@@ -683,6 +683,148 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   of build output. Removed 38 fully merged, clean worktrees (about 9 GB; 16 GB free, 97% used). Rule: remove a
   worktree when its branch is merged; do not let them pile up.
 
+### Tick 45, 2026-12-19 17:20 Mountain: the make flow run end to end with real clients (P14, Opus; web 1.2.49), H1
+- `tools/walk_together.py`: separate Chrome profiles against the real Worker code running locally with a fixture
+  play library (`tools/local_site.py`, `tools/local_worker.py --library-url`: the 503 that blocked the earlier walk).
+  S1: a director and three friends claim parts at the same moment, record every line, and the play reaches
+  Recorded, Play, Save a copy and Share; the file is a valid M4A (afinfo, 74 s). S3: Put down, a hand-over, and a
+  reload mid-take. S1 and S3 are a CI gate (`web_fit_together.py`, two deliberate-break controls seen to fail);
+  web-fit run 50558534745 green on all 8 shards.
+- FIVE PRODUCT DEFECTS found by running it and fixed (web): WT-01 a friend who lost a simultaneous claim still saw
+  "Take part" (the invite response was cached: now no-store and the invitation says why); WT-02 a take could be
+  LOST on the director's device during a redraw (kept until the record shows it chosen); WT-02b the director hit a
+  429 from two record reads per arriving take (the redraw reuses the record it read); WT-03 the name typed under
+  "Recording as" never reached the friends (Invite sends it); WT-04 someone taking over a put-down part pressed
+  Record and the studio started at line 1: they re-recorded lines that already had takes, those takes counted
+  for nothing, and nobody told them (the studio now opens at the first line with no take).
+- Native clients need the same fixes: the exact call sequences are in `docs/audit/2026-12/WALK-TOGETHER-NOTES.md`
+  (a package for Apple and Android). Not verified: S2 (the class walk) was not run to completion after its last
+  selector fixes; it is not in the gate.
+
+### Tick 46, 2026-12-19 17:35 Mountain: seat cards and the Downloads place on Apple (H7 and H5; 1.2.50)
+- iPhone, iPad and Mac: the student's PIN step (Join, Your Parts, a class room; a `#class=` link asks only for the
+  PIN), the teacher's New PIN, Print Seat Cards (a Core Graphics PDF, 8 a page, A4 or Letter by locale), Way In,
+  New Code; the class-code button reads "Next" (a card class shows no names). The Downloads place: run, rows,
+  storage bar, pause and resume keeping partials, Wi-Fi only, Remove all, Undo. Cloud: build, radio and plays
+  checks green (both new mutants killed); nothing run on a device. tvOS: the download store is compiled out, so
+  no read-only variant (the design docs say so).
+- Not done: the run's ongoing notification, the PDF page count at the UI tier, a shared words guard; the real risk
+  to watch on a device is recreating the background session with the same identifier after a Wi-Fi flip.
+
+### Tick 47, 2026-12-19 18:00 Mountain: the 1.3.0 App Store paperwork is drafted (H8b; docs only)
+- `docs/store/NEXT-VERSION.md` rewritten for 1.3.0 (11 sections, every claim with file:line or NOT VERIFIED),
+  `whats-new-1.3.txt` (958 chars) and `whats-new-1.3-tvos.txt` (301), review notes in fences (3,859 and 2,375
+  characters). Nothing was submitted, dispatched or entered in App Store Connect. What's New claims only what is
+  built; CarPlay is NOT claimed (the entitlement is not in `EarDrama.entitlements`; PARITY says dormant) and Siri
+  is not built. The Worker's `APPLE_PRIVATE_KEY` secret is SET (names only checked; one test deletion should
+  still be run to see `apple_token_revoked: true`). The App Store draft's catalog numbers (73,000 episodes, 4,800
+  series, 800 plays) were stale and disagreed with the Play listing: both now say 60,000+ episodes and 1,100+ plays.
+- Riskiest review items: (1) children in classes, a 4-digit PIN, `SCHOOL_CONSENT_POLICY` unset so school approval
+  answers "Not open yet." (`worker/src/plays.js:951`); (2) NO 1.3 screen recording exists (November's rejection was
+  a missing recording); (3) token revocation needs one real test; (4) the tvOS description still says "downloads
+  for the car or a flight" and tvOS has no downloads; (5) the privacy label does not match the app (the API cannot
+  read or write it) and none of 1.3's screens has yet been seen on a device. `MakeFlowUITests` does not exist yet
+  (the Apple device pass is writing one).
+- OWNER: approve the What's New and review notes (Decision 060); set the privacy label by hand to section 4;
+  touch Apple's three system sheets during the recording (UI Automation, Sign in with Apple, Delete Account);
+  decide `SCHOOL_CONSENT_POLICY`; remove the downloads claim from the tvOS description; add a support-page line
+  that students need 1.3 to join a class made on 1.3; give the go-ahead to dispatch the build and submit
+  workflows (the auto-mode rule: confirm intent first).
+
+### Tick 48, 2026-12-19 18:10 Mountain: seat cards and the five walk defects on Android (H7, WT-01 to WT-04; 1.2.51)
+- Android now has the PIN step (Your parts, a class room, a `#class=` link, the Join field), New PIN, Print
+  seat cards (PDF, 8 a page, QR, PrintManager and ACTION_SEND), Way in and New code, in the web's words.
+  The walk's defects: WT-01 the invite read is no-store and a lost claim redraws with its sentence; WT-02 a
+  received take is not overwritten (`bringHome` re-reads just before writing; `mergedChosen` keeps a take chosen
+  here until the record shows one); WT-03 Invite sends the director's name; WT-04 `Relay.firstOpenLine` skips lines
+  already chosen on the Worker; WT-02b needed no change on Android (no per-take record read). Cloud: compile,
+  tests and lint green on the second push (the first lacked a `dp` import). Never run on a device.
+- Not done on Android: a director's pickup for non-class shared plays (takes arrive only through `bringHome` or
+  the class page's inbox: a separate gap); the print dialog, share sheet and PIN door unseen.
+
+### Tick 49, 2026-12-19 18:25 Mountain: the sound library pack is built, so a play can have sound (H12, Opus)
+- 120 sounds, 10.3 MB (budget 15), 15 categories (doors, footsteps, weather, fire and shots, telephones, bells,
+  clocks, crowds, animals, vehicles, water and glass, around the house, machines, places, music). 70 PDSounds
+  recordings on Wikimedia Commons (public domain), 37 OpenGameArt CC0, 13 archive.org CC0. Each row carries its
+  license and an evidence page, and `tools/build_sound_pack.py` re-reads the license from the source itself and
+  refuses a row that does not match; mono AAC 64 kbps, silence trimmed, loops crossfaded, loudness -19 LUFS
+  (effects) and -20 (music). `tools/test_sound_pack.py` (in test_web.sh) feeds the manifest to the web client's own
+  parser and checks the Swift and Kotlin parsers read every key; 8 mutants fail it. Headless muted Chrome decoded
+  all 120 (lengths within 0.5 ms). `catalog/editorial/sound_sources.json`, `docs/audit/2026-12/H12-NOTES.md`.
+- Left out on license doubt: the Crank ringtone, Pixabay and Mixkit re-uploads posted as "CC0" on archive.org, a
+  rain file whose uploader no longer has the source, the USC Sunset Editorial library (B32 question 3 is open).
+  Unfilled: horse hooves (the only good set is CC-BY: the Sound part can perform them), a gavel, orchestral stings.
+- NOT YET LIVE: nothing is uploaded and no client points at it. Publish: `python3 tools/build_sound_pack.py &&
+  python3 tools/publish_sound_pack.py --upload` (needs the archive.org S3 keys in the Keychain as
+  `eardrama:IA_S3_ACCESS_KEY` and `eardrama:IA_S3_SECRET_KEY`; today they exist only as Worker secrets, which
+  cannot be read back). Then ONE line per client, set only after the upload reads back: `js/config.js:26`,
+  `apple/Core/Plays/SoundStore.swift:197`, `android/.../plays/SoundStore.kt:188`; proposed manifest URL
+  `https://archive.org/download/eardrama-sounds-1/sounds.json`. A hand listen of all 120 is still owed.
+
+### Tick 50, 2026-12-19 18:40 Mountain: bring your own script from Word, ODT, RTF or HTML, on the web (H11; 1.2.52)
+- `js/script-import.js`: a .docx ZIP reader (stored or deflated), `word/document.xml` paragraphs, breaks and tabs
+  (tables become lines of cells; comments, headers, footnotes, bold, deleted text and the `mc:Fallback` duplicate
+  are dropped), .odt `content.xml`, an .rtf tokenizer (code-page `\'hh`, `\uN` with `\uc`), HTML; a PDF gets the
+  paste sentence and no library is added; over 5 MB refused. 429 checks, 24 mutants caught; the own gate opens a
+  real .docx through the file input; web-fit run 50565339977 green. A teacher's own play can now start from the
+  file it is already in. Native: PDFKit reads a PDF on Apple (port notes), ZipInputStream on Android.
+
+### Tick 51, 2026-12-19 18:55 Mountain: bring your own script on Apple, with PDFs read natively (H11; 1.2.53)
+- `ScriptImport.swift`: docx and odt (stored and deflated), rtf and html through the web's own tokenizers (so the
+  lines match: `NSAttributedString` HTML import is main-thread and slow), and a PDF through PDFKit (a scan with no
+  text gets its own sentence). Cloud: build green on iOS, macOS and tvOS; the plays check green with both new
+  mutants caught. A real finding on the way: a runner with no Word has no system type for .docx, so the file
+  importer would not have offered .docx or .odt on any device without Word; it now falls back to types the app
+  declares. Not done: the sample prompt's padding on `TextEditor` is a guess; no `CFBundleDocumentTypes` additions
+  (Open In and the share sheet still offer text only); nothing seen on a device.
+
+### Tick 52, 2026-12-19 19:10 Mountain: bring your own script on Android (H11; 1.2.54): H11 is on all three platforms
+- `ScriptImport.kt`: .docx and .odt through ZipInputStream and XmlPullParser, .rtf and .html through the web's
+  tokenizers (hand-scanned, so a long attribute cannot overflow the stack); a PDF says "Copy the text from the
+  PDF and paste it."; an entry that inflates past 32 MB, a corrupt or cut-short file, and a document with no words
+  are each refused in one sentence. A real finding: Android's XML parser is namespace-aware, so `w:t` comes back as
+  `t`: the reader rebuilds the tag as written. Cloud green on the sixth push; the first five went red on the
+  agent's own tests (an escape the tool turned into a literal character, undeclared XML prefixes, a vacuous
+  rule-off check): `prepush.sh` cannot catch a test that is wrong, only guards.
+- Not done: the manifest's share intent filters list only text/plain (sharing a .docx from another app needs
+  more); a hostile zip with a huge skipped entry costs CPU (over 5 MB is refused first); nothing on a device.
+
+### Tick 53, 2026-12-19 19:25 Mountain: the five make-flow defects are fixed on Apple too (WT-01 to WT-04; 1.2.55)
+- WT-01 `.reloadIgnoringLocalCacheData` on the invite read, a lost claim redraws with "This part is taken." and
+  the typed name kept; WT-02 `mergedChosen` keeps a take chosen here that the record does not show yet and
+  `bringHome` adds only takes not already on the device (the lost-take risk on the director's iPhone, iPad and
+  Mac is closed); WT-02b was already fine (one record read per refresh, a test counts the `get` calls); WT-03
+  the name typed in "Take this part" is sent as the director's name; WT-04 `Relay.firstOpenLine` skips lines the
+  Worker has chosen. Cloud: build green on iOS, macOS and tvOS; the plays check green (31 min) with both new
+  mutants failing as they must. Open: a director's Apple device picks up takes only on open, pull-to-refresh and
+  foreground (no timer), so a friend's take shows on the next refresh; two phones at one invitation untested.
+
+### Tick 54, 2026-12-19 19:50 Mountain: Android's Search, Now Playing and Home say what is happening (H4; 1.2.56)
+- One Search filter bar with a state, a count on every choice and only choices that give results; one status
+  line under the Now Playing title and an Up next button; a Resume card first on Home with the show, the episode
+  and the time left (TV focus claims it first), and Home's shelves and the hero's height saved to disk so a cold
+  start draws at once. Cloud green on the third push (a missing `Icon` import, then `UseKtx`: two avoidable
+  failures); the new tests' mutants were not run against old code. Open: "Listening with N" vs the web's
+  "Listening together · N"; Continue rows and the day board are not persisted; F14's cap beyond 10,000 matches.
+
+### Tick 55, 2026-12-19 20:05 Mountain: Apple's Search has one Filters control with counts, and Home resumes (H4; 1.2.57)
+- `FilterPanel` (Core) and `FiltersControl.swift`: a sheet, a popover or a full-screen list; every choice counted,
+  only choices that leave results, set values as removable chips, a leading Clear filters. Home's first section is
+  now a Resume card (the show, the episode, the time left, a part-played bar); Continue is below it and skips
+  that episode; on the TV, Continue sits directly under the hero and shows the time left; Top Shelf lines gain
+  the time left. Cloud: build, radio and plays checks green in a single push (37 minutes); both new mutants
+  fail their suites. Not done: Type and Length facets (Search has no Length facet anywhere: not invented), the
+  genre-by-decade chart stays a chart, `BrowseUITests` needs a device and has not run.
+- H4 is now built on web (Filters fold, status line), Android and Apple; resume on Android and Apple, not yet on
+  the web (WK-10).
+
+### Tick 56, 2026-12-19 20:20 Mountain: Home resumes on the web too (WK-10; 1.2.58): H4 is on all three platforms
+- `API.resumeCard` and `API.resumeLeft` (the rule Apple's `ResumeCard` uses), a Resume card above On the air,
+  its show added to the Home dedupe set, Continue skipping that episode; three mutants each fail a test; the Home
+  gate seeds a half-heard episode and checks it is first, says the time left, is not repeated by Continue and
+  plays on one press (muted); web-fit green (run 50580900051). Frames read at 375 and 1440 in light and dark. The
+  "Untitled" in the frame is the fixture's null episode title.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

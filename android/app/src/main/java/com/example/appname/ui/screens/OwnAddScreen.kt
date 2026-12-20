@@ -64,6 +64,7 @@ import com.example.appname.plays.OwnDraft
 import com.example.appname.plays.OwnScript
 import com.example.appname.plays.OwnText
 import com.example.appname.plays.OwnWords
+import com.example.appname.plays.ScriptImport
 import com.example.appname.ui.Haptic
 import com.example.appname.ui.LocalAppContainer
 import com.example.appname.ui.playButtonColors
@@ -80,6 +81,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** What a picker offers: Word, OpenDocument, RTF, web pages and text; a PDF too, so that it can say why it is not read. */
+private val FILE_TYPES = arrayOf(
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.oasis.opendocument.text", "application/rtf", "text/rtf",
+    "text/html", "text/plain", "text/*", "application/pdf",
+)
+
 /** What another app handed over, waiting in the app for the page that reads it (ANDROID-DESIGN §4.23 item 1). */
 sealed interface OwnIncoming {
     data class Words(val read: OwnText) : OwnIncoming
@@ -92,7 +99,9 @@ internal suspend fun readText(context: Context, uri: Uri): OwnText = withContext
         val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
             if (c.moveToFirst() && !c.isNull(0)) c.getString(0) else null
         } ?: uri.lastPathSegment.orEmpty()
-        val read = context.contentResolver.openInputStream(uri)?.use(OwnText::read) ?: OwnText.Refused("not_text")
+        val read = context.contentResolver.openInputStream(uri)?.use { stream ->
+            ScriptImport.read(ScriptImport.bytesOf(stream), name)
+        } ?: OwnText.Refused("not_text")
         if (read is OwnText.Read) read.copy(title = name.substringAfterLast('/').replace(Regex("\\.[^.]*$"), "").take(OwnScript.MAX_TITLE)) else read
     } catch (e: CancellationException) {
         throw e
@@ -287,13 +296,14 @@ fun OwnAddScreen(onClose: () -> Unit, onNext: (String) -> Unit) {
                         Icon(Icons.Outlined.ContentPaste, contentDescription = null)
                         Text("Paste", Modifier.padding(start = Spacing.S2.dp))
                     }
-                    OutlinedButton(onClick = { runCatching { open.launch(arrayOf("text/*")) }.onFailure { refuse(OwnWords.say("")) } }) {
+                    OutlinedButton(onClick = { runCatching { open.launch(FILE_TYPES) }.onFailure { refuse(OwnWords.say("")) } }) {
                         Icon(Icons.Outlined.FileOpen, contentDescription = null)
                         Text("Open a file", Modifier.padding(start = Spacing.S2.dp))
                     }
                 }
                 OutlinedTextField(
                     text, Modifier.fillMaxWidth().then(if (short) Modifier.height(220.dp) else Modifier.weight(1f)), label = { Text("Script") },
+                    placeholder = { Text("ANNA: Who is there.\n(A knock.)\nBEN: Only me.") },
                     lineLimits = TextFieldLineLimits.MultiLine(), labelPosition = androidx.compose.material3.TextFieldLabelPosition.Attached(alwaysMinimize = true),
                 )
             }

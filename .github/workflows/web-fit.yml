@@ -21,6 +21,12 @@ on:
       - 'tools/web_run.py'
       - 'tools/devharness.py'
       - 'tools/app_config.py'
+      - 'tools/walk_together.py'
+      - 'tools/walk_web.py'
+      - 'tools/local_site.py'
+      - 'tools/local_worker.py'
+      - 'tools/fixtures/plays-library/**'
+      - 'worker/src/**'
       - '.github/workflows/web-fit.yml'
   pull_request:
     paths:
@@ -34,6 +40,12 @@ on:
       - 'tools/web_run.py'
       - 'tools/devharness.py'
       - 'tools/app_config.py'
+      - 'tools/walk_together.py'
+      - 'tools/walk_web.py'
+      - 'tools/local_site.py'
+      - 'tools/local_worker.py'
+      - 'tools/fixtures/plays-library/**'
+      - 'worker/src/**'
       - '.github/workflows/web-fit.yml'
   workflow_dispatch:
 
@@ -73,6 +85,13 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 tools/fetch_play_library.py catalog/out/plays-library
+
+      - name: The local Worker the together gate runs (wrangler dev --local, never deployed), and ffprobe to read its file
+        run: |
+          npm ci --prefix worker --no-audit --no-fund --fetch-retries=5 --fetch-retry-mintimeout=5000
+          if ! command -v ffprobe >/dev/null; then
+            sudo apt-get -o Acquire::Retries=5 update -qq && sudo apt-get -o Acquire::Retries=5 install -y -qq ffmpeg >/dev/null
+          fi
 
       - name: Run every web_fit gate
         id: fit

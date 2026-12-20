@@ -16,6 +16,7 @@ final class SharedPlays {
     private(set) var classRefusal: String?
     private(set) var invitation: InviteView?
     private(set) var invitationRefusal: String?
+    private(set) var invitationLost = false
     private(set) var lastInvite: [String: MadeInvite] = [:]
     private(set) var queued: Set<String> = []
     /// Lines removed from the archive.org item in this run, as "pid line"; the record carries no per-line state.
@@ -119,8 +120,14 @@ final class SharedPlays {
     func act(_ localID: String, part: PartID, action: String?, store: ProductionStore) async {
         guard let pid = store.share(localID)?.pid else { return }
         await run(localID) {
-            let rec = if let action { try await self.api.partAction(pid, part: part, action: action) }
+            let rec: SharedRecord
+            do {
+                rec = if let action { try await self.api.partAction(pid, part: part, action: action) }
                       else { try await self.api.claim(pid, part: part) }
+            } catch {
+                if PlaysShare.redrawsOn(error), let now = try? await self.api.get(pid) { self.records[pid] = now }
+                throw error
+            }
             self.records[pid] = rec
             try PlaysShare.follow(store, localID: localID, rec: rec, me: self.me())
         }
@@ -214,9 +221,11 @@ final class SharedPlays {
             let local = try PlaysShare.localFor(store: plays.store, pid: pid, script: got.script, rec: rec)
             try PlaysShare.follow(plays.store, localID: local.id, rec: rec, me: me())
             invitationRefusal = nil
+            invitationLost = false
             return local
         } catch {
             invitationRefusal = PlaysShare.line(error)
+            invitationLost = PlaysShare.redrawsOn(error)
             return nil
         }
     }

@@ -91,4 +91,13 @@ struct TopShelfTests {
         #expect(items[0].label == "Suspense: Cabin B-13")
         #expect(items[1].label == "Dragnet: \(AirDate.medium("1950-01-01"))")
     }
+
+    @Test func theTimeLeftRidesTheLabelAndAnOlderFileStillReads() throws {
+        let snapshot = TopShelfSnapshot.make(from: [episode("a|1"), episode("b|2")], left: ["a|1": "15 min left"])
+        #expect(snapshot.items[0].label == "Suspense: Cabin B-13 \u{00B7} 15 min left")
+        #expect(snapshot.items[1].label == "Suspense: Cabin B-13")
+        let old = #"{"items":[{"id":"a|1","title":"T","series":"S","link":"eardrama://episode/a%7C1"}]}"#
+        let read = try JSONDecoder().decode(TopShelfSnapshot.self, from: Data(old.utf8))
+        #expect(read.items[0].left == nil)
+    }
 }

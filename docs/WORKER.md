@@ -664,7 +664,7 @@ uploading, reporting and blocking need an account.
 
 | Method and path | Answer |
 |---|---|
-| `GET /open/invite` with header `x-invite: <token>` | the play: `{ id, scriptID, scriptRevision, title, source, parts: [{ id, lineCount, status, performer? }], members: [{ name, director }], takes: [{ id, lineID, part, frames, sampleRate }], chosen, next, archive, expires_at, server_time }`; `Cache-Control: private, max-age=30` |
+| `GET /open/invite` with header `x-invite: <token>` | the play: `{ id, scriptID, scriptRevision, title, source, parts: [{ id, lineCount, status, performer? }], members: [{ name, director }], takes: [{ id, lineID, part, frames, sampleRate }], chosen, next, archive, expires_at, server_time }`; `Cache-Control: no-store` (the parts change with every claim, and one address serves every invite, its token a header) |
 | `GET /finished?limit=&cursor=` | `{ productions: [{ id, script_id, script_revision, title, source, credits: [{ part, name }], archive_url, published_at }], next_cursor }`; `limit` 1 to 50 (default 20); `Cache-Control: public, max-age=300, s-maxage=300` |
 | `GET /finished/:pid` | one of the above, `404` if it is not (or no longer) finished |
 

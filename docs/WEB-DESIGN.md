@@ -155,7 +155,15 @@ web app follows today.
      When neither file has anything on, the block is absent and Continue
      or Start a show leads. The live machinery is Stations' own (§4.9): the same `tuneIn`,
      the same rules (R14).
-  3. **Continue** (`Store.inProgress`): resume rows with Play, drawn only
+  3. **Resume** (December 2026 audit WK-10; Apple's `ResumeCard`, Android's Home resume): the first row
+     on Home when an episode is half heard, above On the air: heading "Resume", one row of the show's
+     window and name, the episode and the time left ("15 min left", "1 hr 5 min left", "Under a minute
+     left"), a progress line, and a Play button that continues from where it stopped. Half heard is
+     `API.resumeCard`: the most recent history entry with a saved place 30 s or more in and more than
+     45 s from the end; finished, unstarted and a place past the end do not count. Absent when nothing
+     is in progress. The Resume episode's show is drawn once: it is seeded into rule 5's `seen`, and
+     Continue skips that episode.
+  3b. **Continue** (`Store.inProgress`): resume rows with Play, drawn only
      when this device has history, directly under On the air. Nothing else
      on Home is personal.
   4. **No doors** (Decision 089, owner 2026-11-25: *"The find a show and record a play buttons on the Home Screen now feel very out of place with the new and improved design. I think we can remove them entirely given the updated purpose of the home page."*). Browse and Record are tabs.
@@ -527,11 +535,12 @@ web app follows today.
     depth stays two.
   - **The cast sheet** (`?production=`; D3-6, §4.10b): the head board
     (kicker "Ear drama", "N of M lines recorded"), Listen through, one
-    optional "Recording as" name field, and the part cards, each with its
+    optional "Recording as" name field (Invite sends it as the director's name when
+    Invite's own name field is empty, walk WT-03), and the part cards, each with its
     state ("Pat · 12 of 44", "Pat · recorded", "Device voice", "Left
     silent"). Every open or silent part offers "Take part" whatever else is held;
     the largest open part's button is ink, the others `btn` (C7, owner 2026-10-23: any order, largest suggested);
-    sound and directions may "Leave silent"; a held part offers Record and "Put down",
+    sound and directions may "Leave silent"; a held part offers Record (it opens the studio at the part's first line with no take here or on the Worker, so one who takes a part over goes on from where it stands, walk WT-04) and "Put down",
     a done one "Record again" (§4.10d item 1). The name field stays while any part can be taken.
     A refusal is one line in the error color. Below: Listen through, any time (§2.6, C5), with no heading
     above its button (it said the same thing twice): until every
@@ -1676,7 +1685,11 @@ web app follows today.
      2026 audit W03): the class page makes this browser's production of that class play
      (`PlaysShare.localFor`, the one the cast sheet opens) and writes the take into it
      (`bringHome`), exactly as the cast sheet's pickup does, so a reload, a closed laptop or the
-     next day loses nothing and Listen through and export hold it. A pickup is held only for a
+     next day loses nothing and Listen through and export hold it. The Worker hands a take over
+     before it writes the take's row, so both pickups bring it home through
+     `PlaysShare.receivedTake`, which reads the record until it chooses the take and never drops
+     the bytes (December 2026 walk WT-02); the cast sheet then redraws from that record, one read
+     a take (WT-02b). A pickup is held only for a
      play whose production is in this browser (its script loaded), so nothing is accepted that
      cannot be kept; and a take that arrives while a pickup is being stopped is still handed
      over. The Worker keeps no take and refuses a second send of one (`take_exists`), so a take
@@ -1749,10 +1762,16 @@ web app follows today.
      primary action (Next, then Done). The tab bar steps aside on a phone (`body.scripting`); the sidebar stays.
   2. **The text**: a Title field and a native `<textarea>`, **Paste** (`navigator.clipboard.readText`,
      absent where the browser has none) and **Open a file** (`<input type=file
-     accept=".txt,.fountain,.md,text/plain">`); a drop on the page and a paste outside the fields are the
-     same. A file over text already there asks first ("Replace the text?"). The foot is one caption: the
+     accept=".txt,.fountain,.md,.docx,.odt,.rtf,.html,.htm,text/plain">`); a drop on the page and a paste outside the fields are the
+     same. A Word, OpenDocument, RTF or web-page file is read by `js/script-import.js` into plain lines
+     (a paragraph a line, a table row a line of cells between tabs; bold, comments, headers and footnotes
+     left out) and lands in the Script field as if pasted (Google Docs "download as" gives any of them). A
+     PDF cannot be read here: "Copy the text from the PDF and paste it." The empty Script field shows a
+     three-line sample as its placeholder (`ANNA: Who is there.` / `(A knock.)` / `BEN: Only me.`), and when
+     no part is found Next still goes on, to a parts page where every line is No part.
+     Tests `js/script-import.test.js`, gate `tools/web_fit_own.py` (opens a .docx through the file input). A file over text already there asks first ("Replace the text?"). The foot is one caption: the
      count ("9 parts · 297 lines") and, once it is true, "Kept on this device". Refusals stand there:
-     "That file is too long.", "That is not a text file.", "That text is too long.", "This browser is out
+     "That file is too long.", "That file is over 5 MB.", "That file could not be read.", "That is not a text file.", "That text is too long.", "This browser is out
      of space."; Next with no title puts the focus there with "Add a title." "That text is too long." is judged as it
      is typed, on what Done would keep (`OwnCore.builtRefusal`: every line with its id and its part).
   3. **The parts page**: Back, the title (a button that renames the script) over its count, Undo, Done. Under

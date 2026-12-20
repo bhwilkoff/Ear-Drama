@@ -1,4 +1,5 @@
 import Foundation
+import UniformTypeIdentifiers
 
 // The person's own scripts on this device (PLAYS-DESIGN §13, iOS-DESIGN §4.21; Decision 088.3): the port of the web's
 // js/own-store.js. Nothing here leaves the device and nothing asks for an account.
@@ -151,6 +152,7 @@ nonisolated enum OwnText {
         }
     }
 
+    static let sample = "ANNA: Who is there.\n(A knock.)\nBEN: Only me."
     static let kept = "Kept on this device"
     static let addedByYou = "Added by you"
     static let cannotPublish = "This script can\u{2019}t be published."
@@ -168,8 +170,36 @@ nonisolated enum OwnText {
 
 nonisolated enum OwnFile {
     enum Refusal: String, Error, Equatable, Sendable {
-        case too_long, not_text
-        var words: String { self == .too_long ? "That file is too long." : "That is not a text file." }
+        case too_long, not_text, too_big, unreadable, empty, no_pdf_text
+        var words: String {
+            switch self {
+            case .too_long: "That file is too long."
+            case .not_text: "That is not a text file."
+            case .too_big: "That file is over 5 MB."
+            case .unreadable: "That file could not be read."
+            case .empty: "There are no words."
+            case .no_pdf_text: "This PDF has no text to read. Copy the text and paste it."
+            }
+        }
+    }
+
+    /// What Open a File offers: text, Word, OpenDocument, RTF, a page, a PDF.
+    static let openTypes: [UTType] = [
+        .plainText, .text, .rtf, .html, .pdf,
+        UTType("org.openxmlformats.wordprocessingml.document") ?? UTType(importedAs: "org.openxmlformats.wordprocessingml.document", conformingTo: .data),
+        UTType("org.oasis.opendocument.text") ?? UTType(importedAs: "org.oasis.opendocument.text", conformingTo: .data),
+    ]
+
+    /// A file's bytes as its words: by what the bytes are first, the name after.
+    static func words(_ data: Data, name: String) throws -> String {
+        do { return try ScriptImport.read(data, name: name, decodeText: decode) } catch let why as ScriptImport.Failure {
+            switch why {
+            case .tooBig: throw Refusal.too_big
+            case .noPDFText: throw Refusal.no_pdf_text
+            case .unreadable: throw Refusal.unreadable
+            case .empty: throw Refusal.empty
+            }
+        }
     }
 
     /// What a file may hold before anything reads it.
@@ -219,9 +249,9 @@ nonisolated enum OwnFile {
     static func read(_ url: URL) throws -> (title: String, text: String) {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        if let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size > maxBytes { throw Refusal.too_long }
+        if let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size > ScriptImport.maxFile { throw Refusal.too_big }
         guard let data = try? Data(contentsOf: url) else { throw Refusal.not_text }
-        return (String(url.deletingPathExtension().lastPathComponent.prefix(OwnScript.maxTitle)), try decode(data))
+        return (String(url.deletingPathExtension().lastPathComponent.prefix(OwnScript.maxTitle)), try words(data, name: url.lastPathComponent))
     }
 }
 

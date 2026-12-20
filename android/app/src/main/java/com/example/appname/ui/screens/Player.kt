@@ -20,6 +20,9 @@ import androidx.compose.material.icons.filled.FormatQuote
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material3.DropdownMenu
@@ -69,6 +72,7 @@ import androidx.media3.cast.MediaRouteButton
 import androidx.media3.common.util.UnstableApi
 import com.example.appname.playback.CastRoute
 import com.example.appname.playback.NowPlaying
+import com.example.appname.playback.NowPlayingStatus
 import com.example.appname.playback.PlaybackEngine
 import com.example.appname.playback.SleepMode
 import com.example.appname.playback.SleepState
@@ -270,33 +274,44 @@ fun PlayerSheet(
                 )
                 EventLine(listOf(formatAirDate(episode.airDate), episode.network))
             }
-            now.problem?.let { problem ->
-                Text(
-                    problem,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(top = Spacing.S2.dp),
-                )
-            }
             val live = LocalAppContainer.current.live
             val liveDay by live.day.collectAsState()
             val liveStation by live.station.collectAsState()
             val onAir = liveDay != null || liveStation != null
-            if (onAir) {
-                Text(
-                    listOfNotNull("On the air", liveStation?.let { com.example.appname.data.DisplayVocabulary.genreName(it) }).joinToString(" \u00B7 "),
-                    style = MaterialTheme.typography.labelMedium,
-                    modifier = Modifier.padding(top = Spacing.S2.dp),
-                )
+            val armed = now.sleep as? SleepState.Armed
+            val status = NowPlayingStatus.line(
+                loading = now.playWhenReady && now.buffering && !now.isPlaying,
+                problem = now.problem,
+                onAir = onAir,
+                station = liveStation?.let { com.example.appname.data.DisplayVocabulary.genreName(it) },
+                others = ((room as? RoomStatus.In)?.members ?: 1) - 1,
+                sleep = NowPlayingStatus.sleepText(
+                    armed != null,
+                    armed?.mode == SleepMode.EndOfEpisode,
+                    now.sleepRemainingMs?.let { formatClock(it) },
+                ),
+            )
+            if (status != null) {
+                Row(Modifier.padding(top = Spacing.S2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        status.text,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (status.retry) MaterialTheme.colorScheme.error else LocalContentColor.current,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                    if (status.retry) {
+                        TextButton(onClick = engine::togglePlay, modifier = Modifier.tvFocusMark()) { Text("Try again") }
+                    }
+                }
             }
-            PositionSlider(now, engine, enabled = !guest && !onAir)
+            PositionSlider(now, engine, enabled = NowPlayingStatus.seekable(guest, onAir))
             // On a TV the sheet takes the D-pad on Play or Pause (§9.2); every control wears the ring.
             ClaimTvFocus(playPause, episode.id)
             Row(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.S6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onClick = engine::skipBack, enabled = !guest && !onAir, modifier = Modifier.size(56.dp).tvFocusMark()) {
+                IconButton(onClick = engine::skipBack, enabled = NowPlayingStatus.seekable(guest, onAir), modifier = Modifier.size(56.dp).tvFocusMark()) {
                     Icon(
                         painterResource(androidx.media3.session.R.drawable.media3_icon_skip_back_15),
                         contentDescription = "Back 15 seconds",
@@ -304,7 +319,7 @@ fun PlayerSheet(
                     )
                 }
                 PlayPauseButton(now, engine, filled = true, enabled = true, modifier = Modifier.focusRequester(playPause).tvFocusMark())
-                IconButton(onClick = engine::skipForward, enabled = !guest && !onAir, modifier = Modifier.size(56.dp).tvFocusMark()) {
+                IconButton(onClick = engine::skipForward, enabled = NowPlayingStatus.seekable(guest, onAir), modifier = Modifier.size(56.dp).tvFocusMark()) {
                     Icon(
                         painterResource(androidx.media3.session.R.drawable.media3_icon_skip_forward_30),
                         contentDescription = "Forward 30 seconds",
@@ -321,15 +336,17 @@ fun PlayerSheet(
                 QueueToggle(episode.id, folded = false)
             }
             if (now.upNext.isNotEmpty() && !wide) {
-                HorizontalDivider()
-                Text(
-                    "Up next: ${episodeTitle(now.upNext.first())}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(vertical = Spacing.S3.dp),
-                )
+                var queueOpen by remember { mutableStateOf(false) }
+                TextButton(onClick = { queueOpen = true }, modifier = Modifier.tvFocusMark()) {
+                    Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = null)
+                    Spacer(Modifier.size(Spacing.S2.dp))
+                    Text("Up next")
+                }
+                if (queueOpen) {
+                    ModalBottomSheet(onDismissRequest = { queueOpen = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+                        PlayerQueuePane(now.upNext, onPlay = { engine.play(it); queueOpen = false })
+                    }
+                }
             }
             // Decision 067: at an arc's last part the next story is offered, never started by itself.
             val story = now.nextStory

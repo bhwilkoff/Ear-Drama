@@ -28,17 +28,34 @@ import kotlinx.serialization.json.put
 
 @Serializable data class ReadSeatClaim(@SerialName("seat_key") val seatKey: String, val seat: String)
 
+/** `POST /seat/join` with the PIN on a seat card (PLAYS-DESIGN §12.4): the seat's key, the seat and its class. */
+@Serializable data class ReadSeatJoin(@SerialName("seat_key") val seatKey: String, val seat: Seat, val `class`: Klass) {
+    @Serializable data class Seat(val id: String, val label: String)
+    @Serializable data class Klass(val id: String, val name: String, val under13: Boolean = false)
+}
+
+/** One seat's card: the PIN is shown once, on the page that prints it, and kept nowhere. */
+@Serializable data class ReadSeatCard(val id: String, val label: String, val pin: String)
+
+@Serializable data class ReadCards(val `class`: Klass, val cards: List<ReadSeatCard> = emptyList()) {
+    @Serializable data class Klass(val id: String, val name: String, val code: String? = null)
+}
+
+@Serializable data class ReadSeatPin(val seat: ReadSeatJoin.Seat, val pin: String)
+
 @Serializable data class ReadClassDetail(
     val id: String,
     val name: String,
     val code: String? = null,
     val under13: Boolean = false,
+    /** `card` (the code and the PIN on a seat card) or `name` (the class's names); an older Worker says nothing, which is names. */
+    val access: String = "name",
     @SerialName("school_consent") val schoolConsent: Boolean = false,
     @SerialName("ends_on") val endsOn: String? = null,
     @SerialName("deletes_on") val deletesOn: String? = null,
     val seats: List<Seat> = emptyList(),
 ) {
-    @Serializable data class Seat(val id: String, val label: String, val claimed: Boolean = false)
+    @Serializable data class Seat(val id: String, val label: String, val claimed: Boolean = false, val pin: Boolean = false)
 }
 
 @Serializable data class ReadClassEnd(@SerialName("ends_on") val endsOn: String, @SerialName("deletes_on") val deletesOn: String? = null)
@@ -59,6 +76,9 @@ import kotlinx.serialization.json.put
 interface ReadClassWire {
     suspend fun seatList(code: String): ReadSeatList
     suspend fun seatClaim(code: String, seat: String, move: Boolean): ReadSeatClaim
+
+    /** The class code and the PIN on a seat card; with an empty [pin] it asks which way the class lets a student in (it names nobody). */
+    suspend fun seatJoin(code: String, pin: String): ReadSeatJoin = throw ReadFailure("error")
     suspend fun detail(id: String): ReadClassDetail
     suspend fun progress(id: String): ReadProgress
     suspend fun production(pid: String): ReadProductionInfo
@@ -68,6 +88,15 @@ interface ReadClassWire {
 
     /** A new class code: the old one opens nothing, held seats keep their keys (WORKER.md rotate-code). */
     suspend fun rotateCode(id: String): String = throw ReadFailure("error")
+
+    /** A fresh PIN for every seat no device holds, each shown once (WORKER.md "Seats"). */
+    suspend fun cards(id: String): ReadCards = throw ReadFailure("error")
+
+    /** A new PIN for one seat; the device holding the seat is let go. */
+    suspend fun newPin(id: String, seat: String): ReadSeatPin = throw ReadFailure("error")
+
+    /** `card` or `name`; an under-13 class is refused `seat_cards_required`. */
+    suspend fun setAccess(id: String, access: String): Unit = throw ReadFailure("error")
     suspend fun classProduction(id: String, scriptId: String, revision: String, cast: List<Pair<String, String>>): ReadProductionInfo
 
     /** A class production made from a body of the caller's (an own script's carries its title and `own: true`). */
@@ -115,6 +144,17 @@ class WorkerReadClass(private val worker: WorkerApi) : ReadClassWire {
     override suspend fun seatClaim(code: String, seat: String, move: Boolean) = ShareJson.decodeFromString<ReadSeatClaim>(
         anon(HttpMethod.Post, "$p/seat/claim", buildJsonObject { put("code", code); put("seat", seat); if (move) put("move", true) }),
     )
+
+    override suspend fun seatJoin(code: String, pin: String) = ShareJson.decodeFromString<ReadSeatJoin>(
+        anon(HttpMethod.Post, "$p/seat/join", buildJsonObject { put("code", code); put("pin", pin) }),
+    )
+
+    override suspend fun cards(id: String) = ShareJson.decodeFromString<ReadCards>(signed(HttpMethod.Post, "$p/classes/${enc(id)}/cards", JsonObject(emptyMap())))
+
+    override suspend fun newPin(id: String, seat: String) =
+        ShareJson.decodeFromString<ReadSeatPin>(signed(HttpMethod.Post, "$p/classes/${enc(id)}/seats/${enc(seat)}/pin", JsonObject(emptyMap())))
+
+    override suspend fun setAccess(id: String, access: String) { signed(HttpMethod.Patch, "$p/classes/${enc(id)}", buildJsonObject { put("access", access) }) }
 
     override suspend fun detail(id: String) = ShareJson.decodeFromString<ReadClassDetail>(signed(HttpMethod.Get, "$p/classes/${enc(id)}"))
 
@@ -173,6 +213,23 @@ class WorkerReadClass(private val worker: WorkerApi) : ReadClassWire {
 }
 
 object ReadClass {
+    enum class Way { Card, Names }
+
+    /**
+     * Which way a class lets a student in (PLAYS-DESIGN §12.4), asked as a join with no PIN: it names nobody and writes
+     * nothing. `seat_pin_required` is the PIN door, `seat_required` the names; any other refusal is thrown as it came.
+     */
+    suspend fun classWay(wire: ReadClassWire, code: String): Way = try {
+        wire.seatJoin(code, "")
+        Way.Card
+    } catch (e: ReadFailure) {
+        when (e.code) {
+            "seat_pin_required" -> Way.Card
+            "seat_required" -> Way.Names
+            else -> throw e
+        }
+    }
+
     /** The casting the Worker takes: a whole part as `{ part, seat }`, a range with its `from` and `to`. */
     fun toWire(assignments: List<ReadCore.Assignment>): JsonArray = JsonArray(
         assignments.map { a ->
@@ -204,5 +261,29 @@ object ReadClass {
         script.scopedTo?.let { r -> put("range", buildJsonObject { put("from", r.from); put("to", r.to) }) }
         if (classId != null) { put("kind", "class"); put("class_id", classId) }
         if (productionId != null) put("production_id", productionId)
+    }
+}
+
+/** The seat card door's one decision: what a typed PIN becomes, with one sentence for every state (PLAYS-DESIGN §12.4). */
+object PinDoor {
+    sealed interface Result {
+        data class Seat(val got: ReadSeatJoin) : Result
+
+        /** One line under the field; [clear] empties the field (a wrong PIN). */
+        data class Said(val line: String, val clear: Boolean = false) : Result
+    }
+
+    suspend fun submit(typed: String, online: Boolean, join: suspend (String) -> ReadSeatJoin): Result {
+        val pin = ReadCore.cleanPin(typed) ?: return Result.Said(ReadCore.refusal("seat_pin_required"))
+        if (!online) return Result.Said(ReadCore.refusal("offline"))
+        return try {
+            Result.Seat(join(pin))
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: ReadFailure) {
+            Result.Said(ReadCore.pinLine(e.code), clear = e.code == "seat_pin_wrong")
+        } catch (e: Exception) {
+            Result.Said(ReadCore.pinLine("error"))
+        }
     }
 }

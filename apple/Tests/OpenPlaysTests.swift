@@ -6,7 +6,7 @@ import Testing
 /// reaches a network.
 
 nonisolated final class OpenStub: URLProtocol, @unchecked Sendable {
-    struct Seen: Sendable { let method: String; let path: String; let query: String?; let bearer: String?; let invite: String? }
+    struct Seen: Sendable { let method: String; let path: String; let query: String?; let bearer: String?; let invite: String?; let cachePolicy: URLRequest.CachePolicy }
     nonisolated(unsafe) static var seen: [Seen] = []
     nonisolated(unsafe) static var answer: @Sendable (URLRequest) -> (Int, Data) = { _ in (404, Data()) }
 
@@ -16,7 +16,7 @@ nonisolated final class OpenStub: URLProtocol, @unchecked Sendable {
     override func startLoading() {
         Self.seen.append(Seen(method: request.httpMethod ?? "GET", path: request.url!.path, query: request.url!.query,
                               bearer: request.value(forHTTPHeaderField: "Authorization"),
-                              invite: request.value(forHTTPHeaderField: "x-invite")))
+                              invite: request.value(forHTTPHeaderField: "x-invite"), cachePolicy: request.cachePolicy))
         let (status, data) = Self.answer(request)
         let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
@@ -68,6 +68,13 @@ struct OpenPlaysTests {
         #expect(OpenStub.seen[0].path == "/v1/plays/open/invite")
         #expect(OpenStub.seen[0].query == nil)
         #expect(vault.load() == nil)
+    }
+
+    @Test func theInvitationIsNeverAnsweredFromTheLocalCache() async throws {
+        let body = json(invite)
+        OpenStub.answer = { _ in (200, body) }
+        _ = try await plays.openInvite("TOKEN-0123456789012345")
+        #expect(OpenStub.seen[0].cachePolicy == .reloadIgnoringLocalCacheData)
     }
 
     @Test func aRevokedOrExpiredInviteIsGoneAndAnUnknownOneIsNot() async throws {

@@ -51,6 +51,7 @@ const SHELL = [
   'js/plays-store.js',
   'js/own-core.js',
   'js/own-store.js',
+  'js/script-import.js',
   'js/plays-share.js',
   'js/age-gate.js',
   'js/voice-cast.js',

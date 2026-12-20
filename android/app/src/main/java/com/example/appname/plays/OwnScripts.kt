@@ -160,6 +160,7 @@ object OwnWords {
         "part_has_take" to "A line of this part has a take.", "no_parts" to "No line has a part.", "no_lines" to "No lines.",
         "not_text" to "That is not a text file.", "no_title" to "Add a title.", "title_too_long" to "That title is too long.",
         "no_such_line" to "No line is lit.", "shared" to "This script is shared.",
+        "pdf" to "Copy the text from the PDF and paste it.", "too_big" to "That file is over 5 MB.", "unreadable" to "That file could not be read.",
     )
 
     fun say(code: String): String = REFUSAL[code] ?: "That did not work."

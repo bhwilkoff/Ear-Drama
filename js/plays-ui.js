@@ -628,7 +628,7 @@ const PlaysUI = (() => {
     body.replaceChildren(h.stateBox('empty', { text: 'This ear drama is not in this browser.' }));
   }
 
-  async function renderProduction(body, my, id) {
+  async function renderProduction(body, my, id, given = null) {
     lastDraw = () => renderProduction(body, token, id);
     body.replaceChildren(h.stateBox('loading'));
     let got;
@@ -642,7 +642,7 @@ const PlaysUI = (() => {
     h.setTitle(p.title);
     $('plays-h').textContent = p.title;
     const link = store.share(id);
-    if (link) return renderShared(body, my, p, script, link);
+    if (link) return renderShared(body, my, p, script, link, given);
 
     const refusal = h.el('p', { class: 'caption refusal', role: 'alert' });
     const apply = async (change) => {
@@ -658,7 +658,8 @@ const PlaysUI = (() => {
     };
     const rerender = () => renderProduction(body, token, id);
     const next = C.next(p, script);
-    const partHref = (part) => `?production=${encodeURIComponent(id)}&part=${encodeURIComponent(part)}`;
+    // Record opens at the part's first line without a take, so going on never records a kept line again (walk WT-04).
+    const partHref = (part) => { const at = C.missingLines(p, script, part)[0]; return `?production=${encodeURIComponent(id)}&part=${encodeURIComponent(part)}${at ? `&line=${encodeURIComponent(at)}` : ''}`; };
 
     // One name for every Take part on the sheet (the prototype's "Recording as"), optional as before.
     const performer = h.el('input', { class: 'field-input', type: 'text', name: 'performer', autocomplete: 'name', id: 'pl-performer',
@@ -820,7 +821,8 @@ const PlaysUI = (() => {
       go.disabled = true;
       line.textContent = '';
       try {
-        const rec = await S.share({ api: API.plays, store, local: store.production(p.id), script, displayName: name.value });
+        // The name typed once under Recording as stands for the director too, unless one is typed here (WT-03).
+        const rec = await S.share({ api: API.plays, store, local: store.production(p.id), script, displayName: name.value.trim() || performerName });
         if (rec.unsent) notSent.set(rec.id, rec.unsent);
         else {
           const made = await API.plays.invite(rec.id);
@@ -946,10 +948,11 @@ const PlaysUI = (() => {
     window.addEventListener('online', () => { if (my === token) rerender(); }, { once: true });
   }
 
-  async function renderShared(body, my, p, script, link) {
+  async function renderShared(body, my, p, script, link, given = null) {
     const id = p.id;
     sharedShown = id;
-    const rerender = () => renderProduction(body, token, id);
+    // A record just read (a take's arrival) is drawn as it is: one read a take, not two (walk WT-02, the per-person limit).
+    const rerender = (rec) => renderProduction(body, token, id, rec && rec.id === link.pid && rec.chosen ? rec : null);
     if (!canShare()) {
       const can = API.plays.available();
       body.replaceChildren(h.el('p', { class: 'caption' }, can ? 'Sign in to see this ear drama.' : 'Not available yet.'),
@@ -958,7 +961,7 @@ const PlaysUI = (() => {
       return;
     }
     let rec;
-    try { rec = await API.plays.get(link.pid); } catch (err) {
+    try { rec = given || await API.plays.get(link.pid); } catch (err) {
       if (my !== token) return;
       if (err.code === 'not_found') {
         body.replaceChildren(h.el('p', { class: 'caption refusal' }, S.line(err)), h.el('div', { class: 'actions' }, deleteButton(p)));
@@ -983,7 +986,12 @@ const PlaysUI = (() => {
     };
     const own = S.ownState(rec, me);
     const held = !!own && own.held;
-    const partHref = (part) => `?production=${encodeURIComponent(id)}&part=${encodeURIComponent(part)}`;
+    // Record opens at the part's first line no one has a take for, here or on the Worker (walk WT-04: one who takes a
+    // part over goes on from where it stands, not from its first line).
+    const partHref = (part) => {
+      const at = C.linesFor(script, part).find(l => !rec.chosen[l.id] && C.missingLines(local, script, part).includes(l.id));
+      return `?production=${encodeURIComponent(id)}&part=${encodeURIComponent(part)}${at ? `&line=${encodeURIComponent(at.id)}` : ''}`;
+    };
     const move = (fn) => async () => {
       line.textContent = '';
       try { await fn(); return true; } catch (err) { console.error(err); line.textContent = S.line(err); return false; }
@@ -1168,10 +1176,10 @@ const PlaysUI = (() => {
         return API.plays.inbox(pid);
       },
       onTake: async (got) => {
-        if (mine !== pickupRun) return true;
-        const fresh = await API.plays.get(pid);
-        await S.bringHome({ store, localId: local.id, rec: fresh, script, me, delivered: new Map([[got.take.id, got.bytes]]) });
-        if (mine === pickupRun) rerender();
+        // A take a stopped pickup's poll was still carrying is kept too: every redraw starts a new pickup, and the sender
+        // has marked the take Sent (walk WT-02; RelayCore.receive hands it over for exactly this).
+        const fresh = await S.receivedTake({ store, localId: local.id, read: () => API.plays.get(pid), take: got.take, bytes: got.bytes, script, me });
+        if (mine === pickupRun || sharedShown === local.id) rerender(fresh);
         return true;
       },
       stopOn: (err) => !!(err && (err.left || err.status === 409 || err.status === 503 || err.status === 403 || err.kind === 'unauthorized')),
@@ -1802,7 +1810,7 @@ const PlaysUI = (() => {
   }
 
   /** An invitation: everything is shown signed out; only claiming a part asks for an account. */
-  async function renderInvite(body, helpers) {
+  async function renderInvite(body, helpers, kept = {}) {
     h = helpers;
     watchAccount();
     sharedShown = null;
@@ -1879,7 +1887,12 @@ const PlaysUI = (() => {
                 const { local } = await S.join({ api: API.plays, store, token: tok, part: part.id, displayName: performer.value, script });
                 S.holdInvite(null);
                 h.navigate(`?production=${encodeURIComponent(local.id)}`, true);
-              } catch (err) { console.error(err); line.textContent = S.line(err); go.disabled = false; }
+              } catch (err) {
+                console.error(err);
+                // Someone else took it first: the invitation is drawn again as it stands now, the sentence and the name kept.
+                if (err && err.code === 'not_open' && my === token) { renderInvite(body, helpers, { said: S.line(err), name: performer.value }); return; }
+                line.textContent = S.line(err); go.disabled = false;
+              }
             } }, 'Take part'));
         }
         if (script) return partCard(script, part, { who, voice: !who, ok: pt.status === 'done', status, state: pt.status, actions: acts });
@@ -1902,6 +1915,8 @@ const PlaysUI = (() => {
         ? h.el('label', { class: 'pl-as', for: 'pl-performer' }, h.el('span', { class: 'body' }, 'Recording as'), performer) : null,
       h.el('ul', { class: 'pl-grid', 'aria-label': 'Parts' }, cards), line,
       script ? rightsLine(script) : null].filter(Boolean));
+    if (kept.said) line.textContent = kept.said;
+    if (kept.name) performer.value = kept.name;
     heading.hidden = true;
     const hd = body.querySelector('h1');
     if (hd && document.activeElement === heading) hd.focus({ preventScroll: true });

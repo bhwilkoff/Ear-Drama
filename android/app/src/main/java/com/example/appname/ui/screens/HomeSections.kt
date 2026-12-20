@@ -55,6 +55,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.example.appname.data.EpisodeRow
 import com.example.appname.data.HomeShelf
@@ -72,7 +74,6 @@ import com.example.appname.ui.LocalAppContainer
 import com.example.appname.ui.LocalIsTelevision
 import com.example.appname.ui.LocalOnline
 import com.example.appname.ui.Loadable
-import com.example.appname.ui.OFFLINE_LINE
 import com.example.appname.ui.STATIONS_MEMO
 import com.example.appname.ui.ScreenMemo
 import com.example.appname.ui.SectionHeader
@@ -141,6 +142,9 @@ fun OnAirBlock(
     liveFocus: FocusRequester,
     onSettled: (Boolean) -> Unit,
     onHero: (String?) -> Unit = {},
+    /** The height the last Home's top block took: kept while it loads so nothing below jumps (F13). */
+    reserved: Dp = 0.dp,
+    onHeight: (Int) -> Unit = {},
 ) {
     val container = LocalAppContainer.current
     val online = LocalOnline.current
@@ -193,9 +197,17 @@ fun OnAirBlock(
     val failed = state is LiveLoad.Failed
     LaunchedEffect(failed) { if (failed) haptics(Haptic.Error) }
     when {
-        loading -> RowSpinner()
-        failed -> RowProblem(if (online) "Tonight could not load." else OFFLINE_LINE, onRetry = { attempt += 1 })
+        loading -> if (reserved > 0.dp) {
+            Box(Modifier.fillMaxWidth().height(reserved), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(Modifier.semantics { contentDescription = "Loading" })
+            }
+        } else {
+            RowSpinner()
+        }
+        // Offline, the app-wide line already says so: the block leaves instead of adding a second error.
+        failed -> if (online) RowProblem("Tonight could not load.", onRetry = { attempt += 1 })
         else -> {
+            val density = LocalDensity.current
             val liveDay by container.live.day.collectAsState()
             val liveStation by container.live.station.collectAsState()
             val stations = (state as LiveLoad.Ready).stations
@@ -214,7 +226,7 @@ fun OnAirBlock(
                     else -> container.live.tuneIn(live.evening!!)
                 }
             }
-            Column {
+            Column(Modifier.onSizeChanged { onHeight(with(density) { it.height.toDp().value.toInt() }) }) {
                 if (on != null) {
                     OnAirHero(
                         on, now, (series as? Loadable.Ready)?.value,

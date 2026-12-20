@@ -172,7 +172,7 @@ fun InvitationScreen(onBack: () -> Unit, onOpenProduction: (String) -> Unit) {
             InviteState.Failed(PlaysShare.line(e))
         }
     }
-    LaunchedEffect(token, signedIn) {
+    LaunchedEffect(token, signedIn, attempt) {
         view = null
         val t = token ?: return@LaunchedEffect
         if (signedIn) view = runCatching { sharing.viewInvite(t) }.getOrNull()
@@ -244,6 +244,7 @@ fun InvitationScreen(onBack: () -> Unit, onOpenProduction: (String) -> Unit) {
                                         throw e
                                     } catch (e: Exception) {
                                         error = PlaysShare.line(e)
+                                        if (OpenPlaysView.redrawsOn(e)) attempt++
                                     } finally {
                                         busy = false
                                     }
@@ -297,7 +298,7 @@ fun InviteContent(
     contentPadding: PaddingValues,
 ) {
     // An invitation never goes quiet (PLAYS-DESIGN §2.13 rule 6): every open part is offered whatever else is held.
-    val takeable = { status: String -> status == "open" || status == "silent" }
+    val takeable = OpenPlaysView::takeable
     val speaking = inv.parts.filter { PartID(it.id).isSpeaking }
     val director = inv.members.firstOrNull { it.director }?.name?.takeIf { it.isNotBlank() }
     val facts = listOf(

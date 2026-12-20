@@ -1,287 +1,438 @@
-# Next store version: the paperwork, matched to the app (B23, refreshed for 1.2.x)
+# Next store version: the 1.3.0 submission of iOS, iPadOS, macOS and tvOS
 
-**Status: DRAFT for the next App Store submission of iOS, iPadOS and macOS, refreshed 2026-11-29 from main at
-e2206390 (`AppVersion.xcconfig`: 1.2.4, build 186).** It replaces the draft of 2026-11-24 (main at 1eb78578,
-1.0.170). Nothing here was set in App Store Connect or Play Console, nothing was submitted, and no build was made.
-The words are drafts: the owner approves store words (Decision 060) and the privacy and policy wording is the
-owner's (Decisions 084, 088). A line marked *not verified* is a thing this pass could not read or measure; it is
-named so it is not mistaken for a finding. Proof is `file:line` in this tree unless it says otherwise.
+**Status: DRAFT, written 2026-12-19 from main at 27a2895b (`AppVersion.xcconfig`: 1.2.50, build 232, which becomes 1.3.0).**
+It replaces the draft written for 1.2.4 on 2026-11-29 (kept in git: `git show 27a2895b:docs/store/NEXT-VERSION.md`).
+Live today: iOS and macOS 1.2.9, tvOS 1.2.8 (owner's statement and `SCRATCHPAD.md:36`; *not re-read from App Store
+Connect: this pass read no secret and made no network call*). Nothing here was set in App Store Connect, built,
+dispatched or submitted. The words are drafts: the owner approves store words (Decision 060) and the privacy and
+policy wording is the owner's (Decisions 084, 088). Proof is `file:line` in this tree, or **NOT VERIFIED**.
 
-The two companions written the same day:
+Companions: `docs/store/whats-new-1.3.txt` (iOS, iPadOS, macOS), `docs/store/whats-new-1.3-tvos.txt` (tvOS).
+The Play listing in `docs/store/play/en-US/` is already in the owner's voice; the two stores' words are kept
+consistent in section 9.
 
-- `docs/store/APP-REVIEW-NOTES-1.2.md`: the Notes-field text (3,915 characters), with a proof for every claim.
-- `docs/store/APP-REVIEW-RECORDING-1.2.md`: the shot list for the new screen recording, and the tour's changes.
+## 0. Five things to know before anything else
 
-**What was read live (2026-11-29, read-only, no contact details or secret values copied):**
+1. **CarPlay is not in this release, whatever the request said.** The code builds and is dormant: the entitlements file
+   holds only associated domains, Sign in with Apple and group session (`apple/Resources/EarDrama.entitlements:5-15`),
+   no `com.apple.developer.carplay-audio`; PARITY says "dormant until ... is granted" (`PARITY.md:297`). The What's New
+   therefore says nothing about CarPlay or a car. The notes say so in one line (item 9) because
+   `UIApplicationSupportsMultipleScenes` is now YES on iPhone (`project.yml:137-139`) and a reviewer reading the
+   manifest may ask.
+2. **Siri, Shortcuts, App Intents and Spotlight are NOT built** (`SCRATCHPAD.md` H6 row; DESIGN-AUDIT tick 38 "Siri and
+   App Intents are still not built"). Nothing in any word below promises them.
+3. **`tools/asc_listing.py` already carries the changes the old draft asked for**: `messagingAndChat` is `True`
+   (`tools/asc_listing.py:73`), guns and profanity are `INFREQUENT_OR_MILD` (`:64-72`), `CONTACT` and `SUPPORT_URL` are
+   `support@eardrama.org` and `https://eardrama.org/support/` (`:24-28`, Decision 096). So the age-rating work is to
+   run the tool and read what Connect computes, not to edit it. What Connect holds today is NOT VERIFIED.
+4. **`MakeFlowUITests` does not exist in this tree.** `apple/UITests/` has no such file, and `git log --all -S"MakeFlowUITests"`
+   finds nothing in any of the 101 branches. No XCUITest in the tree touches the microphone check, seat cards, Join,
+   or the Recorded block (`grep -l "Seat\|Microphone\|Recorded\|join-field" apple/UITests/*.swift` returns nothing).
+   The screen recording for 1.3 needs those tours written (section 6). The tour recorder `record_tour.sh` is not
+   in git either (`git ls-files | grep record_tour` is empty).
+5. **A teacher on the web or a 1.3 app makes a class that students on 1.2.x apps cannot join** until they update
+   (DESIGN-AUDIT tick 43: "students on 1.2.x apps cannot join a class a teacher makes on the web until Apple and
+   Android ship the PIN step"). Apple has the PIN step now (`apple/Shared/SeatPinStep.swift:7`, tick 46); a 1.2.9 iPad
+   in a classroom is the case that breaks. The What's New and notes say seat cards plainly; the support page should
+   carry one sentence (owner's words).
 
-| Item | State |
+## 1. What's New for 1.3 (limit 4,000; Apple takes it per platform)
+
+Written in the owner's voice (`BEN.md` sections 3, 4, 6, 10): the wish first, short sentences, no em dashes, no hype,
+no anecdote invented. Every line is a thing that is on main and builds in the cloud; none was seen on a real device
+(every tick in `docs/DESIGN-AUDIT-2026-12.md` says so; the Apple device pass is still to run, `SCRATCHPAD.md` H9).
+Lengths measured with Python `len`: iOS/iPadOS/macOS 957 characters, tvOS 243.
+
+**iOS, iPadOS, macOS** (`docs/store/whats-new-1.3.txt`):
+
+> 1.3 is about making one together. I want a class, or three friends in three towns, to end up with one finished ear drama.
+>
+> Join by code. Record has one field for a reading's code, a class's code or an eardrama.org link. You do not need an account.
+>
+> Parts record at once. Take any open part, put it down when you need to, and pick it up again. A part is done when its last line has a take.
+>
+> A microphone check, once a session. You see the input's name and a level before your first take.
+>
+> Classes have seat cards. A teacher prints one PIN per student, so a class code alone opens nothing. The class page shows how far each seat has come.
+>
+> A finished ear drama says Recorded. Play it, Share it as an M4A named for the play, or Save a Copy.
+>
+> Downloads are a place now: one run with a count, Pause and Resume, Wi-Fi only, your free space, and Undo when you remove one.
+>
+> A link can resume an episode, and Handoff carries an episode or a series to another device.
+
+| Line | Proof (main at 27a2895b) |
 |---|---|
-| `tools/with_asc.sh python3 tools/asc_release.py status` | repo 1.2.4 (186). tvOS live 1.0.137, build 186 VALID. **iOS 1.0.137 is IN_REVIEW** (it had waited since 2026-11-16); macOS 1.0.137 is still WAITING_FOR_REVIEW. Both were submitted with build 138. The status does not print whether build 186 is VALID for iOS and macOS; the App Store build runs of 2026-11-29 succeeded (`gh run list --workflow appstore-build-x27.yml`), *per platform not verified*. |
-| Apple code in build 186 | build 186 was cut at 5bac6178 ("Version 1.2.4 (186)"); `git diff --stat 5bac6178..HEAD -- apple project.yml` is empty, so main's Apple code is build 186's. Radio mode (Decision 094, R7) has reached only the web so far. |
-| Worker secrets (`npx wrangler secret list`, names only) | `IA_S3_ACCESS_KEY`, `IA_S3_SECRET_KEY`, `SESSION_SECRET`. So Publish is open (`worker/src/plays-archive.js:58`, `worker/src/plays.js:988`). **No `APPLE_PRIVATE_KEY`**, and `APPLE_TEAM_ID` and `APPLE_KEY_ID` are empty (`worker/wrangler.toml:21-24`): see section 8 item 1. `SCHOOL_CONSENT_POLICY` is neither a secret nor in `[vars]` (`worker/wrangler.toml:9-24`). |
-| Reports workflow | `reports.yml` ran green on its schedule at 2026-11-28 07:29, 14:52 and 20:13, and 2026-11-29 05:31 and 13:51 Mountain: about every 8 hours, not the hourly cron (`.github/workflows/reports.yml:12`). GitHub runs schedules late; the email still comes. |
-| Catalog | `https://eardrama.org/data/manifest.json` (generated 2026-11-29 18:28 UTC): 73,630 episodes, 4,841 series. Play library: 1,194 plays (BACKLOG-LOOP, 2026-11-25 00:15; *not re-read live*). |
-| App Privacy label | **not readable by API** (`tools/asc_listing.py:2-3`); the 2026-11-24 pass found `appDataUsages` answers 404, *not re-tried*. The owner sets it in the Connect web page. |
-| Age rating, review details, listing | *not re-read*. The 2026-11-24 reads are kept in section 3. |
+| Join by code | one field "Code or link", signed out too: `apple/Shared/JoinField.swift:5-31`, placed on Record `apple/Shared/RecordScreen.swift:21`; a reading's code, a class's code or an eardrama.org link `apple/Core/Plays/JoinCore.swift:37-70` |
+| Parts record at once; put down and pick up; done by itself | Decision 098 (`DECISIONS.md:250`); Apple buttons Take Part and Put Down `apple/Shared/PlaysScreens.swift:575,661,696`; Worker relaxed (`docs/audit/2026-12/BUILD-LEDGER.md`, deployed per tick 19); golden `catalog/tests/golden/part_states.json` |
+| A microphone check, once a session; input name and level | Decision 097 (`DECISIONS.md:233`); `apple/Core/Plays/MicCheck.swift:23-30`, `apple/Shared/MicCheckView.swift:21,41,47`. Not seen on a device |
+| Seat cards: a PIN per student; a code alone opens nothing | Worker `worker/src/plays-seats.js:25-26,43-47,466-487` (salted hash, wrong-PIN limits, `seat_pin_required`); Apple `apple/Shared/SeatPinStep.swift:7`, `apple/Shared/ReadViews.swift:191,405-412` (New PIN, Print Seat Cards), `apple/Shared/RelayViews.swift:85`, `apple/Shared/SeatCardsViews.swift:15-30`; deployed per tick 43 (migration 0015, Worker 341fcae9); Apple per tick 46 (1.2.50). **Not seen on a device; "PDF page count at the UI tier" not tested** (tick 46) |
+| The class page shows how far each seat has come | tick 25 ("progress by seat; '{n} seats have no lines.'"); not re-read in code for this paper: **NOT VERIFIED beyond the tick** |
+| Recorded; Play, Share as an M4A named for the play, Save a Copy | Decision 100 (`DECISIONS.md:288`); `apple/Shared/RecordedBlock.swift:5,111,132,143-149`; `apple/Core/Plays/ProductionProgress.swift:8`; golden `mix_file_name.json`. Not seen on a device |
+| Downloads are a place: a run with a count, Pause and Resume, Wi-Fi only, free space, Undo | `apple/Shared/Downloads.swift:121` (`DownloadsScreen`), `:134` (Find episodes), `:139` (Wi-Fi only), `:176-180` (Remove all), `:234-237` (Cancel Downloads); `docs/audit/2026-12/H5-APPLE-NOTES.md`; tick 46. **The ongoing notification is not built** (tick 46), so the line does not mention one |
+| A link can resume an episode | `apple/Core/Store/DeepLink.swift:7,19-21` (`eardrama://play/{id}` and `/episode/{id}?play=1`); `tools/test_deep_links.mjs` (tick 38) |
+| Handoff carries an episode or a series | `apple/Shared/ListScreens.swift:797,940` (`.userActivity(NSUserActivityTypeBrowsingWeb)`), `apple/App/EarDramaApp.swift:131` (continue). Not tried between two devices |
 
----
+Left out on purpose: CarPlay (section 0, item 1), Siri and App Intents (section 0, item 2), the period radios and Search-as-one-page (they
+shipped in 1.2.x and are in 1.2.9's text), and anything about Android (the Play text is its own).
 
-## 0. When and how 1.2.4 is submitted (what the tools allow)
+**tvOS** (`docs/store/whats-new-1.3-tvos.txt`):
 
-The plan (owner): if iOS and macOS 1.0.137 are approved, or nothing moves by 2026-12-02, submit the current build.
-iOS has moved to IN_REVIEW today, so case A may come first.
+> Play on the Top Shelf picks up where you stopped.
+>
+> A play's tile opens its facts and Show a Reading.
+>
+> Genre in Search shows how many shows each holds, and a decade you set stays on screen.
+>
+> A page that cannot load says so and offers Try Again.
 
-| Case | What the tools do | What it needs |
+| Line | Proof |
+|---|---|
+| Top Shelf Play resumes | `apple/TopShelf/ContentProvider.swift:17`, `apple/Core/TopShelf/TopShelfSnapshot.swift:38-42` (`eardrama://play/{id}`); commit 5372ce2c; not seen on a TV |
+| A play's tile opens its facts and Show a Reading | `apple/tvOS/PlaysBrowse_tvOS.swift:101`, `apple/tvOS/ContentView_tvOS.swift:1164`; tick 38 (I067) |
+| Genre in Search shows counts; a set decade stays visible | the counted chip is `apple/Shared/ListScreens.swift:644` (shared file); that the TV draws it: **NOT VERIFIED beyond tick 38 F9** |
+| A page that cannot load says so and offers Try Again | `apple/tvOS/PlaysBrowse_tvOS.swift:39`, `apple/tvOS/RadioScreen_tvOS.swift:45`; `apple/Shared/EarScreen.swift:54` |
+
+tvOS has no downloads (`apple/Core/Downloads/DownloadStore.swift:1` is `#if os(iOS) || os(macOS)`), no recorder, no
+class page. The tvOS What's New names none of them.
+
+## 2. App Review Notes for 1.3 (limit 4,000 in Connect; kept under 3,900)
+
+**How it is used.** On approval, the fenced text replaces the whole of `docs/store/APP-REVIEW-NOTES.md`, which
+`tools/asc_listing.py:57` writes verbatim into App Review Information for iOS and macOS (`:123`) and asserts at most
+4,000 characters (`:61`). The tvOS text replaces `docs/store/APP-REVIEW-NOTES-TVOS.md` (read at `:58-59`). Then run
+`asc_listing.py` (section 7, step 4). Nothing was written to either file in this pass.
+
+**iOS, iPadOS, macOS: 3859 characters** (3892 if each line break counts as two; ASCII only).
+Re-count: `python3 -c "import re,sys; t=open(sys.argv[1]).read(); print(len(re.search(r'```\n(.*?)\n```', t, re.S).group(1).strip()))" docs/store/NEXT-VERSION.md`
+(the first fence after this heading is the iOS text).
+
+```
+WHAT CHANGED since 1.2.9: a Join field on Record (a reading's code, a class's code or an eardrama.org link); parts that several people record at once; a microphone check; classes with seat cards (a PIN per student) and a class page; a finished ear drama you can play, share as an M4A and save; Downloads as a place; CarPlay code that stays dormant (see 9).
+
+SCREEN RECORDING (2.1): attached, physical iPhone: launch, Search, Record, a microphone check and a take, a read room, a class with seat cards and a student joining by PIN, Report and Block, Sign in with Apple, Delete Account.
+
+1. PURPOSE AND AUDIENCE
+Ear Drama is a free, ad-free place to listen to old-time radio and radio drama from the Internet Archive, and to read, record and publish radio plays. General audience; not in the Kids category.
+
+2. HOW TO REACH EVERYTHING
+Signed out, no account: Home, Search, Library, Downloads, Record (a play, Read, your part, the microphone check, takes on this device), the Join field, and Read Together (Record, any play, Read Together: you lead a room, others join at eardrama.org/read/CODE).
+Signed in: Library, Account. Sign in with Apple is offered first, with Google beneath it (4.8). Use your own Apple ID. There is no demo account and none is needed.
+Class and seat cards (teacher, signed in): Record, Classes, Make a Class, then in Library (Making) open it, paste first names under Seats, Add Names, Print Seat Cards (one PIN per name). A student, signed out, types the class code and PIN in the Join field, or opens eardrama.org/parts on any browser: no account.
+Recorded: when every line has a take, the play shows Recorded with Play, Share and Save a Copy. Publish asks for CC0 consent first.
+
+3. EXTERNAL SERVICES
+archive.org (audio, metadata, published plays); Project Gutenberg texts; eardrama.org on GitHub Pages; GitHub (optional voice files); our Cloudflare Worker and database; Sign in with Apple and Google. No AI service, analytics, ads or payments.
+
+4. REGIONS: the same everywhere.
+
+5. THIRD-PARTY MATERIAL (5.2.3)
+We host no broadcasts; each episode streams from its archive.org record. Since 1.2.9 Download is offered only for recordings with documented rights (LibriVox, US government works, corroborated Creative Commons) and ear dramas people record (CC0); all else streams only. Take-down: eardrama.org/takedown; DMCA agent DMCA-1083942.
+
+6. USER CONTENT (1.2)
+Every member of a shared production has Report (with reasons) and Block; a take or a shared script can be reported. A room's leader can Remove a reader and lock joining. Names pass a server-side filter. A report emails the developer, who removes the content or member; a reported take cannot be published.
+
+7. CHILDREN (1.3, 5.1.1, 5.1.4)
+A child under 13 takes part only as a seat in a teacher's class marked Under 13: no account, email, birth date or photo, a name the teacher types. That class always uses seat cards: a PIN is stored only as a salted hash, shown once, and 12 wrong PINs in 10 minutes close the door. It sends no student recording until the school's approval is recorded, and it never publishes. Outside a class a birth-year question comes before sharing, inviting or publishing; only "under 13 or not" is kept, on the device, per account.
+
+8. RECORDINGS, MICROPHONE, ACCOUNT
+The microphone is asked at the first recording, with a check showing the input and level. A take stays on the device; sent to a director, teacher or room it passes through our server and is not stored. Publishing is 13 and over, CC0, credited by chosen names. Delete Account: Library, Account, Delete Account, confirm; it deletes the account's data on our server.
+
+9. CARPLAY
+The app contains CarPlay screens but the CarPlay entitlement is not enabled, so nothing appears in a car.
+
+BACKGROUND AUDIO (2.5.4): Ear Drama is an audio player; listening continues outside the app.
+```
+
+**tvOS: 2375 characters.**
+
+```
+WHAT CHANGED since 1.2.8: a Top Shelf Play now resumes the episode; a play's tile opens its facts and Show a Reading; Search shows how many shows each genre holds; a page that cannot load offers Try Again.
+
+BACKGROUND AUDIO (Guideline 2.5.4): Ear Drama is an audio player. It plays old-time radio episodes and live radio "stations" (a real broadcast evening played on its own clock), and ear dramas people record in the app. Listening continues outside the app: press the TV button during an episode and the audio keeps playing, with Ear Drama in Now Playing in Control Center, where it can be paused, resumed or skipped. This is why the app declares the "audio" background mode. HOW TO SEE IT: open Ear Drama, choose Listen Live on Home (or any show, an episode, Play), then press the TV button and open Control Center.
+
+1. PURPOSE AND AUDIENCE
+Ear Drama is a free, ad-free place to hear drama made for the ear: old-time radio and radio drama from the Internet Archive, and ear dramas people record from play scripts on iPhone, iPad and Mac. On Apple TV it is for listening: series and episodes with dates and casts, live stations, and a read-along panel that shows the script as a recorded ear drama plays. Apple TV records nothing and has no class page or downloads.
+
+2. HOW TO USE IT (no login needed)
+- Home: "On the air" plays a station (Listen Live).
+- Search: find a show or episode; select an episode and Play.
+- Library: what you played and queued.
+- Show a Reading (on a play's page) shows a code; a leader on iPhone, iPad or Mac types it and the script appears on the TV.
+Signing in (Sign in with Apple, optional) only syncs listening between devices.
+
+3. EXTERNAL SERVICES
+archive.org (audio and public metadata); eardrama.org on GitHub Pages (catalog); our Cloudflare Worker (optional accounts and sync); Sign in with Apple. No analytics, ads, payments or AI service.
+
+4. REGIONS: the same everywhere.
+
+5. THIRD-PARTY MATERIAL
+We host no audio; each episode streams from its archive.org record. Recordings are removed on request at eardrama.org/takedown; Learning is Change, Inc. has a registered DMCA agent (DMCA-1083942).
+
+6. USER CONTENT AND CHILDREN
+Apple TV shows what others made but lets no one post, record or message. Reports and blocking are on iPhone, iPad and Mac. A child under 13 can take part only as a seat in a teacher's class, with no account.
+```
+
+### Proof for each claim in the iOS text
+
+| Claim | Proof |
+|---|---|
+| What changed list | section 1's proofs |
+| A recording is attached and shows these flows | **it does not exist yet**: section 6. Do not submit with this sentence until the clip is attached (`tools/asc_review_attachment.py:30` needs an editable version) |
+| Signed out: Home, Search, Library, Downloads, Record, Join, Read Together | Record has no sign-in gate `apple/Shared/RecordScreen.swift:18-49`; Join signed out `apple/Shared/JoinField.swift:5-8`; Read Together `apple/Shared/PlaysScreens.swift:267`, `apple/Shared/ReadViews.swift:222-246`; PARITY "Account deletion", Decision 057 |
+| Others join a room at eardrama.org/read/CODE | `apple/Core/Store/DeepLink.swift:29-32`; `.well-known/apple-app-site-association:11` |
+| Sign in with Apple first, Google beneath it | `apple/Shared/AccountScreen.swift:66` (`SignInWithAppleButton`), `:176-186` (Google only `if account.isGoogleAvailable`, 44 pt, below); Apple's button also keeps `requestedScopes = []`, no name or email (`:67-69`) |
+| No demo account, none needed | `tools/asc_listing.py:123` (`demoAccountRequired=False`). A reviewer uses their own Apple ID, as 1.2 said (`APP-REVIEW-NOTES-1.2.md`, item 2). The owner gives no password |
+| Class path: Record, Classes, Make a Class; Library (Making); Seats; Add Names; Print Seat Cards | `apple/Shared/RecordScreen.swift:47-48,105-111`; `apple/Shared/SharedPlaysViews.swift:556-653`; `apple/Shared/ListScreens.swift:1592`; `apple/Shared/ReadViews.swift:327-343,405-412` (line numbers shift with every Apple merge; re-grep before pasting) |
+| A student, signed out, types code and PIN in Join, or opens eardrama.org/parts | `apple/Shared/SeatPinStep.swift:7`; `apple/Core/Store/DeepLink.swift:32` (`parts#class=`); Worker `worker/src/plays-seats.js:466` (`POST /v1/plays/seat/join`, no account). **Not run on a device with two clients** |
+| Recorded, Play, Share, Save a Copy; Publish asks CC0 first | section 1; consent `apple/Shared/SharedPlaysViews.swift:637-681` (as read 2026-11-29; **re-grep**) |
+| 5.2.3: Download only for documented rights | `apple/Core/Downloads/DownloadStore.swift:98-104` (`rights == "clean"`); committed e7cd5e40 on 2026-12-01 and 1.2.9 was resubmitted that day (BACKLOG-LOOP 7a953329); reply text `docs/store/APP-REVIEW-5.2.3-REPLY.md`, evidence `APP-REVIEW-5.2.3-EVIDENCE.html` |
+| Reports with reasons, Block, report a take or script | `apple/Shared/SharedPlaysViews.swift:472-517`; `apple/Shared/OwnShareViews.swift:68`; reasons `worker/src/plays.js:86-90` (offensive, harassment, personal_information, not_a_performance, other; script adds copyright); route `plays.js:822-823` |
+| Leader can Remove a reader and lock joining | `apple/Shared/ReadRoomReader.swift:340-351`; `worker/src/read-protocol.js:471-481,544` |
+| Names pass a server-side filter | `worker/src/plays-names.js:37-49`; seats `plays-seats.js:133`; rooms `read-rooms.js:138,213`; credits `plays.js:730-734` |
+| A report emails the developer; a reported take cannot be published | `.github/workflows/reports.yml:4-12,34-35`; `docs/WORKER.md:891-912`; `worker/src/plays.js:760-771`; reports ran about every 8 hours, not hourly (NEXT-VERSION of 2026-11-29; not re-read) |
+| Under 13: seat only, no account, email, birth date or photo | `worker/src/plays-seats.js:120-140`; Decision 084 |
+| Under-13 class always uses seat cards; salted hash; 12 wrong PINs in 10 minutes | `plays-seats.js:25-26,43-45,60`; `PATCH ... access` refuses name access for under 13 with `422 seat_cards_required` (`H7-PORT-NOTES.md` section 1) |
+| No student recording until the school's approval; never publishes | `plays-seats.js:367`; `read-rooms.js:864-871,892`; `plays.js:724`; approval route `plays.js:951-964`. **`SCHOOL_CONSENT_POLICY` is still not in `worker/wrangler.toml` `[vars]`**: the route answers `503 pending_owner_policy` (`plays.js:951`). The sentence is true either way; see section 3, item 1 |
+| Birth-year question; only "under 13 or not", on the device, per account | `apple/Shared/ClassPrivacyViews.swift:170-192`; `apple/Core/Plays/AgeGate.swift:7`; Decision 099 (`DECISIONS.md:267`). `ed.over13` the old key is deleted unread |
+| Microphone asked at first recording, with a check | purpose string `project.yml:161` ("Ear Drama records your part in a play. The recording stays on this device until you share it with a director, a teacher or a room, or publish it."); Mac `ENABLE_RESOURCE_ACCESS_AUDIO_INPUT` `project.yml:160`; check `MicCheck.swift:23-30` |
+| A take passes through the server and is not stored | `worker/src/take-relay.js:1-19` |
+| Publishing 13 and over, CC0, chosen names | `apple/Shared/SharedPlaysViews.swift:111,127`; `plays.js:714-739`; `plays-archive.js:89-95` |
+| Delete Account path | `apple/Shared/AccountScreen.swift:103-110,153` (the confirmation, then Apple's fresh code); `worker/src/account.js:77-101` (every table with a person's rows) |
+| CarPlay screens present, entitlement not enabled | section 0, item 1 |
+| Background audio | `apple/Resources/EarDrama-Info.plist:41-44` |
+
+## 3. The five riskiest review items, and what each needs
+
+1. **Guideline 1.2 with a new, harder surface: a classroom of children behind a code and a PIN.** Seat cards stop a code
+   alone from opening a seat, but a PIN is four digits (`plays-seats.js:47`), a reviewer will try the under-13 class,
+   and the school-approval route cannot be exercised because `SCHOOL_CONSENT_POLICY` is unset (`plays.js:951`). If a
+   reviewer taps School approval and meets "Not open yet." (`apple/Core/Plays/ReadCore.swift:377`) it reads as a
+   half-built safeguard. **Owner: set the policy string, or accept the sentence as written.**
+2. **The attached recording does not exist for 1.3** and no tour covers the new flows (section 0, item 4, and section 6). The 2.1
+   rejection of November 2026 was a missing recording; send 1.3 without one and the same message returns.
+3. **5.1.1(v) account deletion revokes Sign in with Apple tokens only if `APPLE_PRIVATE_KEY` is set.** `wrangler.toml`
+   now has `APPLE_TEAM_ID` and `APPLE_KEY_ID` set (`worker/wrangler.toml:21-24`, a change since 2026-11-29), and the
+   secret's presence is **NOT VERIFIED** (this pass read no secret list). `revokeApple` returns null without all three
+   (`worker/src/account.js:110`). The test is one deletion that answers `apple_token_revoked: true`.
+4. **5.2.3 again on a larger catalog surface.** Downloads is now a first-class place and a bulk run (Remove all,
+   Download series). The clean-only rule is the only gate (`DownloadStore.swift:98-104`). The tvOS listing says
+   "downloads for the car or a flight" (`docs/store/LISTING-DRAFT.md`, Description, tvOS) and tvOS has none
+   (`DownloadStore.swift:1`): a reviewer comparing text to app finds a false claim. **Change the tvOS description
+   before this submission** (owner's words).
+5. **Privacy label and age rating out of step with the app** (sections 4 and 5): the recorded intent in
+   `LISTING-DRAFT.md` still says "audio stays on the device; nothing is uploaded", which is false of 1.2 and 1.3, and
+   the label cannot be read or written by the API. A mismatch between the label and `PrivacyInfo.xcprivacy` is a 5.1.1 rejection.
+   Also 2.1 completeness: seat-card printing on a Mac and iPad was **not seen** on any device, and
+   Apple's TestFlight build 1.2.46 predates it (SCRATCHPAD H9): the first run of 1.3's own new screens may be
+   App Review's.
+
+## 4. App Privacy label: what the app collects now
+
+The owner sets this by hand on the App Privacy page; the API cannot read or write it (`tools/asc_listing.py:2-3`).
+One label covers iOS, iPadOS, macOS and tvOS. **Tracking: No** (`apple/Resources/PrivacyInfo.xcprivacy:25-28`: no
+tracking domains; no ads, analytics or crash SDK). Every row below is Linked to the user, purpose App Functionality.
+
+| Apple data type | Collected? | What it is, in 1.3 | Proof |
+|---|---|---|---|
+| Contact Info > Name | **Yes** | a production's display name, an adult reader's name in a room, a publish credit, and the first names a teacher types for seats | `plays.js:107,173,730-734`; `plays-seats.js:133`; `read-rooms.js:138,276`; manifest `PrivacyInfo.xcprivacy:33` |
+| Contact Info > Email, Phone, Address | No | the email in an Apple or Google token is written nowhere; Apple's button asks for no scopes | `worker/src/auth.js:11-12`; `AccountScreen.swift:67-69` |
+| Identifiers > User ID | **Yes** | our account id and the provider's opaque number | `auth.js:148`; `account.js:25-45`; manifest `:45` |
+| Identifiers > Device ID | No | a device name orders sync; it is not an identifier | `worker/src/sync.js:6,49` |
+| User Content > Audio Data | **Yes** | a published recording on archive.org; a shared or class take passes through the Worker, in memory, not kept | `take-relay.js:1-19`; `plays-archive.js:89-95`; manifest `:57` |
+| User Content > Emails or Text Messages | **Owner's call** (conservative: Yes) | a teacher's note of up to 500 characters shown to one student | `plays-seats.js:34,206`. The manifest folds it into Other User Content; choosing Yes means adding `NSPrivacyCollectedDataTypeEmailsOrTextMessages` to `PrivacyInfo.xcprivacy` in this build |
+| User Content > Other User Content | **Yes** | cast sheets and part holds, class names, Approve or Again marks, report notes, shared own-script text | `0013_own_scripts.sql`; `plays-seats.js:206-223`; `plays.js:795-824`; manifest `:69` |
+| Usage Data > Product Interaction | **Yes, signed in only** | where you stopped, the queue, followed shows; new: sign-out asks Keep or Clear, and Kept rows merge only into the account they last synced to (Decision 099) | `sync.js:93,103,131`; manifest `:81` |
+| Search History, Browsing History | No | search reads static files from eardrama.org and keeps nothing server-side | `apple/Core/Plays/PlaySearch.swift` |
+| Diagnostics, Advertising, Location, Contacts, Health, Financial, Purchases | No | no such SDK or API; no StoreKit import in `apple/` | `PrivacyInfo.xcprivacy`; `project.yml` |
+
+**New in 1.3, and why the rows do not change:**
+- **Seat PINs.** A PIN is four digits, kept as SHA-256 of a per-seat salt and the digits, returned once and never
+  stored on a device (`plays-seats.js:25-26,60`; `H7-PORT-NOTES.md` section 1). It is a credential for a seat, not
+  data about a person; the seat's label is already Name. Wrong-PIN counts are per class (`plays-seats.js:93-107`).
+  *Judgment call for the owner:* none of Apple's types fits a credential held as a hash; leave it unlisted.
+- **The seat key** a student's device holds in the Keychain (cited as `apple/Core/Plays/RelayAcrossTime.swift:194-207` on 2026-11-29; **not re-read**: that file's lines now hold the receiver call): an opaque key, stored on the Worker only as SHA-256 (`plays-seats.js:10`).
+- **The microphone check** keeps one number in memory and writes no room tone (`MicCheck.swift:23-30`); nothing
+  leaves the device.
+- **Downloads** send requests to archive.org like streaming does; no new data.
+- **The age answer** is kept on the device per account and never sent (Decision 099).
+- **Class export** hands the teacher a file (names, casting, progress, take fields, notes; no audio) (`ClassPrivacyViews.swift:77`).
+- **Kokoro voices**: a request to GitHub Releases on a tap (`KokoroModelStore.swift:26`); the privacy page names GitHub
+  only as "requests for the website and catalog files" (`privacy/index.html:120`): owner's wording to make exact.
+
+The summary on the label is **Name, User ID, Audio Data, Other User Content, Product Interaction** (plus Emails or Text
+Messages if chosen). The manifest already lists those five (`PrivacyInfo.xcprivacy:33,45,57,69,81`). Google Play's
+Data safety must say the same things (`docs/store/PLAY-FIRST-RELEASE.md`; compare before submitting). What Connect
+shows today: **NOT VERIFIED**.
+
+## 5. Age rating answers to re-check
+
+`AGE` in `tools/asc_listing.py:63-75` is what the tool writes (`:106`). As the file stands today:
+
+| Question | In `AGE` | Re-check |
 |---|---|---|
-| **A. 1.0.137 approved** | It goes live by itself (`AFTER_APPROVAL`, `docs/APPLE-SUBMISSION-CLI.md:140-145`). Then `asc_release.py ship` creates a new version, attaches the build, sets What's New and submits (`tools/asc_release.py:254-290,416-449`). A second version is not a first version, so What's New is set (`:310-316`; drafts in section 7). | the approved notes in `APP-REVIEW-NOTES.md`, the age rating and the App Privacy label (sections 2, 3), the recording attached |
-| **B. Still waiting on 2026-12-02** | `ship` skips a version in flight and warns "cancel it first" (`tools/asc_release.py:100,274-278,451-457`); no tool in `tools/` cancels a review submission. **Someone must remove 1.0.137 from review in Connect** (an App Store Connect change: the owner's go-ahead). It then reads `DEVELOPER_REJECTED`, which is editable (`:96-97`); `ship` renames it 1.0.137 to 1.2.4 (`:261-270`), attaches build 186 and submits. It is still the app's first iOS and macOS version, so Connect takes no What's New (`:312`). | the same, plus the cancel |
-| **C. 1.0.137 rejected** | `REJECTED` is editable (`:96-97`): as B without the cancel. Read the rejection first. | the same |
-
-In every case, before `ship --submit`: (1) the owner approves `APP-REVIEW-NOTES-1.2.md`, and its fenced text
-replaces `APP-REVIEW-NOTES.md`, which `tools/asc_listing.py:57,123` writes into App Review Information;
-(2) `asc_listing.py` also writes the age rating (`:63-75,106`), so change `AGE` first (section 3);
-(3) the owner sets the App Privacy label by hand (section 2); (4) the recording is attached with
-`tools/asc_review_attachment.py --platform IOS` (and `MAC_OS`), which needs an editable version
-(`tools/asc_review_attachment.py:30`). The build itself is dispatch-only (`appstore-build-x27.yml`; memory
-"App Store build is dispatch-only").
-
----
-
-## 1. What leaves the device, by feature
-
-Who: **A** = a signed-in adult or teen, **T** = a teacher (signed in), **S** = a student seat (no account),
-**R** = a reader in a room (no account).
-
-| Feature (who) | What leaves the device | Where it goes | How long it stays | Proof |
-|---|---|---|---|---|
-| **Sign in and sync** (A, T; Decision 057) | the provider's opaque account number, never the email, name or tokens; a device name; history, queue and follows while signed in | Cloudflare Worker, D1 | until the account is deleted, or 3 idle years after a notice; a refresh session lasts 60 days | `worker/src/auth.js:11-12,32,148`; `worker/src/sync.js:49,93,103,131`; `worker/src/account.js:25-45`; `worker/src/plays-retention.js:33` |
-| **Classes and seats** (T, S; Decisions 082, 084) | the class name, its code, the Under 13 flag, an end date; **names the teacher types** (40 characters, filtered); casting; Approve or Again and **an optional note of up to 500 characters shown to that student alone**; for an under-13 class the school's authorization reference. Never a birth date, email or photo | Worker, D1 | Delete class; the day after the end date (at most 400 days ahead); 12 months idle after a notice; a school's request. A submitted production stays, without seats, notes or casting | `worker/src/plays.js:869-873` (class made), `:908-921` (reference); `worker/src/plays-seats.js:34,120-140,206,320,367`; `worker/src/plays-retention.js:17,32,36,93-119` |
-| **Read rooms** (anyone; Decision 082) | the place in a script, the cast sheet, a random member id and a hashed key, a role and the part held; an adult reader's **typed name** (filtered); a TV's pairing | a Durable Object per room, D1 polling as fallback | deleted when the room ends or 6 idle hours pass; 40 members at most | `worker/src/read-rooms.js:138,213,490,655,684,1041`; `worker/src/read-protocol.js:33,43` |
-| **Removing a reader** (room leader; PLAYS-DESIGN §12.13) | a remove message; joining locks in the same message | the room | with the room | `worker/src/read-protocol.js:471-481,544`; `apple/Shared/ReadRoomReader.swift:301-335` |
-| **Relay of takes** (S, R, A, T) | **the audio of a take**, from the recording device to the director's or teacher's device; the take's fields (line, part, length, rate; no audio) | through the Worker's memory; the fields in D1 | the audio is never written (no R2, D1, KV or Durable Object storage); the fields follow the production or class. A seat key is kept in the Keychain only when a student records at home; in a room, in memory for the app run | `worker/src/take-relay.js:1-19`; `worker/src/plays.js:486-552`; `apple/Core/Plays/ReadSession.swift:8`; `apple/Core/Plays/RelayAcrossTime.swift:194-207` |
-| **Shared productions and Publish** (A, T; Decisions 059, 072, 073, 082, 084) | a hash of an invite token, a display name (may be empty, filtered), parts, the CC0 consent record. **Publish** sends the chosen takes to archive.org as one public item under CC0, credited by the names people chose (a class: its teacher's name) | D1; archive.org (`opensource_audio`) | the item stays on archive.org; a line can be removed one by one. **13 and over only; never an under-13 class; a class needs the teacher's two confirmations; a reported take holds the publish** | `worker/src/plays.js:107,173,386,724-739,748,760-771`; `worker/src/plays-archive.js:42,89-95` |
-| **Shared own scripts** (A, T; Decision 088.4) **new since the last draft** | **the text of a script a person added**, sent once when they share the production (at most 400,000 bytes; 20 per account) | D1 (`play_scripts.body`) | with its production or class, or the account that brought it; the owner can remove it; a report hides it from the reporter. Never published | `worker/migrations/0013_own_scripts.sql:1-15`; `worker/src/plays-own.js:1-41,81`; `worker/src/account.js:34` |
-| **Add a Script, unshared** (Apple since 1.1.0, web, Android) | nothing; the text stays on the device | device | until deleted | `apple/Shared/RecordScreen.swift:70-73`; PARITY row "Add a script" |
-| **Reports and blocks** | the report (target, reason, an optional note of 500 characters) and blocks | D1; the count alone reaches a GitHub issue | until the account that made them goes | `worker/src/plays.js:795-837`; `.github/workflows/reports.yml:4-6`; `privacy/index.html:143` |
-| **The age question** (Decision 084) | nothing: a birth year is asked and only "under 13 or not" is kept, on the device | `UserDefaults` | until cleared | `apple/Core/Plays/AgeGate.swift:3-19`; `apple/Shared/ClassPrivacyViews.swift:167-198` |
-| **Class export** (T) | a file the Worker hands the teacher (labels, casting, progress, take fields, notes; no audio) | the teacher's device | the teacher's file | `apple/Shared/ClassPrivacyViews.swift:77`; Decision 084 "How to apply" |
-| **Kokoro voices** (Decisions 078, 086, 090) | a request for model files, on a person's tap | GitHub Releases | on the device until Delete | `apple/Core/Plays/KokoroModelStore.swift:26` |
-| **Period radios** (Decision 093) **new** | nothing; the choice is on the device, never synced; nothing added to the audio | `UserDefaults` | until changed | `apple/Core/Radios/RadioPrefs.swift:5`; `apple/Shared/RadioView.swift:69-86` |
-| **Sound board** (Decision 091) | nothing of the person's own sounds: they never sync or publish | device | until deleted | Decision 091 "How to apply" |
-| **CarPlay** | nothing: no `carplay-audio` entitlement, so no car scene connects | none | none | `apple/Resources/EarDrama.entitlements` (keys: associated domains, Sign in with Apple, group session); `apple/iOS/CarPlay_iOS.swift:21` |
-
-What the Worker sees and does not keep: the requester's address, counted for a minute by Cloudflare's rate limits
-(`worker/wrangler.toml:39-43`). The apps' other contacts are archive.org, GitHub, eardrama.org, and Wikimedia,
-the Library of Congress and the Smithsonian for pictures (`privacy/index.html:117-122`). Whether Cloudflare keeps
-Worker logs is a dashboard setting, *not verified* (`wrangler.toml` has no `[observability]` block).
-
----
-
-## 2. Apple App Privacy label: what is on record against what 1.2.x needs
-
-**The owner sets these by hand** on the App Privacy page in Connect; no API reads or writes them
-(`tools/asc_listing.py:2-3`). One label covers iOS, iPadOS, macOS and tvOS, so each row takes the widest
-platform. "Current recorded intent" is the last written answer, `docs/store/LISTING-DRAFT.md:140-148`
-("Privacy answers", 2026-10-23); what the Connect page says today is *not verified* and must be read there first.
-
-Apple's rule used here: data is "collected" when it leaves the device and is kept longer than needed to serve the
-request in real time. **Tracking: No** for every row: no ads, no analytics or crash SDK, no data broker
-(`apple/Resources/PrivacyInfo.xcprivacy:25-28`, `NSPrivacyTracking` false, no tracking domains). Every collected
-row below is **Linked to the user: Yes**, **Purpose: App Functionality** only.
-
-| Apple data type | Current recorded intent | What 1.2.x needs | Proof |
-|---|---|---|---|
-| Contact Info > **Name** | not collected | **Collected.** Display names for a production, an adult reader's name in a room, a publish credit name, and **the first names or labels a teacher types for students** | `worker/src/plays.js:107,173,730-734`; `worker/src/plays-seats.js:133`; `worker/src/read-rooms.js:138,276` |
-| Contact Info > Email, Phone, Physical Address, Other | not collected | **Not collected.** The email in an Apple or Google token is written nowhere | `worker/src/auth.js:11-12` |
-| Identifiers > **User ID** | collected, linked, for sync | **Collected** (unchanged): our account id and the provider's opaque number | `worker/src/auth.js:148`; `worker/src/account.js:25-45` |
-| Identifiers > Device ID | not collected | **Not collected.** A device name for ordering sync, never an identifier | `worker/src/sync.js:6,49` |
-| User Content > **Audio Data** | "audio stays on the device in phase 1; nothing is uploaded" | **Collected.** A published recording is kept on archive.org with credits; a shared or class take passes through the Worker (in memory, not kept), and its fields stay | `worker/src/take-relay.js:1-19`; `worker/src/plays-archive.js:89-95`; `worker/src/plays.js:486-552` |
-| User Content > **Emails or Text Messages** | not collected | **Owner's call; conservative answer Collected.** A teacher's note (500 characters) is text from one user to one other; Apple's description of this row includes "the contents of the email or message". The privacy manifest folds it into Other User Content today; choosing Collected here means adding `NSPrivacyCollectedDataTypeEmailsOrTextMessages` to `PrivacyInfo.xcprivacy` in the next build | `worker/src/plays-seats.js:34,206` |
-| User Content > **Other User Content** | not collected | **Collected.** Cast sheets and part claims, class names, Approve or Again marks, report notes, and **the text of a shared own script** | `worker/migrations/0013_own_scripts.sql:7-15`; `worker/src/plays-seats.js:206-223`; `worker/src/plays.js:795-824` |
-| User Content > Photos or Videos, Gameplay Content, Customer Support | not collected | **Not collected** | no route takes them (`worker/src/`) |
-| Usage Data > **Product Interaction** | collected, linked, for sync | **Collected, signed in only** (unchanged): where you stopped, the queue, followed shows | `worker/src/sync.js:93,103,131` |
-| Usage Data > Advertising Data, Other Usage Data | not collected | **Not collected** | no analytics in the app (`PrivacyInfo.xcprivacy:25-28`) |
-| Diagnostics (crash, performance, other) | not collected | **Not collected.** No crash or analytics SDK | same |
-| Search History, Browsing History | not collected | **Not collected.** Search reads static files from eardrama.org and keeps nothing on a server | `apple/Core/Plays/PlaySearch.swift`; manifest `search` block |
-| Location, Contacts, Health and Fitness, Financial Info, Purchases, Sensitive Info, Body | not collected | **Not collected.** The birth year never leaves the device; no location string in `project.yml` | `apple/Core/Plays/AgeGate.swift:3`; no StoreKit import in `apple/` |
-| Tracking | No | **No** | `PrivacyInfo.xcprivacy:25-28` |
-
-So the label's summary changes from "Data Linked to You: User ID, Product Interaction" (the recorded intent) to
-**Name, User ID, Audio Data, Other User Content, Product Interaction**, plus Emails or Text Messages if the
-owner chooses it. No row is "Data Used to Track You".
-
-The privacy manifest already matches the five (`apple/Resources/PrivacyInfo.xcprivacy:29-88`: Name, User ID,
-Audio Data, Other User Content, Product Interaction, each linked, not tracking, App Functionality), and
-`tools/test_built_info_plist.py` holds it. `LISTING-DRAFT.md:140-148` should be rewritten to this table once the
-owner has set the page, so the two do not disagree.
-
-Judgement calls the owner should see: (a) request addresses reach archive.org, GitHub and Cloudflare as they
-reach any host; the label does not list them, and the privacy page names each company
-(`privacy/index.html:117-122`); (b) the Kokoro download is a request to GitHub, which the page describes only as
-"requests for the website and catalog files" (`privacy/index.html:120`); one phrase makes it exact (owner's
-wording); (c) children: the label has no field for them. The under-13 route is a school-authorized class
-(Decision 084; FTC COPPA FAQ N.3), with no account, email or birth date for the child.
-
----
-
-## 3. Apple age rating declaration
-
-`tools/asc_listing.py:63-75` (`AGE`) is the source `asc_listing.py` writes (`:106`). Still as 2026-11-24 found
-it, with one change still not made:
-
-| Question (field) | In `AGE` today | 1.2.x | Proof |
-|---|---|---|---|
-| **Messaging and chat** (`messagingAndChat`) | **false** (`asc_listing.py:73`) | **true.** Users send voice takes and typed text through the app: a teacher's note to a student, takes to a director or teacher, names in a room. Not open chat, but a no is hard to defend | `worker/src/plays-seats.js:206`; `worker/src/take-relay.js:1-6`; `worker/src/read-rooms.js:138` |
-| User-generated content | true | **true** (keep): takes, names, notes, published recordings, shared scripts | `worker/src/plays-own.js:1-23` |
-| Social media | false | **false**: no feeds, follows of people or public profiles | n/a |
-| Age assurance | false | **false**: a neutral birth-year question, nothing verified. Read Connect's help text for this field when answering (*not verified*) | `apple/Core/Plays/AgeGate.swift:3` |
-| Unrestricted web access | false | **false** | `apple/Shared/SourcePages.swift` |
-| Advertising, parental controls, shared location, loot boxes, gambling, contests | false / NONE | **unchanged** | n/a |
-| Guns or other weapons | NONE | **arguable INFREQUENT** (westerns and crime drama; realistic violence is already infrequent). Owner's call | `manifest.json` genres `western`, `mystery` |
-| Realistic violence, horror, mature themes, alcohol | `INFREQUENT_OR_MILD` | **keep** | `asc_listing.py:64-70` |
-| Profanity or crude humor | NONE | NONE is true of what was read; INFREQUENT is the conservative answer for third-party uploads. Owner's call | Decision 055 |
-| Sexual content, medical, gambling | NONE / false | **unchanged** | n/a |
-| Kids age band | not set | **not set**: the app is not in the Kids category (primary ENTERTAINMENT, `asc_listing.py:104`) | n/a |
+| Messaging and chat | **true** (`:73`) | correct: takes and typed text move between users. Read the computed rating after the write: this can raise it (NOT VERIFIED) |
+| User-generated content | true | correct |
+| Social media | false | correct: no feeds, no public profiles |
+| Age assurance | false | a birth-year question that keeps only "under 13 or not" is a gate, not verification; read Connect's help text for this field when answering (NOT VERIFIED) |
+| Unrestricted web access | false | correct: archive.org and source pages open in the system browser (`apple/Shared/SourcePages.swift`) |
+| Guns or other weapons | INFREQUENT_OR_MILD (`:73`) | westerns and crime drama; keep |
+| Realistic violence, horror, mature themes, alcohol | INFREQUENT_OR_MILD | keep |
+| Profanity or crude humor | INFREQUENT_OR_MILD (`:68`) | conservative for third-party uploads; keep (Decision 055) |
+| Advertising, parental controls, loot boxes, gambling, contests, health | false or NONE | unchanged |
+| Kids category | not in it | primary category ENTERTAINMENT (`asc_listing.py:104`) |
 
 The 2026-11-24 read found the submitted version used the newer scale (`INFREQUENT`) while `AGE` says
-`INFREQUENT_OR_MILD`; whether Connect accepts both on save was *not verified*. After saving, read the rating
-Connect computes: messaging may raise it (*not verified*).
+`INFREQUENT_OR_MILD`; whether Connect accepts both on save is **NOT VERIFIED**. The first save after this
+release's version opens is the test: the tool prints Apple's error body verbatim.
 
----
+## 6. Screenshots and demo video
 
-## 4. Google Play (unchanged from 2026-11-24 except the proofs)
+### What exists
+- The captions and the seven iPhone frames were drafted 2026-11-16 for 1.0.133 (`docs/store/LISTING-DRAFT.md`,
+  "Screenshot captions"). They show Home, Now Playing, a series page, the reader, device voices, Stations and the
+  sleep timer. **None shows Join, a held part, the microphone check, seat cards, Recorded or Downloads**: all of
+  1.3's headline. `docs/store/STORE-SCREENSHOTS.md` is a Tidbits page kept as a worked example; its screens are not ours.
+- The compositor is `tools/store_art.py` (raw captures in `build/store-shots/raw/<device>/<screen>.png`; `build/` is not
+  in git, so whether raws exist on this Mac is **NOT VERIFIED**). Upload and staging: `tools/asc_asset_library.py`,
+  `tools/asc_stage_assets.py` (run after `ship` without `--submit`, before submitting).
+- The review recordings: `docs/store/APP-REVIEW-RECORDING.md` (November's) and `APP-REVIEW-RECORDING-1.2.md`. The
+  1.2 shot list's changes 1 to 12 were never made (the tour still resets productions, `AppReviewTourUITests.swift:40`).
 
-*Not re-read in the Console, and Play's Families text was not re-read.* The Android facts still hold:
-permissions `INTERNET`, `ACCESS_NETWORK_STATE`, `WAKE_LOCK`, `FOREGROUND_SERVICE`,
-`FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `RECORD_AUDIO` (`android/app/src/main/AndroidManifest.xml:5-11`);
-`allowBackup` false (`:24`); a media browser service and `automotive_app_desc` (`:113,131`); no Firebase,
-Crashlytics, analytics or ad SDK in `android/app/build.gradle.kts`; `versionCode` 30 (`:123`).
+### Re-shoot from the 1.3 build, on real devices, muted, headless
+Owner rules: real devices only (memory "Real devices only"); automate demos fully, never ask the owner to record
+(memory "Automate store demos fully"); no Device Hub, QuickTime or any Mac window to watch a device (memory "No Mac
+apps for device capture"); no reset door on an owner device without a snapshot (memory "Tap tier erases owner lists");
+read every frame before attaching (memory "Read audit frames myself").
 
-- **Data safety:** the same rows as section 2: Name, User IDs, Voice or sound recordings, Other in-app messages
-  (the teacher's note), App interactions (signed in), Other user-generated content (now including shared script
-  text). Encrypted in transit: yes. Deletion: in the app and at `https://eardrama.org/delete-account/`.
-  Not sold. No independent security review.
-- **Target audience: 13 and over.** The conflict stands: Android has the class's Under 13 switch too (PARITY
-  "Teacher classes"). If the Console's wording makes under-13 use count as a child-directed audience, the
-  Families policy applies. Decide before the next Play production release; *whether Play accepts the
-  school-authorization route is not verified*.
-- **Content rating (IARC):** users interact and share audio and text; no location, purchases or ads.
-- **Android Auto:** a car-capable release waits on Google's car review (PARITY row "Android Auto").
-- Memory "Android: no new Play version until the one in review is approved" still governs any Play upload.
+| Device | Capture path |
+|---|---|
+| iPhone (12, lease `iphone`; Duo, lease `duo`) and iPad | XCUITest through `tools/ios_uitest.py`; frames from `display_evidence` (`tools/ios_uitest.py:238-262`) with `devicectl device capture screenshot`, taken only while Ear Drama runs, a blind frame flagged; launch doors set the state (`apple/Core/Store/LaunchDoors.swift:141-180`: `APP_START_TAB`, `APP_START_PLAY`, `APP_PRODUCTION`, `APP_LIBRARY_SIDE`, `APP_START_SEAT`, `APP_START_READ_ROOM`, `APP_MUTE`); a Debug build (doors are DEBUG only) |
+| Apple TV (lease `atv`, "Ben Bedroom") | `tools/atv_shot.sh atv <png>` (refuses a stale frame; asks the TV if it is on first, wake freely per memory "Wake any device") ; doors via `tools/tv_screenshots.sh` |
+| Mac | `tools/mac-shotset.sh` with `tools/mac_window_shot.swift`: window-id only, never full screen |
 
----
+### The new tours to write (none exists)
+One XCUITest per flow, each printing `TOUR-MARK` lines the cutter uses (the pattern is `AppReviewTourUITests.swift:6-10`):
+1. **Join and the microphone check** (Record, Join field with a reading code, a take; the check sheet with a moving level).
+2. **Parts at once** (two clients: the agent's web client on the Pixel's Chrome or the iPad; Take Part, Put Down).
+3. **Class and seat cards** (sign-in is Apple's own sheet: the owner touches it, as in November; Make a Class, Add Names,
+   Print Seat Cards, then a student on a second client with code and PIN). Needs a separate lease for the second device.
+4. **Recorded** (a short range to its last take, Play, Share sheet, Save a Copy panel, cancelled).
+5. **Downloads** (existing `apple/UITests/DownloadsPlaceUITests.swift` covers the place; add Wi-Fi only and Undo).
+6. The existing tour's Report and Block (`AppReviewModerationUITests.testModeration`), Sign in with Apple and Delete
+   Account (`AppReviewTourUITests`), after the 1.2 recording's change list is done.
+Only three touches need the owner, all Apple's own sheets: "Enable UI Automation" at the start of a run, Apple's sign-in
+sheet, and Apple's re-authorization in Delete Account (`APP-REVIEW-RECORDING-1.2.md` shot 0, 8, 17).
+tvOS needs a short recording too: background audio (the November clip exists; re-shoot on tvOS 27.3 or newer).
 
-## 5. Review notes
+### Frames for the listing (what must be re-shot)
+iPhone and iPad: Join on Record; a play with a held part and Put Down; the class page with seat progress; seat cards;
+Recorded with Play, Share, Save a Copy; Downloads. Mac: the same plus the Print Seat Cards panel. Apple TV: Top Shelf
+resume is outside the app (not capturable); a play's tile with Show a Reading; Search with counts. Captions must be
+the owner's words: no new caption is drafted here.
 
-- **iOS, iPadOS, macOS:** `docs/store/APP-REVIEW-NOTES-1.2.md` (3,915 characters, limit 4,000), replacing
-  the draft that stood here on 2026-11-24. It answers the six 2.1 items (recording, purpose and audience, how to
-  use, external services, regions, third-party material), says how a reviewer reaches classes, seats, read rooms
-  and publishing, and covers user content (1.2) and children (1.3, 5.1.1, 5.1.4). The 2026-11-24 draft's held
-  sentence about reports is now true (088.6 built and seen to email the owner, BACKLOG-LOOP 2026-11-24 18:20)
-  and is in the new text.
-- **tvOS:** not part of this submission (tvOS 1.0.137 is live). When tvOS ships 1.2.x, the 2026-11-24 tvOS text
-  still describes the TV (the shared screen of a read room, Library, Show a Reading, background audio); add the
-  period radio (Decision 093: on a TV it is not the default and draws at ten-foot size) and Search as one page.
-  The text is in git history (`git show 1eb78578:docs/store/NEXT-VERSION.md`, section 5.1). *Not re-run on the
-  Apple TV.*
+## 7. The submit sequence (written only: none of this was run)
 
-## 6. The recording
+All of it is CLI; nobody opens Connect to press Submit (`docs/APPLE-SUBMISSION-CLI.md:15`). **Dispatch needs the
+owner's go-ahead on intent** (the standing auto-mode rule on `appstore-build.yml`). Steps 1 to 3 touch no store.
 
-`docs/store/APP-REVIEW-RECORDING-1.2.md`. Three touches need the owner: "Enable UI Automation" at the start of
-the run, Apple's sign-in sheet, and Apple's re-authorization in Delete Account. Everything else is XCUITest and a
-second client the agent drives. The tour needs twelve changes first, listed there (the capture still uses Device
-Hub, a reset door erases productions, and `todays-play` no longer exists).
+1. **Bump to 1.3.0.** On main, after the last merge: edit `AppVersion.xcconfig` (`MARKETING_VERSION = 1.3.0`, build
+   +1), commit with `git commit -F` and push once after `tools/prepush.sh` says "clear to push".
+2. **Read the state** (read-only):
+   ```
+   tools/with_asc.sh python3 tools/asc_release.py status
+   ```
+   Expect iOS and macOS 1.2.9 and tvOS 1.2.8 live, no version in flight. If one is waiting or in review, `ship` skips it
+   (`docs/APPLE-SUBMISSION-CLI.md:69-82`): stop and read why first.
+3. **Build and upload, no submit.** `submit` defaults to true in the build workflow, so say false:
+   ```
+   gh workflow run appstore-build-x27.yml -f platform=all -f submit=false
+   ```
+   then watch `gh run list --workflow appstore-build-x27.yml` until success. A build is VALID after Apple's processing
+   (10 to 30 minutes, `APPLE-SUBMISSION-CLI.md:71-76`). Dispatch is the only way a build reaches Apple
+   (memory "App Store build is dispatch-only").
+4. **Open each version and attach the build, no submit**, one platform at a time because the notes differ:
+   ```
+   gh workflow run appstore-submit.yml -f mode=ship -f platform=ios -f submit=false -f release_notes="$(cat docs/store/whats-new-1.3.txt)"
+   gh workflow run appstore-submit.yml -f mode=ship -f platform=mac -f submit=false -f release_notes="$(cat docs/store/whats-new-1.3.txt)"
+   gh workflow run appstore-submit.yml -f mode=ship -f platform=tvos -f submit=false -f release_notes="$(cat docs/store/whats-new-1.3-tvos.txt)"
+   ```
+5. **Write the listing fields, age rating and review notes onto the now-editable versions.** First paste the approved
+   text of sections 2 into `docs/store/APP-REVIEW-NOTES.md` and `docs/store/APP-REVIEW-NOTES-TVOS.md`, and fix the tvOS
+   description in `docs/store/LISTING-DRAFT.md` (section 3, item 4). Then:
+   ```
+   tools/with_asc.sh python3 tools/asc_listing.py --dry-run
+   tools/with_asc.sh python3 tools/asc_listing.py
+   ```
+   The tool needs an editable version (`asc_listing.py:111-114` prints "no editable version" and skips), asserts the
+   length limits, and sets contact, support URL, age rating (`:106`) and notes per platform (`:123`). Read the age
+   rating Connect computes.
+6. **Attach the recordings** (after section 6):
+   ```
+   tools/with_asc.sh python3 tools/asc_review_attachment.py --platform IOS --file build/store-video/ear-drama-1.3-ios.mp4 --replace
+   tools/with_asc.sh python3 tools/asc_review_attachment.py --platform MAC_OS --file build/store-video/ear-drama-1.3-mac.mp4 --replace
+   tools/with_asc.sh python3 tools/asc_review_attachment.py --platform TV_OS --file build/store-video/ear-drama-1.3-tvos.mp4 --replace
+   ```
+7. **Screenshots**, if re-shot: `tools/store_art.py`, then `tools/asc_asset_library.py upload`, then
+   `tools/asc_stage_assets.py --version 1.3.0 --batch 2026-12 --uploads uploads.jsonl` (dry-run first).
+8. **Audit, then submit.**
+   ```
+   gh workflow run appstore-submit.yml -f mode=audit -f platform=ios
+   gh workflow run appstore-submit.yml -f mode=ship -f platform=ios -f submit=true -f release_type=AFTER_APPROVAL -f release_notes="$(cat docs/store/whats-new-1.3.txt)"
+   ```
+   and the same for `mac` and `tvos` (audit must end "no blockers found"). Do not submit with a recording of 1.2.
+9. **Read it back**: `tools/with_asc.sh python3 tools/asc_release.py status` shows each platform `WAITING_FOR_REVIEW` with
+   the build it carries. The tool's success message is not evidence (`APPLE-SUBMISSION-CLI.md:36`).
 
----
+Alternative, one dispatch each for what 3 to 8 do: `gh workflow run appstore-build-x27.yml -f platform=ios -f submit=true
+-f notes="$(cat docs/store/whats-new-1.3.txt)"` submits as soon as the build is VALID (`appstore-build-x27.yml:196-211`),
+but it runs before `asc_listing.py` has set the notes, rating and attachment, so use it only for a version that already
+carries them.
 
-## 7. What's New drafts
+## 8. What only the owner can do
 
-Only for case A (section 0): on the app's first iOS or macOS version Connect takes none
-(`tools/asc_release.py:312`). Plain, concrete, nothing a platform lacks (`LISTING-DRAFT.md` rules).
+- **OWNER: approve the words** (sections 1 and 2) and the privacy and policy wording (Decisions 060, 084, 088).
+- **OWNER: set the App Privacy label by hand** in Connect to section 4, and choose Emails or Text Messages (yes or no).
+- **OWNER: touch Apple's three sheets** during the recording (UI Automation, Sign in with Apple, Delete Account's
+  re-authorization).
+- **OWNER: set `SCHOOL_CONSENT_POLICY`** (a policy version string) or accept that School approval answers "Not open yet."
+- **OWNER: confirm `APPLE_PRIVATE_KEY` is set** (a Sign in with Apple key from the developer portal;
+  `docs/WORKER.md:1177`), then one test deletion must answer `apple_token_revoked: true`.
+- **OWNER: the tvOS description**: remove "downloads" from it (owner's words) and approve the privacy page's
+  GitHub phrase (`privacy/index.html:120`).
+- **OWNER: the go-ahead to dispatch** `appstore-build-x27.yml` and the submit workflow. Nobody presses Submit in Connect.
+- **OWNER (or the agent after approval): the support page sentence** that a class made on 1.3 needs students on 1.3.
+- Not the owner's, and not done: Siri, App Intents, Spotlight, and the CarPlay entitlement request status (Apple's answer pending).
 
-**iOS, iPadOS, macOS** (limit 4,000):
+## 9. Keeping the stores' words consistent
 
-> Search and Browse are one Search tab: type to find a show, or use the filters with the field empty.
->
-> Classes. A teacher makes a class, types students' first names, chooses who reads which part, and starts a reading. Students pick their name with the class code. They need no account and no email.
->
-> Read a play together. Everyone in a room sees the same line, on iPhone, iPad, Mac, Android and the web. Do a table read, rehearse with your lines hidden, or record, each person on their own device.
->
-> Record your part at home and send it to your teacher or director when both apps are open. A take passes through our server and is not stored there.
->
-> Add your own script: paste it or open a text file, and Ear Drama proposes the parts. Share it with the people in your production.
->
-> Publish a finished play to the Internet Archive, with everyone's agreement, under the names they chose.
->
-> Period radios on Now Playing: turn one on, and the radio matches the year the show aired. Off by default.
->
-> For teachers: delete a class, change its end date, and export it. A class marked under 13 never publishes.
-
-Each line's proof: Search `apple/iOS/ContentView_iOS.swift:20`; classes `apple/Shared/SharedPlaysViews.swift:556-597`,
-`apple/Shared/ReadViews.swift:327-343`; rooms `apple/Shared/ReadViews.swift:222-246`, modes
-`apple/Shared/ReadRoomReader.swift:178-181`; relay `apple/Core/Plays/RelayAcrossTime.swift`,
-`worker/src/take-relay.js:1-6`; own scripts `apple/Shared/RecordScreen.swift:70-73`,
-`apple/Shared/OwnShareViews.swift:59`; publish `apple/Shared/SharedPlaysViews.swift:119-135`; radios
-`apple/Shared/RadioView.swift:69-86`; class controls `apple/Shared/ClassPrivacyViews.swift:66-85`,
-`worker/src/plays.js:724`.
-
-**tvOS** (when it ships): the 2026-11-24 line, plus "Search is one page, with the filters under the field. A
-period radio can stand in for Now Playing's picture; off by default."
-
----
-
-## 8. What must change before submitting, ranked
-
-1. **Sign in with Apple tokens are never revoked when an account is deleted.** The app sends a fresh
-   authorization code (`apple/Shared/AccountScreen.swift:100-109`) and the Worker would trade it and revoke
-   (`worker/src/account.js:12-16,84-86`), but `revokeApple` returns null unless `APPLE_TEAM_ID`, `APPLE_KEY_ID`
-   and the secret `APPLE_PRIVATE_KEY` are all set (`worker/src/account.js:111`), and none is
-   (`worker/wrangler.toml:21-24`; `wrangler secret list`). Apple asks apps with Sign in with Apple to revoke
-   tokens on account deletion (5.1.1(v)). The rows are deleted either way. **Owner step, no build:** make a Sign
-   in with Apple key in the developer portal, set the two vars and the secret, redeploy, and see
-   `apple_token_revoked: true` on a test deletion. Until then the notes say nothing about revocation.
-2. **The App Privacy label** to section 2, by hand. The recorded intent says audio stays on the device.
-3. **Age rating:** `messagingAndChat` to true in `tools/asc_listing.py:73`, run `asc_listing.py` once the
-   version is editable, then read the computed rating; decide guns and profanity.
-4. **Notes and recording:** approve `APP-REVIEW-NOTES-1.2.md` and copy its text into `APP-REVIEW-NOTES.md`;
-   make the tour changes and record (`APP-REVIEW-RECORDING-1.2.md`). The 1.0.137 notes say "Recordings stay on
-   the device" and that signing in "only syncs listening"; both are false of 1.2.4.
-5. **Remove 1.0.137 from review** if case B applies (section 0). An App Store Connect change: the owner's
-   go-ahead.
-6. **`SCHOOL_CONSENT_POLICY` is unset** (BACKLOG-LOOP "Waiting on the owner"; not a secret, not in `[vars]`): no
-   school approval can be recorded, so an under-13 class takes no student voice and shows "Not open yet."
-   (`apple/Core/Plays/ReadCore.swift:373`). The notes are true either way; set it if the recording should show an
-   approval recorded.
-7. **Delete Account's confirmation understates what goes**: "Your synced history, queue, and follows are deleted
-   from the server" (`apple/Shared/AccountScreen.swift:98`), while classes, productions, reports and shared
-   scripts go too (`worker/src/account.js:25-45`). The privacy page says it fully (`privacy/index.html:61`).
-   Owner's words; needs a build, so it is not a blocker for build 186.
-8. **Privacy page:** the Kokoro phrase (`privacy/index.html:120`), owner's words. Still open from 2026-11-24.
-9. **`LISTING-DRAFT.md` "Privacy answers"** (`:140-148`) still says nothing is uploaded; rewrite to section 2.
-
-Done since 2026-11-24, kept so it is not re-done: reports reach the owner (088.6; `.github/workflows/reports.yml`;
-a planted report emailed the owner, BACKLOG-LOOP 2026-11-24 18:20); the microphone string
-(`project.yml:151`: "... until you share it with a director, a teacher or a room, or publish it."); the privacy
-manifest (`apple/Resources/PrivacyInfo.xcprivacy:1-12,29-88`); Remove and leave in read rooms on Apple
-(`apple/Shared/ReadRoomReader.swift:301-335`; BACKLOG-LOOP 2026-11-24 23:15). A room still has no Report, by
-design (`docs/PLAYS-DESIGN.md` §12.13, line 2012).
-
----
-
-## 9. Measured lengths (2026-11-29)
-
-Counted with Python `len` over the stripped text: the iOS and macOS review notes in `APP-REVIEW-NOTES-1.2.md`
-3,915 characters (3,950 counting each line break as two; limit 4,000); the iOS, iPadOS and macOS What's New in
-section 7, 1,095 characters (limit 4,000). `python3 tools/test_us_english.py` passes with all three files in the
-tree.
+The Play listing (`docs/store/play/en-US/full_description.txt`) says "More than 60,000 old radio dramas" and "More than
+1,100 stage plays"; the App Store description says 73,000 episodes and 800 plays (`LISTING-DRAFT.md`, 2026-11-16).
+The catalog today is 73,630 episodes in 4,841 series (manifest 2026-11-29, as read then; **NOT VERIFIED today**), and the
+play library 1,194 (2026-11-25, not re-read). One set of numbers should reach both stores; the owner chooses which
+(a smaller true number is safer than a larger drifting one). The Play text says "Android Auto"; Apple's says nothing
+about CarPlay: consistent while both are dormant. Both say free, no ads, signing in optional, and the take-down link.
+Play's Data safety and Apple's label must list the same data (section 4).
 
 ## 10. Not verified in this pass
 
-- No flow was run on a device for this paper; every Apple claim is from reading build 186's code. PARITY marks
-  the Apple class privacy controls "not seen on a device".
-- What App Store Connect shows today for the App Privacy label, the age rating and review details (not re-read).
-- Whether build 186 is VALID for iOS and macOS (the status printed it for tvOS only).
-- Whether Cloudflare keeps Worker logs (a dashboard setting).
-- The play library count today (1,194 is the 2026-11-25 figure).
-- Play Console's forms and Play's acceptance of the school-authorization route.
-- The rating Connect computes after `messagingAndChat` changes.
+- Every Apple flow was read in code on main at 27a2895b; none ran on a device (SCRATCHPAD H9: the Apple device pass has
+  not run; the iPhone and iPad are the next jobs).
+- What App Store Connect holds: live versions, the App Privacy label, the age rating, the review details, the listing.
+- Whether build 232 (1.2.50) is VALID on any platform; the last TestFlight upload was 1.2.46 (SCRATCHPAD H9).
+- Whether `APPLE_PRIVATE_KEY`, `IA_S3_*` and `SESSION_SECRET` are set on the Worker (no secret list was read).
+- The class page's seat progress sentence beyond tick 25; the TV's counted Genre chip beyond tick 38.
+- That the seat-card flow works with both clients on one network; PDF page counts; printing from a Mac.
+- Whether the `UIApplicationSupportsMultipleScenes` change (`project.yml:139`) affects the iPad or the Mac.
+- The playlist and catalog counts in section 9.
+- That `docs/store/APP-REVIEW-RECORDING-1.2.md`'s other changes (the 12 tour changes) are still the right list.
+
+## 11. Drift found in other documents (fix when the words are approved)
+
+- `docs/store/LISTING-DRAFT.md`, "Privacy answers" (about lines 140-148): says nothing is uploaded and audio stays on the
+  device. False since 1.2. Rewrite to section 4.
+- `docs/store/LISTING-DRAFT.md`, Description, tvOS: "downloads for the car or a flight". tvOS has none.
+- `docs/store/APP-REVIEW-NOTES.md` (what the live 1.2.9 carries): the 1.0.137 text, "Recordings stay on the device" and
+  "signing in only syncs listening", both false.
+- `docs/store/APP-REVIEW-NOTES-1.2.md`: superseded by section 2 once approved; keep as history, do not paste both.
+- `docs/store/STORE-SCREENSHOTS.md`: Tidbits' page; Ear Drama's real set is `LISTING-DRAFT.md` and `tools/store_art.py`.

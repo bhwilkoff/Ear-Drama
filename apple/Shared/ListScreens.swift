@@ -110,10 +110,12 @@ struct ListenScreen: View {
 
     var body: some View {
         let rows = rows
+        let resume = ResumeCard.pick(continuing) { history.entry(for: $0) }
         PageBody {
+            if let resume { HomeResumeSection(card: resume) }
             HomeOnAirSection(heroKey: $heroKey)
-            if !continuing.isEmpty {
-                continuingRows
+            if continuing.contains(where: { $0.id != resume?.episode.id }) {
+                continuingRows(skipping: resume?.episode.id)
             }
             MadeHereSection(leading: true)
             if catalog.state == .unavailable {
@@ -175,8 +177,8 @@ struct ListenScreen: View {
         }
     }
 
-    private var continuingRows: some View {
-        let rows = ForEach(continuing) { episode in
+    private func continuingRows(skipping resumed: String?) -> some View {
+        let rows = ForEach(continuing.filter { $0.id != resumed }) { episode in
             NavigationLink(value: Route.episode(episode.id)) {
                 EpisodeRowLabel(episode: episode, showSeries: true)
             }
@@ -301,7 +303,6 @@ struct SearchScreen: View {
         guard hasScript else { return all }
         return all.filter { scripted[$0.key]?.contains { plays.has($0) } == true }
     }
-    private var isFiltered: Bool { hasScript || genre != nil || network != nil || decade != nil }
     private var heading: String {
         switch sort {
         case .popular: "Popular"
@@ -532,11 +533,12 @@ struct SearchScreen: View {
                                 .buttonStyle(.borderless)
                                 .font(TypeRamp.caption)
                                 .multilineTextAlignment(.trailing)
+                                .frame(minHeight: Hit.minimum)
                         }
                     }
                     if listed.isEmpty, catalog.state != .unavailable {
-                        EmptyState("Nothing matches", systemImage: "line.3.horizontal.decrease.circle",
-                                   action: .init(title: "Clear Filters") { clear() })
+                        EmptyState(FilterPanel.emptyText(query: ""), systemImage: "line.3.horizontal.decrease.circle",
+                                   action: .init(title: FilterPanel.clearTitle) { clear() })
                             .frame(maxWidth: .infinity)
                     }
                     if sort == .name && !items.isEmpty {
@@ -608,7 +610,7 @@ struct SearchScreen: View {
         }
     }
 
-    private func clear() { filters = SearchFilters(sort: filters.sort) }
+    private func clear() { filters = FilterPanel.cleared(filters) }
 
     /// A facet's choices: every one with the field empty; with words in it, only those the query's matches and the
     /// other filters leave (Decision 092), each with its count, the chosen one always.
@@ -617,89 +619,17 @@ struct SearchScreen: View {
         return allSeries.isEmpty ? nil : SearchNarrowing.browseCounts(allSeries, filters, scripted: scriptedKeys)
     }
 
-    private func choices<T: Hashable>(_ all: [T], _ count: [T: Int]?, chosen: T?) -> [(value: T, count: Int?)] {
-        guard let count else { return all.map { ($0, nil) } }
-        return all.compactMap { v in
-            let n = count[v] ?? 0
-            return n > 0 || v == chosen ? (v, n) : nil
-        }
-    }
-
-    private func counted(_ name: String, _ n: Int?) -> String { n.map { "\(name) (\($0.formatted()))" } ?? name }
-
-    /// Archive Watch's iOS-DESIGN §4.2a: the filters are chips you can see,
-    /// each a native Menu naming its value; Clear leads once anything is set.
+    /// The filters are one control and the chips of what is set (Filters, `FilterPanel`); Sort lives inside it.
     private var chips: some View {
         ScrollView(.horizontal) {
             HStack(spacing: Spacing.s2) {
-                if isFiltered {
-                    Button("Clear") { clear() }
-                        .buttonStyle(.borderless)
-                        .accessibilityLabel("Clear filters")
-                }
-                chip(genre.map(GenreDisplay.name) ?? "Genre", on: genre != nil) {
-                    Picker("Genre", selection: $filters.genre) {
-                        Text("Any genre").tag(String?.none)
-                        ForEach(choices(facets.genres, activeCounts?.genres, chosen: genre), id: \.value) {
-                            Text(verbatim: counted(GenreDisplay.name($0.value), $0.count)).tag(String?.some($0.value))
-                        }
-                    }
-                }
-                chip(decade.map { "\($0)s" } ?? "Decade", on: decade != nil) {
-                    Picker("Decade", selection: $filters.decade) {
-                        Text("Any decade").tag(Int?.none)
-                        ForEach(choices(facets.decades, activeCounts?.decades, chosen: decade), id: \.value) {
-                            Text(verbatim: counted("\($0.value)s", $0.count)).tag(Int?.some($0.value))
-                        }
-                    }
-                }
-                chip(network ?? "Network", on: network != nil) {
-                    Picker("Network", selection: $filters.network) {
-                        Text("Any network").tag(String?.none)
-                        ForEach(choices(facets.networks, activeCounts?.networks, chosen: network), id: \.value) {
-                            Text(verbatim: counted($0.value, $0.count)).tag(String?.some($0.value))
-                        }
-                    }
-                }
-                if hasScript || (activeCounts?.script ?? 1) > 0 {
-                    Button { filters.hasScript.toggle() } label: { chipLabel("Has a script", on: hasScript) }
-                        .buttonStyle(.plain)
-                        .fixedSize()
-                        .accessibilityAddTraits(hasScript ? .isSelected : [])
-                }
-                // An order, not a filter: never filled, never cleared (Archive Watch §4.2a).
-                chip("Sort: \(sort.title)", on: false) {
-                    Picker("Sort", selection: $filters.sort) {
-                        ForEach(SeriesSort.allCases, id: \.self) { Text($0.title).tag($0) }
-                    }
-                }
+                FiltersControl(filters: $filters, genres: facets.genres, decades: facets.decades, networks: facets.networks,
+                               counts: activeCounts)
             }
             .pageBarPadding()
             .padding(.vertical, Spacing.s2)
         }
         .scrollIndicators(.hidden)
-    }
-
-    private func chip<Content: View>(_ title: String, on: Bool, @ViewBuilder content: () -> Content) -> some View {
-        Menu {
-            content()
-        } label: {
-            chipLabel(title, on: on)
-        }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .fixedSize()
-    }
-
-    private func chipLabel(_ title: String, on: Bool) -> some View {
-        Text(verbatim: title)
-            .font(TypeRamp.caption)
-            .padding(.horizontal, Spacing.s3)
-            .padding(.vertical, Spacing.s1)
-            .foregroundStyle(on ? Color.brandOnSecondary : Color.brandText)
-            .background(on ? Color.brandSecondary : Color.brandSurfaceAlt, in: Capsule())
-            .frame(minHeight: Hit.minimum)
-            .contentShape(Rectangle())
     }
 }
 
@@ -1351,8 +1281,8 @@ struct SearchResultsList: View {
                 let mine = filtered ? [] : Self.own(plays.own.rows, matching: query)
                 let people = filtered ? [] : results.people
                 if filtered && results.isEmpty(ignoringPeople: true) {
-                    EmptyState("No matches for “\(query)”", systemImage: "line.3.horizontal.decrease.circle",
-                               action: onClear.map { clear in EmptyState.Action(title: "Clear Filters") { clear() } })
+                    EmptyState(FilterPanel.emptyText(query: query), systemImage: "line.3.horizontal.decrease.circle",
+                               action: onClear.map { clear in EmptyState.Action(title: FilterPanel.clearTitle) { clear() } })
                 } else if results.isEmpty && !foundPlays && mine.isEmpty {
                     EmptyState("No matches for “\(query)”", systemImage: "magnifyingglass")
                 } else {

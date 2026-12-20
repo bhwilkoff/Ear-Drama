@@ -83,7 +83,7 @@ class SharedPlays(
 
     suspend fun share(localId: String, script: PlayScript, name: String?): SharedRecord = withContext(io) {
         val local = store.production(localId) ?: throw PlaysException("not_found")
-        val sent = OwnShare.share(api, wire, store, local, script, name, freezer)
+        val sent = OwnShare.share(api, wire, store, local, script, PlaysShare.directorName(name, local), freezer)
         _links.update { it + (localId to ShareLink(sent.rec.id)) }
         _records.update { it + (localId to sent.rec) }
         sent.unsent?.let { e -> _notSent.update { it + (localId to e) } }

@@ -317,7 +317,9 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   tonight's slot on now, else the first genre station with a playable
   slot, as a `GrammarRow`, then **Listen live**, a filled `Button` in
   ink, and **All stations**, an `OutlinedButton` pushing `Route.Radio`;
-  absent when nothing is on); **Continue** (only with history); no doors
+  absent when nothing is on); **Resume** first of all (H4, walk WK-10: a card, the most recently heard episode
+  that is started and not finished, with the show and the time left, one tap to continue where it stopped; absent when
+  nothing is in progress; `HomeResume`), and Continue then lists the others; **Continue** (only with history); no doors
   (Decision 089, 2026-11-25);
   **Start a show** (`FilterChip`s, "Most downloaded" then each published
   genre, over a `LazyRow` of 220 dp tiles with a Play `IconButton`);
@@ -380,6 +382,15 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   filter chips (`SearchFilterRow`, one row for both), each facet counted over the query's matches with the other facets applied
   (`SearchNarrowing.counts`). *Replaced*: "**§4.2 Browse** (was Series) lists radio series" as a page of its own, with its own
   "Browse" top bar. The rest of this entry describes the empty-field page.
+  *Amended* (H4, December 2026 audit F3, F4, F5, F8, F14): the row is **one filter bar with a state** (`SearchFilterRow`; its rules are
+  `SearchFilterBar`, pure and tested). Left to right: **Clear** while any filter is set (Sort is an order and never counts as
+  one, and Clear leaves it); each set value as a removable `InputChip` ("Remove {value}"); a menu chip each for **Genre**,
+  **Decade**, **Network** and **Sort**, showing its value when set and its name when not; then the **Has a script** toggle.
+  A menu lists only the choices that leave results, each with its count ("Drama (1,204)"), the chosen one kept; the first
+  entry ("All genres") unsets it. Browse's counts are `genreCounts` and `decadeCounts` (`CatalogDatabase`, the same
+  `facetClause` as the list); a typed search's are `SearchNarrowing.counts`, still over the first 10,000 matches, a
+  documented limit. A TV walks the bar by D-pad (every chip wears `tvFocusMark`, ring before click); the A to Z letter jump
+  is its own row. An empty result says why ("No matches for “fog” with these filters.") and offers **Clear filters**.
 - **§4.2 Browse** (was Series) lists radio series; the plays moved to
   Record (§4.9a, Decision 075), so the Kind chip and every clause below
   about plays in Browse are replaced. A Kind chip (Any kind, Series, Plays) and a "Has a script"
@@ -1221,6 +1232,8 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
      session over an audio fake, the gate's transitions, the focus-change mapping). The focus request, the silencing
      callback, the permission dialogs, the wake flag and every TalkBack utterance wait on the Pixel 8a.
 - **§4.21 Your parts and Relay across time** (T6, 2026-11-19; `ui/screens/PartsScreen.kt`, `plays/RelayAcrossTime.kt`). Binding rule: PLAYS-DESIGN §12.11 and Decision 083. **Your parts** is a text button on the room's join screen (`Route.Parts`; not on a TV): the class code, then the names; the key is sealed under an Android Keystore key in `noBackupFilesDir/seats`, the class and name in `home-seats.json`. Each class production shows a part's name and line count with **Record** (the reader's studio on a production kept on this device) and every line with its take's state, as on the web (WEB-DESIGN §4.20 item 2). `RelayHub` holds one `RelaySender` per linked production; the ask, the back-off (5, 10, 20, 40, then 60 s) and the states are RelayCore's. The class page holds each production's pickup while it is open (`ClassInbox`). Roborazzi `android-relay-*` draws the waiting and sent states (`RelayRenderTest`). NOT built: a WorkManager job to send while the app is closed (the sender runs while the app is open, as the ruling says). Free plan (2026-11-23, PLAYS-DESIGN §12.11 item 4): the class page's pickup runs only while the screen is STARTED, stops after 30 minutes with no take and shows **Keep receiving takes** (a `Button` above the page); a backgrounded app makes no retry ask.
+- **§4.21a Seat cards (H7, December 2026; PLAYS-DESIGN §12.4 and §12.12 item 11; `plays/ReadClass.kt` `PinDoor` and `ReadClass.classWay`, `plays/ReadCore.kt` `cleanPin`, `ui/screens/PinStep.kt`, `ui/screens/SeatCardsSheet.kt`, `ui/SeatCardsPrint.kt`, `plays/SeatCardLayout.kt`; held by `SeatCardsTest`).** The student's door asks `POST /v1/plays/seat/join` with the class code and an empty PIN, which names nobody: `seat_pin_required` is the PIN step, `seat_required` today's names. It stands at Your parts (after **Next**), a class room's seat step, a `#class=` link, and Record's Join field, which accepts a class code on either answer. **The PIN step** is one field labeled **PIN** (the number pad, four digits, spaces dropped) and **Join** (Go submits; a progress ring replaces the label while it runs); no class name and no list is drawn before the PIN is right. One line under the field for each state, in the web's words: fewer than four digits "Type the PIN on your card." (no request), offline "You are offline." (no request), "No card has that PIN." (the field empties), "Too many wrong PINs. Ask your teacher.", "Someone is already in on another device. Your teacher can free it.", "No class has that code.", "Too many tries. Try again in a minute.", "Joining is locked."; `error` haptic with each line, `success` on the seat. The seat is kept as before (key in the Keystore vault, class, name and the normalized class code in `home-seats.json`), so a second open of the same class link skips the door; the PIN is held in the field only, never written. **The teacher**: a class made here always asks for `access: "card"` (the Worker forces it under 13); the class page's Seats section adds **New PIN** per seat and **Print seat cards**; the Class section adds **Way in** (two chips, **Seat cards** and **Code and name**, absent under 13). The card page is a bottom sheet (a row a seat with its PIN, **Print**, **Share**, **Done**; "Every seat is on a device." when none is left): the PINs live in the sheet only and Done forgets them and deletes the shared file. **The PDF** is drawn by `android.graphics.pdf.PdfDocument`, eight cards a page (two across, four down, 62 mm tall on 12 mm margins, so A4 and Letter both hold eight), black on white whatever the theme, each card with the class, the seat's name, the PIN large, the QR code of `eardrama.org/parts#class=CODE` from `QrCore`, `eardrama.org/parts` and the code 4 + 4; **Print** hands it to `PrintManager` at the job's paper, **Share** sends it through `ACTION_SEND` from the cache's `share/` folder. Nothing about the cards is logged or kept. NOT built: a device run of the print dialog and the share sheet.
+- **§4.16b The make-flow walk (WT-01 to WT-04; docs/audit/2026-12/WALK-TOGETHER-NOTES.md).** The invitation is read with `Cache-Control: no-store` (`OpenPlaysApi.openInvite`), and a claim lost to someone else (`not_open`) reads the invitation again and draws it as it stands, keeping "This part is taken." and the typed name, so Take part is only ever beside an open or silent part (`OpenPlaysView.takeable`, `redrawsOn`). A take that passed through to the director's device is never written over: `PlaysShare.bringHome` reads the production again just before it writes, and `mergedChosen` keeps a take chosen here that the Worker's record does not show yet until the record chooses one; the record is read once for a take that arrives (`SharedPlays.bringHome`). The director is named for the friends by the Invite form's name, else the name already given to a part on this device (`PlaysShare.directorName`). **Record** on a cast sheet opens a part at its first line with no take here and none chosen on the Worker (`Relay.firstOpenLine`, through `onReplace`), so a person who takes over a part that was put down goes on from where it stands, never from line 1. Held by `MakeFlowWalkTest` and `PlaysShareTest`.
 
 ## §5 The player
 
@@ -1244,6 +1257,12 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   `Modifier.weight(1f)` and at least 48 dp tall, icons and those two
   values only, each with its `contentDescription`; the transcript and
   Radio move to the sheet's top row beside Share; then "Up next".
+  *Amended* (H4, December 2026 audit F2, F20, F24, F30, F37): **one status line** under the title (`NowPlayingStatus`), by
+  precedence: "Loading", the failure with **Try again**, "On the air · {station}", "Listening with N" (the others in the
+  room), the sleep timer ("Sleep in 12:30", "Sleep at the end of this episode"). Live playback offers no seek and the line
+  agrees (`NowPlayingStatus.seekable`). On a phone the queue is an **Up next** button under the controls that opens it in a
+  sheet (`PlayerQueuePane`, a tap plays the row); from 860 dp the pane is already beside the player and the button is left
+  out. *Replaced*: the "Up next: {title}" line.
   **As built (R7e, 2026-11-29):** `PlayerOptionsRow` holds the five; the
   sheet's top row is the transcript (when there is one), Radio and Share
   as `IconButton`s at the right; Add to queue stays a labeled button under
@@ -1553,6 +1572,10 @@ file (`StandInNeverStoredTest`). No analytics.
   and **Remove from Continue** (`UserStore.save` to the end, `UserStore.forget`;
   both sync; there is no Undo yet); Home shows three Continue rows and "All N"
   to Library (F19).
+- **Home draws from disk** (H4, F13): the published shelves and the height the top block last took are kept on disk
+  (`HomeSnapshot`, `ed.home`); a cold start draws the shelves at once and reserves the hero's height while it loads, the
+  fresh read replacing them. The hero's own stations and tonight files were already kept; offline with nothing kept, the
+  hero is absent rather than an error row beside the app-wide offline line.
 - **R10 one Play** (December 2026 audit F10): every Play button on a listening
   page is `PlayButton` (`ui/Components.kt`): the ink fill, the triangle, the
   standard 8 dp icon gap, one line of words. A page does not draw its own.
@@ -1611,7 +1634,14 @@ Bring the next change back to a rule here, or bring a new rule first.
   `plays/OwnScript.kt` (the grammar), `OwnScripts.kt` (what is kept), `EarCore.kt` (what is lit, heard and tapped). Not on a TV:
   no entry, and a script sent to one opens nothing. Full screen, as the reader: the tab bar and the mini player step aside.
   1. **Add a script** (`Route.AddScript`, pushed on Record): a `TopAppBar` with Close and **Next**; an `OutlinedTextField` for
-     the title and one for the text, **Paste** (the clipboard, at the cursor) and **Open a file** (`OpenDocument`, `text/*`).
+     the title and one for the text, **Paste** (the clipboard, at the cursor) and **Open a file** (`OpenDocument`: Word, OpenDocument, RTF,
+     web pages, text, and PDF so that it can say why it is not read; H11). `plays/ScriptImport.kt` is the port of
+     `js/script-import.js`: a `.docx` and `.odt` through `ZipInputStream` and `XmlPullParser` (an entry inflating past 32 MB is
+     refused), an `.rtf` and `.html` by the web's tokenizers, the kind found by its bytes before its name. The text lands in the
+     Script field as if pasted (the title from the file name when the Title is empty) and the count runs. A file over 5 MB says
+     "That file is over 5 MB."; a damaged one "That file could not be read."; a PDF "Copy the text from the PDF and paste it."
+     (no reader of a PDF's text ships with Android). The empty Script field shows `ANNA: Who is there.`, `(A knock.)`,
+     `BEN: Only me.` as its placeholder; Next continues when no part is found.
      A text shared from any app (`ACTION_SEND` `text/plain`, its words or its file) and a text file opened from one
      (`ACTION_VIEW` `text/plain`) land in the inbox the root drains and open the same page; nothing is read past the cap
      (`OwnText`, twice 400,000 bytes), so the cap holds before any parsing. Text over text already there asks "Replace the
@@ -1671,7 +1701,7 @@ Bring the next change back to a rule here, or bring a new rule first.
   9. **A class** (December 2026 audit A03, A07, 2026-12-19): the class page is ordered by the period: the code (Show code, Share link),
      the school's approval, each production as a card (**Start reading**, or **Rejoin reading** while the room it opened this run is held;
      **Casting**; **Open**; **Listen through** once every line is in; the lines recorded by seat), **New production**, takes to review,
-     Seats, Class (Change date, Export class, Delete class, **New code**, which asks first, the old code opens nothing and held seats
+     Seats (a Seat cards class adds **New PIN** to each row and **Print seat cards** under them), Class (Change date, Export class, Delete class, **Way in**, **New code**, which asks "Give the class a new code? The old code stops working.", the old code opens nothing and held seats
      keep their keys). **New production** opens the Record finder in pick mode (`RecordScreen(pick = PlayPick)`: search and facets, the
      teacher's own finished scripts first, no rails, Join or Today's scene) and lands on that production's casting: the cast comes before
      the reading, and starting a reading never makes a second production. A class leader's room bar has **Casting**. A taken seat is

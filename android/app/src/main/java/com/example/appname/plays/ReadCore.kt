@@ -303,6 +303,10 @@ object ReadCore {
         "seat_in_use" to "Someone is already in on another device.",
         "seat_key_required" to "Pick your name again.",
         "seat_required" to "Pick your name.",
+        "seat_pin_required" to "Type the PIN on your card.",
+        "seat_pin_wrong" to "No card has that PIN.",
+        "seat_pin_locked" to "Too many wrong PINs. Ask your teacher.",
+        "seat_cards_required" to "An under-13 class joins by seat card.",
         "part_taken" to "Someone holds that part.",
         "leader_only" to "Only the leader moves the reading.",
         "stale" to "The reading moved on.",
@@ -328,6 +332,12 @@ object ReadCore {
     )
 
     fun refusal(code: String): String = REFUSALS[code] ?: "Ear Drama could not be reached."
+
+    /** A seat card's PIN as typed: four digits, spaces forgiven (PLAYS-DESIGN §12.4); null for anything else. */
+    fun cleanPin(typed: String?): String? = typed.orEmpty().filterNot { it.isWhitespace() }.takeIf { p -> p.length == 4 && p.all { it in '0'..'9' } }
+
+    /** What the PIN door says for a Worker code: a seat in use on a card is the teacher's to free. */
+    fun pinLine(code: String): String = if (code == "seat_in_use") refusal(code) + " Your teacher can free it." else refusal(code)
 
     // ---- The casting board (PLAYS-DESIGN §12.4) ----
 
