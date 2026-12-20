@@ -57,6 +57,12 @@ sealed interface InboxRequest {
     /** A text another app shared or opened here (ANDROID-DESIGN §4.23 item 1): Add a script, with it in the field. Not on a TV. */
     data class AddScript(val incoming: com.example.appname.ui.screens.OwnIncoming) : InboxRequest
 
+    /** `eardrama://resume` (the launcher shortcut, Assistant "play Ear Drama"): [ListenEntry.resolve] turns it into the resuming `play` link. */
+    data object Resume : InboxRequest
+
+    /** `eardrama://listen?show=NAME` (Assistant "play {show}"): [ListenEntry.resolve] names the series on this device, then plays it. */
+    data class PlayShow(val name: String) : InboxRequest
+
     /** The media notification was tapped: Now Playing opens, not just the app. */
     data object OpenPlayer : InboxRequest
 

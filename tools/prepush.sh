@@ -14,6 +14,7 @@ run "agent files"             python3 tools/test_agent_files.py
 run "part states, all stacks" python3 tools/test_part_states_parity.py
 run "words guard"             python3 tools/test_make_words.py
 run "Fire TV manifest"        python3 tools/test_fire_tv_manifest.py
+run "Android shortcuts"       python3 tools/test_android_entry.py
 run "Apple design rules"      python3 tools/test_apple_design_rules.py
 run "no third-party code"     node tools/test_no_third_party_code.mjs
 run "design tokens"           node tools/test_design_tokens.mjs

@@ -9,7 +9,7 @@ import com.example.appname.plays.ReadCore
  * DEEP_LINKS.md's URL shapes, parsed into inbox requests. Every
  * `eardrama://` link has its `https://eardrama.org` twin with the same path:
  * `series/{key}`, `episode/{percent-encoded id}` (`?play=1` resumes it), `play/{id}` (Top Shelf's Play), `person/{id}`, `search?q=&genre=&decade=&network=&script=1&sort=` (`browse` and a bare `series` are the same page),
- * `library`, `parts` (`#class={CODE}`), `read` (the Join field), `read/{CODE}` (`#class={CODE}`), `drama/{id}`, `invite#{token}`. Anything else (the OAuth callback, an unknown
+ * `resume`, `radio`, `record`, `listen?show=` (`eardrama://` only: the launcher shortcuts and Assistant, ListenEntry), `library`, `parts` (`#class={CODE}`), `read` (the Join field), `read/{CODE}` (`#class={CODE}`), `drama/{id}`, `invite#{token}`. Anything else (the OAuth callback, an unknown
  * path) yields nothing, so the app opens where it was. Pure Kotlin, tested
  * without a device.
  */
@@ -43,6 +43,11 @@ object DeepLink {
             "person" -> segments.getOrNull(1)?.let(InboxRequest::Person)
             "search" -> searchOf(query, queryParam(query, "q").orEmpty())
             "drama" -> segments.getOrNull(1)?.let(InboxRequest::Drama)
+            // The launcher shortcuts and Assistant (ListenEntry): `eardrama://` only, not claimed as App Links.
+            "resume" -> if (scheme == SCHEME) InboxRequest.Resume else null
+            "radio" -> if (scheme == SCHEME) InboxRequest.Tab("radio") else null
+            "record" -> if (scheme == SCHEME) InboxRequest.Tab(Tab.Record.name) else null
+            "listen" -> if (scheme == SCHEME) queryParam(query, "show")?.trim()?.takeIf { it.isNotEmpty() }?.let(InboxRequest::PlayShow) else null
             "library" -> InboxRequest.Tab(Tab.Library.name)
             // `/parts#class=CODE`: the class's names, the code riding the fragment as an invite's token does.
             "parts" -> JoinCore.classOfHash(fragment)?.let(InboxRequest::ClassParts) ?: InboxRequest.Parts

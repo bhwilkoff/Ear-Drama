@@ -144,7 +144,7 @@ fun AppRoot(
     // The ONE place the inbox is drained: deep links and test doors alike.
     LaunchedEffect(inbox.size) {
         while (inbox.isNotEmpty()) {
-            val request = inbox.removeAt(0)
+            val request = com.example.appname.navigation.ListenEntry.resolve(inbox.removeAt(0), container.user) { container.catalog.awaitDb() }
             // A link is seen, so the player and the room sheet that cover the pages give way first.
             if (request !is InboxRequest.Tab && request !is InboxRequest.EndDoor) {
                 playerOpen = false
@@ -242,6 +242,7 @@ fun AppRoot(
                     selected = Tab.Record
                     stacks.getValue(Tab.Record).navigateTo(Route.AddScript)
                 }
+                InboxRequest.Resume, is InboxRequest.PlayShow -> Unit
                 InboxRequest.OpenPlayer -> if (container.playback.state.value.episode != null) playerOpen = true
                 InboxRequest.EndDoor -> {
                     container.playback.stop()
