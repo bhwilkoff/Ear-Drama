@@ -36,6 +36,16 @@ class ScriptImportDiagTest {
         return out.toByteArray()
     }
     private fun read(body: String) = (ScriptImport.read(docx(body), "a.docx") as? OwnText.Read)?.text
+    private fun first(xml: String): org.xmlpull.v1.XmlPullParser {
+        val p = Xml.newPullParser()
+        p.setInput(ByteArrayInputStream(xml.toByteArray()), null)
+        while (p.next() != org.xmlpull.v1.XmlPullParser.START_TAG) Unit
+        return p
+    }
+    @Test fun nameIsQualified() = assertEquals("w:p", first("<w:p><w:t>x</w:t></w:p>").name)
+    @Test fun nameIsLocal() = assertEquals("p", first("<w:p><w:t>x</w:t></w:p>").name)
+    @Test fun prefixIsW() = assertEquals("w", first("<w:p><w:t>x</w:t></w:p>").prefix)
+    @Test fun prefixIsNull() = assertEquals(null, first("<w:p><w:t>x</w:t></w:p>").prefix)
     @Test fun eventsPlain() = assertEquals("S:a S:b T:x E:b E:a", events("<a><b>x</b></a>"))
     @Test fun eventsQualified() = assertEquals("S:w:p S:w:t T:x E:w:t E:w:p", events("<w:p xmlns:w=\"w\"><w:t>x</w:t></w:p>"))
     @Test fun eventsDecl() = assertEquals("S:a T:x E:a", events("<?xml version=\"1.0\"?><a>x</a>"))

@@ -152,12 +152,28 @@ object ScriptImport {
         }
     }
 
+    /** The tag as written, `w:p`, whether the parser answers it whole or as a prefix and a local name. */
+    private fun qualified(parser: XmlPullParser): String {
+        val name = parser.name
+        val prefix = parser.prefix
+        return (if (prefix.isNullOrEmpty() || name.contains(':')) name else "$prefix:$name").lowercase()
+    }
+
+    private fun attribute(parser: XmlPullParser, qualified: String): String? {
+        for (i in 0 until parser.attributeCount) {
+            val name = parser.getAttributeName(i)
+            val prefix = parser.getAttributePrefix(i)
+            if ((if (prefix.isNullOrEmpty() || name.contains(':')) name else "$prefix:$name") == qualified) return parser.getAttributeValue(i)
+        }
+        return null
+    }
+
     private fun walk(parser: XmlPullParser, open: (String, XmlPullParser) -> Unit, close: (String) -> Unit, text: (String) -> Unit) {
         var ev = parser.eventType
         while (ev != XmlPullParser.END_DOCUMENT) {
             when (ev) {
-                XmlPullParser.START_TAG -> open(parser.name.lowercase(), parser)
-                XmlPullParser.END_TAG -> close(parser.name.lowercase())
+                XmlPullParser.START_TAG -> open(qualified(parser), parser)
+                XmlPullParser.END_TAG -> close(qualified(parser))
                 XmlPullParser.TEXT, XmlPullParser.CDSECT -> text(parser.text)
             }
             ev = parser.next()
@@ -216,7 +232,7 @@ object ScriptImport {
                         "text:p", "text:h" -> para += 1
                         "text:line-break" -> b.eol()
                         "text:tab" -> b.add("\t")
-                        "text:s" -> if (on("odt-spaces")) b.add(" ".repeat(minOf(200, p.getAttributeValue(null, "text:c")?.toIntOrNull() ?: 1)))
+                        "text:s" -> if (on("odt-spaces")) b.add(" ".repeat(minOf(200, attribute(p, "text:c")?.toIntOrNull() ?: 1)))
                         "table:table-cell", "table:covered-table-cell" -> b.cellOpen()
                     }
                 }
