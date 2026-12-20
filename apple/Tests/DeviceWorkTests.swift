@@ -46,8 +46,8 @@ struct DeviceWorkTests {
         p.add(Take(id: "t-\(id)", lineID: "L1", part: PartID.role("MOLLY"), file: "t-\(id).flac", created: .now, frames: 4_800,
                    sampleRate: 48_000, capture: .direct, heard: [:], loudness: -16, peak: 0.5, bleed: false))
         if reading { p.room = "ABC123" }
-        try plays.store.save(p)
         try FileManager.default.createDirectory(at: plays.store.takesFolder(p.id), withIntermediateDirectories: true)
+        try plays.store.save(p)
         try Data(count: 2_048).write(to: plays.store.takeURL(p, p.takes[0]))
         if let seat {
             try plays.store.setShare(p.id, ProductionShare(pid: "w-\(id)", seat: SeatLink(classID: "class-1", label: seat)))
