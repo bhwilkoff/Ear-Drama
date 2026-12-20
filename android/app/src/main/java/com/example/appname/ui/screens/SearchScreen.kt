@@ -35,7 +35,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.example.appname.data.DisplayVocabulary
 import com.example.appname.data.EpisodeRow
+import com.example.appname.data.SearchFilterBar
 import com.example.appname.data.FilteredSearch
 import com.example.appname.data.SearchFacetCounts
 import com.example.appname.data.SearchResults
@@ -218,17 +220,16 @@ fun SearchScreen(
                             SearchFilterRow(
                                 state,
                                 scriptAvailable = allPlays.isNotEmpty() && (counts.script > 0 || state.hasScript),
-                                networks = counts.networks.entries.sortedWith(compareBy({ -it.value }, { it.key })).take(40)
-                                    .map { it.key to it.value },
-                                decades = counts.decades.keys.sorted(),
-                                genres = counts.genres.keys.sorted(),
+                                genres = SearchFilterBar.choices(counts.genres, filters.genre, { DisplayVocabulary.genreName(it) }),
+                                decades = SearchFilterBar.choices(counts.decades, filters.decade, SearchFilterBar::decadeLabel, compareBy<SearchFilterBar.Choice<Int>> { it.value }),
+                                networks = SearchFilterBar.choices(counts.networks, filters.network, { it }).take(40),
                             )
                         }
                     }
                     if (noMatches) {
                         item(key = "none") {
                             EmptyMessage(
-                                "No matches for “$settled”.",
+                                SearchFilterBar.emptyLine(settled, filters),
                                 action = when {
                                     narrowed -> EmptyAction("Clear filters") { state.clear(); haptics(Haptic.Selection) }
                                     adds -> EmptyAction("Add a script", onAddScript)

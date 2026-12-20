@@ -1,6 +1,7 @@
 package com.example.appname.ui.screens
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -20,7 +21,18 @@ import androidx.lifecycle.Lifecycle
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.Surface
+import androidx.compose.ui.platform.LocalContext
+import com.example.appname.data.HomeResume
+import com.example.appname.data.HomeShelves
+import com.example.appname.data.HomeSnapshot
+import com.example.appname.data.Progress
+import com.example.appname.data.labelItem
+import com.example.appname.ui.GrammarRow
+import com.example.appname.ui.PictureWindow
+import com.example.appname.ui.ScreenMemo
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -54,6 +66,9 @@ import com.example.appname.ui.theme.Spacing
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+
+/** Home's started episodes, most recent first, with where each stopped. */
+private class ContinueData(val progress: List<Progress>, val rows: List<EpisodeRow>)
 
 /** Every broadcast that aired on today's month and day, and the series each belongs to. */
 private data class DayData(val rows: List<EpisodeRow>, val series: Map<String, SeriesRow>)
@@ -99,8 +114,19 @@ fun ListenScreen(
     val today = remember(date) { date.format(DateTimeFormatter.ofPattern("MM-dd")) }
     val dateLabel = remember(date) { date.format(DateTimeFormatter.ofPattern("MMMM d", Locale.US)) }
     // Continue re-runs on every saved position; the rest only on a catalog swap.
+    val context = LocalContext.current
+    // F13: the last Home's shelves are on disk; seed them before the query reads its memo, so Home draws at once.
+    val snapshot = remember {
+        HomeSnapshot.read(context).also { kept ->
+            if (kept != null && ScreenMemo.get<Loadable.Ready<HomeShelves>>("home.shelves") == null) {
+                ScreenMemo.put("home.shelves", Loadable.Ready(kept.shelves))
+            }
+        }
+    }
+    var heroDp by remember { mutableIntStateOf(snapshot?.heroDp ?: 0) }
     val continuing by rememberCatalogQuery(watchUser = true, memo = "home.continue") { db ->
-        db.episodes(container.user.inProgress().map { it.episodeId }).distinctBy { it.id }
+        val progress = container.user.inProgress()
+        ContinueData(progress, db.episodes(progress.map { it.episodeId }).distinctBy { it.id })
     }
     val day by rememberCatalogQuery(today, memo = "home.day") { db ->
         val rows = db.dayRows(today)
@@ -111,10 +137,14 @@ fun ListenScreen(
     var heroKey by remember { mutableStateOf<String?>(null) }
     var picked by rememberSaveable(today) { mutableStateOf<Int?>(null) }
     var allNight by rememberSaveable(today, picked) { mutableStateOf(false) }
-    val cont = (continuing as? Loadable.Ready)?.value.orEmpty()
+    val continueData = (continuing as? Loadable.Ready)?.value
+    val cont = continueData?.rows.orEmpty()
+    val resume = remember(continueData) { continueData?.let { HomeResume.pick(it.progress, it.rows.associateBy { r -> r.id }) } }
+    val rest = cont.filter { it.id != resume?.episode?.id }
     // A show at most once per Home (WEB-DESIGN §4.2r rule 5): each row skips the shows drawn above it, in the order
     // On the air, Start a show, By length, This day in radio. Continue is exempt.
     val published = (shelves as? Loadable.Ready)?.value
+    LaunchedEffect(published, heroDp) { published?.let { HomeSnapshot.write(context, HomeSnapshot.of(it, heroDp)) } }
     val start = remember(published, heroKey) { published?.let { homeChips(it.start, setOfNotNull(heroKey)) } }
     val length = remember(published, start) { published?.let { homeChips(it.length, start?.seen.orEmpty()) } }
     val above = length?.seen ?: setOfNotNull(heroKey)
@@ -136,8 +166,10 @@ fun ListenScreen(
     val liveFocus = remember { FocusRequester() }
     val firstRow = remember { FocusRequester() }
     var liveShown by remember { mutableStateOf<Boolean?>(null) }
-    if (liveShown == true) ClaimTvFocus(liveFocus, true)
-    else if (liveShown == false && cont.isNotEmpty()) ClaimTvFocus(firstRow, cont.first().id)
+    val resumeFocus = remember { FocusRequester() }
+    if (resume != null) ClaimTvFocus(resumeFocus, resume.episode.id)
+    else if (liveShown == true) ClaimTvFocus(liveFocus, true)
+    else if (liveShown == false && rest.isNotEmpty()) ClaimTvFocus(firstRow, rest.first().id)
     Scaffold(
         topBar = {
             TopAppBar(
@@ -149,21 +181,32 @@ fun ListenScreen(
         },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
-            item(key = "live") { OnAirBlock(onOpenStations, onOpenEpisode, liveFocus, onSettled = { liveShown = it }, onHero = { heroKey = it }) }
-            if (cont.isNotEmpty()) {
-                if (cont.size > HOME_CONTINUE) {
+            if (resume != null) {
+                item(key = "resume") {
+                    ResumeCard(resume, onResume = { container.playback.play(resume.episode) }, modifier = Modifier.focusRequester(resumeFocus))
+                }
+            }
+            item(key = "live") {
+                OnAirBlock(
+                    onOpenStations, onOpenEpisode, liveFocus,
+                    onSettled = { liveShown = it }, onHero = { heroKey = it },
+                    reserved = heroDp.dp, onHeight = { heroDp = it },
+                )
+            }
+            if (rest.isNotEmpty()) {
+                if (rest.size > HOME_CONTINUE) {
                     item(key = "cont-h") { SectionHeading("Continue") { TextLink("All ${cont.size}", onClick = onLibrary) } }
                 } else {
                     item(key = "cont-h") { SectionHeader("Continue") }
                 }
                 // R11b: episodes are rows (the series' window, the date, the length, Play).
-                items(cont.take(HOME_CONTINUE), key = { "c|" + it.id }) { row ->
+                items(rest.take(HOME_CONTINUE), key = { "c|" + it.id }) { row ->
                     EpisodeListItem(
                         row,
                         showSeries = true,
                         onOpen = { onOpenEpisode(row.id) },
                         onPlay = { container.playback.play(row) },
-                        modifier = if (row.id == cont.first().id) Modifier.focusRequester(firstRow) else Modifier,
+                        modifier = if (row.id == rest.first().id) Modifier.focusRequester(firstRow) else Modifier,
                     )
                 }
             }
@@ -237,6 +280,37 @@ fun ListenScreen(
 }
 
 private const val MADE_HERE_LEADS = 5
+
+/** Resume: the half-heard episode, first on Home; one tap continues it where it stopped. */
+@Composable
+private fun ResumeCard(card: HomeResume.Card, onResume: () -> Unit, modifier: Modifier = Modifier) {
+    val episode = card.episode
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp),
+    ) {
+        Column {
+            Text(
+                "Resume",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = Spacing.S4.dp, top = Spacing.S3.dp),
+            )
+            GrammarRow(
+                title = episodeTitle(episode),
+                visual = { m -> PictureWindow(episode.seriesWindowArt, episode.seriesName, episode.seriesGenre, m, label = episode.labelItem()) },
+                onOpen = onResume,
+                modifier = modifier,
+                sub = listOf(episode.seriesName, card.left),
+                onPlay = onResume,
+                playDescription = "Resume",
+                description = "Resume: ${episodeTitle(episode)}, ${episode.seriesName}" + (card.left?.let { ", $it" } ?: ""),
+                openLabel = "Resume",
+            )
+        }
+    }
+}
 
 /** Record a play on Home: today's scene with Try a line, Hear it and Read, then this person's open parts. */
 @Composable

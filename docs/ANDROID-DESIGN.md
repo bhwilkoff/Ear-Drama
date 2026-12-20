@@ -317,7 +317,9 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   tonight's slot on now, else the first genre station with a playable
   slot, as a `GrammarRow`, then **Listen live**, a filled `Button` in
   ink, and **All stations**, an `OutlinedButton` pushing `Route.Radio`;
-  absent when nothing is on); **Continue** (only with history); no doors
+  absent when nothing is on); **Resume** first of all (H4, walk WK-10: a card, the most recently heard episode
+  that is started and not finished, with the show and the time left, one tap to continue where it stopped; absent when
+  nothing is in progress; `HomeResume`), and Continue then lists the others; **Continue** (only with history); no doors
   (Decision 089, 2026-11-25);
   **Start a show** (`FilterChip`s, "Most downloaded" then each published
   genre, over a `LazyRow` of 220 dp tiles with a Play `IconButton`);
@@ -380,6 +382,15 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   filter chips (`SearchFilterRow`, one row for both), each facet counted over the query's matches with the other facets applied
   (`SearchNarrowing.counts`). *Replaced*: "**§4.2 Browse** (was Series) lists radio series" as a page of its own, with its own
   "Browse" top bar. The rest of this entry describes the empty-field page.
+  *Amended* (H4, December 2026 audit F3, F4, F5, F8, F14): the row is **one filter bar with a state** (`SearchFilterRow`; its rules are
+  `SearchFilterBar`, pure and tested). Left to right: **Clear** while any filter is set (Sort is an order and never counts as
+  one, and Clear leaves it); each set value as a removable `InputChip` ("Remove {value}"); a menu chip each for **Genre**,
+  **Decade**, **Network** and **Sort**, showing its value when set and its name when not; then the **Has a script** toggle.
+  A menu lists only the choices that leave results, each with its count ("Drama (1,204)"), the chosen one kept; the first
+  entry ("All genres") unsets it. Browse's counts are `genreCounts` and `decadeCounts` (`CatalogDatabase`, the same
+  `facetClause` as the list); a typed search's are `SearchNarrowing.counts`, still over the first 10,000 matches, a
+  documented limit. A TV walks the bar by D-pad (every chip wears `tvFocusMark`, ring before click); the A to Z letter jump
+  is its own row. An empty result says why ("No matches for “fog” with these filters.") and offers **Clear filters**.
 - **§4.2 Browse** (was Series) lists radio series; the plays moved to
   Record (§4.9a, Decision 075), so the Kind chip and every clause below
   about plays in Browse are replaced. A Kind chip (Any kind, Series, Plays) and a "Has a script"
@@ -1246,6 +1257,12 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   `Modifier.weight(1f)` and at least 48 dp tall, icons and those two
   values only, each with its `contentDescription`; the transcript and
   Radio move to the sheet's top row beside Share; then "Up next".
+  *Amended* (H4, December 2026 audit F2, F20, F24, F30, F37): **one status line** under the title (`NowPlayingStatus`), by
+  precedence: "Loading", the failure with **Try again**, "On the air · {station}", "Listening with N" (the others in the
+  room), the sleep timer ("Sleep in 12:30", "Sleep at the end of this episode"). Live playback offers no seek and the line
+  agrees (`NowPlayingStatus.seekable`). On a phone the queue is an **Up next** button under the controls that opens it in a
+  sheet (`PlayerQueuePane`, a tap plays the row); from 860 dp the pane is already beside the player and the button is left
+  out. *Replaced*: the "Up next: {title}" line.
   **As built (R7e, 2026-11-29):** `PlayerOptionsRow` holds the five; the
   sheet's top row is the transcript (when there is one), Radio and Share
   as `IconButton`s at the right; Add to queue stays a labeled button under
@@ -1555,6 +1572,10 @@ file (`StandInNeverStoredTest`). No analytics.
   and **Remove from Continue** (`UserStore.save` to the end, `UserStore.forget`;
   both sync; there is no Undo yet); Home shows three Continue rows and "All N"
   to Library (F19).
+- **Home draws from disk** (H4, F13): the published shelves and the height the top block last took are kept on disk
+  (`HomeSnapshot`, `ed.home`); a cold start draws the shelves at once and reserves the hero's height while it loads, the
+  fresh read replacing them. The hero's own stations and tonight files were already kept; offline with nothing kept, the
+  hero is absent rather than an error row beside the app-wide offline line.
 - **R10 one Play** (December 2026 audit F10): every Play button on a listening
   page is `PlayButton` (`ui/Components.kt`): the ink fill, the triangle, the
   standard 8 dp icon gap, one line of words. A page does not draw its own.
