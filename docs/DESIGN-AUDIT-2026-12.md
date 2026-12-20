@@ -818,6 +818,13 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
 - H4 is now built on web (Filters fold, status line), Android and Apple; resume on Android and Apple, not yet on
   the web (WK-10).
 
+### Tick 56, 2026-12-19 20:20 Mountain: Home resumes on the web too (WK-10; 1.2.58): H4 is on all three platforms
+- `API.resumeCard` and `API.resumeLeft` (the rule Apple's `ResumeCard` uses), a Resume card above On the air,
+  its show added to the Home dedupe set, Continue skipping that episode; three mutants each fail a test; the Home
+  gate seeds a half-heard episode and checks it is first, says the time left, is not repeated by Continue and
+  plays on one press (muted); web-fit green (run 50580900051). Frames read at 375 and 1440 in light and dark. The
+  "Untitled" in the frame is the fixture's null episode title.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

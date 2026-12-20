@@ -155,7 +155,15 @@ web app follows today.
      When neither file has anything on, the block is absent and Continue
      or Start a show leads. The live machinery is Stations' own (§4.9): the same `tuneIn`,
      the same rules (R14).
-  3. **Continue** (`Store.inProgress`): resume rows with Play, drawn only
+  3. **Resume** (December 2026 audit WK-10; Apple's `ResumeCard`, Android's Home resume): the first row
+     on Home when an episode is half heard, above On the air: heading "Resume", one row of the show's
+     window and name, the episode and the time left ("15 min left", "1 hr 5 min left", "Under a minute
+     left"), a progress line, and a Play button that continues from where it stopped. Half heard is
+     `API.resumeCard`: the most recent history entry with a saved place 30 s or more in and more than
+     45 s from the end; finished, unstarted and a place past the end do not count. Absent when nothing
+     is in progress. The Resume episode's show is drawn once: it is seeded into rule 5's `seen`, and
+     Continue skips that episode.
+  3b. **Continue** (`Store.inProgress`): resume rows with Play, drawn only
      when this device has history, directly under On the air. Nothing else
      on Home is personal.
   4. **No doors** (Decision 089, owner 2026-11-25: *"The find a show and record a play buttons on the Home Screen now feel very out of place with the new and improved design. I think we can remove them entirely given the updated purpose of the home page."*). Browse and Record are tabs.
