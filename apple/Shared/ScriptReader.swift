@@ -835,11 +835,12 @@ private struct ReaderScreen: View {
     }
 
     /// The script and, once the reader holds 860 pt with the studio attached, the studio's pane beside it: an
-    /// `ArrangementView` on iOS 27.1 (the open iPhone Duo), a plain side-by-side before it.
+    /// `ArrangementView` on iOS 27.1 (the open iPhone Duo), a plain side-by-side before it and on an iPad, whose portrait window showed no pane
+    /// at all in the arrangement (device pass 2026-12-20).
     @ViewBuilder private var arranged: some View {
         if let studio, wide {
             #if compiler(>=6.4)
-            if #available(iOS 27.1, *) {
+            if #available(iOS 27.1, *), UIDevice.current.userInterfaceIdiom != .pad {
                 ArrangementView { reader } secondary: { pane(studio) }
                     .arrangementViewStyle(.split.axes(.horizontal))
             } else {

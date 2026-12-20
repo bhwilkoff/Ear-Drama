@@ -939,6 +939,17 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   shortcut files in step. Unobserved: nothing run on the Pixel or in Assistant; the Open app feature XML is from
   the docs and may need adjusting.
 
+### Tick 68, 2026-12-20: the iPad pass (D1 to D7 re-pass, MakeFlowUITests 5 of 5 on the iPad; 1.2.72)
+- First run on the iPad Pro 12.9 (1.2.62 debug; the owner enabled UI Automation). Real defects fixed: in portrait
+  the studio opened with no pane and no dock on iOS 27.1 (`ArrangementView` drew no pane), so nothing could be
+  pressed: the iPad now uses the side-by-side layout (Duo and iPhone keep `ArrangementView`); part-card buttons
+  truncated to "P...", "R...", "Le...", "T...": a new `CardVerbs` stacks them, `PlayButtonStyle` scales a label to
+  0.7 before truncating; the studio pane's Record caption wrapped to "Recor/d". Test problems fixed: the mic check
+  asserted the iPhone's words with an iPad headphone route; Join's per-frame dump read 120 elements and the runner
+  died. One unexplained runner death after a rotation back to portrait (no EarDrama crash log). Open: the red
+  "Delete Ear Drama" row (the system's destructive role vs red = recording only: owner call), an empty "Choose a
+  part" pane in portrait. Cloud: build and plays checks green on the branch.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

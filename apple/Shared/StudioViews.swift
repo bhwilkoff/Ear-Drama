@@ -726,7 +726,7 @@ private struct RecordControl: View {
             .accessibilityInputLabels([title])
             .accessibilityIdentifier("studio-record")
             // The control already says this to VoiceOver; read twice it is noise.
-            Text(verbatim: title).font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted).accessibilityHidden(true)
+            Text(verbatim: title).font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted).lineLimit(1).fixedSize().accessibilityHidden(true)
         }
     }
 }

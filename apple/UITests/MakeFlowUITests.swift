@@ -8,7 +8,8 @@ final class MakeFlowUITests: DeviceTestCase {
     private let scenePlay = "gut-46058-1"
 
     private func start(_ env: [String: String]) -> XCUIApplication {
-        launch(["APP_SCRATCH": "1", "APP_DOOR_SECONDS": "900"].merging(env) { $1 })
+        XCUIDevice.shared.orientation = .portrait
+        return launch(["APP_SCRATCH": "1", "APP_DOOR_SECONDS": "900"].merging(env) { $1 })
     }
 
     private func any(_ app: XCUIApplication, _ id: String) -> XCUIElement {
@@ -20,15 +21,11 @@ final class MakeFlowUITests: DeviceTestCase {
     /// A frame and what is on it, as text, so a step can be read twice.
     private func snap(_ app: XCUIApplication, _ name: String) {
         shot(app, name)
-        var lines: [String] = []
-        for b in app.buttons.allElementsBoundByIndex.prefix(60) where b.exists && !b.label.isEmpty { lines.append("B[\(b.identifier)] \(b.label)") }
-        for t in app.staticTexts.allElementsBoundByIndex.prefix(60) where t.exists && !t.label.isEmpty { lines.append("T \(t.label)") }
-        for f in app.textFields.allElementsBoundByIndex.prefix(8) where f.exists { lines.append("F[\(f.identifier)] \(f.placeholderValue ?? "") = \(f.value ?? "")") }
-        let a = XCTAttachment(string: lines.joined(separator: "\n"))
+        let tree = app.debugDescription
+        let a = XCTAttachment(string: tree)
         a.name = "ui-\(name)"
         a.lifetime = .keepAlways
         add(a)
-        print("UI \(name):\n" + lines.joined(separator: "\n"))
     }
 
     /// The system's microphone prompt, if one is up.
@@ -102,12 +99,19 @@ final class MakeFlowUITests: DeviceTestCase {
             allowMicrophone()
         }
 
-        let facts = label(app, "Cues are shown, not played")
-        XCTAssertTrue(facts.waitForExistence(timeout: 15), "the microphone check: no headphones, cues shown")
+        // The route decides the words: headphones on (an iPad often has a cabled or paired set) show "Headphones" and no
+        // cue note; none show "No Headphones" and "Cues are shown, not played."
+        let route = label(app, "Headphones")
+        XCTAssertTrue(route.waitForExistence(timeout: 15), "the microphone check: the route as a fact")
         snap(app, "director-6-mic-check-0s")
         sleep(3)
         snap(app, "director-7-mic-check-3s")
-        XCTAssertTrue(label(app, "iPhone Microphone").exists, "the input's name")
+        if label(app, "No Headphones").exists {
+            XCTAssertTrue(label(app, "Cues are shown, not played").exists, "no headphones: cues shown, not played")
+        } else {
+            XCTAssertFalse(label(app, "Cues are shown, not played").exists, "headphones: the cue note is absent")
+        }
+        XCTAssertTrue(label(app, "(iPhone|iPad) Microphone").exists, "the input's name")
         XCTAssertFalse(label(app, "No sound from this microphone").exists, "a live microphone is not called dead")
         let startBtn = app.buttons["Start Recording"].firstMatch
         XCTAssertTrue(wait(startBtn, "isEnabled == true", timeout: 10, "Start Recording after the meter moved"))

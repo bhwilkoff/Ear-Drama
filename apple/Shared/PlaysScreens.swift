@@ -655,7 +655,7 @@ struct LocalPartCard: View {
             case .recording:
                 HeldPartActions(silent: part.id.isSpeaking ? nil : leaveSilent, putDown: putDown, leads: lead.leadsRecord(part.id), record: open)
             case .open, .silent:
-                HStack(spacing: Spacing.s2) {
+                CardVerbs {
                     if !part.id.isSpeaking, state.status == .open {
                         Button("Leave Silent", action: leaveSilent).buttonStyle(.play(.way))
                     }
@@ -694,6 +694,18 @@ struct LocalPartCard: View {
     }
 }
 
+/// A card's verbs in a row, stacked when the card is too narrow for their labels (an iPad's split column showed "P..", "R..").
+struct CardVerbs<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Spacing.s2) { content }
+            VStack(alignment: .leading, spacing: Spacing.s2) { content }
+        }
+    }
+}
+
 /// A held part's buttons: Record in ink, Put Down beside it; on a Mac Put Down and Leave Silent are the row's menu
 /// (macOS-DESIGN §4.5d item 1).
 struct HeldPartActions: View {
@@ -703,7 +715,7 @@ struct HeldPartActions: View {
     let record: () -> Void
 
     var body: some View {
-        HStack(spacing: Spacing.s2) {
+        CardVerbs {
             #if os(macOS)
             Button("Record", action: record).buttonStyle(.play(leads ? .ink : .way))
             if putDown != nil || silent != nil {
