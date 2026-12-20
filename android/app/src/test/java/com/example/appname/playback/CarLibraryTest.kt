@@ -45,7 +45,8 @@ class CarLibraryTest {
         catalog: CatalogDatabase? = db,
         followed: List<String> = emptyList(),
         stations: suspend () -> List<CarStation> = { emptyList() },
-    ) = CarLibrary({ user.inProgress().map { it.episodeId } }, rows, { downloaded }, budgetMs, { catalog }, { followed }, stations)
+        queued: List<String> = emptyList(),
+    ) = CarLibrary({ user.inProgress().map { it.episodeId } }, rows, { downloaded }, budgetMs, { catalog }, { followed }, stations, { queued })
 
     private val tabs = listOf("Continue", "Stations", "Browse", "Downloads")
 
@@ -89,6 +90,22 @@ class CarLibraryTest {
         user.save("gone|1950-01-01", 300_000, 1_800_000) // not in this catalog
         val ids = library().children(CarLibrary.CONTINUE)!!.map { it.id }.toSet()
         assertEquals(setOf("sus|1943-01-07", "cp|1944-01-07"), ids)
+    }
+
+    @Test fun `Up next opens under Continue only while something is queued`() = runBlocking {
+        user.save("sus|1943-01-07", 600_000, 1_800_000)
+        assertTrue("control: nothing queued, no folder", library().children(CarLibrary.CONTINUE)!!.none { it.id == CarLibrary.UP_NEXT })
+        val lib = library(queued = listOf("cp|1944-01-07", "sus|1943-05-25"))
+        val folder = lib.children(CarLibrary.CONTINUE)!!.single { it.id == CarLibrary.UP_NEXT }
+        assertTrue(folder.browsable)
+        assertEquals("Up next", folder.title)
+        assertEquals(listOf("cp|1944-01-07", "sus|1943-05-25"), lib.children(CarLibrary.UP_NEXT)!!.map { it.id })
+        assertEquals(emptyList<String>(), problems(lib))
+    }
+
+    @Test fun `a folder of one episode says 1 episode`() {
+        assertEquals("1 episode", CarLibrary.countOf(1, "episode"))
+        assertEquals("2 episodes", CarLibrary.countOf(2, "episode"))
     }
 
     @Test fun `a playable item carries title, subtitle and its art path`() = runBlocking {

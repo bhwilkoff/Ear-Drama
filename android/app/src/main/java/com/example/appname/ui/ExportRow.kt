@@ -53,6 +53,7 @@ fun ExportRow(modifier: Modifier = Modifier) {
     var open by rememberSaveable { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     var pending by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
 
     fun write(uri: android.net.Uri?) {
         if (uri == null) return
@@ -62,6 +63,25 @@ fun ExportRow(modifier: Modifier = Modifier) {
             }
             failed = !ok
             if (ok) open = false
+        }
+    }
+
+    // The gather reads the catalog, plays and sounds: one at a time, and a failure is the same sentence as a failed save.
+    fun gathered(text: suspend () -> String, then: () -> Unit) {
+        if (busy) return
+        busy = true
+        failed = false
+        scope.launch {
+            try {
+                pending = text()
+                then()
+            } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                failed = true
+            } finally {
+                busy = false
+            }
         }
     }
 
@@ -113,11 +133,13 @@ fun ExportRow(modifier: Modifier = Modifier) {
                 if (failed) Text("The file could not be saved.", color = MaterialTheme.colorScheme.error)
                 val day = LocalDate.now()
                 FilledTonalButton(
-                    onClick = { scope.launch { pending = gather().json(); saveJson.launch("ear-drama-$day.json") } },
+                    onClick = { gathered({ gather().json() }) { saveJson.launch("ear-drama-$day.json") } },
+                    enabled = !busy,
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("Save everything (JSON)") }
                 OutlinedButton(
-                    onClick = { scope.launch { pending = gather().historyCsv(); saveCsv.launch("ear-drama-history-$day.csv") } },
+                    onClick = { gathered({ gather().historyCsv() }) { saveCsv.launch("ear-drama-history-$day.csv") } },
+                    enabled = !busy,
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("Save history (CSV)") }
             }

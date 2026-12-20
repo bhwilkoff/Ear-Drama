@@ -292,9 +292,13 @@ fun AppRoot(
         stack.navigateTo(if (row.done) Route.Script(row.id) else row.episode?.let { Route.Ear(it) } ?: Route.OwnParts(row.id))
     }
 
+    val undoHost = androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() }
+    val undoScope = androidx.compose.runtime.rememberCoroutineScope()
+    val undoBar = androidx.compose.runtime.remember { UndoBar(undoHost, undoScope) }
     CompositionLocalProvider(
         LocalPlayerMuted provides muted,
         LocalAppContainer provides container,
+        LocalUndoBar provides undoBar,
         com.example.appname.ui.screens.LocalOpenProduction provides (if (container.isTelevision) null else openProduction),
         LocalOnline provides online,
         com.example.appname.ui.screens.LocalReadNav provides com.example.appname.ui.screens.ReadNav(
@@ -546,6 +550,7 @@ fun AppRoot(
                             }
                         },
                     )
+                    androidx.compose.material3.SnackbarHost(undoHost, Modifier.align(androidx.compose.ui.Alignment.BottomCenter))
                 }
                 // Below the screens, so it never sits under the status bar (edge to edge).
                 if (!reading) {

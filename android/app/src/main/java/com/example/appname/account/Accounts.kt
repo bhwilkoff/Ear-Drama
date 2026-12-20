@@ -122,7 +122,7 @@ class Accounts(
             } catch (e: Exception) {
                 println("Accounts: ${e.javaClass.simpleName}: ${e.message}")
                 _notice.value = when (e) {
-                    is WorkerException -> "The server answered ${e.status}."
+                    is WorkerException -> workerNotice(e.status)
                     is IOException -> "No connection to the server."
                     else -> "That did not finish."
                 }
@@ -131,4 +131,11 @@ class Accounts(
             }
         }
     }
+}
+
+/** What a person can act on when the server turns a request away: sign in again, or wait; the status number stays in the log. */
+internal fun workerNotice(status: Int): String = when {
+    status == 401 -> "Sign in again."
+    status >= 500 -> "The server is not answering. Try again in a moment."
+    else -> "That did not finish."
 }

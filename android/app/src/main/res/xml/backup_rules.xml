@@ -1,10 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and earlier: the cloud backup holds 25 MB, so it keeps only what is small and cannot be made again. -->
 <full-backup-content>
-    <!-- Downloaded episodes: re-downloadable, and they never leave the device. -->
-    <exclude domain="file" path="downloads/"/>
-    <!-- Script marks: private to this device until the sync phase (PLAYS-DESIGN §2.10 rule 11). -->
-    <exclude domain="database" path="marks.db"/>
-    <exclude domain="database" path="marks.db-wal"/>
-    <exclude domain="database" path="marks.db-shm"/>
-    <exclude domain="database" path="marks.db-journal"/>
+    <include domain="file" path="Scripts/"/>
+    <include domain="file" path="Sounds/mine/"/>
+    <include domain="file" path="user.sqlite"/>
 </full-backup-content>

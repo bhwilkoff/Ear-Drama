@@ -1,7 +1,6 @@
 {
  "about": "The platforms each parity guard expects red until its port lands (docs/audit/2026-12/BUILD-LEDGER.md, Order of work, steps 4 to 6). A platform named here may fail its guard without failing the run; one named here that passes fails the run, so the name is deleted the day its port lands and the guard is required from then on. A guard with no platform here is required everywhere. `--strict` ignores this file.",
  "test_make_words": {
-  "apple": "the words sweep on Apple",
-  "android": "the words sweep on Android"
+  "apple": "the words sweep on Apple"
  }
 }

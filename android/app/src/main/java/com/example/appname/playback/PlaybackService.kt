@@ -64,6 +64,7 @@ class PlaybackService : MediaLibraryService() {
             db = { container.catalog.awaitDb() },
             followed = { container.user.followed() },
             stations = { carStations.list() },
+            queuedIds = { container.user.queue() },
         )
         val open = PendingIntent.getActivity(
             this,
@@ -83,9 +84,14 @@ class PlaybackService : MediaLibraryService() {
             .setDisplayName("Forward 30 seconds")
             .setSlots(CommandButton.SLOT_FORWARD)
             .build()
+        val next = CommandButton.Builder(CommandButton.ICON_NEXT)
+            .setPlayerCommand(Player.COMMAND_SEEK_TO_NEXT)
+            .setDisplayName("Next episode")
+            .setSlots(CommandButton.SLOT_OVERFLOW)
+            .build()
         session = MediaLibrarySession.Builder(this, engine.player, LibraryCallback(library, engine, carStations, "$packageName.carart"))
             .setSessionActivity(open)
-            .setMediaButtonPreferences(listOf(back, forward))
+            .setMediaButtonPreferences(listOf(back, forward, next))
             .build()
     }
 

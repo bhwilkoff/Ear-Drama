@@ -16,6 +16,7 @@ import java.io.IOException
 import java.time.Duration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Semaphore
@@ -45,7 +46,7 @@ class WorkManagerDownloadTransport(private val context: Context) : DownloadTrans
         val request = OneTimeWorkRequestBuilder<DownloadWorker>()
             .setConstraints(Constraints.Builder().setRequiredNetworkType(networkTypeFor(wifiOnly)).build())
             .setInputData(workDataOf(KEY_TOKEN to token, KEY_URL to url))
-            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, Duration.ofSeconds(30))
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, Duration.ofSeconds(10))
             .addTag(TAG)
             .addTag(TOKEN_TAG + token)
             .build()
@@ -81,6 +82,10 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
         /** A dropped connection is tried again this many times, each resuming the partial file. */
         const val MAX_ATTEMPTS = 3
 
+        /** A first miss is tried again at once, so a blip does not leave the row at Waiting for WorkManager's backoff. */
+        private const val QUICK_TRIES = 2
+        private const val QUICK_PAUSE_MS = 2_000L
+
         fun isOutOfSpace(e: IOException): Boolean =
             e.message?.let { it.contains("ENOSPC") || it.contains("No space left", ignoreCase = true) } == true
     }
@@ -105,8 +110,17 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val temp = store.transferFile(token)
         var retrying = false
         try {
-            val status = fetch(container.api.okHttp, url, temp) { received, expected ->
-                store.transferProgressed(token, received, expected)
+            var status = 0
+            for (go in 1..QUICK_TRIES) {
+                try {
+                    status = fetch(container.api.okHttp, url, temp) { received, expected ->
+                        store.transferProgressed(token, received, expected)
+                    }
+                    break
+                } catch (e: IOException) {
+                    if (go == QUICK_TRIES || isOutOfSpace(e)) throw e
+                    delay(QUICK_PAUSE_MS)
+                }
             }
             store.transferFinished(token, temp, status)
         } catch (e: IOException) {

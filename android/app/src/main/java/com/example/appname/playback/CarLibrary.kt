@@ -56,6 +56,8 @@ class CarLibrary(
     private val followed: suspend () -> List<String> = { emptyList() },
     /** The stations on the air now; throws when they cannot be read (offline). */
     private val stations: suspend () -> List<CarStation> = { emptyList() },
+    /** The listener's queue, in order: what plays after the episode that is playing. */
+    private val queuedIds: suspend () -> List<String> = { emptyList() },
 ) {
     companion object {
         const val ROOT = "root"
@@ -63,6 +65,7 @@ class CarLibrary(
         const val RADIO = "tab:radio"
         const val SERIES = "tab:series"
         const val DOWNLOADS = "tab:downloads"
+        const val UP_NEXT = "browse:upnext"
         const val FOLLOWING = "browse:following"
         const val POPULAR = "browse:popular"
         const val GENRES = "browse:genres"
@@ -114,9 +117,13 @@ class CarLibrary(
             return CarNode(row.id, title, subtitle, browsable = false, art = artOfEpisode(row.id))
         }
 
+        fun countOf(n: Int, noun: String) = if (n == 1) "1 $noun" else "$n ${noun}s"
+
+        private val UP_NEXT_NODE = CarNode(UP_NEXT, "Up next", null, browsable = true)
+
         fun seriesNode(row: SeriesRow): CarNode {
             val run = listOfNotNull(row.firstDate?.take(4), row.lastDate?.take(4)).distinct().joinToString("–")
-            val subtitle = listOfNotNull(run.ifEmpty { null }, "${row.episodes} episodes").joinToString(" · ")
+            val subtitle = listOfNotNull(run.ifEmpty { null }, countOf(row.episodes, "episode")).joinToString(" · ")
             return CarNode(seriesId(row.key), row.name, subtitle, browsable = true, art = artOfSeries(row.key))
         }
     }
@@ -136,6 +143,7 @@ class CarLibrary(
         id == ROOT -> root
         isStation(id) -> runCatching { stations() }.getOrNull()?.firstOrNull { it.id == id }?.let(::stationNode)
         id.startsWith("series/") -> db()?.series(dec(id.removePrefix("series/")))?.let(::seriesNode)
+        id == UP_NEXT -> UP_NEXT_NODE
         else -> TABS.firstOrNull { it.id == id } ?: BROWSE.firstOrNull { it.id == id }
             ?: rows(listOf(id)).firstOrNull()?.let(::episodeNode)
     }
@@ -188,6 +196,7 @@ class CarLibrary(
                 ROOT -> TABS
                 CONTINUE -> continuing()
                 DOWNLOADS -> downloaded()
+                UP_NEXT -> upNext()
                 RADIO -> onAir()
                 SERIES -> BROWSE
                 else -> browse(parentId) ?: run { known = false; null }
@@ -262,7 +271,7 @@ class CarLibrary(
                 CarNode(
                     seasonId(page.series.key, it.season),
                     it.season?.let { s -> "Season $s" } ?: "Undated",
-                    "${it.episodes} episodes",
+                    countOf(it.episodes, "episode"),
                     browsable = true,
                 )
             }
@@ -278,9 +287,20 @@ class CarLibrary(
         }?.ifEmpty { listOf(message("No downloads yet")) } ?: listOf(message(SLOW))
     }
 
-    private suspend fun continuing(): List<CarNode> =
-        withTimeoutOrNull(budgetMs) { rows(inProgressIds()).distinctBy { it.id }.map(::episodeNode) }
-            ?.ifEmpty { listOf(message("Nothing in progress")) } ?: listOf(message(SLOW))
+    private suspend fun continuing(): List<CarNode> {
+        val started = withTimeoutOrNull(budgetMs) { rows(inProgressIds()).distinctBy { it.id }.map(::episodeNode) } ?: return listOf(message(SLOW))
+        val queued = runCatching { queuedIds() }.getOrDefault(emptyList()).isNotEmpty()
+        val all = started + listOfNotNull(UP_NEXT_NODE.takeIf { queued })
+        return all.ifEmpty { listOf(message("Nothing in progress")) }
+    }
+
+    private suspend fun upNext(): List<CarNode> {
+        val ids = runCatching { queuedIds() }.getOrDefault(emptyList())
+        return withTimeoutOrNull(budgetMs) {
+            val byId = rows(ids).associateBy { it.id }
+            ids.mapNotNull { byId[it] }.map(::episodeNode)
+        }?.ifEmpty { listOf(message("Nothing queued")) } ?: listOf(message(SLOW))
+    }
 }
 
 /** The node as the media session serves it; [artAuthority], when given, is the art provider its picture is read through. */

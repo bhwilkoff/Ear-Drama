@@ -83,5 +83,9 @@ class DeviceWorkTest {
         assertEquals("500 KB", DeviceWork.size(512_000))
         assertEquals("1.5 MB", DeviceWork.size(1_572_864))
         assertEquals("Ann · 1 take · 2.0 MB", DeviceWork.line(DeviceWork.Item("x", "Play", DeviceWork.Kind.EarDrama, "Ann", 1, 2_097_152)))
+        val made = 788_918_400.0 // 2026-01-01T00:00:00Z as seconds since 2001-01-01
+        assertEquals("Jan 1", DeviceWork.day(made, java.time.ZoneOffset.UTC))
+        assertEquals("Dec 31", DeviceWork.day(made, java.time.ZoneOffset.ofHours(-5)))
+        assertEquals("control: no date known", null, DeviceWork.day(0.0))
     }
 }

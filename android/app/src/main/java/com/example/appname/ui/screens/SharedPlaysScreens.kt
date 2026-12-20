@@ -638,7 +638,7 @@ fun RemoteProductionRow(row: com.example.appname.plays.RemoteRow, onOpenProducti
         ListItem(
             headlineContent = { Text(row.title, style = MaterialTheme.typography.titleMedium) },
             supportingContent = detail?.let { { Text(it, style = MaterialTheme.typography.labelMedium) } },
-            modifier = Modifier.clickable(enabled = !busy, onClickLabel = "Open production") {
+            modifier = Modifier.clickable(enabled = !busy, onClickLabel = "Open ear drama") {
                 busy = true
                 error = null
                 scope.launch {

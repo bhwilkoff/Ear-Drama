@@ -1,16 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 12+ replaces fullBackupContent with this. Mirror the
-     same exclusion list as backup_rules.xml. -->
+<!-- A new phone keeps what a person made. The cloud backup is capped at 25 MB and a recording is far larger, so it
+     keeps the scripts, own sounds and history; a phone-to-phone transfer has no cap and takes the recordings too.
+     Never: downloads and the voice model (fetched again), marks (this device), class seats (a credential). -->
 <data-extraction-rules>
     <cloud-backup>
-        <exclude domain="file" path="downloads/"/>
-        <exclude domain="database" path="marks.db"/>
-        <exclude domain="database" path="marks.db-wal"/>
-        <exclude domain="database" path="marks.db-shm"/>
-        <exclude domain="database" path="marks.db-journal"/>
+        <include domain="file" path="Scripts/"/>
+        <include domain="file" path="Sounds/mine/"/>
+        <include domain="file" path="user.sqlite"/>
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="downloads/"/>
+        <exclude domain="file" path="kokoro/"/>
+        <exclude domain="file" path="home-seats.json"/>
         <exclude domain="database" path="marks.db"/>
         <exclude domain="database" path="marks.db-wal"/>
         <exclude domain="database" path="marks.db-shm"/>

@@ -71,7 +71,7 @@ import com.example.appname.ui.RadioAssets
 import com.example.appname.ui.RadioMenu
 import com.example.appname.ui.RadioModePanel
 import com.example.appname.ui.RadioModeStage
-import com.example.appname.ui.RadioMotion
+import com.example.appname.ui.rememberReduceMotion
 import com.example.appname.ui.TvSafeHorizontal
 import com.example.appname.ui.TvSafeVertical
 import com.example.appname.ui.episodeTitle
@@ -192,7 +192,7 @@ private fun RadioModeContent(
     var focusTop by remember { mutableStateOf(false) }
     var focusPanel by remember { mutableStateOf(false) }
     val (talkBack, switchAccess) = rememberAssistive()
-    val reduce = remember { RadioMotion.reduce() }
+    val reduce = rememberReduceMotion()
     var aspect by remember { mutableFloatStateOf(0.9f) }
     val radioFocus = remember { FocusRequester() }
     val playPause = remember { FocusRequester() }
@@ -241,7 +241,9 @@ private fun RadioModeContent(
         if (tv && !fader.hidden) fader = fader.forceHide() else onClose()
     }
 
-    val episode = now.episode ?: return
+    val episode = now.episode
+    LaunchedEffect(episode == null) { if (episode == null) onClose() }
+    if (episode == null) return
     RadioModeStage(
         chromeShown = !fader.hidden,
         reduce = reduce,

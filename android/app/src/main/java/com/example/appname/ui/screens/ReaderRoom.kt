@@ -470,7 +470,7 @@ internal fun TakesContent(
     val byId = remember(script) { script.lines.associateBy { it.id } }
     val (rows, counts) = ReadCore.takeRows(snap, cast, local?.chosen?.keys.orEmpty(), speaking = { PartID(it).isSpeaking })
     fun label(c: ReadCore.TakeCount): String =
-        (c.seat?.let { id -> snap.seats.firstOrNull { it.id == id }?.label } ?: snap.members.firstOrNull { it.id == c.holder }?.name) ?: "A reader"
+        (c.seat?.let { id -> snap.seats.firstOrNull { it.id == id }?.label } ?: snap.members.firstOrNull { it.id == c.holder }?.name) ?: "Someone"
     fun who(r: ReadCore.TakeRow): String? =
         r.seat?.let { id -> snap.seats.firstOrNull { it.id == id }?.label } ?: snap.members.firstOrNull { it.id == r.holder }?.name
 

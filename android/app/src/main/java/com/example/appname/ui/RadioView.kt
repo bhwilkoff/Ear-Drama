@@ -154,6 +154,21 @@ object RadioMotion {
     fun reduce(): Boolean = !ValueAnimator.areAnimatorsEnabled()
 }
 
+/** Reduce Motion read live: turning animations off or on while a radio is up changes it at once (§5.5). */
+@Composable
+internal fun rememberReduceMotion(): Boolean {
+    val context = LocalContext.current.applicationContext
+    var reduce by remember { mutableStateOf(RadioMotion.reduce()) }
+    DisposableEffect(Unit) {
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) { reduce = RadioMotion.reduce() }
+        }
+        runCatching { context.contentResolver.registerContentObserver(Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE), false, observer) }
+        onDispose { context.contentResolver.unregisterContentObserver(observer) }
+    }
+    return reduce
+}
+
 object RadioAssets {
     @Volatile private var data: RadioData? = null
     @Volatile private var read = false
@@ -465,7 +480,7 @@ fun NowPlayingRadio(
             is RadioAction.Preset -> if (a.i == 0) band = "episode" else scope.launch { RadioStations.join(a.i - 1, container) }
         }
     }
-    val reduce = remember { RadioMotion.reduce() }
+    val reduce = rememberReduceMotion()
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Crossfade(targetState = pairing.radio, animationSpec = if (reduce || powerSave) snap() else tween(data.numbers.swapMs.toInt()), label = "radio") { id ->
             val r = data.radios[id] ?: return@Crossfade

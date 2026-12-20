@@ -9,7 +9,7 @@ import java.util.Locale
 object DeviceWork {
     enum class Kind { EarDrama, Reading }
 
-    data class Item(val id: String, val title: String, val kind: Kind, val maker: String, val takes: Int, val bytes: Long)
+    data class Item(val id: String, val title: String, val kind: Kind, val maker: String, val takes: Int, val bytes: Long, val created: Double = 0.0)
 
     data class Counts(val earDramas: Int, val readings: Int, val takes: Int, val scripts: Int, val sounds: Int, val marked: Int) {
         val isEmpty: Boolean get() = earDramas + readings + takes + scripts + sounds + marked == 0
@@ -33,6 +33,7 @@ object DeviceWork {
             maker = seatOf(p.id)?.takeIf { it.isNotBlank() } ?: account ?: anonymous,
             takes = p.takes.size,
             bytes = bytesOf(p.id),
+            created = p.created,
         )
     }
 
@@ -71,8 +72,15 @@ object DeviceWork {
         else -> String.format(Locale.US, "%.1f MB", bytes / 1_048_576.0)
     }
 
-    /** One item's line under its title: "Ann · 3 takes · 1.2 MB". */
-    fun line(item: Item): String = listOf(item.maker, noun(item.takes, "take", "takes"), size(item.bytes)).joinToString(" · ")
+    /** The day an ear drama was made, "Dec 19", so rows with one title can be told apart; [created] is Apple's reference-date seconds. */
+    fun day(created: Double, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): String? {
+        if (created <= 0.0) return null
+        val at = java.time.Instant.ofEpochMilli(((created + 978_307_200.0) * 1000).toLong()).atZone(zone)
+        return at.format(java.time.format.DateTimeFormatter.ofPattern("MMM d", Locale.US))
+    }
+
+    /** One item's line under its title: "Ann · 3 takes · 1.2 MB · Dec 19". */
+    fun line(item: Item): String = listOfNotNull(item.maker, noun(item.takes, "take", "takes"), size(item.bytes), day(item.created)).joinToString(" · ")
 
     fun bytesIn(store: ProductionStore, id: String): Long =
         store.folder(id).walkTopDown().filter { it.isFile }.sumOf { it.length() }

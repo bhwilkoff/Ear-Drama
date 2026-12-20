@@ -173,7 +173,8 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   back; Google's Default Media Receiver plays the catalog copy, never a
   downloaded file (`CastRoute.Items`). The volume keys move the speaker
   while it plays, and the sleep fade and leveling act on the phone's own
-  output only. Listen Together is a separate verb.
+  output only. Listen Together is a separate verb. The mini player carries the same button before its Play (G26), so casting
+  needs no open sheet.
 - **R20** the sleep menu lists "End of this episode" first, then 15, 30,
   45, and 60 minutes (`SleepTimer`); it fades, and once fired the queue
   stops. What plays next is the owner's rule (Decision 067): a part of a story arc (contract §3.3) is followed by the arc's next part, automatically; at the arc's last part playback stops and the series' next story is offered as a "Next story" action, never started. Anything the person queued plays after an arc's last part, as after any episode. Outside an arc: one episode, then the queue, then stop. A live slot follows its clock, never an arc
@@ -1442,7 +1443,10 @@ file (`StandInNeverStoredTest`). No analytics.
   Continue lists this device's in-progress episodes as playable nodes
   (title, series and date) within an 8 s budget; Downloads lists the
   finished downloads, newest first, each playing its file; Stations and
-  Browse are empty. No artwork. Every release with car support waits on Google's
+  Browse are empty. No artwork. **Up next** (December 2026, G24): an **Up next** folder ends Continue while the
+  queue holds anything, listing the queue in order; a headset's or the car's next button asks the player for the next
+  queued episode (`Player.COMMAND_SEEK_TO_NEXT`, in the session's overflow slot, disabled with nothing queued), and a
+  folder of one episode says "1 episode". Every release with car support waits on Google's
   car review.
 - **§9.2 Android TV and Fire TV** are a runtime branch of the one app
   (`ui/Television.kt`, `isTelevision()`), never a flavor. On a TV the
@@ -1526,7 +1530,7 @@ file (`StandInNeverStoredTest`). No analytics.
 
 ## §12 Open (what the code does not yet meet)
 
-- **What leads (PLAYS-DESIGN §2.16), P07b.** Built: `plays/PlayLead.kt` (`PlayLead.of(recorded, held, take)`, `PlayLeadTest`) decides the one ink button of the local and the shared cast sheet (`CastRow`, `SharedCastRow`, `ListenThrough(lead = ...)`); `PrimaryButton` (ink) and `RecordButton` (red, Start recording in a room) in `ui/Components.kt` replace the bare blue `Button` in the make flow; Your parts leads with Record on the first part with a line not sent and says "{n} of {m} sent"; the microphone check says "Say a few words." while it waits; Step is where a first session starts; a scene card leads with the microphone glyph and "Record" in its description; the part grid is one column under 400 dp or above font scale 1.15; with no sound pack the board is "Your sounds" with no search or chips; Library says Recorded. Built since (December 2026, H7 Android): the room's mode row (A26); a labeled **Record** always in the reader's bar, which asks for the part first when none is chosen (A28); the reader's top bar keeps Contents and Text and moves Voices, Marks and Search into **More** under 600 dp (A29); the Text sheet's Layout is disabled and reads Pages while the studio draws pages (A34); **Add a sound** in the Sound part's dock, at the line in view (A35); deleting an own sound asks and names the cues that use it (A36); **Rename** and **Delete** in an unfinished script's bar overflow (A38); Add a script says "There are no words." for a text of only spaces (A39); Library's Marks row removed (A42); "The recording is on {name}\u2019s device." on a shared production's page when every line has a take and this device cannot make the file (`PlaysShare.recordingElsewhere`). Not built yet: the invitation's signed-out reason, the invite link row first, Library's "Shared · n lines to go".
+- **What leads (PLAYS-DESIGN §2.16), P07b.** Built: `plays/PlayLead.kt` (`PlayLead.of(recorded, held, take)`, `PlayLeadTest`) decides the one ink button of the local and the shared cast sheet (`CastRow`, `SharedCastRow`, `ListenThrough(lead = ...)`); `PrimaryButton` (ink) and `RecordButton` (red, Start recording in a room) in `ui/Components.kt` replace the bare blue `Button` in the make flow; Your parts leads with Record on the first part with a line not sent and says "{n} of {m} sent"; the microphone check says "Say a few words." while it waits; Step is where a first session starts; a scene card leads with the microphone glyph and "Record" in its description; the part grid is one column under 400 dp or above font scale 1.15; with no sound pack the board is "Your sounds" with no search or chips; Library says Recorded. Built since (December 2026, H7 Android): the room's mode row (A26); a labeled **Record** always in the reader's bar, which asks for the part first when none is chosen (A28); the reader's top bar keeps Contents and Text and moves Voices, Marks and Search into **More** under 600 dp (A29); the Text sheet's Layout is disabled and reads Pages while the studio draws pages (A34); **Add a sound** in the Sound part's dock, at the line in view (A35); deleting an own sound asks and names the cues that use it (A36); **Rename** and **Delete** in an unfinished script's bar overflow (A38); Add a script says "There are no words." for a text of only spaces (A39); Library's Marks row removed (A42); "The recording is on {name}\u2019s device." on a shared production's page when every line has a take and this device cannot make the file (`PlaysShare.recordingElsewhere`). Not built yet: the invitation's signed-out reason, the invite link row first, Library's "Shared · n lines to go". Built since (December 2026, P11 and P07b leftovers): the words sweep (`tools/test_make_words.py` passes on Android, which left `tools/parity_pending.json`; an ear drama is never a "production" on screen); deleting one take asks "Delete take N?"; a line that printed its speaker once and is then given that speaker's part moves the name into the label ("BEN: Only me." is spoken as "Only me."; Apple and the web have the same case in `apple/Core/Plays` and `js/own-core.js`, not changed); a nameless person is "Someone"; a row of Record's Yours and Library's On this device ends with the day it was made, so rows of one title can be told apart; a download that misses once is tried again after 2 s in the worker, and WorkManager's backoff is 10 s; typed Search with a filter reads its episode list in SQL (the facet counts still come from the wide read); Account notices say "Sign in again." or "The server is not answering. Try again in a moment." (no status number); Export my data has a busy state and one save sheet; radio mode with nothing loaded closes, and its Reduce Motion is read live.
 
 - **Stations has not run on a device.** Listening live, a slot starting at
   its own time, and each event that stops it are proven in
@@ -1577,7 +1581,7 @@ file (`StandInNeverStoredTest`). No analytics.
   verbs only order what the person chose; what plays next is Decision
   067's, untouched. A started episode's long-press menu adds **Mark as played**
   and **Remove from Continue** (`UserStore.save` to the end, `UserStore.forget`;
-  both sync; there is no Undo yet); Home shows three Continue rows and "All N"
+  both sync; each offers **Undo** in the bar at the foot of the screens, `ui/UndoBar.kt`, which puts the position back); Home shows three Continue rows and "All N"
   to Library (F19).
 - **Home draws from disk** (H4, F13): the published shelves and the height the top block last took are kept on disk
   (`HomeSnapshot`, `ed.home`); a cold start draws the shelves at once and reserves the hero's height while it loads, the
