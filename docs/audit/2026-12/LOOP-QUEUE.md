@@ -23,3 +23,20 @@ the owner's store items are done. Update the State column at each merge.
 | Stores | PLAY first release (Console items), App Store 1.3 metadata, NEXT-VERSION.md | stores | declarations, Data safety draft, listing text saved; open: App access, IARC terms, foreground-service video, feature graphic, phone screenshots (owner answers: test account, terms, 'shared') |
 | Stores | H12 sound pack upload and one URL line per client | all | DONE 1.2.63; hand-listen of 120 owed |
 | Release | bump 1.3.0, refresh FIX-LIST states, cold-start review on Fable after 2026-12-23 05:00 Mountain, submit with owner go-ahead | all | last |
+
+## Where it stands, 2026-12-20 16:30 Mountain (main 1.2.76)
+
+FIX-LIST refreshed at 1.2.76: 470 findings; fixed on a device 39, fixed in code and unseen on a device 311, partial 31,
+open 59, wont-fix 24: 90 still to do in 68 issues. The loop's remaining lanes, in order:
+1. Device passes of everything built (311 unseen): iPhone 12 and Duo re-pass (running), Mac interactive studio, Apple TV
+   (show page, radio, Top Shelf, pairing, 2 s budget on a release build), two-client Join and class sign-in on real devices,
+   Siri/Spotlight by the owner's voice, the radio download on Apple, Android release-build TV timing.
+2. Blockers wm:W06, dm:A09, dm:A11 (partial): prove with a run.
+3. Apple: make-flow leftovers (Mac recording windows, Better Voices sheet at first launch, Add a Sound Here), listening
+   remainder (~20 rows), words sweep (18), Singles shelf on Apple and tvOS (agent running), Top Shelf blank-art tile, widget.
+4. Catalog CT-08, CT-11, CT-13, CT-14 (judgment calls from the owner's rules); Worker WK-12, WK-18, WK-03/04 readings.
+5. Play: GMS audit and TV banner (agent running); Console declarations await owner answers; re-enter the changed
+   full description and release notes into the Console listing; first closed-test or production release.
+6. Owner calls: red destructive rows; Play App access account; IARC terms; Data safety 'shared'; Apple 'Streams only' line;
+   Mac Settings command; allowBackup; minSdk 29; Apple Watch stub; SCHOOL_CONSENT_POLICY.
+7. 1.3.0 cut: bump, App Store 1.3 screen recording, cold-start Fable review (after 2026-12-23 05:00 Mountain), owner go-ahead.
