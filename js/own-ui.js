@@ -58,7 +58,7 @@ const OwnUI = (() => {
   const REFUSAL = {
     shared: 'This script is shared.', too_long: 'That text is too long.', too_many_lines: 'That text is too long.', empty: 'There are no words.', bad_name: 'That name does not work.',
     line_has_take: 'This line has a take.', lines_have_take: 'A line there has a take.', part_has_take: 'A line of this part has a take.', no_parts: 'No line has a part.', no_lines: 'No lines.',
-    not_text: 'That is not a text file.', no_title: 'Add a title.', title_too_long: 'That title is too long.',
+    not_text: 'That is not a text file.', pdf: 'Copy the text from the PDF and paste it.', too_big: 'That file is over 5 MB.', unreadable: 'That file could not be read.', no_title: 'Add a title.', title_too_long: 'That title is too long.',
   };
   const say = (code) => REFUSAL[code] || 'That did not work.';
   const nameWhy = (why) => (why === 'too_long' ? 'That name is too long.' : why === 'empty' ? 'Add a name.' : say(why));
@@ -95,8 +95,8 @@ const OwnUI = (() => {
     });
   }
   async function readFile(file) {
-    if (file.size > 2 * O.MAX_BYTES + 2) return { refusal: 'too_long' };
-    const got = OwnScripts.decode(await file.arrayBuffer());
+    if (file.size > ScriptImport.MAX_FILE) return { refusal: 'too_big' };
+    const got = await ScriptImport.read(await file.arrayBuffer(), file.name, OwnScripts.decode);
     return got.refusal ? got : { text: got.text, title: file.name.replace(/\.[^.]*$/, '').slice(0, O.MAX_TITLE) };
   }
 
@@ -106,11 +106,11 @@ const OwnUI = (() => {
     h.setTitle('Add a script');
     $('own-h').textContent = 'Add a script';
     const title = h.el('input', { class: 'field-input', id: 'os-title', type: 'text', maxlength: String(O.MAX_TITLE), autocomplete: 'off', 'aria-describedby': 'os-err' });
-    const text = h.el('textarea', { class: 'field-input os-text', id: 'os-text', 'aria-describedby': 'os-err' });
+    const text = h.el('textarea', { class: 'field-input os-text', id: 'os-text', 'aria-describedby': 'os-err', placeholder: 'ANNA: Who is there.\n(A knock.)\nBEN: Only me.' });
     const tally = h.el('span', { class: 'tabular' });
     const keptNote = h.el('span', {});
     const err = h.el('p', { class: 'caption refusal', role: 'alert', id: 'os-err' });
-    const file = h.el('input', { type: 'file', id: 'os-file', class: 'sr-only', accept: '.txt,.fountain,.md,text/plain', tabindex: '-1', 'aria-hidden': 'true' });
+    const file = h.el('input', { type: 'file', id: 'os-file', class: 'sr-only', accept: '.txt,.fountain,.md,.docx,.odt,.rtf,.html,.htm,text/plain', tabindex: '-1', 'aria-hidden': 'true' });
     const next = h.el('button', { type: 'button', class: 'btn btn-primary os-next', disabled: true }, 'Next');
     let touched = false;
     let read = null;
@@ -169,8 +169,9 @@ const OwnUI = (() => {
     const onPaste = (e) => {
       const f = fileOf(e.clipboardData);
       if (f) { e.preventDefault(); open(f); return; }
-      if (e.target === title || e.target === text) return;
-      const t = e.clipboardData && e.clipboardData.getData('text/plain');
+      const plain = e.clipboardData && e.clipboardData.getData('text/plain');
+      const t = plain || (e.clipboardData && ScriptImport.fromHtml(e.clipboardData.getData('text/html') || ''));
+      if (e.target === title || (e.target === text && plain)) return;
       if (t) { e.preventDefault(); insert(t); }
     };
     document.addEventListener('paste', onPaste);

@@ -761,6 +761,14 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   `apple/Core/Plays/SoundStore.swift:197`, `android/.../plays/SoundStore.kt:188`; proposed manifest URL
   `https://archive.org/download/eardrama-sounds-1/sounds.json`. A hand listen of all 120 is still owed.
 
+### Tick 50, 2026-12-19 18:40 Mountain: bring your own script from Word, ODT, RTF or HTML, on the web (H11; 1.2.52)
+- `js/script-import.js`: a .docx ZIP reader (stored or deflated), `word/document.xml` paragraphs, breaks and tabs
+  (tables become lines of cells; comments, headers, footnotes, bold, deleted text and the `mc:Fallback` duplicate
+  are dropped), .odt `content.xml`, an .rtf tokenizer (code-page `\'hh`, `\uN` with `\uc`), HTML; a PDF gets the
+  paste sentence and no library is added; over 5 MB refused. 429 checks, 24 mutants caught; the own gate opens a
+  real .docx through the file input; web-fit run 50565339977 green. A teacher's own play can now start from the
+  file it is already in. Native: PDFKit reads a PDF on Apple (port notes), ZipInputStream on Android.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit
