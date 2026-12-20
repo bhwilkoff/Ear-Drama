@@ -57,9 +57,9 @@ nonisolated private enum NameGolden {
 }
 
 struct MixFileTypeTests {
-    /// The save panel names its file by the type's extension: `.mpeg4Audio` gives `.mp4`, a video's name.
+    /// The save panel names its file by the type's extension: `.mpeg4Audio` (public.mpeg-4-audio) gives `.mp4`, a video's name; M4A is com.apple.m4a-audio.
     @Test func theFileIsAnM4A() {
-        #expect(MixFile.contentType.preferredFilenameExtension == "m4a")
+        #expect(MixFile.contentType.identifier == "com.apple.m4a-audio")
     }
 }
 
