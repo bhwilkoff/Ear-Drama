@@ -71,6 +71,7 @@ final class MarksUITests: DeviceTestCase {
         app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         sleep(1)
 
+        if app.buttons["reader-more"].waitForExistence(timeout: 2) { app.buttons["reader-more"].tap() }
         if app.buttons["Marks"].waitForExistence(timeout: 4) {
             app.buttons["Marks"].tap()
             sleep(2)

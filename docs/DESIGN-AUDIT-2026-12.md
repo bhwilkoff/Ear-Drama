@@ -878,6 +878,21 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   DEVICE-PASS-ANDROID.md (a hand-assigned line keeps its name prefix, a 30 s "Waiting" before a download,
   duplicate rows, a clipped "Add to queue"). Not reached: Join to a real room, the dead-input refusal.
 
+### Tick 62, 2026-12-20: Apple make-flow leftovers and the Mac and TV listening remainder (P06, P09; 1.2.65, 1.2.66)
+- P06: Discard the Run and a single take's Delete ask first (A22); a Mac window close keeps the take being made
+  (A23); the dead `RecordingScreen` is gone (I026); Record is always on the reader bar, a menu of the parts when
+  none is chosen, with Search, Voices and Marks behind More on a narrow bar (I019); the scene card reads
+  "Record" (I070); an invitation lands in Record (I072); Recast All moved to the Voices sheet behind a confirm
+  (I073); a named, taken part with no take is kept (I074); Hear My Line and Device Voice Speed in the studio panel
+  (I069 in part); Done brings the cast window forward on the Mac (I075 in part); shared-drama part rows are not TV
+  focus stops (G25). Open: I018 own-script refusals, I025 words, the Run-up aid, merging the Mac windows, I067's
+  Select on the TV tile (confirm on the TV).
+- P09: Mac transport bar folds SharePlay, Radio and Next story into More below 1240 pt, one VoiceOver group
+  (I052, G30); Controls menu always lists Download Episode (I051, G19); the TV options row drops to icons when it
+  outgrows the safe margin (I113). Most other P09 and P15 rows were already fixed on main (stale FIX-LIST states).
+  Owner calls: G27/I039 'Streams only' line vs Decision 071, G20 the Settings command.
+- Nothing seen on a device.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

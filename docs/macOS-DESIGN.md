@@ -292,6 +292,7 @@ only here:
      (`.fileExporter`, the save panel, `{title}.m4a` proposed). File > **Save a Copy…** (Shift-Command-S) and
      File > **Share…** are enabled in a Recorded production's window.
   5. **A second ear drama** and **Sign Out**: iOS's sheet and dialog.
+- **§4.7b Done with a part (2026-12-20, I075)**: Done in the studio window closes it and brings the production's window (the cast sheet) forward, so the person is never left on a window behind another. Closing the studio window with a take on finishes the take and keeps it. Merging the production and studio windows into one is not done: it needs a Mac look first.
 - **§4.7a Read along** (PLAYS-DESIGN §2.11, rewritten 2026-11-23; iOS-DESIGN §4.15a is the same view and
   model): the production window's Read along is the reader reading along at once; the word heard is marked in
   the speaker's hue and the pages turn themselves; the transport is the reader's bottom bar with words (the

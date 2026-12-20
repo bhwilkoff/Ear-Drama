@@ -1093,7 +1093,7 @@ device. Audit frames: `build/qa/duo-audit/` (local).
       `APP_READER_INK_FINGER=1` (a finger draws) and `APP_READER_INK_DEMO=1` (three stored strokes).
 
 - **§4.12 An ear drama** (`apple/Shared/PlaysScreens.swift`,
-  `RecordingScreen.swift`; PLAYS-DESIGN §2, Decision 067). The play's
+  `StudioViews.swift`; PLAYS-DESIGN §2, Decision 067). The play's
   page (B31 §3.5, WEB-DESIGN §4.10's play rule): the head board on the form's board (else neutral) with the play's
   window (a picture of the play, else its title page or author's portrait, else its label), the kicker "Stage play ·
   Comedy · One act" (each word only when the record says it), the author with their years ("Attributed to" when the
@@ -1127,7 +1127,7 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   one another, the check comes once a launch, and a Recorded play leads with Play, Share and Save a
   Copy.)
 - **§4.12b Making a part in direction D: three recording modes** (D3-6;
-  `PlaysGrammar.swift`, `RecordingScreen.swift`, `RecordingSession.swift`;
+  `PlaysGrammar.swift`, `StudioViews.swift` (the old `RecordingScreen.swift` recorder was deleted, I026), `RecordingSession.swift`;
   binding, and it supersedes §4.12's plain `List` page and single teleprompter
   where they differ). Owner ruling 4 (2026-10-29): *"One option should let you
   record and have the other parts play (either human voices or generated voices
@@ -1216,7 +1216,7 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   reader's Hear the Cast (`VoiceCast.swift`, `VoiceCastModel.swift`, `SpeechSetting`:
   one place builds an utterance's voice, pitch and rate); stored in `UserDefaults`
   (`ed.cast`, keyed `p:<production>` and `s:<script>`, the newest 80), never in
-  `production.json`, never synced. Recast All sits with Delete Unused Takes (it read Discard, §4.12d item 11); the
+  `production.json`, never synced. Recast All lives only in the Voices sheet (I073, 2026-12-20: it no longer sits with the cast sheet's destructive buttons), behind its confirmation; the
   chips repaint on `AVSpeechSynthesizer.availableVoicesDidChangeNotification`. Debug
   doors (DEBUG only): `APP_PRODUCTION=<script id>` opens a production's cast sheet,
   `APP_PICKER=role:NAME` its picker, `APP_READER_HEAR=1` Hear the Cast; `APP_MUTE=1`
@@ -1813,8 +1813,20 @@ sleep button (`SleepTimer.nextOption()`: each option, then off) and Up next (the
 `eardrama://play/{id}` or `/episode/{id}?play=1` resumes the episode (all three platforms). Recast All asks first ("Recast
 all voices?", "Voices you picked by hand are cleared."). Deleting a mark, a not-placed mark or ink in the reader's notebook
 has the same Undo bar, drawn inside the notebook. Close in the reader, while a take is on, stops the take and keeps it
-(`RecordingSession.stopForClose()`); the Mac studio window still ends a take when it closes. Not done: CarPlay lists
+(`RecordingSession.stopForClose()`); the Mac studio window, closed with a take on, finishes and keeps the take (`RecordingSession.end()`, A23). Not done: CarPlay lists
 going stale while driving, a folder at the audio depth limit, the notebook's Not Placed delete confirmation.
+
+Closed 2026-12-20 (P06, Apple make flow): Discard the Run and a single take's Delete (the row, its context menu and its
+swipe) ask first, naming the count; the old `RecordingScreen`/`RecorderView` recorder and its render tests are gone (I026,
+the studio is the one recorder). **The reader toolbar** (I019): at compact width a studio shows only Text and Voices;
+the reader keeps Contents and Text, and Search, Voices and Marks sit in one More menu (`reader-more`); regular width is
+unchanged. **Record is always on the reader's bar**: with a part chosen it opens the studio, with none it is a menu of the
+parts to play ("Title (lines)"), and a production that cannot be made says "This device could not save a production."
+A scene card that makes a production shows the microphone before its kicker and reads "Record, ..." (I070). Taking a
+part from an invitation lands in Record, as every other door to a production does (I072). Recast All is only in the
+Voices sheet, behind its confirmation (I073). A production left with a named, taken part and no take is kept, unlisted,
+for the rest of the app run (I074; `StudioCore.holdsAName`). The studio's panel carries Hear My Line and Device Voice Speed
+(I069; Run-up and the speed in the reader's Voices sheet are not back).
 
 Closed 2026-12-19 (P09b unit 1, apple-listen F9 TV, F13, F14, F17, F21, F22, F26 to F28, F30 to F32, F34, G9, G13):
 a seek or skip ends Listening Live (`TransportEvent.seeked`; the few seconds

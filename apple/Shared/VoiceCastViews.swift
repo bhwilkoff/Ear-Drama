@@ -296,6 +296,7 @@ struct ReaderVoices: View {
     var dismiss: (() -> Void)?
     /// A seat is not the director: it hears the cast and never recasts (PLAYS-DESIGN §2.16 rule 4).
     var recasts = true
+    @State private var recasting = false
     #if os(iOS)
     @State private var picking: PartID?
     #endif
@@ -313,7 +314,14 @@ struct ReaderVoices: View {
                     }
                 }
                 Section {
-                    if recasts { Button("Recast All") { model.recast() } }
+                    if recasts {
+                        Button("Recast All") { recasting = true }
+                            .confirmationDialog("Recast all voices?", isPresented: $recasting, titleVisibility: .visible) {
+                                Button("Recast All") { model.recast() }
+                            } message: {
+                                Text("Voices you picked by hand are cleared.")
+                            }
+                    }
                     BetterVoicesLink()
                 }
             }

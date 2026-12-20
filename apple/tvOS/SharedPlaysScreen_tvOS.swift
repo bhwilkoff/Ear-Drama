@@ -142,10 +142,9 @@ struct SharedPlayScreen_tvOS: View {
                             Text(part.title).font(TypeRamp.bodyStrong)
                             Text(SharedListen.status(rec, part, script: script)).font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
                         }
-                        .focusable()
+                        .accessibilityElement(children: .combine)
                     }
                 }
-                .focusSection()
             }
             Section("People") {
                 ForEach(rec.members) { member in

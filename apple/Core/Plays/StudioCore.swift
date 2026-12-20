@@ -71,6 +71,12 @@ nonisolated enum StudioCore {
         productions.filter { $0.scriptID == scriptID && $0.range == range && !$0.hasTake && !isShared($0.id) && $0.room == nil }.max { $0.created < $1.created }
     }
 
+    /// A production with no take but a part someone took and named stays for the rest of the app run, unlisted, so a name
+    /// typed for a part survives leaving the studio to find headphones (I074); Record This reuses it.
+    static func holdsAName(_ production: Production) -> Bool {
+        production.parts.values.contains { $0.status == .recording && !($0.performer ?? "").isEmpty }
+    }
+
     /// The productions to delete: local, unshared, with no take (rule 3a).
     static func emptyLocal(_ productions: [Production], isShared: (String) -> Bool) -> [String] {
         productions.filter { !$0.hasTake && !isShared($0.id) }.map(\.id)

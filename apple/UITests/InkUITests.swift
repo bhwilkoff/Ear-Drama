@@ -57,6 +57,7 @@ final class InkUITests: DeviceTestCase {
         sleep(3)
         shot(again, "ink-5-larger")
 
+        if again.buttons["reader-more"].waitForExistence(timeout: 2) { again.buttons["reader-more"].tap() }
         if again.buttons["Marks"].waitForExistence(timeout: 4) {
             again.buttons["Marks"].tap()
             sleep(2)

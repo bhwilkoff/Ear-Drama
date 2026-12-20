@@ -168,6 +168,19 @@ struct SilentTakeTests {
         s.end()
     }
 
+    @Test func theSessionEndingWhileATakeIsOnKeepsTheTake() async throws {
+        let mic = HandMic()
+        let (s, store) = try await started(mic)
+        defer { try? FileManager.default.removeItem(at: store.root) }
+        s.setMode(.lines)
+        let recording = Task { await s.record("L2") }
+        await until { mic.isOpen }
+        mic.hear(quiet(seconds: 1))
+        s.end()
+        await recording.value
+        #expect(s.production.takes.count == 1, "a closed window keeps the take it was making")
+    }
+
     @Test func aSilentTakeIsNotKeptAndSaysSo() async throws {
         let mic = HandMic()
         let (s, store) = try await started(mic)

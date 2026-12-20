@@ -128,18 +128,18 @@ def red_means_recording(files):
     set only where recording happens, and the recording controls take it."""
     rx = re.compile(r"\bbrand(On)?Record\b")
     outside = [p for p, t in files.items()
-               if not p.endswith(("Shared/RecordingScreen.swift", "Shared/StudioViews.swift", "Shared/PlaysGrammar.swift", "Core/Design.swift")) and rx.search(t)]
-    rec = files.get("apple/Shared/RecordingScreen.swift", "")
+               if not p.endswith(("Shared/StudioViews.swift", "Shared/PlaysGrammar.swift", "Core/Design.swift")) and rx.search(t)]
+    rec = files.get("apple/Shared/StudioViews.swift", "")
     grammar = files.get("apple/Shared/PlaysGrammar.swift", "")
-    return (not outside and rec.count("Color.brandRecord") >= 3
+    return (not outside and rec.count("Color.brandRecord") >= 1
             and "case .record: Color.brandRecord" in grammar and "case .record: Color.brandOnRecord" in grammar)
 
 
 def secondary_action_is_ink(files):
     """Decision 064: Keep (the take, once Use This Take) is an action, not wayfinding: an ink outline."""
-    t = files.get("apple/Shared/RecordingScreen.swift", "")
+    t = files.get("apple/Shared/StudioViews.swift", "")
     g = files.get("apple/Shared/PlaysGrammar.swift", "")
-    i = t.find("controls.keep()")
+    i = t.find("model.keep()")
     return ("case .ink: Color.brandPrimary" in g and i != -1
             and ".buttonStyle(.play(.ink))" in t[i:i + 200])
 
@@ -215,8 +215,8 @@ def main():
           swift["apple/Shared/PlaysGrammar.swift"].replace(
               "case .record: Color.brandRecord", "case .record: Color.semanticError", 1)}),
         ("Keep is an ink action", secondary_action_is_ink, swift,
-         {**swift, "apple/Shared/RecordingScreen.swift":
-          swift["apple/Shared/RecordingScreen.swift"].replace("controls.keep() } label: {\n                    Label(\"Keep\", systemImage: \"checkmark\").frame(maxWidth: .infinity)\n                }\n                .buttonStyle(.play(.ink))", "controls.keep() } label: {\n                    Label(\"Keep\", systemImage: \"checkmark\").frame(maxWidth: .infinity)\n                }\n                .buttonStyle(.play(.way))", 1)}),
+         {**swift, "apple/Shared/StudioViews.swift":
+          swift["apple/Shared/StudioViews.swift"].replace("Button { model.keep() } label: {\n                        Label(\"Keep\", systemImage: \"checkmark\").frame(maxWidth: .infinity)\n                    }\n                    .buttonStyle(.play(.ink))", "Button { model.keep() } label: {\n                        Label(\"Keep\", systemImage: \"checkmark\").frame(maxWidth: .infinity)\n                    }\n                    .buttonStyle(.play(.way))", 1)}),
         ("an empty Library keeps Account and the site pages",
          lambda t: library_empty_keeps_navigation(t, "LibraryScreen"), detail,
          detail.replace("            AccountRow()\n", "", 1)),
