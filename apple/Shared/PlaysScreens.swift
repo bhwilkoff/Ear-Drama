@@ -391,7 +391,7 @@ struct ProductionScreen: View {
     /// A part being recorded opens the reader with the studio (PLAYS-DESIGN §2.9 rule 1); any other part its lines.
     private func open(_ part: PartID, line: String?, script: PlayScript, otherwise: () -> Void) {
         if let target = StudioOpen.target(for: part, production: id, replacing: line, plays: plays, shared: shared) {
-            StudioOpen.open(target, scriptID: script.id, line: line, app: app, openWindow: openWindow)
+            StudioOpen.open(target, scriptID: script.id, line: line ?? StudioOpen.firstOpen(part, production: id, script: script, plays: plays, shared: shared), app: app, openWindow: openWindow)
         } else {
             otherwise()
         }
@@ -879,7 +879,9 @@ struct PartDetail: View {
             List {
                 if let studio {
                     Button {
-                        StudioOpen.open(studio, scriptID: script.id, line: replacing, app: app, openWindow: openWindow)
+                        StudioOpen.open(studio, scriptID: script.id,
+                                        line: replacing ?? StudioOpen.firstOpen(part, production: production.id, script: script, plays: plays, shared: shared),
+                                        app: app, openWindow: openWindow)
                     } label: {
                         Label("Open the Studio", systemImage: "mic")
                     }

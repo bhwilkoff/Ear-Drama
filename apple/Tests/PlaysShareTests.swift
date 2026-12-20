@@ -99,6 +99,8 @@ private final class StubWorker: PlaysTransport {
     var audioFetched: [String] = []
     var audio: [String: Data] = [:]
     var inviteView: InviteView?
+    var getCalls = 0
+    var createdName: String??
 
     init(_ rec: SharedRecord) { self.rec = rec }
 
@@ -106,7 +108,7 @@ private final class StubWorker: PlaysTransport {
         consentCalls += 1
         return consentAnswer
     }
-    func get(_ pid: String) async throws -> SharedRecord { rec }
+    func get(_ pid: String) async throws -> SharedRecord { getCalls += 1; return rec }
     func agree(_ pid: String, version: String) async throws { agreed.append(version) }
     func upload(_ pid: String, takeID: String, audio: Data, contentType: String, meta: TakeMeta) async throws {
         uploaded.append(takeID)
@@ -120,7 +122,10 @@ private final class StubWorker: PlaysTransport {
     func choose(_ pid: String, takeID: String) async throws -> SharedRecord { rec }
 
     private var unused: PlaysRefusal { .code("unused_in_test") }
-    func create(scriptID: String, revision: String, cast: [PlaysShare.CastLine], range: ProductionRange?, heading: String?, displayName: String?) async throws -> SharedRecord { rec }
+    func create(scriptID: String, revision: String, cast: [PlaysShare.CastLine], range: ProductionRange?, heading: String?, displayName: String?) async throws -> SharedRecord {
+        createdName = .some(displayName)
+        return rec
+    }
     func list() async throws -> [RemoteProduction] { [] }
     func invite(_ pid: String) async throws -> MadeInvite { throw unused }
     func viewInvite(_ token: String) async throws -> InviteView {
@@ -635,5 +640,94 @@ struct SharedListenTests {
         #expect(after.first { $0.lineID == "L4" }?.isDeviceVoice == true)
         #expect(SharedListen.fileName("x", Data("RIFF....".utf8)) == "m-x.wav")
         #expect(SharedListen.fileName("x", Data("fLaC".utf8)) == "m-x.flac")
+    }
+}
+
+// MARK: - The make-flow walk (docs/audit/2026-12/WALK-TOGETHER-NOTES.md, WT-01 to WT-04)
+
+struct WalkTogetherTests {
+    private func theirs(_ takes: [SharedRecord.Take] = [], chosen: [String: String] = [:]) -> SharedRecord {
+        record(parts: [molly.rawValue: .init(status: .recording, performer: "Me", userID: me),
+                       fibber.rawValue: .init(status: .done, performer: "Bo", userID: "other")],
+               takes: takes, chosen: chosen)
+    }
+
+    @Test func aTakeThatPassedThroughStaysChosenUntilTheRecordChoosesOne() {
+        let script = shareScript()
+        var local = Production(script: script)
+        local.add(sharedTake("passed", line: "L5", part: fibber))
+        #expect(PlaysShare.mergedChosen(local, script, theirs(), me)["L5"] == "passed")
+        let chosen = theirs([serverTake("other-take", line: "L5", part: fibber, user: "other")], chosen: ["L5": "other-take"])
+        #expect(PlaysShare.mergedChosen(local, script, chosen, me)["L5"] == "other-take", "once the record chooses, the record decides")
+        let known = theirs([serverTake("passed", line: "L5", part: fibber, user: "other")])
+        #expect(PlaysShare.mergedChosen(local, script, known, me)["L5"] == nil, "a take the record shows and does not choose is not kept")
+    }
+
+    @Test func aTakeOnTheDeviceIsNotWrittenOverWhenOthersAreBroughtHome() async throws {
+        let script = shareScript()
+        let store = temporaryStore()
+        let late = sharedTake("late", line: "L5", part: fibber)
+        let local = try sharedProduction(store, script, [late])
+        let api = StubWorker(theirs([serverTake("t2", line: "L2", part: fibber, user: "other")], chosen: ["L2": "t2"]))
+        let n = try await PlaysShare.bringHome(api: api, store: store, localID: local.id, rec: api.rec, script: script, me: me)
+        let after = try #require(store.production(local.id))
+        #expect(n == 1)
+        #expect(after.take("late") != nil && after.take("t2") != nil)
+        #expect(after.chosen["L5"] == "late")
+        #expect(after.chosen["L2"] == "t2")
+        #expect(after.takes.map(\.id).sorted() == ["late", "t2"], "no take twice")
+    }
+
+    @Test @MainActor func oneRecordReadForATakeThatArrives() async throws {
+        let script = shareScript()
+        let store = temporaryStore()
+        let local = try sharedProduction(store, script, [])
+        let api = StubWorker(theirs([serverTake("t2", line: "L2", part: fibber, user: "other")], chosen: ["L2": "t2"]))
+        let sharing = SharedPlays(api: api, me: { me })
+        await sharing.refresh(local.id, store: store, script: script)
+        #expect(api.getCalls == 1)
+        #expect(store.production(local.id)?.take("t2") != nil)
+    }
+
+    @Test func theDirectorIsNamedByTheNameAlreadyGiven() throws {
+        let script = shareScript()
+        let named = try temporaryStore().create(script)
+        var p = named
+        p.parts[molly] = PartState(status: .recording, performer: "Ann")
+        #expect(PlaysShare.directorName("", p) == "Ann")
+        #expect(PlaysShare.directorName(nil, p) == "Ann")
+        #expect(PlaysShare.directorName(" Bea ", p) == "Bea")
+        #expect(PlaysShare.directorName("  ", named) == nil)
+    }
+
+    @Test func sharingSendsTheRecordingNameWhenTheInviteFormIsEmpty() async throws {
+        let script = shareScript()
+        let store = temporaryStore()
+        var local = try store.create(script)
+        local.parts[molly] = PartState(status: .recording, performer: "Ann")
+        try store.save(local)
+        let api = StubWorker(mollyIsMine())
+        _ = try await PlaysShare.share(api: api, store: store, local: local, script: script, displayName: "")
+        #expect(api.createdName == .some("Ann"))
+    }
+
+    @Test func recordOpensATakenOverPartAtItsFirstLineWithNoTake() throws {
+        let script = shareScript()
+        let lines = script.lines(for: molly).map(\.id)
+        var p = try temporaryStore().create(script)
+        #expect(Relay.firstOpenLine(molly, in: p, script: script) == lines[0], "a new part opens at its first line")
+        p.add(sharedTake("t0", line: lines[0], part: molly))
+        #expect(Relay.firstOpenLine(molly, in: p, script: script) == lines[1], "a line kept here is passed")
+        #expect(Relay.firstOpenLine(molly, in: p, script: script, chosen: [lines[1]: "theirs"]) == lines[2],
+                "a line another person's take holds on the Worker is passed too")
+        for id in lines.dropFirst() { p.add(sharedTake("t-\(id)", line: id, part: molly)) }
+        #expect(Relay.firstOpenLine(molly, in: p, script: script) == nil)
+    }
+
+    @Test func aLostClaimRedrawsTheInvitation() {
+        #expect(PlaysShare.redrawsOn(PlaysRefusal.code("not_open")))
+        #expect(!PlaysShare.redrawsOn(PlaysRefusal.code("invite_gone", status: 410)))
+        #expect(!PlaysShare.redrawsOn(nil))
+        #expect(PlaysShare.line(PlaysRefusal.code("not_open")) == "This part is taken.")
     }
 }

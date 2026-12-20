@@ -789,6 +789,16 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
 - Not done: the manifest's share intent filters list only text/plain (sharing a .docx from another app needs
   more); a hostile zip with a huge skipped entry costs CPU (over 5 MB is refused first); nothing on a device.
 
+### Tick 53, 2026-12-19 19:25 Mountain: the five make-flow defects are fixed on Apple too (WT-01 to WT-04; 1.2.55)
+- WT-01 `.reloadIgnoringLocalCacheData` on the invite read, a lost claim redraws with "This part is taken." and
+  the typed name kept; WT-02 `mergedChosen` keeps a take chosen here that the record does not show yet and
+  `bringHome` adds only takes not already on the device (the lost-take risk on the director's iPhone, iPad and
+  Mac is closed); WT-02b was already fine (one record read per refresh, a test counts the `get` calls); WT-03
+  the name typed in "Take this part" is sent as the director's name; WT-04 `Relay.firstOpenLine` skips lines the
+  Worker has chosen. Cloud: build green on iOS, macOS and tvOS; the plays check green (31 min) with both new
+  mutants failing as they must. Open: a director's Apple device picks up takes only on open, pull-to-refresh and
+  foreground (no timer), so a friend's take shows on the next refresh; two phones at one invitation untested.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

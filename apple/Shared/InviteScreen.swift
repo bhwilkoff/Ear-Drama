@@ -78,7 +78,6 @@ struct InviteScreen: View {
                     Task {
                         await plays.load()
                         await shared.viewInvitation(token, plays: plays)
-                        name = ""
                         taking = part
                     }
                 }
@@ -162,7 +161,6 @@ struct InviteScreen: View {
             Button("Take Part") {
                 if account.isSignedIn {
                     age.ask {
-                        name = ""
                         Task {
                             if shared.invitation == nil { await shared.viewInvitation(token, plays: plays) }
                             taking = id
@@ -236,6 +234,7 @@ struct InviteScreen: View {
     private func join(_ part: PartID) async {
         guard let made = await shared.join(token, part: part, name: name, plays: plays) else {
             line = shared.invitationRefusal
+            if shared.invitationLost { await read() }
             return
         }
         open(made)

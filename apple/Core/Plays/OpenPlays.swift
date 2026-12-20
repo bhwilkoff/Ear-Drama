@@ -106,11 +106,11 @@ struct WorkerOpenPlays {
         s.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(CharacterSet(charactersIn: "-_.~"))) ?? s
     }
 
-    private func get(_ path: String, headers: [String: String] = [:]) async throws -> Data {
+    private func get(_ path: String, headers: [String: String] = [:], fresh: Bool = false) async throws -> Data {
         let data: Data
         let status: Int
         do {
-            (data, status) = try await api.openWorkerResponse(path: path, headers: headers)
+            (data, status) = try await api.openWorkerResponse(path: path, headers: headers, fresh: fresh)
         } catch {
             throw PlaysRefusal.from(error)
         }
@@ -124,7 +124,7 @@ struct WorkerOpenPlays {
 
     /// The token rides the `x-invite` header, never the path.
     func openInvite(_ token: String) async throws -> OpenInvite {
-        try decode(OpenInvite.self, try await get("\(Self.root)/open/invite", headers: [Self.inviteHeader: token]))
+        try decode(OpenInvite.self, try await get("\(Self.root)/open/invite", headers: [Self.inviteHeader: token], fresh: true))
     }
 
     func finished(limit: Int? = nil, cursor: String? = nil) async throws -> FinishedPage {

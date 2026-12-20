@@ -278,8 +278,9 @@ actor APIClient {
 
     /// A Worker GET that needs no account (an open invite, the finished listing): no bearer, no
     /// refresh, and a 401 is never retried. `path` is already percent-encoded.
-    func openWorkerResponse(path: String, headers: [String: String] = [:]) async throws -> (Data, Int) {
-        try await rawWorker("GET", path, nil, nil, headers, token: nil)
+    /// `fresh` never answers from the local cache: the open invitation changes by the second as parts are taken.
+    func openWorkerResponse(path: String, headers: [String: String] = [:], fresh: Bool = false) async throws -> (Data, Int) {
+        try await rawWorker("GET", path, nil, nil, headers, token: nil, fresh: fresh)
     }
 
     /// The takes inbox long poll (docs/WORKER.md): refreshed first, a 40 second wait, and the `x-take` header back with the bytes.
@@ -331,12 +332,13 @@ actor APIClient {
     }
 
     private func rawWorker(_ method: String, _ path: String, _ body: Data?, _ contentType: String?,
-                           _ headers: [String: String], token: String?, timeout: TimeInterval? = nil) async throws -> (Data, Int) {
+                           _ headers: [String: String], token: String?, timeout: TimeInterval? = nil, fresh: Bool = false) async throws -> (Data, Int) {
         guard let base = config.workerURL else { throw WorkerError.notConfigured }
         let root = base.absoluteString.hasSuffix("/") ? String(base.absoluteString.dropLast()) : base.absoluteString
         guard let url = URL(string: root + path) else { throw WorkerError.badResponse }
         var request = URLRequest(url: url, timeoutInterval: timeout ?? ((body?.count ?? 0) > 1_000_000 ? 120 : 20))
         request.httpMethod = method
+        if fresh { request.cachePolicy = .reloadIgnoringLocalCacheData }
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         if let body {

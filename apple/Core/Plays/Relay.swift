@@ -65,6 +65,12 @@ nonisolated enum Relay {
         return p
     }
 
+    /// Where Record opens for a part: its first line with no take on this device and none chosen on the Worker (`chosen`,
+    /// the record's line to take), so a person who takes a part over goes on from where it stands, never from line 1 (walk WT-04).
+    static func firstOpenLine(_ part: PartID, in production: Production, script: PlayScript, chosen: [String: String] = [:]) -> String? {
+        missingLines(part, in: production, script: script).first { chosen[$0] == nil }
+    }
+
     /// Lines of the part with no chosen take, or whose chosen take the bleed
     /// check flagged: that line needs a re-take with headphones.
     static func missingLines(_ part: PartID, in production: Production, script: PlayScript) -> [String] {
