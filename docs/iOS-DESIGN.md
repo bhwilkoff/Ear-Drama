@@ -1755,6 +1755,16 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   Continue and, later, downloads only; until the phone hands its history
   over it says "Waiting on the phone". It is not embedded in the phone
   app yet. No browsing on the wrist.
+- **§9.2a Siri, Shortcuts and Spotlight** (H6; `apple/App/ListenIntents.swift`, `apple/Core/Listen/`). Four App Shortcuts, each
+  an intent that only posts to the inbox (`AppStore.post`, the path every deep link takes) and opens the app: "Play Ear Drama"
+  (the half-heard episode Home's Resume card shows, `ResumeCard`, as the `play` request), "Play {show} on Ear Drama" (the show's
+  half-heard episode, else the first of its run not heard to the end; the show is a `SeriesEntity` found by `EntityStringQuery`
+  over the on-device catalog, `SpokenShow` ranking, never the network), "Play the radio on Ear Drama" (the `onAir` request: the
+  root tunes in the show on the air), and "Record a play on Ear Drama" (the Record tab). Spotlight holds the series and the ear
+  dramas made on this device (`SpotlightRow`: the record's own title and facts, the picture only if already cached); a tap is a
+  `series:` or `ear-drama:` identifier the inbox opens. The index follows the catalog (once per catalog, by signature) and the
+  productions; `DeviceWork.delete` and `.clear` remove the drama rows. Each played episode is the current `NSUserActivity`
+  (the web page with `?play=1`, Handoff and prediction on), so Siri suggestions learn it.
 - **§9.3** Update `PARITY.md` in the same change set as any user-facing
   change, and quote these rule numbers in proposals. A Core change moves
   all three Apple columns, so build macOS and tvOS too.

@@ -27,7 +27,7 @@ struct DeviceWorkTests {
         #expect(before.draft && before.markedPlays == 1 && !before.isEmpty)
         #expect(before.sentence == "the script being added, marks on 1 play leave this device.")
 
-        await DeviceWork.clear(plays: plays, marks: marks, defaults: defaults, vault: MemorySeatVault())
+        await DeviceWork.clear(plays: plays, marks: marks, defaults: defaults, vault: MemorySeatVault(), spotlight: RecordingSpotlight())
         #expect(DeviceWork.counts(plays: plays, marks: marks).isEmpty)
         #expect(plays.own.draft() == nil, "Add a Script opens empty")
         #expect(defaults.object(forKey: VoiceDefaultsStore.key) == nil && defaults.object(forKey: CastStorage.defaultsKey) == nil)
@@ -74,7 +74,9 @@ struct DeviceWorkTests {
         #expect(DeviceItemText.detail(item, account: true).hasPrefix("Seat 4 \u{00B7} 1 take \u{00B7} "))
         #expect(DeviceItemText.detail(try #require(byID[mine.id]), account: true).hasPrefix("Account \u{00B7} 1 take"))
 
-        #expect(DeviceWork.delete(mine.id, plays: plays))
+        let sink = RecordingSpotlight()
+        #expect(DeviceWork.delete(mine.id, plays: plays, spotlight: sink))
+        #expect(sink.deletedIdentifiers == ["ear-drama:" + mine.id], "Spotlight forgets the one ear drama")
         #expect(plays.store.productions.map(\.id).sorted() == [seats.id, reading.id].sorted(), "only the asked one went")
         #expect(!FileManager.default.fileExists(atPath: plays.store.folder(mine.id).path))
         #expect(FileManager.default.fileExists(atPath: plays.store.takeURL(seats, seats.takes[0]).path), "the seat's take stays")
@@ -98,7 +100,9 @@ struct DeviceWorkTests {
         #expect(before.earDramas == 2 && before.readings == 1 && before.takes == 3)
         #expect(before.sentence == "2 ear dramas, 1 reading, 3 takes leave this device.")
 
-        await DeviceWork.clear(plays: plays, marks: marks, defaults: defaults, vault: vault)
+        let sink = RecordingSpotlight()
+        await DeviceWork.clear(plays: plays, marks: marks, defaults: defaults, vault: vault, spotlight: sink)
+        #expect(sink.deletedDomains.contains(SpotlightRow.dramaDomain), "Spotlight holds none of the last person's ear dramas")
         #expect(plays.store.productions.isEmpty && DeviceWork.counts(plays: plays, marks: marks).isEmpty)
         #expect(HomeSeats.load(defaults).isEmpty && vault.key(forClass: "class-1") == nil, "the next student holds no seat")
     }

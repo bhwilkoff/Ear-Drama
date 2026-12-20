@@ -51,6 +51,12 @@ struct ContentView_iOS: View {
             }
             #endif
         }
+        .task(id: store.openProduction) {
+            guard let id = store.openProduction else { return }
+            store.openProduction = nil
+            store.selectedTab = .record
+            store.push(PlayRoute.production(id))
+        }
         .modifier(OwnDoors())
         .voicesStepAtLaunch()
         .fullScreenCover(item: $store.reading) { target in

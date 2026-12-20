@@ -601,6 +601,8 @@ options (speed, sleep, level, radio, queue, SharePlay, Next story, transcript), 
 margin (F11); Top Shelf's Play opens `eardrama://play/{id}` and resumes (G15, DEEP_LINKS.md; a tile with no allowed
 picture is still blank: not done).
 
+H6 (Siri): the three listening intents of `apple/App/ListenIntents.swift` build into the TV (Play Ear Drama resumes, Play {show} on Ear Drama, Play the radio on Ear Drama; each posts to the inbox and the root plays). There is no Record intent, and no Spotlight or Handoff on the TV (CoreSpotlight is absent). Not seen on an Apple TV: only a person speaking to the Siri Remote can.
+
 Closed 2026-12-19 (P09b unit 1): the Genre menu offers counted choices and a
 set decade is a button naming it ("1960s") before Clear; the person page's order
 is a menu (Oldest first, Newest first); About's addresses take focus; a

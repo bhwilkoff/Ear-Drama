@@ -169,6 +169,21 @@ final class AppStore {
         case seat(classCode: String, room: String?)
         /// A text file handed to the app: Add a Script opens with it. Never on a TV.
         case script(URL)
+        /// The show on the air now, tuned in (Siri's "play the radio"); the root does it.
+        case onAir
+        /// An ear drama made on this device, by its production id (a Spotlight tap). Never on a TV.
+        case production(String)
+    }
+
+    /// Set by the inbox for the root, which tunes in; taken once.
+    private(set) var wantsOnAir = false
+
+    /// The ear drama a Spotlight tap opens: Record's page on iPhone and iPad, its window on the Mac; taken once.
+    var openProduction: String?
+
+    func takeOnAir() -> Bool {
+        defer { wantsOnAir = false }
+        return wantsOnAir
     }
 
     /// A deep link's search query, taken once by the Search screen.
@@ -319,6 +334,12 @@ final class AppStore {
                 #if !os(tvOS)
                 incomingScript = OwnIncoming(url)
                 wantsAddScript = true
+                #endif
+            case .onAir:
+                wantsOnAir = true
+            case .production(let id):
+                #if !os(tvOS)
+                openProduction = id
                 #endif
             case .series(let key):
                 push(Route.series(key))
