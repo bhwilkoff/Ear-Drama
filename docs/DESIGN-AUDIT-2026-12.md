@@ -711,6 +711,26 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
 - Not done: the run's ongoing notification, the PDF page count at the UI tier, a shared words guard; the real risk
   to watch on a device is recreating the background session with the same identifier after a Wi-Fi flip.
 
+### Tick 47, 2026-12-19 18:00 Mountain: the 1.3.0 App Store paperwork is drafted (H8b; docs only)
+- `docs/store/NEXT-VERSION.md` rewritten for 1.3.0 (11 sections, every claim with file:line or NOT VERIFIED),
+  `whats-new-1.3.txt` (958 chars) and `whats-new-1.3-tvos.txt` (301), review notes in fences (3,859 and 2,375
+  characters). Nothing was submitted, dispatched or entered in App Store Connect. What's New claims only what is
+  built; CarPlay is NOT claimed (the entitlement is not in `EarDrama.entitlements`; PARITY says dormant) and Siri
+  is not built. The Worker's `APPLE_PRIVATE_KEY` secret is SET (names only checked; one test deletion should
+  still be run to see `apple_token_revoked: true`). The App Store draft's catalog numbers (73,000 episodes, 4,800
+  series, 800 plays) were stale and disagreed with the Play listing: both now say 60,000+ episodes and 1,100+ plays.
+- Riskiest review items: (1) children in classes, a 4-digit PIN, `SCHOOL_CONSENT_POLICY` unset so school approval
+  answers "Not open yet." (`worker/src/plays.js:951`); (2) NO 1.3 screen recording exists (November's rejection was
+  a missing recording); (3) token revocation needs one real test; (4) the tvOS description still says "downloads
+  for the car or a flight" and tvOS has no downloads; (5) the privacy label does not match the app (the API cannot
+  read or write it) and none of 1.3's screens has yet been seen on a device. `MakeFlowUITests` does not exist yet
+  (the Apple device pass is writing one).
+- OWNER: approve the What's New and review notes (Decision 060); set the privacy label by hand to section 4;
+  touch Apple's three system sheets during the recording (UI Automation, Sign in with Apple, Delete Account);
+  decide `SCHOOL_CONSENT_POLICY`; remove the downloads claim from the tvOS description; add a support-page line
+  that students need 1.3 to join a class made on 1.3; give the go-ahead to dispatch the build and submit
+  workflows (the auto-mode rule: confirm intent first).
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

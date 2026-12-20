@@ -43,13 +43,13 @@ publish), 803 plays in the play library. No radio script is castable yet
 Subtitle options for the owner: "Hear old radio. Make new drama" (30); "Classic radio. New audio drama" (30); "Listen to and make audio drama" (30); "Radio drama to hear and make" (28).
 
 **Promotional text** (170 max):
-> Ear Dramas, past and present: 73,000 old-time radio episodes to hear, and 800 plays to read and record with friends, one part at a time. Free, with no ads.
+> Ear Dramas, past and present: More than 60,000 old-time radio episodes to hear, and more than 1,100 plays to read and record with friends, one part at a time. Free, with no ads.
 
 **Description:**
 > Ear Drama is a home for drama made to be heard. Listen to the golden age of radio, then make new ear dramas yourself from real scripts.
 >
 > LISTEN
-> • 73,000 old-time radio episodes from the Internet Archive's collections, in 4,800 series with air dates, networks, and casts where the records carry them.
+> • More than 60,000 old-time radio episodes from the Internet Archive's collections, in thousands of series with air dates, networks, and casts where the records carry them.
 > • On the Air plays a real broadcast evening at the hour it aired, rebuilt from the day's listings. Where a program does not survive, Ear Drama says so instead of filling the gap.
 > • Browse by genre, decade, and network. Search titles, people, and air dates.
 > • A sleep timer that ends with the episode or fades out, your place saved as you listen, and downloads for the car or a flight.
@@ -69,7 +69,7 @@ Subtitle options for the owner: "Hear old radio. Make new drama" (30); "Classic 
 > Ear Drama is a home for drama made to be heard. Listen to the golden age of radio, then make new ear dramas yourself from real scripts.
 >
 > LISTEN
-> • 73,000 old-time radio episodes from the Internet Archive's collections, in 4,800 series with air dates, networks, and casts where the records carry them.
+> • More than 60,000 old-time radio episodes from the Internet Archive's collections, in thousands of series with air dates, networks, and casts where the records carry them.
 > • On the Air plays a real broadcast evening at the hour it aired, rebuilt from the day's listings. Where a program does not survive, Ear Drama says so instead of filling the gap.
 > • Browse by genre, decade, and network. Search titles, people, and air dates.
 > • A sleep timer that ends with the episode or fades out, your place saved as you listen, and downloads for the car or a flight.
@@ -105,7 +105,7 @@ are in the three thumbnails most shoppers see.
 |---|---|---|---|
 | 1 | Hear Old Radio. Make New Drama. | Home (on the air) · Record (Today's Scene) | the subtitle |
 | 2 | Press Play. Then Press Record. | Now Playing (Gunsmoke, "Billy the Kid") · the studio (The Philanderer, Charteris's part, a device voice on Grace) | player and studio as built |
-| 3 | 73,000 Episodes. 800 Plays. | Gunsmoke's series page · the reader (Hamlet, "To be, or not to be", Hamlet's part) | 73,642 episodes (manifest 2026-11-15); 803 plays |
+| 3 | 60,000+ Episodes. 1,100+ Plays. | Gunsmoke's series page · the reader (Hamlet, "To be, or not to be", Hamlet's part) | 73,642 episodes (manifest 2026-11-15); 803 plays |
 | 4 | Rehearse With Device Voices | Hear the Cast in the reader ("Device voice · THE VOICE") | device voices read unrecorded parts, never saved |
 | 5 | A Real Evening of Radio, Rebuilt | Stations ("Tonight in 1947") | Decision 058 |
 | 6 | Follow Your Part, Line by Line | the reader with Charteris's lines marked | reader as built |
@@ -115,7 +115,7 @@ are in the three thumbnails most shoppers see.
 (Stations); 5 "Follow Your Part, Line by Line" (the reader).
 
 **Apple TV** (five frames; the TV has no reader or studio): 1 "Old-Time Radio,
-On the Air Tonight" (Home); 2 "73,000 Episodes to Hear" (a series); 3 "Lean Back
+On the Air Tonight" (Home); 2 "60,000+ Episodes to Hear" (a series); 3 "Lean Back
 and Listen" (Now Playing); 4 "A Real Evening of Radio, Rebuilt" (Stations); 5
 "Find a Show by Genre and Decade" (Browse). A read-along frame ("Ear Dramas,
 With the Script Alongside") waits for the first published ear drama: today only
