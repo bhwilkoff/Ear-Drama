@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -20,10 +21,13 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -40,8 +44,11 @@ import com.example.appname.data.EpisodeRow
 import com.example.appname.data.SearchFilterBar
 import com.example.appname.data.FilteredSearch
 import com.example.appname.data.SearchFacetCounts
+import com.example.appname.data.SHOW_MORE_STEP
 import com.example.appname.data.SearchResults
 import com.example.appname.data.Transcript
+import com.example.appname.data.partitionShows
+import com.example.appname.data.singlesFirst
 import com.example.appname.navigation.FindDoor
 import com.example.appname.navigation.InboxRequest
 import com.example.appname.plays.PlaySearchModel
@@ -239,15 +246,20 @@ fun SearchScreen(
                             )
                         }
                     }
-                    if (found.series.isNotEmpty()) {
+                    val (shows, singles) = partitionShows(found.series)
+                    if (shows.isNotEmpty()) {
                         item(key = "series-h") { SectionHeader("Series") }
-                        items(found.series, key = { "s:" + it.key }) { row ->
+                        items(shows, key = { "s:" + it.key }) { row ->
+                            SeriesListItem(row, onOpen = { onOpenSeries(row.key) })
+                        }
+                    }
+                    if (singles.isNotEmpty()) {
+                        pagedSection("singles", "Single recordings", singles, singlesFirst(shows.size), { it.key }) { row ->
                             SeriesListItem(row, onOpen = { onOpenSeries(row.key) })
                         }
                     }
                     if (!narrowed && found.people.isNotEmpty()) {
-                        item(key = "people-h") { SectionHeader("People") }
-                        items(found.people, key = { "pe:" + it.person.id }) { row ->
+                        pagedSection("people", "People", found.people, 8, { it.person.id }) { row ->
                             PersonListItem(row, onOpen = { onOpenPerson(row.person.id) })
                         }
                     }
@@ -307,6 +319,30 @@ fun SearchScreen(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/** A titled section of rows in hand: [first] of them, then [SHOW_MORE_STEP] more at each press of Show more. */
+private fun <T> LazyListScope.pagedSection(
+    id: String,
+    title: String,
+    rows: List<T>,
+    first: Int,
+    idOf: (T) -> String,
+    row: @Composable (T) -> Unit,
+) {
+    item(key = "$id-h") { SectionHeader(title) }
+    item(key = "$id-rows") {
+        var shown by rememberSaveable(id, rows.size) { mutableIntStateOf(first) }
+        Column {
+            rows.take(shown).forEach { r -> key(idOf(r)) { row(r) } }
+            if (rows.size > shown) {
+                TextButton(
+                    onClick = { shown += SHOW_MORE_STEP },
+                    modifier = Modifier.padding(horizontal = Spacing.S4.dp).tvFocusMark(),
+                ) { Text("Show more") }
             }
         }
     }

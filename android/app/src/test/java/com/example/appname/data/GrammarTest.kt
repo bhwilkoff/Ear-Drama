@@ -168,4 +168,12 @@ class GrammarTest {
         assertFalse("control: a number keeps its block", undatedBare(null, 7))
         assertFalse("control: a date keeps its block", undatedBare("1943-05-25", null))
     }
+
+    @Test fun `search lists the shows first and the single recordings after them`() {
+        fun row(key: String, episodes: Int) = SeriesRow(key, key, null, null, null, episodes)
+        val (shows, singles) = partitionShows(listOf(row("one", 1), row("lux", 9), row("four", 4), row("shadow", 5)))
+        assertEquals(listOf("lux", "shadow"), shows.map { it.key })
+        assertEquals(listOf("one", "four"), singles.map { it.key })
+        assertEquals("three singles under a show, eight when none matched", listOf(3, 8), listOf(singlesFirst(2), singlesFirst(0)))
+    }
 }

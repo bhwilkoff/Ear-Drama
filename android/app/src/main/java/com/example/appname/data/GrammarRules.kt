@@ -178,6 +178,15 @@ const val SHOW_MIN = 5
 
 fun isShow(episodes: Int?): Boolean = (episodes ?: 0) >= SHOW_MIN
 
+/** Search's order of series rows (H3): the shows, then the single recordings, each in the order it came. */
+fun partitionShows(rows: List<SeriesRow>): Pair<List<SeriesRow>, List<SeriesRow>> = rows.partition { isShow(it.episodes) }
+
+/** How many single recordings Search shows before "Show more": three under a show, eight when no show matched. */
+fun singlesFirst(shows: Int): Int = if (shows > 0) 3 else 8
+
+/** Rows a section lists after one more press of "Show more". */
+const val SHOW_MORE_STEP = 30
+
 /** The genre order of every stacked mark and legend; a series with no genre stacks last, in no hue. */
 val GENRE_ORDER = listOf("drama", "mystery", "comedy", "serial", "western", "scifi", "documentary", "news")
 

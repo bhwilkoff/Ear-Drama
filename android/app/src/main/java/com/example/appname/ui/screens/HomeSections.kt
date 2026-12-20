@@ -197,7 +197,10 @@ fun OnAirBlock(
     val failed = state is LiveLoad.Failed
     LaunchedEffect(failed) { if (failed) haptics(Haptic.Error) }
     when {
-        loading -> if (reserved > 0.dp) {
+        // A TV draws the hero's box at once, kept height or a first guess, never a spinner (H10 contract 1).
+        loading -> if (LocalIsTelevision.current) {
+            Box(Modifier.fillMaxWidth().height(if (reserved > 0.dp) reserved else TV_HERO_FIRST_DP.dp).semantics { contentDescription = "Loading" })
+        } else if (reserved > 0.dp) {
             Box(Modifier.fillMaxWidth().height(reserved), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(Modifier.semantics { contentDescription = "Loading" })
             }
@@ -243,6 +246,9 @@ fun OnAirBlock(
         }
     }
 }
+
+/** The hero's height on a TV's very first launch, before any block has been measured and kept (ANDROID-DESIGN §9.2c). */
+private const val TV_HERO_FIRST_DP = 240
 
 private data class ShelfTiles(val rows: List<EpisodeRow>, val series: Map<String, SeriesRow>)
 

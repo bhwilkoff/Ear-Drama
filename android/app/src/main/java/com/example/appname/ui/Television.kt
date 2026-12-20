@@ -19,6 +19,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material3.MaterialTheme
@@ -60,18 +61,40 @@ private val WIDE = 400.dp
  * nothing.
  */
 @Composable
-fun Modifier.tvFocusMark(): Modifier {
+fun Modifier.tvFocusMark(shape: Shape? = null): Modifier {
     if (!LocalIsTelevision.current) return this
     var focused by remember { mutableStateOf(false) }
     var wide by remember { mutableStateOf(false) }
     val widePx = with(LocalDensity.current) { WIDE.roundToPx() }
     val ring = OnAir.colors.link
+    val outline = shape ?: MaterialTheme.shapes.medium
     return this
         .onSizeChanged { wide = it.width >= widePx }
         .onFocusChanged { focused = it.isFocused }
         .scale(if (focused && !wide) 1.06f else 1f)
-        .then(if (focused) Modifier.border(3.dp, ring, MaterialTheme.shapes.medium) else Modifier)
+        .then(if (focused) Modifier.border(3.dp, ring, outline) else Modifier)
 }
+
+/**
+ * Back lands on the item the viewer left (ANDROID-DESIGN §9.2c, Google TV's focus-returns-to-the-launching-item guideline):
+ * a screen notes the row that held focus, and when it is composed again with the page still on a back stack it claims that
+ * row, not its default. [AppRoot] forgets a screen once it leaves every back stack, so opening it afresh starts at its default.
+ */
+object TvFocusMemory {
+    private val left = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    fun note(screen: String, item: String) { left[screen] = item }
+    fun item(screen: String): String? = left[screen]
+    fun keepOnly(screens: Set<String>) { left.keys.retainAll(screens) }
+
+    /** The row to claim: the one left when it is still listed, else the first. */
+    fun claim(left: String?, ids: List<String>): String? = left?.takeIf { it in ids } ?: ids.firstOrNull()
+}
+
+/** Notes this row as the one holding focus on [screen], on a TV. */
+@Composable
+fun Modifier.tvRemember(screen: String, item: String): Modifier =
+    if (!LocalIsTelevision.current) this else onFocusChanged { if (it.hasFocus) TvFocusMemory.note(screen, item) }
 
 /**
  * When the listener last pressed a key, and when the screen on top last

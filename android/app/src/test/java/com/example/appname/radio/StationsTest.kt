@@ -79,4 +79,12 @@ class StationsTest {
         live.handle(TransportEvent.Ended)
         assertEquals(LiveListening.Action.Stop, live.tick(t("2026-10-24T19:14:51Z")))
     }
+
+    @Test
+    fun aListWhoseEverySlotHasEndedIsFinished() {
+        val all = StationsFile.decode(file)
+        assertTrue(StationsFile.finished(all, t("2026-10-24T19:14:51Z")))
+        assertEquals("control: one slot ahead keeps the list", false, StationsFile.finished(all, t("2026-10-24T19:14:50Z")))
+        assertEquals("an empty list is not a finished one", false, StationsFile.finished(emptyList(), t("2030-01-01T00:00:00Z")))
+    }
 }

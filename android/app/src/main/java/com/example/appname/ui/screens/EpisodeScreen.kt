@@ -2,6 +2,7 @@ package com.example.appname.ui.screens
 
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -320,7 +321,7 @@ private fun VersionItem(rec: Recording, onPlay: () -> Unit) {
         headlineContent = { Text(title) },
         supportingContent = facts.ifEmpty { null }?.let { { Text(it) } },
         trailingContent = {
-            IconButton(onClick = onPlay, modifier = Modifier.tvFocusMark()) {
+            IconButton(onClick = onPlay, modifier = Modifier.tvFocusMark(CircleShape)) {
                 Icon(Icons.Filled.PlayArrow, contentDescription = "Play $title")
             }
         },

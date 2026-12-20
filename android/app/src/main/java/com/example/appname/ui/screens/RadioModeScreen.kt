@@ -7,6 +7,7 @@ import android.view.WindowManager
 import android.view.accessibility.AccessibilityManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -314,11 +315,11 @@ private fun RadioModeContent(
                     scrubber = { PositionSlider(now, engine, enabled = !guest, tint = RadioInk) },
                     transport = {
                         Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(onClick = engine::skipBack, enabled = !guest, modifier = Modifier.size(56.dp).tvFocusMark()) {
+                            IconButton(onClick = engine::skipBack, enabled = !guest, modifier = Modifier.size(56.dp).tvFocusMark(CircleShape)) {
                                 Icon(painterResource(androidx.media3.session.R.drawable.media3_icon_skip_back_15), contentDescription = "Back 15 seconds", modifier = Modifier.size(32.dp))
                             }
                             PlayPauseButton(now, engine, filled = true, enabled = true, modifier = Modifier.focusRequester(playPause).tvFocusMark())
-                            IconButton(onClick = engine::skipForward, enabled = !guest, modifier = Modifier.size(56.dp).tvFocusMark()) {
+                            IconButton(onClick = engine::skipForward, enabled = !guest, modifier = Modifier.size(56.dp).tvFocusMark(CircleShape)) {
                                 Icon(painterResource(androidx.media3.session.R.drawable.media3_icon_skip_forward_30), contentDescription = "Forward 30 seconds", modifier = Modifier.size(32.dp))
                             }
                         }
