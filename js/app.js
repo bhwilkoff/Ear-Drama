@@ -953,26 +953,45 @@
      slot; Listen live is Stations' own tune-in. Repainted on the clock and on the player. */
   let homeLive = null;        // { box, day, stations, idx }
   let homeLiveTimer = null;
+  let homeLiveSeq = 0;
   function renderLiveBlock(box, stage) {
     clearInterval(homeLiveTimer);
     homeLive = null;
-    load(box, async () => {
-      try {
-        const [day, stations, idx, seen] = await Promise.all([API.tonight(API.localDate(new Date(clockNow()))),
-          API.stations().catch((e) => { console.error(e); return []; }),
-          API.seriesIndex().catch((e) => { console.error(e); return null; }), stage.above]);
-        const on = onAirNow(day, stations, clockNow());
-        if (on) seen.add(on.slot.episode.id.split('|')[0]);
-        return { day, stations, idx };
-      } finally { stage.done(); }
-    }, (data) => {
+    const mine = ++homeLiveSeq;
+    const gather = async () => {
+      const [day, stations, idx, seen] = await Promise.all([API.tonight(API.localDate(new Date(clockNow()))),
+        API.stations().catch((e) => { console.error(e); return []; }),
+        API.seriesIndex().catch((e) => { console.error(e); return null; }), stage.above]);
+      const on = onAirNow(day, stations, clockNow());
+      if (on) seen.add(on.slot.episode.id.split('|')[0]);
+      return { day, stations, idx };
+    };
+    const start = (data) => {
+      if (mine !== homeLiveSeq) return;
+      clearInterval(homeLiveTimer);
       homeLive = { box, ...data };
       paintLiveBlock();
       homeLiveTimer = setInterval(() => {
         if ($('view-listen').hidden || !homeLive) { clearInterval(homeLiveTimer); return; }
         paintLiveBlock();
       }, 15000);
-    });
+    };
+    // H10 (b): the last Home's evening and stations are drawn at once from this device; the fetch refreshes behind
+    // them and is kept for the next start. With none kept, the first start is the loading state it always was.
+    const snap = HomeSnapshot.load(clockNow());
+    if (!snap) {
+      load(box, async () => {
+        try { return await gather(); } finally { stage.done(); }
+      }, (data) => { start(data); HomeSnapshot.save(HomeSnapshot.build(data, clockNow())); });
+      return;
+    }
+    start({ day: snap.day, stations: snap.stations, idx: null });
+    const first = onAirNow(snap.day, snap.stations, clockNow());
+    stage.above.then((seen) => { if (first) seen.add(first.slot.episode.id.split('|')[0]); stage.done(); });
+    gather().then((data) => {
+      start(data);
+      HomeSnapshot.save(HomeSnapshot.build(data, clockNow()));
+    }).catch((e) => console.error(e)).finally(() => stage.done());
   }
   function onAirNow(day, stations, now) {
     const year = day ? day.evening.slice(0, 4) : null;

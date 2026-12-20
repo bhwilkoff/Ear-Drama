@@ -205,15 +205,38 @@
   // settling for the sidebar, so the first screen opens on its first row.
   const CLAIM_TRIES = 50;
 
+  /** H10 (c): Home's landing is the Resume card's Play, else the hero's Listen live, before any other card.
+   *  The hero is drawn from the kept evening (js/home-snapshot.js), so it is normally there at once. Focus is
+   *  never held back for it (the 2 s budget): the first content takes focus now, and for LANDING_TRIES
+   *  further beats focus moves to the landing target if it arrives and the person has not pressed a key. */
+  const HOME_LANDING_SEL = '.home-resume .g-play, .btn-live-home';
+  const LANDING_TRIES = 8;
+
+  function landingOn(pool) {
+    if (!atRoot()) return null;
+    return pool.find(function (el) { return typeof el.matches === 'function' && el.matches(HOME_LANDING_SEL); }) || null;
+  }
+
   let claimTimer = null;
+  let upgradeTimer = null;
+  /** Until the first key, an automatic first focus on Home may still move up to the landing target. */
+  function upgradeToLanding(from, tries) {
+    clearTimeout(upgradeTimer);
+    if (!from || document.activeElement !== from || tries >= LANDING_TRIES) return;
+    const landing = landingOn(candidates());
+    if (landing) { if (landing !== from) focusEl(landing); return; }
+    upgradeTimer = setTimeout(function () { upgradeToLanding(from, tries + 1); }, 100);
+  }
   function claimFocus() {
     clearTimeout(claimTimer);
     let tries = 0;
     (function attempt() {
       if (holdsFocus(document.activeElement)) return;
       const pool = candidates();
+      const landing = landingOn(pool);
+      if (landing) { focusEl(landing); return; }
       const content = pool.find(function (el) { return !isChrome(el); });
-      if (content) { focusEl(content); return; }
+      if (content) { focusEl(content); if (atRoot()) upgradeToLanding(content, 0); return; }
       if (++tries < CLAIM_TRIES) { claimTimer = setTimeout(attempt, 100); return; }
       if (pool.length) focusEl(pool[0]);
     })();
@@ -347,6 +370,7 @@
 
   function onKeyDown(ev) {
     const code = ev.keyCode;
+    clearTimeout(upgradeTimer);
 
     if (BACK_KEYS.has(code)) { ev.preventDefault(); goBack('key'); return; }
 
