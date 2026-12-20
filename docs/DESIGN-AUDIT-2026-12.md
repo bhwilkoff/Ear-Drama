@@ -742,6 +742,25 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
 - Not done on Android: a director's pickup for non-class shared plays (takes arrive only through `bringHome` or
   the class page's inbox: a separate gap); the print dialog, share sheet and PIN door unseen.
 
+### Tick 49, 2026-12-19 18:25 Mountain: the sound library pack is built, so a play can have sound (H12, Opus)
+- 120 sounds, 10.3 MB (budget 15), 15 categories (doors, footsteps, weather, fire and shots, telephones, bells,
+  clocks, crowds, animals, vehicles, water and glass, around the house, machines, places, music). 70 PDSounds
+  recordings on Wikimedia Commons (public domain), 37 OpenGameArt CC0, 13 archive.org CC0. Each row carries its
+  license and an evidence page, and `tools/build_sound_pack.py` re-reads the license from the source itself and
+  refuses a row that does not match; mono AAC 64 kbps, silence trimmed, loops crossfaded, loudness -19 LUFS
+  (effects) and -20 (music). `tools/test_sound_pack.py` (in test_web.sh) feeds the manifest to the web client's own
+  parser and checks the Swift and Kotlin parsers read every key; 8 mutants fail it. Headless muted Chrome decoded
+  all 120 (lengths within 0.5 ms). `catalog/editorial/sound_sources.json`, `docs/audit/2026-12/H12-NOTES.md`.
+- Left out on license doubt: the Crank ringtone, Pixabay and Mixkit re-uploads posted as "CC0" on archive.org, a
+  rain file whose uploader no longer has the source, the USC Sunset Editorial library (B32 question 3 is open).
+  Unfilled: horse hooves (the only good set is CC-BY: the Sound part can perform them), a gavel, orchestral stings.
+- NOT YET LIVE: nothing is uploaded and no client points at it. Publish: `python3 tools/build_sound_pack.py &&
+  python3 tools/publish_sound_pack.py --upload` (needs the archive.org S3 keys in the Keychain as
+  `eardrama:IA_S3_ACCESS_KEY` and `eardrama:IA_S3_SECRET_KEY`; today they exist only as Worker secrets, which
+  cannot be read back). Then ONE line per client, set only after the upload reads back: `js/config.js:26`,
+  `apple/Core/Plays/SoundStore.swift:197`, `android/.../plays/SoundStore.kt:188`; proposed manifest URL
+  `https://archive.org/download/eardrama-sounds-1/sounds.json`. A hand listen of all 120 is still owed.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

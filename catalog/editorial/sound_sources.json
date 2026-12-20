@@ -1,0 +1,2110 @@
+{
+ "format": 1,
+ "pack": "eardrama-sounds-1",
+ "categories": [
+  {
+   "id": "doors",
+   "title": "Doors"
+  },
+  {
+   "id": "steps",
+   "title": "Footsteps"
+  },
+  {
+   "id": "weather",
+   "title": "Weather"
+  },
+  {
+   "id": "fire",
+   "title": "Fire and shots"
+  },
+  {
+   "id": "phones",
+   "title": "Telephones"
+  },
+  {
+   "id": "bells",
+   "title": "Bells"
+  },
+  {
+   "id": "clocks",
+   "title": "Clocks"
+  },
+  {
+   "id": "crowds",
+   "title": "Crowds"
+  },
+  {
+   "id": "animals",
+   "title": "Animals"
+  },
+  {
+   "id": "vehicles",
+   "title": "Vehicles"
+  },
+  {
+   "id": "water",
+   "title": "Water and glass"
+  },
+  {
+   "id": "house",
+   "title": "Around the house"
+  },
+  {
+   "id": "machines",
+   "title": "Machines"
+  },
+  {
+   "id": "places",
+   "title": "Places"
+  },
+  {
+   "id": "music",
+   "title": "Music"
+  }
+ ],
+ "sources": [
+  {
+   "category": "doors",
+   "kind": "effect",
+   "loop": false,
+   "source": "opengameart",
+   "page": "https://opengameart.org/content/100-cc0-sfx",
+   "url": "https://opengameart.org/sites/default/files/100-CC0-SFX_0.zip",
+   "member": "door_open.ogg",
+   "license": "CC0-1.0",
+   "evidence": "https://opengameart.org/content/100-cc0-sfx",
+   "tags": [
+    "door",
+    "open"
+   ]
+  },
+  {
+   "category": "doors",
+   "kind": "effect",
+   "loop": false,
+   "source": "opengameart",
+   "page": "https://opengameart.org/content/100-cc0-sfx",
+   "url": "https://opengameart.org/sites/default/files/100-CC0-SFX_0.zip",
+   "member": "door_close_01.ogg",
+   "license": "CC0-1.0",
+   "evidence": "https://opengameart.org/content/100-cc0-sfx",
+   "tags": [
+    "door",
+    "close",
+    "shut"
+   ]
+  },
+  {
+   "category": "doors",
+   "kind": "effect",
+   "loop": false,
+   "source": "opengameart",
+   "page": "https://opengameart.org/content/100-cc0-sfx",
+   "url": "https://opengameart.org/sites/default/files/100-CC0-SFX_0.zip",
+   "member": "door_close_02.ogg",
+   "license": "CC0-1.0",
+   "evidence": "https://opengameart.org/content/100-cc0-sfx",
+   "tags": [
+    "door",
+    "close",
+    "shut"
+   ]
+  },
+  {
+   "category": "doors",
+   "kind": "effect",
+   "loop": false,
+   "source": "opengameart",
+   "page": "https://opengameart.org/content/100-cc0-sfx",
+   "url": "https://opengameart.org/sites/default/files/100-CC0-SFX_0.zip",
+   "member": "door_01.ogg",
+   "license": "CC0-1.0",
+   "evidence": "https://opengameart.org/content/100-cc0-sfx",
+   "tags": [
+    "door",
+    "creak",
+    "squeak"
+   ],
+   "title": "Door squeak 1"
+  },
+  {
+   "category": "doors",
+   "kind": "effect",
+   "loop": false,
+   "source": "opengameart",
+   "page": "https://opengameart.org/content/100-cc0-sfx",
+   "url": "https://opengameart.org/sites/default/files/100-CC0-SFX_0.zip",
+   "member": "slam_01.ogg",
+   "license": "CC0-1.0",
+   "evidence": "https://opengameart.org/content/100-cc0-sfx",
+   "tags": [
+    "door",
+    "slam",
+    "bang"
+   ]
+  },
+  {
+   "category": "doors",
+   "kind": "effect",
+   "loop": false,
+   "source": "opengameart",
+   "page": "https://opengameart.org/content/100-cc0-sfx",
+   "url": "https://opengameart.org/sites/default/files/100-CC0-SFX_0.zip",
+   "member": "key_open_01.ogg",
+   "license": "CC0-1.0",
+   "evidence": "https://opengameart.org/content/100-cc0-sfx",
+   "tags": [
+    "key",
+    "lock",
+    "unlock"
+   ]
+  },
+  {
+   "category": "doors",
+   "kind": "effect",
+   "loop": false,
+   "source": "opengameart",
+   "page": "https://opengameart.org/content/100-cc0-sfx",
+   "url": "https://opengameart.org/sites/default/files/100-CC0-SFX_0.zip",
+   "member": "wooden_01.ogg",
+   "license": "CC0-1.0",
+   "evidence": "https://opengameart.org/content/100-cc0-sfx",
+   "tags": [
+    "knock",
+    "wood",
+    "door"
+   ],
+   "title": "Wooden effect 1"
+  },
+  {
+   "category": "doors",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Closing an old door.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Closing_an_old_door.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Closing_an_old_door.ogg",
+   "tags": [
+    "door",
+    "close",
+    "shut",
+    "old"
+   ]
+  },
+  {
+   "category": "doors",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Squeaky door.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Squeaky_door.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Squeaky_door.ogg",
+   "tags": [
+    "door",
+    "creak",
+    "squeak"
+   ]
+  },
+  {
+   "category": "doors",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Knocking on wood or door.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Knocking_on_wood_or_door.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Knocking_on_wood_or_door.ogg",
+   "tags": [
+    "knock",
+    "door",
+    "wood"
+   ]
+  },
+  {
+   "category": "doors",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Open metallic door.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Open_metallic_door.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Open_metallic_door.ogg",
+   "tags": [
+    "door",
+    "open",
+    "metal"
+   ]
+  },
+  {
+   "category": "steps",
+   "kind": "effect",
+   "loop": false,
+   "source": "opengameart",
+   "page": "https://opengameart.org/content/100-cc0-sfx-2",
+   "url": "https://opengameart.org/sites/default/files/sfx_100_v2.zip",
+   "member": "sfx100v2_footstep_wood_01.ogg",
+   "license": "CC0-1.0",
+   "evidence": "https://opengameart.org/content/100-cc0-sfx-2",
+   "tags": [
+    "footsteps",
+    "steps",
+    "walk",
+    "wood",
+    "floor"
+   ]
+  },
+  {
+   "category": "steps",
+   "kind": "effect",
+   "loop": false,
+   "source": "opengameart",
+   "page": "https://opengameart.org/content/100-cc0-sfx-2",
+   "url": "https://opengameart.org/sites/default/files/sfx_100_v2.zip",
+   "member": "sfx100v2_footstep_wood_02.ogg",
+   "license": "CC0-1.0",
+   "evidence": "https://opengameart.org/content/100-cc0-sfx-2",
+   "tags": [
+    "footsteps",
+    "steps",
+    "walk",
+    "wood",
+    "floor"
+   ]
+  },
+  {
+   "category": "steps",
+   "kind": "effect",
+   "loop": false,
+   "source": "opengameart",
+   "page": "https://opengameart.org/content/100-cc0-sfx-2",
+   "url": "https://opengameart.org/sites/default/files/sfx_100_v2.zip",
+   "member": "sfx100v2_footstep_wood_03.ogg",
+   "license": "CC0-1.0",
+   "evidence": "https://opengameart.org/content/100-cc0-sfx-2",
+   "tags": [
+    "footsteps",
+    "steps",
+    "walk",
+    "wood",
+    "floor"
+   ]
+  },
+  {
+   "category": "steps",
+   "kind": "effect",
+   "loop": false,
+   "source": "opengameart",
+   "page": "https://opengameart.org/content/100-cc0-sfx-2",
+   "url": "https://opengameart.org/sites/default/files/sfx_100_v2.zip",
+   "member": "sfx100v2_footstep_01.ogg",
+   "license": "CC0-1.0",
+   "evidence": "https://opengameart.org/content/100-cc0-sfx-2",
+   "tags": [
+    "footsteps",
+    "steps",
+    "walk"
+   ]
+  },
+  {
+   "category": "steps",
+   "kind": "effect",
+   "loop": false,
+   "source": "opengameart",
+   "page": "https://opengameart.org/content/100-cc0-sfx-2",
+   "url": "https://opengameart.org/sites/default/files/sfx_100_v2.zip",
+   "member": "sfx100v2_footstep_wet_01.ogg",
+   "license": "CC0-1.0",
+   "evidence": "https://opengameart.org/content/100-cc0-sfx-2",
+   "tags": [
+    "footsteps",
+    "steps",
+    "walk",
+    "wet",
+    "puddle"
+   ]
+  },
+  {
+   "category": "steps",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Church people walking steps with reverb.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Church_people_walking_steps_with_reverb.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Church_people_walking_steps_with_reverb.ogg",
+   "tags": [
+    "footsteps",
+    "steps",
+    "walk",
+    "church",
+    "echo"
+   ],
+   "end": 15
+  },
+  {
+   "category": "steps",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Walking in a mediterran.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Walking_in_a_mediterran.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Walking_in_a_mediterran.ogg",
+   "tags": [
+    "footsteps",
+    "steps",
+    "walk",
+    "outside"
+   ],
+   "start": 5,
+   "end": 20,
+   "title": "Walking in a Mediterranean town"
+  },
+  {
+   "category": "weather",
+   "kind": "effect",
+   "loop": false,
+   "source": "opengameart",
+   "page": "https://opengameart.org/content/100-cc0-sfx-2",
+   "url": "https://opengameart.org/sites/default/files/sfx_100_v2.zip",
+   "member": "sfx100v2_thunder_01.ogg",
+   "license": "CC0-1.0",
+   "evidence": "https://opengameart.org/content/100-cc0-sfx-2",
+   "tags": [
+    "thunder",
+    "storm"
+   ],
+   "title": "Thunder 1"
+  },
+  {
+   "category": "weather",
+   "kind": "effect",
+   "loop": false,
+   "source": "opengameart",
+   "page": "https://opengameart.org/content/rain-long-thunder",
+   "url": "https://opengameart.org/sites/default/files/rain-thunder.ogg",
+   "member": null,
+   "license": "CC0-1.0",
+   "evidence": "https://opengameart.org/content/rain-long-thunder",
+   "tags": [
+    "rain",
+    "thunder",
+    "storm"
+   ],
+   "start": 12,
+   "end": 30,
+   "title": "Rain, long thunder"
+  },
+  {
+   "category": "weather",
+   "kind": "ambience",
+   "loop": true,
+   "source": "opengameart",
+   "page": "https://opengameart.org/content/rain-loopable",
+   "url": "https://opengameart.org/sites/default/files/Rain%20OGG.zip",
+   "member": "1.ogg",
+   "license": "CC0-1.0",
+   "evidence": "https://opengameart.org/content/rain-loopable",
+   "tags": [
+    "rain",
+    "storm",
+    "weather"
+   ],
+   "end": 20,
+   "title": "Rain loop 1"
+  },
+  {
+   "category": "weather",
+   "kind": "ambience",
+   "loop": true,
+   "source": "opengameart",
+   "page": "https://opengameart.org/content/rain-loopable",
+   "url": "https://opengameart.org/sites/default/files/Rain%20OGG.zip",
+   "member": "2.ogg",
+   "license": "CC0-1.0",
+   "evidence": "https://opengameart.org/content/rain-loopable",
+   "tags": [
+    "rain",
+    "storm",
+    "weather"
+   ],
+   "end": 20,
+   "title": "Rain loop 2"
+  },
+  {
+   "category": "weather",
+   "kind": "ambience",
+   "loop": true,
+   "source": "opengameart",
+   "page": "https://opengameart.org/content/park-ambiences",
+   "url": "https://opengameart.org/sites/default/files/park_ambience_wind.wav",
+   "member": null,
+   "license": "CC0-1.0",
+   "evidence": "https://opengameart.org/content/park-ambiences",
+   "tags": [
+    "wind",
+    "breeze",
+    "field"
+   ],
+   "start": 5,
+   "end": 23
+  },
+  {
+   "category": "weather",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Storm thunderbolts.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Storm_thunderbolts.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Storm_thunderbolts.ogg",
+   "tags": [
+    "thunder",
+    "storm",
+    "lightning"
+   ],
+   "start": 0,
+   "end": 18
+  },
+  {
+   "category": "weather",
+   "kind": "ambience",
+   "loop": true,
+   "source": "commons",
+   "commons_file": "Rain against the window.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Rain_against_the_window.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Rain_against_the_window.ogg",
+   "tags": [
+    "rain",
+    "window"
+   ],
+   "start": 3,
+   "end": 21
+  },
+  {
+   "category": "weather",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Rain and thunder (1).ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Rain_and_thunder_(1).ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Rain_and_thunder_(1).ogg",
+   "tags": [
+    "rain",
+    "thunder",
+    "storm"
+   ],
+   "end": 20,
+   "title": "Rain and thunder"
+  },
+  {
+   "category": "fire",
+   "kind": "ambience",
+   "loop": true,
+   "source": "commons",
+   "commons_file": "Dry grass burning in open fireplace.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Dry_grass_burning_in_open_fireplace.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Dry_grass_burning_in_open_fireplace.ogg",
+   "tags": [
+    "fire",
+    "fireplace",
+    "burning",
+    "crackle"
+   ],
+   "start": 2,
+   "end": 20
+  },
+  {
+   "category": "fire",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Bones breaking wood fire ice crackling.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Bones_breaking_wood_fire_ice_crackling.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Bones_breaking_wood_fire_ice_crackling.ogg",
+   "tags": [
+    "fire",
+    "crackle",
+    "wood",
+    "bonfire"
+   ],
+   "start": 5,
+   "end": 20
+  },
+  {
+   "category": "fire",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Cheap cigarette lighter.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Cheap_cigarette_lighter.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Cheap_cigarette_lighter.ogg",
+   "tags": [
+    "lighter",
+    "cigarette",
+    "match",
+    "fire"
+   ]
+  },
+  {
+   "category": "fire",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Fireworks in distance 1.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Fireworks_in_distance_1.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Fireworks_in_distance_1.ogg",
+   "tags": [
+    "fireworks",
+    "explosion",
+    "distant"
+   ],
+   "end": 15
+  },
+  {
+   "category": "fire",
+   "kind": "effect",
+   "loop": false,
+   "source": "opengameart",
+   "page": "https://opengameart.org/content/100-cc0-sfx",
+   "url": "https://opengameart.org/sites/default/files/100-CC0-SFX_0.zip",
+   "member": "explosion.ogg",
+   "license": "CC0-1.0",
+   "evidence": "https://opengameart.org/content/100-cc0-sfx",
+   "tags": [
+    "explosion",
+    "blast",
+    "bang"
+   ]
+  },
+  {
+   "category": "fire",
+   "kind": "effect",
+   "loop": false,
+   "source": "opengameart",
+   "page": "https://opengameart.org/content/basic-sound-effects",
+   "url": "https://opengameart.org/sites/default/files/explosion_distant_0.mp3",
+   "member": null,
+   "license": "CC0-1.0",
+   "evidence": "https://opengameart.org/content/basic-sound-effects",
+   "tags": [
+    "explosion",
+    "distant",
+    "blast"
+   ]
+  },
+  {
+   "category": "fire",
+   "kind": "effect",
+   "loop": false,
+   "source": "opengameart",
+   "page": "https://opengameart.org/content/100-cc0-sfx",
+   "url": "https://opengameart.org/sites/default/files/100-CC0-SFX_0.zip",
+   "member": "shot_01.ogg",
+   "license": "CC0-1.0",
+   "evidence": "https://opengameart.org/content/100-cc0-sfx",
+   "tags": [
+    "gunshot",
+    "shot",
+    "gun",
+    "pistol"
+   ]
+  },
+  {
+   "category": "phones",
+   "kind": "effect",
+   "loop": false,
+   "source": "archive",
+   "item": "phone-auldhame",
+   "name": "phone-ringing.mp3",
+   "page": "https://archive.org/details/phone-auldhame",
+   "license": "CC0-1.0",
+   "evidence": "https://archive.org/details/phone-auldhame",
+   "tags": [
+    "telephone",
+    "phone",
+    "ring",
+    "ringing"
+   ]
+  },
+  {
+   "category": "phones",
+   "kind": "effect",
+   "loop": false,
+   "source": "archive",
+   "item": "phone-auldhame",
+   "name": "phone-pickup.mp3",
+   "page": "https://archive.org/details/phone-auldhame",
+   "license": "CC0-1.0",
+   "evidence": "https://archive.org/details/phone-auldhame",
+   "tags": [
+    "telephone",
+    "phone",
+    "receiver",
+    "pickup"
+   ]
+  },
+  {
+   "category": "phones",
+   "kind": "effect",
+   "loop": false,
+   "source": "archive",
+   "item": "phone-auldhame",
+   "name": "phone-hangup.mp3",
+   "page": "https://archive.org/details/phone-auldhame",
+   "license": "CC0-1.0",
+   "evidence": "https://archive.org/details/phone-auldhame",
+   "tags": [
+    "telephone",
+    "phone",
+    "receiver",
+    "hang"
+   ]
+  },
+  {
+   "category": "phones",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Tone dialling phone germany.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Tone_dialling_phone_germany.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Tone_dialling_phone_germany.ogg",
+   "tags": [
+    "telephone",
+    "phone",
+    "dial",
+    "dialing"
+   ],
+   "title": "Tone dialing phone, Germany"
+  },
+  {
+   "category": "phones",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Toy phone line busy.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Toy_phone_line_busy.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Toy_phone_line_busy.ogg",
+   "tags": [
+    "telephone",
+    "phone",
+    "busy",
+    "signal"
+   ]
+  },
+  {
+   "category": "bells",
+   "kind": "effect",
+   "loop": false,
+   "source": "opengameart",
+   "page": "https://opengameart.org/content/100-cc0-sfx",
+   "url": "https://opengameart.org/sites/default/files/100-CC0-SFX_0.zip",
+   "member": "bell_01.ogg",
+   "license": "CC0-1.0",
+   "evidence": "https://opengameart.org/content/100-cc0-sfx",
+   "tags": [
+    "bell",
+    "ring"
+   ]
+  },
+  {
+   "category": "bells",
+   "kind": "effect",
+   "loop": false,
+   "source": "opengameart",
+   "page": "https://opengameart.org/content/100-cc0-sfx",
+   "url": "https://opengameart.org/sites/default/files/100-CC0-SFX_0.zip",
+   "member": "gong_01.ogg",
+   "license": "CC0-1.0",
+   "evidence": "https://opengameart.org/content/100-cc0-sfx",
+   "tags": [
+    "gong",
+    "bell"
+   ]
+  },
+  {
+   "category": "bells",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Churchbells.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Churchbells.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Churchbells.ogg",
+   "tags": [
+    "bell",
+    "church",
+    "bells",
+    "toll"
+   ],
+   "end": 20
+  },
+  {
+   "category": "bells",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Old school bell 1.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Old_school_bell_1.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Old_school_bell_1.ogg",
+   "tags": [
+    "bell",
+    "school",
+    "ring"
+   ]
+  },
+  {
+   "category": "bells",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Striking a bell 15cm large.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Striking_a_bell_15cm_large.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Striking_a_bell_15cm_large.ogg",
+   "tags": [
+    "bell",
+    "strike",
+    "ring"
+   ],
+   "end": 15
+  },
+  {
+   "category": "bells",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Windchime.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Windchime.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Windchime.ogg",
+   "tags": [
+    "chime",
+    "wind",
+    "bells"
+   ],
+   "end": 15
+  },
+  {
+   "category": "bells",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Doorbell-old-tring.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Doorbell-old-tring.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Doorbell-old-tring.ogg",
+   "tags": [
+    "doorbell",
+    "bell",
+    "door",
+    "ring"
+   ]
+  },
+  {
+   "category": "clocks",
+   "kind": "ambience",
+   "loop": true,
+   "source": "opengameart",
+   "page": "https://opengameart.org/content/ticking-clock",
+   "url": "https://opengameart.org/sites/default/files/ticking_clock.wav",
+   "member": null,
+   "license": "CC0-1.0",
+   "evidence": "https://opengameart.org/content/ticking-clock",
+   "tags": [
+    "clock",
+    "tick",
+    "ticking"
+   ]
+  },
+  {
+   "category": "clocks",
+   "kind": "effect",
+   "loop": false,
+   "source": "opengameart",
+   "page": "https://opengameart.org/content/tick-and-tock",
+   "url": "https://opengameart.org/sites/default/files/tick.wav",
+   "member": null,
+   "license": "CC0-1.0",
+   "evidence": "https://opengameart.org/content/tick-and-tock",
+   "tags": [
+    "clock",
+    "tick"
+   ]
+  },
+  {
+   "category": "clocks",
+   "kind": "ambience",
+   "loop": true,
+   "source": "commons",
+   "commons_file": "Clock ticking.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Clock_ticking.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Clock_ticking.ogg",
+   "tags": [
+    "clock",
+    "tick",
+    "ticking"
+   ],
+   "end": 15
+  },
+  {
+   "category": "clocks",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Alarm clock ticking.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Alarm_clock_ticking.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Alarm_clock_ticking.ogg",
+   "tags": [
+    "clock",
+    "alarm",
+    "tick",
+    "ticking"
+   ],
+   "end": 15
+  },
+  {
+   "category": "crowds",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Applause i.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Applause_i.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Applause_i.ogg",
+   "tags": [
+    "applause",
+    "clapping",
+    "audience"
+   ],
+   "end": 20
+  },
+  {
+   "category": "crowds",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Applause ii.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Applause_ii.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Applause_ii.ogg",
+   "tags": [
+    "applause",
+    "clapping",
+    "audience"
+   ],
+   "end": 20
+  },
+  {
+   "category": "crowds",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Slow starting applause.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Slow_starting_applause.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Slow_starting_applause.ogg",
+   "tags": [
+    "applause",
+    "clapping",
+    "audience"
+   ],
+   "end": 20
+  },
+  {
+   "category": "crowds",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Clapping hurray.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Clapping_hurray.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Clapping_hurray.ogg",
+   "tags": [
+    "applause",
+    "clapping",
+    "cheer",
+    "hurray"
+   ]
+  },
+  {
+   "category": "crowds",
+   "kind": "ambience",
+   "loop": true,
+   "source": "commons",
+   "commons_file": "Festival concert people crowd.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Festival_concert_people_crowd.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Festival_concert_people_crowd.ogg",
+   "tags": [
+    "crowd",
+    "people",
+    "festival",
+    "murmur"
+   ],
+   "start": 5,
+   "end": 23
+  },
+  {
+   "category": "crowds",
+   "kind": "ambience",
+   "loop": true,
+   "source": "commons",
+   "commons_file": "Restaurant ambience.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Restaurant_ambience.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Restaurant_ambience.ogg",
+   "tags": [
+    "restaurant",
+    "crowd",
+    "diners",
+    "murmur"
+   ],
+   "start": 5,
+   "end": 23
+  },
+  {
+   "category": "crowds",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Laughter.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Laughter.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Laughter.ogg",
+   "tags": [
+    "laughter",
+    "laugh",
+    "laughing"
+   ],
+   "end": 15
+  },
+  {
+   "category": "crowds",
+   "kind": "ambience",
+   "loop": true,
+   "source": "commons",
+   "commons_file": "Douzen kids on playground.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Douzen_kids_on_playground.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Douzen_kids_on_playground.ogg",
+   "tags": [
+    "children",
+    "kids",
+    "playground"
+   ],
+   "start": 3,
+   "end": 21,
+   "title": "Dozen kids on playground"
+  },
+  {
+   "category": "animals",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Wiehern.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Wiehern.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Wiehern.ogg",
+   "tags": [
+    "horse",
+    "whinny",
+    "neigh"
+   ],
+   "title": "Horse whinny (Wiehern)"
+  },
+  {
+   "category": "animals",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Dog.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Dog.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Dog.ogg",
+   "tags": [
+    "dog",
+    "bark",
+    "barking"
+   ],
+   "end": 12
+  },
+  {
+   "category": "animals",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Wolf howls.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Wolf_howls.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Wolf_howls.ogg",
+   "tags": [
+    "wolf",
+    "howl",
+    "howling"
+   ],
+   "maker": "U.S. Fish and Wildlife Service"
+  },
+  {
+   "category": "animals",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Sheep bleating.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Sheep_bleating.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Sheep_bleating.ogg",
+   "tags": [
+    "sheep",
+    "bleat",
+    "farm"
+   ]
+  },
+  {
+   "category": "animals",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Medium rooster crowing.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Medium_rooster_crowing.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Medium_rooster_crowing.ogg",
+   "tags": [
+    "rooster",
+    "crow",
+    "farm",
+    "morning"
+   ]
+  },
+  {
+   "category": "animals",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Purring cat bertie.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Purring_cat_bertie.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Purring_cat_bertie.ogg",
+   "tags": [
+    "cat",
+    "purr",
+    "purring"
+   ],
+   "title": "Purring cat"
+  },
+  {
+   "category": "animals",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Gull 1.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Gull_1.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Gull_1.ogg",
+   "tags": [
+    "gull",
+    "seagull",
+    "sea",
+    "bird"
+   ]
+  },
+  {
+   "category": "animals",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Dove cooing.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Dove_cooing.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Dove_cooing.ogg",
+   "tags": [
+    "dove",
+    "pigeon",
+    "coo",
+    "bird"
+   ]
+  },
+  {
+   "category": "animals",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Loon call.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Loon_call.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Loon_call.ogg",
+   "tags": [
+    "loon",
+    "lake",
+    "bird",
+    "night"
+   ]
+  },
+  {
+   "category": "animals",
+   "kind": "ambience",
+   "loop": true,
+   "source": "commons",
+   "commons_file": "Birdsong mild sunny day.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Birdsong_mild_sunny_day.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Birdsong_mild_sunny_day.ogg",
+   "tags": [
+    "birds",
+    "birdsong",
+    "morning",
+    "garden"
+   ],
+   "start": 3,
+   "end": 21
+  },
+  {
+   "category": "animals",
+   "kind": "ambience",
+   "loop": true,
+   "source": "opengameart",
+   "page": "https://opengameart.org/content/park-ambiences",
+   "url": "https://opengameart.org/sites/default/files/park_ambience_birds.wav",
+   "member": null,
+   "license": "CC0-1.0",
+   "evidence": "https://opengameart.org/content/park-ambiences",
+   "tags": [
+    "birds",
+    "park",
+    "trees"
+   ],
+   "start": 5,
+   "end": 23
+  },
+  {
+   "category": "animals",
+   "kind": "ambience",
+   "loop": true,
+   "source": "commons",
+   "commons_file": "Country night noise.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Country_night_noise.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Country_night_noise.ogg",
+   "tags": [
+    "night",
+    "crickets",
+    "country",
+    "insects"
+   ],
+   "start": 2,
+   "end": 20
+  },
+  {
+   "category": "vehicles",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Starting a car and driving.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Starting_a_car_and_driving.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Starting_a_car_and_driving.ogg",
+   "tags": [
+    "car",
+    "engine",
+    "start",
+    "drive"
+   ],
+   "end": 18
+  },
+  {
+   "category": "vehicles",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Car on cobblestone.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Car_on_cobblestone.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Car_on_cobblestone.ogg",
+   "tags": [
+    "car",
+    "cobblestone",
+    "street"
+   ]
+  },
+  {
+   "category": "vehicles",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Moped driving by.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Moped_driving_by.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Moped_driving_by.ogg",
+   "tags": [
+    "moped",
+    "motorbike",
+    "passing"
+   ]
+  },
+  {
+   "category": "vehicles",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Motorbike 1.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Motorbike_1.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Motorbike_1.ogg",
+   "tags": [
+    "motorbike",
+    "motorcycle",
+    "engine"
+   ]
+  },
+  {
+   "category": "vehicles",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Steam engine.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Steam_engine.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Steam_engine.ogg",
+   "tags": [
+    "steam",
+    "engine",
+    "train",
+    "locomotive"
+   ],
+   "end": 18
+  },
+  {
+   "category": "vehicles",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Train doors closing.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Train_doors_closing.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Train_doors_closing.ogg",
+   "tags": [
+    "train",
+    "doors",
+    "station"
+   ]
+  },
+  {
+   "category": "vehicles",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Droning train motor on halt.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Droning_train_motor_on_halt.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Droning_train_motor_on_halt.ogg",
+   "tags": [
+    "train",
+    "engine",
+    "idle",
+    "station"
+   ]
+  },
+  {
+   "category": "vehicles",
+   "kind": "ambience",
+   "loop": true,
+   "source": "commons",
+   "commons_file": "Complete train ride 4 minutes.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Complete_train_ride_4_minutes.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Complete_train_ride_4_minutes.ogg",
+   "tags": [
+    "train",
+    "ride",
+    "rails",
+    "carriage"
+   ],
+   "start": 60,
+   "end": 78,
+   "title": "Train ride"
+  },
+  {
+   "category": "vehicles",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Propeller plane and birds singing.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Propeller_plane_and_birds_singing.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Propeller_plane_and_birds_singing.ogg",
+   "tags": [
+    "airplane",
+    "plane",
+    "propeller",
+    "aircraft"
+   ],
+   "end": 18
+  },
+  {
+   "category": "vehicles",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "American police siren i.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:American_police_siren_i.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:American_police_siren_i.ogg",
+   "tags": [
+    "siren",
+    "police",
+    "emergency"
+   ],
+   "end": 15,
+   "title": "American police siren"
+  },
+  {
+   "category": "water",
+   "kind": "ambience",
+   "loop": true,
+   "source": "opengameart",
+   "page": "https://opengameart.org/content/100-cc0-sfx-2",
+   "url": "https://opengameart.org/sites/default/files/sfx_100_v2.zip",
+   "member": "sfx100v2_loop_water_01.ogg",
+   "license": "CC0-1.0",
+   "evidence": "https://opengameart.org/content/100-cc0-sfx-2",
+   "tags": [
+    "water",
+    "stream",
+    "flowing"
+   ]
+  },
+  {
+   "category": "water",
+   "kind": "ambience",
+   "loop": true,
+   "source": "opengameart",
+   "page": "https://opengameart.org/content/park-ambiences",
+   "url": "https://opengameart.org/sites/default/files/park_ambience_river.wav",
+   "member": null,
+   "license": "CC0-1.0",
+   "evidence": "https://opengameart.org/content/park-ambiences",
+   "tags": [
+    "river",
+    "water",
+    "stream",
+    "frogs"
+   ],
+   "start": 5,
+   "end": 23
+  },
+  {
+   "category": "water",
+   "kind": "effect",
+   "loop": false,
+   "source": "opengameart",
+   "page": "https://opengameart.org/content/100-cc0-sfx",
+   "url": "https://opengameart.org/sites/default/files/100-CC0-SFX_0.zip",
+   "member": "splash_01.ogg",
+   "license": "CC0-1.0",
+   "evidence": "https://opengameart.org/content/100-cc0-sfx",
+   "tags": [
+    "splash",
+    "water"
+   ]
+  },
+  {
+   "category": "water",
+   "kind": "effect",
+   "loop": false,
+   "source": "opengameart",
+   "page": "https://opengameart.org/content/100-cc0-sfx",
+   "url": "https://opengameart.org/sites/default/files/100-CC0-SFX_0.zip",
+   "member": "glass_01.ogg",
+   "license": "CC0-1.0",
+   "evidence": "https://opengameart.org/content/100-cc0-sfx",
+   "tags": [
+    "glass",
+    "clink"
+   ]
+  },
+  {
+   "category": "water",
+   "kind": "effect",
+   "loop": false,
+   "source": "opengameart",
+   "page": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+   "url": "https://opengameart.org/sites/default/files/sfx_breaking_and_falling.zip",
+   "member": "bfh1_glass_breaking_01.ogg",
+   "license": "CC0-1.0",
+   "evidence": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+   "tags": [
+    "glass",
+    "break",
+    "shatter",
+    "smash"
+   ]
+  },
+  {
+   "category": "water",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Pouring wine.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Pouring_wine.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Pouring_wine.ogg",
+   "tags": [
+    "wine",
+    "pour",
+    "glass",
+    "drink"
+   ]
+  },
+  {
+   "category": "water",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Wine glass.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Wine_glass.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Wine_glass.ogg",
+   "tags": [
+    "glass",
+    "wine",
+    "clink",
+    "toast"
+   ]
+  },
+  {
+   "category": "water",
+   "kind": "ambience",
+   "loop": true,
+   "source": "commons",
+   "commons_file": "On a pebble beach.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:On_a_pebble_beach.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:On_a_pebble_beach.ogg",
+   "tags": [
+    "beach",
+    "waves",
+    "sea",
+    "pebbles"
+   ],
+   "start": 3,
+   "end": 21
+  },
+  {
+   "category": "water",
+   "kind": "ambience",
+   "loop": true,
+   "source": "commons",
+   "commons_file": "Water over rocks as tide recedes.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Water_over_rocks_as_tide_recedes.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Water_over_rocks_as_tide_recedes.ogg",
+   "tags": [
+    "sea",
+    "tide",
+    "waves",
+    "rocks"
+   ],
+   "start": 3,
+   "end": 21
+  },
+  {
+   "category": "house",
+   "kind": "effect",
+   "loop": false,
+   "source": "opengameart",
+   "page": "https://opengameart.org/content/typewriter-sounds",
+   "url": "https://opengameart.org/sites/default/files/typewriter1.wav",
+   "member": null,
+   "license": "CC0-1.0",
+   "evidence": "https://opengameart.org/content/typewriter-sounds",
+   "tags": [
+    "typewriter",
+    "typing",
+    "office"
+   ]
+  },
+  {
+   "category": "house",
+   "kind": "effect",
+   "loop": false,
+   "source": "opengameart",
+   "page": "https://opengameart.org/content/typewriter-sounds",
+   "url": "https://opengameart.org/sites/default/files/typewriter2.wav",
+   "member": null,
+   "license": "CC0-1.0",
+   "evidence": "https://opengameart.org/content/typewriter-sounds",
+   "tags": [
+    "typewriter",
+    "typing",
+    "office"
+   ]
+  },
+  {
+   "category": "house",
+   "kind": "effect",
+   "loop": false,
+   "source": "opengameart",
+   "page": "https://opengameart.org/content/100-cc0-sfx",
+   "url": "https://opengameart.org/sites/default/files/100-CC0-SFX_0.zip",
+   "member": "paper_01.ogg",
+   "license": "CC0-1.0",
+   "evidence": "https://opengameart.org/content/100-cc0-sfx",
+   "tags": [
+    "paper",
+    "rustle",
+    "letter"
+   ]
+  },
+  {
+   "category": "house",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Turning a page.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Turning_a_page.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Turning_a_page.ogg",
+   "tags": [
+    "page",
+    "book",
+    "paper",
+    "turn"
+   ]
+  },
+  {
+   "category": "house",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Coins dropped on wooden floor.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Coins_dropped_on_wooden_floor.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Coins_dropped_on_wooden_floor.ogg",
+   "tags": [
+    "coins",
+    "money",
+    "drop"
+   ]
+  },
+  {
+   "category": "house",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Cutlery on table.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Cutlery_on_table.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Cutlery_on_table.ogg",
+   "tags": [
+    "cutlery",
+    "dinner",
+    "table",
+    "dishes"
+   ]
+  },
+  {
+   "category": "house",
+   "kind": "effect",
+   "loop": false,
+   "source": "opengameart",
+   "page": "https://opengameart.org/content/100-cc0-sfx",
+   "url": "https://opengameart.org/sites/default/files/100-CC0-SFX_0.zip",
+   "member": "dishes_01.ogg",
+   "license": "CC0-1.0",
+   "evidence": "https://opengameart.org/content/100-cc0-sfx",
+   "tags": [
+    "dishes",
+    "plates",
+    "kitchen"
+   ]
+  },
+  {
+   "category": "house",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Writing with inkpen.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Writing_with_inkpen.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Writing_with_inkpen.ogg",
+   "tags": [
+    "pen",
+    "writing",
+    "letter"
+   ],
+   "end": 12,
+   "title": "Writing with ink pen"
+  },
+  {
+   "category": "house",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Wooden desk drawer.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Wooden_desk_drawer.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Wooden_desk_drawer.ogg",
+   "tags": [
+    "drawer",
+    "desk",
+    "wood"
+   ]
+  },
+  {
+   "category": "machines",
+   "kind": "ambience",
+   "loop": true,
+   "source": "opengameart",
+   "page": "https://opengameart.org/content/100-cc0-sfx-2",
+   "url": "https://opengameart.org/sites/default/files/sfx_100_v2.zip",
+   "member": "sfx100v2_loop_machine_01.ogg",
+   "license": "CC0-1.0",
+   "evidence": "https://opengameart.org/content/100-cc0-sfx-2",
+   "tags": [
+    "machine",
+    "engine",
+    "hum"
+   ]
+  },
+  {
+   "category": "machines",
+   "kind": "effect",
+   "loop": false,
+   "source": "opengameart",
+   "page": "https://opengameart.org/content/100-cc0-sfx",
+   "url": "https://opengameart.org/sites/default/files/100-CC0-SFX_0.zip",
+   "member": "machine_01.ogg",
+   "license": "CC0-1.0",
+   "evidence": "https://opengameart.org/content/100-cc0-sfx",
+   "tags": [
+    "machine",
+    "motor"
+   ]
+  },
+  {
+   "category": "machines",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Elevator ride.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Elevator_ride.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Elevator_ride.ogg",
+   "tags": [
+    "elevator",
+    "lift"
+   ],
+   "end": 15
+  },
+  {
+   "category": "machines",
+   "kind": "ambience",
+   "loop": true,
+   "source": "commons",
+   "commons_file": "Table ventilator.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Table_ventilator.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Table_ventilator.ogg",
+   "tags": [
+    "fan",
+    "ventilator",
+    "hum"
+   ],
+   "start": 2,
+   "end": 20
+  },
+  {
+   "category": "machines",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Radio short wave frequency.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Radio_short_wave_frequency.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Radio_short_wave_frequency.ogg",
+   "tags": [
+    "radio",
+    "static",
+    "tuning",
+    "shortwave"
+   ],
+   "end": 15
+  },
+  {
+   "category": "machines",
+   "kind": "ambience",
+   "loop": true,
+   "source": "commons",
+   "commons_file": "Plattenknistern record.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Plattenknistern_record.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Plattenknistern_record.ogg",
+   "tags": [
+    "record",
+    "crackle",
+    "gramophone",
+    "vinyl"
+   ],
+   "start": 2,
+   "end": 20,
+   "title": "Record crackle (Plattenknistern)"
+  },
+  {
+   "category": "machines",
+   "kind": "effect",
+   "loop": false,
+   "source": "commons",
+   "commons_file": "Smoke alarm.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Smoke_alarm.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Smoke_alarm.ogg",
+   "tags": [
+    "alarm",
+    "smoke",
+    "beep"
+   ],
+   "end": 10
+  },
+  {
+   "category": "places",
+   "kind": "ambience",
+   "loop": true,
+   "source": "opengameart",
+   "page": "https://opengameart.org/content/100-cc0-sfx-2",
+   "url": "https://opengameart.org/sites/default/files/sfx_100_v2.zip",
+   "member": "sfx100v2_loop_highway.ogg",
+   "license": "CC0-1.0",
+   "evidence": "https://opengameart.org/content/100-cc0-sfx-2",
+   "tags": [
+    "highway",
+    "traffic",
+    "street",
+    "cars"
+   ]
+  },
+  {
+   "category": "places",
+   "kind": "ambience",
+   "loop": true,
+   "source": "commons",
+   "commons_file": "Ambient classroom mono.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Ambient_classroom_mono.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Ambient_classroom_mono.ogg",
+   "tags": [
+    "classroom",
+    "school",
+    "room"
+   ],
+   "start": 3,
+   "end": 21
+  },
+  {
+   "category": "places",
+   "kind": "ambience",
+   "loop": true,
+   "source": "commons",
+   "commons_file": "Sunday in the city street noise1.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Sunday_in_the_city_street_noise1.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Sunday_in_the_city_street_noise1.ogg",
+   "tags": [
+    "street",
+    "city",
+    "traffic"
+   ],
+   "start": 5,
+   "end": 23,
+   "title": "Sunday in the city, street noise"
+  },
+  {
+   "category": "places",
+   "kind": "ambience",
+   "loop": true,
+   "source": "commons",
+   "commons_file": "Le marche daligre.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Le_marche_daligre.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Le_marche_daligre.ogg",
+   "tags": [
+    "market",
+    "crowd",
+    "street"
+   ],
+   "start": 10,
+   "end": 28,
+   "title": "Le marché d'Aligre"
+  },
+  {
+   "category": "places",
+   "kind": "ambience",
+   "loop": true,
+   "source": "commons",
+   "commons_file": "Walk in the rainforest.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Walk_in_the_rainforest.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Walk_in_the_rainforest.ogg",
+   "tags": [
+    "rainforest",
+    "jungle",
+    "forest"
+   ],
+   "start": 3,
+   "end": 21
+  },
+  {
+   "category": "places",
+   "kind": "ambience",
+   "loop": true,
+   "source": "commons",
+   "commons_file": "Fountain in toulouse.ogg",
+   "page": "https://commons.wikimedia.org/wiki/File:Fountain_in_toulouse.ogg",
+   "license": "PDM-1.0",
+   "evidence": "https://commons.wikimedia.org/wiki/File:Fountain_in_toulouse.ogg",
+   "tags": [
+    "fountain",
+    "square",
+    "water"
+   ],
+   "start": 5,
+   "end": 23,
+   "title": "Fountain in Toulouse"
+  },
+  {
+   "category": "music",
+   "kind": "music",
+   "loop": false,
+   "source": "archive",
+   "item": "musopen-chopin",
+   "name": "Nocturne Op. 9 no. 2 in E flat major.mp3",
+   "page": "https://archive.org/details/musopen-chopin",
+   "license": "CC0-1.0",
+   "evidence": "https://archive.org/details/musopen-chopin",
+   "tags": [
+    "music",
+    "piano",
+    "chopin",
+    "calm",
+    "romance",
+    "nocturne"
+   ],
+   "start": 0,
+   "end": 20,
+   "title_prefix": "Chopin, "
+  },
+  {
+   "category": "music",
+   "kind": "music",
+   "loop": false,
+   "source": "archive",
+   "item": "musopen-chopin",
+   "name": "Prelude Op. 28 no. 7.mp3",
+   "page": "https://archive.org/details/musopen-chopin",
+   "license": "CC0-1.0",
+   "evidence": "https://archive.org/details/musopen-chopin",
+   "tags": [
+    "music",
+    "piano",
+    "chopin",
+    "calm",
+    "gentle",
+    "prelude"
+   ],
+   "start": 0,
+   "end": 20,
+   "title_prefix": "Chopin, "
+  },
+  {
+   "category": "music",
+   "kind": "music",
+   "loop": false,
+   "source": "archive",
+   "item": "musopen-chopin",
+   "name": "Prelude Op. 28 no. 15.mp3",
+   "page": "https://archive.org/details/musopen-chopin",
+   "license": "CC0-1.0",
+   "evidence": "https://archive.org/details/musopen-chopin",
+   "tags": [
+    "music",
+    "piano",
+    "chopin",
+    "calm",
+    "rain",
+    "prelude"
+   ],
+   "start": 0,
+   "end": 20,
+   "title_prefix": "Chopin, "
+  },
+  {
+   "category": "music",
+   "kind": "music",
+   "loop": false,
+   "source": "archive",
+   "item": "musopen-chopin",
+   "name": "Prelude Op. 28 no. 24.mp3",
+   "page": "https://archive.org/details/musopen-chopin",
+   "license": "CC0-1.0",
+   "evidence": "https://archive.org/details/musopen-chopin",
+   "tags": [
+    "music",
+    "piano",
+    "chopin",
+    "suspense",
+    "storm",
+    "prelude"
+   ],
+   "start": 0,
+   "end": 20,
+   "title_prefix": "Chopin, "
+  },
+  {
+   "category": "music",
+   "kind": "music",
+   "loop": false,
+   "source": "archive",
+   "item": "musopen-chopin",
+   "name": "Prelude Op. 28 no. 14.mp3",
+   "page": "https://archive.org/details/musopen-chopin",
+   "license": "CC0-1.0",
+   "evidence": "https://archive.org/details/musopen-chopin",
+   "tags": [
+    "music",
+    "piano",
+    "chopin",
+    "mystery",
+    "sting",
+    "prelude"
+   ],
+   "start": 0,
+   "end": 12,
+   "title_prefix": "Chopin, "
+  },
+  {
+   "category": "music",
+   "kind": "music",
+   "loop": false,
+   "source": "archive",
+   "item": "musopen-chopin",
+   "name": "Prelude Op. 28 no. 16.mp3",
+   "page": "https://archive.org/details/musopen-chopin",
+   "license": "CC0-1.0",
+   "evidence": "https://archive.org/details/musopen-chopin",
+   "tags": [
+    "music",
+    "piano",
+    "chopin",
+    "chase",
+    "fast",
+    "prelude"
+   ],
+   "start": 0,
+   "end": 15,
+   "title_prefix": "Chopin, "
+  },
+  {
+   "category": "music",
+   "kind": "music",
+   "loop": false,
+   "source": "archive",
+   "item": "musopen-chopin",
+   "name": "Nocturne B. 49 in C sharp minor 'Lento con gran espressione' (1).mp3",
+   "page": "https://archive.org/details/musopen-chopin",
+   "license": "CC0-1.0",
+   "evidence": "https://archive.org/details/musopen-chopin",
+   "tags": [
+    "music",
+    "piano",
+    "chopin",
+    "sad",
+    "nocturne"
+   ],
+   "start": 0,
+   "end": 20,
+   "title_prefix": "Chopin, ",
+   "title": "Chopin, Nocturne B. 49 in C sharp minor"
+  },
+  {
+   "category": "music",
+   "kind": "music",
+   "loop": false,
+   "source": "archive",
+   "item": "musopen-chopin",
+   "name": "Waltz Op. 64 no. 1 in D flat major.mp3",
+   "page": "https://archive.org/details/musopen-chopin",
+   "license": "CC0-1.0",
+   "evidence": "https://archive.org/details/musopen-chopin",
+   "tags": [
+    "music",
+    "piano",
+    "chopin",
+    "waltz",
+    "dance",
+    "light"
+   ],
+   "start": 0,
+   "end": 15,
+   "title_prefix": "Chopin, "
+  },
+  {
+   "category": "music",
+   "kind": "music",
+   "loop": false,
+   "source": "archive",
+   "item": "musopen-chopin",
+   "name": "TarantelleOp.43.mp3",
+   "page": "https://archive.org/details/musopen-chopin",
+   "license": "CC0-1.0",
+   "evidence": "https://archive.org/details/musopen-chopin",
+   "tags": [
+    "music",
+    "piano",
+    "chopin",
+    "chase",
+    "tarantella",
+    "fast"
+   ],
+   "start": 0,
+   "end": 15,
+   "title_prefix": "Chopin, ",
+   "title": "Chopin, Tarantelle Op. 43"
+  },
+  {
+   "category": "music",
+   "kind": "music",
+   "loop": false,
+   "source": "archive",
+   "item": "musopen-chopin",
+   "name": "PolonaiseOp.53InAFlatMajorheroic.mp3",
+   "page": "https://archive.org/details/musopen-chopin",
+   "license": "CC0-1.0",
+   "evidence": "https://archive.org/details/musopen-chopin",
+   "tags": [
+    "music",
+    "piano",
+    "chopin",
+    "heroic",
+    "bridge",
+    "polonaise"
+   ],
+   "start": 0,
+   "end": 18,
+   "title_prefix": "Chopin, ",
+   "title": "Chopin, Polonaise Op. 53 in A flat major (Heroic)"
+  }
+ ]
+}

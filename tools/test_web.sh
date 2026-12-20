@@ -123,6 +123,11 @@ fi
 if ! python3 tools/test_radio_art.py; then
   fail=1; failed+=("radio art")
 fi
+# The sound pack (B32 §5.2, H12): every source row has license evidence, the manifest is read by the web parser with
+# nothing refused, inside its budgets, Swift and Kotlin read every key, and the planted rows are refused.
+if ! python3 tools/test_sound_pack.py; then
+  fail=1; failed+=("sound pack")
+fi
 # The dial's printing golden (RADIOS-DESIGN §2.6) that the Swift and Kotlin ports are held to: current with radio-core.js.
 if ! node tools/radio_dial_golden.mjs --check; then
   fail=1; failed+=("radio dial golden")

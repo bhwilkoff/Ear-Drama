@@ -266,8 +266,12 @@ peak is at or below −1 dBFS (no limiter, deterministic); a production without 
   archive.org for storage, not cloudflare."), its metadata `licenseurl` CC0 for the effects files' dedication carried
   through; music files keep their own PDM row in the manifest. A new version is a new item (`-2`), never an overwrite.
 - **Files**: AAC-LC mono 48 kHz in `.m4a` (decodes on Safari, Apple, Android and Chrome without an Opus question), 64 kbps
-  for effects and music; silence trimmed to 20 ms; beds cut to loop at zero crossings with a 50 ms crossfade.
-  Path `<category>/<cue-id>.m4a`.
+  for effects and music; 0.1 to 20 s each (owner brief H12, 2026-12-19: music is a 20 s opening with a 2 s fade, not a
+  90 s bed); an effect's silence trimmed to 20 ms; a bed cut to loop by crossfading the 0.5 s past its end into its
+  head; loudness set to the lane's target (effects and ambience -19 LUFS, music -20, `SOUND_DEFAULTS`) under a
+  -3 dBFS limiter (at most 10 dB of limiting; a peakier sound stays quieter and its `lufs` says so), and `lufs`/`peak` measured again on the encoded file. Path `<category>/<cue-id>.m4a`.
+  Built by `tools/build_sound_pack.py` from `catalog/editorial/sound_sources.json`, checked by
+  `tools/test_sound_pack.py`, published by `tools/publish_sound_pack.py` (`docs/audit/2026-12/H12-NOTES.md`).
 - **`sounds.json`** (the manifest, also served from the item):
   `{ "format": 1, "pack": "eardrama-sounds-1", "built": "2026-..", "categories": [{ "id": "weather", "title": "Weather",
   "bytes": 1340211 }], "cues": [{ "id": "thunder-close", "title": "Thunder, close", "category": "weather",
@@ -281,11 +285,13 @@ peak is at or below −1 dBFS (no limiter, deterministic); a production without 
   service worker's cache-first rule; `navigator.storage.persist()` already asked when a play is cast). Each file is
   checked against its sha256 before use.
 - **Offline**: downloaded categories work; the rest show their size and "Offline".
-- **The rights gate** (`evidence-gated-catalog-curation`): `catalog/sounds/sources.csv` is hand-picked rows; the builder
-  refuses any row whose license id is not in `{CC0-1.0, PDM-1.0, US-pre-1926}`, any row without an evidence URL and a
-  checked date, and any source host on the refused list (freesound.org, sonniss.com, bbcrewind, the USC item, any CC-BY
-  page); `catalog/tests/test_sound_pack.py` proves it with a planted CC-BY row that must fail (AGENTS.md: a test is not a
-  test until seen to fail). A take-down removes a cue by a new pack version and a forwarding row (the old id names its
+- **The rights gate** (`evidence-gated-catalog-curation`): `catalog/editorial/sound_sources.json` is hand-picked rows;
+  the builder refuses any row whose license id is not in `{CC0-1.0, PDM-1.0, US-pre-1926}`, any row without an evidence
+  URL, any source host on the refused list (freesound.org, sonniss.com, bbcrewind), any credit naming a refused source
+  (Freesound, Soundsnap, Pixabay, Mixkit, BBC, the USC item), and any row whose source no longer states its license when
+  the build reads it (the OpenGameArt page's license field, the Commons file's license metadata, the archive.org item's
+  `licenseurl`); the checked date is the build's. `tools/test_sound_pack.py` proves it with planted no-license,
+  no-evidence, refused-host and CC-BY rows that must fail (AGENTS.md: a test is not a test until seen to fail). A take-down removes a cue by a new pack version and a forwarding row (the old id names its
   replacement or nothing; a production whose cue was removed shows the slot empty with the cue's name, never a different
   sound).
 
