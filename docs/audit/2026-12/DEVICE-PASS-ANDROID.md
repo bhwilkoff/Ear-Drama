@@ -164,3 +164,61 @@ removed, rotation left locked to portrait (the bench script sets it).
 - O7 Now Playing's "Add to queue" is cut at its lower edge by the gesture bar on a 2400 px screen (scrolls).
 - O8 `uiautomator dump` fails ("could not get idle state") while any media plays or the mini player's progress animates;
   `tools/adb_drive.py` needs a pause first (`KEYCODE_MEDIA_PAUSE`), or a fallback to a screenshot-only step.
+
+## Re-pass 2026-12-20 (1.2.75)
+
+Real hardware only: Pixel 8a, Google TV (Dongle R 4K, 2 GB, armeabi-v7a) and Fire TV (AFTKRT). One local `./gradlew :app:assembleDebug` of this
+worktree (1.2.75-debug), `adb install -r` on all three (data kept), muted launches (mute door), leases `pixel`, `androidtv`, `firetv` held by one
+process and released at the end. Frames: `docs/audit/2026-12/device-pass-android-repass/` (jpg, 1080 max). Not touched: no passcode, no sleep or lock,
+no shade, nobody's app killed but ours. Device-state changes: the Pixel's Wi-Fi was turned off for about 20 s by an on-device script that turned it back
+on (verified enabled); one radio download of 29 MB (the ask said 29 MB; it ran to completion in about 10 s, over the ~15 MB cap, and was removed at once:
+0 B used afterwards); "Remove from Continue" run twice on The Lodger (one Undo seen; the first removal was restored by editing `user.sqlite` back to its
+row because the snackbar had timed out; it now sorts first in Up next); one extra take on "Phone Pass Knock" made and deleted (Take 1 only, as before);
+Google TV `pm clear` twice (it held only four test progress rows, no follows, queue or downloads).
+
+| Step | Frame | Verdict |
+|---|---|---|
+| 1 H10 Home on a cold start (Pixel, force-stop then launch) | `p02-t2`, `p03-t3` | PASS with a note: the Resume card draws from disk at about 2 s, the kept shelves and the hero's box at once, the on-air hero at about 3 to 4 s (it waits for the catalog to open) |
+| 1 Home with Wi-Fi off (cold) | `p04-o3` | PASS: full Home (Resume, Studio One hero, genre dial) at about 3 s, "You are offline." under it, Wi-Fi icon gone; Wi-Fi turned back on and verified |
+| 1 Radio download control: station row | `p05`, `p07` | PASS: Comedy's row has the download icon; ask "1 episode, about 29 MB. Wi-Fi only." with Cancel and Download. The other stations show none (no clean slot: absent, as designed) |
+| 1 Radio download control: Tonight | `p06` | NOT SEEN: the Tonight evening's slots (Inner Sanctum, Lux, Irma) have no clean slot, so no control (by design); not exercised |
+| 1 Start, Downloads place, Delete | `p09`, `p10` | PASS, but past the size cap: one row "Command Performance, 29 MB", no radio mark (H10-NOTES says none is drawn); Remove download: "Removed", Undo, "No downloads", 0 B |
+| 2 H6 long-press the icon | `p21`, `p22` | PASS: Resume, Radio, Record a Play are listed; Radio opens Stations. Resume and Record not tapped (a launcher tap carries no mute extra) |
+| 2 H6 `eardrama://radio`, `record`, cold with the shortcut's flags | `p14-radio`, `p11-record` | PASS |
+| 2 H6 `eardrama://resume`, before the fix | `p13` | FAIL, defect R1: landed on Home, nothing played (cold and warm) |
+| 2 H6 `eardrama://resume`, after the fix | `p17` | PASS: Now Playing on "Jim and Me Found Tonopah", the half-heard episode, muted |
+| 3 H3 Search "lights out" | `p24` | PASS: Series, then Single recordings, then Lines |
+| 3 H3 Search "john": People, Show more | `p28`, `p29` | PASS: eight People rows, Show more adds the rest (past 20) |
+| 4 Voices scope "ma" | `p31` | PASS: 382 distinct voices counted scrolling (past 300) |
+| 5 Library, Making, "On this device" | `p33` | PASS: expands to per-production rows with size and Delete (not run); Albany Depot now groups as "7 ear dramas" in Ear dramas |
+| 5 Continue: Remove then Undo | `p35`, `p40` | PASS (the first Undo was missed by a slow dump; the second restored the row) |
+| 5 Cast button on the mini player | `p18` | PASS: "Cast. Disconnected" beside Play (no cast target on the bench) |
+| 6 Rotation mid-take (TakeWork) | `p46`, `p49`, `p50` | PASS: Recording 0:07 then 0:18, 0:20 across two rotations, Stop, "Keep 1 take", Discard the run deleted it |
+| 6 Now Playing "Add to queue", before | `p15` | FAIL, O7 still open: the button's lower edge sits under the gesture bar |
+| 6 Now Playing "Add to queue", after | `p17` | PASS: whole button in view above the bar |
+| TV Back from an episode returns to the item left (Google TV) | `t4`, `t6` | PASS: Money, Money, Money was focused, Enter, Back, the ring is on the same row (the earlier pass put it on the first row) |
+| TV focus ring on icon buttons | `t7` | PASS: circular ring on the episode page's add button |
+| TV Home focus on first launch with history (Google TV, Fire TV) | `g6`, `w8` | PASS: ring on the Resume card on both |
+| TV first-ever launch (Google TV after `pm clear`), before | `f7` | FAIL, defect R2: a spinner in the middle of Home under the header |
+| TV first-ever launch, after | `k13`, `f14` | PASS: the header and rail, no spinner, then the hero with the ring on Listen live |
+| TV first content under 2 s | `g6`, `f7` | NOT MEASURABLE here: on the debug build the Google TV is black for about 10 s and fills at about 25 s (2 GB, 32-bit, swapping); the Fire TV shows its splash past 8 s. The contract is measured on a release build, which was not built |
+| TV offline "You are offline." | none | NOT RUN: the TVs' network cannot be cut without losing adb |
+| Fire TV Back from an episode | `x1`, `x3` | NOT RUN: the keys did not move focus off the rail within the run (slow device); same code as the Google TV |
+
+### Defects found and fixed here
+
+- **R1 Resume and Play a Show from a link were dropped.** `AppRoot` removed the request from the inbox before resolving it; removing changes
+  `inbox.size`, which is the key of the `LaunchedEffect`, so the effect restarted and cancelled the resolve's database read (Tab links resolve with no
+  suspension, which is why Radio and Record worked). Fix: resolve while the request is still first, then remove it. Verified on the glass (`p17`); no JVM test
+  (the cancel is in Compose's effect, not in `ListenEntry.resolve`).
+- **R2 A TV's first launch drew a spinner** in Home's "Start a show" place while the shelves loaded. Fix: on a TV that place is an empty held row.
+- **O7 Now Playing's Add to queue sat under the gesture bar** on a tall phone: the picture's bound is now the screen less 560 dp (was 480), so the button and
+  the options row fit without scrolling on a 914 dp screen.
+
+### Open
+
+- Home's hero is drawn from disk only after the catalog database opens (about 3 s on the Pixel, much longer on the TVs); the shelves, Resume and the reserved
+  box are immediate.
+- A series page opened cold by a link did not claim focus on either TV in the run (the first Down moved the rail); opened from Home it did (earlier pass).
+- Library's "Remove from Continue" Undo lasts about four seconds; an adb dump takes longer, so a driver must tap it blind.
+- The Tonight evening's download control was not seen (no clean slot tonight).

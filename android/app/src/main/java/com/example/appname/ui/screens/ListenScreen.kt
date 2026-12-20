@@ -2,7 +2,10 @@ package com.example.appname.ui.screens
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -220,7 +223,10 @@ fun ListenScreen(
             }
             if (madeLeads) item(key = "made") { NewEarDramas(onOpen = onOpenDrama, onAll = onDramas) }
             if (published == null) {
-                if (shelves is Loadable.Loading) item(key = "start-wait") { RowSpinner() }
+                // A TV's first launch draws no spinner (H10 contract 1): the row's place is held, empty, until the shelves arrive.
+                if (shelves is Loadable.Loading) item(key = "start-wait") {
+                    if (television) Spacer(Modifier.fillMaxWidth().height(96.dp)) else RowSpinner()
+                }
             } else {
                 item(key = "start") { ChipShelfRow("Start a show", start?.shelves.orEmpty(), onOpenEpisode, onOpenSeries) }
             }

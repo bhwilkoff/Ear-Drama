@@ -147,7 +147,10 @@ fun AppRoot(
     // The ONE place the inbox is drained: deep links and test doors alike.
     LaunchedEffect(inbox.size) {
         while (inbox.isNotEmpty()) {
-            val request = com.example.appname.navigation.ListenEntry.resolve(inbox.removeAt(0), container.user) { container.catalog.awaitDb() }
+            // Resolved while it is still first in the inbox: taking it out first changes inbox.size, which restarts this
+            // effect and cancels the resolve's database read, so Resume and Play a Show were dropped (Pixel 8a, 2026-12-20).
+            val request = com.example.appname.navigation.ListenEntry.resolve(inbox.first(), container.user) { container.catalog.awaitDb() }
+            inbox.removeAt(0)
             // A link is seen, so the player and the room sheet that cover the pages give way first.
             if (request !is InboxRequest.Tab && request !is InboxRequest.EndDoor) {
                 playerOpen = false
