@@ -56,6 +56,10 @@ OUT_OF_SCOPE_NAME = re.compile(r"\b(?:jingles?|concerts?|orchestras?|music(?:al)
                                r"symphon(?:y|ic))\b|\bsingers\b", re.I)
 
 
+# A repository's access-copy file name ("Casacsh 002125 P01 access", "Tape1 access.HD"): a call number and a copy
+# class, never a title (CT-09).
+ACCESS_COPY_CODE = re.compile(r"^(?:[A-Za-z]{2,10}\s+)?(?:[A-Za-z]{0,10}\d\w*\s+)+access(?:\.HD)?$", re.I)
+
 SERIES_LABEL_NUMBER = re.compile(r"^(?:[^\W\d_]+(?:\s[^\W\d_]+)?[\s-]?[A-Za-z]?\d{1,6}|track\s*\d+\s*of\s*\d+|[A-Za-z]\d\s+[A-Za-z]{2,5}\s+\d+)$", re.I)
 
 
@@ -101,6 +105,8 @@ def readable_title(t):
         return False
     if " " not in t and t == t.lower() and not re.search(r"\d", t):
         return False   # one lowercase token: an identifier
+    if ACCESS_COPY_CODE.match(t):
+        return False   # "Casacsh 002125 P01 access": a repository's call number and copy class
     if FILE_DURATION.search(t):
         return False   # "56m10s": a ripper's running time, so the whole string is a file name
     if IDENTIFIER_TITLE.match(t):
@@ -1241,6 +1247,44 @@ def bag_pieces(rows, first_item, programs, feeds_min):
         eid, air = only[k]
         if count[k] == 1 and k not in programs and not air and len(feeds.get(first_item.get(eid), ())) >= feeds_min:
             out.add(k)
+    return out
+
+
+COMPILATION_SHARE = 0.3          # of a series' titles that open with another show's name
+COMPILATION_PROGRAMS = 3         # how many different shows those titles name
+
+
+def compilations(titles_of, shown, show_min=5):
+    """DECISIONS 054: the series that are a compilation of other shows (CT-12), not a production (035). `titles_of`:
+    series key -> its served episodes' display titles; `shown`: key -> the name shown. A show of `show_min` episodes or
+    more whose titles open with another served show's name (a whole word, six letters or more) in COMPILATION_SHARE of
+    them, across COMPILATION_PROGRAMS shows or more, is a collection of broadcasts of those shows. A series named for
+    the program its titles open with ("Othello" and its acts) and a LibriVox volume (its readers' own collections) are
+    not. Returns {key: {program key: titles opening with it}}."""
+    def norm(t):
+        return " ".join(re.sub(r"[^a-z0-9]+", " ", (t or "").lower()).split())
+    programs = {}
+    for k, titles in titles_of.items():
+        n = norm(shown.get(k))
+        if len(titles) >= show_min and len(n) >= 6 and not k.startswith("librivox"):
+            programs.setdefault(n, []).append(k)
+    out = {}
+    for k in sorted(titles_of):
+        titles = titles_of[k]
+        own = norm(shown.get(k))
+        if len(titles) < show_min or k.startswith("librivox"):
+            continue
+        hits = {}
+        for t in titles:
+            nt = norm(t)
+            for name, keys in programs.items():
+                if k in keys or own.startswith(name) or name.startswith(own):
+                    continue
+                if nt == name or nt.startswith(name + " "):
+                    hits[keys[0]] = hits.get(keys[0], 0) + 1
+                    break
+        if len(hits) >= COMPILATION_PROGRAMS and sum(hits.values()) >= COMPILATION_SHARE * len(titles):
+            out[k] = dict(sorted(hits.items()))
     return out
 
 

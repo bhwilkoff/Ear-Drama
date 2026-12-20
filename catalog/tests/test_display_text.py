@@ -97,6 +97,13 @@ for t in ("Unknown Title", "Untitled", "Unknown", "untitled episode"):
 for t in ("Murderer Unknown", "The Unknown Voice", "Mission to the Unknown", "The Case of the Unknown Source", "Untitled Love"):
     check(f"control: {t} is a title", (DT.placeholder_title(t, "S"), DT.decide_episode(t, "S", None, None)[0]), (False, t))
 
+# A repository's access-copy file name is never a title (CT-09, P02): composed from the number, or withheld.
+for t in ("Casacsh 002125 P01 access", "Calajhs 000005 access", "Car 002231 D01 access", "Tape1 access", "Cabeuroh 000048 t1 access"):
+    check(f"access-copy code: {t}", DT.readable_title(t), False)
+    check(f"access-copy code composes: {t}", DT.decide_episode(t, "A Show", None, 7)[0], "A Show, episode 7")
+for t in ("Bullard Needs Boat Access", "Access to Mars", "The Access Road", "Casablanca Access Code 7"):
+    check(f"control: {t} is a title", DT.readable_title(t), True)
+
 # Recovering a despaced name from evidence.
 KN = {"annsothern": "Ann Sothern", "mynameisnero": "My Name Is Nero"}
 check("a person's name", DT.recover_name("annsothern", KN), "Ann Sothern")
