@@ -1,6 +1,6 @@
 # Next store version: the 1.3.0 submission of iOS, iPadOS, macOS and tvOS
 
-**Status: DRAFT, written 2026-12-19 from main at 27a2895b (`AppVersion.xcconfig`: 1.2.50, build 232, which becomes 1.3.0).**
+**Status: DRAFT, written 2026-12-19 from main at 27a2895b and refreshed 2026-12-20 against main at be117e58 (1.2.76), which becomes 1.3.0.** The refresh changed section 0 items 2 and 4, section 1 (the words and the proof table), sections 6, 8 and 10; the proofs for the 2026-12-19 lines still cite 27a2895b line numbers, so re-grep before pasting (the Apple files have moved in 26 merges). Unseen items are named in this document only, never in the store words.
 It replaces the draft written for 1.2.4 on 2026-11-29 (kept in git: `git show 27a2895b:docs/store/NEXT-VERSION.md`).
 Live today: iOS and macOS 1.2.9, tvOS 1.2.8 (owner's statement and `SCRATCHPAD.md:36`; *not re-read from App Store
 Connect: this pass read no secret and made no network call*). Nothing here was set in App Store Connect, built,
@@ -19,17 +19,18 @@ consistent in section 9.
    therefore says nothing about CarPlay or a car. The notes say so in one line (item 9) because
    `UIApplicationSupportsMultipleScenes` is now YES on iPhone (`project.yml:137-139`) and a reviewer reading the
    manifest may ask.
-2. **Siri, Shortcuts, App Intents and Spotlight are NOT built** (`SCRATCHPAD.md` H6 row; DESIGN-AUDIT tick 38 "Siri and
-   App Intents are still not built"). Nothing in any word below promises them.
+2. **Siri, Shortcuts, Spotlight and Handoff are built on iPhone, iPad and Mac (1.2.62, `apple/App/ListenIntents.swift`
+   and `SpotlightIndex.swift`; DESIGN-AUDIT tick 60) and have never been driven by Siri or Spotlight**: the agent cannot ask
+   Siri, and the cloud only compiles the intents' tests. The What's New claims them because they are in the build; the
+   owner should ask Siri once on a real iPhone before submitting. tvOS has none of them and its text says nothing about them.
+   Not built: a widget, `MediaIntents` (needs iOS 27 and an owner decision), any Siri path on Apple TV.
 3. **`tools/asc_listing.py` already carries the changes the old draft asked for**: `messagingAndChat` is `True`
    (`tools/asc_listing.py:73`), guns and profanity are `INFREQUENT_OR_MILD` (`:64-72`), `CONTACT` and `SUPPORT_URL` are
    `support@eardrama.org` and `https://eardrama.org/support/` (`:24-28`, Decision 096). So the age-rating work is to
    run the tool and read what Connect computes, not to edit it. What Connect holds today is NOT VERIFIED.
-4. **`MakeFlowUITests` does not exist in this tree.** `apple/UITests/` has no such file, and `git log --all -S"MakeFlowUITests"`
-   finds nothing in any of the 101 branches. No XCUITest in the tree touches the microphone check, seat cards, Join,
-   or the Recorded block (`grep -l "Seat\|Microphone\|Recorded\|join-field" apple/UITests/*.swift` returns nothing).
-   The screen recording for 1.3 needs those tours written (section 6). The tour recorder `record_tour.sh` is not
-   in git either (`git ls-files | grep record_tour` is empty).
+4. **`MakeFlowUITests` now exists** (`apple/UITests/MakeFlowUITests.swift`) and ran 5 of 5 on the iPad (tick 68); the iPhone
+   12 make flow ran by hand (tick 57). It does not cover seat cards, the Recorded block's share sheet or the class page, and
+   `record_tour.sh` is still not in git. The screen recording for 1.3 still needs those tours written (section 6).
 5. **A teacher on the web or a 1.3 app makes a class that students on 1.2.x apps cannot join** until they update
    (DESIGN-AUDIT tick 43: "students on 1.2.x apps cannot join a class a teacher makes on the web until Apple and
    Android ship the PIN step"). Apple has the PIN step now (`apple/Shared/SeatPinStep.swift:7`, tick 46); a 1.2.9 iPad
@@ -39,9 +40,11 @@ consistent in section 9.
 ## 1. What's New for 1.3 (limit 4,000; Apple takes it per platform)
 
 Written in the owner's voice (`BEN.md` sections 3, 4, 6, 10): the wish first, short sentences, no em dashes, no hype,
-no anecdote invented. Every line is a thing that is on main and builds in the cloud; none was seen on a real device
-(every tick in `docs/DESIGN-AUDIT-2026-12.md` says so; the Apple device pass is still to run, `SCRATCHPAD.md` H9).
-Lengths measured with Python `len`: iOS/iPadOS/macOS 957 characters, tvOS 243.
+no anecdote invented. Every line is a thing that is on main (be117e58) and builds in the cloud. What has been seen on a
+real device is the make flow on the iPhone 12 and the iPad only (ticks 57 and 68); Join, Home, Search, Downloads, seat
+cards, Siri, Spotlight, the radio download and Home kept on disk have not been seen on an Apple device, and the store text
+does not say so (that belongs here). Lengths measured with Python `len` on 2026-12-20: iOS/iPadOS/macOS 1,746 characters
+of the 4,000 allowed, tvOS 349.
 
 **iOS, iPadOS, macOS** (`docs/store/whats-new-1.3.txt`):
 
@@ -57,9 +60,21 @@ Lengths measured with Python `len`: iOS/iPadOS/macOS 957 characters, tvOS 243.
 >
 > A finished ear drama says Recorded. Play it, Share it as an M4A named for the play, or Save a Copy.
 >
+> Bring your own script. Add a Script opens Word, OpenDocument, RTF and web page files, and reads PDFs.
+>
+> 120 sounds for your play: doors, footsteps, weather, bells, a telephone. Each is free to use.
+>
+> On iPhone, iPad and Mac, ask Siri to resume, play a show, start the radio or record a play. They are Shortcuts too. Your shows and your own ear dramas show up in Spotlight, and Handoff carries an episode or a series to another device.
+>
+> Tonight's radio, or a station's evening, can be downloaded first. It asks how much, Wi-Fi only, and the files clear themselves 12 hours after the evening. Home opens at once, even offline, with the episode you were halfway through at the top.
+>
+> Search has one Filters control with a count on every choice.
+>
+> On this device, in Library, lists every ear drama, take and reading kept here. Clear This Device erases them.
+>
 > Downloads are a place now: one run with a count, Pause and Resume, Wi-Fi only, your free space, and Undo when you remove one.
 >
-> A link can resume an episode, and Handoff carries an episode or a series to another device.
+> A link can resume an episode.
 
 | Line | Proof (main at 27a2895b) |
 |---|---|
@@ -72,13 +87,22 @@ Lengths measured with Python `len`: iOS/iPadOS/macOS 957 characters, tvOS 243.
 | Downloads are a place: a run with a count, Pause and Resume, Wi-Fi only, free space, Undo | `apple/Shared/Downloads.swift:121` (`DownloadsScreen`), `:134` (Find episodes), `:139` (Wi-Fi only), `:176-180` (Remove all), `:234-237` (Cancel Downloads); `docs/audit/2026-12/H5-APPLE-NOTES.md`; tick 46. **The ongoing notification is not built** (tick 46), so the line does not mention one |
 | A link can resume an episode | `apple/Core/Store/DeepLink.swift:7,19-21` (`eardrama://play/{id}` and `/episode/{id}?play=1`); `tools/test_deep_links.mjs` (tick 38) |
 | Handoff carries an episode or a series | `apple/Shared/ListScreens.swift:797,940` (`.userActivity(NSUserActivityTypeBrowsingWeb)`), `apple/App/EarDramaApp.swift:131` (continue). Not tried between two devices |
+| Bring your own script: Word, OpenDocument, RTF, web page, PDF | `apple/Core/Plays/ScriptImport.swift` (docx and odt by ZIP, rtf and html through the web's tokenizers, PDF through PDFKit); c4883176, 8a40f0f5 (1.2.53); tick 51. A scan with no text gets its own sentence. Share-sheet and Open In still offer text only. Not opened on a device |
+| 120 sounds, each free to use | manifest live at `https://archive.org/download/eardrama-sounds-1/sounds.json` (038aa29c, 1.2.63; `apple/Core/Plays/SoundStore.swift`); 120 cues, CC0 or public domain with each license read from its source (`docs/audit/2026-12/H12-NOTES.md`, `tools/test_sound_pack.py`). **A hand listen of all 120 is still owed.** The text says "free to use" and avoids "public domain" for a recording |
+| Siri: resume, play a show, radio, record a play; Shortcuts; Spotlight; Handoff (iPhone, iPad, Mac) | 6dccc82a (1.2.62), tick 60; `apple/App/ListenIntents.swift`, `apple/Core/Listen/SpotlightIndex.swift`; the playing episode is the current `NSUserActivity`. Never driven by Siri or Spotlight |
+| Tonight's radio or a station's evening downloadable; the files clear 12 hours after; Wi-Fi only; asks how much | 0aaa2d58, e4f72c49 (1.2.74), tick 70; `DownloadStore.swift:33-35` (`radioUntil`); only `rights == clean` slots, the rest stream. iPhone, iPad, Mac only (the TV has no downloads). Not seen on a device |
+| Home opens at once, even offline, with the half-heard episode first | `apple/Core/Radio/HomeSnapshot.swift` (tick 70; a snapshot over 3 days old is not drawn), `ResumeCard` (2208ea5b, 1.2.57). Not seen on a device; the 2-second budget unmeasured |
+| Search has one Filters control with a count on every choice | `FilterPanel`, `FiltersControl.swift` (3c50058f, 1.2.57, tick 55). The Search shows-before-singles order is NOT built on Apple (a PARITY row), so the text does not say it |
+| On this device lists everything kept here; Clear This Device erases it | `DeviceInventory`, 37272620 (1.2.61), tick 59; Clear removes ear dramas, readings and held class seats with their Keychain keys. Not seen on a device |
 
-Left out on purpose: CarPlay (section 0, item 1), Siri and App Intents (section 0, item 2), the period radios and Search-as-one-page (they
+Left out on purpose: CarPlay (section 0, item 1), a widget (not built), Search listing shows before single recordings on Apple (not built; web and Android have it), the period radios and Search-as-one-page (they
 shipped in 1.2.x and are in 1.2.9's text), and anything about Android (the Play text is its own).
 
 **tvOS** (`docs/store/whats-new-1.3-tvos.txt`):
 
 > Play on the Top Shelf picks up where you stopped.
+>
+> Home opens on Resume, the episode you were halfway through. With no connection it opens on All Stations.
 >
 > A play's tile opens its facts and Show a Reading.
 >
@@ -91,6 +115,7 @@ shipped in 1.2.x and are in 1.2.9's text), and anything about Android (the Play 
 | Top Shelf Play resumes | `apple/TopShelf/ContentProvider.swift:17`, `apple/Core/TopShelf/TopShelfSnapshot.swift:38-42` (`eardrama://play/{id}`); commit 5372ce2c; not seen on a TV |
 | A play's tile opens its facts and Show a Reading | `apple/tvOS/PlaysBrowse_tvOS.swift:101`, `apple/tvOS/ContentView_tvOS.swift:1164`; tick 38 (I067) |
 | Genre in Search shows counts; a set decade stays visible | the counted chip is `apple/Shared/ListScreens.swift:644` (shared file); that the TV draws it: **NOT VERIFIED beyond tick 38 F9** |
+| Home opens on Resume; offline it opens on All Stations | tick 70 (1.2.74): Resume is first in the hero's row, else Listen Live; offline lands on All Stations; `HomeSnapshot` lives in Caches on tvOS. Not seen on a TV; a first launch with nothing kept still spins |
 | A page that cannot load says so and offers Try Again | `apple/tvOS/PlaysBrowse_tvOS.swift:39`, `apple/tvOS/RadioScreen_tvOS.swift:45`; `apple/Shared/EarScreen.swift:54` |
 
 tvOS has no downloads (`apple/Core/Downloads/DownloadStore.swift:1` is `#if os(iOS) || os(macOS)`), no recorder, no
@@ -402,7 +427,10 @@ carries them.
   GitHub phrase (`privacy/index.html:120`).
 - **OWNER: the go-ahead to dispatch** `appstore-build-x27.yml` and the submit workflow. Nobody presses Submit in Connect.
 - **OWNER (or the agent after approval): the support page sentence** that a class made on 1.3 needs students on 1.3.
-- Not the owner's, and not done: Siri, App Intents, Spotlight, and the CarPlay entitlement request status (Apple's answer pending).
+- **OWNER: ask Siri once** on a real iPhone ("Resume Ear Drama") and find a show in Spotlight, because the What's New claims both and nothing has driven them.
+- **OWNER: the 120 sounds** need one hand listen before the line "each is free to use" is final.
+- **OWNER, decisions that touch these words or the review:** the red "Delete Ear Drama" row (the system's destructive role against red = recording only), the Apple "Streams only" line against Decision 071, a Mac Settings command, the Apple Watch stub. They are listed with the rest in `docs/audit/2026-12/FIX-LIST-1.3.0.md`.
+- Not the owner's, and not done: a widget, and the CarPlay entitlement request status (Apple's answer pending).
 
 ## 9. Keeping the stores' words consistent
 
@@ -414,12 +442,16 @@ play library 1,194 (2026-11-25, not re-read). One set of numbers should reach bo
 about CarPlay: consistent while both are dormant. Both say free, no ads, signing in optional, and the take-down link.
 Play's Data safety and Apple's label must list the same data (section 4).
 
+Play's words were refreshed 2026-12-20 (`full_description.txt` 2,192 of 4,000 characters, `release_notes_first.txt` 335 of 500, `short_description.txt` 60 of 80, `title.txt` 9). They now say what the App Store text says where both platforms have it (seat cards, a script from Word, ODT, RTF or a web page, 120 sounds, On this device, the radio download, Home that opens at once) and differ where the platforms do: Android lists shows before single recordings in Search (Apple has not built that), has launcher shortcuts and Assistant instead of Siri and Spotlight, and reads a PDF by paste, where Apple reads it. Assistant's Open app feature XML is from the docs and unobserved. Neither store's text says CarPlay.
+
 ## 10. Not verified in this pass
 
-- Every Apple flow was read in code on main at 27a2895b; none ran on a device (SCRATCHPAD H9: the Apple device pass has
-  not run; the iPhone and iPad are the next jobs).
+- Every Apple flow was read in code on main at 27a2895b; the lines added 2026-12-20 were read in the tick log and commit
+  messages, not re-read in code. On a device: the iPhone 12 make flow (tick 57, 1.2.48 debug) and the iPad (tick 68, 1.2.62
+  debug). Not on a device: the Duo, the Mac's interactive studio, Apple TV, Siri and Spotlight, the radio download, Home kept
+  on disk, seat cards, and Downloads.
 - What App Store Connect holds: live versions, the App Privacy label, the age rating, the review details, the listing.
-- Whether build 232 (1.2.50) is VALID on any platform; the last TestFlight upload was 1.2.46 (SCRATCHPAD H9).
+- Whether any build after 1.2.46 is on TestFlight (the last known upload; build 1.2.76 is main today).
 - Whether `APPLE_PRIVATE_KEY`, `IA_S3_*` and `SESSION_SECRET` are set on the Worker (no secret list was read).
 - The class page's seat progress sentence beyond tick 25; the TV's counted Genre chip beyond tick 38.
 - That the seat-card flow works with both clients on one network; PDF page counts; printing from a Mac.

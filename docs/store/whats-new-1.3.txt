@@ -10,6 +10,18 @@ Classes have seat cards. A teacher prints one PIN per student, so a class code a
 
 A finished ear drama says Recorded. Play it, Share it as an M4A named for the play, or Save a Copy.
 
+Bring your own script. Add a Script opens Word, OpenDocument, RTF and web page files, and reads PDFs.
+
+120 sounds for your play: doors, footsteps, weather, bells, a telephone. Each is free to use.
+
+On iPhone, iPad and Mac, ask Siri to resume, play a show, start the radio or record a play. They are Shortcuts too. Your shows and your own ear dramas show up in Spotlight, and Handoff carries an episode or a series to another device.
+
+Tonight's radio, or a station's evening, can be downloaded first. It asks how much, Wi-Fi only, and the files clear themselves 12 hours after the evening. Home opens at once, even offline, with the episode you were halfway through at the top.
+
+Search has one Filters control with a count on every choice.
+
+On this device, in Library, lists every ear drama, take and reading kept here. Clear This Device erases them.
+
 Downloads are a place now: one run with a count, Pause and Resume, Wi-Fi only, your free space, and Undo when you remove one.
 
-A link can resume an episode, and Handoff carries an episode or a series to another device.
+A link can resume an episode.

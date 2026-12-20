@@ -1,5 +1,7 @@
 Play on the Top Shelf picks up where you stopped.
 
+Home opens on Resume, the episode you were halfway through. With no connection it opens on All Stations.
+
 A play's tile opens its facts and Show a Reading.
 
 Genre in Search shows how many shows each holds, and a decade you set stays on screen.
