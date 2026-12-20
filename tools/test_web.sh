@@ -52,6 +52,7 @@ DEFAULT_SUITES="js/api.test.js
   js/find.test.js
   js/own-core.test.js
   js/script-import.test.js
+  js/device-work.test.js
   js/own.test.js
   js/ear.test.js
   js/web-listen.test.js

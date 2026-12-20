@@ -41,6 +41,7 @@
   const $ = (id) => document.getElementById(id);
   /* Views are named by their section ids in index.html (view-listen is Home, view-radio Stations);
      the URL and the nav use the section names. */
+  const CATALOG_VIEWS = ['listen', 'show', 'episode', 'person', 'radio', 'surprise', 'search'];
   const VIEWS = ['listen', 'show', 'episode', 'person', 'radio', 'surprise', 'record', 'own', 'plays', 'reader', 'readroom', 'class', 'invite', 'drama', 'search', 'library'];
   const VIEW_OF = { home: 'listen', stations: 'radio', surprise: 'surprise', record: 'record', search: 'search',
                     library: 'library', invite: 'invite' };
@@ -1313,7 +1314,7 @@
       FindCore.lineCandidates(q, (f) => API.playLines(f)).catch((e) => { console.error(e); return null; })]);
     if (!current()) return false;
     const chars = FindCore.characterHits(rows, names && names.names, q);
-    if (titled.length) box.append(section('p', 'Plays', plural(titled.length, 'play', 'plays'), el('ul', { class: 'series-list' }, titled.slice(0, 30).map(s => playListRow(s)))));
+    if (titled.length) box.append(pagedRows(`${ids}-p-h`, 'Plays', plural(titled.length, 'play', 'plays'), titled, s => playListRow(s), 30));
     if (chars.length) {
       box.append(section('c', 'Characters', null, el('ul', { class: 'series-list' }, chars.map(({ row, role, lines }) =>
         playListRow(row, { sub: eventLine([titleCase(role), plural(lines, 'line', 'lines'), firstAuthor(row)]) })))));
@@ -1546,9 +1547,12 @@
       if (focus) bars.get(y).focus();
     };
     const ys = [...bars.keys()];
+    // A tap or click anywhere on the chart takes the nearest year with a broadcast: one bar is about 10 px wide.
     svg.addEventListener('click', (e) => {
-      const g = e.target.closest('.g-yr');
-      if (g) select(+g.dataset.year);
+      const r = svg.getBoundingClientRect();
+      if (!r.width) return;
+      const at = first + ((e.clientX - r.left) / r.width) * (last - first + 1) - 0.5;
+      select(ys.reduce((best, y) => (Math.abs(y - at) < Math.abs(best - at) ? y : best), ys[0]));
     });
     svg.addEventListener('keydown', (e) => {
       const g = e.target.closest('.g-yr');
@@ -1558,13 +1562,21 @@
       if (next !== undefined) { e.preventDefault(); select(next, true); }
       else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); select(ys[i]); }
     });
+    const step = (d) => {
+      const i = ys.indexOf(Number(axisSel.textContent));
+      const next = ys[Math.max(0, Math.min(ys.length - 1, i + d))];
+      if (next !== undefined) select(next);
+    };
     const facts = [plural(dy.count, 'surviving broadcast', 'surviving broadcasts'), plural(dy.years.length, 'year', 'years')];
     const board = el('section', { class: 'g-day', 'aria-labelledby': 'day-h' },
       el('p', { class: 'g-kicker caption' }, 'This day in radio'),
       el('h2', { class: 'view-heading g-day-date', id: 'day-h' }, monthDay.format(today)),
       el('p', { class: 'caption' }, el('span', { class: 'nw' }, `${facts[0]} ·`), ' ', el('span', { class: 'nw' }, facts[1])),
       el('div', { class: 'g-years-wrap' }, svg,
-        el('div', { class: 'g-axis-labels caption tabular', 'aria-hidden': 'true' }, el('span', {}, String(first)), axisSel, el('span', {}, String(last)))));
+        el('div', { class: 'g-axis-labels caption tabular', 'aria-hidden': 'true' }, el('span', {}, String(first)), axisSel, el('span', {}, String(last))),
+        el('div', { class: 'g-year-steps' },
+          el('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Earlier year', onclick: () => step(-1) }, icon('back')),
+          el('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Later year', onclick: () => step(1) }, icon('chev')))));
     // §4.2r rule 6: the chart draws in one ink, so it carries no genre key; the night's tiles carry the genres.
     const paintNight = (y) => {
       const ofYear = rows.filter(r => r.date && r.date.startsWith(String(y)));
@@ -1653,7 +1665,7 @@
     if (!d || live.playing === s.utc_start) return;
     if (live.playing && !live.waiting) return;   // the listener took the player elsewhere
     const at = (clockNow() - Date.parse(s.utc_start)) / 1000;
-    const length = d.recordings[0].length || d.length || s.length_s || s.length_min * 60;
+    const length = (d.recordings[0] && d.recordings[0].length) || d.length || s.length_s || s.length_min * 60;
     if (at >= length - 5) return;                 // its recording ended inside its slot
     live.playing = s.utc_start;
     live.waiting = false;
@@ -1689,9 +1701,12 @@
     load(body, async () => {
       // A missing or unreachable stations file leaves Tonight alone, as before any station existed.
       const stations = API.stations().catch((e) => { console.error(e); return []; });
-      const day = await API.tonight(API.localDate(new Date(clockNow())));
-      if (!day) return { day: null, stations: await stations };
-      return { day, base: day, details: await eveningDetails(day), stations: await stations };
+      const asked = new URLSearchParams(location.search).get('evening');
+      const found = asked ? await eveningFor(asked).catch(() => null) : null;
+      const base = found ? found.base : await API.tonight(API.localDate(new Date(clockNow())));
+      if (!base) return { day: null, stations: await stations };
+      const day = found ? found.day : base;
+      return { day, base, details: await eveningDetails(day), stations: await stations };
     }, (data) => {
       radioState = data;
       if (!data.day && !data.stations.length) {
@@ -1704,6 +1719,17 @@
         paintRadio();
       }, 15000);
     });
+  }
+
+  /** A published evening by its date, whether it heads a day or is another year of one: { base, day }. */
+  async function eveningFor(evening) {
+    const file = await API.tonightFile();
+    for (const base of Object.values((file && file.days) || {})) {
+      if (base.evening === evening) return { base: { ...base, zone: file.zone }, day: { ...base, zone: file.zone } };
+      const y = (base.years || []).find(e => e.evening === evening);
+      if (y) return { base: { ...base, zone: file.zone }, day: { ...y, zone: file.zone, years: base.years } };
+    }
+    return null;
   }
 
   async function eveningDetails(day) {
@@ -1724,7 +1750,16 @@
     const day = evening === base.evening ? base : yearChoices(base).find(e => e.evening === evening);
     if (!day) return;
     if (live) stopLive();
-    const details = await eveningDetails(day);
+    const sec = document.querySelector('#radio-body section[aria-labelledby="tonight-h"]');
+    if (sec) sec.replaceChildren(stateBox('loading'));
+    let details;
+    try { details = await eveningDetails(day); } catch (err) {
+      console.error(err);
+      paintRadio();
+      const again = document.querySelector('#radio-body section[aria-labelledby="tonight-h"]');
+      if (again) again.replaceChildren(stateBox(problem(err), { retry: () => pickYear(evening) }));
+      return;
+    }
     radioState = { ...radioState, day, base, details };
     paintRadio();
     announce(`Tonight in ${evening.slice(0, 4)}`);
@@ -1926,9 +1961,7 @@
     countLine.replaceChildren();
     const words = API.tokens(q).filter(w => w.length >= 2);
     const refusal = q.trim() && !words.length ? el('span', { class: 'caption nw' }, 'Type two letters or more.') : null;
-    load(body, () => API.voices().then(all => (words.length
-      ? all.filter(p => { const t = API.tokens(p.name); return words.every(w => t.some(x => x.startsWith(w))); })
-      : all)), (rows) => {
+    load(body, () => (words.length ? API.searchPeople(q, Infinity).then(r => r.rows) : API.voices()), (rows) => {
       if (!rows.length && words.length) { body.append(stateBox('empty', { text: `No voices match “${q.trim()}”.` })); return; }
       if (!rows.length) { body.append(stateBox('empty', { text: 'No voices listed yet.' })); return; }
       countLine.replaceChildren(...[refusal, el('span', { class: 'g-count nw' }, plural(rows.length, 'voice', 'voices'))].filter(Boolean));
@@ -2059,16 +2092,16 @@
       const sectionHead = (title, right) => el('div', { class: 'block-head' }, el('h2', { class: 'section-header' }, title), right);
       const fieldBox = fld.genres.length ? el('section', { class: 'g-field-sec', 'aria-label': 'Shows by decade and genre' },
         sectionHead('By decade and genre', fld.none ? el('span', { class: 'caption' }, `${num.format(fld.none)} with no genre or date`) : null),
-        el('div', { class: 'g-field', role: 'grid', style: `--n: ${fld.decades.length}` },
+        el('div', { class: 'g-field', style: `--n: ${fld.decades.length}` },
           el('span', { class: 'g-field-corner' }),
-          ...fld.decades.map(d => el('span', { class: 'g-field-head caption tabular', role: 'columnheader', 'aria-label': `${d}s` }, `${String(d % 100).padStart(2, '0')}s`)),
+          ...fld.decades.map(d => el('span', { class: 'g-field-head caption tabular', 'aria-hidden': 'true' }, `${String(d % 100).padStart(2, '0')}s`)),
           ...fld.genres.flatMap(g => [
             el('span', { class: 'g-field-label caption', dataset: { genre: g } }, el('i', { 'aria-hidden': 'true' }), el('span', {}, genreLabel(g))),
             ...fld.decades.map(d => {
               const n = fld.count(g, d), side = API.fieldSide(n, fld.max);
-              if (!n) return el('span', { class: 'g-field-cell', role: 'gridcell' });
+              if (!n) return el('span', { class: 'g-field-cell', 'aria-hidden': 'true' });
               const on = f.genre === g && f.decade === String(d);
-              return el('a', { class: 'g-field-cell', role: 'gridcell', dataset: { genre: g }, href: here({ genre: g, decade: String(d) }),
+              return el('a', { class: 'g-field-cell', dataset: { genre: g }, href: here({ genre: g, decade: String(d) }),
                 'aria-label': `${genreLabel(g)}, ${d}s: ${plural(n, 'show', 'shows')}`, 'aria-current': on ? 'true' : null },
                 el('span', { class: 'g-field-mark', style: `width: ${side}px; height: ${side}px` }), el('span', { class: 'caption tabular' }, String(n)));
             })]))) : null;
@@ -2316,7 +2349,8 @@
                             // The measurement belongs to the default copy only.
                             li: chosen === 0 ? d.li : null, ltp: chosen === 0 ? d.ltp : null });
 
-      const resume = Store.resumeAt(d.id, d.recordings[0].length || d.length);
+      const heard = d.recordings.length > 0;
+      const resume = heard ? Store.resumeAt(d.id, d.recordings[0].length || d.length) : 0;
       const playBtn = bindPlayButton(el('button', { type: 'button', class: 'btn btn-primary btn-play' }), d.id,
         resume ? `Resume at ${fmtClock(resume)}` : 'Play');
       playBtn.addEventListener('click', () => { if (Player.current && Player.current.id === d.id) Player.toggle(); else Player.load(card()); });
@@ -2359,7 +2393,8 @@
       body.append(...[head,
         d.aka ? el('p', { class: 'caption ep-aka' }, `Also titled ${d.aka}`) : null,
         scriptLink(d),
-        el('div', { class: 'actions actions-one' }, playBtn, queueBtn, shareBtn),
+        el('div', { class: 'actions actions-one' }, ...(heard ? [playBtn, queueBtn, shareBtn] : [shareBtn])),
+        heard ? null : el('p', { class: 'caption' }, 'No recording of this broadcast is in the catalog.'),
         startBtn ? el('div', { class: 'actions actions-one actions-start' }, startBtn) : castBox,
         showRow, showRow ? pictureCredit([showPic]) : null].filter(Boolean));
 
@@ -2416,7 +2451,7 @@
                     rel: 'noopener', target: '_blank', 'aria-label': `${label} on archive.org` },
           'View on archive.org') : null));
       });
-      body.append(el('details', { class: 'booklet recordings' },
+      if (heard) body.append(el('details', { class: 'booklet recordings' },
         el('summary', {}, recWord, el('span', { class: 'caption' }, String(d.recordings.length))), fs));
       if (rightsLine) body.append(el('p', { class: 'caption rights' }, rightsLine));
     });
@@ -2567,7 +2602,7 @@
       const narrowed = API.filterActive(f);
       const none = { total: 0, rows: [] };
       const [idx, hits, numbers, scripts, people, aired, saidAll, mine] = await Promise.all([API.seriesIndex(), API.searchSeries(q, Infinity),
-        API.searchEpisodeNumbers(q), onTV() || narrowed ? [] : castable(), narrowed ? none : API.searchPeople(q), API.searchAired(q),
+        API.searchEpisodeNumbers(q), onTV() || narrowed ? [] : castable(), narrowed ? none : API.searchPeople(q, Infinity), API.searchAired(q),
         API.searchSaidNumbers(q), onTV() || narrowed ? [] : OwnUI.matching(words).catch((e) => { console.error(e); return []; })]);
       if (seq !== searchSeq) return;
       const { byKey } = idx;
@@ -2613,10 +2648,7 @@
         body.append(sec);
       }
       if (people.total) {
-        body.append(el('section', { class: 'block', 'aria-labelledby': 'rpe-h' },
-          el('div', { class: 'block-head' }, el('h2', { class: 'section-header', id: 'rpe-h' }, 'People'),
-            el('span', { class: 'caption' }, plural(people.total, 'person', 'people'))),
-          el('ul', { class: 'series-list' }, people.rows.map(personRow))));
+        body.append(pagedRows('rpe-h', 'People', plural(people.total, 'person', 'people'), people.rows, personRow, 8));
       }
       if (playsFound) body.append(playBox);
       if (mine.length) {
@@ -2646,6 +2678,24 @@
       console.error(err);
       body.replaceChildren(stateBox(problem(err), { retry: () => runSearch(q, f) }));
     }
+  }
+
+  /** A titled section of rows already in hand, `first` of them and then 30 at a time behind Show more. */
+  function pagedRows(id, title, count, rows, make, first) {
+    const list = el('ul', { class: 'series-list' }, rows.slice(0, first).map(make));
+    const sec = el('section', { class: 'block', 'aria-labelledby': id },
+      el('div', { class: 'block-head' }, el('h2', { class: 'section-header', id }, title), el('span', { class: 'caption' }, count)), list);
+    if (rows.length > first) {
+      let shown = first;
+      const more = el('button', { type: 'button', class: 'btn btn-ghost' }, 'Show more');
+      more.addEventListener('click', () => {
+        rows.slice(shown, shown + 30).forEach(r => list.append(make(r)));
+        shown += 30;
+        if (shown >= rows.length) more.remove();
+      });
+      sec.append(more);
+    }
+    return sec;
   }
 
   /** A titled section of episode rows, `size` at a time behind Show more; `decorate` adds to each row. `keep`
@@ -2850,8 +2900,9 @@
         const { day, first } = evening;
         const sr = (first && index.byKey.get(first.series)) || { name: first ? first.seriesName : '' };
         picks.append(pickBox('An evening', headBoard({ series: { ...sr, tickYear: day.evening }, name: fmtLongDate(day.evening),
+          href: `?view=stations&evening=${encodeURIComponent(day.evening)}`,
           facts: [day.network, day.station, first && first.seriesName], first: null, last: null }),
-          first ? playBtn('Play', () => { if (live) stopLive(); Player.load(first); }) : null));
+          first ? playBtn('Play the first show', () => { if (live) stopLive(); Player.load(first); }) : null));
       }
       if (scripts.length) {
         const script = pickOf(scripts);
@@ -2883,6 +2934,31 @@
   function keepSide(side) { try { localStorage.setItem(SIDE_KEY, side); } catch { /* a blocked store: Listening next time */ } }
   let libraryShown = false;
   let libToken = 0;
+
+  /** What this browser keeps of the making: the stores My work on this device lists and erases (H7). */
+  async function deviceStores() {
+    const plays = await PlaysUI.openStore();
+    let sounds = null;
+    try { sounds = SoundStore.create({ backend: plays.backend, api: null }); } catch { /* none */ }
+    return { plays, own: OwnScripts.shared(), sounds, storage: localStorage, session: sessionStorage };
+  }
+  async function deviceWork(sizes = true) {
+    const st = await deviceStores();
+    let name = '';
+    try { name = localStorage.getItem('ed.readName') || ''; } catch { /* none */ }
+    return { st, ...(await DeviceWork.inventory({ plays: st.plays, own: st.own, sounds: st.sounds, name, sizes })) };
+  }
+  AccountUI.setEraser(async () => { await DeviceWork.eraseAll(await deviceStores()); location.reload(); });
+  /** Clear this device: one confirmation naming the counts, then everything goes and the page starts over. */
+  async function clearDevice() {
+    const { st, counts } = await deviceWork();
+    const marked = typeof MarksCore !== 'undefined' ? MarksCore.scripts(localStorage).length : 0;
+    const named = [DeviceWork.countsLine(counts), marked ? plural(marked, 'marked script', 'marked scripts') : null].filter(Boolean).join(', ');
+    if (!confirm(`Clear this device?${named ? ` ${named} will be deleted.` : ''}`)) return false;
+    await DeviceWork.eraseAll(st);
+    location.reload();
+    return true;
+  }
 
   /** Export (Human-Shaped principle 11): the person's own data as files they keep; nothing is sent. */
   function paintExportRow(row) {
@@ -2925,21 +3001,7 @@
       DataExport.save(`ear-drama-history-${stamp}.csv`, 'text/csv', DataExport.historyCsv(DataExport.build(Store)));
     }));
     const wipe = el('button', { type: 'button', class: 'btn btn-ghost' }, 'Clear this device');
-    wipe.addEventListener('click', working(wipe, async () => {
-      const s = PlayStore.open();
-      await s.load();
-      let sounds = 0;
-      try { sounds = (await SoundStore.create({ backend: s.backend, api: null }).mine()).length; } catch { /* none */ }
-      const marked = typeof MarksCore !== 'undefined' ? MarksCore.scripts(localStorage).length : 0;
-      const parts = [plural(s.productions.length, 'ear drama', 'ear dramas'), plural(sounds, 'sound', 'sounds'), `${plural(marked, 'marked script', 'marked scripts')}`];
-      if (!confirm(`Clear this device? ${parts.join(', ')} and every script, note and voice choice are removed from it.`)) return;
-      for (const k of await s.backend.keys()) await s.backend.remove(k);
-      const gone = [];
-      for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && (k.startsWith('ed.marks.') || k === 'ed.cast' || k === 'ed.seats' || k === 'ed.readName')) gone.push(k); }
-      gone.forEach((k) => localStorage.removeItem(k));
-      try { sessionStorage.removeItem('ed.seats'); } catch { /* none */ }
-      location.reload();
-    }));
+    wipe.addEventListener('click', working(wipe, () => clearDevice()));
     row.replaceChildren(json, csv, wipe, said);
   }
 
@@ -3039,10 +3101,14 @@
       out.push(libSection('lib-productions', 'Ear dramas', null, ul));
     }
     const marked = typeof MarksCore !== 'undefined' ? MarksCore.scripts(localStorage) : [];
-    if (marked.length) {
-      out.push(el('div', { class: 'lib-lines' },
-        libLine('Marks', `In ${plural(marked.length, 'script', 'scripts')}`, '?view=library&side=make&list=marks')));
-    }
+    const lines = [];
+    if (marked.length) lines.push(libLine('Marks', `In ${plural(marked.length, 'script', 'scripts')}`, '?view=library&side=make&list=marks'));
+    try {
+      const here = await deviceWork(false);
+      if (my !== libToken) return;
+      if (here.items.length) lines.push(libLine('On this device', DeviceWork.countsLine(here.counts), '?view=library&side=make&list=device'));
+    } catch (err) { console.error(err); }
+    if (lines.length) out.push(el('div', { class: 'lib-lines' }, ...lines));
     const cls = d.classes ? [...(d.classes.teaching || []).map(c => ({ c, teach: true })), ...(d.classes.member_of || []).map(c => ({ c }))] : [];
     if (cls.length) {
       out.push(libSection('lib-classes', 'Classes', null, el('div', { class: 'lib-lines' }, ...cls.map(({ c, teach }) =>
@@ -3056,6 +3122,39 @@
                                    action: { label: 'Record a play', href: '?view=record' } }));
     }
     body.replaceChildren(...out);
+  }
+
+  /** My work on this device: each ear drama, reading, script and sound kept here, who made it and its size. */
+  async function paintDevicePage(body, my) {
+    let here;
+    try { here = await deviceWork(); } catch (err) {
+      if (my === libToken) libPage(body, 'make', 'On this device', stateBox(problem(err), { retry: () => paintDevicePage(body, my) }));
+      console.error(err);
+      return;
+    }
+    if (my !== libToken) return;
+    const said = el('p', { class: 'caption refusal', role: 'alert', hidden: true });
+    const ul = el('ul', { class: 'play-list device-list' });
+    const draw = () => {
+      if (!here.items.length) { libPage(body, 'make', 'On this device', stateBox('empty', { text: 'Nothing is kept on this device.' })); return; }
+      ul.replaceChildren(...here.items.map(it => el('li', { class: 'play-row device-row' },
+        el('span', { class: 'play-link' },
+          el('span', { class: 'body-strong' }, it.title),
+          el('span', { class: 'caption' }, [DeviceWork.KINDS[it.kind][0].toUpperCase() + DeviceWork.KINDS[it.kind].slice(1), it.maker,
+            it.takes ? plural(it.takes, 'take', 'takes') : null, DeviceWork.sizeText(it.bytes)].filter(Boolean).join(' · '))),
+        el('button', { type: 'button', class: 'btn btn-ghost', 'aria-label': `Delete ${it.title}`, onclick: async () => {
+          if (!confirm(`Delete ${it.title}?`)) return;
+          try {
+            await DeviceWork.eraseOne(here.st, it);
+            here.items = here.items.filter(x => x !== it);
+            announce('Deleted');
+            draw();
+          } catch (err) { console.error(err); said.textContent = 'Ear Drama could not delete it.'; said.hidden = false; }
+        } }, 'Delete'))));
+    };
+    libPage(body, 'make', 'On this device', ul, said,
+      el('button', { type: 'button', class: 'btn btn-ghost', onclick: () => clearDevice().catch(err => { console.error(err); said.textContent = 'Ear Drama could not clear this device.'; said.hidden = false; }) }, 'Clear this device'));
+    draw();
   }
 
   /** The foot (§4.7): Account, Voices (disclosed in place, §4.11a), Listen together, Export, About. */
@@ -3123,6 +3222,9 @@
         el('button', { type: 'button', class: 'btn btn-ghost', onclick: () => {
           if (confirm('Clear your listening history and resume points on this device?')) { Store.clearHistory(); update(); }
         } }, 'Clear history')] : [stateBox('empty', { text: 'Nothing played yet.', action: BROWSE })]));
+    } else if (list === 'device') {
+      libPage(body, 'make', 'On this device', stateBox('loading'));
+      paintDevicePage(body, my);
     } else if (list === 'marks') {
       const marked = typeof MarksCore !== 'undefined' ? MarksCore.scripts(localStorage) : [];
       libPage(body, 'make', 'Marks', marked.length ? el('ul', { class: 'play-list' }, ...marked.map(m =>
@@ -3170,7 +3272,16 @@
   TogetherUI.mount(together, {
     share: (code) => share(Player.current ? epTitle(Player.current) : 'Ear Drama', `?room=${code}`),
   });
-  together.onChange(() => paintPlayer('state'));
+  // A room that stops with a reason says so even while its sheet is closed (WL-31).
+  let toldRoom = null;
+  together.onChange(() => {
+    const i = together.info();
+    if (i.notice && !i.inRoom && toldRoom !== i.notice && !document.querySelector('.together-sheet[open]')) {
+      toldRoom = i.notice;
+      announce(TogetherUI.noticeText(i.notice));
+    } else if (!i.notice) toldRoom = null;
+    paintPlayer('state');
+  });
   /** A guest's Play is the host's; it is offered only when the browser would not start the sound by itself. */
   /** A Listen Together guest's toggle is their own hold (Decision 067); it also answers a refused autoplay. */
   function togglePressed() { Player.toggle(); }
@@ -3231,7 +3342,7 @@
       const errText = API.isOffline() ? 'You are offline.' : 'This recording did not load.';
       $('np-meta').replaceChildren(...(err ? [el('span', { class: 'np-fail', role: 'alert' }, errText,
         el('button', { type: 'button', class: 'btn btn-ghost', onclick: () => Player.play() }, 'Try again'))] : line ? [line] : []));
-      const miniLine = err ? errText : room.inRoom ? `Listening together · ${room.members}` : null;
+      const miniLine = err ? errText : room.inRoom ? `Listening together · ${room.members}` : room.notice === 'room_ended' ? TogetherUI.noticeText(room.notice) : null;
       const miniFacts = eventLine([cur.seriesName, factDate(cur.date) || 'Undated'], '');
       $('mini-meta').replaceChildren(...(miniLine ? [miniLine] : miniFacts ? [miniFacts] : []));
       $('mini-meta').classList.toggle('is-error', !!err);
@@ -3549,7 +3660,7 @@
     let menu = false;
     try { menu = !!np.querySelector(':popover-open'); } catch { /* no Popover API: no menus to hold */ }
     return RadioMode.holds({ door: a11yDoor, guest: Player.following, phase: st.phase, online: st.online,
-      focusInChrome: !!(f && f.closest && f.closest('#now-playing .np-chrome') && (f.matches(':focus-visible') || f.id === 'np-radio')),
+      focusInChrome: !!(f && f.closest && f.closest('#now-playing .np-chrome') && true),
       menuOpen: menu, sheetOpen: [...document.querySelectorAll('dialog[open]')].some(d => d !== np) }, forGood === true);
   }
   function radioChrome() {
@@ -3585,6 +3696,8 @@
     try { const p = f.call(on ? np : document); if (p && p.catch) p.catch(() => {}); } catch { /* refused without a tap */ }
   }
   window.addEventListener('resize', radioFit);
+  new MutationObserver(() => { if (radioSet.view) { radioMount(radioSet.id); radioPaint('state'); } })
+    .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   for (const q of ['(prefers-color-scheme: dark)', '(prefers-contrast: more)', '(prefers-reduced-motion: reduce)']) {
     if (typeof matchMedia === 'function') matchMedia(q).addEventListener('change', () => { if (radioSet.view) { radioMount(radioSet.id); radioPaint('state'); } });
   }
@@ -3650,7 +3763,7 @@
     else if (verb === 'station') joinRadioStation(value);
     else if (verb === 'preset') { if (value === 0) { radioSet.band = 'episode'; radioPaint('state'); } else joinRadioStation(value - 1); }
     else if (verb === 'band') { radioSet.band = value; radioPaint('state'); announce(value === 'stations' ? 'Stations' : 'Episode'); }
-    else if (verb === 'level') { Player.setLeveling(value); announce(value ? 'Volume leveling on' : 'Volume leveling off'); }
+    else if (verb === 'level') { Player.setLeveling(value); announce(value ? 'Level volume on' : 'Level volume off'); }
     else if (verb === 'sleep') { Player.setSleep(value); announce(value === 'off' ? 'Sleep timer off' : value === 'end' ? 'Sleep timer: End of this episode' : `Sleep timer: ${value} minutes`); }
   }
 
@@ -3695,7 +3808,7 @@
     const on = b.dataset.level === 'on';
     Player.setLeveling(on);
     $('level-menu').hidePopover();
-    announce(on ? 'Volume leveling on' : 'Volume leveling off');
+    announce(on ? 'Level volume on' : 'Level volume off');
   });
   // Another speaker (WEB-DESIGN §5.10): the browser's own AirPlay or Cast picker, shown while a target is there.
   {
@@ -3721,6 +3834,7 @@
     if (e.metaKey || e.ctrlKey || e.altKey || !Player.current) return;
     const t = e.target;
     if (t.closest('input, select, textarea, [contenteditable="true"]')) return;
+    if (!t.closest('#player, #now-playing')) return;
     if (e.key === 'k' || (e.key === ' ' && !t.closest('button, a, summary, label, [role="radio"], [role="slider"], [role="button"], [tabindex]:not([tabindex="-1"])'))) { e.preventDefault(); togglePressed(); }
     else if (e.key === 'j') Player.back();
     else if (e.key === 'l') Player.forward();
@@ -3737,6 +3851,16 @@
     if (kind !== 'changed' && kind !== 'signed-out') return;
     const r = parseRoute();
     if (r.view === 'library') renderLibrary(r);
+  });
+  /* A tab left hidden for an hour or more reads the catalog again when it returns (WL-19). */
+  let hiddenAt = 0;
+  const STALE_AFTER = 3600 * 1000;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (!hiddenAt || Date.now() - hiddenAt < STALE_AFTER) return;
+    hiddenAt = 0;
+    API.dropCatalog();
+    if (CATALOG_VIEWS.includes(parseRoute().view)) update();
   });
   // Contract §3.5: ids the catalog moved are rewritten once, and their cards drawn again.
   API.forwarding().then((f) => {

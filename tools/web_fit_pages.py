@@ -147,7 +147,10 @@ JS = r"""(async () => {
   const bad = [];
   await new Promise(r => setTimeout(r, 2500));
   const de = document.documentElement;
-  if (de.scrollWidth > innerWidth) bad.push(`page scrolls sideways: ${de.scrollWidth} > ${innerWidth}`);
+  if (de.scrollWidth > innerWidth) {
+    const wide = [...document.querySelectorAll('body *')].find(n => n.getClientRects().length && n.getBoundingClientRect().right > innerWidth + 0.5);
+    bad.push(`page scrolls sideways: ${de.scrollWidth} > ${innerWidth}${wide ? ` (${wide.tagName.toLowerCase()}.${String(wide.className).split(' ')[0]})` : ''}`);
+  }
   document.querySelectorAll('.btn').forEach(b => { const r = b.getBoundingClientRect(); if (r.width && r.height > 64) bad.push('button wraps: ' + b.textContent.slice(0, 20)); });
   document.querySelectorAll('.g-name, .g-head-name').forEach(n => { if (n.scrollWidth > n.clientWidth + 1) bad.push('name overflows: ' + n.textContent.slice(0, 30)); });
   const view = document.querySelector('.view:not([hidden])');

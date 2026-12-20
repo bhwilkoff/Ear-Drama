@@ -241,10 +241,11 @@ const PartsUI = (() => {
     const mineLines = new Set(R.assignedLines(cast, prod.assignments));
     const parts = [...new Set(prod.assignments.map((a) => a.part))];
     const remote = new Map((prod.takes || []).map((t) => [t.lineID, t]));
-    const local = store.findShared(prod.id);
     let name = null;
     const sec = h.el('div', { class: 'parts-prod' }, h.el('h3', { class: 'body-strong' }, prod.title));
     const paint = () => {
+      // Read each time: the first Record on a new device makes the local copy after this block was drawn (W39).
+      const local = store.findShared(prod.id);
       const lists = parts.map((part) => {
         const lines = script.lines.filter((l) => mineLines.has(l.id) && C.linePart(l) === part);
         const rows = lines.map((l) => {
@@ -288,8 +289,9 @@ const PartsUI = (() => {
     };
     paint();
     API.plays.seatReceiver(seat.seat_key, prod.id).then((r) => { if (r && r.name) { name = r.name; paint(); } }).catch(() => {});
-    offs.push(relay.subscribe((id) => { if (local && id === local.id && sec.isConnected) paint(); }));
-    if (local) relay.kick(local.id);
+    offs.push(relay.subscribe((id) => { const lc = store.findShared(prod.id); if (lc && id === lc.id && sec.isConnected) paint(); }));
+    const first = store.findShared(prod.id);
+    if (first) relay.kick(first.id);
     return sec;
   }
 

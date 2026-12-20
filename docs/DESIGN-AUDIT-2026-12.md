@@ -904,6 +904,15 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   Open: allowBackup stays false (owner call), O2, O3, O5, O7, O8, I198, I204, I022. Needs mirrors: O1 on web and
   Apple. Nothing seen on a device.
 
+### Tick 64, 2026-12-20: web listening and make remainders, and "my work on this device" on the web (P12, P04, H7; 1.2.68)
+- `js/device-work.js`: Library > Making "On this device" (ear dramas, readings, scripts, sounds with maker, takes,
+  size), Delete per row, Clear this device naming the counts, sign-out Keep or Clear (the Clear now also removes
+  own scripts and their draft). P12 fixed: I096 to I106, I108, I178, I180 to I183, I033, I053, I029 (stale tabs,
+  radio chrome, Stations, search, Voices, touch targets); P04: I012, I014, I027 ("Cast this episode" / "Cast by
+  ear"), I060 to I065. Partial: I022, I025, I004. Open: I016, I021, I107, WL-22. Main's web sound gate had gone red
+  when the pack went live (it assumed no manifest): a local-only `?sounds=none` now stands for "absent" and the
+  gate passes. Native mirrors of I097, I100, I033 and the O1 name-prefix fix are open.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

@@ -653,6 +653,7 @@ const ReadUI = (() => {
     let player = null;
     let listen = null;
     let klass = null;
+    let drawn = null;
     const dlg = el('dialog', { class: 'rd-sheet rr-takes-sheet', 'aria-label': 'Takes' },
       el('div', { class: 'rd-sheet-head' }, el('h2', { class: 'section-header' }, 'Takes'),
         el('button', { type: 'button', class: 'btn btn-ghost', onclick: () => dlg.close() }, 'Done')), counts, lines, foot, line);
@@ -673,6 +674,11 @@ const ReadUI = (() => {
       const p = rr.production();
       const arrived = rr.arrivedLines();
       const { rows, counts: per } = R.takeRows(s, cast, arrived, C.isSpeaking);
+      // A row being typed in or held open is never rebuilt, and an unchanged list is not redrawn (W40).
+      const sig = JSON.stringify([per, rows.map((r) => [r.line, r.state, p && p.chosen[r.line]]), !!klass, p ? p.takes.length : -1]);
+      const held = lines.contains(document.activeElement) || !!lines.querySelector('details[open]');
+      if (sig === drawn || held) return;
+      drawn = sig;
       counts.textContent = per.map((c) => `${label(s, c) || 'A reader'} ${num.format(c.recorded)} of ${num.format(c.lines)}`).join(' · ');
       lines.replaceChildren(...rows.map((r) => {
         const l = byId.get(r.line);

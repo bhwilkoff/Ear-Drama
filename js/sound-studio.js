@@ -289,11 +289,19 @@ const SoundStudio = (() => {
       return box;
     }
 
+    /** The way to put a sound where none is printed: tap the line it starts on (the right click and the long press stay as shortcuts). */
+    function addSoundBtn(compact = false) {
+      const go = () => { ss.picking = { add: true }; if (sheet.open) sheet.close(); paint(); };
+      return compact
+        ? el('button', { type: 'button', class: 'icon-btn', dataset: { act: 'add-sound' }, 'aria-label': 'Add a sound', title: 'Add a sound', onclick: go }, icon('plus'))
+        : el('button', { type: 'button', class: 'btn btn-way', dataset: { act: 'add-sound' }, onclick: go }, icon('plus', 'i-inline'), 'Add a sound');
+    }
+
     function paintDock() {
       clearInterval(ss.clock);
       const ph = session ? session.phase : { kind: 'idle' };
       if (ss.picking) {
-        dock.replaceChildren(el('div', { class: 'st-status', role: 'status' }, el('span', { class: 'body-strong' }, 'Tap the last line it sits under.'),
+        dock.replaceChildren(el('div', { class: 'st-status', role: 'status' }, el('span', { class: 'body-strong' }, ss.picking.add ? 'Tap the line it starts on.' : 'Tap the last line it sits under.'),
           el('button', { type: 'button', class: 'btn btn-way', onclick: () => { ss.picking = null; paint(); openBoard(); } }, 'Cancel')));
         return;
       }
@@ -322,7 +330,7 @@ const SoundStudio = (() => {
       const all = slots();
       const cur = current();
       const i = cur ? all.findIndex(s => same(s, cur)) : -1;
-      if (!all.length) row.append(el('span', { class: 'caption st-muted' }, 'Right-click or hold a line to add a sound.'));
+      if (!all.length) row.append(addSoundBtn());
       else {
         row.append(el('span', { class: 'tabular' }, `Cue ${num.format(i + 1)} of ${num.format(all.length)}`));
         const x = cur && cur.sounds.find(y => y.id === ss.sel) || (cur && cur.sounds[0]);
@@ -331,6 +339,7 @@ const SoundStudio = (() => {
       }
       const said = ss.err || (session && (session.phase.kind === 'failed' ? C.micRefusal(session.phase.reason, undefined, session.phase.part) : C.micRefusal(session.notice)));
       if (said) row.append(el('span', { class: 'caption refusal', role: 'alert' }, said));
+      if (all.length && !said) row.append(addSoundBtn(true));
       dock.replaceChildren(row);
     }
 
@@ -675,7 +684,7 @@ const SoundStudio = (() => {
       const done = new Promise((resolve) => { r.stop = (why) => { if (typeof why === 'string') r.why = why; resolve(); }; });
       audio.onLost = () => r.stop('stopped');
       guard.sync();
-      r.timer = setInterval(() => { if (Date.now() - r.t0 >= S.OWN_RECORD_MAX_S * 1000) r.stop(); else paintResults(); }, 500);
+      r.timer = setInterval(() => { if (Date.now() - r.t0 >= S.OWN_RECORD_MAX_S * 1000) { r.cut = true; r.stop(); } else paintResults(); }, 500);
       paintResults();
       await done;
       clearInterval(r.timer);
@@ -691,6 +700,7 @@ const SoundStudio = (() => {
         const n = (await sounds.mine()).length + 1;
         await sounds.saveOwn({ name: r.name || `My sound ${n}`, samples: at.samples, sampleRate: at.sampleRate, from: 'recorded' });
       }
+      if (r.cut && !ss.mineErr) ss.mineErr = `Stopped at ${clock(S.OWN_RECORD_MAX_S).replace('Recording ', '')}.`;
       ss.cat = 'mine';
       paint();
     }
@@ -770,7 +780,7 @@ const SoundStudio = (() => {
       const m = S.summary(script, prodNow);
       panel.replaceChildren(...[
         el('div', { class: 'st-head' }, el('span', { class: 'st-part sb-part' }, 'Sound'), el('span', { class: 'caption tabular st-muted' }, `${num.format(m.chosen + m.added)} of ${num.format(slots().length)}`)),
-        slot ? slotHead(slot) : el('p', { class: 'body st-muted' }, 'Right-click or hold a line to add a sound.'),
+        slot ? slotHead(slot) : addSoundBtn(),
         slot ? cueSection(slot) : null,
         el('section', { class: 'st-sec sb-find' }, search, chipsRow, results),
         el('section', { class: 'st-sec st-acts' },
@@ -858,6 +868,15 @@ const SoundStudio = (() => {
 
     const ctl = {
       tap(target, lineNode) {
+        if (ss.picking && ss.picking.add && lineNode) {
+          ss.picking = null;
+          const { production, id: sid } = S.addSlot(prod(), lineNode.dataset.line);
+          store.update(production);
+          const v = slots().find(x => x.id === sid);
+          if (v) setCur(v, { reveal: false });
+          openBoard();
+          return true;
+        }
         if (ss.picking && lineNode) {
           const lid = lineNode.dataset.line;
           const slot = slots().find(s => s.id === ss.picking.slot);

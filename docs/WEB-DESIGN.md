@@ -351,7 +351,8 @@ web app follows today.
   recordings, and the rights line. **Record this** (outline, beside Play;
   Decision 075, was "Start an ear drama") joins the actions when the
   Detail row's `script` names a script in this browser's castable file,
-  never on a TV. With no such script and a `transcript`, it opens `?cast={episode id}` (§4.22),
+  never on a TV. With no such script and a `transcript`, **Cast this episode** (the screen is titled **Cast by ear**,
+  one name with Apple's; December 2026 audit I027) opens `?cast={episode id}` (§4.22),
   once that page is sure to open. Every part draws only from
   data, and a part with no data is absent, never a placeholder:
   - No title: the episode's number names it ("No. 90"), else "Untitled";
@@ -376,7 +377,9 @@ web app follows today.
     2026-10-22 in headless Chrome from `http://127.0.0.1`: the fetch
     followed archive.org's 302 to the storage node, which answered 200,
     `access-control-allow-origin: *`, `text/plain; charset=utf-8`.
-- **§4.6 Search** (Decision 092) is one page: the field, then the scope bar (Shows | Voices | Ear dramas;
+- **§4.6 Search** (Decision 092; December 2026 audit P12) **pages every section it counts**: People and Plays show
+  8 and 30 rows and then **Show more**, and the Voices scope searches the whole people index with words in the
+  field (the published most-heard list only while it is empty). It is one page: the field, then the scope bar (Shows | Voices | Ear dramas;
   the scope bar is not drawn on a TV), then the filters
   (Genre, Decade, Network, Sort, Has a script, §4.3), then the body. With the field empty the body is the
   faceted list of every show (§4.3). With words in it the body is the results below, and the filters
@@ -863,8 +866,14 @@ web app follows today.
      skips any production with a `share.json` or a `room`.
   10. **The age answer** is `localStorage` `ed.over13.{account id}` signed in and `sessionStorage` `ed.over13.session`
      signed out, removed by `Sync.signOut` and account deletion; `ed.over13` is removed unread at load. **Sign out**
-     asks Keep or Clear (`.account-sheet` with `#signout-h`); Library's foot carries **Clear this device**, which
-     asks with counts and then removes every ear drama, own script, own sound, mark, note and voice choice.
+     asks **Keep on this device** or **Clear this device** (`.account-sheet` with `#signout-h`; Clear also runs the
+     erase below); Library's foot carries **Clear this device**, which asks once, naming the counts ("1 ear drama,
+     3 takes, 2 scripts"), and then removes every ear drama, reading, own script (and its draft), own sound, mark,
+     note, seat and voice choice. **My work on this device** (H7; `js/device-work.js`): Library > Making shows one
+     line **On this device** (the counts; absent when nothing is kept) that opens `?view=library&side=make&list=device`:
+     each ear drama, reading, script and sound kept in this browser with who made it (the performers its parts
+     name, else the reading name, else "You"), its takes and its size, a **Delete** per row (asks first) and
+     **Clear this device** under the list.
   11. **Words** (PLAYS-DESIGN §2.15): "ear drama" wherever a sentence said "production" ("Delete ear drama",
      Library's **Ear dramas** heading, "9 ear dramas · newest ..."); **Invite** where the cast sheet said
      Share; **Delete unused takes**, with the studio's confirmation, on the cast sheet too.
@@ -1364,8 +1373,9 @@ web app follows today.
        current slot is outlined in ink (`.sb-cur`); its chosen sounds are
        listed under the cue in caption type ("Thunder, close · After"); a bed
        draws a 3 px rule in the left margin from its first line to its last.
-       A right click or a long press on any line offers **Add a sound here**
-       (a slot at that line's end, removed when left empty). The dock: one
+       The dock's **Add a sound** (a plus beside the cue count; the words when the script prints no cue) asks
+       "Tap the line it starts on." and puts a slot at that line's end; a right click or a long press on any line
+       offers **Add a sound here** as the shortcut (a slot removed when left empty; December 2026 audit W19). The dock: one
        status row, "Cue 13 of 34 · Thunder, close · After" (no mode
        control). The transport: **Sounds** (the board), Previous slot, the
        round record control (a performed cue: a take on the slot, never a
@@ -2113,10 +2123,11 @@ web app follows today.
   `element.animate`, none under Reduce Motion; the layout is final at once, so hit boxes are never scaled) into the
   room above a bottom block (stacked) or beside a right band (`.chrome-side`), whichever draws it larger, stacked on a
   tie: 375 px portrait is stacked, 1440 x 900 is side; faded, it grows back, centered. The
-  chrome never fades while focus is inside it, a menu is open, or the page cannot know a screen reader is absent
+  faded chrome stays in the accessibility tree (`opacity: 0; pointer-events: none`, never `visibility: hidden`; WL-18). The
+  chrome never fades while focus is inside it (any focus, not only a keyboard's), a menu is open, or the page cannot know a screen reader is absent
   enough to be sure (`?a11y=1` holds it for tests). Wake Lock is held while radio mode shows and audio plays and
   re-requested on `visibilitychange`. Every drawn control is a real element over an `aria-hidden` drawing
-  (`role="slider"`, a radiogroup, `aria-pressed`) and does one verb the player already has (RADIOS-DESIGN §4.3). The
+  (`role="slider"`, a radiogroup, `aria-pressed`) and does one verb the player already has (RADIOS-DESIGN §4.3). The first push button is named **This episode** for a screen reader (its drawn legend stays Dial); a knob takes the mouse wheel only inside its drawn radius, one step per 150 ms burst, and the set is drawn again when the stored theme changes (GL-12, GL-18, GL-19). The
   dial's words are printed in League Gothic or Jost from `fonts/` (RADIOS-DESIGN §2.6). Nothing is added to the
   audio. The Media Session artwork stays the episode's (§5.6). The radio scripts, `design-radios.json` and the sprite
   set load only once Radio is first turned on and are not in the shell's precache. Forced colors show the picture.
@@ -2604,6 +2615,11 @@ fails on a page without them. `404.html` is a styled page with the site bar and 
   view that was never opened shows the neutral offline state, never the
   error color. `API.isOffline()` is the one test of it; the `?offline=1`
   door holds the state for a screenshot (it never blocks the network).
+  **A tab left open** (December 2026 audit P12, WL-19): after an hour hidden the next return drops every cached
+  published file (`API.dropCatalog()`) and draws a catalog view again; a station list whose last slot has passed is
+  fetched once more. **The harness doors** (`?mute`, `?door_seconds`, `?radio`, `?a11y`, `?offline`, `?diag`,
+  `?kokoro_manifest`) are removed from the address by `js/compat.js` on the live site; they work on this machine,
+  on a private network address, and where `localStorage` `ed.doors` is `1` (WL-37).
 - **§7.4 On a local server the worker runs only with `?sw=1`**, and is
   unregistered otherwise, so a cache-first shell never hides an edit.
 - **§7.5 Every control is labeled**, and the first screen is usable

@@ -21,7 +21,10 @@ const PlaysUI = (() => {
   let store = null;
   let token = 0;
   /** The name typed on the cast sheet, kept for this visit. */
-  let performerName = '';
+  /** The one name a person performs under: kept on this device (the reading's name), cleared with it (W33). */
+  const NAME_KEY = 'ed.readName';
+  let performerName = (() => { try { return localStorage.getItem(NAME_KEY) || ''; } catch { return ''; } })();
+  const keepPerformer = (v) => { performerName = v; try { if (v.trim()) localStorage.setItem(NAME_KEY, v.trim()); } catch { /* a convenience only */ } };
   /** The listen-through's rendered mix, kept for this page only: { id, from, url }. */
   let mix = null;
   let mixed = null;
@@ -664,7 +667,7 @@ const PlaysUI = (() => {
     // One name for every Take part on the sheet (the prototype's "Recording as"), optional as before.
     const performer = h.el('input', { class: 'field-input', type: 'text', name: 'performer', autocomplete: 'name', id: 'pl-performer',
                                       placeholder: 'Your name', value: performerName });
-    performer.addEventListener('input', () => { performerName = performer.value; });
+    performer.addEventListener('input', () => { keepPerformer(performer.value); });
     const cast = CastUI.castFor({ script, production: p.id });
     const chips = [];
     if (voicesOff) voicesOff();
@@ -813,7 +816,7 @@ const PlaysUI = (() => {
     }
     if (notSent.has(p.id)) { line.textContent = S.line(notSent.get(p.id)); notSent.delete(p.id); }
     const name = h.el('input', { class: 'field-input', type: 'text', name: 'director', autocomplete: 'name', maxlength: '40',
-                                 placeholder: 'Your name', 'aria-label': 'Your name, optional' });
+                                 placeholder: 'Your name', 'aria-label': 'Your name, optional', value: performerName });
     const go = h.el('button', { type: 'submit', class: 'btn' }, 'Invite');
     box.append(h.el('form', { class: 'take-form', onsubmit: async (e) => {
       e.preventDefault();
@@ -1913,6 +1916,7 @@ const PlaysUI = (() => {
     body.replaceChildren(...[board, acts,
       signedIn && !member && inv.parts.some(pt => ['open', 'silent'].includes(pt.status))
         ? h.el('label', { class: 'pl-as', for: 'pl-performer' }, h.el('span', { class: 'body' }, 'Recording as'), performer) : null,
+      !signedIn && !member && inv.parts.some(pt => ['open', 'silent'].includes(pt.status)) ? h.el('p', { class: 'caption' }, TAKE_NEEDS_ACCOUNT) : null,
       h.el('ul', { class: 'pl-grid', 'aria-label': 'Parts' }, cards), line,
       script ? rightsLine(script) : null].filter(Boolean));
     if (kept.said) line.textContent = kept.said;

@@ -9,8 +9,7 @@
 # editing a file inside tv/webos/app or tv/tizen/app, stop — the change belongs
 # upstream in the shared app.
 #
-# The icons are PLACEHOLDERS from tools/make_tv_stub_art.py; replace them (same
-# names, same sizes) before any store submission.
+# The icons are rendered from branding/icon-master.svg by tools/render-tv-icons.py.
 #
 # Prerequisites (owner, one-time — see docs/TV-PLATFORMS.md):
 #   webOS : the webOS TV CLI (ares-package) — webostv.developer.lge.com

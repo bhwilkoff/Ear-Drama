@@ -473,7 +473,7 @@ const Radio = (() => {
           const b = sp.buttons[c.id];
           const n = els[c.id];
           n.hidden = b.role === 'trim';
-          n.setAttribute('aria-label', b.text || '');
+          n.setAttribute('aria-label', c.index === 0 && b.text === 'Dial' ? 'This episode' : b.text || '');
           n.setAttribute('aria-pressed', String(b.down));
           n.disabled = b.role === 'readout';
           const lb = live.buttons[c.id];
@@ -506,7 +506,7 @@ const Radio = (() => {
     // ---- Input (§5.1): rotary or vertical drag with detents, taps, keys, the wheel.
     const act = (verb, value) => opt.act({ verb, value });
     const ctlOf = (n) => n && R.controls.find(c => c.id === n.dataset.id);
-    function nearest(ev) {
+    function nearest(ev, drawn = false) {
       const rect = svg.getBoundingClientRect();
       const k = rect.width / W;
       const x = (ev.clientX - rect.left) / k, y = (ev.clientY - rect.top) / k;
@@ -514,7 +514,7 @@ const Radio = (() => {
       for (const c of R.controls) {
         const n = els[c.id];
         if (n.hidden || n.getAttribute('role') === 'img') continue;
-        const hit = Math.max((c.kind === 'button' ? Math.max(c.w, c.h) / 2 : c.hitR || c.r), 22 / k);
+        const hit = Math.max((c.kind === 'button' ? Math.max(c.w, c.h) / 2 : c.hitR || c.r), drawn ? 0 : 22 / k);
         const d = Math.hypot(x - c.at[0], y - c.at[1]);
         if (c.kind === 'button' ? (Math.abs(x - c.at[0]) <= Math.max(c.w / 2, 22 / k) && Math.abs(y - c.at[1]) <= Math.max(c.h / 2, 22 / k)) : d <= hit) {
           if (!best || d < best.d) best = { c, d };
@@ -693,12 +693,15 @@ const Radio = (() => {
       const n = ev.target.closest('button.rx-ctl');
       if (n && ev.detail === 0) { const c = ctlOf(n); if (c) act('preset', c.index); }
     });
+    let wheeledAt = 0;
     box.addEventListener('wheel', (ev) => {
-      const hit = nearest(ev);
+      const hit = nearest(ev, true);
       const c = hit.c;
       if (!c || c.kind === 'button' || !spec) return;
       ev.preventDefault();
       if (Math.abs(ev.deltaY) < 1) return;
+      if (ev.timeStamp - wheeledAt < 150) return;
+      wheeledAt = ev.timeStamp;
       step(c, ev.deltaY < 0 ? 1 : -1);
     }, { passive: false });
 
