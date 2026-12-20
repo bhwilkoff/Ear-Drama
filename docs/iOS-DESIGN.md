@@ -1400,6 +1400,20 @@ device. Audit frames: `build/qa/duo-audit/` (local).
     Try Again and the page keeps the work. A play's own page adds "Added by you · Kept on this device", "This script
     can't be published.", Edit, Save as Text (`ShareLink`) and Delete (a `confirmationDialog` on its button).
     No Share, no Read Together and no downloaded voice (PLAYS-DESIGN §13 items 6 and 8).
+  - *H11 (2026-12-19; `apple/Core/Plays/ScriptImport.swift`, the port of `js/script-import.js`)*: **Open a File** takes
+    text, Word (.docx), OpenDocument (.odt), RTF, a web page and a PDF (`OwnFile.openTypes`); a drop on the page does
+    the same (iPad and Mac). Kind is found by the bytes (`%PDF`, `{\rtf`, a ZIP holding `word/document.xml` or
+    `content.xml`), the name after. The ZIP is read over Foundation and the Compression framework's raw deflate; the
+    markup by one tokenizer shared by Word, OpenDocument and HTML, and RTF by a tokenizer too, so the lines are the
+    web's on the same fixtures (`ScriptImportFixtures`); a PDF is read by PDFKit page by page (`PDFPage.string`).
+    What is read lands in the Script field as if pasted (the title from the file name when the Title is empty,
+    "Replace the text?" over words), and the parts proposal runs as it does for a paste. The empty Script field shows
+    the sample as its prompt: `ANNA: Who is there.` / `(A knock.)` / `BEN: Only me.`. Next continues when no part is
+    found; the parts page shows every line as No part. Refusals, one sentence each, checked on the size before
+    anything is read: "That file is over 5 MB."; "That file could not be read." (not a Word or OpenDocument file, cut
+    short, corrupt, inflating past 32 MB, a locked PDF); "There are no words."; a PDF with no text layer (a scan): "This
+    PDF has no text to read. Copy the text and paste it."; plain text as before ("That file is too long.", "That is
+    not a text file."). tvOS has no file import: not applicable.
 - **§4.22 Casting by ear** (PLAYS-DESIGN §13 item 10 binding; web sibling WEB-DESIGN §4.22). The shared player, the lit
   line by `follow(line)`; the parts as a bottom `safeAreaInset`; a hardware keyboard's 1-9; `selection` haptic on each
   tap that changes the part; VoiceOver: the parts are buttons whose hint is the lit line, and the lit line is

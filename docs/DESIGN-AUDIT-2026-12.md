@@ -769,6 +769,15 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   real .docx through the file input; web-fit run 50565339977 green. A teacher's own play can now start from the
   file it is already in. Native: PDFKit reads a PDF on Apple (port notes), ZipInputStream on Android.
 
+### Tick 51, 2026-12-19 18:55 Mountain: bring your own script on Apple, with PDFs read natively (H11; 1.2.53)
+- `ScriptImport.swift`: docx and odt (stored and deflated), rtf and html through the web's own tokenizers (so the
+  lines match: `NSAttributedString` HTML import is main-thread and slow), and a PDF through PDFKit (a scan with no
+  text gets its own sentence). Cloud: build green on iOS, macOS and tvOS; the plays check green with both new
+  mutants caught. A real finding on the way: a runner with no Word has no system type for .docx, so the file
+  importer would not have offered .docx or .odt on any device without Word; it now falls back to types the app
+  declares. Not done: the sample prompt's padding on `TextEditor` is a guess; no `CFBundleDocumentTypes` additions
+  (Open In and the share sheet still offer text only); nothing seen on a device.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

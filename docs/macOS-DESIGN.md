@@ -400,6 +400,8 @@ only here:
   PLAYS-DESIGN §13; Decision 088.3): **File > New Script…** (⌘N where no document is open), **File > Open Script…**
   (⌘O), a text file dropped on the window or the Dock icon; the parts as an inspector column; the line sheet as a
   popover at the line; 1-9, Space, Left and ⌘Z. Needs `ENABLE_USER_SELECTED_FILES = readonly` in `project.yml`.
+  - *H11 (2026-12-19)*: **File > Open Script…** and a drop on the window read text, Word, OpenDocument, RTF, a web page
+    and a PDF (iOS-DESIGN §4.21, `ScriptImport`); the words are the same on every platform.
   - *As built* (2026-11-24): New Script takes ⌘N and New Window moves to ⇧⌘N. The pages are pushed in the main
     window's Record section, its transport bar stepping aside while casting. A **Casting** menu holds Play or Pause,
     Back 5 Seconds, Leave Out and the parts by number, disabled when no casting is in front; its items carry no bare

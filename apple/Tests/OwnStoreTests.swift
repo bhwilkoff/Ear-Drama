@@ -376,7 +376,7 @@ private func speech(_ rec: OwnRecord, _ role: String, _ n: Int = 0) -> OwnLine {
         try handle.close()
         // Unreadable as well as long: only its size can say why.
         try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: big.path)
-        #expect(OwnIncoming(big).read() == .failure(.too_long), "five gigabytes are refused by their size, unread")
+        #expect(OwnIncoming(big).read() == .failure(.too_big), "five gigabytes are refused by their size, unread")
         try Data("ANNA: Hello".utf8).write(to: ok)
         #expect(OwnIncoming(ok).read() == .success(.init(title: "My Play", text: "ANNA: Hello")))
         #expect(!FileManager.default.fileExists(atPath: ok.path), "the system's copy does not stay")
