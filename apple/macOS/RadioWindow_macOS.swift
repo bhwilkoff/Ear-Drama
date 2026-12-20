@@ -307,4 +307,15 @@ struct RadioTransportButton_macOS: View {
         .accessibilityValue(prefs.prefs.on ? "On" : "Off")
     }
 }
+
+/// The same switch as a line in the transport bar's More menu.
+struct RadioMenuItem_macOS: View {
+    @State private var prefs = RadioPrefs.shared
+
+    var body: some View {
+        Toggle(isOn: Binding(get: { prefs.prefs.on }, set: { _ in RadioToggle.toggle() })) {
+            Label("Radio", systemImage: "radio")
+        }
+    }
+}
 #endif

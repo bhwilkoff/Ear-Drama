@@ -114,7 +114,7 @@ struct TransportBar_macOS: View {
     var body: some View {
         VStack(spacing: Spacing.s2) {
             Divider()
-            HStack(spacing: Spacing.s6) {
+            HStack(spacing: compact ? Spacing.s4 : Spacing.s6) {
                 if let item = player.item {
                     // The picture the system's Now Playing shows (Decision 069, D3-4): the grammar's window.
                     PictureWindow(art: NowPlayingArt.art(item.episode, item.face), name: item.episode.seriesName,
@@ -141,6 +141,8 @@ struct TransportBar_macOS: View {
                 }
                 TransportControls()
                     .buttonStyle(.borderless)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityLabel("Playback")
                 VStack(spacing: 0) {
                     Scrubber()
                     TimeLabels()
@@ -153,21 +155,29 @@ struct TransportBar_macOS: View {
                         .labelStyle(.iconOnly)
                         .fixedSize()
                 }
-                ListenTogetherButton()
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.borderless)
-                    .fixedSize()
-                RadioTransportButton_macOS()
-                    .fixedSize()
+                if !compact {
+                    ListenTogetherButton()
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.borderless)
+                        .fixedSize()
+                    RadioTransportButton_macOS()
+                        .fixedSize()
+                }
                 RoutePicker_macOS(player: player.routedPlayer)
                     .frame(width: 24, height: 24)
                     .help("AirPlay")
-                NextStoryButton()
-                    .fixedSize()
+                    .accessibilityLabel("AirPlay")
+                if !compact {
+                    NextStoryButton()
+                        .fixedSize()
+                }
                 if let item = player.item {
                     if compact {
                         Menu {
                             LevelToggle()
+                            ListenTogetherButton()
+                            RadioMenuItem_macOS()
+                            NextStoryButton()
                             PlayerQueueButton(episodeID: item.episode.id)
                             PlayerShareLink(episode: item.episode)
                             Button("On the air") { peopleOpen.toggle() }
@@ -318,19 +328,27 @@ struct PlaybackCommands_macOS: Commands {
             }
             Divider()
             // Acts on the episode now playing, as the other commands do.
-            if let item = player.item, downloads.records[item.episode.id] != nil {
-                Button("Remove Download") { downloads.remove(item.episode.id) }
-            } else if player.item?.episode.isDownloadable ?? true {
-                // Only clean episodes download (Decision 071, 2026-12-01).
+            if let item = player.item, let record = downloads.records[item.episode.id] {
+                switch record.state {
+                case .queued, .downloading:
+                    Button("Cancel Download") { downloads.cancel(item.episode.id) }
+                default:
+                    Button("Remove Download") { downloads.remove(item.episode.id) }
+                }
+            } else {
+                // Only clean episodes download (Decision 071, 2026-12-01); the item stays, dimmed, where it cannot.
                 Button("Download Episode") {
                     guard let item = player.item else { return }
                     downloads.download(episodeID: item.episode.id, title: item.episode.displayTitle,
                                        seriesName: item.episode.seriesName,
                                        seriesKey: item.episode.seriesKey, url: item.recording.url)
                 }
-                .disabled(player.item == nil)
+                .disabled(player.item?.episode.isDownloadable != true)
             }
             Divider()
+            Toggle("Level Volume", isOn: Binding(get: { player.isLeveling }, set: { player.isLeveling = $0 }))
+            Button("Next Story") { player.playNextStory() }
+                .disabled(player.nextStory == nil || player.isFollowing)
             // Acts on the episode now playing, as the other commands do.
             if let item = player.item, queue.contains(item.episode.id) {
                 Button("Remove from Queue") { queue.remove(item.episode.id) }
