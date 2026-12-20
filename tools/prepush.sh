@@ -30,7 +30,7 @@ if [ "$1" != "--quick" ]; then
   base="$(git merge-base HEAD origin/main 2>/dev/null || echo HEAD~1)"
   files="$( { git diff --name-only "$base" -- '*.swift'; git diff --name-only --cached -- '*.swift'; } | sort -u | while read -r f; do [ -f "$f" ] && echo "$f"; done)"
   if [ -n "$files" ] && command -v swiftc >/dev/null; then
-    bad=0; for f in $files; do swiftc -parse "$f" >/dev/null 2>"/tmp/prepush-swift.$$" || { echo "FAIL  Swift syntax: $f"; head -4 "/tmp/prepush-swift.$$" | sed 's/^/      /'; bad=1; }; done
+    bad=0; for f in $files; do swiftc -parse -enable-bare-slash-regex "$f" >/dev/null 2>"/tmp/prepush-swift.$$" || { echo "FAIL  Swift syntax: $f"; head -4 "/tmp/prepush-swift.$$" | sed 's/^/      /'; bad=1; }; done
     rm -f "/tmp/prepush-swift.$$"; [ $bad = 0 ] && echo "ok    Swift syntax over $(echo "$files" | wc -l | tr -d ' ') changed file(s)" || fail=1
   fi
 fi

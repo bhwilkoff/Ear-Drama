@@ -963,6 +963,16 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
 - H3 web: Search lists shows (five episodes or more) first, then "Single recordings"; Apple, tvOS and Android
   rows planned in PARITY.
 
+### Tick 70, 2026-12-20: H10 on Apple: Home kept on disk, the radio download, the tvOS landing (1.2.74)
+- `HomeSnapshot` (Application Support; on tvOS Caches) keeps the on-air evening, stations, Continue rows and the
+  chips; Home draws it before the network answers, a failed load never replaces what is drawn, over 3 days old is
+  dropped. A Download menu on Stations (iPhone, iPad, Mac): "Download N episodes?" over "About X MB. Wi-Fi only.",
+  clean slots only, ordinary Downloads rows with `radioUntil` removed 12 hours after the evening (launch and after
+  a run), a person's own download of the same episode keeps the file; offline the radio plays finished files and
+  skips to the next. tvOS: Resume is first in the hero's row, else Listen Live; offline lands on All Stations.
+  Cloud green incl. both negative controls. Not seen on a device; 2 s unmeasured; a first launch with nothing kept
+  still spins on tvOS. `tools/prepush.sh` now parses Swift with bare-slash regex literals enabled.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

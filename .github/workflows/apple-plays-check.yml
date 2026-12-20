@@ -38,6 +38,8 @@ on:
             'apple/Core/Catalog/FilterPanel.swift', 'apple/Core/Player/ResumeCard.swift', 'apple/Tests/FilterPanelTests.swift', 'apple/Tests/ResumeCardTests.swift', 'apple/Core/TopShelf/TopShelfSnapshot.swift', 'apple/Tests/TopShelfTests.swift',
             'apple/Core/Plays/ScriptImport.swift', 'apple/Core/Plays/OwnStore.swift', 'apple/Tests/ScriptImportTests.swift', 'apple/Tests/ScriptImportFixtures.swift',
             'apple/Core/Networking/APIClient.swift', 'apple/Core/Plays/OpenPlays.swift', 'apple/Core/Plays/SharedPlays.swift', 'apple/Tests/OpenPlaysTests.swift',
+            'apple/Core/Radio/HomeSnapshot.swift', 'apple/Core/Radio/LiveListening.swift', 'apple/Core/Radio/OnAir.swift', 'apple/Core/Radio/Tonight.swift',
+            'apple/Core/Downloads/RadioDownload.swift', 'apple/Tests/HomeSnapshotTests.swift', 'apple/Tests/RadioDownloadTests.swift',
             '.github/workflows/apple-plays-check.yml']
   workflow_dispatch:
 
@@ -85,6 +87,7 @@ jobs:
             -only-testing:EarDramaTests/ScriptImportTests -only-testing:EarDramaTests/WalkTogetherTests -only-testing:EarDramaTests/OpenPlaysTests \
             -only-testing:EarDramaTests/FilterPanelTests -only-testing:EarDramaTests/ResumeCardTests -only-testing:EarDramaTests/TopShelfTests \
             -only-testing:EarDramaTests/SpokenShowTests -only-testing:EarDramaTests/ListenEntryTests -only-testing:EarDramaTests/SpotlightRowTests \
+            -only-testing:EarDramaTests/HomeSnapshotTests -only-testing:EarDramaTests/RadioDownloadTests \
             -test-timeouts-enabled YES -default-test-execution-time-allowance 120 CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log \
             | grep -E "error:|warning:|Test (Suite|Case|run)|✔|✘|passed|failed|TEST (SUCCEEDED|FAILED)" | tail -200
       - name: Which tests failed
@@ -160,3 +163,6 @@ jobs:
           # H6: a show resumes its half-heard episode, and a spoken name takes the whole name before a name that holds it.
           run_mutant apple/Core/Listen/ListenEntry.swift 's#if let card = ResumeCard.pick(episodes, entry: entry) { return .play(card.episode.id) }##' ListenEntryTests
           run_mutant apple/Core/Listen/ListenEntry.swift 's#if name == want { return (row, 3) }#if name == want { return (row, 1) }#' SpokenShowTests
+          # H10: a person's own download of an episode the radio asked for keeps its file, and a kept Home older than three days is not drawn.
+          run_mutant apple/Core/Downloads/DownloadStore.swift 's#if radioUntil == nil, existing.radioUntil != nil {#if false {#' RadioDownloadTests
+          run_mutant apple/Core/Radio/HomeSnapshot.swift 's#now.timeIntervalSince(at) <= maxAge#true#' HomeSnapshotTests

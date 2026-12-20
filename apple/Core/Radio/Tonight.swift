@@ -75,7 +75,7 @@ nonisolated struct TonightDay: Decodable, Hashable, Sendable {
 /// a gap (R9): its time and, when the listing matched a series, that series'
 /// name. The newspaper's printed text is never drawn (Decision 067); the file
 /// no longer carries it, and this type never decoded it.
-nonisolated struct RadioSlot: Decodable, Hashable, Sendable, Identifiable {
+nonisolated struct RadioSlot: Codable, Hashable, Sendable, Identifiable {
     let etStart: String
     let etEnd: String
     let lengthMin: Int
@@ -86,7 +86,7 @@ nonisolated struct RadioSlot: Decodable, Hashable, Sendable, Identifiable {
     let knownSeries: String?
     let withheld: Bool
 
-    nonisolated struct Episode: Decodable, Hashable, Sendable {
+    nonisolated struct Episode: Codable, Hashable, Sendable {
         let id: String
         let series: String
         let title: String?
@@ -134,6 +134,19 @@ nonisolated struct RadioSlot: Decodable, Hashable, Sendable, Identifiable {
         gap = try c.decodeIfPresent(Bool.self, forKey: .gap) ?? false
         knownSeries = try c.decodeIfPresent(String.self, forKey: .knownSeries)
         withheld = try c.decodeIfPresent(Bool.self, forKey: .withheld) ?? false
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(etStart, forKey: .etStart)
+        try c.encode(etEnd, forKey: .etEnd)
+        try c.encode(lengthMin, forKey: .lengthMin)
+        try c.encode(utcStart.ISO8601Format(), forKey: .utcStart)
+        try c.encode(utcEnd.ISO8601Format(), forKey: .utcEnd)
+        try c.encodeIfPresent(episode, forKey: .episode)
+        try c.encode(gap, forKey: .gap)
+        try c.encodeIfPresent(knownSeries, forKey: .knownSeries)
+        try c.encode(withheld, forKey: .withheld)
     }
 
     private static func instant(_ text: String, _ c: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys) throws -> Date {

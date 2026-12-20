@@ -84,9 +84,9 @@ struct ListenScreen: View {
     @Environment(ListeningHistory.self) private var history
     @Environment(AppStore.self) private var store
     @State private var day: HomeDay?
-    @State private var shelves = HomeShelves()
+    @State private var shelves: HomeShelves
     @State private var loaded = false
-    @State private var continuing: [EpisodeRow] = []
+    @State private var continuing: [EpisodeRow]
     @State private var year: Int?
     @State private var allNight = false
     @State private var voices: [PersonRow] = []
@@ -97,6 +97,18 @@ struct ListenScreen: View {
 
     private static let nightFirst = 6
     private static let voiceCount = 12
+
+    /// Home from disk (H10): the Continue rows and the shelf chips the last Home drew, there before the catalog is.
+    init() {
+        let kept = HomeSnapshotStore.shared.read().rows(now: Date())
+        _shelves = State(initialValue: kept?.shelves ?? HomeShelves())
+        _continuing = State(initialValue: kept?.continuing ?? [])
+    }
+
+    /// The Continue rows still in progress, most recent first: a kept row for an episode finished since is not drawn.
+    private var continuingShown: [EpisodeRow] {
+        history.inProgressIDs.compactMap { id in continuing.first { $0.id == id } }
+    }
 
     private var selectedYear: Int? { year ?? day?.years.peak }
 
@@ -111,17 +123,18 @@ struct ListenScreen: View {
 
     var body: some View {
         let rows = rows
-        let resume = ResumeCard.pick(continuing) { history.entry(for: $0) }
+        let shown = continuingShown
+        let resume = ResumeCard.pick(shown) { history.entry(for: $0) }
         PageBody {
             if let resume { HomeResumeSection(card: resume) }
             HomeOnAirSection(heroKey: $heroKey)
-            if continuing.contains(where: { $0.id != resume?.episode.id }) {
+            if shown.contains(where: { $0.id != resume?.episode.id }) {
                 continuingRows(skipping: resume?.episode.id)
             }
             MadeHereSection(leading: true)
             if catalog.state == .unavailable {
                 CatalogUnavailableView()
-            } else if loaded {
+            } else if loaded || !rows.start.isEmpty || !rows.length.isEmpty {
                 HomeChipSection(title: "Start a show", chips: rows.start)
                 HomeRecordSection()
                 HomeChipSection(title: "By length", chips: rows.length)
@@ -165,6 +178,7 @@ struct ListenScreen: View {
             guard catalog.state == .ready else { return }
             let loadedDay = await HomeDay.load(catalog)
             shelves = await catalog.homeShelves()
+            HomeSnapshotStore.shared.update { $0.setRows(shelves: shelves, now: Date()) }
             day = loadedDay.years.years.isEmpty ? nil : loadedDay
             voices = await catalog.voices(limit: Self.voiceCount)
             year = nil
@@ -174,12 +188,14 @@ struct ListenScreen: View {
         .task { await FinishedStore.shared.load() }
         .task(id: account.isSignedIn) { if account.isSignedIn { await shared.loadOpenParts(plays: plays) } }
         .task(id: history.inProgressIDs.joined(separator: "\n") + "#\(catalog.loadKey)") {
+            guard catalog.state == .ready else { return }
             continuing = await catalog.episodes(Array(history.inProgressIDs.prefix(10)))
+            HomeSnapshotStore.shared.update { $0.setRows(continuing: continuing, now: Date()) }
         }
     }
 
     private func continuingRows(skipping resumed: String?) -> some View {
-        let rows = ForEach(continuing.filter { $0.id != resumed }) { episode in
+        let rows = ForEach(continuingShown.filter { $0.id != resumed }) { episode in
             NavigationLink(value: Route.episode(episode.id)) {
                 EpisodeRowLabel(episode: episode, showSeries: true)
             }

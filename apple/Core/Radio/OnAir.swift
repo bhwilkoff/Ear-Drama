@@ -74,7 +74,9 @@ enum OnAirLoad: Equatable {
             print("[Home] tonight.json unreachable: \(error.localizedDescription)")
             return .failed
         }
-        return .ready(day: day, stations: await stationsLoad.stations)
+        let stations = await stationsLoad.stations
+        HomeSnapshotStore.shared.update { $0.setOnAir(day: day, stations: stations, now: now) }
+        return .ready(day: day, stations: stations)
     }
 }
 

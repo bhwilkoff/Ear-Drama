@@ -30,6 +30,9 @@ nonisolated struct DownloadRecord: Codable, Hashable, Sendable, Identifiable {
     var token: String
     /// Why a failed download failed, when the system said: the one thing the person can act on.
     var cause: Cause?
+    /// Set on a file the radio asked for (H10): held until then, 12 hours after its evening, unless the person also
+    /// downloads the episode on its own, which clears it. Nil is a download the person asked for.
+    var radioUntil: Date?
 
     enum Cause: String, Codable, Sendable {
         case noSpace, notFound, network
@@ -64,7 +67,7 @@ nonisolated struct DownloadRecord: Codable, Hashable, Sendable, Identifiable {
 extension DownloadRecord {
     private enum CodingKeys: String, CodingKey {
         case episodeID, title, seriesName, seriesKey, remoteURL, fileName, state
-        case receivedBytes, expectedBytes, addedAt, token, cause
+        case receivedBytes, expectedBytes, addedAt, token, cause, radioUntil
     }
 
     /// A record written before the key was stored has none: it reads the key out of its id
@@ -84,6 +87,7 @@ extension DownloadRecord {
         addedAt = try c.decode(Date.self, forKey: .addedAt)
         token = try c.decode(String.self, forKey: .token)
         cause = try c.decodeIfPresent(Cause.self, forKey: .cause)
+        radioUntil = try c.decodeIfPresent(Date.self, forKey: .radioUntil)
     }
 
     /// Only for a record with no stored key (see `init(from:)`).
@@ -146,12 +150,14 @@ nonisolated struct DownloadPlan: Hashable, Sendable {
     let estimatedBytes: Int64?
     var count: Int { requests.count }
 
-    init(_ candidates: [DownloadRequest], records: [String: DownloadRecord]) {
+    /// `forRadio` asks for the radio's own copy: an episode already held, by anyone, is left as it is. For the person's
+    /// own download an episode the radio holds counts as still to be asked, so asking keeps it past the evening.
+    init(_ candidates: [DownloadRequest], records: [String: DownloadRecord], forRadio: Bool = false) {
         var seen = Set<String>()
         requests = candidates.filter { request in
             guard seen.insert(request.episodeID).inserted else { return false }
             guard let r = records[request.episodeID] else { return true }
-            return r.state == .failed
+            return r.state == .failed || (!forRadio && r.radioUntil != nil)
         }
         let known = requests.compactMap(\.estimatedBytes)
         estimatedBytes = known.isEmpty ? nil : known.reduce(0, +)
@@ -283,7 +289,7 @@ final class DownloadStore {
 
     /// The episodes among `ids` that still need a download (none, or a failed one).
     func missing(_ ids: [String]) -> [String] {
-        ids.filter { id in records[id].map { $0.state == .failed } ?? true }
+        ids.filter { id in records[id].map { $0.state == .failed || $0.radioUntil != nil } ?? true }
     }
 
     /// The queue read as one run, or nil when nothing is on its way and nothing failed.
@@ -314,8 +320,15 @@ final class DownloadStore {
     }
 
     func download(episodeID: String, title: String, seriesName: String, seriesKey: String, url: URL,
-                  estimatedBytes: Int64? = nil, now: Date = Date()) {
-        if let existing = records[episodeID], existing.state != .failed { return }
+                  estimatedBytes: Int64? = nil, now: Date = Date(), radioUntil: Date? = nil) {
+        if var existing = records[episodeID], existing.state != .failed {
+            if radioUntil == nil, existing.radioUntil != nil {
+                existing.radioUntil = nil
+                records[episodeID] = existing
+                saveIndex()
+            }
+            return
+        }
         if !records.values.contains(where: \.isActive) { runStart = now; settings.runStart = now }
         if paused { resume() }
         if let stale = records[episodeID] { deleteFiles(of: stale) }
@@ -325,7 +338,7 @@ final class DownloadStore {
             episodeID: episodeID, title: title, seriesName: seriesName, seriesKey: seriesKey,
             remoteURL: url,
             fileName: "\(Self.fileStem(episodeID)).\(ext)", state: refused ? .failed : .queued, addedAt: now,
-            token: UUID().uuidString, cause: refused ? .noSpace : nil)
+            token: UUID().uuidString, cause: refused ? .noSpace : nil, radioUntil: radioUntil)
         records[episodeID] = record
         saveIndex()
         if !refused { transport.begin(token: record.token, url: url) }
@@ -345,11 +358,17 @@ final class DownloadStore {
 
     /// Starts every request of a plan, in order. Each is added a millisecond
     /// after the last so the Downloads place keeps the order it was asked in.
-    func download(_ plan: DownloadPlan, now: Date = Date()) {
+    func download(_ plan: DownloadPlan, now: Date = Date(), radioUntil: Date? = nil) {
         for (i, r) in plan.requests.enumerated() {
             download(episodeID: r.episodeID, title: r.title, seriesName: r.seriesName, seriesKey: r.seriesKey,
-                     url: r.url, now: now.addingTimeInterval(Double(i) / 1000))
+                     url: r.url, now: now.addingTimeInterval(Double(i) / 1000), radioUntil: radioUntil)
         }
+    }
+
+    /// Removes what the radio held past its evening and the grace after it, unless the person kept the episode by
+    /// downloading it on its own (that clears the mark). Silent; never touches a download the person asked for.
+    func expireRadio(now: Date = Date()) {
+        for id in records.values.filter({ ($0.radioUntil ?? .distantFuture) <= now }).map(\.episodeID) { remove(id) }
     }
 
     /// Every download of one series, gone: transfers, files, records.
@@ -591,6 +610,7 @@ final class DownloadStore {
         }
         records[r.episodeID] = r
         saveIndex()
+        if !records.values.contains(where: \.isActive) { expireRadio() }
     }
 
     /// A transfer ended with an error. A deliberate cancel already removed its

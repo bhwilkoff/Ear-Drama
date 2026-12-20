@@ -4,7 +4,7 @@ import Foundation
 // Length, each chip a published shelf of first episodes. The pipeline publishes the ids; this only
 // orders and names them.
 
-nonisolated struct HomeChip: Hashable, Sendable, Identifiable {
+nonisolated struct HomeChip: Codable, Hashable, Sendable, Identifiable {
     let id: String
     let title: String
     let episodes: [EpisodeRow]

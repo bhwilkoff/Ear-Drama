@@ -113,7 +113,14 @@ final class LiveRadio {
         start(slots, details: details)
     }
 
-    private func start(_ slots: [RadioSlot], details: [String: EpisodeDetail]) {
+    /// False while there is no network: a slot with no finished file is then left out, so the radio skips to the next
+    /// slot that has one (H10), and there is nothing to stream.
+    @ObservationIgnored var isOnline: () -> Bool = { true }
+
+    private func start(_ slots: [RadioSlot], details all: [String: EpisodeDetail]) {
+        let details = RadioOffline.playable(all, online: isOnline()) { detail in
+            detail.defaultRecording.map { player.localFile(detail.episode.id, $0) != nil } ?? false
+        }
         self.details = details
         listening = LiveListening(slots: slots, lengths: details.mapValues {
             $0.defaultRecording?.lengthSeconds ?? $0.episode.lengthSeconds
@@ -166,5 +173,13 @@ final class LiveRadio {
             guard let detail = details[id] else { return }
             player.play(detail, from: at, queue: false)
         }
+    }
+}
+
+/// What the radio may play without a network.
+nonisolated enum RadioOffline {
+    /// Online, every resolved slot; offline, only the slots whose episode has a finished file.
+    static func playable(_ details: [String: EpisodeDetail], online: Bool, hasFile: (EpisodeDetail) -> Bool) -> [String: EpisodeDetail] {
+        online ? details : details.filter { hasFile($0.value) }
     }
 }
