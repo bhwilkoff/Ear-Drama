@@ -133,7 +133,8 @@ rows</pre><div>Caf&eacute; &#233; &#xE9;</div></body></html>"""
         "noWords" to { f -> f.eq(why(zipOf(false, "word/document.xml" to w("<w:p/>")), "x.docx"), "empty", "a document with no words is refused") },
         "tooBig" to { f -> f.eq(why(ByteArray(5 * 1024 * 1024 + 1), "x.docx"), "too_big", "a file over 5 MB is refused before it is read") },
         "inflatesPastBound" to { f ->
-            val huge = "<w:document><w:body><w:p><w:r><w:t>".toByteArray() + ByteArray(33 * 1024 * 1024) { 'a'.code.toByte() } + "</w:t></w:r></w:p></w:body></w:document>".toByteArray()
+            val line = "<w:p><w:r><w:t>${"a".repeat(1000)}</w:t></w:r></w:p>"
+            val huge = ("<w:document xmlns:w=\"w\"><w:body>" + line.repeat(34 * 1024) + "</w:body></w:document>").toByteArray()
             f.eq(why(zip(mapOf("word/document.xml" to huge), true), "x.docx"), "unreadable", "an entry that inflates past 32 MB is refused")
         },
         "blocksAndCells" to { f ->
