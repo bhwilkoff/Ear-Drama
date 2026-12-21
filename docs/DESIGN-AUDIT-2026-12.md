@@ -1044,6 +1044,17 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   and Thunderbirds held. Open: WK-03/04 dashboard readings (listed in WORKER.md), "serial" as a format badge (client
   design), Johnny Dollar stays shown under the unclaimed rule.
 
+### Tick 78, 2026-12-20: the iPhone and Duo re-pass (1.2.80)
+- iPhone 12: `MakeFlowUITests` 5 of 5. Duo: 5 of 6 then 6 of 6 (a test problem: the Duo remembers Line by line so the
+  test never reached Recorded; the Duo's Recorded state reads "2 parts, 4 lines, Recorded" with Play, Share, Save a
+  Copy). App defect fixed: the phone landscape dock's review row read "Ag..." and "Wit...": it now shows icons with
+  words when they fit and words alone when they do not (portrait on a 390 pt phone loses the icons). D3 (Cancel
+  instead of Stop) not reproduced: the Cancel seen is the cue playing before the microphone opens (designed), new
+  `testControlMatchesStatus` passes on both. D6 holds on the iPhone. Open: on the Duo in Line by line the studio
+  page shows the title page, not the line being recorded (owner call); Duo fold and unfold, a real offline test and
+  Duo frames (screenshots come out flat black on this build); the owner's history, queue and follows were set aside
+  by the test tool and restored by one plain launch each, not read back (owner to check).
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit
