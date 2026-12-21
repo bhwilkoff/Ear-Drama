@@ -488,7 +488,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.kokoroControls(
             if (failed) {
                 item(key = "kokoro-failed") {
                     Text(
-                        "The download failed.",
+                        KokoroModule.failureLine(module),
                         Modifier.padding(horizontal = Spacing.S4.dp),
                         style = MaterialTheme.typography.bodyMedium,
                         color = AppSemantics.colors.error,
