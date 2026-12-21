@@ -116,7 +116,7 @@ fun QueueToggle(episodeId: String, folded: Boolean, modifier: Modifier = Modifie
 /** Library's Queue section: swipe a row away to remove it; long-press for Move up, Move down, Remove. */
 @OptIn(ExperimentalMaterial3Api::class)
 fun LazyListScope.queueSection(rows: List<EpisodeRow>, onOpen: (String) -> Unit, onPlay: (EpisodeRow) -> Unit) {
-    item(key = "queue-h") { SectionHeader("Queue") }
+    item(key = "queue-h") { SectionHeader("Up next") }
     if (rows.isEmpty()) {
         item(key = "queue-empty") { SectionCaption("Episodes you add play in this order, after the one that is playing.") }
     }

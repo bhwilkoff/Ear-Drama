@@ -2,7 +2,7 @@ import XCTest
 
 /// A series' Download menu (iOS-DESIGN §4.3). The Suspense Project 15 Brother John is two
 /// unclaimed recordings of 35 seconds each (live catalog, 2026-10-31). Barbershop Quartet, the
-/// fixture before, left the catalog under the scope rule: a missing series reads "Series not found". Starts and ends with none of its
+/// fixture before, left the catalog under the scope rule: a missing series reads "Show not found". Starts and ends with none of its
 /// episodes downloaded.
 final class SeriesDownloadUITests: DeviceTestCase {
     private let key = "suspenseproject15brotherjohn"

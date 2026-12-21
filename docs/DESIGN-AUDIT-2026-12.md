@@ -1118,6 +1118,9 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   focus lands ~8 s after launch on a debug build; once a press after a 90 s idle failed): harness vs app is being
   measured on a Release build. Harness rule: prove a press landed by a frame or a log, never by the Continue row.
 
+### Tick 85, 2026-12-20: the naming rule reaches the native clients (Decision 101; 1.2.87)
+- Android Search says "Shows", the queue says "Up next"; Apple queue and tvOS Search the same; "Show not found"; Mac "queue" lowercase. Apple plays check, build, radio, Android and bundle checks green on the branch before the merge.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

@@ -351,9 +351,9 @@ struct PlaybackCommands_macOS: Commands {
                 .disabled(player.nextStory == nil || player.isFollowing)
             // Acts on the episode now playing, as the other commands do.
             if let item = player.item, queue.contains(item.episode.id) {
-                Button("Remove from Queue") { queue.remove(item.episode.id) }
+                Button("Remove from queue") { queue.remove(item.episode.id) }
             } else {
-                Button("Add to Queue") {
+                Button("Add to queue") {
                     guard let item = player.item else { return }
                     queue.add(item.episode.id)
                 }

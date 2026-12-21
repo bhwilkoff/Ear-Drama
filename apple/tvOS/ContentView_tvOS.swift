@@ -539,7 +539,7 @@ private struct SearchScreen_tvOS: View {
             } else if let series {
                 ScrollView(.vertical) {
                     VStack(alignment: .leading, spacing: Spacing.s4) {
-                        Picker("Browse", selection: $scope) {
+                        Picker("Search", selection: $scope) {
                             ForEach(BrowseScope.offered, id: \.self) { Text($0.title).tag($0) }
                         }
                         .pickerStyle(.segmented)
@@ -761,7 +761,7 @@ private struct SeriesScreen_tvOS: View {
         Group {
             switch page {
             case .none: CatalogWait { ProgressView() }
-            case .some(.none): EmptyState("Series not found", systemImage: "questionmark.square.dashed")
+            case .some(.none): EmptyState("Show not found", systemImage: "questionmark.square.dashed")
             case let .some(.some(page)): content(page)
             }
         }

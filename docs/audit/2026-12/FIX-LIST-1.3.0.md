@@ -500,7 +500,7 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | wl:WL-19 | I097 | fixed-unseen | - | - | 3b1df7f3: a finished station list is fetched again (I097) |
 | wl:WL-20 | I098 | fixed-unseen | - | - | 3e7be146: Filters fold under 768 px; Space on a disclosure does not pause; results not a live region; mini player names what plays |
 | wl:WL-21 | I025 | fixed-unseen | - | - | 3b1df7f3 names I025 (Level volume); web words gate passes |
-| wl:WL-22 | I025 | fixed-unseen | - | - | Decision 101 (2026-12-20): web says Shows / N shows, Up next:, Search; Library keeps the owner's Up next, not a Queue section; Android `SearchScreen.kt:251` Series -> Shows still to change (PARITY.md) |
+| wl:WL-22 | I025 | fixed-unseen | - | - | Decision 101 (2026-12-20): web says Shows / N shows, Up next:, Search; Library keeps the owner's Up next, not a Queue section; native mirror done 2026-12-20: Android `SearchScreen.kt` Shows, Up next section headers (Android, iOS/macOS player pane), tvOS Search picker label, Show not found, macOS Add to queue / Remove from queue casing |
 | wl:WL-23 | I022 | partial | design | P12 | 62dc06f0 and 3b1df7f3 (touch targets of 44 px on rows, chips, tiles); tick 64 keeps I022 partial |
 | wl:WL-24 | I099 | fixed-unseen | - | - | 3b1df7f3: day chart takes a tap anywhere (I099) |
 | wl:WL-25 | I100 | fixed-unseen | - | - | 3b1df7f3: Search pages People and Plays (I100) |

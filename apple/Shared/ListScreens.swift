@@ -725,7 +725,7 @@ struct SeriesScreen: View {
             case .none:
                 CatalogWait { List { SkeletonRows(count: 10) } }
             case .some(.none):
-                EmptyState("Series not found", systemImage: "questionmark.square.dashed")
+                EmptyState("Show not found", systemImage: "questionmark.square.dashed")
             case let .some(.some(page)):
                 content(page)
                 .navigationTitle(page.series.name)
