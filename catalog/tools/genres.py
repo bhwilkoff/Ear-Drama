@@ -20,16 +20,18 @@ OTRR = {
     "Audience Participation": "comedy",
     "News": "news", "War": "news",
     "Nonfiction": "documentary", "Documentary": "documentary", "Information": "documentary",
-    "Discussion": "documentary", "Interview": "documentary", "Talk Show": "documentary",
     "Religion": "documentary", "Sports": "documentary",
-    "Serial": "serial", "Youth": "serial", "Children": "serial",
+    "Serial": "serial",
 }
+# CT-11 (catalog DECISIONS 055): a talk show, a discussion and an interview are not documentaries, and "Youth" and
+# "Children" name an audience, not the serial form. OTRRpedia's labels for them place no genre; the series falls to
+# RadioEchoes' own tag, else to the records' own keywords, else none.
 RADIOECHOES = {
     "OTR-Drama": "drama", "OTR-Adventure": "drama", "OTR-Detective": "mystery", "OTR-Thriller": "mystery",
     "OTR-Mystery": "mystery", "OTR-SciFi": "scifi", "OTR-Western": "western", "OTR-Comedy": "comedy",
     "OTR-Variety": "comedy", "OTR-Quiz": "comedy", "OTR-News": "news", "OTR-WW2": "news",
-    "OTR-Patriotic": "news", "OTR-Historical": "documentary", "OTR-Talk": "documentary",
-    "OTR-Religion": "documentary", "OTR-Sports": "documentary", "OTR-Soap": "serial", "OTR-Kids": "serial",
+    "OTR-Patriotic": "news", "OTR-Historical": "documentary",
+    "OTR-Religion": "documentary", "OTR-Sports": "documentary", "OTR-Soap": "serial",
 }
 
 
@@ -62,7 +64,7 @@ KEYWORDS = {
     "western": ("western", "westerns"),
     "comedy": ("comedy", "sitcom", "situation comedy", "humor", "humour", "sketch comedy", "variety"),
     "news": ("news", "newscast", "newscasts", "news broadcast"),
-    "documentary": ("documentary", "documentaries", "interview", "interviews", "talk show", "sports"),
+    "documentary": ("documentary", "documentaries", "sports"),
     "serial": ("serial", "serials", "soap opera", "soap operas"),
 }
 KEYWORD = {w: g for g, ws in KEYWORDS.items() for w in ws}
@@ -90,6 +92,9 @@ def item_genres(subjects, file_genres):
     return found
 
 
+THIN_EVIDENCE = ("news", "documentary")
+
+
 def archive_genre(per_item):
     """(genre, {word: items}) from a series' items, each an `item_genres` result: the genre that
     more than half of the items name, when exactly one does, "drama" yielding to a specific one that
@@ -105,6 +110,10 @@ def archive_genre(per_item):
                 words.setdefault(g, {})
                 words[g][w] = words[g].get(w, 0) + 1
     passing = sorted(g for g, v in votes.items() if v * 2 > n)
+    # CT-11: "news" and "documentary" are the genres a stray subject keyword most often misplaces (a talk show's
+    # "news", a music hour's "documentary"): one item naming one word is not enough; two agreeing sources are
+    # two items, or two different words (a subject keyword and the file's own genre tag).
+    passing = [g for g in passing if g not in THIN_EVIDENCE or votes[g] >= 2 or len(words[g]) >= 2]
     if len(passing) > 1 and "drama" in passing:   # "audio drama" + "horror" is a horror drama: the specific one
         passing.remove("drama")
     if len(passing) != 1:

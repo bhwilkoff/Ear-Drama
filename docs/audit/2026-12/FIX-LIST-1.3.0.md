@@ -310,12 +310,12 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | I211 | major | - | One show under several names and keys | **worker/catalog** gc:CT-05 F | fixed | - |
 | I212 | major | - | Pictures that are film or TV stills, or of the wrong person | **worker/catalog** gc:CT-06 F | fixed | - |
 | I213 | major | - | Out-of-scope music, concerts, jingles and speeches are still in the catalog | **worker/catalog** gc:CT-07 F | fixed | - |
-| I214 | major | fix | Non-US productions are shown although the catalog's own rule hides them | **worker/catalog** gc:CT-08 P | partial | P02 |
+| I214 | major | fix | Non-US productions are shown although the catalog's own rule hides them | **worker/catalog** gc:CT-08 P | fixed-unseen | - |
 | I215 | major | - | Raw file codes, cut-off words and uploader tags survive in titles | **worker/catalog** gc:CT-09 F | fixed | - |
 | I216 | major | - | Series names that are file names, label numbers or typos | **worker/catalog** gc:CT-10 F | fixed | - |
-| I217 | major | feature | Genres: a third have none, and the visible ones are often wrong | **worker/catalog** gc:CT-11 O | open | P02 |
+| I217 | major | feature | Genres: a third have none, and the visible ones are often wrong | **worker/catalog** gc:CT-11 P | partial | P02 |
 | I218 | major | - | Compilations and uploader collections are shown as series | **worker/catalog** gc:CT-12 F | fixed | - |
-| I219 | major | feature | Network, credits and sponsor are missing for most episodes, and some networks are not networks | **worker/catalog** gc:CT-13 O | open | P02 |
+| I219 | major | feature | Network, credits and sponsor are missing for most episodes, and some networks are not networks | **worker/catalog** gc:CT-13 P | partial | P02 |
 | I220 | major | fix | Large commercially owned or television programs sit in the catalog as "no rights claim known" | **worker/catalog** gc:CT-14 P | partial | P02 |
 | I221 | minor | - | Public domain wording | **worker/catalog** gc:CT-15 F | fixed | - |
 | I222 | minor | fix | Episodes whose first copy is Ogg or Opus | **worker/catalog** gc:CT-16 P | partial | P02 |
@@ -332,12 +332,12 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | I233 | minor | - | A lost refresh response signs the person out everywhere | **worker/catalog** gc:WK-09 X | fixed-unseen | - |
 | I234 | minor | - | Reports have no volume cap and cannot be rate-limited by target | **worker/catalog** gc:WK-10 X | fixed-unseen | - |
 | I235 | minor | - | Take-down form: unbounded body and a storage-fill route | **worker/catalog** gc:WK-11 X | fixed-unseen | - |
-| I236 | minor | fix | Reading-room and Listen Together codes are guessable at the stated limits | **worker/catalog** gc:WK-12 O | open | P01b |
+| I236 | minor | fix | Reading-room and Listen Together codes are guessable at the stated limits | **worker/catalog** gc:WK-12 X | fixed-unseen | - |
 | I237 | minor | - | The 13-and-over gate for individual publishing is the client's alone | **worker/catalog** gc:WK-13 X | fixed-unseen | - |
 | I238 | minor | - | Account notices that reach no one, and a class that ends without warning | **worker/catalog** gc:WK-14 X | fixed-unseen | - |
 | I239 | minor | - | Account deletion is two steps, not one transaction | **worker/catalog** gc:WK-15 X | fixed-unseen | - |
 | I240 | minor | - | Origin `null` is refused, so smart-TV web packages cannot reach the Worker | **worker/catalog** gc:WK-17 X | fixed-unseen | - |
-| I241 | minor | hygiene | Old clients (1.2.9) after Decision 098: no defect found, two things to watch | **worker/catalog** gc:WK-18 O | open | P01b |
+| I241 | minor | hygiene | Old clients (1.2.9) after Decision 098: no defect found, two things to watch | **worker/catalog** gc:WK-18 X | fixed-unseen | - |
 | I242 | minor | - | `docs/WORKER.md` is stale on Durable Objects and free-plan numbers | **worker/catalog** gc:WK-19 X | fixed-unseen | - |
 | I243 | minor | - | Error shape is not one shape | **worker/catalog** gc:WK-20 X | fixed-unseen | - |
 | I244 | minor | hygiene | Test coverage gaps against the routes | **worker/catalog** gc:WK-21 P | partial | P01b |
@@ -742,21 +742,21 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | gc:CT-05 | I211 | fixed | - | - | 8e1d0f38: one name is one key; the lightsout id-prefix fixed at the source (Decision 053); dry run 4,035 to 3,938 series |
 | gc:CT-06 | I212 | fixed | - | - | f86e95c8: one broadcast one episode, series run from its episodes, film stills dropped, out-of-scope names, label-number names, no public domain on the Cast loading screen, length 0 is unknown |
 | gc:CT-07 | I213 | fixed | - | - | f86e95c8: one broadcast one episode, series run from its episodes, film stills dropped, out-of-scope names, label-number names, no public domain on the Cast loading screen, length 0 is unknown |
-| gc:CT-08 | I214 | partial | fix | P02 | f86e95c8: bare Springbok only; other non-US originators remain (tick 69 open) |
+| gc:CT-08 | I214 | fixed-unseen | - | - | catalog 055 (not published): dry run on catalog-2026-11-24, 3,930 to 3,926 series, 69,125 to 68,804 episodes: a Springbok serial filed as USA and a series named for its BBC; the other named series are American runs (served episodes all inside an American run) |
 | gc:CT-09 | I215 | fixed | - | - | ee3c94a2 (Decision 054): an access-copy code is not a title |
 | gc:CT-10 | I216 | fixed | - | - | f86e95c8: one broadcast one episode, series run from its episodes, film stills dropped, out-of-scope names, label-number names, no public domain on the Cast loading screen, length 0 is unknown |
-| gc:CT-11 | I217 | open | feature | P02 | tick 69 open: genres, network, credits, sponsor gaps |
+| gc:CT-11 | I217 | partial | feature | P02 | catalog 055 (not published): dry run on catalog-2026-11-24, 3,930 to 3,926 series, 69,125 to 68,804 episodes: talk and audience labels place no genre, news and documentary need two sources (123 series change). Left: serial as a format badge is a client design item |
 | gc:CT-12 | I218 | fixed | - | - | ee3c94a2 (Decision 054): compilations caseclosed and relicradioshow withheld |
-| gc:CT-13 | I219 | open | feature | P02 | tick 69 open: genres, network, credits, sponsor gaps |
-| gc:CT-14 | I220 | partial | fix | P02 | OWNER: five franchises held (f86e95c8, 46309c3c); Avengers, Have Gun Will Travel, Johnny Dollar, Thunderbirds need rights evidence |
+| gc:CT-13 | I219 | partial | feature | P02 | catalog 055 (not published): dry run on catalog-2026-11-24, 3,930 to 3,926 series, 69,125 to 68,804 episodes: series networks list 42 to 27 strings, 4,272 duplicate credit rows collapsed. Left: the missing network, credits and sponsor on most episodes are not in the sources; a header that says "No credits" is a client line |
+| gc:CT-14 | I220 | partial | fix | P02 | catalog 055 (not published): dry run on catalog-2026-11-24, 3,930 to 3,926 series, 69,125 to 68,804 episodes: Avengers, Have Gun Will Travel and Thunderbirds held by the 052 rule. OWNER: Johnny Dollar (780 episodes, CBS radio) stays shown; a rights position the rules do not decide |
 | gc:CT-15 | I221 | fixed | - | - | f86e95c8: one broadcast one episode, series run from its episodes, film stills dropped, out-of-scope names, label-number names, no public domain on the Cast loading screen, length 0 is unknown |
 | gc:CT-16 | I222 | partial | fix | P02 | f86e95c8: six Ogg-only episodes remain |
 | gc:CT-17 | I223 | fixed | - | - | f86e95c8: one broadcast one episode, series run from its episodes, film stills dropped, out-of-scope names, label-number names, no public domain on the Cast loading screen, length 0 is unknown |
 | gc:CT-18 | I224 | wont-fix | - | - | the reader recorded that nothing needs fixing (liveness fine in the sample) |
 | gc:WK-01 | I225 | fixed | - | - | 9d725ee2, c396ea7b; deployed 8d996474 (853845e1): worker/src/plays.js:898 rotate-code, plays.js:351 not_open, plays-own.js:36 cap |
 | gc:WK-02 | I226 | fixed | - | - | 9d725ee2, c396ea7b; deployed 8d996474 (853845e1): worker/src/plays.js:898 rotate-code, plays.js:351 not_open, plays-own.js:36 cap |
-| gc:WK-03 | I227 | open | fix | P01b | needs a dashboard reading, not a guess (docs/WORKER.md budget table is an estimate) |
-| gc:WK-04 | I228 | open | fix | P01b | needs a dashboard reading, not a guess (docs/WORKER.md budget table is an estimate) |
+| gc:WK-03 | I227 | open | fix | P01b | needs the dashboard readings listed in docs/WORKER.md ("The readings that settle WK-03 and WK-04"); the table is an estimate |
+| gc:WK-04 | I228 | open | fix | P01b | script-store and cast-sheet CPU measured offline (0.4 to 2.5 ms); exportClass and the D1 side need the dashboard readings in docs/WORKER.md |
 | gc:WK-05 | I229 | fixed | - | - | 9d725ee2, c396ea7b; deployed 8d996474 (853845e1): worker/src/plays.js:898 rotate-code, plays.js:351 not_open, plays-own.js:36 cap |
 | gc:WK-06 | I230 | fixed | - | - | 9d725ee2, c396ea7b; deployed 8d996474 (853845e1): worker/src/plays.js:898 rotate-code, plays.js:351 not_open, plays-own.js:36 cap |
 | gc:WK-07 | I231 | fixed | - | - | 9d725ee2, c396ea7b; deployed 8d996474 (853845e1): worker/src/plays.js:898 rotate-code, plays.js:351 not_open, plays-own.js:36 cap |
@@ -764,13 +764,13 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | gc:WK-09 | I233 | fixed-unseen | - | - | 7d97e8a3 (3a38ebf6, 1.2.73, P01b). Merged and 749 Worker tests; migration 0016 and the Worker deploy not confirmed |
 | gc:WK-10 | I234 | fixed-unseen | - | - | 7d97e8a3 (3a38ebf6, 1.2.73, P01b). Merged and 749 Worker tests; migration 0016 and the Worker deploy not confirmed |
 | gc:WK-11 | I235 | fixed-unseen | - | - | 7d97e8a3 (3a38ebf6, 1.2.73, P01b). Merged and 749 Worker tests; migration 0016 and the Worker deploy not confirmed |
-| gc:WK-12 | I236 | open | fix | P01b | tick 69 open (WK-12 guess lockout, WK-18 replay cases) |
+| gc:WK-12 | I236 | fixed-unseen | - | - | worker/src/join-guard.js: 30 misses in ten minutes lock an address out of room, read-room and class-code joins; needs migration 0017 applied and a Worker deploy |
 | gc:WK-13 | I237 | fixed-unseen | - | - | 7d97e8a3 (3a38ebf6, 1.2.73, P01b). Merged and 749 Worker tests; migration 0016 and the Worker deploy not confirmed |
-| gc:WK-14 | I238 | fixed-unseen | - | - | 7d97e8a3 (3a38ebf6, 1.2.73, P01b). Merged and 749 Worker tests; migration 0016 and the Worker deploy not confirmed |
+| gc:WK-14 | I238 | fixed-unseen | - | - | 7d97e8a3 (3a38ebf6, 1.2.73, P01b); the NULL seen_at backfill is migration 0017 (not applied) |
 | gc:WK-15 | I239 | fixed-unseen | - | - | 7d97e8a3 (3a38ebf6, 1.2.73, P01b). Merged and 749 Worker tests; migration 0016 and the Worker deploy not confirmed |
-| gc:WK-16 | I041 | fixed-unseen | - | - | 7d97e8a3 (3a38ebf6, 1.2.73, P01b). Merged and 749 Worker tests; migration 0016 and the Worker deploy not confirmed |
+| gc:WK-16 | I041 | fixed-unseen | - | - | 7d97e8a3 (3a38ebf6, 1.2.73, P01b); POST /v1/plays/productions/:id/leave added (Worker deploy needed) |
 | gc:WK-17 | I240 | fixed-unseen | - | - | 7d97e8a3 (3a38ebf6, 1.2.73, P01b). Merged and 749 Worker tests; migration 0016 and the Worker deploy not confirmed |
-| gc:WK-18 | I241 | open | hygiene | P01b | tick 69 open (WK-12 guess lockout, WK-18 replay cases) |
+| gc:WK-18 | I241 | fixed-unseen | - | - | worker/test/wk12-wk18.test.js: the silent-part claim and the stranger's reopen are in the replay; no source change |
 | gc:WK-19 | I242 | fixed-unseen | - | - | 7d97e8a3 (3a38ebf6, 1.2.73, P01b). Merged and 749 Worker tests; migration 0016 and the Worker deploy not confirmed |
 | gc:WK-20 | I243 | fixed-unseen | - | - | 7d97e8a3 (3a38ebf6, 1.2.73, P01b). Merged and 749 Worker tests; migration 0016 and the Worker deploy not confirmed |
 | gc:WK-21 | I244 | partial | hygiene | P01b | 7d97e8a3 added tests (749); coverage against every route not re-derived |
@@ -798,7 +798,7 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 ## Not decided here
 
 - wm:W09 (inviting a play already recorded resets its parts): owner call, one Worker line.
-- gc:CT-14 beyond the five held franchises (Avengers, Have Gun Will Travel, Johnny Dollar, Thunderbirds): rights evidence needed.
+- gc:CT-14: Johnny Dollar (CBS radio, 780 episodes) is the one rights position the rules do not decide; the other three named programs are held by catalog 055.
 - gd:G3 (Fire OS 7, minSdk 29), gd:G9 (allowBackup), gz:G20 (a Mac Settings command), gz:G27 (the Streams only line), the red destructive rows, the Apple Watch stub and `SCHOOL_CONSENT_POLICY`: owner calls, listed in "What still stands".
 - Checks not yet run: the cold-start pass (Fable, after 2026-12-23 05:00 Mountain), walk-devices and design-language.
 - Unmerged work: none known (Android P07b merged in 1.2.44). Not run: the first Play release (`docs/store/PLAY-FIRST-RELEASE.md` is on main; nothing submitted).

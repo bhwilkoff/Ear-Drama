@@ -400,6 +400,7 @@ def build(src, dst, clean_only=False, loudness=None, transcripts=None, scripts=N
             if row not in credits_by_ep.setdefault(eid, []):
                 credits_by_ep[eid].append(row)
             people_rows.setdefault(pid, name)
+    credits_by_ep = {eid: collapse_credits(rows) for eid, rows in credits_by_ep.items()}
 
     live = liveness or {}
     portraits = served_portraits(s, people_rows, same, live)   # person id -> art row id, rows written to `art`
@@ -557,6 +558,8 @@ def build(src, dst, clean_only=False, loudness=None, transcripts=None, scripts=N
                 genre, gsrc = kept_genre[key]
             pic = pictures.get(key, (None, None, None))
             shown_as = shown_name.get(key) or name
+            listed = NW.listed_networks(json.loads(nets) if nets else [])   # CT-13: only networks are listed
+            nets = json.dumps(listed) if listed else None
             d.execute("INSERT INTO series VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                       (key, shown_as, genre, gsrc, first, last, nets, per_series[key], stars.get(key),
                        sort_name(shown_as), None) + pic + (name if name and shown_as != name else None,
@@ -642,6 +645,29 @@ def write_voices(d):
                             {pid: v[0] for pid, v in who.items()})
     d.executemany("INSERT INTO voices VALUES (?,?,?,?,?)",
                   [(pid, i, who[pid][0], n, who[pid][1]) for i, (pid, n) in enumerate(ranked, 1)])
+
+
+def collapse_credits(rows):
+    """One credit per person and role (CT-13). The same person written twice, once as "cast" and once as a note on the
+    part ("as the Mad Russian": no role, a character), is one credit: the note becomes the cast credit's character.
+    The same name, role and character under two person ids (a log's and OTRRpedia's record of one man) is one credit.
+    A person with two real roles (writer and director) keeps both. Order is kept."""
+    out = []
+    for pid, name, role, character in rows:
+        if any((r[1] or "").casefold() == (name or "").casefold() and r[2] == role and r[3] == character for r in out):
+            continue
+        if role is None and character:
+            mate = next((i for i, r in enumerate(out) if r[0] == pid and r[2] == "cast" and not r[3]), None)
+            if mate is not None:
+                out[mate] = (pid, out[mate][1], "cast", character)
+                continue
+        if role == "cast" and not character:
+            mate = next((i for i, r in enumerate(out) if r[0] == pid and r[2] is None and r[3]), None)
+            if mate is not None:
+                out[mate] = (pid, out[mate][1], "cast", out[mate][3])
+                continue
+        out.append((pid, name, role, character))
+    return out
 
 
 def has_table(con, name):

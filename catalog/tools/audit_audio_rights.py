@@ -176,6 +176,18 @@ COUNTRY_LABEL_CI = re.compile(r"[(\[]\s*(?:au|aus|aust|australia|australian|nz|n
                               r"u\.k\.|britain|british|canada|canadian|ireland|irish)\s*[)\]]", re.I)
 
 
+# CT-08: a series NAME that ends with the broadcaster it was made by ("Agatha Christie's Hercule Poirot - BBC",
+# "Mystery Theatre (CBC)"). Read on a series' own name only, never on an episode title, where "BBC" can be the carrier
+# of an American program's copy (DECISIONS 036).
+BROADCASTER_LABEL = re.compile(r"(?:\s[-–]\s*|\s)(?:BBC|CBC|Springbok)\s*$|[(\[]\s*(?:bbc|cbc|springbok|sabc)\s*[)\]]", re.I)
+
+
+def broadcaster_label(name):
+    """The non-US broadcaster a series' name ends with, or None."""
+    m = BROADCASTER_LABEL.search((name or "").strip())
+    return m.group(0).strip(" -–()[]").upper() if m else None
+
+
 def country_label(text):
     """The production label `text` carries, or None."""
     t = (text or "").strip()

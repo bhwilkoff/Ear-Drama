@@ -106,6 +106,23 @@ _moved, _rep = B.split_productions(_s, {"lo": [("e1", None, None, None), ("e2", 
 B.production_inputs, B.DT.productions = _saved
 check("CT-05: an undated remainder with the show's own name stays in the show", (_moved, sorted(_names)), ({}, ["lo"]))
 
+# --- CT-13: one credit per person -------------------------------------------------
+check("credits: a cast row and a note on the part are one cast credit with the character",
+      B.collapse_credits([("p", "Bert Gordon", "cast", None), ("p", "Bert Gordon", None, "The Mad Russian")]),
+      [("p", "Bert Gordon", "cast", "The Mad Russian")])
+check("credits: the same two rows the other way round are the same credit",
+      B.collapse_credits([("p", "Bert Gordon", None, "The Mad Russian"), ("p", "Bert Gordon", "cast", None)]),
+      [("p", "Bert Gordon", "cast", "The Mad Russian")])
+check("credits: one name under two person ids with one role is one credit",
+      B.collapse_credits([("a", "Joe Louis", "cast", None), ("b", "Joe Louis", "cast", None)]), [("a", "Joe Louis", "cast", None)])
+check("credits: control: a writer who also directed keeps both roles",
+      B.collapse_credits([("c", "Ann", "writer", None), ("c", "Ann", "director", None)]), [("c", "Ann", "writer", None), ("c", "Ann", "director", None)])
+check("credits: control: two people of one name in different roles stay two",
+      B.collapse_credits([("a", "Pat Smith", "cast", None), ("b", "Pat Smith", "writer", None)]),
+      [("a", "Pat Smith", "cast", None), ("b", "Pat Smith", "writer", None)])
+check("credits: control: two characters played by one person are two credits",
+      B.collapse_credits([("p", "Ann", "cast", "Ma"), ("p", "Ann", "cast", "Pa")]), [("p", "Ann", "cast", "Ma"), ("p", "Ann", "cast", "Pa")])
+
 # --- pure functions --------------------------------------------------------------
 check("year_counts: per year from the first to the last", B.year_counts(["1940-01-01", "1942-05-01", "1940-02-02"]),
       "1940,2,0,1")

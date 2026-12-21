@@ -24,7 +24,8 @@
  * sends their replacement), streamed and never stored here.
  */
 
-import { json, limited, problem, readJson } from "./http.js";
+import { clientAddress, json, limited, problem, readJson } from "./http.js";
+import { guessLocked, noteGuess, sweepGuesses } from "./join-guard.js";
 import { randomToken, sha256Hex } from "./jwt.js";
 import { castHash } from "./plays-manifest.js";
 import { MAX_HEADING, cutRange, rangeOf } from "./plays-relay.js";
@@ -55,7 +56,7 @@ import { ACCESS, assignmentRows, classHandlers, putAssignments, review, reviewsF
 import { deleteClassRoute, deleteProductionRoute, deletesOn, endsDeletion, exportClass, schoolYearEnd, setEndDate, touchClass } from "./plays-retention.js";
 
 /** Tables that hold no person's rows; test/account.test.js checks they reference no user. */
-export const PLAYS_ANONYMOUS_TABLES = ["play_archive_files", "play_class_seats", "play_assignments", "play_reviews", "play_script_total", "play_removed_scripts"];
+export const PLAYS_ANONYMOUS_TABLES = ["play_archive_files", "play_class_seats", "play_assignments", "play_reviews", "play_script_total", "play_removed_scripts", "join_guesses"];
 
 /**
  * The CC0 consent (Decision 059). The version id is what a person agreed to;
@@ -385,6 +386,33 @@ async function partAction(auth, env, p, part, action, now) {
   if (refusal) return problem(409, refusal.error, refusal.detail);
   await env.DB.batch([setPart(env, p.id, part, status, auth.userId, now), touch(env, p.id, now)]);
   return json(await recordFor(env, p, auth.userId, now));
+}
+
+/**
+ * POST /v1/plays/productions/:id/leave: a member takes only their own part out (audit WK-16): their takes,
+ * parts, consent, invites and place in the cast go; the play and everyone else's work stay. The director
+ * leaving hands the production to the member who joined first (as deleting an account does), and one with
+ * nobody else is deleted with DELETE instead. A class's production is the teacher's, and a submitted one
+ * keeps its lines until they are removed one at a time (P12).
+ */
+async function leaveProduction(auth, env, p, now) {
+  if (p.class_id) return problem(409, "class_production");
+  if (await env.DB.prepare("SELECT 1 FROM play_archive_jobs WHERE production_id = ?1").bind(p.id).first()) return problem(409, "submitted");
+  const heir = p.user_id === auth.userId
+    ? await env.DB.prepare("SELECT user_id FROM play_members WHERE production_id = ?1 AND user_id <> ?2 ORDER BY joined_at, user_id LIMIT 1").bind(p.id, auth.userId).first()
+    : null;
+  if (p.user_id === auth.userId && !heir) return problem(409, "only_member");
+  const mine = [p.id, auth.userId];
+  await env.DB.batch([
+    ...(heir ? [env.DB.prepare("UPDATE play_productions SET user_id = ?2 WHERE id = ?1").bind(p.id, heir.user_id)] : []),
+    env.DB.prepare("DELETE FROM play_takes WHERE production_id = ?1 AND user_id = ?2").bind(...mine),
+    env.DB.prepare("DELETE FROM play_parts WHERE production_id = ?1 AND user_id = ?2").bind(...mine),
+    env.DB.prepare("DELETE FROM play_invites WHERE production_id = ?1 AND user_id = ?2").bind(...mine),
+    env.DB.prepare("DELETE FROM play_consents WHERE production_id = ?1 AND user_id = ?2").bind(...mine),
+    env.DB.prepare("DELETE FROM play_members WHERE production_id = ?1 AND user_id = ?2").bind(...mine),
+    touch(env, p.id, now),
+  ]);
+  return new Response(null, { status: 204 });
 }
 
 /* ---- Invites ---- */
@@ -936,6 +964,9 @@ async function rotateClassCode(auth, env, classId) {
 }
 
 async function joinClass(auth, request, env, now) {
+  const ip = clientAddress(request);
+  const locked = await guessLocked(env, "class", ip, now);
+  if (locked) return locked;
   if (await limited(env.PLAY_JOIN_LIMITER, auth.userId)) return problem(429, "rate_limited");
   const { body, error } = await readJson(request, 4 * 1024);
   if (error) return error;
@@ -945,7 +976,10 @@ async function joinClass(auth, request, env, now) {
   )
     .bind(normalizeClassCode(body.code))
     .first();
-  if (!c) return problem(404, "class_not_found");
+  if (!c) {
+    await noteGuess(env, "class", ip, now);
+    return problem(404, "class_not_found");
+  }
   if (c.user_id === auth.userId) return problem(409, "you_teach_this_class");
   // Decision 059: under 13, only with the school's consent on record.
   if (c.under13 && !c.consent) return problem(403, "school_consent_required");
@@ -1082,6 +1116,7 @@ export async function handlePlays(url, request, env, auth) {
   if (!p || !(await member(env, p.id, auth.userId)) || (await hiddenFromReporter(env, p, auth.userId))) return problem(404, "not_found");
   if (!c && m === "GET") return json(await recordFor(env, p, auth.userId, now));
   if (!c && m === "DELETE") return deleteProductionRoute(auth, env, p);
+  if (c === "leave" && !d && m === "POST") return leaveProduction(auth, env, p, now);
   if (c === "script" && !d && m === "GET") return sendScript(request, env, p);
   if (c === "script" && !d && m === "PUT") return putScript(auth, request, env, p, now);
   if (c === "invites" && !d && m === "POST") return createInvite(auth, request, env, p, now);
@@ -1149,4 +1184,5 @@ export async function sweepPlays(env, now = Date.now()) {
     // An expired invite answers 410 for a month, then is forgotten (404).
     env.DB.prepare("DELETE FROM play_invites WHERE expires_at < ?1").bind(now - EXPIRED_INVITE_KEPT_MS),
   ]);
+  await sweepGuesses(env, now);
 }

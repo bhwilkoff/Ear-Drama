@@ -47,6 +47,21 @@ for real in ["Blue", "ABC Blue", "NBC Blue", "NBC Red", "NBC Pacific", "ABC Paci
              "Don Lee Network", "Springbok"]:
     check("distinct " + real, N.canonical_network(real), real)
 check("empty", N.canonical_network("  "), None)
+
+# CT-13: a series' `networks` list names networks. Controls: a real network kept, in order, once each.
+check("listed: a country, a producer, a person, a number, a sentence and 'Various' are not networks",
+      N.listed_networks(["NBC", "Australian", "G. Edwards", "Father Coughlin", "Reed", "4", "NVC",
+                         "Promotional record for the CBS", "The Irish Football", "Various", "Grace Gibson syndication/ABC"]), ["NBC"])
+check("listed: control: networks, their named variants and Syndicated stay, once each, in order",
+      N.listed_networks(["Mutual", "Bllue", "NBC Red", "Syndicated", "Mutual", "Michigan radio", "CBS Pacific", "BBC", "Springbok"]),
+      ["Mutual", "Blue", "NBC Red", "Syndicated", "Michigan Radio", "CBS Pacific", "BBC", "Springbok"])
+check("listed: none", N.listed_networks(None), [])
+
+# CT-08: a run's country is its network's own when only a non-US broadcaster carries the name; a typo of CBS is not one.
+check("run country: Springbok filed under USA is South Africa", N.run_country({"network": "Springbok", "country": "USA"}), "South Africa")
+check("run country: control: CBC filed under USA (a typed CBS, My Friend Irma) stays USA", N.run_country({"network": "CBC", "country": "USA"}), "USA")
+check("run country: control: a US network under USA", N.run_country({"network": "NBC", "country": "USA"}), "USA")
+check("run country: no network, no country", N.run_country({}), None)
 check("none", N.canonical_network(None), None)
 check("every alias lands on a canonical name", [v for v in N.ALIASES.values() if v in N.ALIASES], [])
 check("DISTINCT never lists an alias", [p for p in N.DISTINCT if any(n in N.ALIASES for n in p)], [])
@@ -107,6 +122,11 @@ if os.path.exists(real):
     check("projection: no network within edit distance 2 of another unless listed distinct",
           sorted(N.near_misses(counts)), [])
     print(f"  projection: {len(counts)} distinct network strings")
+    listed = set()
+    for (j,) in d.execute("SELECT networks FROM series WHERE networks IS NOT NULL"):
+        listed.update(json.loads(j))
+    check("projection: every network a series lists is a network, a named variant or Syndicated (CT-13)",
+          sorted(n for n in listed if n not in N.listed_networks([n])), [])
     scols = {r[1] for r in d.execute("PRAGMA table_info(series)")}
     if {"network", "network_source"} <= scols:
         rows = d.execute("SELECT network, network_source FROM series").fetchall()
