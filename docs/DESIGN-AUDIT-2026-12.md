@@ -1134,6 +1134,14 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
 
 Owner: "I had to try to login on my iphone duo 4 times" and "the login page ... looks quite malformed because the buttons are small within a large box." Frames showed Apple's own sheet failing after Touch ID ("Could Not Connect"); the app's system-log capture named `AKAuthenticationError -7034` returned to akd by Apple's servers, in bursts (5 of 6 attempts failed in two bursts, then the same build passed 12 of 12): not our request, entitlement or Worker. The app now says "Apple could not connect. Try again." with a Try Again button. The signed-out page is one centered column (iOS-DESIGN §3.6d), Apple then Google at one size, on every platform; one real Apple sign-in on the Duo went through on the first tap over the new page. Unproven: iPad, Duo folded, a Try Again pressed after a real failure, Android's Try again seen. Branches signin-investigate and signin-redesign merged.
 
+### Tick 90, 2026-12-21: the open lists, three lanes merged (1.3.4)
+
+Merged three lane branches. Web: WL-38 (a chosen network keeps its count, a missing history stub is hidden, a filtered search says what it hides); `tools/read_frames.mjs` and `tools/relay_frames.mjs` run again. Android: TV Back returns to the row left on Home's Continue rows and a person's page; a voice download on a device without Google Play says so. Apple: iPad Go and Controls menus with keys, the other Mac windows do not restore at launch, nine Apple TV rows (al:F17 to F29) read fixed in code. Not done in any lane: Worker migration 0017 deploy, catalog 055 publish, the Apple TV first focus (8.9 s; the system sidebar holds focus about 8.1 s, no public setting moves it; a research agent is testing native structures), and every row marked fixed-unseen. An iPhone 12 tap pass on 1.3.3 ran 55 tests: 46 passed, 9 failed (stale tests or defects, being triaged).
+
+### Tick 91, 2026-12-21: the Apple TV sidebar no longer holds launch focus (1.3.5)
+
+tvOS-DESIGN 2.1a. The system sidebar stays; at launch a plain view behind Home takes focus for one update, which collapses the sidebar to its pill, and Home moves focus to Resume or Listen Live. Measured on Ben Bedroom, Release, 5 runs: 0.83 to 1.02 s (before: about 8.9 s). Frames read: launch (pill, Resume focused) and Left (the system sidebar, Home highlighted). Not covered: a launch straight into another tab or a pushed page keeps the old hold; VoiceOver unchecked.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

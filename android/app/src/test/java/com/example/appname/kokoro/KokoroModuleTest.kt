@@ -37,3 +37,13 @@ class KokoroModuleTest {
     private fun providerRemoved(manifest: String): Boolean =
         Regex("""<provider[^>]*ai\.onnxruntime\.TelemetryInitializer[^>]*tools:node="remove"""").containsMatchIn(manifest)
 }
+
+class KokoroFailureLineTest {
+    @Test fun `a device with no Play Store is told so and any other failure keeps the plain line`() {
+        val none = "Voice downloads need Google Play, which this device does not have."
+        assertEquals(none, KokoroModule.failureLine(KokoroModule.State.Failed(com.google.android.play.core.splitinstall.model.SplitInstallErrorCode.PLAY_STORE_NOT_FOUND)))
+        assertEquals(none, KokoroModule.failureLine(KokoroModule.State.Failed(com.google.android.play.core.splitinstall.model.SplitInstallErrorCode.API_NOT_AVAILABLE)))
+        assertEquals("The download failed.", KokoroModule.failureLine(KokoroModule.State.Failed(com.google.android.play.core.splitinstall.model.SplitInstallErrorCode.NETWORK_ERROR)))
+        assertEquals("The download failed.", KokoroModule.failureLine(KokoroModule.State.Absent))
+    }
+}

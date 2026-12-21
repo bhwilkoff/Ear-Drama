@@ -166,6 +166,7 @@ struct EarDramaApp: App {
         }
         #endif
         #if os(iOS)
+        .commands { PadCommands_iOS(store: store, player: player) }
         // The system relaunches the app in the background when a download
         // finishes; recreating the session here replays the delegate
         // callbacks, so the file is in place before the listener returns.
@@ -182,6 +183,7 @@ struct EarDramaApp: App {
             }
         }
         .defaultSize(width: 560, height: 680)
+        .restorationBehavior(.disabled)
         WindowGroup("Shared Screen", id: ReadScreenWindow_macOS.id, for: String.self) { $code in
             if let code {
                 ReadScreenWindow_macOS(code: code)
@@ -189,6 +191,7 @@ struct EarDramaApp: App {
             }
         }
         .defaultSize(width: 1024, height: 640)
+        .restorationBehavior(.disabled)
         WindowGroup("Production", id: ProductionWindow_macOS.id, for: String.self) { $id in
             if let id {
                 ProductionWindow_macOS(productionID: id)
@@ -215,6 +218,7 @@ struct EarDramaApp: App {
             }
         }
         .defaultSize(width: 1280, height: 800)
+        .restorationBehavior(.disabled)
         WindowGroup("Studio", id: StudioWindow_macOS.id, for: StudioWindowValue.self) { $value in
             if let value {
                 StudioWindow_macOS(value: value)
@@ -227,6 +231,7 @@ struct EarDramaApp: App {
             }
         }
         .defaultSize(width: 1280, height: 820)
+        .restorationBehavior(.disabled)
         // The period radio's own window (RADIOS-DESIGN §10.2).
         Window("Radio", id: RadioWindowID.id) {
             RadioWindow_macOS()

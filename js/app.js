@@ -2007,7 +2007,9 @@
     const dec = facetCount(browseFilter(rows, f, 'decade'), decadesOf);
     fillSelect($('f-decade'), 'All decades', new Map([...dec].sort()), f.decade, k => `${k}s`);
     const nets = byCount(facetCount(browseFilter(rows, f, 'network'), networksOf));
-    fillSelect($('f-network'), 'All networks', new Map([...nets].slice(0, 40)), f.network);
+    const topNets = new Map([...nets].slice(0, 40));
+    if (f.network && !topNets.has(f.network) && nets.has(f.network)) topNets.set(f.network, nets.get(f.network));
+    fillSelect($('f-network'), 'All networks', topNets, f.network);
   }
   const indexRow = (s) => ({ ...s, kind: 'series', hasScript: !onTV() && s.scripts > 0 });
   const filtersOf = (p) => ({ kind: '', script: p.get('script') === '1', genre: p.get('genre') || '', decade: p.get('decade') || '',
@@ -2694,6 +2696,8 @@
           (from, to) => API.searchDocs(said.slice(from, to)), byKey, seq, q, 10, (ep, row) => quoteInto(ep, row, heard), keep, f, settle));
       }
       if (addOwn) body.append(addOwn);
+      if (narrowed) body.append(el('p', { class: 'caption search-withheld' }, 'Filters hide people, plays and your scripts. ',
+        el('a', { href: `?view=search&q=${encodeURIComponent(q.trim())}` }, 'Clear filters')));
       announce([series.total ? plural(series.total, 'show', 'shows') : null, singles.length ? plural(singles.length, 'single recording', 'single recordings') : null, people.total ? plural(people.total, 'person', 'people') : null,
         mine.length ? plural(mine.length, 'script', 'scripts') : null].filter(Boolean).join(', ') || 'Results');
     } catch (err) {
@@ -3054,7 +3058,7 @@
   function upNextList(limit) {
     const started = Store.inProgress(100);
     const seen = new Set(started.map(e => e.id));
-    const q = Store.queue();
+    const q = Store.listed(Store.queue());
     const all = [...started.map(ep => ({ ep })), ...q.filter(e => !seen.has(e.id)).map(ep => ({ ep, queued: true }))];
     const ul = el('ul', { class: 'ep-list' });
     for (const x of all.slice(0, limit)) {
@@ -3080,7 +3084,7 @@
   function renderListening(body) {
     const up = upNextList(UP_NEXT_ROWS);
     const follows = Store.follows();
-    const hist = Store.history();
+    const hist = Store.listed(Store.history());
     const out = [];
     if (up.total) {
       out.push(libSection('lib-upnext', 'Up next',
@@ -3240,7 +3244,7 @@
       const up = upNextList(Infinity);
       libPage(body, 'listen', 'Up next', up.total ? up.ul : stateBox('empty', { text: 'Nothing started or queued.', action: BROWSE }));
     } else if (list === 'history') {
-      const h = Store.history();
+      const h = Store.listed(Store.history());
       libPage(body, 'listen', 'History', ...(h.length ? [episodeList(h, { showSeries: true }),
         el('button', { type: 'button', class: 'btn btn-ghost', onclick: () => {
           if (confirm('Clear your listening history and resume points on this device?')) { Store.clearHistory(); update(); }

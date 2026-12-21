@@ -52,6 +52,7 @@ import com.example.appname.data.dayYears
 import com.example.appname.data.homeChips
 import com.example.appname.data.nightShows
 import com.example.appname.ui.ClaimTvFocus
+import com.example.appname.ui.tvRemember
 import com.example.appname.ui.DayBoard
 import com.example.appname.ui.EpisodeListItem
 import com.example.appname.ui.Loadable
@@ -172,7 +173,13 @@ fun ListenScreen(
     val firstRow = remember { FocusRequester() }
     var liveShown by remember { mutableStateOf<Boolean?>(null) }
     val resumeFocus = remember { FocusRequester() }
-    if (resume != null) ClaimTvFocus(resumeFocus, resume.episode.id)
+    val returnFocus = remember { FocusRequester() }
+    // Back from an episode opened off Home's Continue lands on that row, not on Resume or Listen live (§9.2c).
+    val screen = com.example.appname.navigation.Route.Listen.toString()
+    val left = remember { com.example.appname.ui.TvFocusMemory.item(screen) }
+    val returnTo = left?.takeIf { l -> rest.take(HOME_CONTINUE).any { it.id == l } }
+    if (returnTo != null) ClaimTvFocus(returnFocus, returnTo)
+    else if (resume != null) ClaimTvFocus(resumeFocus, resume.episode.id)
     else if (liveShown == true) ClaimTvFocus(liveFocus, true)
     else if (liveShown == false && rest.isNotEmpty()) ClaimTvFocus(firstRow, rest.first().id)
     val listState = rememberLazyListState()
@@ -217,7 +224,9 @@ fun ListenScreen(
                         showSeries = true,
                         onOpen = { onOpenEpisode(row.id) },
                         onPlay = { container.playback.play(row) },
-                        modifier = if (row.id == rest.first().id) Modifier.focusRequester(firstRow) else Modifier,
+                        modifier = (if (row.id == rest.first().id) Modifier.focusRequester(firstRow) else Modifier)
+                            .then(if (row.id == returnTo) Modifier.focusRequester(returnFocus) else Modifier)
+                            .tvRemember(screen, row.id),
                     )
                 }
             }

@@ -516,7 +516,7 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | wl:WL-35 | I104 | fixed-unseen | - | - | 3b1df7f3: decade chart is links (I104) |
 | wl:WL-36 | I105 | fixed-unseen | - | - | 3b1df7f3: single-letter player keys act only inside the player (I105) |
 | wl:WL-37 | I106 | fixed-unseen | - | - | 3b1df7f3: harness doors removed from the address on the live site (I106) |
-| wl:WL-38 | I107 | open | hygiene | P12 | not a naming call (Decision 101 says so): four state fixes remain |
+| wl:WL-38 | I107 | fixed-unseen | hygiene | P12 | 1.3.4: the Play label follows the player (WK-13), a chosen Network outside the top 40 keeps its real count, a history or queue stub the catalog answers missing for is not drawn, a filtered search says it hides People, plays and Your scripts; node tests pass, not looked at in a browser |
 | wl:WL-39 | I108 | fixed-unseen | - | - | 3b1df7f3: static pages dark browser bar matches (I108) |
 | al:F1 | I030 | fixed-unseen | - | - | e6e7bc73: a failed or refused Play says so; apple/iOS/PlayerViews_iOS.swift:12 |
 | al:F2 | I030 | fixed-unseen | - | - | e6e7bc73: a failed or refused Play says so; apple/iOS/PlayerViews_iOS.swift:12 |
@@ -534,19 +534,19 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | al:F14 | I114 | fixed-unseen | - | - | d2dc4494: a pushed page that cannot load says so with Try Again |
 | al:F15 | I037 | fixed-unseen | - | - | e6e7bc73 (P09 unit 1): TV dark-first, TV search, plain Radio row, 44 pt, Downloaded acts, Up next, link steps aside, lapsed timer |
 | al:F16 | I025 | fixed-unseen | - | - | tick 73 (1.2.77): python3 tools/test_make_words.py --strict passes with 0 problems and is required for Apple again; no device read |
-| al:F17 | I115 | open | feature | P09 | state kept: no commit or tick names it (checked 2026-12-20) |
-| al:F18 | I116 | open | design | P09 | state kept: no commit or tick names it (checked 2026-12-20) |
-| al:F19 | I050 | open | design | P09 | tick 62 fixed ga:G25 (shared-drama part rows are not TV focus stops); al:F19 itself not named |
+| al:F17 | I115 | fixed-unseen | feature | P09 | Search code has no Add a Script row (read 2026-12-21) |
+| al:F18 | I116 | fixed-unseen | design | P09 | About rows are .focusable() (SiteLinkRows) |
+| al:F19 | I050 | fixed-unseen | design | P09 | station cards .disabled when not playable; gap card focusable only; play tile opens its About sheet |
 | al:F20 | I032 | fixed-unseen | - | - | e6e7bc73 (P09 unit 1): TV dark-first, TV search, plain Radio row, 44 pt, Downloaded acts, Up next, link steps aside, lapsed timer |
 | al:F21 | I117 | fixed-unseen | - | - | d2dc4494: empty states for Up next, History and a play ear dramas |
 | al:F22 | I051 | fixed-unseen | - | - | Surprise is a Go menu command (apple/macOS/ContentView_macOS.swift:258, read 2026-12-20); not seen on a Mac |
-| al:F23 | I051 | open | fix | P09 | tick 38 lists Surprise and Show Radio on the Mac and Option-Space, which may close some of these; state kept until a grep names them |
-| al:F24 | I051 | open | design | P09 | tick 38 lists Surprise and Show Radio on the Mac and Option-Space, which may close some of these; state kept until a grep names them |
+| al:F23 | I051 | fixed-unseen | fix | P09 | RadioToggle opens the window itself |
+| al:F24 | I051 | fixed-unseen | design | P09 | Controls Play/Pause carries Option-Space |
 | al:F25 | I033 | fixed-unseen | - | - | tick 38: Voices search covers every voice |
-| al:F26 | I042 | open | fix | P09 | state kept: no commit or tick names it (checked 2026-12-20) |
-| al:F27 | I053 | open | fix | P09 | state kept: no commit or tick names it (checked 2026-12-20) |
-| al:F28 | I118 | open | hygiene | P09 | state kept: no commit or tick names it (checked 2026-12-20) |
-| al:F29 | I119 | open | hygiene | P09 | state kept: no commit or tick names it (checked 2026-12-20) |
+| al:F26 | I042 | fixed-unseen | fix | P09 | "Sign-in is not available." (no "build") |
+| al:F27 | I053 | fixed-unseen | fix | P09 | tuning flag guards the station tune |
+| al:F28 | I118 | fixed-unseen | hygiene | P09 | Level uses dial.medium |
+| al:F29 | I119 | fixed-unseen | hygiene | P09 | person page order is a menu Picker |
 | al:F30 | I120 | fixed-unseen | - | - | tick 38: Just started in the first minute |
 | al:F31 | I121 | fixed-unseen | - | - | tick 81 (89c10755, 4095db34): the TV day shelf has a Year menu and the night shelf follows the pick; not seen on the TV |
 | al:F32 | I122 | fixed-unseen | design | P09 | read in code 2026-12-20: the empty state is a row of the results column, above the field, not an overlay |
@@ -697,7 +697,7 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | gz:G19 | I051 | fixed-unseen | - | - | 7b669a30: the Controls menu always lists Download Episode |
 | gz:G20 | I051 | open | fix | P09 | OWNER: Mac Settings command (no Settings command in apple/macOS today); Decision 075 says no Settings page |
 | gz:G21 | I051 | open | hygiene | P09 | state kept: no commit or tick names it (checked 2026-12-20) |
-| gz:G22 | I051 | open | design | P09 | state kept: no commit or tick names it (checked 2026-12-20) |
+| gz:G22 | I051 | fixed-unseen | design | P09 | iOS/PadCommands_iOS.swift: Go and Controls menus and keys on iPad (same keys as the Mac), 1.3.3 branch |
 | gz:G23 | I038 | partial | design | P09 | c11b5608 and 5372ce2c: /browse and the play link claimed; /library subpaths and the OAuth return not re-checked |
 | gz:G24 | I038 | fixed-unseen | design | P09 | read in code 2026-12-20: every page task returns while catalog.state is not ready (the skeleton shows, CatalogWait offers Try Again when unavailable), so a cold link never reads not found early |
 | gz:G25 | I038 | open | design | P09 | state kept: no commit or tick names it (checked 2026-12-20) |
