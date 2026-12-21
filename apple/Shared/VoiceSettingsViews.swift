@@ -111,7 +111,7 @@ struct VoicesSection: View {
     @State private var defaults = VoiceDefaultsStore.load()
     @State private var preview = VoicePreview()
     @State private var playing: String?
-    @State private var sample: VoiceSample?
+    @State private var sample: VoiceSample? = VoicesSection.fallbackSample
     @State private var revision = 0
     @Environment(\.openURL) private var openURL
 
@@ -170,9 +170,13 @@ struct VoicesSection: View {
     /// Every voice this device would cast: the downloaded Kokoro voices when the model is here, then its own.
     static func voices(ready: Bool) -> [CastVoice] { Kokoro.castable(ready: ready) + DeviceVoices.castable() }
 
+    /// Today's scene's first line; a fixed line when none is loaded (offline), so Hear is never dimmed with no reason (ga:G12).
+    static let fallbackSample = VoiceSample(playID: "voice-sample", text: "Good evening, and welcome to the broadcast.")
+
     static func sample(_ plays: PlaysLibrary) async -> VoiceSample? {
-        guard let row = PlayScript.todaysScene(plays.rows, dateKey: RadioClock.localDate()) else { return nil }
-        guard let script = (try? await plays.script(id: row.id)) ?? nil, let first = script.opening(n: 1).first else { return nil }
+        guard let row = PlayScript.todaysScene(plays.rows, dateKey: RadioClock.localDate()),
+              let script = (try? await plays.script(id: row.id)) ?? nil, let first = script.opening(n: 1).first
+        else { return fallbackSample }
         return VoiceSample(playID: script.id, text: first.text)
     }
 

@@ -88,6 +88,7 @@ jobs:
             -only-testing:EarDramaTests/FilterPanelTests -only-testing:EarDramaTests/ResumeCardTests -only-testing:EarDramaTests/TopShelfTests \
             -only-testing:EarDramaTests/SpokenShowTests -only-testing:EarDramaTests/ListenEntryTests -only-testing:EarDramaTests/SpotlightRowTests \
             -only-testing:EarDramaTests/HomeSnapshotTests -only-testing:EarDramaTests/RadioDownloadTests \
+            -only-testing:EarDramaTests/VoicesOfferTests \
             -test-timeouts-enabled YES -default-test-execution-time-allowance 120 CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log \
             | grep -E "error:|warning:|Test (Suite|Case|run)|✔|✘|passed|failed|TEST (SUCCEEDED|FAILED)" | tail -200
       - name: Which tests failed
@@ -166,3 +167,6 @@ jobs:
           # H10: a person's own download of an episode the radio asked for keeps its file, and a kept Home older than three days is not drawn.
           run_mutant apple/Core/Downloads/DownloadStore.swift 's#if radioUntil == nil, existing.radioUntil != nil {#if false {#' RadioDownloadTests
           run_mutant apple/Core/Radio/HomeSnapshot.swift 's#now.timeIntervalSince(at) <= maxAge#true#' HomeSnapshotTests
+          # I017: a first launch shows no Better Voices sheet; ga:G19: a failed Show more is remembered.
+          run_mutant apple/Core/Plays/VoicesOffer.swift 's#func atLaunch(eligible: Bool) -> Bool { forced \&\& eligible }#func atLaunch(eligible: Bool) -> Bool { eligible }#' VoicesOfferTests
+          run_mutant apple/Core/Plays/FinishedDramas.swift 's#            moreFailed = true#            moreFailed = false#' FinishedDramasTests

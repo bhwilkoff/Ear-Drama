@@ -184,7 +184,7 @@ only here:
   iOS-DESIGN §4.1r; the Mac differs only in being a `WidePage` (§4.0a): the hero spans the page's
   first column at tier L with the dial of genre stations under it, and rails keep the show tile's
   one window size at every window width (more tiles, never bigger ones). Built in Round 3 V6.
-- **§4.1b Better voices at first launch** (Decision 090; owner, 2026-11-26: *"Can we also ensure that the app download remains small, but that we start working on a onboarding for the app that allows for people to download the better quality voices for their chosen device?"*; PLAYS-DESIGN §2.8 rule 13 is
+- **§4.1b Better voices, at first use (never at launch, I017)** (Decision 090; owner, 2026-11-26: *"Can we also ensure that the app download remains small, but that we start working on a onboarding for the app that allows for people to download the better quality voices for their chosen device?"*; PLAYS-DESIGN §2.8 rule 13 is
   binding and quoted: *"One step, skippable, never forced. A platform sheet over the app (never a page,
   a flow, or slides) headed Better voices"*). iOS-DESIGN §4.6b in the Mac's idiom: a window-modal
   `.sheet` on the main window (never an app-modal alert or a separate window), a `Form` 420 pt wide
@@ -277,10 +277,10 @@ only here:
   otherwise, this is the rule. What differs on a Mac:
   1. **A part's row**: **Put Down**, **Leave Silent** and **Record Again** are in the row's menu and on
      right-click, as Done with This Part, Release and Open Part were; **Take Part** and **Record** stay
-     on the row. A second Studio window on another part of the same production is allowed; only one holds
-     the microphone, and the other's record control shows "{Part} is still recording." while it does.
+     on the row. Choosing another part in the cast sheet while one is recording ends that take (kept, as a
+     closed window keeps it) and opens the new part in the same place: a production has one window.
   2. **Done** is the inspector's and the dock's primary button when the part is whole, with Return as its key;
-     it closes the Studio window to the production's; in the **Recording** menu Return's item reads **Done**
+     it returns the production's window to the part's lines; in the **Recording** menu Return's item reads **Done**
      then, and **Keep** in a review. The **Recording** menu loses Done With This Part and
      gains **Microphone…**, which opens the check.
   3. **The microphone check** names the input (Core Audio's device name, `MacInput.name`) and,
@@ -293,7 +293,7 @@ only here:
      (`.fileExporter`, the save panel, `{title}.m4a` proposed). File > **Save a Copy…** (Shift-Command-S) and
      File > **Share…** are enabled in a Recorded production's window.
   5. **A second ear drama** and **Sign Out**: iOS's sheet and dialog.
-- **§4.7b Done with a part (2026-12-20, I075)**: Done in the studio window closes it and brings the production's window (the cast sheet) forward, so the person is never left on a window behind another. Closing the studio window with a take on finishes the take and keeps it. Merging the production and studio windows into one is not done: it needs a Mac look first.
+- **§4.7b One window for recording (2026-12-20, I075; replaces the earlier "bring the production's window forward")**: a production's window holds the cast sheet at its left (an `HSplitView`, 280-380 pt) and, when a part is being recorded, the reader with the studio as its inspector (§4.7) at its right; no part open shows the part's lines. Record and Take Part on the cast sheet, Record in a reader window, and a Record door elsewhere (`StudioOpen.open` hands the part to the production's window through `AppStore.studioRequest`) all land there, so a Mac never shows a cast window, a reader window and a studio window at once. Done returns the window to the part's lines and keeps it open. Closing the window with a take on finishes the take and keeps it. A finished drama's read-along (§4.7a) still opens the Studio window: it records nothing. **Recording > Run-Up** (Shift-Command-R) is in the menu with Record, Keep and Record Again.
 - **§4.7a Read along** (PLAYS-DESIGN §2.11, rewritten 2026-11-23; iOS-DESIGN §4.15a is the same view and
   model): the production window's Read along is the reader reading along at once; the word heard is marked in
   the speaker's hue and the pages turn themselves; the transport is the reader's bottom bar with words (the
@@ -347,7 +347,7 @@ only here:
     the sentence goes when the app becomes active with it allowed. The display
     does not sleep while a studio is started, a read-along runs or a room is
     joined. A window in the background keeps recording, as a Mac app does.
-    Your Parts > **Record** opens the Studio window on the seat's part.
+    Your Parts > **Record** opens the production's window on the seat's part.
   - **Stage directions and Sound; the sound board** (B32, 2026-11-26; iOS-DESIGN
     §4.15 "Stage directions and Sound as parts; the sound board" is the same
     view and its rules hold here; web sibling WEB-DESIGN §4.16 item 14a). The
@@ -389,8 +389,8 @@ only here:
 - **§4.10 Your Parts and Relay across time** (T6, 2026-11-19; the same views as iOS-DESIGN §4.20, "native look per platform"). The Mac's Your Parts is a pushed page in the Library's stack with the same rows; the class page in its window holds the pickup while it is open, so a teacher's Mac receives at-home takes with the window open. No menu-bar command is built (SCRATCHPAD). Free plan (2026-11-23, PLAYS-DESIGN §12.11 item 4): the class page's pickup runs only while the scene is active, stops after 30 minutes with no take and shows **Keep receiving takes** (a `Button` in the list's first section); a backgrounded app makes no retry ask.
 - **§4.9a The room inside the reader, Record in the room, Add a Screen (T5, 2026-11-19; same views as iOS-DESIGN §4.19a).** The room is the reader (`ScriptReaderView(room:)`) in the window it was opened in, without the Contents sidebar; the room bar sits under the page with the Reading menu in it (T4's plain list is gone). The Record row, the Takes sheet (a 460 by 560 sheet), Publish Under My Name and the leader's **Add a Screen** (a small sheet that takes the code a TV shows, any case, spaces allowed) are iOS's, with the arrow keys still moving the cursor for the leader. **Open the Screen** still opens the second window for a projector. **Menu-bar commands for the Reading menu are NOT added** (the Reading menu stays in the room bar; a Reading command menu is listed in SCRATCHPAD). The microphone is asked for at Start Recording; the Mac needs no headphones gate.
 - **§4.11a A shared own script** is iOS-DESIGN §4.21a in a window (R4-5 Apple, 2026-11-24): the same rows on the cast
-  sheet; Report Script and Remove are sheets and confirmation dialogs. **Save as Text** has two doors on the Mac: the
-  share sheet and **Save as Text…**, the system save panel (`fileExporter`; the sandbox entitlement is `readwrite`, as
+  sheet; Report Script and Remove are sheets and confirmation dialogs. **Save as Text** is two doors on the Mac, named as a finished play's are (§2.14, ga:G27): **Share**, the
+  share sheet, and **Save a Copy…**, the system save panel (`fileExporter`; the sandbox entitlement is `readwrite`, as
   the class export's save panel already needs), so a file goes where the person says. Leave the Reading is in the
   Reading menu of the room bar; closing the window pauses.
 - **§4.10a Recorded, the file and shared devices** (Decision 100 and 099; the same views and rules as iOS-DESIGN §4.12d

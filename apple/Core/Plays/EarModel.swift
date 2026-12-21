@@ -295,6 +295,7 @@ final class EarModel {
             return false
         }
         if session.doc.undo.count > before { registerUndo() }
+        refusal = nil
         changes += 1
         paint()
         save()
@@ -367,7 +368,7 @@ final class EarModel {
         announce(words)
         refusing?.cancel()
         refusing = Task { [weak self] in
-            guard (try? await Task.sleep(for: .seconds(2.5))) != nil else { return }
+            guard (try? await Task.sleep(for: .seconds(8))) != nil else { return }
             self?.refusal = nil
         }
     }
@@ -478,6 +479,8 @@ final class EarModel {
         if problem?.audio == true {
             problem = nil
             start()
+        } else if rec == nil {
+            problem = nil
         } else {
             Task { await write() }
         }

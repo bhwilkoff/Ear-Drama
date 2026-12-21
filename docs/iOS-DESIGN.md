@@ -594,8 +594,9 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   control `VoicesSection` draws: Download Voices (185 MB), progress and Cancel, The download failed.
   and Try Again), then **Not Now** (**Done** once ready). A swipe down is a skip. Offered only while
   `KokoroDownloadState.offersBetterVoices` holds and the store is not downloading
-  (`VoicesOffer` in `Core/Plays`, the record `ed.voicesStep` in `UserDefaults`): at launch once the
-  first tab is drawn, and once more when the reader, a cast sheet or the recorder first opens. Free
+  (`VoicesOffer` in `Core/Plays`, the record `ed.voicesStep` in `UserDefaults`): never at launch (I017,
+  2026-12-20: a first launch reaches Home with no sheet in the way; Library's Voices holds the download), once when
+  the reader, a cast sheet or the recorder first opens. Free
   space is `volumeAvailableCapacityForImportantUsageKey` of Application Support; under the size plus
   20% Download is disabled with "Not enough space: N MB free." iOS draws no system-voices line (the
   Voices pane cannot be opened from an app). `APP_SKIP_ONBOARD=1`, or any other launch door, keeps it away (every UI test sets

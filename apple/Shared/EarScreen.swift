@@ -141,7 +141,7 @@ private struct EarPage: View {
             }
         }
         .background(Color.brandBackground)
-        .modifier(OwnTitles(title: model.title, sub: model.refusal ?? OwnText.castLine(model.count.cast, model.count.lines)))
+        .modifier(OwnTitles(title: model.title, sub: OwnText.castLine(model.count.cast, model.count.lines)))
         .toolbar { toolbar }
         #if os(iOS)
         .toolbar(wide ? .automatic : .hidden, for: .tabBar)
@@ -206,6 +206,15 @@ private struct EarPage: View {
     private var lines: some View {
         VStack(spacing: 0) {
             if let problem = model.problem { OwnProblemBar(words: problem.words) { model.tryAgain() } }
+            if let refusal = model.refusal {
+                Label(refusal, systemImage: "exclamationmark.triangle")
+                    .font(TypeRamp.body)
+                    .foregroundStyle(Color.semanticError)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, Spacing.s4)
+                    .padding(.vertical, Spacing.s2)
+                    .background(Color.semanticErrorSurface)
+            }
             if let note = model.note {
                 Text(verbatim: note)
                     .font(TypeRamp.caption)

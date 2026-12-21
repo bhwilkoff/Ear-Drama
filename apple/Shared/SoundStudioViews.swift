@@ -432,6 +432,10 @@ struct SoundControls: View {
                 HStack(spacing: Spacing.s2) {
                     if place.of == 0, sound.current == nil {
                         Text("No sound yet").font(TypeRamp.body).foregroundStyle(Color.brandTextMuted)
+                        Button("Add a Sound Here") { if let line = model.studio.current { sound.addHere(line) } }
+                            .buttonStyle(.bordered)
+                            .disabled(model.studio.current == nil || session.isBusy)
+                            .accessibilityIdentifier("sound-add-here")
                     } else {
                         Text(verbatim: sound.current?.added == true ? "Added" : "Cue \(place.at) of \(place.of)")
                             .font(TypeRamp.tabular).foregroundStyle(Color.brandTextMuted)

@@ -109,6 +109,7 @@ struct ReportScriptSheet: View {
     @Environment(SharedPlays.self) private var shared
     @State private var reason = ReportReason.copyright
     @State private var note = ""
+    @State private var sending = false
 
     var body: some View {
         NavigationStack {
@@ -126,8 +127,14 @@ struct ReportScriptSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { done(false) } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Report") {
-                        Task { done(await shared.reportScript(production.id, store: plays.store, reason: reason, note: note)) }
+                        sending = true
+                        Task {
+                            let sent = await shared.reportScript(production.id, store: plays.store, reason: reason, note: note)
+                            sending = false
+                            if sent { done(true) }
+                        }
                     }
+                    .disabled(sending)
                 }
             }
         }

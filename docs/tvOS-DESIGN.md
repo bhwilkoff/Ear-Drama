@@ -601,7 +601,7 @@ The rights line, the transcript label, and volume leveling are as in
 Closed 2026-12-19 (P09b unit 2): Now Playing's transport is two lines, Back, Play, Forward and AirPlay, then the
 options (speed, sleep, level, radio, queue, SharePlay, Next story, transcript), so no control sits past the safe
 margin (F11); Top Shelf's Play opens `eardrama://play/{id}` and resumes (G15, DEEP_LINKS.md; a tile with no allowed
-picture is still blank: not done).
+picture wears the show's drawn label, written beside the snapshot, 2026-12-20).
 
 H6 (Siri): not on the TV. The intents file builds on tvOS, but Xcode skips the App Intents metadata there ("no AppIntents.framework dependency found"), so `apple/App/ListenIntents.swift` is compiled out of the tvOS slice; the TV has no Record intent, no Spotlight (CoreSpotlight is absent) and no Handoff. Top Shelf's Play is the TV's way back in.
 

@@ -123,6 +123,8 @@ final class FinishedStore {
     private(set) var phase: Phase = .idle
     private(set) var nextCursor: String?
     private(set) var loadingMore = false
+    /// The last Show more failed: the list says so under the grid, with Try Again (ga:G19).
+    private(set) var moreFailed = false
 
     @ObservationIgnored private let fetch: (Int, String?) async throws -> FinishedPage
 
@@ -151,8 +153,12 @@ final class FinishedStore {
     func more() async {
         guard let cursor = nextCursor, !loadingMore else { return }
         loadingMore = true
+        moreFailed = false
         defer { loadingMore = false }
-        guard let page = try? await fetch(Self.pageSize, cursor) else { return }
+        guard let page = try? await fetch(Self.pageSize, cursor) else {
+            moreFailed = true
+            return
+        }
         let known = Set(plays.map(\.id))
         plays = FinishedDramas.newestFirst(plays + page.productions.filter { !known.contains($0.id) })
         nextCursor = page.nextCursor
