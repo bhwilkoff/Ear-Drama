@@ -14,7 +14,8 @@ Checks, each printed PASS or FAIL with what it read:
      android/app/build.gradle.kts.
 
 A bundle's manifest is protobuf, so permissions are read as the UTF-8 strings in it; the merged XML, when given, is
-parsed as XML as well. Exit 1 on any FAIL. Used by .github/workflows/bundle-audit.yml; negative controls in
+parsed as XML as well. With the merged XML, check d reads its <uses-permission> list (the binary scan also sees
+component android:permission attributes such as DUMP); without it, d is only as exact as the string scan. Exit 1 on any FAIL. Used by .github/workflows/bundle-audit.yml; negative controls in
 tools/test_bundle_audit.py.
 """
 import argparse
@@ -148,7 +149,7 @@ def check_ad_id(perms):
     return True, f"{AD_ID} appears in no manifest read"
 
 
-def check_permissions(perms, allowed):
+def check_permissions(declared, allowed):
     extra = sorted(p for p in perms if p not in allowed and not p.endswith(".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"))
     missing = sorted(p for p in allowed if p not in perms and p not in LIBRARY_PERMISSIONS)
     shown = ", ".join(sorted(perms))
@@ -183,17 +184,19 @@ def audit(aab, merged=None):
     z = zipfile.ZipFile(aab)
     libs = native_libs(z)
     perms = set(aab_permissions(z))
+    declared = perms
     allowed = source_permissions() | LIBRARY_PERMISSIONS
     results = []
     if merged:
         mperms, package = merged_permissions(merged)
         perms |= mperms
+        declared = mperms  # the AAB scan also sees android:permission attributes on components, which are not requests
         results.append(("merged manifest read", True, f"{len(mperms)} uses-permission entries, package {package}"))
     results += [
         ("a. 16 KB page size", *check_alignment(libs)),
         ("b. ABIs", *check_abis(libs)),
         ("c. no AD_ID", *check_ad_id(perms)),
-        ("d. permissions equal the Console list", *check_permissions(perms, allowed)),
+        ("d. permissions equal the Console list", *check_permissions(declared, allowed)),
         ("e. size, versionCode, targetSdk", *check_size(z, aab)),
     ]
     return results
