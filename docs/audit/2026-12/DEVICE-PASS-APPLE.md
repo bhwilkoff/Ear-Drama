@@ -329,3 +329,20 @@ Seen on the Duo (open, landscape), by door, not by tap:
 | Library, Making | `final-duo-library-making-empty.png` | pass for the empty state ("Nothing recorded yet", Record a Play, Account and preferences). "My work on this device" was NOT seen: nothing is recorded on this phone |
 
 Not reached on any device, because no tap was possible: cast parts, the microphone check, a take, Recorded, the M4A share, a typed Join, downloads, Up next, a typed search, fold and unfold, and the iPad landscape studio. They stay fixed-unseen. No app change was made and the version was not bumped.
+
+## tvOS pill check 1.3.2
+
+Main at e446dd37 (1.3.2, build 273). Release build of this worktree (`xcodebuild -configuration Release -destination id=<atv>`, team signing) after `tools/localcheck.sh apple --platforms tvos` passed, installed on Ben Bedroom (`atv`, found off, woken; lease held and released). Launched muted (`APP_LAUNCH_DIAG=1`), driven by `ATV.press` (no "remote_control is blocked" this run). Frames are `pill132-tv-`; each was opened.
+
+| Check | Frame | Verdict |
+|---|---|---|
+| Home before anything loads | `home-before-pill` | pass: Resume lifted and not clipped, hero at the old height (no pill row yet, as designed) |
+| Select on Resume, Now Playing | `now-playing` | pass: Pause focused, 15/30, AirPlay, options row; Sam Shovel plays, muted |
+| Menu to Home with media loaded | `home-pill-row` | pass: the pill is its own row (y 160 to 265); the hero moves down by that row and is whole (picture, title, all four buttons, Continue header); Resume still lifted and focused; compare `final-tv-home-resume` (no pill, hero at 160) |
+| Search from the sidebar | `search-pill-focused` | pass: pill is a row above the field, focused first as the page's top |
+| Down to the Shows grid, then scroll deep | `search-scrolled-chips`, `search-grid-clipped-below-pill` | pass: the grid is clipped at the bottom edge of the pill row; Shows, Filters, By decade and the single-recordings chip scroll out of view above the row and never slide under the pill (the bug in `final-tv-search-pill-overlap`) |
+| Focus order | `search-filters-focus`, `search-pill-after-up` | pass: down from the pill is keyboard, Shows scope, Filters, grid; up from the grid is Filters, then the keyboard, then the pill, so the chip row is reached before the pill |
+| Pill Select | `search-pill-opens-now-playing` | pass: Now Playing opens at 7:53, not from the start; Menu returns to Search |
+| Show page | `show-page` | pass: Our Miss Brooks opens with Play, Follow, genre chip, season shelf |
+
+No defect found; nothing changed in the app. Left behind: app terminated by pid and verified gone, TV on at the tvOS home screen, Sam Shovel's resume point moved forward (muted play), no version bump. `tools/bench.json` (gitignored) was copied into the worktree to reach the TV.
