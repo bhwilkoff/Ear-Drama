@@ -280,9 +280,12 @@ final class AppStore {
         let pending = inbox
         inbox.removeAll()
         var toPlay: [String] = []
+        // A batch that carries a Play (the autoplay door posts an item and its Play together) keeps the player the
+        // Play opened; stepping aside for the item request dismissed it about ten seconds after it drew on the TV.
+        let playsInBatch = pending.contains { if case .play = $0 { return true } else { return false } }
         for request in pending {
             if case .play = request {} else {
-                isPlayerPresented = false
+                if !playsInBatch { isPlayerPresented = false }
                 reading = nil
             }
             switch request {
