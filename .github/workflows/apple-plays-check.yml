@@ -40,6 +40,7 @@ on:
             'apple/Core/Networking/APIClient.swift', 'apple/Core/Plays/OpenPlays.swift', 'apple/Core/Plays/SharedPlays.swift', 'apple/Tests/OpenPlaysTests.swift',
             'apple/Core/Radio/HomeSnapshot.swift', 'apple/Core/Radio/LiveListening.swift', 'apple/Core/Radio/OnAir.swift', 'apple/Core/Radio/Tonight.swift',
             'apple/Core/Downloads/RadioDownload.swift', 'apple/Tests/HomeSnapshotTests.swift', 'apple/Tests/RadioDownloadTests.swift',
+            'apple/Core/Plays/PlayScript.swift', 'apple/Tests/VoiceCastTests.swift', 'apple/Core/Catalog/GrammarRules.swift', 'apple/Tests/HomeBrowseRulesTests.swift',
             '.github/workflows/apple-plays-check.yml']
   workflow_dispatch:
 
@@ -88,7 +89,7 @@ jobs:
             -only-testing:EarDramaTests/FilterPanelTests -only-testing:EarDramaTests/ResumeCardTests -only-testing:EarDramaTests/TopShelfTests \
             -only-testing:EarDramaTests/SpokenShowTests -only-testing:EarDramaTests/ListenEntryTests -only-testing:EarDramaTests/SpotlightRowTests \
             -only-testing:EarDramaTests/HomeSnapshotTests -only-testing:EarDramaTests/RadioDownloadTests \
-            -only-testing:EarDramaTests/VoicesOfferTests \
+            -only-testing:EarDramaTests/VoicesOfferTests -only-testing:EarDramaTests/VoicePreviewLineTests -only-testing:EarDramaTests/NotAPartWordsTests -only-testing:EarDramaTests/HomeBrowseRulesTests \
             -test-timeouts-enabled YES -default-test-execution-time-allowance 120 CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log \
             | grep -E "error:|warning:|Test (Suite|Case|run)|✔|✘|passed|failed|TEST (SUCCEEDED|FAILED)" | tail -200
       - name: Which tests failed
@@ -170,3 +171,6 @@ jobs:
           # I017: a first launch shows no Better Voices sheet; ga:G19: a failed Show more is remembered.
           run_mutant apple/Core/Plays/VoicesOffer.swift 's#func atLaunch(eligible: Bool) -> Bool { forced \&\& eligible }#func atLaunch(eligible: Bool) -> Bool { eligible }#' VoicesOfferTests
           run_mutant apple/Core/Plays/FinishedDramas.swift 's#            moreFailed = true#            moreFailed = false#' FinishedDramasTests
+          # ga:G29: a voice preview passes over a blank first line; ga:G30: Not a Part names its line count.
+          run_mutant apple/Core/Plays/PlayScript.swift 's#where !line.spokenText.isEmpty ##' VoicePreviewLineTests
+          run_mutant apple/Core/Plays/OwnStore.swift 's#static func notAPart(lines n: Int) -> String { n > 1 ?#static func notAPart(lines n: Int) -> String { n > 99 ?#' NotAPartWordsTests

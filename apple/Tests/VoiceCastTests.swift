@@ -549,3 +549,29 @@ struct VoiceRegisterCastTests {
         #expect(plain.entry(.role("MOLLY"))?.voice == "am_michael", "without a register the largest part takes the best voice, as before")
     }
 }
+
+/// A part with no words in its first line still previews on the first line that has some (ga:G29); a part with none
+/// gives an empty line, which the picker answers by drawing no preview button.
+///   Broken control: previewLine returning the first line whatever it holds: the blank-first case reads "".
+struct VoicePreviewLineTests {
+    @Test func thePreviewReadsTheFirstLineThatHasWords() {
+        let lines = [line("L1", nil, .sound, ""), line("L2", nil, .sound, "SOUND: DOOR OPENS"), line("L3", "MOLLY", .speech, "Yes, dearie?")]
+        let script = PlayScript(id: "p", revision: "r1", kind: "radio", title: "P", authors: [],
+                                source: .init(name: "Fixture", url: "https://example.org"),
+                                rights: .init(bucket: "script_source_cleared", evidence: []), roles: [], lines: lines)
+        #expect(script.previewLine(for: .sound) == "SOUND: DOOR OPENS", "a blank first cue is passed over")
+        #expect(script.previewLine(for: molly) == "Yes, dearie?", "control: a part's first line is its preview")
+        #expect(script.previewLine(for: .role("NOBODY")) == "", "a part with no lines has nothing to read")
+    }
+}
+
+/// "Not a Part" names how many lines it turns into directions, and asks first past five (ga:G30).
+///   Broken control: notAPart ignoring the count: the 14-line case reads "Not a Part".
+struct NotAPartWordsTests {
+    @Test func theButtonSaysHowManyLines() {
+        #expect(OwnText.notAPart(lines: 14) == "Not a Part, 14 lines")
+        #expect(OwnText.notAPart(lines: 2) == "Not a Part, 2 lines")
+        #expect(OwnText.notAPart(lines: 1) == "Not a Part", "control: one line needs no count")
+        #expect(OwnText.notAPartConfirmsAbove == 5)
+    }
+}

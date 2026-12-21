@@ -1074,6 +1074,15 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   purpose). **A flaky harness: `web_fit_cast.py` failed once ("Record this never appeared") and passed twice on the
   same code: per the owner's rule an intermittent harness is a defect; queued.**
 
+### Tick 81, 2026-12-20: Apple's remaining rows (al:F31, ga:G16, G26, G29, G30, am:A36; 1.2.83)
+- TV Home "This day in radio" gets a Year menu and the night shelf follows the pick (`Day.shown(picked:)`); Cut splits
+  a word at half its measured width (the 44 pt target not built); the Preview line is the first line with words and
+  no preview button when none; "Not a Part, N lines" with a confirm past 5 lines (no Undo capsule); the TV row and
+  play-page button say "Add a Screen"; the wide takes chip is plain text with the spoken label. Already done and
+  recorded: ga:G14, gz:G24, al:F32, am:A19, am:A35 (mostly). Owner calls left: ga:G20, gz:G22. Not built: gz:G29
+  (a release gate would mean editing appstore-build.yml, which gets held), gz:G16 Top Shelf expiry, gz:G31 resize UI
+  test, al:F34 dormant stubs, am:A34 four record-button forms. Nothing seen on a device; no VoiceOver pass.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

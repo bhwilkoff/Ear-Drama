@@ -123,6 +123,9 @@ nonisolated enum OwnText {
     static func partsAndLines(_ parts: Int, _ lines: Int) -> String {
         "\(count(parts, "part", "parts")) \u{00B7} \(count(lines, "line", "lines"))"
     }
+    static func notAPart(lines n: Int) -> String { n > 1 ? "Not a Part, \(number(n)) lines" : "Not a Part" }
+    /// A part with more lines than this asks before its lines all become directions.
+    static let notAPartConfirmsAbove = 5
     static func noPart(_ n: Int) -> String { n == 1 ? "1 line has no part" : "\(number(n)) lines have no part" }
     static func castLine(_ cast: Int, _ lines: Int) -> String { "\(number(cast)) of \(number(lines)) lines cast" }
 

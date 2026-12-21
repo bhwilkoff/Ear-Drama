@@ -380,6 +380,12 @@ nonisolated enum ShowLine {
         let peak: Int?
         let count: Int
         let genres: [String]
+
+        /// The year shown on the strip: the one picked when the day has it, else the busiest.
+        func shown(picked: Int?) -> Int? {
+            if let picked, years.contains(where: { $0.year == picked }) { return picked }
+            return peak
+        }
     }
 
     private static func year(_ date: String?) -> Int? {

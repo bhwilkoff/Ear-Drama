@@ -528,7 +528,8 @@ private struct StudioStatus: View {
                 }
                 .font(TypeRamp.bodyStrong)
                 .foregroundStyle(StudioPalette.record)
-                .accessibilityElement(children: .combine)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Recording")
                 .accessibilityAddTraits(.updatesFrequently)
             case let .cue(lineID, deviceVoice):
                 let line = model.script.lines.first { $0.id == lineID }
@@ -565,17 +566,25 @@ private struct StudioStatus: View {
                         .accessibilityIdentifier("studio-again-line")
                     }
                     if let state {
-                        Button {
-                            if let line = model.studio.current { model.openTakes(line) }
-                        } label: {
+                        if compact {
+                            Button {
+                                if let line = model.studio.current { model.openTakes(line) }
+                            } label: {
+                                Label(StudioCore.takesLabel(state), systemImage: TakeMarkGlyph.symbol(state.state))
+                                    .font(TypeRamp.caption.weight(.semibold))
+                            }
+                            .buttonStyle(.bordered)
+                            .tint(state.state == .flagged ? Color.semanticWarning : model.hue)
+                            .accessibilityLabel(StudioCore.spoken(state))
+                            .accessibilityIdentifier("studio-takes")
+                        } else {
                             Label(StudioCore.takesLabel(state), systemImage: TakeMarkGlyph.symbol(state.state))
                                 .font(TypeRamp.caption.weight(.semibold))
+                                .foregroundStyle(state.state == .flagged ? Color.semanticWarning : model.hue)
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel(StudioCore.spoken(state))
+                                .accessibilityIdentifier("studio-takes")
                         }
-                        .buttonStyle(.bordered)
-                        .tint(state.state == .flagged ? Color.semanticWarning : model.hue)
-                        .disabled(!compact)
-                        .accessibilityLabel(StudioCore.spoken(state))
-                        .accessibilityIdentifier("studio-takes")
                     }
                 }
             }

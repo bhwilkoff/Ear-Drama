@@ -139,7 +139,7 @@ struct VoicePickerForm: View {
     var body: some View {
         let r = model.resolve(part)
         let notRead = r.entry.engine == .none && !r.isDefault
-        let line = script.lines(for: part).first?.spokenText ?? ""
+        let line = script.previewLine(for: part)
         Form {
             if let missing = r.missing {
                 Section {
@@ -254,17 +254,18 @@ struct VoicePickerForm: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            Button {
-                preview.toggle(line, voice: voice, rate: rate, pitch: pitch, playID: script.id)
-            } label: {
-                Image(systemName: playing == voice.id ? "stop.circle" : "play.circle")
-                    .font(.title2)
-                    .frame(width: 44, height: 44)
-                    .foregroundStyle(Color.brandSecondary)
+            if !line.isEmpty {
+                Button {
+                    preview.toggle(line, voice: voice, rate: rate, pitch: pitch, playID: script.id)
+                } label: {
+                    Image(systemName: playing == voice.id ? "stop.circle" : "play.circle")
+                        .font(.title2)
+                        .frame(width: 44, height: 44)
+                        .foregroundStyle(Color.brandSecondary)
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(playing == voice.id ? "Stop preview of \(voice.displayName)" : "Preview \(voice.displayName)")
             }
-            .buttonStyle(.borderless)
-            .disabled(line.isEmpty)
-            .accessibilityLabel(playing == voice.id ? "Stop preview of \(voice.displayName)" : "Preview \(voice.displayName)")
         }
         .accessibilityElement(children: .contain)
     }

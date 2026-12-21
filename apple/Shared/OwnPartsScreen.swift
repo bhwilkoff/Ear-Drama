@@ -566,20 +566,32 @@ struct OwnCutter: View {
     private func flow(_ words: [Word]) -> some View {
         FlowLayout(spacing: 0) {
             ForEach(words) { word in
-                Text(verbatim: word.text + " ")
-                    .font(OwnLineView.words)
-                    .foregroundStyle(Color.brandText)
-                    .padding(.vertical, 3)
-                    .overlay(alignment: .leading) { if cutsBefore(word) { caret.offset(x: -2) } }
-                    .contentShape(Rectangle())
-                    .onTapGesture(coordinateSpace: .local) { point in
-                        place(point.x < CGFloat(word.text.count) * 4.5 ? word.id : word.id + 1)
-                    }
+                CutWordView(text: word.text, caret: cutsBefore(word) ? caret : nil) { before in
+                    place(before ? word.id : word.id + 1)
+                }
             }
         }
     }
 
     private var caret: some View { Rectangle().fill(Color.brandSecondary).frame(width: 2) }
+
+    private struct CutWordView<Caret: View>: View {
+        let text: String
+        let caret: Caret?
+        let tap: (Bool) -> Void
+        @State private var width: CGFloat = 0
+
+        var body: some View {
+            Text(verbatim: text + " ")
+                .font(OwnLineView.words)
+                .foregroundStyle(Color.brandText)
+                .padding(.vertical, 3)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+                .overlay(alignment: .leading) { if let caret { caret.offset(x: -2) } }
+                .contentShape(Rectangle())
+                .onTapGesture(coordinateSpace: .local) { point in tap(point.x < width / 2) }
+        }
+    }
 
     private func cutsBefore(_ word: Word) -> Bool {
         guard at > 0 else { return false }
@@ -777,6 +789,7 @@ private struct OwnPartPanel: View {
     let name: String
     let close: () -> Void
     @State private var refusal: String?
+    @State private var confirmingNotPart = false
 
     var body: some View {
         let mine = model.parts.first { $0.name == name }
@@ -806,7 +819,14 @@ private struct OwnPartPanel: View {
                     }
                 }
             }
-            Button("Not a Part") { act(OwnOp(op: .notPart, part: name)) }.pageAction()
+            let count = mine?.lines ?? 0
+            Button(OwnText.notAPart(lines: count)) {
+                if count > OwnText.notAPartConfirmsAbove { confirmingNotPart = true } else { act(OwnOp(op: .notPart, part: name)) }
+            }
+            .pageAction()
+            .confirmationDialog(OwnText.notAPart(lines: count), isPresented: $confirmingNotPart, titleVisibility: .visible) {
+                Button("Not a Part", role: .destructive) { act(OwnOp(op: .notPart, part: name)) }
+            }
             if let refusal { OwnRefusalText(refusal) }
         }
     }
