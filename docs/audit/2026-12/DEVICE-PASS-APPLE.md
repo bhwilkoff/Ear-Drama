@@ -219,7 +219,7 @@ Found asleep. Every `atv_run.py` scenario of this pass PASSED on text that was t
 | Back | Menu from Search opened the sidebar; Menu at Home left to the tvOS home screen | pass (system layers) |
 | Offline Home (`APP_FORCE_OFFLINE`, the network untouched) | `mactv-tv-offline-home` | pass: "You are offline.", no Resume or Listen Live, focus on All Stations |
 | Top Shelf | `mactv-tv-topshelf-after-play` | pass: Continue shows the faces of the episodes, the one just played first. No label tile was reachable |
-| Now Playing and its options row (labels then icons) | none | **OPEN, not reached**: pressing Select on Resume or on the episode's Play started the episode (Continue showed "23 min left" afterwards) but no Now Playing was ever drawn (frames at 2, 7 and 13 s showed the page; Menu left the app). `APP_AUTOPLAY` also left the page up. Cause not found; the player is presented through `store.isPlayerPresented` in `PlayEpisodeAction`. Next pass: print the value on press |
+| Now Playing and its options row (labels then icons) | see 'tvOS Now Playing' below | superseded: the 'never drawn' reading was wrong, see below. Original note: pressing Select on Resume or on the episode's Play started the episode (Continue showed "23 min left" afterwards) but no Now Playing was ever drawn (frames at 2, 7 and 13 s showed the page; Menu left the app). `APP_AUTOPLAY` also left the page up. Cause not found; the player is presented through `store.isPlayerPresented` in `PlayEpisodeAction`. Next pass: print the value on press |
 | Time to first focus (debug) | six seconds after `launch_app` the frame was complete with the Resume focus | the capture takes about three seconds, so this is "under about eight seconds" on a debug build, not a measurement; release timing is still owed |
 
 Left on the TV: on, at the tvOS home screen, the app terminated by pid (and none running). The TV had been rebooted twice by the harness's launch-death rule during the T1 failure.
@@ -229,3 +229,17 @@ Left on the TV: on, at the tvOS home screen, the app terminated by pid (and none
 - `atv_run.py` scenarios can pass while the glass shows the tvOS home screen. Fronting by `launch_app` is not checked after a relaunch with `--terminate-existing`; a pass needs the app's own text, not the Top Shelf's "Continue".
 - `tools/bench.json` is gitignored and absent in a fresh worktree: copy it from the main checkout.
 - The Mac app is sandboxed: `APP_DOOR_FILE` must live in `~/Library/Containers/app.eardrama/Data/tmp/`, never `/tmp`.
+
+## tvOS Now Playing (2026-12-20, debug 1.2.84 on Ben Bedroom)
+
+Method: an env-free file log in the app's Caches (`NPDIAG`, removed afterward) at the Home play, `PlayEpisodeAction`, every `isPlayerPresented` write with its call stack, the Now Playing `onAppear`/`onDisappear`, the Home focus and the scene phase; pulled with `devicectl device copy from` after each run; pyatv Select pressed through the bench harness; a frame after each press, read.
+
+Expected vs actual, per layer:
+
+| Layer | Finding |
+|---|---|
+| Press reaches the Resume button | When it does, `Home.play` fires, `PlayEpisodeAction` resolves the detail, `player.play` runs, `isPlayerPresented` goes true, `NowPlaying_tvOS` appears (`mactv-tv-nowplaying-after-select`; episode-page Play 4 of 4). Now Playing is NOT broken on a Select |
+| Press that never reached the button | About a third of the Select presses, in debug builds, left no `Home.play` line at all (the first focus lands about 8 s after launch on a debug build). The earlier pass read "Continue: 23 min left" as proof a play had started; that line was already on the TV before any press (first frame of this pass). The earlier "never drawn" was a press that did nothing, not a presenter that failed. Harness rule: press only after the app's first focus, and prove a press landed by a frame or a log, never by the Continue row |
+| `APP_AUTOPLAY` leaves the page up | Real, proven in the log: Now Playing appears (`onAppear`), then `AppStore.drainInbox` writes `isPlayerPresented = false` about 10 s later, once the catalog is ready and the door's `.item` request drains (`mactv-tv-nowplaying-autoplay-before-fix`) |
+
+Fix (Core, all platforms): `drainInbox` steps the player aside for a non-Play request only when the batch carries no Play; the autoplay door posts an item and its Play together. Test: `ListenFixesTests.aLinkStepsThePlayerAside` gains the item-with-Play batch (fails on the old text: the player is dismissed). After on the box: autoplay Now Playing still up at 16 s and 36 s (`mactv-tv-nowplaying-autoplay-after-fix`), Down from Pause lands on the options row, Sleep focused (`mactv-tv-nowplaying-options-focus`). Options row read as labels (1x, Sleep, Level: On, Radio, Add to queue). NOT reached: the icon-only state, which needs the row to outgrow the safe margins (a transcript plus a long Sleep value); not provoked.

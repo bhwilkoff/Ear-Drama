@@ -1109,6 +1109,15 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   empty-state buttons; web strings changed; native: Android `SearchScreen.kt:251` "Series" to "Shows", tvOS
   `Picker("Browse")` (rows in PARITY). WL-22 fixed-unseen (Library keeps "Up next"); WL-38 stays open (state work).
 
+### Tick 84, 2026-12-20: tvOS Now Playing diagnosed on the real Apple TV (1.2.86)
+- Now Playing is not broken: whenever Select reached the button, the chain ran and Now Playing drew (Home Resume and
+  episode Play, 4 of 4; Down from Pause lands on the options row with Sleep focused and labels shown). A real bug
+  found on the way: `APP_AUTOPLAY` left the page up because `AppStore.drainInbox` stepped the player aside about
+  10 s later for the door's own `.item` request; it now steps aside for a non-Play request only when the batch has
+  no Play (test `aLinkStepsThePlayerAside`). Open: about a third of Select presses left no trace at all (first
+  focus lands ~8 s after launch on a debug build; once a press after a 90 s idle failed): harness vs app is being
+  measured on a Release build. Harness rule: prove a press landed by a frame or a log, never by the Continue row.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

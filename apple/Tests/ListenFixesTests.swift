@@ -47,6 +47,11 @@ struct ListenFixesTests {
         store.post(.play("e1"))
         #expect(store.drainInbox() == ["e1"])
         #expect(store.isPlayerPresented, "a Play request leaves the player as it is")
+        store.isPlayerPresented = true
+        store.post(.item("e1"))
+        store.post(.play("e1"))
+        #expect(store.drainInbox() == ["e1"])
+        #expect(store.isPlayerPresented, "an item and its Play in one batch (the autoplay door) keep the player up")
     }
 
     @Test func browseOffersOnlyChoicesThatGiveResults() {
