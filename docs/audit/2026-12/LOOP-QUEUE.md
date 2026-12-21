@@ -56,4 +56,4 @@ open 59, wont-fix 24: 90 still to do in 68 issues. The loop's remaining lanes, i
 
 12. tvOS: about a third of Select presses on the Apple TV left no log line at all (first focus lands ~8 s after launch on a debug build; once a press after a 90 s idle also failed): prove whether it is the harness (atv press path) or the app (focus engine not settled); measure on a RELEASE build. Merge branch worktree-agent-a8bc0349dbd62f677 (APP_AUTOPLAY fix) once its plays check run 50719108161 is green (bump from 1.2.85).
 
-13. `tools/read_frames.mjs` and `tools/relay_frames.mjs` fail in the page ('no button.rr-name Lucy', 404s) on old and new code alike (neither is wired into CI): fix or delete.
+13. `tools/read_frames.mjs` and `tools/relay_frames.mjs` failed on a missing stub route (seat/join, 1.3.4 adds it); both now run to the end and print their frames (not wired into CI).
