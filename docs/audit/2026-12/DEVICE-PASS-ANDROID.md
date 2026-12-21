@@ -222,3 +222,46 @@ Google TV `pm clear` twice (it held only four test progress rows, no follows, qu
 - A series page opened cold by a link did not claim focus on either TV in the run (the first Down moved the rail); opened from Home it did (earlier pass).
 - Library's "Remove from Continue" Undo lasts about four seconds; an adb dump takes longer, so a driver must tap it blind.
 - The Tonight evening's download control was not seen (no clean slot tonight).
+
+## Final re-pass 1.3.0 (Android)
+
+Real hardware only: Pixel 8a, Google TV (Dongle R 4K) and Fire TV (AFTKRT, light theme). One local debug build of this worktree (1.3.0-debug, `localcheck.sh android` exit 0 for compile and lintRelease, then `assembleDebug --no-daemon`), `adb install -r` on all three (data kept), muted launches, leases `pixel`, `androidtv`, `firetv` held by one process and released at the end. Frames: `docs/audit/2026-12/device-pass-android-final/` (jpg, 1080 max; every frame cited was opened and read). Owner data: `user.sqlite` copied off the Pixel first; Continue was never edited (The Lodger first, Jim and Me, Sam Shovel, Inferno I, Secret Council all present in `l01`); the Lodger's position moved from 0:04 to about 0:10 because the Resume link played it for seconds (paused at once). No sleep, lock, password, pattern or shade; nobody's app was killed (ours only was force-stopped on the TVs).
+
+| Step | Frame | Verdict |
+|---|---|---|
+| Home Resume and Continue (Pixel, cold) | `p01`, `p02` | PASS: Resume card (The Lodger, 31 min left), on-the-air hero, then the Continue shelf with minutes left |
+| Library Up next | `l01` | PASS: five rows, The Lodger first |
+| Search "Shows" and the Singles switch | `s01`, `s02` | PASS: Shows 1,267, single recordings 2,659 with its own decade and genre grid |
+| Join by code: junk and an unknown code | `j01`, `j02` | PASS: "That is not a code or an Ear Drama link." and "No reading with that code." in place, no dead tap |
+| Recorded ear drama: Play, Share, Save a copy, Read along | `m01` | PASS |
+| Share M4A | `m02` | PASS: the system sheet is "Sharing 1 file", "Phone Pass Knock.m4a" |
+| Add a script, parts, Direction, Done | `a03` | PASS |
+| A second ear drama signed out | `k01` | PASS (by design, Decision 099): "A second ear drama needs an account." with Sign in, Delete Phone Pass Knock, Clear this device; nothing was signed in |
+| Studio: mic check, take, Done | `t02`, `t03`, `t04` | PASS: Pixel 8a input meter and "No headphones, cues are shown, not played" on the first Start; the second Start recorded, "2 of 2", "Take 1 of 1", Done; the page reads Recorded with all parts "Tester - recorded". No extra take was added (3 takes, 478 KB, `l03`) |
+| Library, Making, "On this device" | `l03` | PASS: per-production rows with takes, size and Delete (not run) |
+| Radio download ask | `rd01`, `rd02` | PASS: icons on the stations with a clean slot, "1 episode, about 21 MB. Wi-Fi only." with Cancel (cancelled: over the size cap, nothing downloaded) |
+| Links `eardrama://radio`, `resume`, `record` | `rd01`, `dl2` | PASS: Stations opens; Resume plays the half-heard episode; Record selects the Record tab |
+| Link with the player open (G4, I037), before | `g4a` | FAIL, defect F1: with Now Playing up, `eardrama://radio` left the player on top |
+| Same, after the fix | `g4b` | PASS: Stations is seen, the player gave way to the mini player |
+| Google TV Home, first launch frame | `g01` (3 s: header and rail, no spinner), `g02` | PASS: no spinner under the header; ring on Listen live. Launch to first content on the debug build is still about 10 s (WaitTime 10349 ms), so the under-2 s contract is not measured |
+| Google TV Back keeps the item (episode list) | `h5` against `h2`, `h4` | PASS: the same episode row has the ring after Back from the episode page |
+| Google TV round focus ring on the add button | `h6` | PASS |
+| Google TV `eardrama://radio` | `l1` | PASS: Stations, ring on the first row |
+| Fire TV launch, ring | `f02` | PASS: Resume card with the ring; no spinner; first frame at 4 s already drawn; debug WaitTime 8797 ms |
+| Fire TV Back keeps the item | `x5`, `x7` | PASS: the third episode row (January 7, 1949) has the ring after Back from its page |
+| Fire TV Back chain | `x8`, `x9` | PASS: series page to episode page (`x8`) to Home (`x9`); one more Back leaves to the Fire launcher, no trap |
+| Home Back on a TV | `g07` (Google TV), `x9` (Fire TV) | As documented in PARITY: the scroll is kept but focus lands on the rail, not the card left (Home still claims its default) |
+
+### Defect found and fixed here
+
+- **F1 A Tab link did not close the player.** `AppRoot`'s inbox loop closed the player and room sheet for every request except `Tab` and `EndDoor`, so `eardrama://radio` (a Tab request that pushes Stations) and `eardrama://record` landed under Now Playing (G4, I037 stayed open for these two doors). The exclusion is now `EndDoor` only. Seen failing on the glass (`g4a`) and fixed (`g4b`). A Tab link on a TV whose Record door opens nothing also closes the player; that is the harmless side of the change.
+
+### Not covered or open
+
+- Join to a real room and a class code: no host on the bench; only the two refusals ran.
+- The cast step of a second ear drama (signed-in) and the sign-in sheets: not run (no sign-in by rule).
+- Launcher shortcuts: not long-pressed (a launcher tap carries no mute extra); the three `eardrama://` doors were run instead.
+- TV first content under 2 s: needs a release build; the debug build is 8 to 10 s on both TVs.
+- Stations: a station with nothing airing ("Comedy, Not in the catalog" in `g4b`) still shows the download control and asks "1 episode, about 28 MB" (`cm1`): a clean slot exists for it, so the control is honest; left as is.
+- A series page opened from an episode page claims no TV focus on either TV (the first Down moved the rail); known open (row J).
+- The test script "Final Pass Knock" was left as a kept script on the Pixel (it does not appear as an ear drama).
