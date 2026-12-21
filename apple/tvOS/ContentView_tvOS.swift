@@ -46,7 +46,9 @@ struct ContentView_tvOS: View {
             let left = Dictionary(episodes.compactMap { e in
                 ResumeCard.card(e, history.entry(for: e.id))?.leftText.map { (e.id, $0) }
             }, uniquingKeysWith: { first, _ in first })
+            LaunchDiag.mark("topshelf.publish begin")
             TopShelfSnapshot.publish(episodes, pageFaces: pageFaces, left: left)
+            LaunchDiag.mark("topshelf.publish end")
         }
     }
 
@@ -151,10 +153,12 @@ private struct ListenScreen_tvOS: View {
     /// before the catalog and the network are, so the first focus is on content at once.
     init() {
         let now = Date()
+        LaunchDiag.mark("home.init begin")
         let kept = HomeSnapshotStore.shared.read().rows(now: now)
         _shelves = State(initialValue: kept?.shelves ?? HomeShelves())
         _continuing = State(initialValue: kept?.continuing ?? [])
         _onAirLoad = State(initialValue: OnAirLoad.kept(now: now) ?? .loading)
+        LaunchDiag.mark("home.init snapshot=\(kept != nil) continuing=\(kept?.continuing.count ?? 0)")
     }
 
     /// The Continue rows still in progress, most recent first.
@@ -216,8 +220,12 @@ private struct ListenScreen_tvOS: View {
                 ProgressView()
             }
         }
+        .onAppear { LaunchDiag.mark("home.appear target=\(landingTarget) rows=\(continuing.count)") }
+        .onChange(of: landing) { _, new in LaunchDiag.mark("home.focus \(String(describing: new))") }
         .task(id: Key(date: RadioClock.localDate(now), attempt: attempt)) {
+            LaunchDiag.mark("onair.refresh begin")
             onAirLoad = await OnAirLoad.refreshed(over: onAirLoad, now: now)
+            LaunchDiag.mark("onair.refresh end ready=\(onAir != nil)")
         }
         .task {
             while !Task.isCancelled {
@@ -237,6 +245,7 @@ private struct ListenScreen_tvOS: View {
             day = loadedDay.years.years.isEmpty ? nil : loadedDay
             voices = await catalog.voices(limit: Self.voiceCount)
             loaded = true
+            LaunchDiag.mark("home.loaded")
         }
         .task(id: history.inProgressIDs.joined(separator: "\n") + "#\(catalog.loadKey)") {
             guard catalog.state == .ready else { return }
@@ -328,6 +337,7 @@ private struct ListenScreen_tvOS: View {
 
     /// Plays the episode from where it stopped and opens the player; one already on the player just opens it.
     private func play(_ episode: EpisodeRow) {
+        LaunchDiag.mark("press.play \(episode.id)")
         if player.item?.episode.id == episode.id {
             app.isPlayerPresented = true
         } else {
@@ -1333,8 +1343,8 @@ private struct NowPlaying_tvOS: View {
             if fader.hidden || RadioChrome.holds(tvFacts) { store.isPlayerPresented = false } else { fader.forceHide() }
         }
         .onChange(of: pauseFocused) { fader.wake(.remote, at: Date()) }
-        .onAppear { fader.start(at: Date()) }
-        .onDisappear { fader.stop() }
+        .onAppear { LaunchDiag.mark("nowplaying.appear"); fader.start(at: Date()) }
+        .onDisappear { LaunchDiag.mark("nowplaying.disappear"); fader.stop() }
         .task(id: fader.deadline) {
             guard let due = fader.deadline else { return }
             try? await Task.sleep(for: .seconds(max(0, due.timeIntervalSinceNow)))
@@ -1379,6 +1389,8 @@ private struct NowPlaying_tvOS: View {
         .background(Color.brandBackground.ignoresSafeArea())
         .defaultFocus($pauseFocused, true)
         .onPlayPauseCommand { player.togglePlayPause() }
+        .onAppear { LaunchDiag.mark("nowplaying.appear") }
+        .onDisappear { LaunchDiag.mark("nowplaying.disappear") }
         .fullScreenCover(isPresented: $transcriptOpen) {
             if let item = player.item, let url = item.episode.transcriptURL {
                 TranscriptScreen_tvOS(title: item.episode.displayTitle, url: url)

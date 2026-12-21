@@ -8,9 +8,11 @@ struct PlayEpisodeAction {
     let store: AppStore
 
     func callAsFunction(_ id: String, recording: Recording? = nil, presentPlayer: Bool = false) {
+        LaunchDiag.mark("play.request \(id)")
         Task {
             await catalog.whenReady()
             let detail = await catalog.episodeDetail(id)
+            LaunchDiag.mark("play.detail \(detail == nil ? "nil" : "ok")")
             if let refusal = PlayRefusal.message(detail: detail, recording: recording) {
                 store.playNotice = refusal
                 return
@@ -20,6 +22,7 @@ struct PlayEpisodeAction {
             player.isMuted = store.isMuted
             player.play(detail, recording: recording)
             if presentPlayer { store.isPlayerPresented = true }
+            LaunchDiag.mark("play.started present=\(presentPlayer)")
         }
     }
 }

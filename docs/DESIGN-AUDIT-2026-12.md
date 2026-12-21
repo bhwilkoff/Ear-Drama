@@ -1121,6 +1121,9 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
 ### Tick 85, 2026-12-20: the naming rule reaches the native clients (Decision 101; 1.2.87)
 - Android Search says "Shows", the queue says "Up next"; Apple queue and tvOS Search the same; "Show not found"; Mac "queue" lowercase. Apple plays check, build, radio, Android and bundle checks green on the branch before the merge.
 
+### Tick 86, 2026-12-20: the tvOS release pass; the swallowed Selects were the test tool (1.2.88)
+- Release build on the Apple TV: first focus about 8.7 s against the 2 s contract; the sidebarAdaptable tab view holds focus on its Home item (tvOS-DESIGN 2.1), an owner call. Of 80 single presses 27 did not play, all lost by the tool; a held connection delivered 30 of 30. `ATV.press` now holds one; `APP_LAUNCH_DIAG` kept env-gated.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

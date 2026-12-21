@@ -52,6 +52,7 @@ final class CatalogStore {
     func start() async {
         guard !started else { return }
         started = true
+        LaunchDiag.mark("catalog.start")
         watchNetwork()
         await refresher.recoverStaging()
         if let cached = await refresher.cachedDatabasePath(), open(cached, seed: false) {
@@ -62,7 +63,9 @@ final class CatalogStore {
         } else {
             state = .unavailable
         }
+        LaunchDiag.mark("catalog.refresh begin")
         await refresh()
+        LaunchDiag.mark("catalog.refresh end")
     }
 
     /// Foreground re-check, throttled by the refresher's TTL.
@@ -82,6 +85,7 @@ final class CatalogStore {
         database = db
         isSeed = seed
         state = .ready
+        LaunchDiag.mark("catalog.open seed=\(seed)")
         forwarding = db.forwarding()
         onForwarding?(forwarding)
         return true

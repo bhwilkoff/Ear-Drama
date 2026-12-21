@@ -249,15 +249,45 @@ class ATV:
         return False
 
     def press(self, key):
-        """One remote press, WARMED with power_state on the same connection. Refuses
-        to press into a sleeping TV (the press would be lost, the frame would lie).
-        Presses do NOT reset the TV's sleep timer."""
+        """One remote press on a connection held open for the run (atv_press_helper.py). The one-shot
+        `atvremote ... select` opened a fresh connection per press and about a third of its presses arrived
+        with a phase missing (2026-12-20 release pass), which an app cannot act on. Refuses to press into a
+        sleeping TV (the press would be lost, the frame would lie). Presses do NOT reset the TV's sleep timer."""
         if not self.available:
             return False, self.why_unavailable()
         if self.power_state() != "on":
             return False, "TV is not on — press refused"
-        r = self._run("power_state", key, timeout=40)
-        return r.returncode == 0, (r.stderr or r.stdout).strip()[-160:]
+        return self._helper_press(key)
+
+    def _helper_press(self, key):
+        if getattr(self, "_helper", None) is None or self._helper.poll() is not None:
+            helper = Path(__file__).resolve().parent / "atv_press_helper.py"
+            py = str(app_config.PYATV).replace("atvremote", "python")
+            self._helper = subprocess.Popen(
+                [py, str(helper), self.entry["address"], self.entry["pyatv_id"]],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+            first = self._helper.stdout.readline().strip()
+            if first != "ready":
+                self.close()
+                return False, f"press helper did not connect: {first or 'no answer'}"
+        try:
+            self._helper.stdin.write(key + "\n")
+            self._helper.stdin.flush()
+            answer = self._helper.stdout.readline().strip()
+        except (BrokenPipeError, OSError) as e:
+            self.close()
+            return False, f"press helper died: {e}"
+        return answer == "ok", answer
+
+    def close(self):
+        helper = getattr(self, "_helper", None)
+        self._helper = None
+        if helper is not None:
+            try:
+                helper.stdin.close()
+                helper.wait(timeout=5)
+            except (OSError, subprocess.SubprocessError):
+                helper.kill()
 
     def launch_app(self, bundle):
         """Bring an ALREADY-RUNNING app to the foreground without relaunching it —
