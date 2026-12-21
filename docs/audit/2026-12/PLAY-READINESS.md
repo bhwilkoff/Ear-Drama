@@ -52,12 +52,10 @@ Manifest text, `AndroidManifest.xml:5-13`, against `docs/store/play/data-safety-
 | POST_NOTIFICATIONS | asked once at first playback on 13+ (`NotificationAsk`), playback works if denied | VERIFIED text in PLAY-FIRST-RELEASE.md; behavior is code-read, not device-seen here |
 | RECORD_AUDIO | asked at Start recording, never at launch; optional (`uses-feature microphone required=false`, `:22`) | VERIFIED |
 | Data safety "voice recordings: shared" | in the draft, owner answers | OWNER |
-| AD_ID | Advertising ID answer is "No" | Before: relied on no library adding it. Now: the manifest carries `tools:node="remove"` on `com.google.android.gms.permission.AD_ID` (`:16`), so a transitive library cannot add it back. NOT VERIFIED in a built bundle: the cloud output should show nothing for `bundletool dump manifest --bundle app-release.aab | grep AD_ID`, and the merged manifest (`app/build/intermediates/merged_manifests/release/.../AndroidManifest.xml`) should not contain the permission. Neither play-services-auth nor play-services-cast-framework declares it (not read from the artifacts; the check settles it). |
+| AD_ID | Advertising ID answer is "No" | Manifest carries `tools:node="remove"` on the permission (`:16`). VERIFIED in the built release bundle (Bundle audit run 50701209868, `tools/bundle_audit.py`, `.github/workflows/bundle-audit.yml`): the string appears in no module manifest of the AAB and not in the merged manifest. |
 
 No location, contacts, SMS, call log, `QUERY_ALL_PACKAGES`, exact alarm, or full-screen intent permission is declared (manifest read in full).
-Library-merged permissions (VIBRATE from Media3, `USE_BIOMETRIC` / `USE_FINGERPRINT` from biometric, the Cast and
-Play services ones, `ACCESS_WIFI_STATE` from Cast, `RECEIVE_BOOT_COMPLETED` from WorkManager) are NOT VERIFIED until the
-merged manifest is read; none needs a Console form, but the list on the Console's App content page should be compared with it.
+Merged permissions, VERIFIED in the built release bundle (Bundle audit run 50701209868, `tools/bundle_audit.py`, `.github/workflows/bundle-audit.yml`): the merged release manifest has exactly 11 `uses-permission` entries: INTERNET, ACCESS_NETWORK_STATE, WAKE_LOCK, FOREGROUND_SERVICE, FOREGROUND_SERVICE_MEDIA_PLAYBACK, POST_NOTIFICATIONS, RECORD_AUDIO (all declared in the source manifest), plus RECEIVE_BOOT_COMPLETED (WorkManager), USE_BIOMETRIC and USE_FINGERPRINT (biometric) and `app.eardrama.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (AndroidX). No VIBRATE or ACCESS_WIFI_STATE reached the merge. None of the library ones needs a Console form. CI now fails on any permission outside that set.
 
 ## 4. Play policy checks
 
@@ -66,24 +64,8 @@ merged manifest is read; none needs a Console form, but the list on the Console'
   target Android 16 (API 36) or higher, with Android TV at 34; the August 31, 2026 date has passed. Met. Next step
   (API 37) follows the same yearly cadence; no action now. The secondary sites searched disagree on one "November 2026
   extension"; the live Console banner is the authority (owner reads it once at upload).
-- 64-bit: no `abiFilters` or `ndk` block anywhere in `android/**/*.kts`, so the bundle carries every ABI each library ships.
-  NOT VERIFIED that every native library has arm64-v8a: androidx.sqlite bundled (all four ABIs reported in the project
-  reports found by search) and onnxruntime-android (arm64-v8a and armeabi-v7a, x86, x86_64) are expected; the cloud
-  bundle listing (`tools/bundle_report.py`, or unzip the AAB `base/lib/` and `kokoro/lib/`) settles it.
-- 16 KB page size (required for apps targeting Android 15+, so for this target): no `.so` is committed
-  (`find android -name '*.so'` is empty); native code arrives only through two libraries.
-  - androidx.sqlite `sqlite-bundled` 2.7.1 (`libs.versions.toml`): NOT VERIFIED. Search found conflicting reports: one
-    project measured `libsqliteJni.so` 2.7.0 arm64 at LOAD alignment 0x4000; another thread says 2.7.0 used an older NDK
-    and that 2.8.0 moves to NDK 27 (a forum comment, not in the release notes at
-    https://developer.android.com/jetpack/androidx/releases/sqlite). Do not assume. The check on the cloud bundle:
-    `unzip -p app-release.aab base/lib/arm64-v8a/libsqliteJni.so | readelf -lW /dev/stdin | grep LOAD` and every `Align`
-    must be `0x4000` (16384) or larger. If not, bump to 2.8.x stable once released, or the latest 2.7 that passes.
-  - onnxruntime-android 1.31.1 (`:kokoro`, dynamic feature, `libs.versions.toml`): expected compliant; 16 KB support is
-    reported from 1.22.0 (https://github.com/microsoft/onnxruntime/issues/26228 and linked pull requests); 1.31.1 is
-    later. NOT VERIFIED in the built `kokoro` split; same readelf check over `kokoro/lib/arm64-v8a/*.so`.
-  - AGP 9.4.1 zip-aligns uncompressed `.so` files to 16 KB by default (not read from AGP's notes here: NOT VERIFIED; the
-    Play Console's pre-launch report and the readelf check settle it).
-  - PLAY-FIRST-RELEASE.md section 1 already lists this as a REPO-TODO needing an AAB; it still is.
+- 64-bit: no `abiFilters` or `ndk` block, so every ABI ships. VERIFIED in the built release bundle (Bundle audit run 50701209868, `tools/bundle_audit.py`, `.github/workflows/bundle-audit.yml`): `base` carries arm64-v8a, armeabi-v7a, x86 and x86_64 (libandroidx.graphics.path, libdatastore_shared_counter, libsqliteJni, 3 each); `kokoro` carries the same four ABIs (libonnxruntime, libonnxruntime4j_jni). arm64-v8a is present in both modules, and every armeabi-v7a library has an arm64-v8a twin.
+- 16 KB page size (required for apps targeting Android 15+): no `.so` is committed. VERIFIED in the built release bundle (Bundle audit run 50701209868, `tools/bundle_audit.py`, `.github/workflows/bundle-audit.yml`): all 20 native libraries in the AAB (all ABIs, both modules, including androidx.sqlite 2.7.1 `libsqliteJni.so` and onnxruntime 1.31.1 `libonnxruntime*.so`) have every PT_LOAD `p_align` >= 0x4000, read by an ELF parser over the bundle's bytes. No version bump was needed. Not proven by this check: how bundletool zip-aligns the `.so` files in the APKs Play derives (Play's pre-launch report and the Console warning settle that), and the audit's negative control (a planted 4 KB library fails) is in `tools/test_bundle_audit.py`.
 - Edge-to-edge and Android 15+ behavior: VERIFIED `enableEdgeToEdge()` (`MainActivity.kt:56`, comment `:54`), transparent
   system bars (`res/values/themes.xml:25-26`), insets consumed with `safeDrawing` in the screens that fill the window
   (`RadioModeStage.kt:115`, `JoinScreens.kt:189`) and `navigationBarsPadding` on sheets (`AccountRow.kt:102`).
@@ -93,6 +75,9 @@ merged manifest is read; none needs a Console form, but the list on the Console'
   or `resizeableActivity=false` lock exists (manifest read). Android 16 ignores such locks on large screens anyway.
 - Release hygiene already in the repo: R8 and resource shrinking (`build.gradle.kts:206-207`), upload signing from gradle
   properties, `allowBackup="false"` (owner call gd:G9 stands).
+
+- Size and numbers: VERIFIED in the built release bundle (Bundle audit run 50701209868, `tools/bundle_audit.py`, `.github/workflows/bundle-audit.yml`): base module 11.0 MB compressed (Play's limit 200 MB), whole bundle 75.2 MB, versionCode 35, targetSdk 36 (the last two read from `build.gradle.kts`, not from the binary manifest).
+- What the bundle audit cannot prove: the bundle is signed with a throwaway key made on the runner, so upload-key signing and Play App Signing are untested; the permission check reads the merged `uses-permission` list (from `merged_manifests/release`), and the AAB's own manifest is protobuf, scanned for strings only (AD_ID).
 
 ## 5. Teacher Approved
 
@@ -115,8 +100,7 @@ Made in this branch (small and safe):
 3. `tools/play_art.py`: `tv_banner()` and the 1280x720 asset.
 
 Needed, not done:
-1. Read the built bundle once: merged manifest permission list, `bundletool dump manifest | grep AD_ID`, readelf alignment
-   of `libsqliteJni.so` and the `:kokoro` libraries, ABI folders. Then correct the NOT VERIFIED lines above.
+1. DONE: the built bundle was read (Bundle audit, run 50701209868); the lines above are corrected.
 2. Voice download on a device with no Play Store: map `SplitInstallErrorCode.PLAY_STORE_NOT_FOUND` and
    `API_NOT_AVAILABLE` to "Voice downloads need Google Play, which this device does not have." in `CastUi.kt:487` and
    hide the Download voices button on a device where `GoogleApiAvailability` is not SUCCESS. Held: it touches the voices
