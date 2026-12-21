@@ -24,6 +24,13 @@ the owner's store items are done. Update the State column at each merge.
 | Stores | H12 sound pack upload and one URL line per client | all | DONE 1.2.63; hand-listen of 120 owed |
 | Release | bump 1.3.0, refresh FIX-LIST states, cold-start review on Fable after 2026-12-23 05:00 Mountain, submit with owner go-ahead | all | last |
 
+## Where it stands, 2026-12-21 03:30 Mountain (main 1.3.2, build 273): THE CUT IS UPLOADED
+
+1.3.2 is on TestFlight (iOS, macOS, tvOS; submit=false, run 50776509286) and Play internal (run 50776519646). Nothing is in review on either store.
+All lanes above are merged; every platform had a final device pass (Pixel, Google TV, Fire TV, Apple TV, Mac on glass; iPhone 12, Duo and iPad blocked by a Screen Time limit and UI Automation, so their tap flows are still unseen).
+Waiting on the owner: go-ahead to submit and promote; the App Limit and UI Automation; Play App access account and IARC terms; the nine calls listed in the 03:10 message (tvOS sidebar vs 2 s, red Delete row, Data safety, Streams only line, Mac Settings, allowBackup, Teacher Approved, minSdk 29, Watch stub).
+Still open for engineering when the owner answers: queue item 13, WL-38 state work, Apple al:F17-F29 rows, Android O2/O3/O5/O8, Back memory on Home/Search, the 120 sounds hand-listen, Play re-entry of release notes at release creation. Cold-start Fable review after 2026-12-23 05:00 Mountain.
+
 ## Where it stands, 2026-12-20 16:30 Mountain (main 1.2.76)
 
 FIX-LIST refreshed at 1.2.76: 470 findings; fixed on a device 39, fixed in code and unseen on a device 311, partial 31,
