@@ -336,3 +336,46 @@ Four more, each paid for by a run that did the wrong thing quietly:
   back by a release workflow) triggers no `push` workflows at all, including the deploy you wanted.
   Chain the deploy with `workflow_run` on the workflow that made the commit, and use `paths-ignore`
   for commits that genuinely should not deploy.
+
+---
+
+## 11. Local verification and its cost (owner, 2026-12-20)
+
+37 of 39 recent branch failures were an agent's first compile error, a lint warning, or a CI mutant whose
+`sed` no longer matched. Those are catchable before the push, so the owner lifted the cloud-only rule for them:
+*"keep track of how much resources you are using on my Mac and see what can be done locally and what needs to
+stay in the cloud."* `tools/localcheck.sh` is that step; `tools/prepush.sh` runs `all-changed` when Swift or
+Kotlin changed (`--no-local` skips it, `--quick` never runs it).
+
+**The guard** (before and after every run it prints load, free memory, free disk, and the xcodebuild, gradle and
+java counts). It refuses with exit 3 and "run it in the cloud instead" when load is over 8, free memory under
+20 percent, free disk under 15 GB, or another xcodebuild (or gradle client) is running; prepush then prints
+`NOT VERIFIED LOCALLY` and goes on. One local build at a time across all agents: a lock directory in the git
+common dir, a 10-minute wait, released by a trap. Nothing is ever killed; Android runs `--no-daemon` and never
+joins the owner's Android Studio daemon. Thresholds can be overridden by env for a measurement
+(`LC_MAX_LOAD`, `LC_MIN_FREE_PCT`, `LC_MIN_DISK_GB`).
+
+**What runs** (8-core, 8 GB Mac, Xcode 27.1, no simulator, no signing):
+
+| Check | Wall time | Peak load | Memory | Disk | Where |
+|---|---|---|---|---|---|
+| xcodegen + 45 mutant dry runs (sed still matches, file still parses) | about 15 s | low | small | none | local |
+| iOS build, cold | 46 s | 5.6 | free memory 41 to 28 percent | 0.4 GB | local |
+| macOS build, cold | 92 s | 6.6 | free 45 to 28 percent | 1.1 GB | local |
+| tvOS build, cold | 31 s | 6.6 | same | 0.2 GB | local |
+| all three Apple builds, total | 133 s | 6.6 | about 1.7 GB resident in the build tree | 1.5 GB (cleaned over 3 GB) | local |
+| Android `compileDebugKotlin` + `lintRelease`, repo heap sizes | 209 s (556 s then failed with the heaps capped) | 11.0 | free 59 to 28 percent, about 1.7 GB in the client tree, the Kotlin daemon is outside it | 1.4 GB | local |
+| macOS host tests, 338 tests (`apple` with `--tests`) | 81 s | 11.4 | 2.3 GB | 0.4 GB | local, opt in |
+
+Findings: capping the Gradle and Kotlin heaps made the Kotlin compiler run out of memory and take 9 minutes, so
+the script uses the repo's own sizes. The default thresholds refused every run on 2026-12-20 because the repo
+volume had 9.7 GB free (under 15): clear disk before expecting local runs. Android's peak load exceeds the
+guard's 8 while it runs, because the guard reads load only at the start.
+
+**Cloud only, and why:** the plays-check mutant stage (45 mutants, each a build and test: about 35 minutes); the
+device and XCUITest tiers (a real device, not this runner); the Android full unit suite and the Android
+mutants (heavy, and the cloud caches Gradle); the bundle audit (needs a release build); `apple-radio-check`,
+`web-fit` and every scheduled workflow. The macOS host tests are local but opt in: they launch the app host on
+the owner's desktop and pushed load to 11.
+Negative control: a planted type error in `apple/Core/Plays/MixFile.swift` fails the tvOS build, and one in
+`android/.../plays/PlayAudioMath.kt` fails `compileDebugKotlin`; both exit 1 (restored afterwards).
