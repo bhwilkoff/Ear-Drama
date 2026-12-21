@@ -35,6 +35,7 @@ import datetime, json, os, subprocess, sys, tempfile, time, urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import web_fixture, web_run  # noqa: E402
+import web_fit_ports  # noqa: E402
 
 SERIES = [('dragnet', 'Dragnet', '1949'), ('gunsmoke', 'Gunsmoke', '1952'), ('suspense', 'Suspense', '1942')]
 EPS = [{'id': f'{k}|{y}-0{i + 1}-0{i + 1}', 'title': None, 'series': k, 'seriesName': n, 'date': f'{y}-0{i + 1}-0{i + 1}',
@@ -192,10 +193,7 @@ def main():
                 "  self.send_response(200); self.send_header('content-type','application/json')\n"
                 "  self.send_header('content-length',str(len(body))); self.end_headers(); self.wfile.write(body)\n"
                 "S(('127.0.0.1',int(sys.argv[1])),functools.partial(H,directory=sys.argv[2])).serve_forever()\n")
-    port = 8300 + os.getpid() % 500
-    srv = subprocess.Popen([sys.executable, '-c', srv_code, str(port), work, data],
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    time.sleep(1)
+    srv, port = web_fit_ports.start_server(srv_code, work, data)
     state = {'dark': False, 'hist': False, 'view': 'home', 'live': True, 'out': []}
     orig = web_run.CDP.call
 

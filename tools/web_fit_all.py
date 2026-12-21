@@ -27,7 +27,7 @@ def arg(name, default=None):
 def main():
     widths, shots, only = arg('--widths'), arg('--shots'), arg('--only')
     timeout = int(arg('--timeout', '900'))
-    gates = sorted(g for g in glob.glob(os.path.join(TOOLS, 'web_fit_*.py')) if not g.endswith('web_fit_all.py'))
+    gates = sorted(g for g in glob.glob(os.path.join(TOOLS, 'web_fit_*.py')) if not g.endswith(('web_fit_all.py', 'web_fit_ports.py')))
     if only:
         want = set(only.split(','))
         gates = [g for g in gates if os.path.basename(g)[len('web_fit_'):-3] in want]

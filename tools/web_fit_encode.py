@@ -19,6 +19,7 @@ import base64, json, os, shutil, struct, subprocess, sys, tempfile, time, zlib  
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import webdrive  # noqa: E402
+import web_fit_ports  # noqa: E402
 
 PAGE = """<!doctype html><meta charset="utf-8"><title>encode</title>
 <script src="js/plays-core.js"></script><script src="js/plays-encode.js"></script>"""
@@ -225,10 +226,7 @@ def main():
     work = tempfile.mkdtemp(prefix='fit-encode-')
     os.symlink(os.path.join(ROOT, 'js'), os.path.join(work, 'js'))
     open(os.path.join(work, 'index.html'), 'w').write(PAGE)
-    port = 8800 + os.getpid() % 400
-    srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(port), '--bind', '127.0.0.1', '--directory', work],
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    time.sleep(1)
+    srv, port = web_fit_ports.start_static(work)
     problems = 0
 
     def say(good, what, detail=''):
@@ -236,7 +234,7 @@ def main():
         problems += 0 if good else 1
         print(('ok   ' if good else 'FAIL ') + what + (f'  {detail}' if detail else ''), flush=True)
 
-    b = webdrive.Browser(port=9400 + os.getpid() % 400, profile=os.path.join(work, 'profile'))
+    b = webdrive.Browser(port=0, profile=os.path.join(work, 'profile'))
     runs = []
     try:
         b.goto(f'http://127.0.0.1:{port}/index.html', settle=1.5)

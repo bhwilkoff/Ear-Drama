@@ -49,6 +49,7 @@ import base64, json, os, subprocess, sys, tempfile, time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import web_fixture  # noqa: E402
+import web_fit_ports  # noqa: E402
 from webdrive import Browser  # noqa: E402
 
 ITEM = 'abbottandcostelloshow%7C1949-02-03'
@@ -266,9 +267,7 @@ def serve():
     srv_code = ("import sys,http.server,functools\n"
                 "class H(http.server.SimpleHTTPRequestHandler):\n def log_message(self,*a): pass\n"
                 "http.server.ThreadingHTTPServer(('127.0.0.1',int(sys.argv[1])),functools.partial(H,directory=sys.argv[2])).serve_forever()\n")
-    port = 8300 + os.getpid() % 300
-    srv = subprocess.Popen([sys.executable, '-c', srv_code, str(port), work], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    time.sleep(1)
+    srv, port = web_fit_ports.start_server(srv_code, work)
     return work, port, srv
 
 
@@ -475,7 +474,7 @@ def main():
     args = sys.argv[1:]
     shots = args[args.index('--shots') + 1] if '--shots' in args else None
     work, port, srv = serve()
-    b = Browser(port=9500 + os.getpid() % 100, profile=os.path.join(work, 'prof'), headless=True)
+    b = Browser(port=0, profile=os.path.join(work, 'prof'), headless=True)
     b.ws.call('Page.addScriptToEvaluateOnNewDocument', {'source': STUB})
     problems = 0
     try:

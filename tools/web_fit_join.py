@@ -39,6 +39,7 @@ import base64, json, os, shutil, subprocess, sys, tempfile, time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import web_fixture, web_run  # noqa: E402
+import web_fit_ports  # noqa: E402
 
 WIDTHS = (375, 1440)
 BUNDLE = os.path.join(ROOT, 'catalog', 'plays', 'castable-scripts.json')
@@ -206,9 +207,7 @@ def main():
                 "class S(http.server.ThreadingHTTPServer):\n request_queue_size=256\n daemon_threads=True\n"
                 "class H(http.server.SimpleHTTPRequestHandler):\n def log_message(self,*a): pass\n"
                 "S(('127.0.0.1',int(sys.argv[1])),functools.partial(H,directory=sys.argv[2])).serve_forever()\n")
-    port = 8800 + os.getpid() % 400
-    srv = subprocess.Popen([sys.executable, '-c', srv_code, str(port), work], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    time.sleep(1)
+    srv, port = web_fit_ports.start_server(srv_code, work)
     base = f'http://127.0.0.1:{port}'
     host = f'127.0.0.1:{port}'
     print(f'script {script["id"]} ({len(script["lines"])} lines); QR frames {"decoded with zbarimg" if zbar else "NOT decoded: zbarimg is not installed"}')
@@ -249,7 +248,7 @@ def main():
                 t0 = time.time()
                 while not ev(f"!!({js})"):
                     if time.time() - t0 > secs:
-                        bad(f'{what} never appeared (page errors: {ev("JSON.stringify(window.__errors)")}; at {ev("location.search")}; calls {ev("JSON.stringify(window.__worker.slice(-4))")})'); shot('timeout'); return False
+                        bad(f'{what} never appeared (page errors: {ev("JSON.stringify(window.__errors)")}; at {ev("location.search")}; calls {ev("JSON.stringify(window.__worker.slice(-4))")}; state: {web_fit_ports.page_state(ev)})'); shot('timeout'); return False
                     time.sleep(0.2)
                 return True
 

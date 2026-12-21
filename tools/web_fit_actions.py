@@ -14,6 +14,7 @@ import json, os, subprocess, sys, tempfile, time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import web_fixture, web_run  # noqa: E402
+import web_fit_ports  # noqa: E402
 
 def routes():
     """The four pages, chosen from the live data (never pinned): the most downloaded series with a picture, a
@@ -84,9 +85,7 @@ def main():
                 "class S(http.server.ThreadingHTTPServer):\n request_queue_size=256\n daemon_threads=True\n"
                 "class H(http.server.SimpleHTTPRequestHandler):\n def log_message(self,*a): pass\n"
                 "S(('127.0.0.1',int(sys.argv[1])),functools.partial(H,directory=sys.argv[2])).serve_forever()\n")
-    port = 8300 + os.getpid() % 500
-    srv = subprocess.Popen([sys.executable, '-c', srv_code, str(port), work], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    time.sleep(1)
+    srv, port = web_fit_ports.start_server(srv_code, work)
     state = {'dark': False, 'out': [], 'start': False}
     orig = web_run.CDP.call
 

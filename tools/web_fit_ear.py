@@ -30,6 +30,7 @@ from urllib.parse import quote
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import web_run  # noqa: E402
+import web_fit_ports  # noqa: E402
 import web_fit_studio as FS  # noqa: E402
 
 WIDTHS = (320, 375, 768, 1440)
@@ -126,8 +127,7 @@ def arg(name, default):
     return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else default
 
 
-def site(port):
-    work = tempfile.mkdtemp(prefix='fit-ear-')
+def site(port, work):
     for f in os.listdir(ROOT):
         if f not in ('index.html', 'js', 'css', 'build', 'android', 'apple', 'docs', 'worker', 'windows', 'data') and not f.startswith('.'):
             os.symlink(os.path.join(ROOT, f), os.path.join(work, f))
@@ -157,8 +157,9 @@ def main():
         os.makedirs(shots, exist_ok=True)
     widths = [int(x) for x in arg('--widths', ','.join(map(str, WIDTHS))).split(',')]
     themes = arg('--themes', 'light,dark').split(',')
-    port = 8000 + os.getpid() % 400
-    work = site(port)
+    work = tempfile.mkdtemp(prefix='fit-ear-')
+    srv, port = web_fit_ports.start_server(SERVER, work)
+    site(port, work)
     broken = arg('--break', None)
     if broken:
         f, a, b, why = BREAKS[broken]
@@ -167,8 +168,6 @@ def main():
         open(os.path.join(work, f), 'w').write(src.replace(a, b))
         print(f'broken on purpose: {why}')
     base = f'http://127.0.0.1:{port}'
-    srv = subprocess.Popen([sys.executable, '-c', SERVER, str(port), work], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    time.sleep(1)
     problems = []
 
     def run(w, dark):
@@ -220,7 +219,7 @@ def main():
                 t0 = time.time()
                 while not ev(f"!!({js})"):
                     if time.time() - t0 > secs:
-                        bad(f'{what} never appeared (page errors: {ev("JSON.stringify(window.__errors || [])")})'); shot('timeout')
+                        bad(f'{what} never appeared (page errors: {ev("JSON.stringify(window.__errors || [])")}; state: {web_fit_ports.page_state(ev)})'); shot('timeout')
                         raise StopIteration
                     time.sleep(0.05)
 

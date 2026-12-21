@@ -17,6 +17,7 @@ import base64, json, os, subprocess, sys, tempfile, time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import web_run  # noqa: E402
+import web_fit_ports  # noqa: E402
 
 LIB = os.path.join(ROOT, 'catalog', 'out', 'plays-library')
 BUNDLE = os.path.join(ROOT, 'catalog', 'plays', 'castable-scripts.json')
@@ -111,9 +112,7 @@ def main():
                 "class S(http.server.ThreadingHTTPServer):\n request_queue_size=256\n daemon_threads=True\n"
                 "class H(http.server.SimpleHTTPRequestHandler):\n def log_message(self,*a): pass\n"
                 "S(('127.0.0.1',int(sys.argv[1])),functools.partial(H,directory=sys.argv[2])).serve_forever()\n")
-    port = 8800 + os.getpid() % 400
-    srv = subprocess.Popen([sys.executable, '-c', srv_code, str(port), work], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    time.sleep(1)
+    srv, port = web_fit_ports.start_server(srv_code, work)
     print(f'script {script["id"]} ({len(script["lines"])} lines)')
     problems = []
 
