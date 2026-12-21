@@ -202,6 +202,7 @@ struct EarDramaApp: App {
             }
         }
         .defaultSize(width: 1360, height: 820)
+        .restorationBehavior(.disabled)
         WindowGroup("Script", id: ReaderWindow_macOS.id, for: String.self) { $id in
             if let id {
                 ReaderWindow_macOS(scriptID: id)
