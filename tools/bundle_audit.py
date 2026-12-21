@@ -149,7 +149,7 @@ def check_ad_id(perms):
     return True, f"{AD_ID} appears in no manifest read"
 
 
-def check_permissions(declared, allowed):
+def check_permissions(perms, allowed):
     extra = sorted(p for p in perms if p not in allowed and not p.endswith(".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"))
     missing = sorted(p for p in allowed if p not in perms and p not in LIBRARY_PERMISSIONS)
     shown = ", ".join(sorted(perms))
