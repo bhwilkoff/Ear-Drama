@@ -613,27 +613,36 @@ struct StudioTransport: View {
     let model: StudioModel
     @State private var discarding = false
 
+    private func reviewRow(_ id: String, icons: Bool) -> some View {
+        let session = model.session
+        return HStack(spacing: Spacing.s2) {
+            Button { model.again(id) } label: {
+                ReviewLabel(title: "Again", symbol: "arrow.counterclockwise", icons: icons)
+            }
+            .buttonStyle(.play(.again))
+            .accessibilityIdentifier("studio-again")
+            Button {
+                if let take = session.production.chosenTake(for: id) { Task { await session.playWithCue(take) } }
+            } label: {
+                ReviewLabel(title: "With Cue", symbol: "play.fill", icons: icons)
+            }
+            .buttonStyle(.play(.way))
+            Button { model.keep() } label: {
+                ReviewLabel(title: "Keep", symbol: "checkmark", icons: icons)
+            }
+            .buttonStyle(.play(.ink))
+            .accessibilityIdentifier("studio-keep")
+        }
+    }
+
     var body: some View {
         let session = model.session
         Group {
             if case let .review(id) = session.phase {
-                HStack(spacing: Spacing.s2) {
-                    Button { model.again(id) } label: {
-                        Label("Again", systemImage: "arrow.counterclockwise").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.play(.again))
-                    .accessibilityIdentifier("studio-again")
-                    Button {
-                        if let take = session.production.chosenTake(for: id) { Task { await session.playWithCue(take) } }
-                    } label: {
-                        Label("With Cue", systemImage: "play.fill").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.play(.way))
-                    Button { model.keep() } label: {
-                        Label("Keep", systemImage: "checkmark").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.play(.ink))
-                    .accessibilityIdentifier("studio-keep")
+                // Icons while the three fit at their own width; words alone in a narrow column (a phone's landscape dock).
+                ViewThatFits(in: .horizontal) {
+                    reviewRow(id, icons: true)
+                    reviewRow(id, icons: false)
                 }
             } else if session.phase == .runReview {
                 let n = session.runTakes.count
@@ -1139,4 +1148,20 @@ struct StudioCommandItems: View {
     }
 }
 #endif
+
+/// One review button's words, with its glyph only when `icons`; fixed to its own width so a row that does not fit says so.
+private struct ReviewLabel: View {
+    let title: LocalizedStringKey
+    let symbol: String
+    let icons: Bool
+
+    var body: some View {
+        Group {
+            if icons { Label(title, systemImage: symbol) } else { Text(title) }
+        }
+        .lineLimit(1)
+        .fixedSize(horizontal: true, vertical: false)
+        .frame(maxWidth: .infinity)
+    }
+}
 #endif

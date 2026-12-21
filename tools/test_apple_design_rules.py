@@ -216,7 +216,7 @@ def main():
               "case .record: Color.brandRecord", "case .record: Color.semanticError", 1)}),
         ("Keep is an ink action", secondary_action_is_ink, swift,
          {**swift, "apple/Shared/StudioViews.swift":
-          swift["apple/Shared/StudioViews.swift"].replace("Button { model.keep() } label: {\n                        Label(\"Keep\", systemImage: \"checkmark\").frame(maxWidth: .infinity)\n                    }\n                    .buttonStyle(.play(.ink))", "Button { model.keep() } label: {\n                        Label(\"Keep\", systemImage: \"checkmark\").frame(maxWidth: .infinity)\n                    }\n                    .buttonStyle(.play(.way))", 1)}),
+          swift["apple/Shared/StudioViews.swift"].replace("ReviewLabel(title: \"Keep\", symbol: \"checkmark\", icons: icons)\n            }\n            .buttonStyle(.play(.ink))", "ReviewLabel(title: \"Keep\", symbol: \"checkmark\", icons: icons)\n            }\n            .buttonStyle(.play(.way))", 1)}),
         ("an empty Library keeps Account and the site pages",
          lambda t: library_empty_keeps_navigation(t, "LibraryScreen"), detail,
          detail.replace("            AccountRow()\n", "", 1)),

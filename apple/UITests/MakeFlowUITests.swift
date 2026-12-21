@@ -154,11 +154,17 @@ final class MakeFlowUITests: DeviceTestCase {
             sleep(3)
             snap(app, "\(tag)-take\(n)-recording")
             let stop = dock(app, ["Stop", "Cancel"])
-            if stop.exists { stage("ending the take with: \(stop.label)"); stop.tap() }
+            if stop.exists, !dock(app, ["Keep"]).exists { stage("ending the take with: \(stop.label)"); stop.tap() }
+            else { stage("the take had already ended (no Stop to press)") }
             sleep(3)
             snap(app, "\(tag)-take\(n)-after")
             let keep = dock(app, ["Keep"])
             if keep.waitForExistence(timeout: 5) { keep.tap(); sleep(2); snap(app, "\(tag)-take\(n)-kept") }
+            else if n < count {
+                // Line by line (the Duo remembers it) keeps the take and leaves the line current: Next moves on.
+                let next = app.buttons["Next Line"].firstMatch
+                if next.exists { stage("line by line: Next Line"); next.tap(); sleep(1) }
+            }
         }
     }
 
@@ -225,6 +231,48 @@ final class MakeFlowUITests: DeviceTestCase {
         if save.exists { save.tap(); sleep(20); snap(app, "short-8-saved") }
         let share = any(app, "recorded-share")
         if share.exists { share.tap(); sleep(6); snap(app, "short-9-share-sheet") }
+    }
+
+    /// D3 (1.2.48 pass): the round control read Cancel while the status row read Recording. The control is read by its own
+    /// identifier every half second after Record, on the first three lines; a Cancel beside a Recording row fails.
+    func testControlMatchesStatus() throws {
+        let app = start(["APP_START_PLAY": phone])
+        let record = app.buttons["Record This"].firstMatch
+        XCTAssertTrue(record.waitForExistence(timeout: 60))
+        record.tap()
+        let take = app.buttons["Take Part"].firstMatch
+        XCTAssertTrue(take.waitForExistence(timeout: 60))
+        take.tap()
+        let name = app.textFields["Your name"]
+        if name.waitForExistence(timeout: 5) { name.tap(); name.typeText("Tester"); app.alerts.buttons["Take Part"].firstMatch.tap() }
+        let begin = app.buttons["Start Recording"].firstMatch
+        XCTAssertTrue(begin.waitForExistence(timeout: 30))
+        begin.tap()
+        allowMicrophone()
+        let go = app.buttons["Start Recording"].firstMatch
+        _ = wait(go, "isEnabled == true", timeout: 15, "way on")
+        go.tap()
+        sleep(2)
+        var seen = Set<String>()
+        for n in 1...3 {
+            let ends = ["Record", "Stop", "Cancel", "Pause"]
+            let control = dock(app, ["Record"])
+            XCTAssertTrue(control.waitForExistence(timeout: 20), "the round control, line \(n)")
+            control.tap()
+            for i in 0..<16 {
+                let words = dock(app, ends).label
+                let status = label(app, "Recording \\d").exists
+                seen.insert("\(words)/\(status ? "status" : "no status")")
+                if words == "Cancel" && status { snap(app, "d3-mismatch-line\(n)-\(i)"); XCTFail("Cancel beside a Recording row, line \(n), \(Double(i) * 0.5) s") }
+                usleep(500_000)
+            }
+            snap(app, "d3-line\(n)-end")
+            let stop = dock(app, ["Stop"])
+            if stop.exists { stop.tap(); sleep(2) }
+            let keep = dock(app, ["Keep"])
+            if keep.waitForExistence(timeout: 5) { keep.tap(); sleep(2) }
+        }
+        stage("D3 control/status pairs seen: \(seen.sorted())")
     }
 
     /// Leaving mid-take (Home), coming back, and turning the phone: a take is kept and never resumes (PLAYS-DESIGN 4.7 rule 4).
