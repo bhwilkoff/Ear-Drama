@@ -152,7 +152,7 @@ fun AppRoot(
             val request = com.example.appname.navigation.ListenEntry.resolve(inbox.first(), container.user) { container.catalog.awaitDb() }
             inbox.removeAt(0)
             // A link is seen, so the player and the room sheet that cover the pages give way first.
-            if (request !is InboxRequest.Tab && request !is InboxRequest.EndDoor) {
+            if (request !is InboxRequest.EndDoor) {
                 playerOpen = false
                 roomSheet = false
             }

@@ -1124,6 +1124,9 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
 ### Tick 86, 2026-12-20: the tvOS release pass; the swallowed Selects were the test tool (1.2.88)
 - Release build on the Apple TV: first focus about 8.7 s against the 2 s contract; the sidebarAdaptable tab view holds focus on its Home item (tvOS-DESIGN 2.1), an owner call. Of 80 single presses 27 did not play, all lost by the tool; a held connection delivered 30 of 30. `ATV.press` now holds one; `APP_LAUNCH_DIAG` kept env-gated.
 
+### Tick 87, 2026-12-21: the final device pass of 1.3.0 (1.3.1)
+- Pixel, Google TV and Fire TV on glass: Home, Search Shows, Join refusals, mic check, a take, Recorded, M4A share, TV Back keeps the row, no spinner. One defect fixed: a Tab link left Now Playing on top (AppRoot.kt). Mac and Apple TV pass merged earlier (pill overlap and a stray Production window found, fix in flight). iPhone, Duo and iPad were blocked by a Screen Time limit and UI Automation; those flows stay unseen.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit
