@@ -248,7 +248,7 @@ fun SearchScreen(
                     }
                     val (shows, singles) = partitionShows(found.series)
                     if (shows.isNotEmpty()) {
-                        item(key = "series-h") { SectionHeader("Series") }
+                        item(key = "series-h") { SectionHeader("Shows") }
                         items(shows, key = { "s:" + it.key }) { row ->
                             SeriesListItem(row, onOpen = { onOpenSeries(row.key) })
                         }

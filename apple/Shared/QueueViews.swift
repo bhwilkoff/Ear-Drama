@@ -137,7 +137,7 @@ struct PlayerQueuePane: View {
     }
 
     private var queueSection: some View {
-        Section("Queue") {
+        Section("Up next") {
             if queued.isEmpty {
                 SectionCaption("Episodes you add play in this order, after the one that is playing.")
             }

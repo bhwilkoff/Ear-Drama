@@ -148,7 +148,7 @@ private final class ItemRig {
                               first: s.firstDate, last: s.lastDate, years: s.yearCounts, markYear: 1942)
                 ActionRow {
                     Button { } label: { Label("Play", systemImage: "play.fill") }.pageAction(primary: true)
-                    Button { } label: { ActionLabel(title: "Add to Queue", systemImage: "text.badge.plus") }.pageAction()
+                    Button { } label: { ActionLabel(title: "Add to queue", systemImage: "text.badge.plus") }.pageAction()
                     Button { } label: { ActionLabel(title: "Share", systemImage: "square.and.arrow.up") }.pageAction()
                 }
                 GrammarRow(visual: .window(show, name: "Suspense", genre: "mystery"), title: "Suspense", sub: facts)
