@@ -73,16 +73,19 @@ final class AccountStore {
     /// After the provider answers: trade its token at the Worker, send what the
     /// device kept while signed out (once), then read the account's rows.
     func signIn(provider: AccountProvider, idToken: String, nonce: String, appleUserID: String? = nil) async {
-        guard status == .signedOut else { return }
+        guard status == .signedOut else { SignInDiag.mark("signIn skipped: status is not signedOut"); return }
         isWorking = true
+        SignInDiag.mark("worker call start")
         do {
             _ = try await api.signIn(provider: provider, idToken: idToken, nonce: nonce, device: device,
                                      appleUserID: appleUserID)
+            SignInDiag.mark("worker call ok")
             forgetAccountState()
             status = .signedIn(provider)
             isWorking = false
             await sync()
         } catch {
+            SignInDiag.mark("worker call failed \(SignInDiag.describe(error))")
             isWorking = false
             report(error)
         }
@@ -101,6 +104,9 @@ final class AccountStore {
     func report(_ error: Error) {
         if let worker = error as? WorkerError {
             lastError = worker.message
+        } else if (error as NSError).domain == "com.apple.AuthenticationServices.AuthorizationError", (error as NSError).code == 1000 {
+            // Apple's own sheet could not reach Apple (seen on the Duo after Touch ID, 2026-12-21): the app was never handed a token.
+            lastError = "Apple could not connect. Try again."
         } else {
             lastError = "Sign-in did not finish."
         }

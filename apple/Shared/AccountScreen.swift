@@ -61,25 +61,31 @@ struct AccountStatusSection: View {
 struct AppleSignInButton: View {
     @Environment(AccountStore.self) private var account
     @State private var nonce = SignInNonce.make()
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         SignInWithAppleButton(.signIn) { request in
             nonce = SignInNonce.make()
             request.requestedScopes = []
             request.nonce = SignInNonce.sha256Hex(nonce)
+            SignInDiag.mark("apple request built, scene \(scenePhase)")
         } onCompletion: { result in
             switch result {
             case .success(let authorization):
                 guard let r = AppleAuthorization.result(from: authorization), let token = r.identityToken else {
+                    SignInDiag.mark("apple success but no identity token")
                     account.report(WorkerError.badResponse)
                     return
                 }
+                SignInDiag.mark("apple success, \(SignInDiag.claims(of: token))")
                 let raw = nonce
                 Task { await account.signIn(provider: .apple, idToken: token, nonce: raw, appleUserID: r.user) }
             case .failure(let error):
+                SignInDiag.mark("apple failure \(SignInDiag.describe(error)), canceled=\(AppleAuthorization.isCanceled(error)), scene \(scenePhase)")
                 if !AppleAuthorization.isCanceled(error) { account.report(error) }
             }
         }
+        .onChange(of: scenePhase) { _, phase in SignInDiag.mark("scene \(phase)") }
     }
 }
 

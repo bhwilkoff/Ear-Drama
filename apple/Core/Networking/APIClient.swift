@@ -376,6 +376,7 @@ actor APIClient {
             request.httpBody = try WorkerJSON.encoder().encode(body)
         }
         let (data, status) = try await send(request)
+        if path.hasPrefix("/v1/auth") { SignInDiag.mark("worker \(path) answered \(status)\(200...299 ~= status ? "" : " " + String(decoding: data.prefix(160), as: UTF8.self))") }
         guard 200...299 ~= status else {
             struct Problem: Decodable { let error: String? }
             throw WorkerError.http(status: status, code: (try? JSONDecoder().decode(Problem.self, from: data))?.error)
@@ -389,6 +390,7 @@ actor APIClient {
         do {
             (data, response) = try await session.data(for: request)
         } catch {
+            SignInDiag.mark("transport error on \(request.url?.path ?? "?"): \(SignInDiag.describe(error))")
             throw WorkerError.transport
         }
         guard let http = response as? HTTPURLResponse else { throw WorkerError.badResponse }
