@@ -22,6 +22,8 @@ final class AccountStore {
     private(set) var lastSync: Date?
     private(set) var lastError: String?
     private(set) var isWorking = false
+    /// The provider of the last sign-in attempt, so Try Again asks the same one.
+    private(set) var lastAttempt: AccountProvider?
 
     @ObservationIgnored let api: APIClient
     @ObservationIgnored private let history: ListeningHistory
@@ -62,6 +64,10 @@ final class AccountStore {
         } else {
             status = .signedOut
         }
+        if status != .unavailable, let draw = LaunchDoors.current.accountDraw {
+            status = .signedOut
+            if draw == "error" { report(NSError(domain: "com.apple.AuthenticationServices.AuthorizationError", code: 1000)) }
+        }
     }
 
     var isSignedIn: Bool { if case .signedIn = status { true } else { false } }
@@ -98,6 +104,12 @@ final class AccountStore {
         } catch {
             report(error)
         }
+    }
+
+    /// A new sign-in attempt clears the last one's error, so what shows under the buttons is this attempt's.
+    func beginAttempt(_ provider: AccountProvider) {
+        lastError = nil
+        lastAttempt = provider
     }
 
     /// A sign-in the provider refused or the person abandoned halfway.

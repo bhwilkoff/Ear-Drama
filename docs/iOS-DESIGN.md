@@ -329,11 +329,33 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   Block "show from the middle of the screen without an anchor"; the Text
   sheet stood 650 pt wide and two-thirds empty.
 - **§3.6d A control keeps a phone's measure.** A full-width button or bar
-  in a regular-width card is at most 375 pt wide, leading (the Account
-  page's Sign in with Apple and Google), and sign-in buttons share one
-  height (44 pt) and corner (`Radius.control`). *Why:* an 800 pt sign-in
-  bar reads as a banner, and Google's bordered capsule stood 58 pt tall
-  and round beside Apple's 44 pt rectangle.
+  in a regular-width card is at most 375 pt wide, leading. **The sign-in
+  buttons are never in a card** (owner 2026-12-21: *"the login page that
+  has the login with apple or login with google looks quite malformed
+  because the buttons are small within a large box. You need to redesign
+  and fix the login and prove it end to end."*): `SignInButtons` is one
+  column, Sign in with Apple first and Sign in with Google under it at the
+  same width, height (50 pt, the height of Apple's own sheet buttons: a
+  primary action, not a row's 44 pt control; 30 pt on the Mac, where the
+  system draws Apple's button at its own height whatever its frame) and corner (`Radius.control`),
+  as wide as its place up to 375 pt and **centered** wherever it stands
+  (the Account page, the sheets that ask for an account). Under the pair, a
+  spinner while the Worker answers, else the last error in the error color
+  with its icon and, under it, **Try Again** (`SignInRetryButton`: the
+  same request once more, Apple's through a controller, or Google's when
+  Google failed; Apple's sheet sometimes answers "Could Not Connect" in
+  bursts, AKAuthenticationError -7034, and the next attempt goes through).
+  The buttons stay enabled above it; each new attempt clears the old line. On the Account page the column
+  stands on the page itself, a clear row with no separator, under one
+  caption (the merge, §4.10). *Why:* inside a grouped Section each button
+  was a row, so a wide card held two small buttons pinned left with a
+  hairline between them (Duo open, 2026-12-21). *Replaced* 2026-12-21:
+  "at most 375 pt wide, leading (the Account page's Sign in with Apple and
+  Google), and sign-in buttons share one height (44 pt)". Earlier *why*,
+  kept: an 800 pt sign-in bar reads as a banner, and Google's bordered
+  capsule stood 58 pt tall and round beside Apple's rectangle. Check:
+  `SignInScreenUITests` (drawn with `APP_ACCOUNT_DRAW`, which never touches
+  the stored session).
 - **§3.6e A column beside a pane keeps its own margins.** A fixed column
   beside a detail pane (the cast sheet beside a part, `ProductionScreen`,
   375 pt: a phone's width, the view it is on a phone) gives every row
@@ -724,8 +746,11 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   "Not available" with the row disabled and no error. An empty Library
   keeps the row under its empty state (§7.4). The row pushes
   `Route.account` (`AccountScreen`, `apple/Shared/AccountScreen.swift`):
-  signed out, the system `SignInWithAppleButton` first and "Sign in with
-  Google" under it (App Review 4.8: Apple wherever Google is); signed
+  signed out, one caption, "What this device has played is kept and added
+  to your account." (the web sheet's words: the merge is a fact nobody can
+  see), then §3.6d's column: the system `SignInWithAppleButton` first and
+  "Sign in with Google" under it (App Review 4.8: Apple wherever Google
+  is), centered on the page with no card; signed
   in, the provider, Last sync, the last error in the error color when
   there is one, Sync Now, then Sign Out and Delete Account. Delete
   Account asks first in a confirmation dialog that says what goes

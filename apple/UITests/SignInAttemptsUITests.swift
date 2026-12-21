@@ -109,9 +109,16 @@ final class SignInAttemptsUITests: DeviceTestCase {
                 attach(app, "attempt\(attempt)-no-button")
                 continue
             }
-            mark("attempt \(attempt): tap")
+            // After a failure the page offers Try Again under the error line (iOS-DESIGN §3.6d): press that, as a person would.
+            let retry = app.buttons["Try Again"]
             let t0 = Date()
-            button.tap()
+            if retry.exists, retry.isHittable {
+                mark("attempt \(attempt): Try Again (error on screen: \(app.staticTexts["Apple could not connect. Try again."].exists))")
+                retry.tap()
+            } else {
+                mark("attempt \(attempt): tap")
+                button.tap()
+            }
 
             // The system sheet is another process; it shows as a springboard-hosted element or a sheet over the app.
             var sheetAfter: Double?

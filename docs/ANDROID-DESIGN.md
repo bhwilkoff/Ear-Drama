@@ -657,11 +657,17 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   "Syncing", or "Not synced yet", or the last error in the error color
   with the `error` haptic. A build whose ids are placeholders shows the
   row unclickable with "Sign-in is not set up in this build." and no
-  error. The row opens a `ModalBottomSheet`: signed out, "Sign in with
+  error. The row opens a `ModalBottomSheet`: signed out, "Sign in to sync",
+  the merge line ("What this device has played is kept and added to your
+  account.", the web's and Apple's words, iOS-DESIGN §3.6d, 2026-12-21; a
+  sheet opened at a moment says its reason instead), then two full-width
+  `FilledTonalButton`s of one size, "Sign in with
   Google" (Credential Manager, a Google ID token with a raw nonce) and
   "Sign in with Apple" (Apple's web authorization in a Custom Tab, no
   scope, returning through `eardrama.org/auth/apple/` to
-  `eardrama://oauth/apple`, DEEP_LINKS.md), each only when configured;
+  `eardrama://oauth/apple`, DEEP_LINKS.md), each only when configured,
+  then a failed attempt's line and **Try again** (`OutlinedButton`, the
+  same provider once more);
   signed in, the sync line, the last error, Sync now, Sign out, and
   Delete account, which asks first in an `AlertDialog` ("Delete your
   account?") and, for an Apple account, goes back through Apple for the

@@ -118,6 +118,22 @@ Found wrangler's login expired. Added `tools/cf.sh`, which hands wrangler the ow
 <!-- Append-only. Format: state found -> work done -> state left. Keep the
      two newest here; roll older ones word for word into docs/SESSION-LOG.md. -->
 
+**2026-12-21: the sign-in page redesigned (1.3.3, build 274).** Owner: *"the login page that has the login
+with apple or login with google looks quite malformed because the buttons are small within a large box. You
+need to redesign and fix the login and prove it end to end."* Found: `SignInButtons` was a `Group` inside a
+List Section, so each button became a row: a wide card on the open Duo held two 44 pt buttons pinned left
+with a hairline between them. Done: iOS-DESIGN §3.6d rewritten first (no card; one centered column up to
+375 pt; Apple then Google at one height, 50 pt, 30 pt on the Mac where the system draws Apple's button at
+its own height; spinner or the error line under the pair, the buttons the retry, a new attempt clears the
+line, then Try Again: the same request once more, Apple's through a controller); the merge caption (the web's words) above the pair on Apple, tvOS and Android; tvOS a centered column
+with no row platter; web's column fills the sheet up to 375px with Google drawn at its width.
+`APP_ACCOUNT_DRAW=signedOut|error` (DEBUG) draws the page signed out in memory, so frames never sign anyone
+out; `SignInScreenUITests` checks one width, one height, Apple first, the error under the pair. Seen: the
+open Duo and the iPhone 12 (`SignInScreenUITests` passed; whole-display frames), the Mac (light and dark), Ben
+Bedroom (Try Again focusable once the column left the List), the Pixel 8a, Chrome at 1280 and 375. One real
+Apple sign-in on the Duo from the new page went through on the first attempt in 17 s. Left: the iPad was locked;
+Duo folded unseen; Try Again pressed after a real failure unseen (none came); Android's Try again unseen.
+
 **2026-11-23: a $0.00 stack.** Owner: *"We should optimize all of the repositories so that we can
 continue to ensure we have a $0.00 stack for every app"* and *"We should not be anywhere close to the
 limits on any plan if we are using them correctly."* Found: the read room's poll fallback asked every
@@ -134,15 +150,3 @@ new test seen to fail on the old code (worker 4, `read.test.js` 62 polls a minut
 asks in 10 minutes and a missing `receive`); worker 487/487, three new mutants caught, web PASS, Kotlin
 `ReadRoomTest` 23/23, Swift `ReadCoreTests`+`ReadRecordTests` 21/21 (macOS, unsigned). Left: merely
 fixed, not verified on a device or in production; the Worker needs a deploy.
-
-**2026-10-22: the repository.** Owner: *"Alright, I think we are ready to
-make a copy of the Universal App Template for Ear Drama and port over the full
-set of research and information that we have done in this repository."* Made
-`bhwilkoff/Ear-Drama` (public) from the template the same day it was brought
-up to date with Archive Watch (template audit 2026-10-22). Moved the research
-and `catalog/` from Archive Watch's `claude/radio-drama-research-lpvgea` branch
-with their history (`git filter-repo`: 51 commits, the data stripped from every
-one), joined the split data parts into the `catalog-2026-10-21` Release (every
-part matched the branch's SHA256SUMS; the database opens with the counts its
-README states), applied the renames in research 10 §3, and set the identity
-(`app.eardrama`, "Ear Drama", eardrama.org). Left: green; see Current state.

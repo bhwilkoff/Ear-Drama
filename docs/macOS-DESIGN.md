@@ -221,7 +221,8 @@ only here:
 - **§4.4 The account is Library's last row**, as on iOS
   (`docs/iOS-DESIGN.md` §4.10), pushed in the detail column: not a
   Settings scene (§2.3 holds; an account is not a preference) and not a
-  menu item. Sign in with Google opens the system's web authentication
+  menu item. Signed out it is iOS-DESIGN §3.6d's centered column, never a
+  card. Sign in with Google opens the system's web authentication
   sheet (`ASWebAuthenticationSession`, PKCE, no third-party package). Sign Out asks about this Mac's
   listening (Decision 099; iOS-DESIGN §4.10's dialog and merge rule, "on This Mac").
 - **§4.6 A person** is iOS's `PersonScreen` (`docs/iOS-DESIGN.md`

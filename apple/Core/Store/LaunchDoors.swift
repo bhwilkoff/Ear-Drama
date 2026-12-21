@@ -81,6 +81,10 @@ import Foundation
 /// - APP_APPEARANCE=light | dark: the whole app in that appearance, for light and dark frames on a device whose
 ///   own setting is not changed
 ///
+/// - APP_ACCOUNT_DRAW=signedOut | error: the Account page drawn signed out (and with Apple's "could not connect"
+///   error under the buttons), in memory only: the stored session is not touched, so frames of the sign-in page
+///   never sign the owner out (iOS-DESIGN §3.6d)
+///
 /// DEBUG-only: in a Release build `current` is always empty, so every door is a
 /// no-op in production. Doors never touch the router directly; they are posted
 /// to the AppStore inbox and consumed by RootView like any other deep link.
@@ -124,6 +128,7 @@ struct LaunchDoors: Sendable, Equatable {
     var browseScope: String?
     var radio: String?
     var appearance: String?
+    var accountDraw: String?
 
     var isEmpty: Bool { self == LaunchDoors() }
 
@@ -185,7 +190,8 @@ struct LaunchDoors: Sendable, Equatable {
             playPicks: Self.picks(environment["APP_PLAY_PICKS"]),
             browseScope: environment["APP_BROWSE_SCOPE"].flatMap { $0.isEmpty ? nil : $0 },
             radio: environment["APP_RADIO"].flatMap { $0.isEmpty ? nil : $0 },
-            appearance: environment["APP_APPEARANCE"].flatMap { ["light", "dark"].contains($0) ? $0 : nil }
+            appearance: environment["APP_APPEARANCE"].flatMap { ["light", "dark"].contains($0) ? $0 : nil },
+            accountDraw: environment["APP_ACCOUNT_DRAW"].flatMap { ["signedOut", "error"].contains($0) ? $0 : nil }
         )
     }
 

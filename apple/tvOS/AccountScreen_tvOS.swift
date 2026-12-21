@@ -11,22 +11,49 @@ struct AccountScreen_tvOS: View {
     @State private var confirmSignOut = false
 
     var body: some View {
+        Group {
+            if account.status == .signedOut {
+                signedOut
+            } else {
+                list
+            }
+        }
+        .navigationTitle("Account")
+        .modifier(DeleteAccountModifier(isPresented: $confirmDelete))
+    }
+
+    /// Signed out: one centered column on the page, not a List row (iOS-DESIGN §3.6d, tvOS-DESIGN §4.9). A row that
+    /// holds a SwiftUI button takes the focus itself and lights up whole, a white box around the column.
+    private var signedOut: some View {
+        VStack(spacing: Spacing.s6) {
+            Text(AccountSyncText.mergeLine)
+                .foregroundStyle(Color.brandTextMuted)
+            AppleSignInButton()
+                .signInWithAppleButtonStyle(.white)
+                .frame(width: 560, height: 90)
+            if account.isWorking {
+                ProgressView()
+            } else if let error = account.lastError {
+                Label(error, systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(Color.semanticError)
+                SignInRetryButton(google: nil)
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, Spacing.s8)
+        .focusSection()
+        .disabled(account.isWorking)
+    }
+
+    private var list: some View {
         List {
             switch account.status {
             case .unavailable:
                 Text("Sign-in is not available.")
                     .foregroundStyle(Color.brandTextMuted)
             case .signedOut:
-                Section {
-                    AppleSignInButton()
-                        .signInWithAppleButtonStyle(.white)
-                        .frame(width: 560, height: 90)
-                    if let error = account.lastError {
-                        Label(error, systemImage: "exclamationmark.triangle")
-                            .foregroundStyle(Color.semanticError)
-                    }
-                }
-                .disabled(account.isWorking)
+                EmptyView()
             case .signedIn(let provider):
                 AccountStatusSection(provider: provider)
                 Section {
@@ -37,8 +64,6 @@ struct AccountScreen_tvOS: View {
                 .disabled(account.isWorking)
             }
         }
-        .navigationTitle("Account")
-        .modifier(DeleteAccountModifier(isPresented: $confirmDelete))
     }
 }
 #endif

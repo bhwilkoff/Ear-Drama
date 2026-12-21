@@ -264,7 +264,10 @@ The only shapes; a new one needs a new rule.
 - **§4.9 The account** is the foot of Library, as on iOS
   (`docs/iOS-DESIGN.md` §4.10), never a tab and never at first launch.
   The row pushes `AccountScreen_tvOS`: signed out, Sign in with Apple
-  only; signed in, the provider, Last sync, the last error, Sync Now,
+  only, in one centered column on the page, never a List row (iOS-DESIGN
+  §3.6d, 2026-12-21: a row holding a SwiftUI button takes the focus and
+  lights up whole, a white box around the column): the merge caption, the button, then a spinner or the last
+  error with Try Again under it; signed in, the provider, Last sync, the last error, Sync Now,
   Sign Out (which asks about this TV's listening, §4.12a item 4), and Delete Account behind a confirmation. Sign in with
   Google is not on the TV yet: `ASWebAuthenticationSession` does not
   exist on tvOS, and the TV's Google path is a phone hand-off (a code on
