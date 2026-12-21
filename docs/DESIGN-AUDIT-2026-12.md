@@ -1083,6 +1083,22 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   (a release gate would mean editing appstore-build.yml, which gets held), gz:G16 Top Shelf expiry, gz:G31 resize UI
   test, al:F34 dormant stubs, am:A34 four record-button forms. Nothing seen on a device; no VoiceOver pass.
 
+### Tick 82, 2026-12-20: the Mac and Apple TV pass found two launch-time crashes (1.2.84)
+- **tvOS quit at launch** since 1.2.53: `ScriptImport.swift` used a bare `canImport(PDFKit)`; the tvOS SDK has the
+  headers but the box has no framework, so dyld killed the app ("Library not loaded: PDFKit"); now
+  `canImport(PDFKit) && !os(tvOS)` with guard `tools/test_tvos_no_pdfkit.py` in prepush. **The Mac studio aborted
+  the app** when a studio window opened ("No Observable object of type AudioPlayer"): `StudioCommandItems` is built
+  in a `Commands` body, which has no environment; the player is now passed in, guard
+  `tools/test_commands_no_environment.py`. The Mac cast column collapsed to about 137 pt: both panes of
+  `ProductionWindow_macOS` take `maxHeight: .infinity`. Neither crash was caught by CI: only a device found them.
+- Passed on glass: Mac single studio at 1360, Run-Up from the menu, Search (Shows then Single recordings), Stations
+  Download ask ("Download 2 episodes? About 56.9 MB. Wi-Fi only."), transport folded at 1180 and unfolded at 1400,
+  Controls > Download Episode; Apple TV: Resume first focus, show and episode pages, Search with words, Back,
+  offline Home, Top Shelf Continue faces. Open: Now Playing and its options row never drew on the TV after Select
+  (cause not found; `APP_AUTOPLAY` also leaves the page up), narrow-window studio, sign-out words, "On this device"
+  on the Mac, the Top Shelf label tile, time to first focus (debug "under about 8 s"; release owed), the harness
+  `atv_run.py` passes on the Top Shelf's text while the app is not frontmost.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit
