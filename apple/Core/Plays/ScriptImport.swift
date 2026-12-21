@@ -9,7 +9,7 @@
 
 import Compression
 import Foundation
-#if canImport(PDFKit)
+#if canImport(PDFKit) && !os(tvOS)
 import PDFKit
 #endif
 
@@ -616,7 +616,7 @@ nonisolated enum ScriptImport {
 
     /// The lines of every page in reading order, as PDFKit finds them; a PDF with no text layer is a scan.
     static func pdfText(_ data: Data) throws -> String {
-        #if canImport(PDFKit)
+        #if canImport(PDFKit) && !os(tvOS)
         guard let doc = PDFDocument(data: data), !doc.isLocked else { throw Failure.unreadable }
         var pages: [String] = []
         for i in 0..<doc.pageCount { if let s = doc.page(at: i)?.string { pages.append(s) } }

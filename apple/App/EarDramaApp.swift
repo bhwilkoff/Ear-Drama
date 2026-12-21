@@ -156,7 +156,7 @@ struct EarDramaApp: App {
         .commands {
             GoCommands_macOS(store: store)
             PlaybackCommands_macOS(player: player, store: store, downloads: downloads, room: room, queue: queue)
-            RecordingCommands_macOS()
+            RecordingCommands_macOS(player: player)
             CastingCommands_macOS()
             ScriptCommands_macOS(store: store)
             ReaderCommands_macOS()

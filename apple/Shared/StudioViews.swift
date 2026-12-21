@@ -1095,8 +1095,7 @@ struct StudioInspector: ViewModifier {
 /// The Recording menu for a studio window; disabled, never hidden. The keys (Space, J, K, R, Return) are the reader's own key handling, never a menu key (macOS-DESIGN §5.3).
 struct StudioCommandItems: View {
     let studio: StudioModel
-
-    @Environment(AudioPlayer.self) private var player
+    let player: AudioPlayer
 
     var body: some View {
         Button("Microphone…") { studio.recheck(force: true) }

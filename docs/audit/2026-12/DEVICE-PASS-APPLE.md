@@ -142,3 +142,63 @@ iPad Pro 12.9 (5th generation), bench name `ipad`, UI Automation on, muted, real
 Seen and not changed: in portrait the production page keeps its left column (about 600 pt) beside a nearly empty "Choose a part" pane; wasted width, no defect. The iPad's quiet room moved the meter within 10 s in all three runs after the first; the dead-microphone message did not appear.
 
 Result: after the fixes `MakeFlowUITests` 5 of 5 on the iPad (last run, build 248); once in a full run `testInterruptions` was killed (above) and passed alone.
+
+
+## Mac and Apple TV 2026-12-20 (1.2.79)
+
+Debug builds of 1.2.79 from this worktree: tvOS on Ben Bedroom (`atv`, found asleep, woken, left on), macOS run from `build/dd-mac` (the owner's Mac idle for over an hour at the start; AX presses and keys into the app only, no pointer; window-only captures by `screencapture -l <id>`). All muted; the Mac studio ran on `APP_STUDIO_STUB=1` (no microphone). Frames carry the `mactv-` prefix in `device-pass-apple/`.
+
+### Defects found, cause, fix
+
+| Id | Defect | Cause | Fix |
+|---|---|---|---|
+| T1 | The tvOS debug build quit at launch ("Library not loaded: PDFKit", dyld); the harness read it as a silent death and rebooted the TV twice | `ScriptImport.swift` (Core, built on tvOS) used `#if canImport(PDFKit)`; the tvOS SDK has the headers, the box has no framework | `canImport(PDFKit) && !os(tvOS)` in both places; `tools/test_tvos_no_pdfkit.py` (in `prepush.sh`) fails on any bare `canImport(PDFKit)`. Seen on the box: the build then launches and draws Home |
+| M1 | Mac: opening a studio window aborted the app ("No Observable object of type AudioPlayer found", crash report `EarDrama-2026-12-20-183156.ips`, `MainMenuItemHost.requestUpdate`) | `StudioCommandItems` is built inside `RecordingCommands_macOS` (a `Commands` body has no environment) and read `@Environment(AudioPlayer.self)` | the player is passed in (`RecordingCommands_macOS(player:)`, `StudioCommandItems(studio:player:)`); `tools/test_commands_no_environment.py` (in `prepush.sh`), negative control run on the old text. After: studio open, Recording menu built, Recording > Run-Up pressed, no abort |
+| M2 | Mac production window at the default size: the cast column drew only its header card, about 137 pt tall, centered in a 720 pt window (`mactv-mac-cast-before-collapsed`); AX read the whole split view as 960 x 137 | `HSplitView` took its children's ideal height and `.frame(minHeight: 520)` does not stretch it | `maxHeight: .infinity` on both panes of `ProductionWindow_macOS`; after: the cast column fills the window (`mactv-mac-cast-after-1360`, `mactv-mac-studio-1360`) |
+
+### Mac
+
+| Step | Frame | Verdict |
+|---|---|---|
+| Production window, default size (960 x 720) | `mactv-mac-cast-before-collapsed` | M2, fixed |
+| Production window at 1360 x 820 (cast sheet left, "Choose a part" right) | `mactv-mac-cast-after-1360` | pass after M2 |
+| Take Part (name alert), then the single studio window: cast sheet, scenes list, page, inspector | `mactv-mac-studio-1360` | pass after M1; four columns at 1360, the scenes column mostly empty. A narrow window was not set (the restored size was 1360); not tested |
+| Start Recording (stub), modes Run through / Line by line / Step, round Record | `mactv-mac-studio-started` | pass |
+| Recording menu, Run-Up (menu press; the Shift-Command-R key itself was not typed) | menu pressed, "Recording 0:02" read in the inspector | pass |
+| Close the window mid-take | window closed, app alive, no abort | pass for no crash; "close keeps the take" NOT verified: the stub records no file |
+| Search with words ("murder") | `mactv-mac-search-words` | pass: Shows, then Single recordings, then Plays and Characters. Seen, not changed: the "Show more" link sits alone in the right column beside the last single recording |
+| Library | `mactv-mac-library` | pass; no "On this device" section (nothing downloaded: empty sections are absent) and Account reads "Not signed in"; the sign-out words were not reachable |
+| Stations | `mactv-mac-stations` | pass: the Download menu lists only Comedy (tonight's slots are unclaimed, so no Tonight entry) |
+| Stations > Download > Comedy: the ask | `mactv-mac-stations-download-ask` | pass: "Download 2 episodes? About 56.9 MB. Wi-Fi only." Cancel, Download. Cancelled |
+| Transport bar at 1180 pt (folded) | `mactv-mac-transport-1180` | pass: speed, Sleep, AirPlay and More |
+| More menu | `mactv-mac-transport-more-menu` | pass: Level volume, SharePlay, Radio, Add to queue, Share, On the air; no Next story entry because there is no next story |
+| Transport bar at 1400 pt (unfolded) | `mactv-mac-transport-1400-downloaded` | pass: every control is drawn |
+| Controls > Download Episode | greyed on an unclaimed episode (Beyond the Grave); enabled on a LibriVox part, which downloaded 17.8 MB at once with no ask (single episode) | pass; the file was removed again with Remove Download (confirm dialog), `Download` is back |
+
+Left behind on the Mac: nothing running (the debug app was quit by its pid); the muted play may have added "Part 1 Chapter 1" to the listening history of the app container (`APP_SCRATCH` covers only scripts and productions).
+
+### Apple TV
+
+Found asleep. Every `atv_run.py` scenario of this pass PASSED on text that was the Top Shelf on the tvOS home screen ("Continue"), because the app launched alive but not frontmost: the harness's `app_alive` check cannot tell. Frames below were taken by hand after `launch_app` brought the app forward, and each was read.
+
+| Step | Frame | Verdict |
+|---|---|---|
+| Launch (before the T1 fix) | tvOS home screen with the Top Shelf's Continue row | T1, fixed |
+| Home, first focus | `mactv-tv-home-resume-first` | pass: Resume (Play) is the first focus in the hero, then Listen Live, All Stations, Surprise; Continue below |
+| Radio: Tonight and Stations | `mactv-tv-stations` | pass: Tonight in 1948 card first, genre stations, date line, the schedule credit; no Download on the TV |
+| Show page | `mactv-tv-show-page` | pass: Play first and lifted, Follow, genre chip, the run strip, the Wikipedia blurb with "From Wikipedia" |
+| Episode page | `mactv-tv-episode-page` | pass: Play with the length, Add to queue, Share, the show card, On the air faces |
+| Search, "murder" typed by pyatv `text_set` | `mactv-tv-search-words-shelves`, `-episodes` | pass: Shows shelf, then Single recordings, then Episodes, then Automatic transcript |
+| Back | Menu from Search opened the sidebar; Menu at Home left to the tvOS home screen | pass (system layers) |
+| Offline Home (`APP_FORCE_OFFLINE`, the network untouched) | `mactv-tv-offline-home` | pass: "You are offline.", no Resume or Listen Live, focus on All Stations |
+| Top Shelf | `mactv-tv-topshelf-after-play` | pass: Continue shows the faces of the episodes, the one just played first. No label tile was reachable |
+| Now Playing and its options row (labels then icons) | none | **OPEN, not reached**: pressing Select on Resume or on the episode's Play started the episode (Continue showed "23 min left" afterwards) but no Now Playing was ever drawn (frames at 2, 7 and 13 s showed the page; Menu left the app). `APP_AUTOPLAY` also left the page up. Cause not found; the player is presented through `store.isPlayerPresented` in `PlayEpisodeAction`. Next pass: print the value on press |
+| Time to first focus (debug) | six seconds after `launch_app` the frame was complete with the Resume focus | the capture takes about three seconds, so this is "under about eight seconds" on a debug build, not a measurement; release timing is still owed |
+
+Left on the TV: on, at the tvOS home screen, the app terminated by pid (and none running). The TV had been rebooted twice by the harness's launch-death rule during the T1 failure.
+
+### Harness notes
+
+- `atv_run.py` scenarios can pass while the glass shows the tvOS home screen. Fronting by `launch_app` is not checked after a relaunch with `--terminate-existing`; a pass needs the app's own text, not the Top Shelf's "Continue".
+- `tools/bench.json` is gitignored and absent in a fresh worktree: copy it from the main checkout.
+- The Mac app is sandboxed: `APP_DOOR_FILE` must live in `~/Library/Containers/app.eardrama/Data/tmp/`, never `/tmp`.

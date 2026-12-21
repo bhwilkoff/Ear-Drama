@@ -415,7 +415,7 @@ struct ProductionWindow_macOS: View {
             HSplitView {
                 CastSheet(production: production, script: script, open: { open($0, line: nil) },
                           replace: { open($0, line: $1) })
-                    .frame(minWidth: 280, idealWidth: 320, maxWidth: 380)
+                    .frame(minWidth: 280, idealWidth: 320, maxWidth: 380, maxHeight: .infinity)
                 Group {
                     if let recording {
                         ScriptReaderView(scriptID: production.scriptID, startLine: recording.line, studio: recording.target)
@@ -426,7 +426,7 @@ struct ProductionWindow_macOS: View {
                                    replacing: replacing)
                     }
                 }
-                .frame(minWidth: 640, maxWidth: .infinity)
+                .frame(minWidth: 640, maxWidth: .infinity, maxHeight: .infinity)
             }
             .frame(minHeight: 520)
             .navigationTitle(production.title)
@@ -441,12 +441,13 @@ struct ProductionWindow_macOS: View {
 
 /// The recording commands, for the focused studio window; disabled, never hidden, with none.
 struct RecordingCommands_macOS: Commands {
+    let player: AudioPlayer
     @FocusedValue(\.studio) private var studio
 
     var body: some Commands {
         CommandMenu("Recording") {
             if let studio {
-                StudioCommandItems(studio: studio)
+                StudioCommandItems(studio: studio, player: player)
             } else {
                 Button("Record") {}.disabled(true)
             }
