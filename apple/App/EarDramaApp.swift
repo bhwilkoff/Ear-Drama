@@ -26,6 +26,8 @@ struct EarDramaApp: App {
     #endif
 
     init() {
+        LaunchDiag.mark("app.init")
+        LaunchDiag.watchMain()
         #if DEBUG && (os(iOS) || os(macOS))
         if SoundPass.asked { Task { @MainActor in await SoundPass.run() } }
         #endif
@@ -272,11 +274,12 @@ struct RootView: View {
         platformRoot
             .tint(Color.brandSecondary)
             .task { await catalog.start() }
-            .task { await account.start() }
+            .task { await account.start(); LaunchDiag.mark("account.start end") }
             #if os(iOS) || os(macOS)
             .task { await plays.relay.kick() }
             #endif
             .onChange(of: scenePhase) { _, phase in
+                LaunchDiag.mark("scene.\(phase)")
                 if phase == .active { Task { await catalog.refresh() } }
                 #if os(iOS) || os(macOS)
                 // Relay across time: takes waiting for a receiver are tried again when the app comes forward; a backgrounded app asks nothing.

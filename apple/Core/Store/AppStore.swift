@@ -139,7 +139,7 @@ final class AppStore {
 
     /// Player-level mute. A door launch sets it (APP_MUTE); the player reads
     /// it, so a harness run is silent unless it opts in.
-    var isMuted = false
+    var isMuted = LaunchDiag.enabled
 
     /// The intent inbox: deep links and test doors are POSTED here and
     /// consumed by RootView once foregrounded.

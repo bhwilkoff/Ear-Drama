@@ -99,6 +99,7 @@ nonisolated final class HomeSnapshotStore: @unchecked Sendable {
     }
 
     func read() -> HomeSnapshot {
+        if LaunchDiag.coldHome { return HomeSnapshot() }
         lock.lock()
         defer { lock.unlock() }
         return load()
