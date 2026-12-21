@@ -1130,6 +1130,10 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
 ### Tick 88, 2026-12-21: the two Apple defects the final pass found (1.3.2)
 - tvOS: the now-playing pill is its own row above the page, so scrolled Search chips no longer slide under it or lose focus to it (tvOS-DESIGN 5.4). Mac: the Production window is never restored, so a gone ear drama no longer reopens as "Ear drama not found". A source-guard test covers both; the pill is unseen on the real box until the next check.
 
+### Tick 89, 2026-12-21: the sign-in page, and what the Duo's failed sign-ins were (1.3.3)
+
+Owner: "I had to try to login on my iphone duo 4 times" and "the login page ... looks quite malformed because the buttons are small within a large box." Frames showed Apple's own sheet failing after Touch ID ("Could Not Connect"); the app's system-log capture named `AKAuthenticationError -7034` returned to akd by Apple's servers, in bursts (5 of 6 attempts failed in two bursts, then the same build passed 12 of 12): not our request, entitlement or Worker. The app now says "Apple could not connect. Try again." with a Try Again button. The signed-out page is one centered column (iOS-DESIGN §3.6d), Apple then Google at one size, on every platform; one real Apple sign-in on the Duo went through on the first tap over the new page. Unproven: iPad, Duo folded, a Try Again pressed after a real failure, Android's Try again seen. Branches signin-investigate and signin-redesign merged.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

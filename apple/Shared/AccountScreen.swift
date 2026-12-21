@@ -63,10 +63,44 @@ struct AppleSignInButton: View {
     @State private var nonce = SignInNonce.make()
     @Environment(\.scenePhase) private var scenePhase
 
+    #if DEBUG
+    @State private var probe = AppleAuthorization()
+    #endif
+
     var body: some View {
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["APP_SIGNIN_PATH"] == "controller" {
+            // Probe only: the same request through an ASAuthorizationController this view holds, to separate the
+            // SwiftUI button from the request.
+            Button("Sign in with Apple") {
+                let raw = SignInNonce.make()
+                SignInDiag.mark("controller request built, scene \(scenePhase)")
+                Task {
+                    do {
+                        let r = try await probe.request(nonceHash: SignInNonce.sha256Hex(raw))
+                        guard let token = r.identityToken else { SignInDiag.mark("controller success, no token"); return }
+                        SignInDiag.mark("controller success, \(SignInDiag.claims(of: token))")
+                        await account.signIn(provider: .apple, idToken: token, nonce: raw, appleUserID: r.user)
+                    } catch {
+                        SignInDiag.mark("controller failure \(SignInDiag.describe(error))")
+                        SignInDiag.dumpAuthLog(seconds: 60)
+                        if !AppleAuthorization.isCanceled(error) { account.report(error) }
+                    }
+                }
+            }
+        } else {
+            systemButton
+        }
+        #else
+        systemButton
+        #endif
+    }
+
+    private var systemButton: some View {
         SignInWithAppleButton(.signIn) { request in
             nonce = SignInNonce.make()
             request.requestedScopes = []
+            account.beginAttempt(.apple)
             request.nonce = SignInNonce.sha256Hex(nonce)
             SignInDiag.mark("apple request built, scene \(scenePhase)")
         } onCompletion: { result in
@@ -82,10 +116,49 @@ struct AppleSignInButton: View {
                 Task { await account.signIn(provider: .apple, idToken: token, nonce: raw, appleUserID: r.user) }
             case .failure(let error):
                 SignInDiag.mark("apple failure \(SignInDiag.describe(error)), canceled=\(AppleAuthorization.isCanceled(error)), scene \(scenePhase)")
+                SignInDiag.dumpAuthLog()
                 if !AppleAuthorization.isCanceled(error) { account.report(error) }
             }
         }
         .onChange(of: scenePhase) { _, phase in SignInDiag.mark("scene \(phase)") }
+    }
+}
+
+/// Try Again, under a failed sign-in's error line (iOS-DESIGN §3.6d): the same request once more, Apple's through a
+/// controller this view holds (the system button cannot be pressed from code), or Google's when Google failed. Apple's
+/// own sheet sometimes answers "Could Not Connect" in bursts (AKAuthenticationError -7034, 2026-12-21), and the next
+/// attempt goes through.
+struct SignInRetryButton: View {
+    @Environment(AccountStore.self) private var account
+    @State private var apple = AppleAuthorization()
+    let google: (() async -> Void)?
+
+    var body: some View {
+        Button { Task { await retry() } } label: {
+            Label("Try Again", systemImage: "arrow.clockwise")
+        }
+    }
+
+    private func retry() async {
+        if account.lastAttempt == .google, let google {
+            await google()
+            return
+        }
+        account.beginAttempt(.apple)
+        let raw = SignInNonce.make()
+        SignInDiag.mark("retry request built")
+        do {
+            let r = try await apple.request(nonceHash: SignInNonce.sha256Hex(raw))
+            guard let token = r.identityToken else {
+                account.report(WorkerError.badResponse)
+                return
+            }
+            SignInDiag.mark("retry success, \(SignInDiag.claims(of: token))")
+            await account.signIn(provider: .apple, idToken: token, nonce: raw, appleUserID: r.user)
+        } catch {
+            SignInDiag.mark("retry failure \(SignInDiag.describe(error))")
+            if !AppleAuthorization.isCanceled(error) { account.report(error) }
+        }
     }
 }
 
@@ -167,9 +240,19 @@ struct AccountScreen: View {
                 Text("Sign-in is not available.")
                     .foregroundStyle(Color.brandTextMuted)
             case .signedOut:
+                // No card (iOS-DESIGN §3.6d): the buttons stand on the page, centered, a phone wide.
                 Section {
-                    // A phone's width at most (iOS-DESIGN §3.6d): at regular width an 800 pt sign-in bar reads as a banner.
-                    SignInButtons().frame(maxWidth: 375, alignment: .leading)
+                    VStack(spacing: Spacing.s4) {
+                        Text(AccountSyncText.mergeLine)
+                            .font(TypeRamp.caption)
+                            .foregroundStyle(Color.brandTextMuted)
+                            .multilineTextAlignment(.center)
+                        SignInButtons()
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, Spacing.s2)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
                 }
             case .signedIn(let provider):
                 AccountStatusSection(provider: provider)
@@ -189,38 +272,51 @@ struct AccountScreen: View {
     }
 }
 
-/// Signed out: Apple's button first, Google under it (App Review 4.8), and
-/// the last error. The account screen's, and Start Recording's (PLAYS-DESIGN
-/// §2.3: sharing and a second production need an account).
+/// Signed out: Apple's button first, Google under it at the same size (App Review 4.8), then the last error
+/// or the work in progress. One column, a phone wide at most and centered wherever it stands (iOS-DESIGN §3.6d):
+/// the Account page, Start Recording's second ear drama (PLAYS-DESIGN §2.3), Classes, inviting, taking a part.
 struct SignInButtons: View {
     @Environment(AccountStore.self) private var account
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @Environment(\.colorScheme) private var colorScheme
 
+    /// A phone's measure, and the height of Apple's own sheet buttons: a primary action, not a list row's 44 pt control.
+    /// The Mac draws Apple's button at its own 30 pt whatever frame it is given, so Google's matches it there.
+    static let width: CGFloat = 375
+    #if os(macOS)
+    static let height: CGFloat = 30
+    #else
+    static let height: CGFloat = 50
+    #endif
+
     var body: some View {
-        Group {
+        VStack(spacing: Spacing.s3) {
             AppleSignInButton()
                 .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
-                .frame(height: 44)
+                .frame(height: Self.height)
                 .clipShape(RoundedRectangle(cornerRadius: Radius.control))
             if account.isGoogleAvailable {
-                // The same 44 pt height and corner as Apple's button above it: a page's secondary control
-                // (the bordered capsule stood 58 pt tall and round beside Apple's rectangle).
-                Button { Task { await signInWithGoogle() } } label: {
-                    Text("Sign in with Google").frame(maxWidth: .infinity)
-                }
-                .pageAction()
+                Button("Sign in with Google") { Task { await signInWithGoogle() } }
+                    .buttonStyle(SignInPairStyle(height: Self.height))
             }
-            if let error = account.lastError {
+            if account.isWorking {
+                ProgressView()
+            } else if let error = account.lastError {
                 Label(error, systemImage: "exclamationmark.triangle")
+                    .font(TypeRamp.body)
                     .foregroundStyle(Color.semanticError)
+                    .multilineTextAlignment(.center)
+                SignInRetryButton(google: account.isGoogleAvailable ? { await signInWithGoogle() } : nil)
+                    .pageAction()
             }
         }
+        .frame(maxWidth: Self.width)
         .disabled(account.isWorking)
     }
 
     private func signInWithGoogle() async {
         guard let clientID = account.googleClientID else { return }
+        account.beginAttempt(.google)
         let request = GoogleAuthRequest(clientID: clientID)
         do {
             let callback = try await webAuthenticationSession.authenticate(
@@ -236,6 +332,25 @@ struct SignInButtons: View {
         } catch {
             account.report(error)
         }
+    }
+}
+
+/// Google's button drawn to Apple's measure beside it: the same height and corner, bordered (the page's secondary look).
+private struct SignInPairStyle: ButtonStyle {
+    let height: CGFloat
+    @Environment(\.isEnabled) private var enabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Radius.control)
+        configuration.label
+            .font(TypeRamp.bodyStrong)
+            .lineLimit(1)
+            .foregroundStyle(Color.brandText)
+            .frame(maxWidth: .infinity, minHeight: height)
+            .background(Color.brandSurfaceAlt, in: shape)
+            .overlay { shape.strokeBorder(Color.brandBorder, lineWidth: 1) }
+            .contentShape(shape)
+            .opacity(enabled ? (configuration.isPressed ? 0.8 : 1) : 0.4)
     }
 }
 #endif

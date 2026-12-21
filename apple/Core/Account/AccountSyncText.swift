@@ -6,6 +6,10 @@ enum AccountSyncText {
     /// too) and what stays (owner, 2026-11-21: who recorded what goes, the ear dramas stay).
     static let deleteMessage = "Your synced history, queue, follows, recordings, and parts are deleted from the server. Ear dramas made with others stay. Listening on this device stays."
 
+    /// Signed out, above the sign-in buttons: the merge, a fact nobody can see by looking (the web sheet's words,
+    /// WEB-DESIGN §4.11).
+    static let mergeLine = "What this device has played is kept and added to your account."
+
     static func line(_ last: Date, now: Date = .now, calendar: Calendar = .current, locale: Locale = .current) -> String {
         var style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
         if calendar.isDate(last, inSameDayAs: now) {

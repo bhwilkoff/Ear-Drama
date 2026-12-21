@@ -41,8 +41,21 @@ class Accounts(
     /** Why the last sign-in or deletion did not finish, until the next attempt. */
     val notice: StateFlow<String?> = _notice
 
+    /** The provider of the last sign-in attempt ("google" or "apple"), so Try again asks the same one. */
+    var lastAttempt: String? = null
+        private set
+
+    /** Try again under a failed sign-in's line (iOS-DESIGN §3.6d): the same provider once more. */
+    fun retrySignIn(activity: Activity) {
+        when (lastAttempt) {
+            "google" -> signInWithGoogle(activity)
+            "apple" -> signInWithApple(activity)
+        }
+    }
+
     fun signInWithGoogle(activity: Activity) {
         if (!config.googleReady) return
+        lastAttempt = "google"
         verb {
             val token = GoogleSignIn.token(activity, config.googleWebClientId)
             worker.signIn("google", token.idToken, token.nonce, device)
@@ -52,6 +65,7 @@ class Accounts(
 
     fun signInWithApple(activity: Activity) {
         if (!config.appleReady) return
+        lastAttempt = "apple"
         startApple(activity, forDeletion = false)
     }
 

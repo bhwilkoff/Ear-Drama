@@ -1947,8 +1947,14 @@ web app follows today.
     the status caption ("Synced 3:42 PM", "Syncing", "Offline", or "Sync
     failed 3:42 PM" in the error color), and a Sync now icon button.
   - **The sheet, signed out**: Sign in with Apple, then Google's own
-    button, and one caption: what this device has played is kept and
-    added to the account (the merge, below). **The sheet, signed in**:
+    button, one column filling the sheet up to 375px, both at its width
+    (Google's drawn at the column's measured width, its limit 400px;
+    iOS-DESIGN §3.6d, owner 2026-12-21: *"the buttons are small within a
+    large box"*; *replaced*: Apple 280px and Google 280px, left), a failed
+    sign-in's line under it with **Try again** when Apple failed (Apple's popup
+    once more; Google's own button cannot be pressed from code), and one
+    caption: what this device has played is kept and added to the account
+    (the merge, below). **The sheet, signed in**:
     Signed in with, Last sync, Last error (only when there is one), Sync
     now, Sign out, and Delete account, which asks first with `confirm()`.
   - **Sign out asks about this device's listening** (Decision 099, owner 2026-12-18: *"Signing out asks whether

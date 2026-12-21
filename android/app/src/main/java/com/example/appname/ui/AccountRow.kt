@@ -83,7 +83,7 @@ fun AccountRow(modifier: Modifier = Modifier) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AccountSheet(accounts: Accounts, onDismiss: () -> Unit, why: String = "Sign in to sync", remove: Pair<String, () -> Unit>? = null) {
+private fun AccountSheet(accounts: Accounts, onDismiss: () -> Unit, why: String = SIGN_IN_TO_SYNC, remove: Pair<String, () -> Unit>? = null) {
     val activity = LocalActivity.current
     val account by accounts.account.collectAsState()
     val running by accounts.sync.running.collectAsState()
@@ -105,7 +105,9 @@ private fun AccountSheet(accounts: Accounts, onDismiss: () -> Unit, why: String 
             val current = account
             if (current == null) {
                 Text(why, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-                notice?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                // The merge, a fact nobody can see (iOS-DESIGN §3.6d, WEB-DESIGN §4.11: the same words); a sheet asked
+                // for at a moment (taking a part) says its reason instead.
+                if (why == SIGN_IN_TO_SYNC) Text(MERGE_LINE, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (!television && activity != null) {
                     if (accounts.config.googleReady) {
                         FilledTonalButton(onClick = { accounts.signInWithGoogle(activity) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
@@ -116,6 +118,13 @@ private fun AccountSheet(accounts: Accounts, onDismiss: () -> Unit, why: String 
                         FilledTonalButton(onClick = { accounts.signInWithApple(activity) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                             Text("Sign in with Apple")
                         }
+                    }
+                }
+                // The failed attempt's line under the buttons, then Try again (iOS-DESIGN §3.6d).
+                notice?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                if (notice != null && accounts.lastAttempt != null && !television && activity != null) {
+                    OutlinedButton(onClick = { accounts.retrySignIn(activity) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                        Text("Try again")
                     }
                 }
                 remove?.let { (title, run) -> OutlinedButton(onClick = run, modifier = Modifier.fillMaxWidth()) { Text("Delete $title") } }
@@ -180,6 +189,9 @@ private fun AccountSheet(accounts: Accounts, onDismiss: () -> Unit, why: String 
         )
     }
 }
+
+private const val SIGN_IN_TO_SYNC = "Sign in to sync"
+private const val MERGE_LINE = "What this device has played is kept and added to your account."
 
 private fun signedInWith(account: StoredAccount): String =
     if (account.provider == "apple") "Signed in with Apple" else "Signed in with Google"

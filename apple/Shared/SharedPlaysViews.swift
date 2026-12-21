@@ -17,7 +17,7 @@ struct InviteSignInSheet: View {
         NavigationStack {
             VStack(spacing: Spacing.s4) {
                 Text("Inviting needs an account.")
-                SignInButtons().frame(maxWidth: 320)
+                SignInButtons()
             }
             .padding(Spacing.s6)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -698,7 +698,7 @@ struct ClassDoors: View {
                         .font(TypeRamp.bodyStrong)
                         .multilineTextAlignment(.center)
                     if catalog.isOnline {
-                        SignInButtons().frame(maxWidth: 320)
+                        SignInButtons()
                     } else {
                         Label(Connectivity.offlineLine, systemImage: "wifi.slash")
                             .font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)

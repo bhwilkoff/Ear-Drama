@@ -355,7 +355,7 @@ struct SecondDramaRefusal: View {
                 .font(TypeRamp.bodyStrong)
                 .multilineTextAlignment(.center)
             if catalog.isOnline {
-                if account.status == .signedOut { SignInButtons().frame(maxWidth: 320) }
+                if account.status == .signedOut { SignInButtons() }
             } else {
                 Label(Connectivity.offlineLine, systemImage: "wifi.slash")
                     .font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)

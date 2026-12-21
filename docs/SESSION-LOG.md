@@ -5,6 +5,18 @@ research branch, before Ear Drama had its own repository; paths in them are the
 old ones (`radio-catalog/` is now `catalog/`, `docs/research/radio/` is
 `docs/research/`, `RADIO-DRAMA.md` is `RESEARCH.md`).
 
+**2026-10-22: the repository.** Owner: *"Alright, I think we are ready to
+make a copy of the Universal App Template for Ear Drama and port over the full
+set of research and information that we have done in this repository."* Made
+`bhwilkoff/Ear-Drama` (public) from the template the same day it was brought
+up to date with Archive Watch (template audit 2026-10-22). Moved the research
+and `catalog/` from Archive Watch's `claude/radio-drama-research-lpvgea` branch
+with their history (`git filter-repo`: 51 commits, the data stripped from every
+one), joined the split data parts into the `catalog-2026-10-21` Release (every
+part matched the branch's SHA256SUMS; the database opens with the counts its
+README states), applied the renames in research 10 §3, and set the identity
+(`app.eardrama`, "Ear Drama", eardrama.org). Left: green; see Current state.
+
 ### 2026-10-17 — research for a public-domain radio drama app (nothing built)
 
 Owner: *"I'd like to have a public domain audio app that is specifically focused

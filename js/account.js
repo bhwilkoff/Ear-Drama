@@ -100,8 +100,10 @@ const AccountUI = (() => {
     const dark = document.documentElement.getAttribute('data-theme') === 'dark'
       || (!document.documentElement.getAttribute('data-theme') && matchMedia('(prefers-color-scheme: dark)').matches);
     box.replaceChildren();
+    // Apple's button above fills the column; Google's is drawn at the column's width too (its own limit is 400).
+    const width = Math.round(Math.min(400, Math.max(200, box.getBoundingClientRect().width || 280)));
     g.renderButton(box, { type: 'standard', theme: dark ? 'filled_black' : 'outline', size: 'large',
-                          text: 'signin_with', shape: 'rectangular', width: 280 });
+                          text: 'signin_with', shape: 'rectangular', width });
   }
 
   /* ---- The sign-in buttons (the sheet and the deletion page share them) ---- */
@@ -110,25 +112,33 @@ const AccountUI = (() => {
     const avail = acct.available();
     const err = el('p', { class: 'body account-error', role: 'alert' });
     err.hidden = true;
-    const fail = (e) => {
+    // Try again under the line (iOS-DESIGN §3.6d): Apple's popup once more. Google's own button cannot be pressed
+    // from code, and it stands right above.
+    let retryApple = null;
+    const retry = el('button', { type: 'button', class: 'btn account-retry', onclick: () => retryApple && retryApple() }, 'Try again');
+    retry.hidden = true;
+    const fail = (e, provider) => {
       if (e && (e.error === 'popup_closed_by_user' || e.error === 'user_cancelled_authorize')) return;
       console.error('sign-in', e);
       err.textContent = errorText(e);
       err.hidden = false;
+      retry.hidden = !(provider === 'apple' && retryApple);
     };
     const finish = async (provider, token, nonce) => {
       err.hidden = true;
-      try { await acct.signIn(provider, token, nonce); onDone(); } catch (e) { fail(e); }
+      retry.hidden = true;
+      try { await acct.signIn(provider, token, nonce); onDone(); } catch (e) { fail(e, provider); }
     };
     const box = el('div', { class: 'account-providers' });
     if (avail.apple) {
-      box.append(el('button', { type: 'button', class: 'btn btn-apple', onclick: async () => {
+      retryApple = async () => {
         const nonce = acct.newNonce();
         try {
           const a = await appleAuthorize(nonce);
           await finish('apple', a.id_token, nonce);
-        } catch (e) { fail(e); }
-      } }, svg(APPLE), 'Sign in with Apple'));
+        } catch (e) { fail(e, 'apple'); }
+      };
+      box.append(el('button', { type: 'button', class: 'btn btn-apple', onclick: retryApple }, svg(APPLE), 'Sign in with Apple'));
     }
     if (avail.google) {
       const g = el('div', { class: 'google-button' });
@@ -136,7 +146,7 @@ const AccountUI = (() => {
       const nonce = acct.newNonce();
       googleButton(g, nonce, (token) => token ? finish('google', token, nonce) : fail(null)).catch(fail);
     }
-    return el('div', {}, box, err);
+    return el('div', {}, box, err, retry);
   }
 
   /* ---- Library's account row ---- */
