@@ -303,3 +303,29 @@ First focus, five cold launches, process start to focus on Resume: 8.98, 8.62, 8
 Defect seen, not fixed (design call): the floating now-playing pill sits over the scrolled filter row on Search and takes focus before the chips (`final-tv-search-pill-overlap`: it covers "By decade" and the single-recordings chip). Selecting it opens Now Playing. Harness: after the first press of a run on a held Companion connection, later presses answered "remote_control is blocked" (three runs, while media was playing or had just started); reconnecting per press worked every time. `ATV.press` should retry once on a fresh connection; not changed this pass.
 
 Left behind: the TV on at the tvOS home screen; Tall Story Contest's resume point on that TV moved to the end (a play, muted by `APP_LAUNCH_DIAG`); the Mac app quit by pid; no version bump.
+
+## Final re-pass 1.3.0 (iPhone/Duo/iPad), 2026-12-21
+
+Local debug build 271 of main at 8d6dcc8b, compiled behind `tools/localcheck.sh apple --platforms ios` (passed after waiting for another agent's build), installed by `tools/ios_uitest.py` (it holds the lease). Muted, real devices, no simulator, no passcode typed, nothing locked or slept. Frames in `device-pass-apple/` with a `final-` prefix.
+
+Owner lists: the property list of the app was copied off each device before the run (`devicectl copy from`) and again after. iPhone 12: the tap tier set the lists aside, one plain muted launch put them back, and the three list keys read back with the same hashes as before. Duo: the app never launched under a test door, six keys identical before and after. iPad: the lists were still set aside from the 2026-12-20 pass; the plain launch restored them (four set-aside keys became three list keys, same hashes).
+
+| Device | What ran | Result |
+|---|---|---|
+| iPhone 12 | `MakeFlowUITests` and `RepassUITests` (11 tests) | **BLOCKED by the system**: "Time Limit: You've reached your limit on Ear Drama" (`final-iphone-time-limit.png`) covered the app from the second test on. The runner marks every test after the first overlay frame BLIND, so the green tests (stranger, Home cold and offline, Library, reader toolbar, Search, Stations Download ask) prove nothing. Never tapped OK or Ask for More Time. The owner has to remove the App Limit on this phone (third time: 2026-11-01, 2026-11-15) |
+| iPhone Duo | the same suites, twice | UI Automation never started ("Timed out while enabling automation mode", the passcode prompt for UI Automation); not typed. Skipped |
+| Duo, open, landscape, no taps (glass runner, door launches, frames from the per-display capture) | see below | seen |
+| iPad Pro 12.9 | the same suites | UI Automation refused ("Canceled by user" in LocalAuthentication, the passcode prompt). The glass runner then found the screen off or locked (0 OCR lines). Not woken (no remote wake on iOS) and no passcode: skipped |
+
+Seen on the Duo (open, landscape), by door, not by tap:
+
+| Flow | Frame | Verdict |
+|---|---|---|
+| Home resume | `final-duo-home-resume.png` | pass: Resume with CBS World News Today, April 11, 1943, "11 min left", progress and Play; the owner's own history is intact. Up next is below the first screen and was not scrolled to |
+| Search with Shows | `final-duo-search-shows.png` | pass: Shows, Voices, Ear dramas; Filters; "1,267 shows"; "2,659 single recordings"; the genre by decade grid. A typed query was not run (no taps) |
+| Record, Join by code | `final-duo-record-join.png` | pass: search field, "Code or link" with Join, Today's Scene (Telephoning to Santa Claus, 2 voices, About 7 min). A code was not entered |
+| A play's page | `final-duo-play-page.png` | pass: Answering the Phone, cover, "STAGE PLAY . COMEDY", 3 voices, About 10 min |
+| Studio (`APP_STUDIO_STUB`, `APP_STUDIO_PHASE=takes`) | `final-duo-studio-takes.png` | pass: Studio sheet, NORA "0 of 22", "Takes . Line 1" with Record, Cast with NORA You and MRS. C Bella (Kokoro) Default |
+| Library, Making | `final-duo-library-making-empty.png` | pass for the empty state ("Nothing recorded yet", Record a Play, Account and preferences). "My work on this device" was NOT seen: nothing is recorded on this phone |
+
+Not reached on any device, because no tap was possible: cast parts, the microphone check, a take, Recorded, the M4A share, a typed Join, downloads, Up next, a typed search, fold and unfold, and the iPad landscape studio. They stay fixed-unseen. No app change was made and the version was not bumped.
