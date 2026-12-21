@@ -132,10 +132,16 @@ struct FinishedBrowse: View {
                 ShowGrid(items: shown, fixedWidth: width) { play, tileWidth in
                     FinishedTile(play: play, width: tileWidth)
                 }
+                if finished.moreFailed {
+                    Label(catalog.isOnline ? "Could not load more." : Connectivity.offlineLine, systemImage: "exclamationmark.triangle")
+                        .font(TypeRamp.caption)
+                        .foregroundStyle(Color.brandTextMuted)
+                }
                 if finished.hasMore {
-                    Button("Show more") { Task { await finished.more() } }
+                    Button(finished.moreFailed ? "Try Again" : "Show more") { Task { await finished.more() } }
                         .buttonStyle(.borderless)
                         .font(TypeRamp.caption)
+                        .disabled(finished.loadingMore)
                 }
             }
         }

@@ -560,5 +560,17 @@ private final class FakeAudio: EarAudio {
         m.sync()
         #expect(m.problem == nil)
     }
+
+    @Test func tryAgainUnderTheSharePlayRefusalKeepsNothing() {
+        let r = Room(); defer { r.clean() }
+        r.audio.isFollowing = true
+        let m = r.model()
+        m.appear()
+        m.toggle()
+        #expect(m.problem?.words == "Leave SharePlay to play this.")
+        m.tryAgain()
+        #expect(m.problem == nil)
+        #expect(r.store.rows.isEmpty, "a look at a screen, and a Try Again, begin no script (ga:G15)")
+    }
 }
 #endif

@@ -547,12 +547,18 @@ struct OwnScriptFoot: View {
                     NavigationLink("Edit", value: PlayRoute.parts(script.id)).pageAction().accessibilityIdentifier("own-edit")
                 }
                 ShareLink(item: OwnTextFile(name: OwnBuild.fileName(script.title), text: OwnBuild.asText(script)),
-                          preview: SharePreview(script.title)) { Text("Save as Text") }
+                          preview: SharePreview(script.title)) {
+                    #if os(macOS)
+                    Text("Share")
+                    #else
+                    Text("Save as Text")
+                    #endif
+                }
                     .pageAction()
                     .accessibilityIdentifier("own-save-text")
                 #if os(macOS)
-                // The Mac's own save panel, beside the share sheet (macOS-DESIGN §4.11): the file goes where the person says.
-                Button("Save as Text\u{2026}") { exporting = true }.pageAction().accessibilityIdentifier("own-save-panel")
+                // The Mac's own save panel beside Share, named as the finished play's are (PLAYS-DESIGN §2.14; macOS-DESIGN §4.11).
+                Button("Save a Copy\u{2026}") { exporting = true }.pageAction().accessibilityIdentifier("own-save-panel")
                     .fileExporter(isPresented: $exporting, item: OwnTextFile(name: OwnBuild.fileName(script.title), text: OwnBuild.asText(script)),
                                   contentTypes: [.plainText], defaultFilename: OwnBuild.fileName(script.title)) { _ in }
                 #endif

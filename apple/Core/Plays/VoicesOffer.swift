@@ -1,9 +1,10 @@
 #if os(iOS) || os(macOS)
 import Foundation
 
-/// When the Better Voices step is offered (PLAYS-DESIGN §2.8 rule 13, Decision 090): once at first launch, once more at
-/// the first read, cast or record if it was skipped, never after that and never once a download has begun. The record
-/// is one number on this device (`ed.voicesStep`), never synced: 0 never offered, 1 offered at launch, 2 done.
+/// When the Better Voices step is offered (PLAYS-DESIGN §2.8 rule 13, Decision 090, I017): once at the first read, cast or
+/// record, never at launch (a first launch reaches Home with no sheet over it; Library's Voices holds the same download),
+/// never after that and never once a download has begun. The record is one number on this device (`ed.voicesStep`),
+/// never synced: 0 never offered, 2 done (1 was written by builds that offered it at launch).
 /// `eligible` is the caller's: the download is offered here now (Kokoro can run, is not here, is not downloading).
 struct VoicesOffer {
     static let key = "ed.voicesStep"
@@ -23,13 +24,8 @@ struct VoicesOffer {
         return VoicesOffer(defaults: .standard, skip: doors.skipOnboard || !others.isEmpty, forced: doors.voicesStep)
     }
 
-    /// Whether to show the step at launch; marks it offered.
-    func atLaunch(eligible: Bool) -> Bool {
-        if forced { return eligible }
-        guard !skip, eligible, stage == 0 else { return false }
-        defaults.set(1, forKey: Self.key)
-        return true
-    }
+    /// Whether to show the step at launch: only the DEBUG door asks for it.
+    func atLaunch(eligible: Bool) -> Bool { forced && eligible }
 
     /// Whether to show the step as a script is opened to read, cast or record; after this it is never offered again.
     func atFirstUse(eligible: Bool) -> Bool {

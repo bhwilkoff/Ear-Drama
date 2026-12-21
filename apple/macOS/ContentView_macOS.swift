@@ -379,40 +379,60 @@ struct PlaybackCommands_macOS: Commands {
     }
 }
 
-/// A production is a window (PLAYS-DESIGN §2.2): the cast sheet in the sidebar,
-/// the part being recorded in the detail, the keyboard driving it through the
-/// Recording menu.
+/// A production is a window (PLAYS-DESIGN §2.2): the cast sheet at its side, the reader with the studio as its inspector
+/// beside it when a part is being recorded (macOS-DESIGN §4.7), the part's lines otherwise, the keyboard driving it through
+/// the Recording menu. Recording never opens a second window; the production's window is the studio.
 struct ProductionWindow_macOS: View {
     static let id = "production"
     let productionID: String
     @Environment(PlaysLibrary.self) private var plays
     @Environment(SharedPlays.self) private var shared
     @Environment(AppStore.self) private var app
-    @Environment(\.openWindow) private var openWindow
     @State private var selected: PartID?
     @State private var replacing: String?
+    @State private var recording: StudioWindowValue?
 
-    /// A part being recorded opens its studio window (macOS-DESIGN §4.7); any other part its lines here.
-    private func open(_ part: PartID, line: String?, script: PlayScript) {
+    private func open(_ part: PartID, line: String?) {
         selected = part
         replacing = line
         if let target = StudioOpen.target(for: part, production: productionID, replacing: line, plays: plays, shared: shared) {
-            StudioOpen.open(target, scriptID: script.id, line: line, app: app, openWindow: openWindow)
+            recording = StudioWindowValue(target: target, line: line)
+        } else {
+            recording = nil
         }
+    }
+
+    private func takeRequest() {
+        guard let request = app.studioRequest, request.target.production == productionID else { return }
+        app.studioRequest = nil
+        selected = request.target.partID
+        replacing = request.line
+        recording = StudioWindowValue(target: request.target, line: request.line)
     }
 
     var body: some View {
         if let production = plays.store.production(productionID), let script = plays.castScript(for: production) {
-            NavigationSplitView {
-                CastSheet(production: production, script: script, open: { open($0, line: nil, script: script) },
-                          replace: { open($0, line: $1, script: script) })
-                    .navigationSplitViewColumnWidth(min: 280, ideal: 320)
-            } detail: {
-                PartDetail(production: production, script: script, part: selected ?? Relay.firstHeld(production, script),
-                           replacing: replacing)
+            HSplitView {
+                CastSheet(production: production, script: script, open: { open($0, line: nil) },
+                          replace: { open($0, line: $1) })
+                    .frame(minWidth: 280, idealWidth: 320, maxWidth: 380)
+                Group {
+                    if let recording {
+                        ScriptReaderView(scriptID: production.scriptID, startLine: recording.line, studio: recording.target)
+                            .id(recording)
+                            .environment(\.studioFinished, { self.recording = nil })
+                    } else {
+                        PartDetail(production: production, script: script, part: selected ?? Relay.firstHeld(production, script),
+                                   replacing: replacing)
+                    }
+                }
+                .frame(minWidth: 640, maxWidth: .infinity)
             }
+            .frame(minHeight: 520)
             .navigationTitle(production.title)
             .modifier(ProductionPresenceModifier(id: productionID))
+            .onAppear { takeRequest() }
+            .onChange(of: app.studioRequest) { takeRequest() }
         } else {
             EmptyState("Ear drama not found", systemImage: "questionmark.square.dashed")
         }

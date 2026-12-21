@@ -110,6 +110,8 @@ final class AppStore {
     var isSleepMenuPresented = false
     /// The script reader is open on this play (iPhone and iPad, a full-screen cover; the Mac opens a window).
     var reading: ReaderTarget?
+    /// The Mac: a part to record, handed to its production's window, which holds the reader and the studio.
+    var studioRequest: StudioRequest?
     /// A launch door's settings for the reader, taken once when the reader opens.
     var readerDoor: ReaderDoor?
     /// A launch door's play: its cast sheet opens (DEBUG doors only).
@@ -425,6 +427,11 @@ nonisolated struct StudioTarget: Codable, Hashable, Sendable {
     }
     var isDrama: Bool { dramaScriptID != nil }
     var isAlong: Bool { part.isEmpty }
+}
+
+nonisolated struct StudioRequest: Equatable, Sendable {
+    let target: StudioTarget
+    var line: String?
 }
 
 /// What a launch door sets in the reader (DEBUG only; `LaunchDoors`).

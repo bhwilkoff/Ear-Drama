@@ -85,7 +85,7 @@ struct DownloadControl: View {
             ProgressView(value: fraction) { Text("Downloading") }
                 .accessibilityValue("\(Int(fraction * 100)) percent")
         } else {
-            ProgressView { Text("Downloading") }
+            ProgressView { Text(record?.state == .queued ? "Waiting" : "Downloading") }
         }
     }
 }

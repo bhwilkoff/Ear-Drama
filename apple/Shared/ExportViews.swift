@@ -77,7 +77,8 @@ struct ExportRow: View {
             }
         }
         .task(id: Key(history: history.entries.count, queue: queue.items, follows: follows.followedKeys)) {
-            export = await gather()
+            export = await gather(titles: false)
+            export = await gather(titles: true)
         }
     }
 
@@ -90,12 +91,18 @@ struct ExportRow: View {
 
     private struct Key: Hashable { let history: Int; let queue: [String]; let follows: [String] }
 
-    private func gather() async -> DataExport {
+    /// What is on this device first, with no title; the titles are filled in once the catalog is ready, so an offline first
+    /// launch or an unreadable catalog never blocks a person's own marks, scripts and takes (ga:G28).
+    private func gather(titles: Bool) async -> DataExport {
         let ordered = history.entries.sorted { $0.value.updatedAt > $1.value.updatedAt }
         let ids = Array(Set(ordered.map(\.key) + queue.items))
-        await catalog.whenReady()
-        let episodes = DataExport.index(await catalog.episodes(ids), by: \.id)
-        let series = DataExport.index(await catalog.series(follows.followedKeys), by: \.key)
+        var episodes: [String: EpisodeRow] = [:]
+        var series: [String: SeriesRow] = [:]
+        if titles {
+            await catalog.whenReady()
+            episodes = DataExport.index(await catalog.episodes(ids), by: \.id)
+            series = DataExport.index(await catalog.series(follows.followedKeys), by: \.key)
+        }
         return DataExport(
             exportedAt: Date(),
             history: ordered.map { id, entry in

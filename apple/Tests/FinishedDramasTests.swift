@@ -128,6 +128,21 @@ struct FinishedDramasTests {
         if case .failed = store.phase {} else { Issue.record("a failed read says so") }
     }
 
+    @Test func aFailedShowMoreIsRememberedUntilTheNextTrySucceeds() async {
+        let fail = Flag()
+        let store = FinishedStore { _, cursor in
+            if cursor != nil, fail.on { throw PlaysRefusal(kind: .unreachable) }
+            return FinishedPage(productions: [self.play(cursor == nil ? "A" : "C", at: 1)], nextCursor: cursor == nil ? "c1" : nil)
+        }
+        await store.load()
+        fail.on = true
+        await store.more()
+        #expect(store.moreFailed && store.hasMore, "a failed Show more says so and keeps its place")
+        fail.on = false
+        await store.more()
+        #expect(!store.moreFailed && !store.hasMore)
+    }
+
     /// §2.13 rule 6: an invitation never goes quiet. The break: `canTake` refusing while any part is `recording`.
     @Test func anInvitationOffersEveryOpenPartWhateverElseIsHeld() throws {
         func inv(_ statuses: [PartState.Status]) throws -> OpenInvite {

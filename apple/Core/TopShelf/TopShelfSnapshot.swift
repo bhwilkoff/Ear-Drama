@@ -9,9 +9,9 @@ nonisolated struct TopShelfSnapshot: Codable, Equatable, Sendable {
         let id: String
         let title: String
         let series: String
-        /// Nil when no face may ride the shelf: a credited portrait rides only
+        /// Nil from `make` when no face may ride the shelf: a credited portrait rides only
         /// as the face the item's Detail shows with its credit, one select away
-        /// (tvOS-DESIGN §9.3). No artwork rather than a stand-in.
+        /// (tvOS-DESIGN §9.3). `publish` then fills it with the show's drawn label.
         let artURL: URL?
         let link: URL
         /// The time left in the episode ("15 min left"), nil where the length is not known.

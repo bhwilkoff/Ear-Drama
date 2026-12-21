@@ -4,8 +4,8 @@ import AVFoundation
 
 // The Better Voices step (PLAYS-DESIGN §2.8 rule 13, Decision 090; iOS-DESIGN §4.6b, macOS-DESIGN §4.1b): one sheet,
 // skippable, never forced, whose control is Library > Voices' own `KokoroControls` over the one `KokoroModelStore`.
-// Offered by `VoicesOffer`: at launch (`voicesStepAtLaunch`) and, if skipped, at the first read, cast or record
-// (`voicesStepAtFirstUse`). Apple TV has no Kokoro and no step.
+// Offered by `VoicesOffer`: once at the first read, cast or record (`voicesStepAtFirstUse`), never at launch
+// (`voicesStepAtLaunch` answers only the DEBUG door). Library's Voices holds the same download. Apple TV has no Kokoro and no step.
 
 struct VoicesStepSheet: View {
     @State private var kokoro = KokoroModelStore.shared
@@ -83,7 +83,7 @@ struct VoicesStepSheet: View {
     }
 }
 
-/// At launch: the step over the first screen, once it is drawn.
+/// The DEBUG door `APP_VOICES_STEP=1` only: a first launch reaches Home with no sheet over it (I017).
 private struct VoicesStepAtLaunch: ViewModifier {
     @State private var shown = false
 

@@ -770,6 +770,7 @@ private struct ReaderScreen: View {
     @Environment(AudioPlayer.self) private var player
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.studioFinished) private var studioFinished
     @Environment(\.undoManager) private var undoManager
     #if os(iOS)
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -806,6 +807,7 @@ private struct ReaderScreen: View {
         .focusedSceneValue(\.studio, studio)
         .onChange(of: studio?.finished ?? false) { _, done in
             guard done else { return }
+            if let studioFinished { studioFinished(); return }
             if let id = studio?.target.production { openWindow(id: ProductionWindow_macOS.id, value: id) }
             dismiss()
         }
@@ -1985,11 +1987,11 @@ struct ReaderCommands_macOS: Commands {
                 .disabled(reader?.selection == nil)
             Button("Underline") { reader?.markSelection(.underline) }.keyboardShortcut("u", modifiers: .command)
                 .disabled(reader?.selection == nil)
-            Button("Breath") { reader?.markSelection(.breath) }.keyboardShortcut("/", modifiers: .command)
+            Button("Breath Mark") { reader?.markSelection(.breath) }.keyboardShortcut("/", modifiers: .command)
                 .disabled(reader?.selection == nil)
-            Button("Pause") { reader?.markSelection(.pause) }.keyboardShortcut("/", modifiers: [.command, .shift])
+            Button("Pause Mark") { reader?.markSelection(.pause) }.keyboardShortcut("/", modifiers: [.command, .shift])
                 .disabled(reader?.selection == nil)
-            Button("Beat") { reader?.markSelection(.beat) }.keyboardShortcut("b", modifiers: [.command, .shift])
+            Button("Beat Mark") { reader?.markSelection(.beat) }.keyboardShortcut("b", modifiers: [.command, .shift])
                 .disabled(reader?.selection == nil)
             Button("Note") { reader?.markSelection(.note) }.keyboardShortcut("n", modifiers: [.command, .option])
                 .disabled(reader?.selection == nil)

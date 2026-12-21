@@ -277,7 +277,12 @@ enum StudioOpen {
     /// Opens the reader with the studio: a full-screen cover on iPhone and iPad, its own window on a Mac.
     static func open(_ target: StudioTarget, scriptID: String, line: String?, app: AppStore, openWindow: OpenWindowAction) {
         #if os(macOS)
-        openWindow(id: StudioWindow_macOS.id, value: StudioWindowValue(target: target, line: line))
+        if target.isDrama || target.isAlong {
+            openWindow(id: StudioWindow_macOS.id, value: StudioWindowValue(target: target, line: line))
+        } else {
+            app.studioRequest = StudioRequest(target: target, line: line)
+            openWindow(id: ProductionWindow_macOS.id, value: target.production)
+        }
         #else
         app.reading = ReaderTarget(scriptID: scriptID, line: line, studio: target)
         #endif
@@ -1029,6 +1034,12 @@ extension FocusedValues {
     @Entry var studio: StudioModel?
 }
 
+extension EnvironmentValues {
+    /// Set by a window that hosts the reader beside its own panes: a finished part returns to that window's lines, and the
+    /// reader does not close the window (macOS-DESIGN §4.7).
+    @Entry var studioFinished: (@MainActor () -> Void)? = nil
+}
+
 /// Keeps the studio's controls off the open Duo's fold (`reservedRegions(kind: .division)`, iOS 27.1): the view is
 /// padded by each active division's margins. Elsewhere, and before iOS 27.1, a no-op.
 struct AvoidsFold: ViewModifier {
@@ -1128,6 +1139,9 @@ struct StudioCommandItems: View {
         }
         Button("Record Again") { studio.again() }
             .disabled(!studio.started || session.isBusy)
+        Button("Run-Up") { Task { await studio.studio.runUp() } }
+            .keyboardShortcut("r", modifiers: [.command, .shift])
+            .disabled(!studio.started || session.isBusy || session.run != nil || studio.studio.current == nil)
         Divider()
         Button("My Next Line") { studio.studio.move(1) }
             .disabled(studio.studio.locked)

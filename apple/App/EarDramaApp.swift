@@ -195,10 +195,11 @@ struct EarDramaApp: App {
                     .environment(player)
                     .environment(account)
                     .environment(store)
+                    .environment(catalog)
                     .tint(Color.brandSecondary)
             }
         }
-        .defaultSize(width: 960, height: 720)
+        .defaultSize(width: 1360, height: 820)
         WindowGroup("Script", id: ReaderWindow_macOS.id, for: String.self) { $id in
             if let id {
                 ReaderWindow_macOS(scriptID: id)
@@ -244,8 +245,8 @@ struct EarDramaApp: App {
         }
         switch DeepLink.parse(url) {
         #if os(tvOS)
-        // The TV plays back only; an invite opens nothing there.
-        case .invite: break
+        // The TV plays back only; a link to the make flow opens nothing there, and none waits in the inbox for a later moment.
+        case .invite, .parts, .join, .seat, .script, .production: break
         #endif
         case let request?: store.post(request)
         case nil: break

@@ -71,6 +71,13 @@ struct TopShelfTests {
         #expect(items[2].artURL == other.url(pixels: 500), "Detail's face wins over the series'")
     }
 
+    @Test func aLabelFileNameIsStableAndSafeForAnyId() {
+        let name = TopShelfSnapshot.labelFileName(for: "gangbusters|1954-08-02")
+        #expect(name == TopShelfSnapshot.labelFileName(for: "gangbusters|1954-08-02"))
+        #expect(!name.contains("/") && !name.contains("|") && name.hasSuffix(".png"))
+        #expect(name != TopShelfSnapshot.labelFileName(for: "gangbusters/1954-08-02"), "two ids never share a file")
+    }
+
     @Test func theLinkOpensTheEpisode() {
         let ids = ["gangbusters|1954-08-02", "a/b|c d"]
         for id in ids {

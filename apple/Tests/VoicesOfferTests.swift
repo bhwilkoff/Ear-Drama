@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-/// PLAYS-DESIGN §2.8 rule 13: the Better Voices step at first launch, once more at the first read, never after.
+/// PLAYS-DESIGN §2.8 rule 13: the Better Voices step never at launch, once at the first read, never after.
 @Suite struct VoicesOfferTests {
     private func fresh() -> UserDefaults {
         let name = "voices-offer-\(UUID().uuidString)"
@@ -10,22 +10,23 @@ import Testing
         return d
     }
 
-    @Test func firstLaunchShowsOnce() {
-        let offer = VoicesOffer(defaults: fresh())
-        #expect(offer.atLaunch(eligible: true))
-        #expect(!offer.atLaunch(eligible: true))
-        #expect(offer.stage == 1)
+    @Test func aFirstLaunchNeverShowsTheStepButTheFirstReadDoesOnce() {
+        let d = fresh()
+        let offer = VoicesOffer(defaults: d)
+        #expect(!offer.atLaunch(eligible: true), "a first launch reaches Home with no sheet in the way (I017)")
+        #expect(offer.stage == 0)
+        #expect(offer.atFirstUse(eligible: true))
+        #expect(!VoicesOffer(defaults: d).atFirstUse(eligible: true))
+        #expect(offer.stage == 2)
     }
 
-    @Test func skipIsRememberedThenOfferedOnceAtFirstRead() {
+    @Test func aRecordLeftByABuildThatOfferedItAtLaunchStillOffersOnceAtFirstRead() {
         let d = fresh()
-        #expect(VoicesOffer(defaults: d).atLaunch(eligible: true))
-        // A new launch: the skip is kept, no step at launch.
+        d.set(1, forKey: VoicesOffer.key)
         let next = VoicesOffer(defaults: d)
         #expect(!next.atLaunch(eligible: true))
         #expect(next.atFirstUse(eligible: true))
         #expect(!next.atFirstUse(eligible: true))
-        #expect(!VoicesOffer(defaults: d).atLaunch(eligible: true))
         #expect(next.stage == 2)
     }
 
@@ -37,9 +38,8 @@ import Testing
         #expect(!offer.atFirstUse(eligible: true))
     }
 
-    @Test func downloadFromTheLaunchStepEndsTheOffers() {
+    @Test func downloadFromLibraryEndsTheOffers() {
         let offer = VoicesOffer(defaults: fresh())
-        #expect(offer.atLaunch(eligible: true))
         offer.downloadBegan()
         #expect(!offer.atFirstUse(eligible: true))
     }

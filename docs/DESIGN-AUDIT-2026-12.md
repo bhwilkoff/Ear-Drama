@@ -1022,6 +1022,17 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   bundle 75.2 MB, versionCode 35, targetSdk 36. Negative controls fail as they must. Not proven: upload-key and Play
   App Signing, how bundletool aligns the .so in derived APKs. No app code changed, so no version bump.
 
+### Tick 76, 2026-12-20: Apple leftovers: one Mac studio window, a first launch that reaches Home, Add a Sound Here (I075, I017, I014 and ga/al/gz rows; 1.2.79)
+- The Mac production window is the studio: cast sheet at its left, reader and studio inspector at its right, no extra
+  recording windows; Recording menu gains Run-Up (Shift-Command-R); a close mid-take keeps the take. No Better
+  Voices sheet at launch on Apple (offered once at the first read, cast or record; PLAYS-DESIGN rule 13 changed
+  first; **web and Android still offer it at launch: parity row open**). Sound dock gets "Add a Sound Here" when a
+  play has no cues. G12 offline fallback line, G14 visible refusal strip, G15 Try Again, G18 Report Script, G19 failed
+  Show more says so, G25, G27 Share and Save a Copy, G28 Export no longer waits on the catalog; a queued download says
+  "Waiting"; Marks menu names; Top Shelf gets the show's drawn label for an item with no allowed picture. Widget:
+  not built (audit: "widgets stay deferred as ruled"; recorded in Out of scope). Open: ga:G16, G20, G26, G29, G30,
+  al:F31 TV year menu, F32, F34, gz:G16, G22, G24, G29, G31, am:A18, A19, A34 to A36. Unobserved on a Mac or TV.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit
