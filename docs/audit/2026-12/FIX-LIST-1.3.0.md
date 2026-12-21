@@ -516,7 +516,7 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | wl:WL-35 | I104 | fixed-unseen | - | - | 3b1df7f3: decade chart is links (I104) |
 | wl:WL-36 | I105 | fixed-unseen | - | - | 3b1df7f3: single-letter player keys act only inside the player (I105) |
 | wl:WL-37 | I106 | fixed-unseen | - | - | 3b1df7f3: harness doors removed from the address on the live site (I106) |
-| wl:WL-38 | I107 | open | hygiene | P12 | not a naming call (Decision 101 says so): four state fixes remain |
+| wl:WL-38 | I107 | fixed-unseen | hygiene | P12 | 1.3.4: the Play label follows the player (WK-13), a chosen Network outside the top 40 keeps its real count, a history or queue stub the catalog answers missing for is not drawn, a filtered search says it hides People, plays and Your scripts; node tests pass, not looked at in a browser |
 | wl:WL-39 | I108 | fixed-unseen | - | - | 3b1df7f3: static pages dark browser bar matches (I108) |
 | al:F1 | I030 | fixed-unseen | - | - | e6e7bc73: a failed or refused Play says so; apple/iOS/PlayerViews_iOS.swift:12 |
 | al:F2 | I030 | fixed-unseen | - | - | e6e7bc73: a failed or refused Play says so; apple/iOS/PlayerViews_iOS.swift:12 |

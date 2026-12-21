@@ -105,7 +105,7 @@ const Store = (() => {
   }
   /** continueListening (contract §5): started, not finished, most recent first. */
   function inProgress(limit = 10) {
-    return history().filter(x => resumeAt(x.id) > 0).slice(0, limit);
+    return listed(history()).filter(x => resumeAt(x.id) > 0).slice(0, limit);
   }
 
   /* ---- Queue ---- */
@@ -352,6 +352,10 @@ const Store = (() => {
       series: follows().filter(x => !x.name).map(x => x.key),
     };
   }
+  /** Stubs the catalog answered "missing" for, this session: kept for sync, never drawn as "Untitled". */
+  const gone = new Set();
+  const markGone = (ids) => ids.forEach(id => gone.add(id));
+  const listed = (rows) => rows.filter(x => !(gone.has(x.id) && !x.url && !x.title));
   /** Fill stubs with cards the app built. Nothing is stamped: no listening changed. */
   function fillCards({ episodes = {}, series = {} } = {}) {
     if (Object.keys(episodes).length) {
@@ -381,5 +385,5 @@ const Store = (() => {
 
   return { position, positions, savePosition, resumeAt, progress, history, addHistory, clearHistory, inProgress,
            queue, enqueue, dequeue, moveInQueue, inQueue, follows, isFollowing, toggleFollow, rate, setRate, recorderMode, setRecorderMode,
-           onChange, card, syncUpload, markSynced, hasPending, applyRemote, stubs, fillCards, forgetSync, clearListening, forward };
+           onChange, card, syncUpload, markSynced, hasPending, applyRemote, stubs, markGone, listed, fillCards, forgetSync, clearListening, forward };
 })();

@@ -84,6 +84,7 @@ function apiRoute(method, url, body, headers) {
   if (p === "/v1/plays/productions/P1" && method === "GET") return [200, classRecord()];
   if (p === "/v1/plays/productions/P2" && method === "GET") return [200, adultRecord()];
   if (p === "/v1/plays/seat/list") return body.code && body.code.replace(/[\s-]/g, "").toUpperCase() === klass.code ? [200, { class: { id: "C1", name: klass.name }, seats: seats.map((s) => ({ id: s.id, label: s.label, taken: false })) }] : [404, { error: "class_not_found" }];
+  if (p === "/v1/plays/seat/join") return body.code && body.code.replace(/[\s-]/g, "").toUpperCase() === klass.code ? [400, { error: "seat_required" }] : [404, { error: "class_not_found" }];
   if (p === "/v1/plays/seat/claim") {
     const key = `seat-${body.seat}-${Math.random().toString(36).slice(2)}0000000000`;
     seatKeys.set(key, body.seat);

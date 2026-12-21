@@ -99,8 +99,9 @@ const Sync = (() => {
     for (let i = 0; i === 0 || i < episodes.length; i += HYDRATE_BATCH) {
       const cards = { episodes: {}, series: i === 0 ? seriesCards : {} };
       for (const id of episodes.slice(i, i + HYDRATE_BATCH)) {
-        const d = await API.episodeDetail(id).catch(() => null);
-        if (!d || !d.recordings || !d.recordings.length) continue;
+        let d;
+        try { d = await API.episodeDetail(id); } catch { continue; }
+        if (!d || !d.recordings || !d.recordings.length) { Store.markGone([id]); continue; }
         const s = idx && idx.byKey.get(d.series);
         cards.episodes[id] = toCard ? toCard(d, s ? s.name : d.series) : { id };
       }
