@@ -177,7 +177,7 @@ def main():
                      "                .keyboardShortcut(.space, modifiers: [])")),
         ("Go and Help menus", go_and_help_menus, mac, mac.replace('CommandMenu("Go")', 'CommandMenu("View")')),
         ("tvOS tab roots carry Now Playing", tv_way_back, tv,
-         tv.replace("                        NowPlayingEntry_tvOS()\n", "")),
+         tv.replace("                NowPlayingEntry_tvOS()\n", "")),
         ("tvOS Detail has Versions", tv_versions, tv, tv.replace("VersionsSection_tvOS(detail: detail)", "EmptyView()")),
         ("iPhone's bar is four verbs; Surprise from Home", lambda t: phone_shell_is_four_verbs(t, detail), phone,
          phone.replace("Tab(AppTab.record.title, systemImage: AppTab.record.symbol, value: AppTab.record)",
