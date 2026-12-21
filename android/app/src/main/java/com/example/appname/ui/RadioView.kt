@@ -77,10 +77,12 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.role
@@ -873,6 +875,10 @@ private fun key(t: RadioTurner, c: RadioData.Control, code: Int): Boolean {
 }
 
 /** Each knob one adjustable element, each button a radio button, each readout a value (§5.2). */
+/** What TalkBack's actions menu calls a tuning knob's two big steps: a station on the dial, a minute on a recording. */
+internal fun tuneActionLabels(band: String): Pair<String, String> =
+    if (band == "stations") "Next station" to "Previous station" else "Forward a minute" to "Back a minute"
+
 private fun Modifier.controlSemantics(
     c: RadioData.Control?,
     t: RadioTurner,
@@ -911,6 +917,13 @@ private fun Modifier.controlSemantics(
             // TalkBack's swipe asks for a value a little up or down; the knob answers with its own step (§5.2).
             setProgress { target -> t.step(c, if (target >= cur) 1 else -1, big = false); true }
             if (c.verb != "tune") onClick { t.tap(c); true }
+            else {
+                val (next, previous) = tuneActionLabels(spec.scale.band)
+                customActions = listOf(
+                    CustomAccessibilityAction(next) { t.step(c, 1, big = true); true },
+                    CustomAccessibilityAction(previous) { t.step(c, -1, big = true); true },
+                )
+            }
         }
     }
 }

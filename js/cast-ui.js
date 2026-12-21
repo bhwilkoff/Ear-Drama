@@ -103,7 +103,7 @@ const CastUI = (() => {
     const warn = el('p', { class: 'pl-warn vc-missing', role: 'alert', hidden: true });
     const top = el('ul', { class: 'vc-list vc-top', role: 'radiogroup', 'aria-label': `Voice for ${title}` });
     const list = el('ul', { class: 'vc-list', role: 'radiogroup', 'aria-label': `Voices on this device for ${title}` });
-    const none = el('p', { class: 'caption refusal', hidden: true }, 'This browser has no voice on this device.');
+    const none = el('p', { class: 'caption refusal', hidden: true }, 'No voice on this device. Recording still works.');
     const group = el('h3', { class: 'caption vc-group' }, 'On this device');
     let hearing = null;
     const entry = () => cast.entry(part) || V.NOT_READ;

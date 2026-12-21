@@ -23,6 +23,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -137,6 +150,16 @@ private fun Swatch(color: Color, size: Dp = 10.dp) {
     Box(Modifier.size(size).clip(RoundedCornerShape(2.dp)).background(color))
 }
 
+/** The year a touch at [x] across a strip of [width] means: the one under it, else the nearest that has broadcasts. */
+internal fun yearAt(x: Float, width: Float, first: Int, last: Int, have: List<Int>): Int? {
+    if (have.isEmpty() || width <= 0f) return null
+    val slot = ((x / width) * (last - first + 1)).toInt().coerceIn(0, last - first) + first
+    return have.minByOrNull { abs(it - slot) }
+}
+
+/** A decade cell is never narrower than the touch floor; the field scrolls sideways when the screen cannot hold them. */
+internal fun fieldCellWidth(available: Dp, decades: Int): Dp = maxOf(48.dp, available / maxOf(1, decades))
+
 /**
  * The day board: the kicker, the big date, the facts, the years strip (one bar per year, in one ink
  * and no genre key, on one fixed axis from 1930 to the last year; the [selected] year outlined, a tap
@@ -153,6 +176,10 @@ fun DayBoard(date: String, data: DayYears, selected: Int?, onSelect: (Int) -> Un
     val byYear = remember(data) { data.years.associateBy { it.year } }
     val most = data.years.maxOfOrNull { it.total } ?: 1
     val barHeight = 64.dp
+    val tv = LocalIsTelevision.current
+    val have = remember(data) { data.years.map { it.year } }
+    val currentSelected by rememberUpdatedState(selected)
+    val currentSelect by rememberUpdatedState(onSelect)
     Column(
         modifier.fillMaxWidth().padding(horizontal = Spacing.S4.dp).clip(RoundedCornerShape(12.dp)).background(ground).padding(Spacing.S4.dp),
         verticalArrangement = Arrangement.spacedBy(Spacing.S2.dp),
@@ -160,7 +187,26 @@ fun DayBoard(date: String, data: DayYears, selected: Int?, onSelect: (Int) -> Un
         Text("THIS DAY IN RADIO", style = t.labelMedium.copy(letterSpacing = 1.sp), color = on)
         Text(date, style = nameStyle(0, t, headL1 = true), color = on, modifier = Modifier.semantics { heading() })
         EventLine(listOf("${formatCount(data.count)} surviving broadcasts", "${data.years.size} years"), color = on)
-        Row(Modifier.fillMaxWidth().height(barHeight).padding(top = Spacing.S2.dp)) {
+        val strip = if (tv) Modifier else Modifier
+            .pointerInput(have, first, last) {
+                detectTapGestures { at -> yearAt(at.x, size.width.toFloat(), first, last, have)?.let { currentSelect(it) } }
+            }
+            .pointerInput(have, first, last) {
+                detectHorizontalDragGestures { change, _ ->
+                    change.consume()
+                    val year = yearAt(change.position.x, size.width.toFloat(), first, last, have)
+                    if (year != null && year != currentSelected) currentSelect(year)
+                }
+            }
+            .clearAndSetSemantics {
+                contentDescription = "Year"
+                val now = currentSelected
+                val total = now?.let { byYear[it]?.total }
+                stateDescription = if (now == null || total == null) "None selected" else "$now, $total ${if (total == 1) "broadcast" else "broadcasts"}"
+                progressBarRangeInfo = ProgressBarRangeInfo((now?.let { have.indexOf(it) } ?: 0).coerceAtLeast(0).toFloat(), 0f..(have.size - 1).coerceAtLeast(0).toFloat(), (have.size - 2).coerceAtLeast(0))
+                setProgress { target -> have.getOrNull(target.roundToInt())?.let { currentSelect(it) }; true }
+            }
+        Row(Modifier.fillMaxWidth().height(barHeight).padding(top = Spacing.S2.dp).then(strip)) {
             for (year in first..last) {
                 val y = byYear[year]
                 val isSel = year == selected
@@ -170,7 +216,7 @@ fun DayBoard(date: String, data: DayYears, selected: Int?, onSelect: (Int) -> Un
                         .height(barHeight)
                         .tvFocusMark()
                         .then(
-                            if (y != null) {
+                            if (y != null && tv) {
                                 Modifier
                                     .semantics { contentDescription = "$year, ${y.total} ${if (y.total == 1) "broadcast" else "broadcasts"}" + if (isSel) ", selected" else "" }
                                     .clickable(role = Role.Button, onClickLabel = "Show $year") { onSelect(year) }
@@ -227,16 +273,18 @@ fun DecadeFieldView(
     val colors = genreColors()
     val t = MaterialTheme.typography
     val rowHeight = 52.dp
-    Column(modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth()) {
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+    val cell = fieldCellWidth(maxWidth - LabelWidth, field.decades.size)
+    Column(Modifier.horizontalScroll(rememberScrollState())) {
+        Row {
             Spacer(Modifier.width(LabelWidth))
             field.decades.forEach { d ->
-                Text("\u2019${(d % 100).toString().padStart(2, '0')}s", style = t.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
+                Text("\u2019${(d % 100).toString().padStart(2, '0')}s", style = t.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, modifier = Modifier.width(cell), textAlign = TextAlign.Center)
             }
         }
         field.genres.forEach { g ->
             val name = DisplayVocabulary.genreName(g) ?: g
-            Row(Modifier.fillMaxWidth().height(rowHeight), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.height(rowHeight), verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.width(LabelWidth), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S1.dp)) {
                     Swatch(colors.getValue(g))
                     Text(name, style = t.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -247,7 +295,7 @@ fun DecadeFieldView(
                     val picked = g == genre && d == decade
                     Box(
                         Modifier
-                            .weight(1f)
+                            .width(cell)
                             .height(rowHeight)
                             .tvFocusMark()
                             .then(
@@ -270,6 +318,7 @@ fun DecadeFieldView(
                 }
             }
         }
+    }
     }
 }
 
