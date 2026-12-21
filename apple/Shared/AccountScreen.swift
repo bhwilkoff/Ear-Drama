@@ -63,7 +63,40 @@ struct AppleSignInButton: View {
     @State private var nonce = SignInNonce.make()
     @Environment(\.scenePhase) private var scenePhase
 
+    #if DEBUG
+    @State private var probe = AppleAuthorization()
+    #endif
+
     var body: some View {
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["APP_SIGNIN_PATH"] == "controller" {
+            // Probe only: the same request through an ASAuthorizationController this view holds, to separate the
+            // SwiftUI button from the request.
+            Button("Sign in with Apple") {
+                let raw = SignInNonce.make()
+                SignInDiag.mark("controller request built, scene \(scenePhase)")
+                Task {
+                    do {
+                        let r = try await probe.request(nonceHash: SignInNonce.sha256Hex(raw))
+                        guard let token = r.identityToken else { SignInDiag.mark("controller success, no token"); return }
+                        SignInDiag.mark("controller success, \(SignInDiag.claims(of: token))")
+                        await account.signIn(provider: .apple, idToken: token, nonce: raw, appleUserID: r.user)
+                    } catch {
+                        SignInDiag.mark("controller failure \(SignInDiag.describe(error))")
+                        SignInDiag.dumpAuthLog(seconds: 60)
+                        if !AppleAuthorization.isCanceled(error) { account.report(error) }
+                    }
+                }
+            }
+        } else {
+            systemButton
+        }
+        #else
+        systemButton
+        #endif
+    }
+
+    private var systemButton: some View {
         SignInWithAppleButton(.signIn) { request in
             nonce = SignInNonce.make()
             request.requestedScopes = []
@@ -82,6 +115,7 @@ struct AppleSignInButton: View {
                 Task { await account.signIn(provider: .apple, idToken: token, nonce: raw, appleUserID: r.user) }
             case .failure(let error):
                 SignInDiag.mark("apple failure \(SignInDiag.describe(error)), canceled=\(AppleAuthorization.isCanceled(error)), scene \(scenePhase)")
+                SignInDiag.dumpAuthLog()
                 if !AppleAuthorization.isCanceled(error) { account.report(error) }
             }
         }

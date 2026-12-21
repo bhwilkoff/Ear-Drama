@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 
 /// APP_SIGNIN_DIAG=1 (or a file `signindiag.on` in Library/Caches, which a harness copies in): one line per stage of
 /// a sign-in attempt in Library/Caches/signindiag.log, stamped with seconds since the first line. Apple's error domain
@@ -29,7 +30,28 @@ nonisolated enum SignInDiag {
     static func describe(_ error: Error) -> String {
         if error is WorkerError { return String(describing: error) }
         let e = error as NSError
-        return "\(e.domain) \(e.code) \(e.localizedDescription)"
+        var text = "\(e.domain) \(e.code) \(e.localizedDescription)"
+        if !e.userInfo.isEmpty { text += " userInfo=\(e.userInfo)" }
+        return text
+    }
+
+    /// This process's own unified-log lines from the last `seconds` that AuthenticationServices and AuthKit wrote
+    /// (the client half of the exchange with the system's sign-in agent), appended to the log after a failure.
+    static func dumpAuthLog(seconds: TimeInterval = 120) {
+        guard enabled else { return }
+        guard let store = try? OSLogStore(scope: .currentProcessIdentifier) else { mark("oslog: store unavailable"); return }
+        let since = store.position(date: Date().addingTimeInterval(-seconds))
+        guard let entries = try? store.getEntries(at: since) else { mark("oslog: entries unavailable"); return }
+        var n = 0
+        for case let e as OSLogEntryLog in entries {
+            let s = e.subsystem.lowercased()
+            let m = e.composedMessage
+            guard s.contains("authenticationservices") || s.contains("authkit") || s.contains("akd")
+                    || m.contains("ASAuthorization") || m.contains("AKAuthentication") || m.contains("AuthorizationError") else { continue }
+            n += 1
+            mark("oslog @\(String(format: "%.2f", e.date.timeIntervalSince(t0))) [\(e.subsystem):\(e.category)] \(m.prefix(400))")
+        }
+        mark("oslog: \(n) auth lines")
     }
 
     /// The claims that decide whether the Worker accepts a token: audience, issuer, issued/expiry as seconds from now,
