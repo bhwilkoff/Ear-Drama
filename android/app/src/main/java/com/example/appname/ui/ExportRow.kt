@@ -89,7 +89,8 @@ fun ExportRow(modifier: Modifier = Modifier) {
     val saveCsv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { write(it) }
 
     suspend fun gather(): DataExport {
-        val db = container.catalog.awaitDb()
+        // Titles are a courtesy: a catalog still opening is not waited on past a moment (G28).
+        val db = kotlinx.coroutines.withTimeoutOrNull(3_000) { container.catalog.awaitDb() }
         val changes = container.user.localChanges(all = true)
         val history = changes.history.filter { !it.deleted }.sortedByDescending { it.updatedAt }
         val queueIds = container.user.queue()

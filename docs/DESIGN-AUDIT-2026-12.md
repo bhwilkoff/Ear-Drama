@@ -1055,6 +1055,14 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   Duo frames (screenshots come out flat black on this build); the owner's history, queue and follows were set aside
   by the test tool and restored by one plain launch each, not read back (owner to check).
 
+### Tick 79, 2026-12-20: web and Android match Apple: no Better Voices at launch, refusals that stay, Report that stays open (I017, ga:G14, G18, G19, G28; 1.2.81)
+- Rule 13 on web (`js/voices-step.js`) and Android (`plays/VoicesOffer.kt`): Better Voices is offered once, at the
+  first read, cast or record, never at launch (a record left by an older build still gets that one offer); the
+  Cast by Ear refusal is held 8 seconds and cleared by the next change on both; web's failed Show more says "Could
+  not load more."; Android's Report Script stays open on failure with the error and a disabled Report while
+  sending; Android's Export waits at most 3 seconds for the catalog. Already done: Add a Sound Here, web Report
+  Script and Export, gw:G20, gw:G29. Open: gw:G19, gw:R2, gd:G14, gd:G25, dl:F33 and Apple's own G14.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

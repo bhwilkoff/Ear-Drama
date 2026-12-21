@@ -1,14 +1,13 @@
 /**
  * Better voices at first launch (PLAYS-DESIGN §2.8 rule 13, Decision 090, WEB-DESIGN §4.11b).
  *
- * One skippable sheet, offered once when the page first starts and, if skipped, once more the first
- * time a script is opened to read, cast or record; never after that, and never once a download has
- * begun. It draws Library > Voices' own Kokoro control (VoiceSettings.paintKokoro), so the size,
+ * One skippable sheet, offered once, the first time a script is opened to read, cast or record; never at
+ * launch (a first visit reaches Home with no sheet in the way, I017) and never once a download has begun. It draws Library > Voices' own Kokoro control (VoiceSettings.paintKokoro), so the size,
  * progress, Cancel and failure are one code path. Offered only where that download is offered now
  * (Voices.offered(): a WebGPU adapter, not refused, not here); nothing to offer, no sheet.
  *
- * The record is one number in this browser (`ed.voicesStep`): 0 never offered, 1 offered at launch,
- * 2 done. ?onboard=0 keeps the sheet away; ?voices_step=1 shows it at launch and reads and writes
+ * The record is one number in this browser (`ed.voicesStep`): 0 never offered, 2 done (1 was written by
+ * builds that offered it at launch). ?onboard=0 keeps the sheet away; ?voices_step=1 shows it at launch (the one launch that does) and reads and writes
  * nothing.
  */
 const VoicesStep = (() => {
@@ -29,7 +28,7 @@ const VoicesStep = (() => {
     if (skip) return { show: false, next: stage };
     if (forced) return { show: moment === 'launch', next: stage };
     if (!eligible) return { show: false, next: stage };
-    if (moment === 'launch') return stage === 0 ? { show: true, next: 1 } : { show: false, next: stage };
+    if (moment === 'launch') return { show: false, next: stage };
     return stage < 2 ? { show: true, next: 2 } : { show: false, next: stage };
   }
 

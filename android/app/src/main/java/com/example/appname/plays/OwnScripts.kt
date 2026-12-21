@@ -147,6 +147,9 @@ sealed interface OwnText {
 
 /** The words these pages say, one place. */
 object OwnWords {
+    /** How long Cast by Ear holds a refusal in view when no change comes first (G14). */
+    const val REFUSAL_HOLD_MS = 8_000L
+
     private fun num(n: Int) = String.format(java.util.Locale.US, "%,d", n)
     private fun count(n: Int, one: String, many: String) = if (n == 1) "1 $one" else "${num(n)} $many"
     fun lines(n: Int) = count(n, "line", "lines")

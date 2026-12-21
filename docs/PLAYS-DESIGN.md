@@ -511,7 +511,7 @@ Q8, Q12 (answered (a) each). Each platform's design doc says the idiom (WEB-DESI
      fact about the voice, never a guess about a character.
 
 
-13. **Better voices are offered once at first launch and once more at first use (Apple: first use only, I017); the store
+13. **Better voices are offered once, at first use, never at launch (I017, 2026-12-20, every platform); the store
    download stays small** (Decision 090; owner, 2026-11-26: *"Can we also ensure that the app
    download remains small, but that we start working on a onboarding for the app that allows for
    people to download the better quality voices for their chosen device?"*).
@@ -542,11 +542,11 @@ Q8, Q12 (answered (a) each). Each platform's design doc says the idiom (WEB-DESI
      Settings." with **Open Settings** (Android's `com.android.settings.TTS_SETTINGS`; macOS's
      Accessibility pane, macOS-DESIGN §4.5c). iOS opens only the app's own settings page and the web
      none, so neither draws the line (Library > Voices keeps its footer with the path).
-   - **When.** (a) At first launch, once, over the first screen once it is drawn (**Apple, 2026-12-20, I017: not at launch**; a first launch reaches Home with no sheet in the way, and Library's Voices holds the same download; the web and Android rows follow their own I017 findings). (b) If it was skipped,
+   - **When.** (a) At first launch, once, over the first screen once it is drawn (**Not at launch, on every platform, 2026-12-20, I017**; a first launch reaches Home with no sheet in the way, and Library's Voices holds the same download; only the DEBUG door shows it at launch). (b) If it was skipped,
      or the app could not offer it at launch, once more the first time the person opens a script to
      read, a cast, or the recorder. (c) Never after that, and never once a download has begun (from the
      step or from Library). The record is one number on the device, never synced: 0 never offered,
-     1 offered at launch, 2 done (offered at first use, or a download begun).
+     2 done (offered at first use, or a download begun); 1 was written by builds that offered it at launch and still offers it once at first use.
    - **Doors.** `APP_SKIP_ONBOARD=1` (web `?onboard=0`) keeps the step away for UI tests and harness
      frames; `APP_VOICES_STEP=1` (web `?voices_step=1`; Android extra `appname_voices_step`), DEBUG
      only, shows it at launch without reading or writing the record, and never erases anything.

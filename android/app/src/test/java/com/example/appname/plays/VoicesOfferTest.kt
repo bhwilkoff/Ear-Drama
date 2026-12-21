@@ -15,41 +15,38 @@ class VoicesOfferTest {
         override fun write(stage: Int) { value = stage; writes++ }
     }
 
-    @Test fun firstLaunchShowsOnce() {
+    @Test fun aFirstLaunchNeverShowsTheStepButTheFirstReadDoesOnce() {
         val m = Mem()
         val o = VoicesOffer(m)
-        assertTrue(o.atLaunch(true))
-        assertEquals(VoicesOffer.AT_LAUNCH, m.value)
-        assertFalse("a second launch never shows it", o.atLaunch(true))
-    }
-
-    @Test fun skipIsRememberedAndOfferedOnceAtFirstRead() {
-        val m = Mem()
-        val o = VoicesOffer(m)
-        o.atLaunch(true)
-        val relaunched = VoicesOffer(m)
-        assertFalse(relaunched.atLaunch(true))
-        assertTrue("offered again at the first Read", relaunched.atFirstUse(true))
-        assertFalse("never a third time", relaunched.atFirstUse(true))
-        assertFalse(relaunched.atLaunch(true))
+        assertFalse("a first launch reaches Home with no sheet (I017)", o.atLaunch(true, force = false, skip = false))
+        assertEquals(VoicesOffer.NEVER, m.value)
+        assertTrue(o.atFirstUse(true))
+        assertFalse("never a second time", VoicesOffer(m).atFirstUse(true))
         assertEquals(VoicesOffer.DONE, m.value)
     }
 
-    @Test fun launchThatCouldNotOfferStillOffersAtFirstUseOnce() {
-        val o = VoicesOffer(Mem())
-        assertFalse(o.atLaunch(false))
+    @Test fun aRecordFromABuildThatOfferedItAtLaunchStillOffersOnceAtFirstRead() {
+        val m = Mem(VoicesOffer.AT_LAUNCH)
+        val o = VoicesOffer(m)
+        assertFalse(o.atLaunch(true, force = false, skip = false))
         assertTrue(o.atFirstUse(true))
         assertFalse(o.atFirstUse(true))
+    }
+
+    @Test fun ineligibleFirstReadWritesNothingAndKeepsTheChance() {
+        val m = Mem()
+        val o = VoicesOffer(m)
+        assertFalse(o.atFirstUse(false))
+        assertEquals(0, m.writes)
+        assertTrue(o.atFirstUse(true))
     }
 
     @Test fun neverAfterADownload() {
         val m = Mem()
         val o = VoicesOffer(m)
         o.downloadBegan()
-        assertFalse(o.atLaunch(true))
         assertFalse(o.atFirstUse(true))
-        val skipped = VoicesOffer(Mem())
-        skipped.atLaunch(true)
+        val skipped = VoicesOffer(Mem(VoicesOffer.AT_LAUNCH))
         skipped.downloadBegan()
         assertFalse(skipped.atFirstUse(true))
     }
@@ -68,7 +65,6 @@ class VoicesOfferTest {
     @Test fun ineligibleWritesNothing() {
         val m = Mem()
         val o = VoicesOffer(m)
-        assertFalse(o.atLaunch(false))
         assertFalse(o.atFirstUse(false))
         assertEquals(0, m.writes)
     }

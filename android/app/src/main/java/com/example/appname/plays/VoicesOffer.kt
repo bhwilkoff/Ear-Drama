@@ -7,7 +7,8 @@ import com.example.appname.kokoro.KokoroModule
 
 /**
  * The Better voices step's record (PLAYS-DESIGN §2.8 rule 13, Decision 090; ANDROID-DESIGN §4.6b): one number on the device,
- * never synced. 0 never offered, 1 offered at launch, 2 done (offered at first use, or a download begun).
+ * never synced. 0 never offered, 2 done (offered at first use, or a download begun); 1 was written by builds that offered it at launch.
+ * Never at launch (I017): a first launch reaches Home with no sheet in the way.
  */
 class VoicesOffer(private val store: Store) {
     interface Store {
@@ -17,21 +18,11 @@ class VoicesOffer(private val store: Store) {
 
     val stage: Int get() = store.read()
 
-    /** At launch: true (and the record moves to 1) only the first time, and only when the download is offered now. */
-    fun atLaunch(eligible: Boolean): Boolean {
-        if (!eligible || store.read() != NEVER) return false
-        store.write(AT_LAUNCH)
-        return true
-    }
+    /** The launch: only the DEBUG door [force] shows it, reading and writing nothing; a launch never offers it otherwise. */
+    @Suppress("UNUSED_PARAMETER")
+    fun atLaunch(eligible: Boolean, force: Boolean, skip: Boolean): Boolean = force && !skip
 
-    /** The launch with its DEBUG doors: [force] shows it and [skip] keeps it away, neither reading nor writing the record. */
-    fun atLaunch(eligible: Boolean, force: Boolean, skip: Boolean): Boolean = when {
-        force -> true
-        skip -> false
-        else -> atLaunch(eligible)
-    }
-
-    /** The first reader, cast or recorder opened: true once, after a skip or a launch that could not offer it. */
+    /** The first reader, cast or recorder opened: true once, once, never at launch. */
     fun atFirstUse(eligible: Boolean): Boolean {
         if (!eligible || store.read() >= DONE) return false
         store.write(DONE)

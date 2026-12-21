@@ -164,9 +164,11 @@ class SharedSheet(
 
     fun removeLine(lineId: String, reason: String) = run { sharing.removeLine(id, lineId, reason) }
 
-    fun reportScript(reason: String, note: String) = run {
+    /** [onDone] runs after the Worker took the report; a failure leaves it unrun so the dialog stays open with the line. */
+    fun reportScript(reason: String, note: String, onDone: () -> Unit) = run {
         sharing.reportScript(id, reason, note)
         reported = true
+        onDone()
     }
 
     /** Try again for a text that is owed. */
@@ -590,7 +592,7 @@ private fun PersonRow(displayName: String?, isMe: Boolean, isDirector: Boolean, 
 
 /** Report (guideline 1.2): a reason and an optional note. */
 @Composable
-fun ReportDialog(onDismiss: () -> Unit, reasons: List<Pair<String, String>> = REASONS, title: String = "Report", onReport: (reason: String, note: String) -> Unit) {
+fun ReportDialog(onDismiss: () -> Unit, reasons: List<Pair<String, String>> = REASONS, title: String = "Report", busy: Boolean = false, error: String? = null, onReport: (reason: String, note: String) -> Unit) {
     var reason by remember { mutableStateOf<String?>(null) }
     var note by remember { mutableStateOf("") }
     AlertDialog(
@@ -613,9 +615,10 @@ fun ReportDialog(onDismiss: () -> Unit, reasons: List<Pair<String, String>> = RE
                     label = { Text("Note") },
                     modifier = Modifier.fillMaxWidth().padding(top = Spacing.S2.dp),
                 )
+                error?.let { ErrorLine(it) }
             }
         },
-        confirmButton = { TextButton(onClick = { reason?.let { onReport(it, note) } }, enabled = reason != null) { Text("Report") } },
+        confirmButton = { TextButton(onClick = { reason?.let { onReport(it, note) } }, enabled = reason != null && !busy) { Text("Report") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }
