@@ -46,3 +46,5 @@ open 59, wont-fix 24: 90 still to do in 68 issues. The loop's remaining lanes, i
 
 10. Port collisions: ~15 other tools/web_fit_*.py use `pid % N` ports that overlap (fixed only in web_fit_cast.py): bind port 0 in all.
 11. Native naming rows from Decision 101: Android SearchScreen.kt:251 'Series' to 'Shows'; tvOS Picker('Browse').
+
+12. tvOS: about a third of Select presses on the Apple TV left no log line at all (first focus lands ~8 s after launch on a debug build; once a press after a 90 s idle also failed): prove whether it is the harness (atv press path) or the app (focus engine not settled); measure on a RELEASE build. Merge branch worktree-agent-a8bc0349dbd62f677 (APP_AUTOPLAY fix) once its plays check run 50719108161 is green (bump from 1.2.85).
