@@ -42,4 +42,4 @@ open 59, wont-fix 24: 90 still to do in 68 issues. The loop's remaining lanes, i
 7. 1.3.0 cut: bump, App Store 1.3 screen recording, cold-start Fable review (after 2026-12-23 05:00 Mountain), owner go-ahead.
 
 8. Flaky harness: tools/web_fit_cast.py failed once ('Record this never appeared') on code that passed twice; instrument the stages, never retry-until-pass (owner 2026-09-24).
-9. Naming call across five platforms: queue / Series / Shows (WL-22, WL-38): answer from the owner's rules.
+9. Naming call across five platforms: queue / Series / Shows (WL-22, WL-38): decided, Decision 101 (web applied; the Android heading is in PARITY.md; WL-38 is state work and stays open).

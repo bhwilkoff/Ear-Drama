@@ -2653,8 +2653,8 @@
       if (series.total) {
         const list = el('ul', { class: 'series-list' }, series.rows.slice(0, 8).map(seriesRow));
         const sec = el('section', { class: 'block', 'aria-labelledby': 'rs-h' },
-          el('div', { class: 'block-head' }, el('h2', { class: 'section-header', id: 'rs-h' }, 'Series'),
-            el('span', { class: 'caption' }, plural(series.total, 'series', 'series'))), list);
+          el('div', { class: 'block-head' }, el('h2', { class: 'section-header', id: 'rs-h' }, 'Shows'),
+            el('span', { class: 'caption' }, plural(series.total, 'show', 'shows'))), list);
         if (series.total > 8) {
           let shown = 8;
           const more = el('button', { type: 'button', class: 'btn btn-ghost' }, 'Show more');
@@ -2694,7 +2694,7 @@
           (from, to) => API.searchDocs(said.slice(from, to)), byKey, seq, q, 10, (ep, row) => quoteInto(ep, row, heard), keep, f, settle));
       }
       if (addOwn) body.append(addOwn);
-      announce([series.total ? plural(series.total, 'series', 'series') : null, singles.length ? plural(singles.length, 'single recording', 'single recordings') : null, people.total ? plural(people.total, 'person', 'people') : null,
+      announce([series.total ? plural(series.total, 'show', 'shows') : null, singles.length ? plural(singles.length, 'single recording', 'single recordings') : null, people.total ? plural(people.total, 'person', 'people') : null,
         mine.length ? plural(mine.length, 'script', 'scripts') : null].filter(Boolean).join(', ') || 'Results');
     } catch (err) {
       if (seq !== searchSeq) return;
@@ -2946,7 +2946,7 @@
      LIBRARY (this device)
   ================================================================ */
 
-  const BROWSE = { label: 'Browse', href: '?view=search' };
+  const BROWSE = { label: 'Search', href: '?view=search' };
   /* Library (WEB-DESIGN §4.7, Decision 087): Listening | Making over one foot; an empty section is absent. */
   const SIDE_KEY = 'ed.library.side';
   const UP_NEXT_ROWS = 5;
@@ -3404,7 +3404,7 @@
     });
     const next = Player.upNext();
     $('np-next').textContent = !next ? '' : next.kind === 'part' ? `Next part: ${epTitle(next.card)}`
-      : `Next in queue: ${epTitle(next.card)}`;
+      : `Up next: ${epTitle(next.card)}`;
     const story = Player.nextStory();
     $('np-story').hidden = !story || guest;
     if (story) $('np-story').setAttribute('aria-label', `Next story: ${epTitle(story)}`);

@@ -70,7 +70,7 @@ Sizes: S under about a day of one agent, M a few days, L a package. "Owner" mean
 
 **I. Worker remainder (P01b; S, loop).** Confirm migration 0016 is applied and the Worker deployed (the 1.2.73 changes are merged only); WK-03 and WK-04 need a dashboard reading of the free-plan CPU and poll budget, not a guess; WK-12 the reading and listen-together codes are guessable at the stated limits; WK-18 replay cases; WK-21 route coverage. Owner: wm:W09, one Worker line, whether inviting a play already recorded may reset its parts.
 
-**J. Web remainder (S, loop).** wm:W28 (the name field waits for sign-in), W30 and W31 (icon-only controls and targets elsewhere), gw:G08 (a class seat's second sign-out step), gw:G24 (G19, G20, G29, R2 closed in code), wl:WL-22, WL-23, WL-38. Native mirrors still open of web and Android fixes: I097, I100, I033 and the O1 name-prefix fix on Apple.
+**J. Web remainder (S, loop).** wm:W28 (the name field waits for sign-in), W30 and W31 (icon-only controls and targets elsewhere), gw:G08 (a class seat's second sign-out step), gw:G24 (G19, G20, G29, R2 closed in code), WL-23, WL-38 (WL-22 is Decision 101). Native mirrors still open of web and Android fixes: I097, I100, I033 and the O1 name-prefix fix on Apple.
 
 **K. Android remainder (S to M, loop).** dl:F40 launch-readiness pieces; gd:G25 the radio's semantic boxes before the first frame (its TalkBack actions are in); (dl:F33 and gd:G14 closed in code); the open device-pass rows O2, O3, O5 (`DEVICE-PASS-ANDROID.md`); TV Back memory on Home, Search, a person's page and Browse; a series page opened cold by a link does not claim TV focus; a director's pickup of takes for a non-class shared play (tick 48). Apple has the same pickup gap (open, pull to refresh and foreground only).
 
@@ -121,7 +121,7 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | I022 | major | design | Touch targets under 44 pt (36 px rows and chips) | **web** wm:W31 P, gw:G11 X, gw:G12 X, wl:WL-23 P, gv:GL-14 D; **apple** al:F8 X; **android** dl:F33 X | partial | P04, P11, P12 |
 | I023 | minor | hygiene | Large text clips or truncates | **apple** am:A35 P, ga:G20 O; **android** dl:F35 X | partial | P06 |
 | I024 | major | design | The first take is taught by the controls and starts in the easy mode | **apple** am:A9 X, am:A10 O, am:R2 P; **android** dm:A15 X | partial | P06 |
-| I025 | major | hygiene | The words sweep: one name for each thing (Decision 2.15, retired list) | **web** gw:G05 X, gw:G21 X, wl:WL-21 X, wl:WL-22 O, wl:WL-34 X, gv:GL-16 X; **apple** am:A26 O, am:R5 O, ga:G22 P, ga:G26 O, al:F16 P; **android** dm:A41 X, dm:A33 X, dl:F36 X | partial | P06, P12, SWEEP-APPLE |
+| I025 | major | hygiene | The words sweep: one name for each thing (Decision 2.15, retired list) | **web** gw:G05 X, gw:G21 X, wl:WL-21 X, wl:WL-22 P, wl:WL-34 X, gv:GL-16 X; **apple** am:A26 O, am:R5 O, ga:G22 P, ga:G26 O, al:F16 P; **android** dm:A41 X, dm:A33 X, dl:F36 X | partial | P06, P12, SWEEP-APPLE |
 | I026 | major | - | The old recorder is dead code and still routed | **apple** am:A25 X; **android** dm:A44 X | fixed-unseen | - |
 | I027 | major | - | Record This opens a page that records nothing, and is named two ways | **web** gw:G22 X; **apple** ga:G9 X | fixed-unseen | - |
 | I028 | major | fix | Export my data and History export: heavy, no busy state, crash or hang | **web** gw:G04 X; **apple** ga:G28 O, gz:G18 X; **android** gd:G16 X | partial | P06 |
@@ -500,7 +500,7 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | wl:WL-19 | I097 | fixed-unseen | - | - | 3b1df7f3: a finished station list is fetched again (I097) |
 | wl:WL-20 | I098 | fixed-unseen | - | - | 3e7be146: Filters fold under 768 px; Space on a disclosure does not pause; results not a live region; mini player names what plays |
 | wl:WL-21 | I025 | fixed-unseen | - | - | 3b1df7f3 names I025 (Level volume); web words gate passes |
-| wl:WL-22 | I025 | open | hygiene | P12 | tick 64 lists WL-22 as open |
+| wl:WL-22 | I025 | fixed-unseen | - | - | Decision 101 (2026-12-20): web says Shows / N shows, Up next:, Search; Library keeps the owner's Up next, not a Queue section; Android `SearchScreen.kt:251` Series -> Shows still to change (PARITY.md) |
 | wl:WL-23 | I022 | partial | design | P12 | 62dc06f0 and 3b1df7f3 (touch targets of 44 px on rows, chips, tiles); tick 64 keeps I022 partial |
 | wl:WL-24 | I099 | fixed-unseen | - | - | 3b1df7f3: day chart takes a tap anywhere (I099) |
 | wl:WL-25 | I100 | fixed-unseen | - | - | 3b1df7f3: Search pages People and Plays (I100) |
@@ -516,7 +516,7 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | wl:WL-35 | I104 | fixed-unseen | - | - | 3b1df7f3: decade chart is links (I104) |
 | wl:WL-36 | I105 | fixed-unseen | - | - | 3b1df7f3: single-letter player keys act only inside the player (I105) |
 | wl:WL-37 | I106 | fixed-unseen | - | - | 3b1df7f3: harness doors removed from the address on the live site (I106) |
-| wl:WL-38 | I107 | open | hygiene | P12 | tick 64 lists I107 as open |
+| wl:WL-38 | I107 | open | hygiene | P12 | not a naming call (Decision 101 says so): four state fixes remain |
 | wl:WL-39 | I108 | fixed-unseen | - | - | 3b1df7f3: static pages dark browser bar matches (I108) |
 | al:F1 | I030 | fixed-unseen | - | - | e6e7bc73: a failed or refused Play says so; apple/iOS/PlayerViews_iOS.swift:12 |
 | al:F2 | I030 | fixed-unseen | - | - | e6e7bc73: a failed or refused Play says so; apple/iOS/PlayerViews_iOS.swift:12 |

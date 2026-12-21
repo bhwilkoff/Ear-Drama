@@ -383,7 +383,7 @@ web app follows today.
   the scope bar is not drawn on a TV), then the filters
   (Genre, Decade, Network, Sort, Has a script, §4.3), then the body. With the field empty the body is the
   faceted list of every show (§4.3). With words in it the body is the results below, and the filters
-  narrow them: **Series** (the shows only, five episodes or more, H3 of the December 2026 audit) by the series' genre, network, decade and script and ordered by Sort,
+  narrow them: **Shows** (the shows only, five episodes or more, H3 of the December 2026 audit) by the series' genre, network, decade and script and ordered by Sort,
   then **Single recordings** (a series of fewer than five episodes, `API.partitionShows`: three rows and Show more,
   or eight when no show matched), so a show always comes before a single with the same words in its name; the
   episode sections (Aired, Episodes, Automatic transcript) by their series' genre, network and script
@@ -449,7 +449,7 @@ web app follows today.
     (§4.15 item 4), not here; a class is joined by its code at Record's Join field (§4.15 item 0).
   - **Empty**: a section with nothing is **absent**, no header and no caption. A side with nothing at
     all is one sentence and one button: Listening "Episodes you start, queue or follow wait here."
-    with Browse; Making "Plays you record, parts you take and classes you join wait here." with
+    with Search (2026-12-20, Decision 101: was Browse, a place Decision 092 removed); Making "Plays you record, parts you take and classes you join wait here." with
     Record a play.
   - **States**: Listening reads this browser's storage, so it has no loading or offline state; a tile
     or window whose picture does not load draws its title block. Making reads the play store and,
@@ -2069,7 +2069,7 @@ web app follows today.
   nothing starts again until the person presses play.
 - **§5.4 Lean-back is bounded** (R3, R14, Decision 067): a part of a story arc (contract §3.3) is followed by the arc's next part, automatically; at the arc's last part playback stops and the series' next story is offered as a "Next story" action, never started. Anything the person queued plays after an arc's last part, as after any episode. Outside an arc: one episode, then the queue, then stop. A live slot follows its clock, never an arc
   (`Player.load(…, { arc: false })`). Now Playing's caption names what is
-  up next ("Next part:" or "Next in queue:"); the last part shows a "Next
+  up next ("Next part:" or "Up next:"); the last part shows a "Next
   story" button (`#np-story`), hidden for a Listen Together guest.
   `Player.upNext` and `Player.nextStory` are the rule; `API.arcOf` reads it.
 - **§5.5 Never skip the commercials** (R8). Skip is a fixed interval,
