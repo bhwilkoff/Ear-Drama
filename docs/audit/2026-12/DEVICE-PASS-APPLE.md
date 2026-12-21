@@ -267,3 +267,39 @@ Control: one Companion connection held open for the run (`tools/atv_press_helper
 `tvrel-now-playing-options.jpg`: the series line, title, date and network, the picture, progress with times, the 15 back, Pause, 30 forward round buttons, AirPlay, and the options row 1x, Sleep, Level: On, Radio, Add to queue. The previous pass's "no Now Playing drawn after Select" is not reproduced: Select plays (`press.play`), the player is presented in 0.1 s (`nowplaying.appear`), and Menu returns to Home with focus back on Resume in 0.6 s. That pass's presses were most likely the one-shot ones above.
 
 Changes: `LaunchDiag.swift` and its marks (Release no-ops without the variable), `tools/atv_release_timing.py`, `tools/atv_press_helper.py`, `ATV.press`, `tools/test_atv_press.py`. The version was not bumped.
+
+## Final re-pass 1.3.0 (Mac/Apple TV), 2026-12-21
+
+Main at 8d6dcc8b (1.3.0, build 271). Mac: signed Debug build (`xcodebuild`, team signing, `build/dd-mac`) after `tools/localcheck.sh apple --platforms macos,tvos` passed; muted, `APP_STUDIO_STUB=1`, `APP_SCRATCH=1`; the owner's Mac had been idle over 5 hours (AX presses and clicks at AX-derived coordinates); window-only captures. Apple TV: Release build of this worktree on Ben Bedroom (`atv`, found off, woken, left on at the tvOS home screen, app terminated by pid and verified gone, lease released). Frames are `final-` in `device-pass-apple/`; every one cited was opened.
+
+### Mac
+
+| Check | Frame | Verdict |
+|---|---|---|
+| One studio window: cast column, scenes, page, inspector | `final-mac-studio` | pass: Take Part (name alert) opens one window at 1360 with all four columns; the cast card shows "Ben - 0 of 22" and Record |
+| Start Recording opens the studio modes | `final-mac-studio-started` | pass: Run through / Line by line / Step, "Line 1 of 22", round Record, Takes, cast |
+| Record then stop on the stub | `final-mac-mic-heard-nothing` | honest refusal "The microphone heard nothing." (the stub supplies no audio); so no take and no Recorded state were reached on the Mac this pass |
+| Controls menu | read by AX | pass: Play, Back 15, Forward 30, Next Story, Download, Add to queue, Share Episode greyed with nothing playing; Speed, Sleep Timer, Radio, Show Radio live; Recording menu has Run-Up, Keep, Record Again, My Next/Previous Line |
+| Queue wording | `final-mac-library-up-next` | pass: Library lists "Up next"; the menu verb is "Add to queue" (Decision 101: verb stays, list is Up next) |
+| Search "Shows" | `final-mac-search-shows` | pass: scope control Shows / Voices / Ear dramas, "1,267 shows", "2,659 single recordings" |
+| Add a Sound Here | not reached | it lives in the reader's marks menu (`ReaderMarks.swift:318`); not driven this pass |
+
+Notes. (1) The unsigned localcheck build cannot fetch the catalog on this Mac ("Catalog unavailable", `final-mac-unsigned-catalog-unavailable`): an unsigned run uses `~/Library/Caches/app.eardrama`, not the container with the downloaded catalog. Use the signed build for Mac glass. Not an app defect. (2) State restoration reopened seven windows from earlier passes, including a stray "Production" window reading "Ear drama not found" (a scratch production that no longer exists); closed by hand. Observed, not changed. (3) A Space press with focus in the page turned the page instead of starting a take; Record is the button.
+
+### Apple TV (Release 1.3.0)
+
+First focus, five cold launches, process start to focus on Resume: 8.98, 8.62, 8.76, 8.76, 8.71 s (median 8.76). Same cause as the tick 86 measurement (the sidebarAdaptable tab view holds focus on Home, tvOS-DESIGN 2.1); not changed. Home and data are drawn by 0.17 to 0.46 s.
+
+| Step | Frame | Verdict |
+|---|---|---|
+| Home, first focus | `final-tv-home-resume` | pass: Resume focused, Listen Live, All Stations, Surprise, Continue below |
+| Down from Resume | `final-tv-continue-focus` | pass: first Continue card focused and lifted |
+| Resume, Select | `final-tv-now-playing`, `final-tv-now-playing-options` | pass: Now Playing draws; 15, Pause, 30, AirPlay; options row 1x, Sleep, Level: On, Radio, Add to queue; Down from Pause lands on Sleep |
+| Menu from Now Playing | `final-tv-home-mini-pill` | pass: back on Home, Resume focused, a "Tall Story Contest" pill at the top right |
+| Radio: All Stations | `final-tv-radio-tonight` | pass: Tonight in 1942 card, genre cards, date line, "Year 1942", the schedule credit |
+| Show page | `final-tv-show-page` | pass: Play lifted, Follow, genre chip, run strip, Wikipedia blurb with "From Wikipedia", season shelf |
+| Search: Shows, then Singles shelf | `final-tv-singles-shelf` | pass: scope control Shows / Voices / Ear dramas / Plays; the "2,659 single recordings" chip opens the singles grid ("2,659 single recordings", with a chip back to "1,267 shows") |
+
+Defect seen, not fixed (design call): the floating now-playing pill sits over the scrolled filter row on Search and takes focus before the chips (`final-tv-search-pill-overlap`: it covers "By decade" and the single-recordings chip). Selecting it opens Now Playing. Harness: after the first press of a run on a held Companion connection, later presses answered "remote_control is blocked" (three runs, while media was playing or had just started); reconnecting per press worked every time. `ATV.press` should retry once on a fresh connection; not changed this pass.
+
+Left behind: the TV on at the tvOS home screen; Tall Story Contest's resume point on that TV moved to the end (a play, muted by `APP_LAUNCH_DIAG`); the Mac app quit by pid; no version bump.
