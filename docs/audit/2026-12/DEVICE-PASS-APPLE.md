@@ -346,3 +346,27 @@ Main at e446dd37 (1.3.2, build 273). Release build of this worktree (`xcodebuild
 | Show page | `show-page` | pass: Our Miss Brooks opens with Play, Follow, genre chip, season shelf |
 
 No defect found; nothing changed in the app. Left behind: app terminated by pid and verified gone, TV on at the tvOS home screen, Sam Shovel's resume point moved forward (muted play), no version bump. `tools/bench.json` (gitignored) was copied into the worktree to reach the TV.
+
+## tvOS first focus, root cause (1.3.3, 2026-12-21)
+
+Owner ruling the same day: *"There is no reason that a sidebar should take longer than a top bar to load fully. You need to actually solve for the problem and make it so a sidebar does not take too long to load."* Release builds of this worktree on Ben Bedroom (`atv`), muted, `APP_LAUNCH_DIAG=1`; the new `probe.focused` line (LaunchDiag, env-gated) logs the focused item and its frame every time it changes for the first 12 s. Variants are `APP_FOCUS_PROBE`, built one at a time and removed after measuring except `split`.
+
+**Root cause: the `sidebarAdaptable` TabView, not Home.** The first time focus enters the TabView, SwiftUI opens the sidebar, puts focus on the selected tab's row and holds it there until a person presses Select (Apple's article "Enhancing your app's content with tab navigation": the tvOS sidebar "collapses into a floating pill after a person selects a tab") or about 8.1 s pass. Home's own work is done by 0.6 s and is not in the path:
+
+| Variant (one cold launch each unless noted) | Sidebar takes focus | Content takes focus |
+|---|---|---|
+| Current app, 5 runs | 0.49 to 0.58 s | 8.87, 8.91, 8.96, 8.99, 8.99 s |
+| Home replaced by one Button (`bare`), 2 runs | 0.64 s | 8.86, 8.87 s |
+| TabView shown 1.5 s after launch, a focused Button before it | 2.15 s | 10.24 s (8.09 s after the TabView took focus) |
+| TabView under a full-screen cover dismissed at 1.5 s | 2.02 s | 10.17 s |
+| `focusScope` on the TabView + `prefersDefaultFocus` on the button | yes | 8.82 s |
+| TabView-level `defaultFocus` + setting the FocusState at 0.3 to 4.6 s | yes | 8.88 s |
+| `resetFocus(in:)` at 0.3 to 4.6 s | yes | 8.91 s |
+| `defaultFocus(priority: .userInitiated)` | yes | 8.89 s |
+| Root view controller `setNeedsFocusUpdate` + `updateFocusIfNeeded` | yes | 8.87 s (its preferred environment is the hosting view, which answers the sidebar) |
+| Selection set to Library then Home in code (before and after the sidebar took focus) | yes | 8.90, 8.97 s |
+| `.disabled(true)` on every Tab until 1.5 s | yes (not honored on tvOS) | 8.82 s |
+| The sidebar list's own `didSelectItemAt` called in code | yes | no change (selection without a press does not collapse it) |
+| **`NavigationSplitView`, sidebar hidden at launch (`split`), 5 runs** | never | **0.72, 0.74, 0.74, 0.74, 0.77 s** |
+
+So no public focus API reaches into the open TabView sidebar, and the hold is SwiftUI's, the same for a one-button Home. The only change measured to meet 2 s with a native sidebar is a `NavigationSplitView` with `columnVisibility` starting at `.detailOnly`: focus on Resume at 0.72 to 0.77 s, Left or Menu at Home's root opens the sidebar (system glass panel over the dimmed content), Select on a row changes the section. **Not shipped**: as built it is not yet the TabView's equal, seen in its frames: the focused sidebar row draws no plate (only dimmer text), Select leaves the sidebar open with focus in it, there is no collapsed pill naming the section, and the Search role's system behavior is gone. Each needs a native fix and §2.1 names the TabView, so the doc changes first. `APP_FOCUS_PROBE=split` keeps the variant reachable for that work; nothing a user can reach changed.

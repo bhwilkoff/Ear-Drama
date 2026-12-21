@@ -12,10 +12,39 @@ struct ContentView_tvOS: View {
     @Environment(AppStore.self) private var store
     @Environment(CatalogStore.self) private var catalog
     @Environment(ListeningHistory.self) private var history
+    @State private var splitVisibility: NavigationSplitViewVisibility = .detailOnly
 
     var body: some View {
+        // APP_FOCUS_PROBE=split (measurement only, never set by a user): the same three sections in a
+        // NavigationSplitView with the sidebar hidden at launch. The sidebarAdaptable TabView opens its sidebar and
+        // holds focus there for about 8 s the first time it takes focus, and no public focus API moves it
+        // (docs/audit/2026-12/DEVICE-PASS-APPLE.md, "first focus, root cause").
+        if LaunchDiag.probe == "split" { split } else { tabs }
+    }
+
+    private var split: some View {
         @Bindable var store = store
-        TabView(selection: Binding(get: { store.selectedTab }, set: { store.selectResettingPrevious($0) })) {
+        return NavigationSplitView(columnVisibility: $splitVisibility) {
+            List([AppTab.home, .search, .library], selection: Binding(get: { store.selectedTab },
+                                                                      set: { store.selectResettingPrevious($0 ?? .home) })) { tab in
+                Label(tab.title, systemImage: tab.symbol).tag(tab)
+            }
+        } detail: {
+            switch store.selectedTab {
+            case .search: stack(.search) { SearchScreen_tvOS() }
+            case .library: stack(.library) { LibraryScreen_tvOS() }
+            default: stack(.home) { ListenScreen_tvOS() }
+            }
+        }
+        .tint(nil)
+        .fullScreenCover(isPresented: $store.isPlayerPresented) {
+            NowPlaying_tvOS().tint(nil)
+        }
+    }
+
+    private var tabs: some View {
+        @Bindable var store = store
+        return TabView(selection: Binding(get: { store.selectedTab }, set: { store.selectResettingPrevious($0) })) {
             // tvOS-DESIGN §2.1 (Decisions 075, 092): three entries, Search holding Browse under its field;
             // Stations and Surprise open from Home's hero, and there is no Record (the TV has no microphone).
             Tab(AppTab.home.title, systemImage: AppTab.home.symbol, value: AppTab.home) {
