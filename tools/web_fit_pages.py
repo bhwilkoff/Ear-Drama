@@ -187,7 +187,7 @@ JS = r"""(async () => {
   if (new URLSearchParams(location.search).get('genre') && [...view.querySelectorAll('#search-body h2')].some(h => /^(People|Plays|Characters|Lines|Your scripts)$/.test(h.textContent))) bad.push('a section a filter cannot describe is shown');
   // H3: Search puts the shows before the single recordings, and a show's row is never filed under Single recordings.
   const heads = [...view.querySelectorAll('#search-body h2')].map(h => h.textContent);
-  if (heads.includes('Single recordings') && heads.includes('Series') && heads.indexOf('Series') > heads.indexOf('Single recordings')) bad.push('Search lists single recordings before the shows');
+  if (heads.includes('Single recordings') && heads.includes('Shows') && heads.indexOf('Shows') > heads.indexOf('Single recordings')) bad.push('Search lists single recordings before the shows');
   // V7 (WEB-DESIGN 6.4g): an item page's head art is never a blank box, and its h1 never raw upload text.
   const hero = view.querySelector('.g-head-hero');
   if (hero) {

@@ -1099,6 +1099,16 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   on the Mac, the Top Shelf label tile, time to first focus (debug "under about 8 s"; release owed), the harness
   `atv_run.py` passes on the Top Shelf's text while the app is not frontmost.
 
+### Tick 83, 2026-12-20: the flaky cast gate's real cause, and the naming decision (Decision 101; 1.2.85)
+- `tools/web_fit_cast.py` picked its port as `8400 + pid % 400`, which overlaps the other gates' ranges: when two
+  harnesses collided the second server's bind failed silently and Chrome loaded the other tool's directory (no
+  "Record this"). Proved with a decoy server on the port (old file fails with exactly the observed message; new
+  file passes); the server now binds port 0, and a timed-out wait prints the page state. About 15 other
+  `web_fit_*` tools use the same `pid % N` ports: queued. Decision 101: Up next is the list, "Add to queue" /
+  "In queue" only the verb, "Shows" replaces "Series" in headings and counts, "Search" replaces "Browse" on
+  empty-state buttons; web strings changed; native: Android `SearchScreen.kt:251` "Series" to "Shows", tvOS
+  `Picker("Browse")` (rows in PARITY). WL-22 fixed-unseen (Library keeps "Up next"); WL-38 stays open (state work).
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit
