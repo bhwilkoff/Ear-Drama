@@ -590,12 +590,11 @@ web app follows today.
     voice's name, its language code beside it as a caption) and a Hear
     button that reads **this part's first line** in that voice, live and
     unrecorded (`StandInVoice.speakAs`). Choosing is kept at once; there is
-    no Save. The list ends with "Your system's speech settings add
-    voices." (a fact the page cannot otherwise show). A voice the browser names only by its
+    no Save. A voice the browser names only by its
     locale ("English United States 2", `en-US`) reads "US voice" (never an engine code: the web cannot measure, so one would stay for good), or Android's
     "Low, warm · US" where its id carries one of Google's eight US codes (§2.8 rule 12; nothing
-    is measured on the web); a person's name stays; duplicates are listed once (`VoiceCast.label`). No voice at all:
-    "This browser has no voice on this device." **Recast all** (every part
+    is measured on the web); a person's name stays; duplicates are listed once (`VoiceCast.label`). No voice at all, on the part's cast
+    sheet: "No voice on this device. Recording still works." (a student cannot change the browser's voices, so no settings hint; Library's Voices keeps "This browser has no voice on this device."). **Recast all** (every part
     back to its Default) sits with Discard unused takes and Delete ear drama,
     and, while this browser can run Kokoro voices and they are not here, one
     quiet **Better voices** (a ghost button opening Library at Voices, §4.11a);
@@ -1908,7 +1907,7 @@ web app follows today.
      then its language code), Move up and Move down (within its group), and Hear,
      which reads the first speech of today's scene (§4.2 item 5: the play's own
      words, with published phonemes) live and unrecorded, else the voice's name.
-     The list ends with "Your system's speech settings add voices." No voice at
+     No voice at
      all: "This browser has no voice on this device."
   Every choice is kept at once (`localStorage` `ed.voices`), on this device
   only, never synced. The Kokoro engine's scripts load only when the person

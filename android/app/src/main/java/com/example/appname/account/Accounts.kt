@@ -22,6 +22,11 @@ class Accounts(
     private val scope: CoroutineScope,
     /** Called with the account's id when it signs out: what belongs to that person alone (the age answer) is removed. */
     private val onForget: (String) -> Unit = {},
+    private val pendingApple: PendingApple = PendingApple(object : PendingStore {
+        private var kept: StoredPending? = null
+        override fun load() = kept
+        override fun save(pending: StoredPending?) { kept = pending }
+    }),
 ) {
     val account: StateFlow<StoredAccount?> = worker.account
     val config: WorkerConfig get() = worker.config
@@ -35,8 +40,6 @@ class Accounts(
 
     /** Why the last sign-in or deletion did not finish, until the next attempt. */
     val notice: StateFlow<String?> = _notice
-
-    @Volatile private var pendingApple: AppleWebSignIn.Pending? = null
 
     fun signInWithGoogle(activity: Activity) {
         if (!config.googleReady) return
@@ -82,8 +85,7 @@ class Accounts(
     /** `eardrama://oauth/apple#...` from the return page. True when the link was this flow's. */
     fun handleCallback(url: String): Boolean {
         val callback = AppleWebSignIn.parse(url) ?: return false
-        val pending = pendingApple
-        pendingApple = null
+        val pending = pendingApple.take()
         when {
             pending == null || callback.state != pending.state -> _notice.value = "Apple sign-in did not finish."
             callback.error != null -> if (callback.error != "user_cancelled_authorize") {
@@ -103,7 +105,7 @@ class Accounts(
 
     private fun startApple(activity: Activity, forDeletion: Boolean) {
         val pending = AppleWebSignIn.Pending(state = randomToken(), nonce = randomToken(), forDeletion = forDeletion)
-        pendingApple = pending
+        pendingApple.begin(pending)
         _notice.value = null
         AppleWebSignIn.open(activity, AppleWebSignIn.authorizeUrl(config, pending))
     }

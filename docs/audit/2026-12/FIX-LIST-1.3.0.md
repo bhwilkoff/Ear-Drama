@@ -70,9 +70,9 @@ Sizes: S under about a day of one agent, M a few days, L a package. "Owner" mean
 
 **I. Worker remainder (P01b; S, loop).** Confirm migration 0016 is applied and the Worker deployed (the 1.2.73 changes are merged only); WK-03 and WK-04 need a dashboard reading of the free-plan CPU and poll budget, not a guess; WK-12 the reading and listen-together codes are guessable at the stated limits; WK-18 replay cases; WK-21 route coverage. Owner: wm:W09, one Worker line, whether inviting a play already recorded may reset its parts.
 
-**J. Web remainder (S, loop).** wm:W28 (the name field waits for sign-in), W30 and W31 (icon-only controls and targets elsewhere), gw:G08 (a class seat's second sign-out step), gw:G19, G20, G24, G29, R2 (I153, I154, I159, I016), wl:WL-22, WL-23, WL-38. Native mirrors still open of web and Android fixes: I097, I100, I033 and the O1 name-prefix fix on Apple.
+**J. Web remainder (S, loop).** wm:W28 (the name field waits for sign-in), W30 and W31 (icon-only controls and targets elsewhere), gw:G08 (a class seat's second sign-out step), gw:G24 (G19, G20, G29, R2 closed in code), wl:WL-22, WL-23, WL-38. Native mirrors still open of web and Android fixes: I097, I100, I033 and the O1 name-prefix fix on Apple.
 
-**K. Android remainder (S to M, loop).** dl:F33 year bars and decade cells; dl:F40 launch-readiness pieces; gd:G14 Sign in with Apple state lives in memory only; gd:G25 radio controls under TalkBack; the open device-pass rows O2, O3, O5 (`DEVICE-PASS-ANDROID.md`); TV Back memory on Home, Search, a person's page and Browse; a series page opened cold by a link does not claim TV focus; a director's pickup of takes for a non-class shared play (tick 48). Apple has the same pickup gap (open, pull to refresh and foreground only).
+**K. Android remainder (S to M, loop).** dl:F40 launch-readiness pieces; gd:G25 the radio's semantic boxes before the first frame (its TalkBack actions are in); (dl:F33 and gd:G14 closed in code); the open device-pass rows O2, O3, O5 (`DEVICE-PASS-ANDROID.md`); TV Back memory on Home, Search, a person's page and Browse; a series page opened cold by a link does not claim TV focus; a director's pickup of takes for a non-class shared play (tick 48). Apple has the same pickup gap (open, pull to refresh and foreground only).
 
 **L. Release mechanics (S, loop then owner).** The 120 sounds were never hand-listened (owner); `docs/store/NEXT-VERSION.md` screen recordings for 1.3 (the tours for Join, parts at once, seat cards, Recorded do not all exist; `MakeFlowUITests` now does); the cold-start review on Fable after 2026-12-23 05:00 Mountain; the version bump to 1.3.0; owner go-ahead to dispatch the App Store and Play builds.
 
@@ -112,13 +112,13 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | I013 | major | - | Deleting a sound of your own has no confirm or check | **android** dm:A36 X; **apple** ga:G6 X | fixed-unseen | - |
 | I014 | major | feature | Adding a sound where none is printed is not discoverable | **web** wm:W18 X, wm:W19 X; **android** dm:A35 X; **apple** ga:G5 P | partial | P06 |
 | I015 | major | - | A deleted or made mark cannot be undone | **web** gw:G09 X, gw:G15 X; **apple** ga:G13 X | fixed-unseen | - |
-| I016 | major | fix | Marks and casting by ear need the keyboard | **web** gw:G02 X, gw:R2 O, gw:G17 X | partial | P04 |
+| I016 | major | fix | Marks and casting by ear need the keyboard | **web** gw:G02 X, gw:R2 X, gw:G17 X | fixed-unseen | P04 |
 | I017 | major | design | Better Voices sheet interrupts first launch, a join link and a first read | **web** gw:G01 X; **apple** am:A28 O, ga:G21 O | partial | P06 |
 | I018 | major | hygiene | Own scripts: accepted formats, refusals that name something | **web** wm:W23 X, gw:G24 P; **apple** ga:G17 X; **android** dm:A39 X | partial | P04 |
 | I019 | major | - | The reader toolbar is crowded and Record hides until a part is chosen | **apple** am:A32 X, am:A33 X; **android** dm:A28 X, dm:A29 X | fixed-unseen | - |
 | I020 | major | design | One primary-button form, one Record form, one filled color | **apple** am:A34 P; **android** dm:A27 X; **web** wl:WL-33 X | partial | P06 |
 | I021 | major | hygiene | Controls on the recording surface are named for screen readers | **web** wm:W30 P, gw:G13 X; **apple** am:A36 P, ga:G7 X; **android** dm:A40 X | partial | P04, P06 |
-| I022 | major | design | Touch targets under 44 pt (36 px rows and chips) | **web** wm:W31 P, gw:G11 X, gw:G12 X, wl:WL-23 P, gv:GL-14 D; **apple** al:F8 X; **android** dl:F33 P | partial | P04, P11, P12 |
+| I022 | major | design | Touch targets under 44 pt (36 px rows and chips) | **web** wm:W31 P, gw:G11 X, gw:G12 X, wl:WL-23 P, gv:GL-14 D; **apple** al:F8 X; **android** dl:F33 X | partial | P04, P11, P12 |
 | I023 | minor | hygiene | Large text clips or truncates | **apple** am:A35 P, ga:G20 O; **android** dl:F35 X | partial | P06 |
 | I024 | major | design | The first take is taught by the controls and starts in the easy mode | **apple** am:A9 X, am:A10 O, am:R2 P; **android** dm:A15 X | partial | P06 |
 | I025 | major | hygiene | The words sweep: one name for each thing (Decision 2.15, retired list) | **web** gw:G05 X, gw:G21 X, wl:WL-21 X, wl:WL-22 O, wl:WL-34 X, gv:GL-16 X; **apple** am:A26 O, am:R5 O, ga:G22 P, ga:G26 O, al:F16 P; **android** dm:A41 X, dm:A33 X, dl:F36 X | partial | P06, P12, SWEEP-APPLE |
@@ -249,7 +249,7 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | I150 | minor | - | Explanatory captions the owner's rule forbids | **web** gw:G14 X | fixed-unseen | - |
 | I151 | minor | - | The voice settings' Kokoro control can paint a stale state | **web** gw:G16 X | fixed-unseen | - |
 | I152 | minor | - | The "Hear {part}" button and line counts exist only at 860 px and wider | **web** gw:G18 X | fixed-unseen | - |
-| I153 | minor | design | Two voice sheets can say "No voice" with no way forward on a managed Chromebook | **web** gw:G19 O | open | P04 |
+| I153 | minor | design | Two voice sheets can say "No voice" with no way forward on a managed Chromebook | **web** gw:G19 X | fixed-unseen | P04 |
 | I154 | minor | design | The studio footer at 320 px: Done plus four icon buttons plus the record button | **web** gw:G20 O | open | P04 |
 | I155 | minor | - | A sound pack download that fails for space reads "Try again" forever | **web** gw:G25 X | fixed-unseen | - |
 | I156 | minor | - | Decoded sounds are cached for the life of the page | **web** gw:G26 X | fixed-unseen | - |
@@ -294,13 +294,13 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | I195 | major | - | Android Auto "play X" with no match plays something else, silently | **android** gd:G8 X | fixed-unseen | - |
 | I196 | major | feature | A new phone loses every recording, script and mark: backup is off while the backup rules assume it is on | **android** gd:G9 O | open | PLAY |
 | I197 | minor | - | Cast: the Level volume control stays live in a session where it does nothing | **android** gd:G10 X | fixed-unseen | - |
-| I198 | minor | fix | Sign in with Apple's state lives in memory only | **android** gd:G14 O | open | P11 |
+| I198 | minor | fix | Sign in with Apple's state lives in memory only | **android** gd:G14 X | fixed-unseen | P11 |
 | I199 | minor | - | Configuration changes the Activity does not handle recreate it | **android** gd:G17 X | fixed-unseen | - |
 | I200 | minor | - | Car folders say "1 episodes" | **android** gd:G20 X | fixed-unseen | - |
 | I201 | minor | hygiene | The TV banner is a placeholder: a flat slate field with a default sans-serif title | **android** gd:G21 O | open | PLAY |
 | I202 | minor | - | The 10-foot type floor is the phone ramp | **android** gd:G22 X | fixed-unseen | - |
 | I203 | minor | - | The Wear OS module is a screen that never changes | **android** gd:G23 W | wont-fix | - |
-| I204 | minor | design | Radio mode on a phone: the radio's controls are gestures only for sighted touch, and the chrome fades under TalkBack's focus delay | **android** gd:G25 O | open | P11 |
+| I204 | minor | design | Radio mode on a phone: the radio's controls are gestures only for sighted touch, and the chrome fades under TalkBack's focus delay | **android** gd:G25 P | partial | P11 |
 | I205 | minor | - | The Cast button is only in the full player | **android** gd:G26 F | fixed | - |
 | I206 | minor | - | The Downloads empty state in Library explains instead of stating a fact | **android** gd:G28 X | fixed-unseen | - |
 | I207 | blocker | feature | Most of the "shows" are single uploads, and most of the catalog has no date | **worker/catalog** gc:CT-01 P | partial | P02b |
@@ -584,7 +584,7 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | dl:F30 | I055 | fixed | - | - | 7f3cf3c7 and 91e9a8e2: Continue Undo, Now Playing Up next button; Continue Undo seen on the Pixel (tick 72); seen on the Pixel or Google TV (ticks 44, 72) |
 | dl:F31 | I053 | fixed-unseen | - | - | d9e87b9d (P11): one PlayButton, Play on the first screen, rows say played/downloaded, Continue clearable, timers, speed, notification, Stations |
 | dl:F32 | I141 | fixed-unseen | - | - | d9e87b9d (P11): one PlayButton, Play on the first screen, rows say played/downloaded, Continue clearable, timers, speed, notification, Stations |
-| dl:F33 | I022 | partial | design | P11 | d9e87b9d: targets raised; year bars and decade cells not |
+| dl:F33 | I022 | fixed-unseen | design | P11 | d9e87b9d: targets raised; then the year strip is one control with slider semantics and a drag, decade cells at least 48 dp wide (field scrolls); `YearStripTest`; not seen |
 | dl:F34 | I142 | fixed-unseen | - | - | d9e87b9d (P11): one PlayButton, Play on the first screen, rows say played/downloaded, Continue clearable, timers, speed, notification, Stations |
 | dl:F35 | I023 | fixed-unseen | - | - | d9e87b9d (P11): one PlayButton, Play on the first screen, rows say played/downloaded, Continue clearable, timers, speed, notification, Stations |
 | dl:F36 | I025 | fixed-unseen | - | - | d9e87b9d (P11): one PlayButton, Play on the first screen, rows say played/downloaded, Continue clearable, timers, speed, notification, Stations |
@@ -610,8 +610,8 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | gw:G16 | I151 | fixed-unseen | - | - | 4998fbb2 and fe0600c9 (P04 units 1 and 2; tick 27); G01 at js/app.js:3735 |
 | gw:G17 | I016 | fixed-unseen | - | - | 4998fbb2 and fe0600c9 (P04 units 1 and 2; tick 27); G01 at js/app.js:3735 |
 | gw:G18 | I152 | fixed-unseen | - | - | 4998fbb2 and fe0600c9 (P04 units 1 and 2; tick 27); G01 at js/app.js:3735 |
-| gw:G19 | I153 | open | design | P04 | tick 64: not in the list of fixed ids (I153, I154, I159, I016 stay open); state kept |
-| gw:G20 | I154 | open | design | P04 | tick 64: not in the list of fixed ids (I153, I154, I159, I016 stay open); state kept |
+| gw:G19 | I153 | fixed-unseen | design | P04 | the cast sheet says "No voice on this device. Recording still works."; the settings hint is gone (grep: no such string in js/); gate not extended for a voiceless browser |
+| gw:G20 | I154 | fixed-unseen | design | P04 | already in code: `.st-done { flex: none }` and `tools/web_fit_studio.py` asserts Done is not clipped at 320 |
 | gw:G21 | I025 | fixed-unseen | - | - | web words gate passes (tools/test_make_words.py: ok web, 73 files, 2026-12-20) |
 | gw:G22 | I027 | fixed-unseen | - | - | 3b1df7f3: the episode door is Cast this episode, the screen Cast by ear (I027) |
 | gw:G23 | I029 | fixed-unseen | - | - | 4998fbb2 and fe0600c9 (P04 units 1 and 2; tick 27); G01 at js/app.js:3735 |
@@ -620,10 +620,10 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | gw:G26 | I156 | fixed-unseen | - | - | 4998fbb2 and fe0600c9 (P04 units 1 and 2; tick 27); G01 at js/app.js:3735 |
 | gw:G27 | I157 | fixed-unseen | - | - | 4998fbb2 and fe0600c9 (P04 units 1 and 2; tick 27); G01 at js/app.js:3735 |
 | gw:G28 | I158 | fixed-unseen | - | - | 4998fbb2 and fe0600c9 (P04 units 1 and 2; tick 27); G01 at js/app.js:3735 |
-| gw:G29 | I159 | open | fix | P04 | tick 64: not in the list of fixed ids (I153, I154, I159, I016 stay open); state kept |
+| gw:G29 | I159 | fixed-unseen | fix | P04 | already in code: no "production" text in the retry; the surprise of a first-tap ear drama is the owner's design |
 | gw:G30 | I160 | wont-fix | - | - | the reader recorded that nothing needs fixing (checks found no defect) |
 | gw:R1 | I004 | fixed-unseen | - | - | 3b1df7f3 (H7): My work on this device on web, Android (1.2.60) and Apple (1.2.61) |
-| gw:R2 | I016 | open | fix | P04 | tick 64: not in the list of fixed ids (I153, I154, I159, I016 stay open); state kept |
+| gw:R2 | I016 | fixed-unseen | fix | P04 | already in code: M selects the speech and moves into the mark bar, Mark bar and outcomes announced (`js/marks.js` say), a roving tab stop over cast-by-ear lines with Enter and arrows (`js/ear-ui.js`), role=button lines keep Space |
 | ga:G1 | I011 | fixed-unseen | - | - | 2a35ae10: a Recorded play and a published drama play through AudioPlayer; Share; no archive link on the TV |
 | ga:G2 | I011 | fixed-unseen | - | - | 2a35ae10: a Recorded play and a published drama play through AudioPlayer; Share; no archive link on the TV |
 | ga:G3 | I010 | fixed | - | - | 2a35ae10: a Recorded play and a published drama play through AudioPlayer; Share; no archive link on the TV; seen on the iPhone 12 (tick 57) |
@@ -720,7 +720,7 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | gd:G11 | I044 | fixed-unseen | - | - | 7f3cf3c7 (1.2.67): radio mode with nothing loaded closes; Reduce Motion read live (I044, I045) |
 | gd:G12 | I045 | fixed-unseen | - | - | 7f3cf3c7 (1.2.67): radio mode with nothing loaded closes; Reduce Motion read live (I044, I045) |
 | gd:G13 | I038 | fixed-unseen | - | - | 13e24658: links close the player, notification permission (AndroidManifest.xml:11), Auto plays nothing on no match, TV links say where, configChanges, /browse |
-| gd:G14 | I198 | open | fix | P11 | tick 63: open (Sign in with Apple state lives in memory only) |
+| gd:G14 | I198 | fixed-unseen | fix | P11 | `PendingApple` keeps state, nonce and the deletion flag encrypted for ten minutes; `PendingAppleTest`; not seen (needs the app killed while Apple's page is up) |
 | gd:G15 | I041 | fixed-unseen | - | - | 7f3cf3c7: account notices lose the status number (I041) |
 | gd:G16 | I028 | fixed-unseen | - | - | 7f3cf3c7: Export has a busy state (I028) |
 | gd:G17 | I199 | fixed-unseen | - | - | 13e24658: links close the player, notification permission (AndroidManifest.xml:11), Auto plays nothing on no match, TV links say where, configChanges, /browse |
@@ -731,7 +731,7 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | gd:G22 | I202 | fixed-unseen | - | - | 584a1a90: a 10-foot type scale from design-tokens.json |
 | gd:G23 | I203 | wont-fix | - | - | The Wear OS module stays unpublished for 1.3.0 (owner-approved recommendation) |
 | gd:G24 | I043 | fixed-unseen | - | - | 2e096a3c: Auto Up next and Next episode already existed; tick 63 |
-| gd:G25 | I204 | open | design | P11 | tick 63: open (radio mode controls are gestures only under TalkBack) |
+| gd:G25 | I204 | partial | design | P11 | the tuning knob offers Next and Previous station (a minute on a recording) as TalkBack actions (`tuneActionLabels`); the semantic boxes still wait for the first measured frame, the chrome hold unchanged; not seen |
 | gd:G26 | I205 | fixed | - | - | 7f3cf3c7: a Cast button on the mini player; seen on the Pixel (tick 72); seen on the Pixel (tick 72) |
 | gd:G27 | I034 | fixed-unseen | - | - | 12378aa7: clean episodes only (ui/screens/PrivacyUi.kt:144 area), a failed row says why with Try Again, free space checked |
 | gd:G28 | I206 | fixed-unseen | - | - | 12378aa7 |

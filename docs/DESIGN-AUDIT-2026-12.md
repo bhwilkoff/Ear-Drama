@@ -1063,6 +1063,17 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   sending; Android's Export waits at most 3 seconds for the catalog. Already done: Add a Sound Here, web Report
   Script and Export, gw:G20, gw:G29. Open: gw:G19, gw:R2, gd:G14, gd:G25, dl:F33 and Apple's own G14.
 
+### Tick 80, 2026-12-20: web and Android remaining rows (gw:G19, gd:G14, gd:G25, dl:F33; 1.2.82)
+- Web: a cast sheet with no voice says "No voice on this device. Recording still works." (gw:G19). Android:
+  `PendingApple.kt` keeps a pending Apple sign-in (state, nonce, deletion flag) encrypted for 10 minutes and takes
+  it once (gd:G14); the radio tuning knob offers Next and Previous station as TalkBack actions (gd:G25, partial: the
+  semantic boxes still wait for the first measured frame); the day board's year strip is one control with tap, drag
+  and slider semantics, decade cells at least 48 dp so the field scrolls sideways on phones (dl:F33). Already in
+  code: gw:R2, G20, G29, G08, wm:W28. Not done: gw:G24 (wording mirrored on three platforms, would drift), WL-22 and
+  WL-38 (queue/Series/Shows naming across five platforms: a naming call), W30, W31, WL-23 (narrow-bar widths kept on
+  purpose). **A flaky harness: `web_fit_cast.py` failed once ("Record this never appeared") and passed twice on the
+  same code: per the owner's rule an intermittent harness is a defect; queued.**
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

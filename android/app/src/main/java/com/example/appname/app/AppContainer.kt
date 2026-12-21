@@ -182,6 +182,7 @@ class AppContainer(context: Context, scope: CoroutineScope) {
             SyncEngine(worker, user, device, forwarding = { catalog.db?.forwarding() }, memory = com.example.appname.account.SignOutMemory(context.getSharedPreferences("ed.signout", android.content.Context.MODE_PRIVATE))),
             device, scope,
             onForget = { id -> ageAnswers.forget(id); com.example.appname.plays.AgeGate.forgetSession() },
+            pendingApple = com.example.appname.account.PendingApple(com.example.appname.account.KeystorePendingStore(File(context.noBackupFilesDir, "apple-pending.bin"))),
         )
     }
 
