@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
 import com.google.android.play.core.splitcompat.SplitCompat
+import com.google.android.play.core.splitinstall.model.SplitInstallErrorCode
 import com.google.android.play.core.splitinstall.SplitInstallException
 import com.google.android.play.core.splitinstall.SplitInstallManager
 import com.google.android.play.core.splitinstall.SplitInstallManagerFactory
@@ -130,5 +131,13 @@ class KokoroModule(private val context: Context) {
     companion object {
         /** `bundletool get-size total --modules=kokoro` of the release bundle for an arm64-v8a phone (2026-11-15). */
         const val KNOWN_BYTES = 18_650_181L
+
+        /** The sentence for a failed install: a device with no Play Store is told so, any other failure keeps the plain line. */
+        fun failureLine(state: State?): String {
+            val code = (state as? State.Failed)?.code
+            return if (code == SplitInstallErrorCode.PLAY_STORE_NOT_FOUND || code == SplitInstallErrorCode.API_NOT_AVAILABLE)
+                "Voice downloads need Google Play, which this device does not have."
+            else "The download failed."
+        }
     }
 }

@@ -8,6 +8,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.LaunchedEffect
+import com.example.appname.navigation.Route
+import com.example.appname.ui.TvFocusMemory
+import com.example.appname.ui.tvRemember
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -93,9 +98,23 @@ fun PersonScreen(id: String, onBack: () -> Unit, onOpenEpisode: (String) -> Unit
             val shows = (showsLoad as? Loadable.Ready)?.value ?: emptyMap()
             // On a TV the D-pad starts on the first episode (§9.2).
             val firstRow = remember { FocusRequester() }
-            val firstId = groups.firstOrNull()?.episodes?.firstOrNull()?.episode?.id
+            val screen = Route.Person(id).toString()
+            val left = remember { TvFocusMemory.item(screen) }
+            val ids = groups.flatMap { g -> g.episodes.map { it.episode.id } }
+            val firstId = TvFocusMemory.claim(left, ids)
+            val list = rememberLazyListState()
+            // Back from an episode: the row left may be far below the first screen, so it is scrolled to before the claim.
+            LaunchedEffect(firstId) {
+                if (left == null || firstId != left) return@LaunchedEffect
+                var at = 1 + (if (groups.size > 1) 1 else 0) + (if (personPage.episodes.size > 1) 1 else 0)
+                for (g in groups) {
+                    val i = g.episodes.indexOfFirst { it.episode.id == firstId }
+                    if (i >= 0) { list.scrollToItem(at + 1 + i); return@LaunchedEffect }
+                    at += 1 + g.episodes.size
+                }
+            }
             ClaimTvFocus(firstRow, firstId)
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
+            LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = padding) {
                 item(key = "head") {
                     val run1 = PersonShows.first(personPage.episodes)
                     val run2 = PersonShows.last(personPage.episodes)
@@ -156,7 +175,7 @@ fun PersonScreen(id: String, onBack: () -> Unit, onOpenEpisode: (String) -> Unit
                             onOpen = { onOpenEpisode(item.episode.id) },
                             onPlay = { container.playback.play(item.episode) },
                             supporting = item.rolesLine.ifEmpty { null },
-                            modifier = if (item.episode.id == firstId) Modifier.focusRequester(firstRow) else Modifier,
+                            modifier = (if (item.episode.id == firstId) Modifier.focusRequester(firstRow) else Modifier).tvRemember(screen, item.episode.id),
                         )
                     }
                 }

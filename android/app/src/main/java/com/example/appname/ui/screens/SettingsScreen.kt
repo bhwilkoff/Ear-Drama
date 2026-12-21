@@ -71,7 +71,7 @@ import kotlinx.coroutines.launch
 sealed interface KokoroUi {
     /** A device that cannot run the engine (no arm64-v8a) or a build without it: one refusal. */
     data object Unsupported : KokoroUi
-    data class Absent(val bytes: Long, val failed: Boolean = false) : KokoroUi
+    data class Absent(val bytes: Long, val failed: Boolean = false, val line: String = "The download failed.") : KokoroUi
     /** Waiting on Play, or installing: no byte count yet. */
     data class Waiting(val said: String) : KokoroUi
     data class Progress(val done: Long, val total: Long) : KokoroUi
@@ -166,7 +166,7 @@ fun rememberVoicesState(): Pair<VoiceSettingsUi, VoiceSettingsActions> {
             }
             moduleState is KokoroModule.State.Pending -> KokoroUi.Waiting("Waiting")
             moduleState is KokoroModule.State.Installing -> KokoroUi.Waiting("Installing")
-            else -> KokoroUi.Absent(bytes, storeState is KokoroModelStore.State.Failed || moduleState is KokoroModule.State.Failed)
+            else -> KokoroUi.Absent(bytes, storeState is KokoroModelStore.State.Failed || moduleState is KokoroModule.State.Failed, KokoroModule.failureLine(moduleState))
         }
         VoiceSettingsUi(
             k, defaults, VoiceCasting.ordered(all, defaults), hearing,
@@ -266,7 +266,7 @@ internal fun KokoroSection(state: KokoroUi, a: VoiceSettingsActions, canDownload
             )
             is KokoroUi.Absent -> {
                 if (state.failed) {
-                    Text("The download failed.", style = MaterialTheme.typography.bodyMedium, color = AppSemantics.colors.error)
+                    Text(state.line, style = MaterialTheme.typography.bodyMedium, color = AppSemantics.colors.error)
                 }
                 OutlinedButton(onClick = a.onDownload, enabled = canDownload) {
                     Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.padding(end = 0.dp).heightIn(max = 18.dp))
