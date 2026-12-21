@@ -35,6 +35,7 @@ import base64, json, os, subprocess, sys, tempfile, time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import web_run  # noqa: E402
+import web_fit_ports  # noqa: E402
 
 WIDTHS = (320, 375, 430, 1440)
 BUNDLE = os.path.join(ROOT, 'catalog', 'plays', 'castable-scripts.json')
@@ -93,17 +94,7 @@ def main():
     os.makedirs(os.path.join(work, 'data', 'plays'))
     os.symlink(BUNDLE, os.path.join(work, 'data', 'plays', 'castable-scripts.json'))
     open(os.path.join(work, 'index.html'), 'w').write(open(os.path.join(ROOT, 'index.html')).read())
-    # The kernel picks the port (bind 0) and the server says which, so no other harness or dev server can hold it:
-    # a fixed 8400 + pid % 400 collided with web_fit_sound and the 8300-8799 family, the second bind failed unseen
-    # (stderr went nowhere) and the page loaded from the other tool's directory, which has no "Record this".
-    srv_code = ("import sys,http.server,functools\n"
-                "class S(http.server.ThreadingHTTPServer):\n request_queue_size=256\n daemon_threads=True\n"
-                "class H(http.server.SimpleHTTPRequestHandler):\n def log_message(self,*a): pass\n"
-                "s=S(('127.0.0.1',0),functools.partial(H,directory=sys.argv[1]))\n"
-                "print(s.server_address[1],flush=True)\n"
-                "s.serve_forever()\n")
-    srv = subprocess.Popen([sys.executable, '-c', srv_code, work], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
-    port = int(srv.stdout.readline())
+    srv, port = web_fit_ports.start_static(work)
     print(f'script {script["id"]} ({len(script["lines"])} lines, {len(script["roles"])} roles)')
     problems = []
 
@@ -131,18 +122,11 @@ def main():
             def bad(msg):
                 problems.append(f'{tag}: {msg}')
 
-            def state():
-                # Evidence for a wait that times out: where the page is and what it drew, so a flake names its stage.
-                return ev("JSON.stringify({ url: location.pathname + location.search, ready: document.readyState, sw: !!(navigator.serviceWorker && navigator.serviceWorker.controller),"
-                          " views: [...document.querySelectorAll('main > section, [id^=view-]')].filter(v => !v.hidden).map(v => v.id),"
-                          " buttons: [...document.querySelectorAll('button')].slice(0, 12).map(b => b.textContent.trim().slice(0, 24)),"
-                          " body: document.body.innerText.slice(0, 160) })")
-
             def wait(js, what, secs=25):
                 t0 = time.time()
                 while not ev(f"!!({js})"):
                     if time.time() - t0 > secs:
-                        bad(f'{what} never appeared (page errors: {ev("JSON.stringify(window.__errors)")}; state: {state()})'); shot('timeout'); return False
+                        bad(f'{what} never appeared (page errors: {ev("JSON.stringify(window.__errors)")}; state: {web_fit_ports.page_state(ev)})'); shot('timeout'); return False
                     time.sleep(0.2)
                 return True
 

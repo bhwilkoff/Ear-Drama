@@ -131,8 +131,8 @@ def serve(work, library, data, fault):
         daemon_threads = True
         request_queue_size = 256
 
-    port = 9200 + os.getpid() % 300
-    srv = S(('127.0.0.1', port), H)
+    srv = S(('127.0.0.1', 0), H)
+    port = srv.server_address[1]
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv, port
 

@@ -19,8 +19,8 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.resolve(process.argv[2] || path.join(ROOT, "docs/research/design/img/t6"));
-const PORT = 8900 + (process.pid % 200);
-const CDP_PORT = 9700 + (process.pid % 200);
+// Ports come from the kernel (listen on 0, Chrome's DevToolsActivePort), never from the pid: a pid-derived port can collide with another harness.
+let PORT = 0;
 const CHROME = process.env.READ_CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 fs.mkdirSync(OUT, { recursive: true });
@@ -164,13 +164,17 @@ class CDP {
 }
 
 async function main() {
-  await new Promise((r) => server.listen(PORT, "127.0.0.1", r));
+  await new Promise((r, bad) => { server.once("error", bad); server.listen(0, "127.0.0.1", r); });
+  PORT = server.address().port;
   const profile = fs.mkdtempSync(path.join(process.env.TMPDIR || "/private/tmp", "relay-frames-"));
-  const chrome = spawn(CHROME, ["--headless=new", `--remote-debugging-port=${CDP_PORT}`, "--force-device-scale-factor=1", "--hide-scrollbars",
+  const chrome = spawn(CHROME, ["--headless=new", "--remote-debugging-port=0", "--force-device-scale-factor=1", "--hide-scrollbars",
     "--mute-audio", "--autoplay-policy=user-gesture-required", "--no-first-run", "--no-default-browser-check", `--user-data-dir=${profile}`, "about:blank"], { stdio: "ignore" });
   const done = () => { try { chrome.kill("SIGKILL"); } catch { /* gone */ } server.close(); try { fs.rmSync(profile, { recursive: true, force: true }); } catch { /* left */ } };
   process.on("SIGINT", () => { done(); process.exit(130); });
   let ver = null;
+  let CDP_PORT = 0;
+  for (let i = 0; i < 150 && !CDP_PORT; i++) { try { CDP_PORT = Number(fs.readFileSync(path.join(profile, "DevToolsActivePort"), "utf8").split("\n")[0]); } catch { await sleep(200); } }
+  if (!CDP_PORT) throw new Error(`Chrome never wrote DevToolsActivePort in ${profile}`);
   for (let i = 0; i < 50 && !ver; i++) { try { ver = await (await fetch(`http://127.0.0.1:${CDP_PORT}/json/version`)).json(); } catch { await sleep(200); } }
   const ws = new WebSocket(ver.webSocketDebuggerUrl);
   await new Promise((r) => { ws.onopen = r; });

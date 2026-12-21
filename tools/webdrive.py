@@ -114,6 +114,10 @@ class Browser:
     def __init__(self, port=9333, profile="/tmp/appname-cdp-profile", headless=True, audible=False):
         # Muted unless a run opts in: a render of Now Playing pressed Play and an
         # episode played aloud on the owner's Mac (2026-10-30). Ask before audible=True.
+        # port=0: Chrome picks a free port and writes it to <profile>/DevToolsActivePort, so no other harness can hold it.
+        active = os.path.join(profile, "DevToolsActivePort")
+        if port == 0 and os.path.exists(active):
+            os.unlink(active)
         self.proc = subprocess.Popen(
             [CHROME, *NO_SANDBOX, f"--remote-debugging-port={port}", f"--user-data-dir={profile}",
              "--no-first-run", "--no-default-browser-check",
@@ -122,6 +126,17 @@ class Browser:
              *(["--headless=new", "--disable-gpu"] if headless else []),
              "--window-size=390,844", "about:blank"],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if port == 0:
+            t_end = time.time() + 25
+            while time.time() < t_end:
+                try:
+                    port = int(open(active).read().split()[0])
+                    break
+                except (OSError, ValueError, IndexError):
+                    time.sleep(0.2)
+            if port == 0:
+                self.close()
+                raise RuntimeError("Chrome never wrote DevToolsActivePort in " + profile)
         self.port = port
         target = None
         deadline = time.time() + 25

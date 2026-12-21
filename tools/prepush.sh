@@ -23,6 +23,7 @@ run "design tokens"           node tools/test_design_tokens.mjs
 run "TV layer in Chromium 85"   python3 tools/test_tv_compat.py
 run "tvOS PDFKit guard"       python3 tools/test_tvos_no_pdfkit.py
 run "Commands have no environment" python3 tools/test_commands_no_environment.py
+run "web gate ports"          python3 tools/test_web_fit_ports.py
 run "no secrets"              python3 tools/test_no_secrets.py
 run "audio rights (catalog)"  python3 catalog/tests/test_audio_rights.py
 run "script rights (catalog)" python3 catalog/tests/test_script_rights.py
