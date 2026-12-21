@@ -129,6 +129,7 @@ private struct ListenScreen_tvOS: View {
     @Environment(AudioPlayer.self) private var player
     @Environment(LiveRadio.self) private var radio
     @State private var day: HomeDay?
+    @State private var pickedYear: Int?
     @State private var shelves: HomeShelves
     @State private var loaded = false
     @State private var continuing: [EpisodeRow]
@@ -204,8 +205,8 @@ private struct ListenScreen_tvOS: View {
                             }
                         }
                         nightShelf(skipping: rows.above)
-                        if let day, let peak = day.years.peak {
-                            DayStrip_tvOS(model: day, year: peak)
+                        if let day, let shown = day.years.shown(picked: pickedYear) {
+                            DayStrip_tvOS(model: day, year: shown) { pickedYear = $0 }
                         }
                     }
                     .padding(.bottom, 60)
@@ -391,7 +392,7 @@ private struct ListenScreen_tvOS: View {
 
     /// That night's shows, one row of wide cards under their own heading, pictures first.
     @ViewBuilder private func nightShelf(skipping above: Set<String>) -> some View {
-        let peak = day?.years.peak
+        let peak = day?.years.shown(picked: pickedYear)
         let night = peak.flatMap { day?.night($0) }
         let others = night?.shows.filter { $0.id != fallbackLeadID && !above.contains($0.series.key) } ?? []
         let shows = others.filter { $0.series.windowArt != nil } + others.filter { $0.series.windowArt == nil }
@@ -478,12 +479,22 @@ private struct HomeChipShelf_tvOS: View {
 private struct DayStrip_tvOS: View {
     let model: HomeDay
     let year: Int
+    let pick: (Int) -> Void
 
     var body: some View {
         let day = model.years
         VStack(alignment: .leading, spacing: Spacing.s3) {
             SectionHead(title: "This day in radio") {
-                Text(verbatim: "\(countText(day.count, "surviving broadcast", "surviving broadcasts")) \u{00B7} \(countText(day.years.count, "year", "years"))").foregroundStyle(Color.brandTextMuted)
+                HStack(spacing: Spacing.s4) {
+                    Text(verbatim: "\(countText(day.count, "surviving broadcast", "surviving broadcasts")) \u{00B7} \(countText(day.years.count, "year", "years"))").foregroundStyle(Color.brandTextMuted)
+                    Menu {
+                        ForEach(day.years.map(\.year), id: \.self) { y in
+                            Button { pick(y) } label: {
+                                if y == year { Label(String(y), systemImage: "checkmark") } else { Text(verbatim: String(y)) }
+                            }
+                        }
+                    } label: { Text(verbatim: "Year \(year)") }
+                }
             }
             YearStrip(day: day, selected: year, height: DayBoard.stripHeight)
         }
@@ -1199,7 +1210,7 @@ private struct LibraryScreen_tvOS: View {
                             RadioFootRow()
                                 .frame(maxWidth: 640, alignment: .leading)
                             NavigationLink { ReadPairHost() } label: {
-                                Label("Show a Reading", systemImage: "tv")
+                                Label("Add a Screen", systemImage: "tv")
                             }
                             .frame(maxWidth: 640, alignment: .leading)
                             NavigationLink { TVAboutScreen() } label: {

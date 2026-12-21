@@ -242,6 +242,12 @@ nonisolated struct PlayScript: Codable, Identifiable, Sendable {
 
     func lines(for part: PartID) -> [ScriptLine] { lines.filter { $0.part == part } }
 
+    /// The words a voice preview reads for a part: its first line that has any, empty when none does.
+    func previewLine(for part: PartID) -> String {
+        for line in lines(for: part) where !line.spokenText.isEmpty { return line.spokenText }
+        return ""
+    }
+
     /// The parts on the cast sheet: speaking parts largest first (by lines, then
     /// by first appearance), then Sound on every script (its count the cue rows, B32 §3.1 item 1), then stage
     /// directions where the script has them (§2.2).

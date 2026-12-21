@@ -1444,6 +1444,11 @@ device. Audit frames: `build/qa/duo-audit/` (local).
     mini player and tab bar step aside; leaving lets go and what is playing plays on. At regular width the parts are a
     trailing rail, each with its number, its count and Hear. Space, Left, U and Command-Z with 1-9. The `.vtt` is read
     at `/download/` through `APIClient.transcriptCues`; the episode's door stands only once it was read.
+  - *Parts page, 2026-12-20* (ga:G16, G29, G30): Not a Part says how many lines it turns into directions ("Not a Part, 14
+    lines") and asks first past five; the Cut flow splits a word at half its measured width, never a fixed width per
+    character; a voice picker draws no preview button for a part that has no words to read, and previews the first line
+    that has some. On a wide studio the takes chip is plain text, not a dimmed button, and the recording status is read
+    as "Recording" (the seconds are not spoken).
 - **§4.21a A shared own script** (R4-5 Apple, 2026-11-24; PLAYS-DESIGN §13 items 11 to 16 and §12.13 binding; web sibling
   WEB-DESIGN §4.21a; `apple/Core/Plays/OwnShare.swift`, `apple/Shared/OwnShareViews.swift`). Share is on the production's
   cast sheet like any play's, with "Only people you invite can read this script." beside it; a class is "Only this class

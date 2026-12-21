@@ -104,7 +104,7 @@ private struct PlayAbout_tvOS: View {
                 EventLine(facts: [row.voicesText, row.minutesText])
                 Text("Read and record on iPhone, iPad or Mac.")
                 NavigationLink { ReadPairHost() } label: {
-                    Label("Show a Reading", systemImage: "tv")
+                    Label("Add a Screen", systemImage: "tv")
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

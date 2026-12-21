@@ -50,6 +50,13 @@ struct HomeBrowseRulesTests {
         #expect(tie.peak == 1940, "control: a tie goes to the earlier year")
     }
 
+    @Test func theStripShowsThePickedYearWhenTheDayHasIt() {
+        let dy = ShowLine.dayYears(rows, date: { $0.date }, genre: { series[$0.series]?.genre })
+        #expect(dy.shown(picked: 1938) == 1938)
+        #expect(dy.shown(picked: nil) == 1944, "control: no pick is the busiest year")
+        #expect(dy.shown(picked: 1950) == 1944, "control: a year the day lacks falls back to the busiest")
+    }
+
     @Test func aNightIsItsShowsAndACountOfSingles() {
         let night = ShowLine.nightShows(rows.filter { ($0.date ?? "").hasPrefix("1944") },
                                         title: { $0.title }, episodes: { series[$0.series]?.episodes })

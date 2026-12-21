@@ -217,8 +217,8 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | I118 | minor | hygiene | One glyph, four meanings; and the Level toggle has no visible name | **apple** al:F28 O | open | P09 |
 | I119 | minor | hygiene | Apple TV: person page's order button names the state, not the action | **apple** al:F29 O | open | P09 |
 | I120 | minor | - | 0 min in | **apple** al:F30 X | fixed-unseen | - |
-| I121 | minor | design | VoiceOver never hears the time remaining; the TV's year strip cannot be changed | **apple** al:F31 P | partial | P09 |
-| I122 | minor | design | iPhone Search: the empty state is laid over the genre field | **apple** al:F32 O | open | P09 |
+| I121 | minor | design | VoiceOver never hears the time remaining; the TV's year strip cannot be changed | **apple** al:F31 X | fixed-unseen | P09 |
+| I122 | minor | design | iPhone Search: the empty state is laid over the genre field | **apple** al:F32 X | fixed-unseen | P09 |
 | I123 | minor | - | Apple TV Home: "All" beside Most heard voices is hard to reach | **apple** al:F33 X | fixed-unseen | - |
 | I124 | minor | hygiene | Stubs: the watch shows raw ids; CarPlay lists go stale | **apple** al:F34 O | open | P09 |
 | I125 | major | - | Full lists from Library open with their first rows under the top bar | **android** dl:F1 X | fixed-unseen | - |
@@ -259,16 +259,16 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | I160 | minor | - | Dark-mode and undefined-variable checks found nothing to fix (recorded so nobody re-checks) | **web** gw:G30 W | wont-fix | - |
 | I161 | minor | - | Turning off every voice in Library Voices changes nothing, and the switches say otherwise | **apple** ga:G11 X | fixed-unseen | - |
 | I162 | minor | design | Hear is dimmed on every voice row with no reason when today's scene is not loaded | **apple** ga:G12 O | open | P06 |
-| I163 | minor | fix | Cast by Ear's Done refusal is 2.5 seconds of grey subtitle | **apple** ga:G14 O | open | P06 |
+| I163 | minor | fix | Cast by Ear's Done refusal is 2.5 seconds of grey subtitle | **apple** ga:G14 X | fixed-unseen | P06 |
 | I164 | minor | design | Try Again under "Leave SharePlay to play this." creates a kept script | **apple** ga:G15 O | open | P06 |
-| I165 | minor | fix | Own-script Cut places the cut by a hard-coded 4.5 pt per character | **apple** ga:G16 O | open | P06 |
+| I165 | minor | fix | Own-script Cut places the cut by a hard-coded 4.5 pt per character | **apple** ga:G16 X | fixed-unseen | P06 |
 | I166 | minor | fix | Report Script closes on failure and sends twice on a double tap | **apple** ga:G18 O | open | P06 |
 | I167 | minor | hygiene | Search > Ear dramas hides a failed "Show more" and a stale cache | **apple** ga:G19 O | open | P06 |
 | I168 | minor | - | Apple TV pairing asks the server every 2 seconds whatever the answer | **apple** ga:G23 X | fixed-unseen | - |
 | I169 | minor | - | Apple TV Library says "Nothing played yet" above a list of ear dramas | **apple** ga:G24 X | fixed-unseen | - |
 | I170 | minor | fix | Mac: "Save as Text" and "Save as Text..." sit side by side on an own script | **apple** ga:G27 O | open | P06 |
-| I171 | minor | fix | Pitch and Speed in the voice picker stay enabled looking while "Not Read" greys them, and the preview dims with no reason on a dir | **apple** ga:G29 O | open | P06 |
-| I172 | minor | design | A part's "Leave Out" and "Not a Part" in Parts have no confirm and are undoable only by the toolbar Undo | **apple** ga:G30 O | open | P06 |
+| I171 | minor | fix | Pitch and Speed in the voice picker stay enabled looking while "Not Read" greys them, and the preview dims with no reason on a dir | **apple** ga:G29 X | fixed-unseen | P06 |
+| I172 | minor | design | A part's "Leave Out" and "Not a Part" in Parts have no confirm and are undoable only by the toolbar Undo | **apple** ga:G30 X | fixed-unseen | P06 |
 | I173 | major | - | Smart TV: Left and Right on the Now Playing slider move focus instead of seeking, and a radio knob does both | **web** gv:GL-06 X | fixed-unseen | - |
 | I174 | major | - | Smart TV packages leave out `fonts/`, `art/` and every script `index.html` does not name | **web** gv:GL-07 X | fixed-unseen | - |
 | I175 | minor | - | One or two letters of a search are silently ignored | **web** gv:GL-08 X | fixed-unseen | - |
@@ -409,7 +409,7 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | am:A16 | I010 | fixed | - | - | 2a35ae10: Recorded, Play, Share, Save a Copy; apple/Core/Plays/MixFile.swift:21; seen on the iPhone 12 (tick 57) or iPad (tick 68) |
 | am:A17 | I005 | fixed-unseen | - | - | 18a62e49: class page casts before a reading; takes kept while the app is in front; Remove asks first |
 | am:A18 | I067 | partial | design | P06 | tick 38: a TV play tile opens its facts and Show a Reading; tick 62: Select on the TV tile still to confirm on the TV |
-| am:A19 | I007 | partial | design | P06 | 0e5b4dbc: the record control keeps its sentence and Open Settings; gate retry and restricted-mic wording unverified |
+| am:A19 | I007 | partial | design | P06 | 0e5b4dbc and earlier: the gate returns to ready on coming back to the app and the record control stays; a restricted-microphone sentence is not built (the OS does not report it apart from denied) |
 | am:A20 | I009 | fixed | - | - | a6ac2f33: the headphones step is gone; apple/Shared/MicCheckView.swift:5 (headphones is optional); seen on the iPhone 12 (tick 57) or iPad (tick 68) |
 | am:A21 | I012 | fixed-unseen | - | - | 18a62e49: class page casts before a reading; takes kept while the app is in front; Remove asks first |
 | am:A22 | I012 | fixed-unseen | - | - | f13cf4df (1.2.66): Discard the Run and a single take Delete ask first |
@@ -425,8 +425,8 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | am:A32 | I019 | fixed-unseen | - | - | f13cf4df: Record always on the reader bar, a parts menu when none chosen, a compact toolbar (I019) |
 | am:A33 | I019 | fixed-unseen | - | - | f13cf4df: Record always on the reader bar, a parts menu when none chosen, a compact toolbar (I019) |
 | am:A34 | I020 | partial | design | P06 | 6cfaf4ce: one ink lead per making screen; a fourth Record form not re-checked |
-| am:A35 | I023 | partial | hygiene | P06 | 0e5b4dbc: record glyph follows Dynamic Type; literal sizes and one-line buttons remain; the iPad pass (6af88c73) fixed truncated part-card buttons |
-| am:A36 | I021 | partial | design | P06 | 0e5b4dbc: recording status marked as updating; the disabled takes chip remains |
+| am:A35 | I023 | partial | hygiene | P06 | 0e5b4dbc: record glyph follows Dynamic Type; the play-button style already scales to 0.7 and the review row is icons-then-words (1.2.80); not seen at the largest sizes |
+| am:A36 | I021 | partial | design | P06 | 2026-12-20: wide-layout takes chip is plain text with the spoken label, recording status is spoken as "Recording" (updatesFrequently already there); not read with VoiceOver |
 | am:A37 | I073 | fixed-unseen | - | - | f13cf4df: Recast All moved to the Voices sheet behind a confirm (I073) |
 | am:A38 | I074 | fixed-unseen | - | - | f13cf4df: a named taken part survives leaving the studio (I074) |
 | am:A39 | I009 | fixed | - | - | a6ac2f33: room tone floor comes from the mic check, apple/Core/Plays/RecordingSession.swift:226; seen on the iPhone 12 (tick 57) or iPad (tick 68) |
@@ -548,8 +548,8 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | al:F28 | I118 | open | hygiene | P09 | state kept: no commit or tick names it (checked 2026-12-20) |
 | al:F29 | I119 | open | hygiene | P09 | state kept: no commit or tick names it (checked 2026-12-20) |
 | al:F30 | I120 | fixed-unseen | - | - | tick 38: Just started in the first minute |
-| al:F31 | I121 | partial | design | P09 | tick 38: VoiceOver hears the time remaining; the TV year strip change not confirmed |
-| al:F32 | I122 | open | design | P09 | state kept: no commit or tick names it (checked 2026-12-20) |
+| al:F31 | I121 | fixed-unseen | design | P09 | 2026-12-20: tvOS Home "This day in radio" has a Year menu (tick 38 had the VoiceOver time remaining) |
+| al:F32 | I122 | fixed-unseen | design | P09 | read in code 2026-12-20: the empty state is a row of the results column, above the field, not an overlay |
 | al:F33 | I123 | fixed-unseen | - | - | tick 38: an All voices tile |
 | al:F34 | I124 | open | hygiene | P09 | tick 38: stale CarPlay lists and the watch stub raw ids not done |
 | dl:F1 | I125 | fixed-unseen | - | - | fixed bfa63dd9 (1.2.29) |
@@ -637,9 +637,9 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | ga:G11 | I161 | fixed-unseen | - | - | 664cc474: own-sound delete confirms (apple/Shared/AccountScreen.swift:93), 44 pt named buttons, Delete Downloaded Voices confirms, TV pairing backs off |
 | ga:G12 | I162 | open | design | P06 | state kept: no commit or tick names it (checked 2026-12-20); apple/Shared/OwnScreens.swift:550-555 still shows both Save as Text forms (G27) |
 | ga:G13 | I015 | fixed-unseen | - | - | 4ec78fc5 (P09b unit 3): notebook deletes can be undone, drawn inside the notebook |
-| ga:G14 | I163 | open | fix | P06 | web (ear-ui.js: 8 s, cleared by the next change) and android (EarScreen: strip, 8 s) mirrored 2026-12-20; Apple still open; state kept: no commit or tick names it (checked 2026-12-20); apple/Shared/OwnScreens.swift:550-555 still shows both Save as Text forms (G27) |
+| ga:G14 | I163 | fixed-unseen | fix | P06 | Apple strip held 8 s, cleared by the next change, in 1.2.79 (eec7b628; EarScreen.swift, EarModel.swift); read in code 2026-12-20, not seen on a device |
 | ga:G15 | I164 | open | design | P06 | state kept: no commit or tick names it (checked 2026-12-20); apple/Shared/OwnScreens.swift:550-555 still shows both Save as Text forms (G27) |
-| ga:G16 | I165 | open | fix | P06 | state kept: no commit or tick names it (checked 2026-12-20); apple/Shared/OwnScreens.swift:550-555 still shows both Save as Text forms (G27) |
+| ga:G16 | I165 | fixed-unseen | fix | P06 | 2026-12-20: OwnPartsScreen splits a word at half its measured width (onGeometryChange); the 44 pt target is not built |
 | ga:G17 | I018 | fixed-unseen | - | - | c4883176, 8a40f0f5 (1.2.53, H11): Word, ODT, RTF, HTML and PDF read natively |
 | ga:G18 | I166 | open | fix | P06 | state kept: no commit or tick names it (checked 2026-12-20); apple/Shared/OwnScreens.swift:550-555 still shows both Save as Text forms (G27) |
 | ga:G19 | I167 | open | hygiene | P06 | state kept: no commit or tick names it (checked 2026-12-20); apple/Shared/OwnScreens.swift:550-555 still shows both Save as Text forms (G27) |
@@ -649,11 +649,11 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | ga:G23 | I168 | fixed-unseen | - | - | 664cc474: own-sound delete confirms (apple/Shared/AccountScreen.swift:93), 44 pt named buttons, Delete Downloaded Voices confirms, TV pairing backs off |
 | ga:G24 | I169 | fixed-unseen | - | - | 664cc474: own-sound delete confirms (apple/Shared/AccountScreen.swift:93), 44 pt named buttons, Delete Downloaded Voices confirms, TV pairing backs off |
 | ga:G25 | I050 | fixed-unseen | - | - | f13cf4df: shared-drama Part rows are not TV focus stops |
-| ga:G26 | I025 | open | hygiene | P06 | state kept: no commit or tick names it (checked 2026-12-20); apple/Shared/OwnScreens.swift:550-555 still shows both Save as Text forms (G27) |
+| ga:G26 | I025 | partial | hygiene | P06 | 2026-12-20: the TV row and play-page button now say Add a Screen like the leader; the words sweep list (G22 and the rest) stays |
 | ga:G27 | I170 | open | fix | P06 | state kept: no commit or tick names it (checked 2026-12-20); apple/Shared/OwnScreens.swift:550-555 still shows both Save as Text forms (G27) |
 | ga:G28 | I028 | open | fix | P06 | state kept: no commit or tick names it (checked 2026-12-20); apple/Shared/OwnScreens.swift:550-555 still shows both Save as Text forms (G27) |
-| ga:G29 | I171 | open | fix | P06 | state kept: no commit or tick names it (checked 2026-12-20); apple/Shared/OwnScreens.swift:550-555 still shows both Save as Text forms (G27) |
-| ga:G30 | I172 | open | design | P06 | state kept: no commit or tick names it (checked 2026-12-20); apple/Shared/OwnScreens.swift:550-555 still shows both Save as Text forms (G27) |
+| ga:G29 | I171 | fixed-unseen | fix | P06 | 2026-12-20: PlayScript.previewLine takes the first line that has words and the picker draws no preview button when none; Speed and Pitch already dim under Not Read (Section .disabled) |
+| ga:G30 | I172 | fixed-unseen | design | P06 | 2026-12-20: the button names the count ("Not a Part, 14 lines") and asks past five lines; no Undo capsule |
 | ga:R6 | I011 | fixed-unseen | - | - | 2a35ae10: a Recorded play and a published drama play through AudioPlayer; Share; no archive link on the TV |
 | ga:R7 | I004 | fixed-unseen | - | - | 4fdf4052: Clear This Device, Cast by Ear naming, per-account age answer |
 | gv:GL-01 | I046 | duplicate | - | - | duplicate of wl:WL-08 |
@@ -699,7 +699,7 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | gz:G21 | I051 | open | hygiene | P09 | state kept: no commit or tick names it (checked 2026-12-20) |
 | gz:G22 | I051 | open | design | P09 | state kept: no commit or tick names it (checked 2026-12-20) |
 | gz:G23 | I038 | partial | design | P09 | c11b5608 and 5372ce2c: /browse and the play link claimed; /library subpaths and the OAuth return not re-checked |
-| gz:G24 | I038 | open | design | P09 | state kept: no commit or tick names it (checked 2026-12-20) |
+| gz:G24 | I038 | fixed-unseen | design | P09 | read in code 2026-12-20: every page task returns while catalog.state is not ready (the skeleton shows, CatalogWait offers Try Again when unavailable), so a cold link never reads not found early |
 | gz:G25 | I038 | open | design | P09 | state kept: no commit or tick names it (checked 2026-12-20) |
 | gz:G26 | I034 | fixed-unseen | - | - | 27a2895b, 426f024c (1.2.50): the Downloads place on iPhone, iPad, Mac |
 | gz:G27 | I039 | open | design | P09 | OWNER: the Streams only line vs Decision 071 |
