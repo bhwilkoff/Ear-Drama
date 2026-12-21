@@ -346,3 +346,27 @@ Main at e446dd37 (1.3.2, build 273). Release build of this worktree (`xcodebuild
 | Show page | `show-page` | pass: Our Miss Brooks opens with Play, Follow, genre chip, season shelf |
 
 No defect found; nothing changed in the app. Left behind: app terminated by pid and verified gone, TV on at the tvOS home screen, Sam Shovel's resume point moved forward (muted play), no version bump. `tools/bench.json` (gitignored) was copied into the worktree to reach the TV.
+
+## tvOS first focus, fixed natively (1.3.3, 2026-12-21)
+
+Owner the same day: *"The sidebar design comes from Apple's own interface design recommendations. Please fully research the right way to do this as I don't think you have found the solution for how to best design and implement for fully native implementation."* Release builds of this worktree on Ben Bedroom (`atv`, tvOS 27.4; found off, woken, lease held and released), muted (`APP_LAUNCH_DIAG=1`), each launch cold, focus read from LaunchDiag's `probe.focused` and `home.focus` lines (ms since process start). No version bump.
+
+**Research.** Apple's article "Enhancing your app's content with tab navigation": the tvOS sidebar "collapses into a floating pill after a person selects a tab". WWDC24 10207 "Migrate your TVML app to SwiftUI": the floating sidebar is "the TV app's", "shrinks down to reveal the same compact indicator", and on tvOS `sidebarAdaptable` "simply gives you a sidebar, with all its associated behavior". The HIG (Tab bars, Sidebars) says nothing of launch focus. The tvOS 27 SDK: `UITabBarController.Mode.tabSidebar`, `.sidebar`, `UITabGroup.sidebarAppearance` and `collapsedByDefault` are unavailable on tvOS; SwiftUI has no collapsed-at-launch modifier (`tabViewSidebarHeader`/`Footer` are new in tvOS 27, nothing else). Two other apps hit the same hold and fixed it with a focus hand-off, not a hand-built sidebar: Plozz PR 16 (an invisible anchor in a hosting controller that takes focus back, about 80 ms on an Apple TV 4K, tvOS 27) and lytter PR 47 (FocusState retries plus a cover, simulator only).
+
+**What Apple's own apps do** (cold launches on the same TV, frames at about 3, 6, 12 s): the TV app opens with the sidebar already its pill ("Home") and focus on the hero's Play, never expanded; Photos uses a top tab bar; Music and Fitness opened on their welcome screens and Podcasts on a spinner (no sidebar seen).
+
+**Why no focus API worked.** At launch, with the sidebar open, the window's focus items (`UIFocusItemContainer.focusItems(in:)`, every container) are the three sidebar cells and empty section containers: Home's buttons are not in the focus tree until the sidebar closes, so `defaultFocus`, FocusState, `resetFocus` and a root `setNeedsFocusUpdate` had nothing to name.
+
+| Variant (Release, cold) | Runs | Content takes focus |
+|---|---|---|
+| Shipped TabView (`APP_FOCUS_PROBE=system`, the negative control) | 3 | 8.96, 8.97, 9.08 s |
+| Search tab without `role: .search` | 5 | 8.96 to 9.02 s |
+| Home and Library in a `TabSection`, Search apart | 5 | 8.92 to 9.02 s |
+| Two tabs | 5 | 8.90 to 9.01 s |
+| Four tabs | 5 | 8.90 to 9.03 s |
+| UIKit `UITabBarController` + `UITab`s (no sidebar: the top tab bar) | 5 | 0.77 to 0.82 s on the bar's Home |
+| The same with a `UITabGroup` (still the top tab bar, `mode` automatic) | 5 | 0.80 to 0.91 s on the bar's Home |
+| TabView in a hosting controller, a UIKit anchor behind Home takes the sidebar's launch focus, Home's FocusState then lands its default (probe) | 5 | 0.87 to 1.02 s |
+| **Shipped fix** (`SidebarLaunchFocusHost` + `SidebarLaunchAnchor`) | 5 | **0.83, 0.89, 0.89, 0.92, 0.94 s** (Resume) |
+
+The fix keeps the system sidebar whole, read from frames after each press (fresh Companion connection per press; a held one answered "remote_control is blocked" after the first): launch shows the pill and Resume focused (as the TV app); Left opens the sidebar over the dimmed Home; Down moves to Search; Select opens Search with the pill and focus on the keyboard; Menu opens the sidebar; Up and Select return to Home with Resume focused; Menu at Home's root opens the sidebar; Select on Resume presents Now Playing and Menu returns. The rule is tvOS-DESIGN §2.1a. Left behind: app terminated by pid and verified gone, TV on at the tvOS home screen, Sam Shovel's resume point moved forward (one muted play), lease released.

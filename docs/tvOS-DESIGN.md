@@ -126,6 +126,25 @@ The common text is in `docs/WEB-DESIGN.md` and `docs/iOS-DESIGN.md`
   - *Replaced*: "... and Library no Ear dramas."
   - *Replaced*: "Five tabs, hard set: Listen, Series, Radio, Library,
     Search ... No Plays tab."
+- **§2.1a The sidebar opens collapsed, focus on Home's default, as the TV app does**
+  (owner 2026-12-21: *"There is no reason that a sidebar should take longer than a top bar to load fully."* and
+  *"The sidebar design comes from Apple's own interface design recommendations. Please fully research the right way to do
+  this"*). Apple's TV app on Ben Bedroom (tvOS 27.4) launches with the sidebar already its pill ("Home") and focus in
+  the content; it never opens the sidebar at launch. A bare `sidebarAdaptable` TabView instead hands its sidebar first
+  focus, and while the sidebar is open the content's items are not in the focus tree at all (read from
+  `UIFocusItemContainer` at launch: only the three sidebar cells), so no SwiftUI or UIKit request can name them; the
+  sidebar's own timer gives focus back about 8 s later. The sidebar stays the system's (`TabView` +
+  `.sidebarAdaptable`, `Tab(role: .search)`, the pill, Left or Menu to open it, Select to choose); only launch focus
+  changes: `SidebarLaunchFocusHost` hosts the TabView in a `UIHostingController` that contains both the sidebar and
+  Home, so when the sidebar takes focus without a press it names `SidebarLaunchAnchor` (a plain view behind Home) as
+  its preferred focus environment for that one update (`UIFocusSystem.requestFocusUpdate`). Focus in the content
+  collapses the sidebar; the anchor then sets Home's FocusState to its default (§4.1h) and is never focusable again.
+  Contract: **focus on Resume or Listen Live within 2 s of launch** (measured 0.87 to 1.02 s, Release, 5 runs). It
+  stands down at the first swipe, Menu press, focus that reached content another way, or 5 s. A launch into another
+  tab or a pushed page has no anchor and keeps the system's behavior. Neither the shape of the tab set (2, 3 or 4
+  tabs, a `TabSection`, the Search role or none) changes the hold, and UIKit has no public tvOS sidebar: a
+  `UITabBarController` with `UITab`s, even with a `UITabGroup`, draws the top tab bar (`Mode.tabSidebar` and `sidebar`
+  are unavailable on tvOS; measured 2026-12-21, `docs/audit/2026-12/DEVICE-PASS-APPLE.md`).
 - **§2.2 Leaving a tab resets its stack** (`AppStore.selectResettingPrevious`):
   stale push state must not greet the next visit (§11.4).
 - **§2.3 Its own destination registry.** `RouteDestinations_tvOS`

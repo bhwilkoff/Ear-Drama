@@ -14,8 +14,18 @@ struct ContentView_tvOS: View {
     @Environment(ListeningHistory.self) private var history
 
     var body: some View {
+        // tvOS-DESIGN §2.1a: the system sidebar starts collapsed with focus in Home, as the TV app does.
+        // APP_FOCUS_PROBE=system (measurement only) leaves the bare TabView, the negative control.
+        if LaunchDiag.probe == "system" {
+            tabs
+        } else {
+            SidebarLaunchFocusHost { tabs }.ignoresSafeArea()
+        }
+    }
+
+    private var tabs: some View {
         @Bindable var store = store
-        TabView(selection: Binding(get: { store.selectedTab }, set: { store.selectResettingPrevious($0) })) {
+        return TabView(selection: Binding(get: { store.selectedTab }, set: { store.selectResettingPrevious($0) })) {
             // tvOS-DESIGN §2.1 (Decisions 075, 092): three entries, Search holding Browse under its field;
             // Stations and Surprise open from Home's hero, and there is no Record (the TV has no microphone).
             Tab(AppTab.home.title, systemImage: AppTab.home.symbol, value: AppTab.home) {
@@ -219,6 +229,7 @@ private struct ListenScreen_tvOS: View {
         }
         .onAppear { LaunchDiag.mark("home.appear target=\(landingTarget) rows=\(continuing.count)") }
         .onChange(of: landing) { _, new in LaunchDiag.mark("home.focus \(String(describing: new))") }
+        .background { SidebarLaunchAnchor { landing = landingTarget } }
         .task(id: Key(date: RadioClock.localDate(now), attempt: attempt)) {
             LaunchDiag.mark("onair.refresh begin")
             onAirLoad = await OnAirLoad.refreshed(over: onAirLoad, now: now)
@@ -1511,5 +1522,169 @@ private struct RoutePicker_tvOS: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: InkedPicker, context: Context) {}
+}
+// MARK: - Launch focus (tvOS-DESIGN §2.1a)
+
+/// The TabView inside a hosting controller that can answer the focus engine at launch. tvOS hands the
+/// `sidebarAdaptable` sidebar first focus, and while the sidebar is open Home's items are not in the focus tree, so no
+/// SwiftUI focus API reaches them; the sidebar keeps focus about 8 s, until its own timer. UIKit honors a focus request
+/// only from an environment containing the focused item; this controller contains the sidebar and Home, so the moment
+/// the sidebar takes focus without a press it names Home's `SidebarLaunchAnchor` as its preferred environment for one
+/// update. Focus in the content collapses the sidebar into its pill, and the anchor hands focus to Home's default.
+struct SidebarLaunchFocusHost<Content: View>: UIViewControllerRepresentable {
+    @Environment(\.self) private var environment
+    @ViewBuilder let content: () -> Content
+
+    func makeUIViewController(context: Context) -> SidebarLaunchFocusController {
+        SidebarLaunchFocusController(rootView: root())
+    }
+
+    func updateUIViewController(_ controller: SidebarLaunchFocusController, context: Context) {
+        controller.rootView = root()
+    }
+
+    private func root() -> AnyView {
+        let source = environment
+        return AnyView(content().transformEnvironment(\.self) { $0 = source })
+    }
+}
+
+private nonisolated struct SidebarLaunchNote: @unchecked Sendable {
+    let value: Notification
+    init(_ value: Notification) { self.value = value }
+}
+
+final class SidebarLaunchFocusController: UIHostingController<AnyView> {
+    private weak var preferred: (any UIFocusEnvironment)?
+    private var observer: (any NSObjectProtocol)?
+    private var retries: Task<Void, Never>?
+    private var finished = false
+
+    override var preferredFocusEnvironments: [any UIFocusEnvironment] {
+        preferred.map { [$0] } ?? super.preferredFocusEnvironments
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .clear
+        observer = NotificationCenter.default.addObserver(forName: UIFocusSystem.didUpdateNotification, object: nil,
+                                                          queue: .main) { [weak self] note in
+            let box = SidebarLaunchNote(note)
+            MainActor.assumeIsolated { self?.focusDidUpdate(box.value) }
+        }
+        // The hand-off is for launch only: past 5 s the sidebar keeps whatever the system gives it.
+        retries = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(5))
+            self?.finish("timeout")
+        }
+    }
+
+    override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        if presses.contains(where: { $0.type == .menu }) { finish("menu") }
+        super.pressesBegan(presses, with: event)
+    }
+
+    private func focusDidUpdate(_ note: Notification) {
+        guard !finished, let context = note.userInfo?[UIFocusSystem.focusUpdateContextUserInfoKey] as? UIFocusUpdateContext,
+              let next = context.nextFocusedItem else { return }
+        // A swipe has a heading; the system's own launch focus has none.
+        if !context.focusHeading.isEmpty { finish("swipe"); return }
+        if Self.inSidebar(next) {
+            DispatchQueue.main.async { [weak self] in self?.takeBack() }
+        } else if !(next is SidebarLaunchAnchor.View) {
+            finish("content")
+        }
+    }
+
+    private func takeBack(attempt: Int = 1) {
+        guard !finished, let window = view.window, let system = UIFocusSystem.focusSystem(for: window),
+              let focused = system.focusedItem, Self.inSidebar(focused) else { return }
+        guard let anchor = SidebarLaunchAnchor.View.current, anchor.window === window, anchor.holds else {
+            finish("no anchor")
+            return
+        }
+        preferred = anchor
+        system.requestFocusUpdate(to: self)
+        system.updateFocusIfNeeded()
+        preferred = nil
+        let held = system.focusedItem === anchor
+        LaunchDiag.mark("launchfocus.takeback \(attempt) held=\(held)")
+        if !held, attempt < 20 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in self?.takeBack(attempt: attempt + 1) }
+        }
+    }
+
+    private func finish(_ why: String) {
+        guard !finished else { return }
+        finished = true
+        retries?.cancel()
+        if let observer { NotificationCenter.default.removeObserver(observer) }
+        observer = nil
+        SidebarLaunchAnchor.View.current?.release()
+        LaunchDiag.mark("launchfocus.done \(why)")
+    }
+
+    private static func inSidebar(_ item: any UIFocusItem) -> Bool {
+        var environment: (any UIFocusEnvironment)? = item
+        while let current = environment {
+            if current is UICollectionView { return true }
+            environment = current.parentFocusEnvironment
+        }
+        return false
+    }
+}
+
+/// A plain view behind Home that holds focus once, at launch, for `SidebarLaunchFocusController`: focus here collapses
+/// the sidebar and puts Home's items in the focus tree, and `onHeld` (Home's FocusState) moves focus to its default.
+/// It is never focusable again after that, and it draws nothing.
+struct SidebarLaunchAnchor: UIViewRepresentable {
+    let onHeld: () -> Void
+
+    final class View: UIView {
+        static weak var current: View?
+        private(set) var holds = true
+        var onHeld: (() -> Void)?
+        private var handing: Task<Void, Never>?
+
+        override var canBecomeFocused: Bool { holds }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            if window != nil, holds { View.current = self }
+        }
+
+        override func didUpdateFocus(in context: UIFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {
+            super.didUpdateFocus(in: context, with: coordinator)
+            if context.nextFocusedItem === self {
+                // Home may still be drawing its first frame: ask again until focus has moved on.
+                handing = Task { @MainActor [weak self] in
+                    for _ in 0..<50 {
+                        guard let self, self.isFocused else { return }
+                        self.onHeld?()
+                        try? await Task.sleep(for: .milliseconds(100))
+                    }
+                }
+            } else if context.previouslyFocusedItem === self {
+                release()
+            }
+        }
+
+        func release() {
+            handing?.cancel()
+            guard holds else { return }
+            holds = false
+            if isFocused { setNeedsFocusUpdate() }
+        }
+    }
+
+    func makeUIView(context: Context) -> View {
+        let view = View()
+        view.onHeld = onHeld
+        return view
+    }
+
+    func updateUIView(_ view: View, context: Context) {
+        view.onHeld = onHeld
+    }
 }
 #endif
