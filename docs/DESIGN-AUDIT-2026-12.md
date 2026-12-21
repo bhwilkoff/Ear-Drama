@@ -1127,6 +1127,9 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
 ### Tick 87, 2026-12-21: the final device pass of 1.3.0 (1.3.1)
 - Pixel, Google TV and Fire TV on glass: Home, Search Shows, Join refusals, mic check, a take, Recorded, M4A share, TV Back keeps the row, no spinner. One defect fixed: a Tab link left Now Playing on top (AppRoot.kt). Mac and Apple TV pass merged earlier (pill overlap and a stray Production window found, fix in flight). iPhone, Duo and iPad were blocked by a Screen Time limit and UI Automation; those flows stay unseen.
 
+### Tick 88, 2026-12-21: the two Apple defects the final pass found (1.3.2)
+- tvOS: the now-playing pill is its own row above the page, so scrolled Search chips no longer slide under it or lose focus to it (tvOS-DESIGN 5.4). Mac: the Production window is never restored, so a gone ear drama no longer reopens as "Ear drama not found". A source-guard test covers both; the pill is unseen on the real box until the next check.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

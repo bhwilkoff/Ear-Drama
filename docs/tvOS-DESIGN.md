@@ -431,7 +431,7 @@ The only shapes; a new one needs a new rule.
   the shell shows the content and Now Playing is the player. While an
   episode is loaded, every tab's root screen is headed by one Now
   Playing button (`NowPlayingEntry_tvOS`: the word, the title, and the
-  series), its own focus section, one press up from the first row. It
+  series), its own focus section, one press up from the first row. It is a row of its own above the root, which is clipped below it, so a scrolled page's chips never slide under it. It
   opens Now Playing on the episode as it is, never replaying it. Pushed
   screens do not carry it: Menu returns to the root, where it is. (A
   sidebar footer would hold it in one place, but
