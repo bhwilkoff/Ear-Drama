@@ -6,4 +6,8 @@ A play's tile opens its facts and Show a Reading.
 
 Genre in Search shows how many shows each holds, and a decade you set stays on screen.
 
+This day in radio has a Year menu, and the night follows the year you pick.
+
+Search lists shows first, then single recordings.
+
 A page that cannot load says so and offers Try Again.
