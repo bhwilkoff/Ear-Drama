@@ -51,6 +51,23 @@ check("control: two specific genres that both pass are no evidence",
       G.archive_genre([{**mys, "comedy": ["subject:comedy"]}])[0], None)
 check("control: a series with no items has no evidence", G.archive_genre([]), (None, {}))
 
+# --- CT-11: a talk show is not a documentary, an audience is not a form, thin evidence is none ---
+check("a talk show label places no genre", G.genre_of(["Talk Show"]), (None, None))
+check("a discussion and an interview place no genre", (G.genre_of(["Discussion"]), G.genre_of(["Interview"])), ((None, None), (None, None)))
+check("an audience label (Youth, Children) is not the serial form", (G.genre_of(["Youth"]), G.genre_of(["Children"])), ((None, None), (None, None)))
+check("control: a Serial label still is", G.genre_of(["Youth", "Serial"]), ("serial", "otrrpedia"))
+check("control: a Documentary label still is", G.genre_of(["Talk Show", "Documentary"]), ("documentary", "otrrpedia"))
+check("a talk show falls to RadioEchoes' tag, and OTR-Talk is no documentary", G.genre_of(["Talk Show"], "OTR-Comedy"), ("comedy", "radioechoes"))
+check("OTR-Talk and OTR-Kids place no genre", (G.genre_of(None, "OTR-Talk"), G.genre_of(None, "OTR-Kids")), ((None, None), (None, None)))
+check("the keywords interview and talk show place no genre", G.item_genres(["interview", "Interviews", "talk show"], []), {})
+doc1 = {"documentary": ["subject:documentary"]}
+check("one item, one word: documentary is not enough", G.archive_genre([doc1]), (None, {}))
+check("two items naming it: documentary", G.archive_genre([doc1, doc1])[0], "documentary")
+check("one item, a subject word and the file's tag: two sources, documentary",
+      G.archive_genre([{"documentary": ["subject:documentary", "file:documentary"]}])[0], "documentary")
+check("one item, one word: news is not enough", G.archive_genre([{"news": ["subject:news"]}]), (None, {}))
+check("control: one item, one word: drama is enough (the thin-evidence rule is for news and documentary only)", G.archive_genre([dr])[0], "drama")
+
 # --- the step over a database ------------------------------------------------------------
 with tempfile.TemporaryDirectory() as tmp:
     E.META = os.path.join(tmp, "meta")

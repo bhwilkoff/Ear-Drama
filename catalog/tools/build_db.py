@@ -34,6 +34,7 @@ import episode_scripts as ES
 import same_work as SW
 import enrich_db as ED
 import display_text as DT
+import networks as NW
 
 # A copy of Archive Watch's shared/editorial/cce_renewals.json (tools/fetch_cce_renewals.py
 # there), so this catalog builds outside that repository.
@@ -1669,7 +1670,8 @@ def main():
         # Rocky Starr") or on most of its items' titles is the production's country (006), whoever names the series.
         if not got and not k.startswith("librivox"):
             names = sorted({e["series_name"] for e in eps if e.get("series_name")} | {reg.display(k, k) or ""})
-            label = next((A.country_label(n) for n in names if A.country_label(n)), None)
+            label = next((A.country_label(n) or A.broadcaster_label(n) for n in names
+                          if A.country_label(n) or A.broadcaster_label(n)), None)
             titled = [A.country_label(items.get(r["archive_id"], {}).get("title") or "") for r in recs]
             if not label and recs and sum(1 for t in titled if t) * 2 > len(recs):
                 label = next(t for t in titled if t)
@@ -1724,7 +1726,7 @@ def main():
     for p in progs:
         k = reg.idp2c.get(p.get("idp"))
         if k in by_series:
-            countries[k].update(h["country"] for h in p.get("histories") or [] if h.get("country"))
+            countries[k].update(c for c in (NW.run_country(h) for h in p.get("histories") or []) if c)
     us_series = A.us_series_keys(progs, lambda p: [k for k in [reg.idp2c.get(p.get("idp"))] if k in by_series])
     for k in sorted(countries):
         if countries[k] and "USA" not in countries[k] and k not in series_foreign and not k.startswith("librivox"):

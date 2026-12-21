@@ -124,6 +124,38 @@ PRIMARY = {"NBC", "CBS", "Mutual", "ABC", "Blue", "AFRS", "AFRTS", "BBC", "CBC",
            "WOR", "WCBS", "Don Lee Network", "Michigan Radio"}
 
 
+# CT-08 (DECISIONS 055): a run's network name that only a non-US broadcaster carries. OTRRpedia files some of
+# these runs under country "USA" (Jerry at Fair Oaks, a Springbok Radio serial, is "USA"), so the network name
+# decides, but only a name no American network's typo can be: "CBC" typed for CBS (My Friend Irma, 1947-49) is
+# not on this list, and a country field read as it stands.
+NON_US_NAMES = {"Springbok": "South Africa", "Australian": "Australia"}
+
+
+def run_country(history):
+    """The country of one OTRRpedia run: the network's own country when its name is only a non-US broadcaster's,
+    else the country the record states (or None)."""
+    named = NON_US_NAMES.get(canonical_network(history.get("network")))
+    return named or history.get("country") or None
+
+
+# CT-13: what a series' `networks` list may name. A log's network column also holds a country ("Australian"),
+# a producer ("G. Edwards", "Reed"), a person ("Father Coughlin"), a bare number ("4"), a sentence ("Promotional
+# record for the CBS"), a station or "Various". The list keeps a primary network, a named variant of one
+# (the keys of FOLD and BLUE) and "Syndicated", a distribution fact the log gives; the rest is dropped.
+LISTED_EXTRA = {"Syndicated"}
+
+
+def listed_networks(names):
+    """`names` (a series' networks, most heard first) with what is not a network removed, in order, once each."""
+    keep = PRIMARY | set(FOLD) | set(BLUE) | LISTED_EXTRA
+    out = []
+    for n in names or ():
+        c = canonical_network(n)
+        if c in keep and c not in out:
+            out.append(c)
+    return out
+
+
 def fold_network(name, date=None):
     """The network `name` was part of on `date` ('YYYY-MM-DD', or None), or None when it names none."""
     n = canonical_network(name)

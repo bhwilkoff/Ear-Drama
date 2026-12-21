@@ -20,6 +20,7 @@
  */
 
 import { json, problem, readJson, limited } from "./http.js";
+import { guessLocked, noteGuess } from "./join-guard.js";
 import { randomToken, sha256Hex } from "./jwt.js";
 import {
   MAX_MEMBERS,
@@ -170,8 +171,13 @@ async function create(request, env, ip, now) {
 /** POST /v1/rooms/{code}/join: the code is the whole invitation. */
 async function join(env, code, ip, now) {
   if (await limited(env.ROOM_JOIN_LIMITER, ip)) return problem(429, "rate_limited");
+  const locked = await guessLocked(env, "room", ip, now);
+  if (locked) return locked;
   const loaded = await loadRoom(env, code, now);
-  if (loaded.error) return loaded.error;
+  if (loaded.error) {
+    if (loaded.error.status === 404) await noteGuess(env, "room", ip, now);
+    return loaded.error;
+  }
   const settled = await settle(env, loaded.room, loaded.members, null, now);
   if (settled.ended) return problem(410, "room_ended");
   if (settled.live.length >= MAX_MEMBERS) return problem(409, "room_full");

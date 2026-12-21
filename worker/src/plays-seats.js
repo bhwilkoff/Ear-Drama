@@ -28,6 +28,7 @@
  */
 
 import { json, limited, problem, readJson } from "./http.js";
+import { guessLocked, noteGuess } from "./join-guard.js";
 import { randomToken, sha256Hex } from "./jwt.js";
 import { nameRefusal } from "./plays-names.js";
 import { cleanAssignments, MAX_SEATS } from "./read-protocol.js";
@@ -421,6 +422,16 @@ export async function rosterFor(env, classId) {
 
 /* ---- Seats, without an account: /v1/plays/seat/... ---- */
 
+/** The class a code names, or `{ refused }`: a locked address, or a miss that is counted against it. */
+async function classOfGuess(env, code, ip, now) {
+  const locked = await guessLocked(env, "class", ip, now);
+  if (locked) return { refused: locked };
+  const c = await classByCode(env, code);
+  if (c) return { c };
+  await noteGuess(env, "class", ip, now);
+  return { refused: problem(404, "class_not_found") };
+}
+
 async function classByCode(env, code) {
   return env.DB.prepare(
     "SELECT c.id, c.name, c.under13, c.access, c.pin_window_at, c.pin_window_fails, c.pin_day, c.pin_day_fails, sc.class_id AS consent " +
@@ -429,11 +440,12 @@ async function classByCode(env, code) {
 }
 
 /** POST /v1/plays/seat/list { code }: the class's seat names to pick from, and which are taken. */
-async function listSeats(request, env) {
+async function listSeats(request, env, ip, now) {
   const { body, error } = await readJson(request, 4 * 1024);
   if (error) return error;
-  const c = await classByCode(env, body.code);
-  if (!c) return problem(404, "class_not_found");
+  const guess = await classOfGuess(env, body.code, ip, now);
+  if (guess.refused) return guess.refused;
+  const c = guess.c;
   if (c.under13 && !c.consent) return problem(403, "school_consent_required");
   // A Seat cards class lists nothing to its code; every older client reads this as "Joining is locked." (§12.4).
   if (c.access === "card") return problem(403, "joining_locked");
@@ -441,11 +453,12 @@ async function listSeats(request, env) {
 }
 
 /** POST /v1/plays/seat/claim { code, seat, move? }: the seat key, returned once. */
-async function claimSeat(request, env, now) {
+async function claimSeat(request, env, ip, now) {
   const { body, error } = await readJson(request, 4 * 1024);
   if (error) return error;
-  const c = await classByCode(env, body.code);
-  if (!c) return problem(404, "class_not_found");
+  const guess = await classOfGuess(env, body.code, ip, now);
+  if (guess.refused) return guess.refused;
+  const c = guess.c;
   if (c.under13 && !c.consent) return problem(403, "school_consent_required");
   if (c.access === "card") return problem(403, "joining_locked");
   const s = typeof body.seat === "string" ? await env.DB.prepare("SELECT id, label, key_hash FROM play_class_seats WHERE class_id = ?1 AND id = ?2").bind(c.id, body.seat).first() : null;
@@ -467,11 +480,12 @@ async function claimSeat(request, env, now) {
  * `seat_pin_required` and names nothing; a Code and name class answers `seat_required` (list, then
  * claim). The seat's name and key come back only for the right PIN of a seat on no device.
  */
-async function joinSeat(request, env, now) {
+async function joinSeat(request, env, ip, now) {
   const { body, error } = await readJson(request, 4 * 1024);
   if (error) return error;
-  const c = await classByCode(env, body.code);
-  if (!c) return problem(404, "class_not_found");
+  const guess = await classOfGuess(env, body.code, ip, now);
+  if (guess.refused) return guess.refused;
+  const c = guess.c;
   if (c.under13 && !c.consent) return problem(403, "school_consent_required");
   if (c.access !== "card") return problem(409, "seat_required");
   const until = pinLock(c, now);
@@ -571,8 +585,8 @@ export async function handleSeat(url, request, env, ip) {
   const [a, b, c, d] = seg;
   if ((a === "list" || a === "claim" || a === "join") && !b && m === "POST") {
     if (await limited(env.SEAT_JOIN_LIMITER, ip)) return problem(429, "rate_limited");
-    if (a === "join") return joinSeat(request, env, now);
-    return a === "list" ? listSeats(request, env) : claimSeat(request, env, now);
+    if (a === "join") return joinSeat(request, env, ip, now);
+    return a === "list" ? listSeats(request, env, ip, now) : claimSeat(request, env, ip, now);
   }
   const seat = await seatByKey(env, request.headers.get(SEAT_KEY_HEADER));
   if (!seat) return problem(401, "seat_key_required");

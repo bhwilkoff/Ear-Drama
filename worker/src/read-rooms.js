@@ -36,6 +36,7 @@ import { isOwn, newPersonRefusal, sendScript } from "./plays-own.js";
 import { castHash } from "./plays-manifest.js";
 import { canonicalCast, cutRange, parseCast, rangeOf } from "./plays-relay.js";
 import { json, problem, readJson, limited } from "./http.js";
+import { guessLocked, noteGuess } from "./join-guard.js";
 import { randomToken, sha256Hex } from "./jwt.js";
 import { authenticate } from "./auth.js";
 import * as P from "./read-protocol.js";
@@ -1021,7 +1022,17 @@ export async function handleReadRooms(url, request, env, ip) {
   if (action === "POST pair") return attachPair(request, env, code, body, now);
   // Only a pairing lets a screen past a lock; a join cannot claim one.
   if (action === "POST join" && body && typeof body === "object") delete body.paired;
+  if (action === "POST join") {
+    const locked = await guessLocked(env, "read", ip, now);
+    if (locked) return locked;
+    const res = await dispatch(request, env, code, action, body, now);
+    if (res.status === 404) await noteGuess(env, "read", ip, now);
+    return res;
+  }
+  return dispatch(request, env, code, action, body, now);
+}
 
+async function dispatch(request, env, code, action, body, now) {
   const inD1 = await env.DB.prepare("SELECT 1 FROM read_rooms WHERE code = ?1").bind(code).first();
   if (inD1 || !env.READ_ROOMS) {
     if (action === "GET socket") return inD1 ? problem(409, "poll_only") : refuse("no_such_room");

@@ -2000,3 +2000,58 @@ episode each. One-episode series 2,042 to 2,040.
 originator call and stays open (Jerry at Fair Oaks, 143 episodes, is the clear case); CT-11 (genres), CT-13 (networks
 that are not networks) and CT-14 (rights position for television and franchise programs) need evidence the pipeline
 does not hold; CT-16's six Ogg-only episodes have no native copy to prefer (`recordings` carries one copy each).
+
+## 055 — A run's network name can name its country; a series name can name its broadcaster; talk is not documentary; a series lists networks only; three more franchises are held (CT-08, CT-11, CT-13, CT-14)
+
+*Date: 2026-12-20*
+
+**Rule**: five readings, each a case of a rule we had (006: non-US productions are hidden; 001: not knowing is not a
+claim; 024: a genre comes from a record's own words; 052: a franchise with an active rights holder is held until a
+position is documented).
+
+1. **A run's country is its network's own when only a non-US broadcaster carries the name** (`networks.run_country`,
+   `NON_US_NAMES`: Springbok, Australian). OTRRpedia files Jerry at Fair Oaks, a Springbok Radio serial, under
+   country "USA"; every run of it is now outside the USA, so the series is the non-US production the existing
+   rule already hides. "CBC" is NOT on the list: OTRRpedia types it for CBS (My Friend Irma, 1947 to 49), so a
+   country field is read as it stands.
+2. **A series name that ends with a non-US broadcaster is that broadcaster's production**
+   (`audit_audio_rights.broadcaster_label`: "- BBC", "(CBC)", "[Springbok]"), read on the series' own name only, never
+   on an episode title, where "BBC" can be the carrier of an American program's copy (036).
+3. **Talk is not documentary, an audience is not a form** (`genres.OTRR`, `RADIOECHOES`, `KEYWORDS`): OTRRpedia's Talk
+   Show, Discussion, Interview, Youth and Children, RadioEchoes' OTR-Talk and OTR-Kids, and the keywords "interview"
+   and "talk show" place no genre; the series falls to RadioEchoes' other tag, then to its records' keywords, then to
+   none. And "news" and "documentary", the genres a stray keyword misplaces, need two agreeing sources from
+   archive.org's own records (two items, or a subject word and the file's genre tag): `genres.archive_genre`.
+4. **A series lists networks** (`networks.listed_networks`, applied in `build_projection`): a primary network, a named
+   variant (the keys of `FOLD` and `BLUE`) and Syndicated. A log's network column also holds a country, a producer, a
+   person, a number, a sentence; they never reached `series.network` and now do not reach `series.networks`. One
+   credit per person (`build_projection.collapse_credits`): a cast row and a note on the same part is one cast credit
+   with the character; one name, role and character under two person ids is one; a writer who directed keeps both.
+5. **Held until a position is documented** (`editorial/held_series.json`): The Avengers (the key holds Big Finish's
+   audio dramas of a British television franchise), Have Gun Will Travel (a CBS franchise, Gunsmoke's holder) and
+   Thunderbirds (every key that starts "thunderbirds": Century 21's discs of an ITV franchise).
+
+**Why**: CT-08, CT-11, CT-13 and CT-14 of `docs/audit/2026-12/gap-worker-catalog.md`. Read against the data, CT-08 is
+mostly not a defect: Dangerous Assignment, Famous Jury Trials, The Clock and Strange Adventure carry an "Australian"
+network because OTRRpedia lists an Australian run beside their American ones, and every episode served is dated
+inside an American run, so they stay (a date-in-run rule was tried and dropped: its one hit, a 1940 Fannie Hurst
+broadcast, was a coincidence with a BBC run of 1940 to 1988). What was wrong is a Springbok serial filed as American,
+and series whose own name says "BBC". CT-14: Johnny Dollar stays (a CBS radio original, no television franchise, the
+class of the unclaimed CBS radio the catalog keeps under 001); it is the one rights position the rules do not decide,
+listed for the owner.
+
+**How to apply**: a non-US run name goes in `NON_US_NAMES` only when no American network's typo can be it. A genre
+mapping that reads an audience or a format as a subject is the bug, never a list of keys. A held franchise leaves with
+a source in `audio_claims.json`, as 052 says. `serial` stays in the genre list: moving it to a format badge changes
+every client (Apple, Android, web) and is a design item.
+MEASURED on the catalog-2026-11-24 Release rebuilt from scratch by `tools/catalog_dryrun.py --with-suites` (all
+suites and the contract tests green; the unchanged tree reproduces 3,930 series and 69,125 episodes): series 3,930 to
+3,926, episodes 69,125 to 68,804 (-0.46%, under the 2% guard; no `shrink_reason`). Series leaving: jerryatfairoaks
+(143, non-US), havegunwilltravel (119 served), avengers (56), agathachristiesherculepoirotbbc (9, a BBC series name);
+Thunderbirds' 20 episodes and 23 Mini Albums were already outside the projection. Six `poirotus` episodes arrive
+(the Mutual run, no longer shadowed). Genres: 123 series change; documentary 199 to 114, serial 128 to 99, none 1,346 to
+1,443 (97 series whose genre was a wrong guess are now honestly none); Jean Shepherd comedy (RadioEchoes' own tag), Barbara
+Welles and Breakfast with the Johnsons none. Networks: distinct strings listed 42 to 27; credits 247,435 to 243,163.
+**Left**: Dick Lawrence's musicals keep "mystery" (one item's one keyword, `crime`; the one-source rule is not applied to
+mystery); BBC dramas whose item text names no BBC (British Radio Fun, Chief Inspector Dover Mysteries) have no evidence in
+the data; the "No credits" header is a client line; `serial` as a format is a design item.

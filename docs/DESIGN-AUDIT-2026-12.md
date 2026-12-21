@@ -1033,6 +1033,17 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   not built (audit: "widgets stay deferred as ruled"; recorded in Out of scope). Open: ga:G16, G20, G26, G29, G30,
   al:F31 TV year menu, F32, F34, gz:G16, G22, G24, G29, G31, am:A18, A19, A34 to A36. Unobserved on a Mac or TV.
 
+### Tick 77, 2026-12-20: Worker guess lockout, leaving a production, and catalog cleanups (WK-12, WK-16, WK-18, CT-08, CT-11, CT-13, CT-14)
+- `worker/src/join-guard.js`: 30 missed room, reading-room or class codes from one address in ten minutes answer
+  `429 join_locked` to every join of that kind from it, a hit included (migration 0017 adds `join_guesses`, swept
+  hourly; no address is stored). New `POST /v1/plays/productions/:id/leave` (409 for a lone director, a submitted
+  production, a class's production); both replay cases pinned. 761 Worker tests, 23 new mutants caught. Catalog
+  (dry run on catalog-2026-11-24, 3,930 to 3,926 series, 69,125 to 68,804 episodes, -0.46%): Jerry at Fair Oaks and
+  a "- BBC" series hidden as non-US; talk-show and interview labels no longer map to a genre; series `networks`
+  carry only networks (42 strings to 27) and 4,272 duplicate credit rows collapse; Avengers, Have Gun Will Travel
+  and Thunderbirds held. Open: WK-03/04 dashboard readings (listed in WORKER.md), "serial" as a format badge (client
+  design), Johnny Dollar stays shown under the unclaimed rule.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

@@ -32,5 +32,18 @@
  "80santhologiesbytwilightzones1e11": {
   "series": "Twilight Zone",
   "reason": "An 80s Twilight Zone compilation under its own key; the same franchise as twilightzone (owner 2026-12-19)."
+ },
+ "avengers": {
+  "series": "The Avengers",
+  "reason": "A British television franchise (1961 to 1969, revived since); the recordings under this key are Big Finish's audio dramas (\"Clean Getaway 1o6\"), commercially produced and sold, with an active rights holder and no documented position (catalog DECISIONS 055)."
+ },
+ "havegunwilltravel": {
+  "series": "Have Gun Will Travel",
+  "reason": "A CBS radio and television franchise (1958 to 1963) with an active rights holder, the same holder as Gunsmoke; no position is documented (catalog DECISIONS 055)."
+ },
+ "thunderbirds": {
+  "series": "Thunderbirds",
+  "reason": "A Gerry Anderson television franchise (ITV, 1965 to 1966) whose records are Century 21's commercial 7-inch discs; an active rights holder and no documented position. Every key that starts \"thunderbirds\" (the Mini Albums are one key each).",
+  "key_prefix": "thunderbirds"
  }
 }

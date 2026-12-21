@@ -325,19 +325,38 @@ def held_case(key):
     return run
 
 
-for _k in ("twilightzone", "drwho", "gunsmoke", "dragnet", "adventuresofsuperman"):
+for _k in ("twilightzone", "drwho", "gunsmoke", "dragnet", "adventuresofsuperman", "avengers", "havegunwilltravel", "thunderbirds"):
     case(held_case(_k))
 
 
 @case
-def the_five_named_programs_are_the_whole_hold_list():
-    five = {"Twilight Zone", "Dr Who", "Gunsmoke", "Dragnet", "Superman"}
+def the_named_programs_are_the_whole_hold_list():
+    named = {"Twilight Zone", "Dr Who", "Gunsmoke", "Dragnet", "Superman", "The Adventures of Superman", "The Avengers",
+             "Have Gun Will Travel", "Thunderbirds"}
     names = {v["series"] for v in HELD.values()}
-    assert names <= five | {"The Adventures of Superman"}, sorted(names - five)
-    for program in ("twilightzone", "drwho", "gunsmoke", "dragnet", "adventuresofsuperman"):
+    assert names <= named, sorted(names - named)
+    for program in ("twilightzone", "drwho", "gunsmoke", "dragnet", "adventuresofsuperman", "avengers", "havegunwilltravel",
+                    "thunderbirds"):
         assert program in HELD, program
     for v in HELD.values():
         assert v.get("reason"), v
+
+
+@case
+def the_thunderbirds_albums_are_held_under_each_key_and_johnny_dollar_is_not():
+    for k in ("thunderbirds", "thunderbirdsminialbumma107", "thunderbirdsminialbumma129"):
+        j = A.judge(ep(series_key=k), ctx(held_series=HELD))
+        assert (j["rec_bucket"], j["state"]) == ("rec_held_rights", "hide_unidentified"), (k, j)
+    j = A.judge(ep(series_key="yourstrulyjohnnydollar"), ctx(held_series=HELD))
+    assert j["rec_bucket"] == "rec_orphan_unclaimed", j
+
+
+@case
+def a_series_name_that_ends_with_a_non_us_broadcaster_is_that_broadcasts_production():
+    for name in ("Agatha Christie's Hercule Poirot - BBC", "Mystery Theatre (CBC)", "Jerry at Fair Oaks [Springbok]", "Dad's Army BBC"):
+        assert A.broadcaster_label(name), name
+    for name in ("BBC Radio 4 Extra Presents", "Suspense", "The Cobweb Club", "NBC Presents", "Abbc"):
+        assert A.broadcaster_label(name) is None, name
 
 
 @case

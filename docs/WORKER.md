@@ -64,6 +64,8 @@ Cloudflare, Apple, or Google is the owner's.
 | `worker/migrations/0004_archive_uploader.sql` | the uploader's job columns and `play_archive_files` |
 | `worker/migrations/0015_seat_cards.sql` | a class's way in (`access`), its wrong-PIN counts, and each seat's salted PIN hash (H7) |
 | `worker/migrations/0016_session_spent.sql` | `sessions.spent_at`: when a refresh token was rotated, for the 30-second retry grace (WK-09) |
+| `worker/migrations/0017_join_guesses_and_seen_at.sql` | `join_guesses` (WK-12's miss counts) and a backfill of a NULL `users.seen_at` (WK-14) |
+| `worker/src/join-guard.js` | the code-guess lockout: misses counted per address and kind of code, `429 join_locked` at 30 in ten minutes |
 | `worker/test/*.test.js` | the suite (vitest inside workerd, a throwaway local D1) |
 | `worker/test/mutations.mjs` | negative controls: breaks each guarantee and expects the suite to fail |
 
@@ -1086,7 +1088,7 @@ limits and the code's constants, not a reading from the dashboard.
 | A held long poll keeps its object awake for the whole wait | `read-rooms.js` `LONG_POLL_MS` 20 s, `take-relay.js` `PICKUP_WAIT_MS` 25 s | about 0.125 GB x 3,600 s = 450 GB-s per object-hour, so roughly 29 object-hours a day across all rooms before duration errors |
 | Listen Together polls D1 through the Worker | `js/together-core.js`: every 2 s, every 10 s after a quiet minute | 360 to 1,800 requests an hour per listener, against 100,000 a day for everything (sign-in, sync, plays, 288 cron runs) |
 | A class period | one `ReadRoom` plus one `TakeRelay` | counted twice in the first row |
-| CPU, free plan | 10 ms per request; `createProduction` parses up to 6,000 lines, `recordFor` re-reads the cast sheet, `exportClass` loops productions | not tested: workerd in the test pool has no CPU cap |
+| CPU, free plan | 10 ms per request; `createProduction` parses up to 6,000 lines, `recordFor` re-reads the cast sheet, `exportClass` loops productions | measured offline for the script store and the cast sheet (the CPU table under Own scripts: 0.4 to 2.5 ms on one core, about 6 ms at three times that); not measured for `exportClass` or the D1 side of a record read: workerd in the test pool has no CPU cap |
 
 The number that moves the owner to the paid plan ($5 a month): a school day with
 more than about 25 classes reading at once, or any day the dashboard shows
@@ -1095,17 +1097,38 @@ Durable Object duration counters for one real class day, then this table is
 replaced by the reading. Read rooms use sockets with hibernation by default;
 long polls are the fallback.
 
+**The readings that settle WK-03 and WK-04** (one dashboard visit, owner or main session; nothing here can be
+measured from the code): after the first real class day, in Cloudflare > Workers & Pages > `eardrama-api` >
+Metrics, set the range to that day and write down (1) requests that day, and the peak hour's requests; (2) the
+status-code split, with the count of `1102` (CPU limit) and `1015`/`429` answers; (3) CPU time per request, p50 and
+p99, then the same filtered to the routes `/v1/plays/classes/:id/export`, `/v1/plays/productions` (POST) and
+`/v1/plays/productions/:id` (GET); (4) under Durable Objects > `ReadRoom` and `TakeRelay`, duration in GB-s for the
+day, requests, and the largest number of objects live at once; (5) D1 > `eardrama` rows read and written that day.
+Replace the first and last rows of the table with those numbers, and move to the paid plan when (1) passes 60,000, (3)'s
+p99 passes 8 ms, or (4)'s duration passes 8,000 GB-s.
+
+### Guessing a code (audit WK-12)
+
+A room code, a Listen Together code and a class code are 6 characters of 32 (30 bits), so the join limiters (20 to 60 a
+minute per address) are not enough on their own: 86,400 guesses a day from one address. `src/join-guard.js` counts each
+address's **misses** (a join that names no room or class) per kind of code (`read`, `room`, `class`) in a fixed
+ten-minute window, in D1 (`join_guesses`, migration 0017; the key is a SHA-256 of kind and address, never the address).
+At 30 misses the address's every join of that kind answers `429 join_locked` with the seconds left as `detail`, a hit
+included, so a locked address learns nothing; the window ends and it is forgiven. A hit is never a miss, so a class of
+30 behind one school address does not lock itself out unless 30 codes are mistyped inside ten minutes. The hourly sweep
+deletes finished windows. The class code's three no-account doors (`seat/list`, `seat/claim`, `seat/join`) and the
+account door (`classes/join`) share one count. A class's PIN door keeps its own per-class lockout (`pin_window_fails`).
+Clients treat `429` as "try again soon"; none shows `join_locked` by name.
+
 ### What deletes what (audit WK-16)
 
 | Act | Route | What goes | What stays |
 |---|---|---|---|
 | Delete account | `DELETE /v1/account` | every row of the person, in one batch (a failure moves nothing); blocks naming them; reports about them become anonymous | a production with an archive job survives: its takes, parts and directorship move to `deleted-account` and credits are rewritten; a production with other members passes to the earliest joiner; one with no one else goes |
 | Delete for everyone | `DELETE /v1/plays/productions/:id` (director only) | the production and all its rows, for every member; refused `409 submitted` once a job exists (then lines are withdrawn one at a time, P12) | nothing of it |
-| Neither | | | a published archive.org file already copied: the consent text says so |
+| Leave | `POST /v1/plays/productions/:id/leave` (any member) | the member's takes, parts, invites, consent and place in the cast; the play and everyone else's work stay; the director leaving hands the production to the member who joined first | the play; refused `409 only_member` for a director with no one else (delete it instead), `409 submitted` once a job exists (withdraw lines, P12), `409 class_production` (a class's play is its teacher's) |
 
-There is no route for a member to leave a production and take only their own
-takes out; on a shared play that is Delete for everyone or, after publishing,
-withdrawing lines. A leave route is not built.
+| Neither | | | a published archive.org file already copied: the consent text says so |
 
 ### Age and publishing (audit WK-13)
 
