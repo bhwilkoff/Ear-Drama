@@ -439,18 +439,22 @@ const EarUI = (() => {
       else sync();
       const why = does();
       if (why) { refuse(why); return false; }
+      clearRefusal();
       paint();
       save();
       h.announce(spoken);
       return true;
     }
     let refusing = null;
+    /** A refusal is a visible strip held 8 seconds or until the next change (G14). */
+    const REFUSAL_MS = 8000;
+    function clearRefusal() { clearTimeout(refusing); refusal.hidden = true; refusal.textContent = ''; }
     function refuse(why) {
       const words = why === 'no_such_line' ? 'No line is lit.' : kit.say(why);
       refusal.textContent = words;
       refusal.hidden = false;
       clearTimeout(refusing);
-      refusing = setTimeout(() => { refusal.hidden = true; refusal.textContent = ''; }, 4000);
+      refusing = setTimeout(clearRefusal, REFUSAL_MS);
     }
     function give(name) { return press(() => S.give(name), name); }
     function undo() {

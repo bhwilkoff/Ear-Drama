@@ -64,9 +64,8 @@ internal fun OwnScriptBox(
         }
     }
     if (reporting) {
-        ReportDialog(onDismiss = { reporting = false }, reasons = OwnShare.SCRIPT_REASONS, title = "Report script") { reason, note ->
-            reporting = false
-            sheet.reportScript(reason, note)
+        ReportDialog(onDismiss = { reporting = false }, reasons = OwnShare.SCRIPT_REASONS, title = "Report script", busy = sheet.busy, error = sheet.error) { reason, note ->
+            sheet.reportScript(reason, note) { reporting = false }
         }
     }
 }

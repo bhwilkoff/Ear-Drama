@@ -118,7 +118,7 @@ fun VoicesStepSheet(onDismiss: () -> Unit) {
 }
 
 /**
- * Offers the step (§4.6b): once at launch, once more at the first reader, cast or recorder ([firstUse]), never on a TV or where
+ * Offers the step (§4.6b): once, at the first reader, cast or recorder ([firstUse]), never at launch (I017), never on a TV or where
  * the voices cannot run, never once a download began. The DEBUG doors skip it or force it without touching the record.
  */
 @Composable

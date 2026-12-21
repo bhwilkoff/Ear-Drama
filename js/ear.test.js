@@ -446,6 +446,17 @@ test('no file here proposes a speaker, makes a sound, or sends anything', () => 
   }
 });
 
+test('Cast by Ear: a refusal is held 8 seconds or until the next change (G14)', () => {
+  const src = read('ear-ui.js');
+  ok(/REFUSAL_MS = 8000/.test(src) && /setTimeout\(clearRefusal, REFUSAL_MS\)/.test(src), 'held 8 seconds');
+  ok(/if \(why\) \{ refuse\(why\); return false; \}\s*clearRefusal\(\);/.test(src), 'cleared by the next change');
+});
+
+test('Search > Ear dramas: a failed Show more says so (G19)', () => {
+  const src = read('plays-ui.js');
+  ok(/moreSaid[\s\S]{0,80}Could not load more\./.test(src) && /moreSaid\.hidden = false/.test(src), 'says it failed');
+});
+
 (async () => {
   for (const [name, fn] of results) {
     const before = failures;

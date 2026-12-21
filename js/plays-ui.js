@@ -1686,6 +1686,7 @@ const PlaysUI = (() => {
       add(page.rows);
       const more = h.el('div', { class: 'actions' });
       let next = page.next;
+      const moreSaid = h.el('p', { class: 'caption refusal', role: 'alert', hidden: true }, 'Could not load more.');
       const paintCount = (n) => countLine.replaceChildren(...[
         h.el('span', { class: 'g-count nw' }, next ? 'Newest first' : n === 1 ? '1 ear drama' : `${num.format(n)} ear dramas`),
         next ? null : h.el('span', { class: 'caption nw' }, 'Newest first')].filter(Boolean));
@@ -1693,6 +1694,7 @@ const PlaysUI = (() => {
       paintCount(shown);
       const button = h.el('button', { type: 'button', class: 'btn', onclick: async () => {
         button.disabled = true;
+        moreSaid.hidden = true;
         try {
           const got = await finishedPage(next);
           if (my !== token) return;
@@ -1701,9 +1703,9 @@ const PlaysUI = (() => {
           got.rows.forEach(d => ul.append(dramaTile(d, got.scripts)));
           paintCount(shown);
           if (!next) more.replaceChildren(); else button.disabled = false;
-        } catch (err) { console.error(err); button.disabled = false; }
+        } catch (err) { console.error(err); button.disabled = false; moreSaid.hidden = false; }
       } }, 'Show more');
-      if (next) more.append(button);
+      if (next) more.append(button, moreSaid);
       body.replaceChildren(ul, more);
     };
     await draw();

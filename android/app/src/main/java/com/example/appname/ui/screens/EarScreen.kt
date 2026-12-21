@@ -546,7 +546,7 @@ private fun EarPage(model: EarModel, onBack: () -> Unit, onOpenScript: (String) 
     }
     LaunchedEffect(refused) {
         if (refused != null) {
-            delay(2500)
+            delay(OwnWords.REFUSAL_HOLD_MS)
             refused = null
         }
     }
@@ -601,6 +601,7 @@ private fun EarPage(model: EarModel, onBack: () -> Unit, onOpenScript: (String) 
     fun press(spoken: String, does: () -> String?) {
         val before = if (model.lit != 0) model.session.who(model.lit) else null
         val why = model.press(spoken, does)
+        if (why == null) refused = null
         if (why != null) refuse(why) else if (before != (if (model.lit != 0) model.session.who(model.lit) else null)) haptics(Haptic.Selection)
     }
     fun give(name: String) = press(name) { model.session.give(name) }
@@ -630,7 +631,7 @@ private fun EarPage(model: EarModel, onBack: () -> Unit, onOpenScript: (String) 
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 
     val large = largeText()
-    val under = refused?.first ?: OwnWords.castLine(count.cast, count.lines)
+    val under = OwnWords.castLine(count.cast, count.lines)
     val problem = model.keeper.problem ?: model.audioProblem
     val lines: @Composable (Modifier) -> Unit = { m ->
         Box(m, contentAlignment = Alignment.TopCenter) {
@@ -677,7 +678,7 @@ private fun EarPage(model: EarModel, onBack: () -> Unit, onOpenScript: (String) 
                 true
             }.focusable(),
             topBar = {
-                EarBar(model.title, under.takeUnless { large }, onBack, refused = refused != null) {
+                EarBar(model.title, under.takeUnless { large }, onBack) {
                     if (remember(model.version) { model.deletable }) {
                         Box {
                             IconButton(onClick = { moreMenu = true }) { Icon(androidx.compose.material.icons.Icons.Filled.MoreVert, contentDescription = "More") }
@@ -701,7 +702,8 @@ private fun EarPage(model: EarModel, onBack: () -> Unit, onOpenScript: (String) 
         ) { padding ->
             Column(Modifier.fillMaxSize().padding(padding)) {
                 Announcer(model.said.first, model.said.second)
-                if (large) UnderBar(under, refused != null)
+                if (large) UnderBar(under, false)
+                refused?.let { Refusal(it.first, Modifier.fillMaxWidth().padding(horizontal = Spacing.S4.dp, vertical = Spacing.S1.dp)) }
                 if (problem != null) ProblemBar(problem, when {
                     model.keeper.problem != null -> ({ scope.launch { model.keeper.write() } })
                     problem == EarModel.GUEST -> null

@@ -3,7 +3,7 @@
  * with fake voices and a fake sheet: nothing is drawn or downloaded.
  *   node js/voices-step.test.js
  *
- * Seen to fail, 2026-11-26, with decide() mutated to ignore the stage at launch ("first launch shows once": shown
+ * 2026-12-20 (I017): never at launch; the first read offers it. Seen to fail, 2026-11-26, with decide() mutated to ignore the stage at launch ("first launch shows once": shown
  * twice), with the onChange write removed ("never after a download": offered at first use), and with the forced
  * door writing its stage ("the door reads and writes nothing").
  */
@@ -46,25 +46,24 @@ function page(storage, voices, search = '', extra = {}) {
   return { step, shown };
 }
 
-test('first launch shows once; the next launch does not', async () => {
+test('a first launch never shows the sheet; the first read shows it once (I017)', async () => {
   const s = memory();
   const a = page(s, fakeVoices());
-  eq(await a.step.launch(), true, 'first launch: shown');
-  eq(a.shown.length, 1, 'one sheet');
-  eq(a.step.stage(), 1, 'recorded as offered at launch');
-  const b = page(s, fakeVoices());
-  eq(await b.step.launch(), false, 'second launch: not shown');
-});
-
-test('a skip is remembered, then the first read offers it once more, and never again', async () => {
-  const s = memory();
-  await page(s, fakeVoices()).step.launch();
-  const b = page(s, fakeVoices());
-  eq(await b.step.launch(), false, 'skipped: not at the next launch');
-  eq(await b.step.firstUse(), true, 'first read: offered again');
-  eq(b.step.stage(), 2, 'done');
+  eq(await a.step.launch(), false, 'first launch: no sheet over Home');
+  eq(a.step.stage(), 0, 'nothing recorded');
+  eq(await a.step.firstUse(), true, 'first read: offered');
+  eq(a.step.stage(), 2, 'done');
   const c = page(s, fakeVoices());
   eq([await c.step.launch(), await c.step.firstUse()], [false, false], 'never after that');
+});
+
+test('a record left by a build that offered it at launch still offers once at the first read', async () => {
+  const s = memory();
+  s.setItem(VoicesStep.KEY, '1');
+  const b = page(s, fakeVoices());
+  eq(await b.step.launch(), false, 'not at launch');
+  eq(await b.step.firstUse(), true, 'first read: offered');
+  eq(await b.step.firstUse(), false, 'once');
 });
 
 test('one sheet per page, even when the first page is a script', async () => {
@@ -79,14 +78,14 @@ test('never after a download', async () => {
   const s = memory();
   const v = fakeVoices();
   const a = page(s, v);
-  await a.step.launch();
+  await a.step.firstUse();
   v.set('downloading');
   eq(a.step.stage(), 2, 'a download begun ends the offers');
   v.set('failed');
   eq(await page(s, v).step.firstUse(), false, 'not even after it failed');
   const fresh = memory();
   const here = fakeVoices('ready');
-  eq(await page(fresh, here).step.launch(), false, 'voices already here: no sheet at launch');
+  eq(await page(fresh, here).step.firstUse(), false, 'voices already here: no sheet');
   eq(await page(fresh, here).step.firstUse(), false, 'nor at first use');
   const lib = memory();
   const lv = fakeVoices();
@@ -97,10 +96,10 @@ test('never after a download', async () => {
 
 test('what this device cannot run is never offered, and the chance is kept', async () => {
   const s = memory();
-  eq(await page(s, fakeVoices('unsupported')).step.launch(), false, 'no WebGPU: no sheet');
+  eq(await page(s, fakeVoices('unsupported')).step.firstUse(), false, 'no WebGPU: no sheet');
   eq(VoicesStep.stageOf(s), 0, 'nothing recorded');
   eq(await page(s, fakeVoices()).step.firstUse(), true, 'a later page that can run them offers at first use');
-  eq(await page(memory(), fakeVoices(), '', { tv: true }).step.launch(), false, 'never on a TV');
+  eq(await page(memory(), fakeVoices(), '', { tv: true }).step.firstUse(), false, 'never on a TV');
 });
 
 test('the doors: ?onboard=0 shows nothing; ?voices_step=1 shows at launch and reads and writes nothing', async () => {
@@ -127,11 +126,11 @@ test('a join, reading, parts or invitation link is never interrupted, and the ch
     eq(VoicesStep.stageOf(s), 0, `${q}: nothing recorded, so a page of their own offers it`);
   }
   const home = memory();
-  eq(await page(home, fakeVoices(), '?view=home').step.launch(), true, 'an ordinary page still offers it');
+  eq(await page(home, fakeVoices(), '?view=home').step.firstUse(), true, 'an ordinary page still offers it at the first read');
 });
 
 test('decide() is the rule as written', () => {
-  eq(VoicesStep.decide({ moment: 'launch', stage: 0, eligible: true }), { show: true, next: 1 }, 'launch, never offered');
+  eq(VoicesStep.decide({ moment: 'launch', stage: 0, eligible: true }), { show: false, next: 0 }, 'launch, never offered: nothing');
   eq(VoicesStep.decide({ moment: 'launch', stage: 1, eligible: true }), { show: false, next: 1 }, 'launch, offered');
   eq(VoicesStep.decide({ moment: 'use', stage: 1, eligible: true }), { show: true, next: 2 }, 'use, skipped');
   eq(VoicesStep.decide({ moment: 'use', stage: 2, eligible: true }), { show: false, next: 2 }, 'use, done');

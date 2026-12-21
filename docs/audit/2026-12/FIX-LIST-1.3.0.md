@@ -637,7 +637,7 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | ga:G11 | I161 | fixed-unseen | - | - | 664cc474: own-sound delete confirms (apple/Shared/AccountScreen.swift:93), 44 pt named buttons, Delete Downloaded Voices confirms, TV pairing backs off |
 | ga:G12 | I162 | open | design | P06 | state kept: no commit or tick names it (checked 2026-12-20); apple/Shared/OwnScreens.swift:550-555 still shows both Save as Text forms (G27) |
 | ga:G13 | I015 | fixed-unseen | - | - | 4ec78fc5 (P09b unit 3): notebook deletes can be undone, drawn inside the notebook |
-| ga:G14 | I163 | open | fix | P06 | state kept: no commit or tick names it (checked 2026-12-20); apple/Shared/OwnScreens.swift:550-555 still shows both Save as Text forms (G27) |
+| ga:G14 | I163 | open | fix | P06 | web (ear-ui.js: 8 s, cleared by the next change) and android (EarScreen: strip, 8 s) mirrored 2026-12-20; Apple still open; state kept: no commit or tick names it (checked 2026-12-20); apple/Shared/OwnScreens.swift:550-555 still shows both Save as Text forms (G27) |
 | ga:G15 | I164 | open | design | P06 | state kept: no commit or tick names it (checked 2026-12-20); apple/Shared/OwnScreens.swift:550-555 still shows both Save as Text forms (G27) |
 | ga:G16 | I165 | open | fix | P06 | state kept: no commit or tick names it (checked 2026-12-20); apple/Shared/OwnScreens.swift:550-555 still shows both Save as Text forms (G27) |
 | ga:G17 | I018 | fixed-unseen | - | - | c4883176, 8a40f0f5 (1.2.53, H11): Word, ODT, RTF, HTML and PDF read natively |
