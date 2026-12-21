@@ -1013,6 +1013,15 @@ found fixed; version 1.3.0 and `docs/store/NEXT-VERSION.md` done.
   a sentence for the voice-pack download without the Play Store; Teacher Approved (owner call: likely the Families
   policy, which a 13+ listing is not).
 
+### Tick 75, 2026-12-20: the release bundle is audited in CI (H8)
+- `tools/bundle_audit.py` and `.github/workflows/bundle-audit.yml` read the real release bundle (a throwaway
+  keystore, never the upload key): every native library (20 .so, all four ABIs, androidx.sqlite 2.7.1 and
+  onnxruntime 1.31.1) has 16 KB aligned PT_LOAD segments; arm64-v8a present with every armeabi-v7a library twinned;
+  no AD_ID; 11 `uses-permission` entries (the seven declared plus RECEIVE_BOOT_COMPLETED, USE_BIOMETRIC,
+  USE_FINGERPRINT and the app's dynamic-receiver permission; none needs a Console declaration); base module 11.0 MB,
+  bundle 75.2 MB, versionCode 35, targetSdk 36. Negative controls fail as they must. Not proven: upload-key and Play
+  App Signing, how bundletool aligns the .so in derived APKs. No app code changed, so no version bump.
+
 ## Where to pick this up (written 2026-12-18, 15:10 Mountain; keep current)
 
 Work in flight lives on branches, never only in a session. A builder that stops on a usage limit

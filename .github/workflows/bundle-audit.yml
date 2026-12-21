@@ -1,0 +1,71 @@
+# Reads Play's bundle-level requirements from the real release bundle (tools/bundle_audit.py): 16 KB ELF alignment,
+# ABIs, no AD_ID, the permission list, size. The bundle is built here with a throwaway keystore made on the runner,
+# never the upload key, so any branch can run it. It proves the artifact's contents, not its signature or what Play
+# does with it after upload. A run is green only if the audit found native libraries and every check passed.
+name: Bundle audit
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'android/**'
+      - 'assets/**'
+      - 'AppVersion.xcconfig'
+      - 'tools/bundle_audit.py'
+      - 'tools/test_bundle_audit.py'
+      - '.github/workflows/bundle-audit.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+          cache-cleanup: on-success
+
+      - name: The audit fails what it must (planted 4 KB library, AD_ID, extra permission, no arm64)
+        run: python3 ../tools/test_bundle_audit.py
+
+      - name: Throwaway signing key and gradle.properties
+        env:
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/audit.jks" -storepass auditpass -keypass auditpass \
+            -alias audit -keyalg RSA -keysize 2048 -validity 2 -dname "CN=bundle audit"
+          cat >> gradle.properties <<EOF2
+          GOOGLE_WEB_CLIENT_ID=$GOOGLE_WEB_CLIENT_ID
+          UPLOAD_KEYSTORE_PATH=$RUNNER_TEMP/audit.jks
+          UPLOAD_KEYSTORE_PASSWORD=auditpass
+          UPLOAD_KEY_ALIAS=audit
+          UPLOAD_KEY_PASSWORD=auditpass
+          EOF2
+
+      - name: Build the release bundle
+        run: ./gradlew :app:bundleRelease --no-daemon
+
+      - name: Audit the bundle
+        run: |
+          AAB=app/build/outputs/bundle/release/app-release.aab
+          MERGED=$(find app/build/intermediates -path '*merged_manifests/release*' -name AndroidManifest.xml | head -1)
+          echo "bundle: $AAB   merged manifest: ${MERGED:-none found}"
+          unzip -l "$AAB" | grep -E '\.so$' || true
+          python3 ../tools/bundle_audit.py --aab "$AAB" ${MERGED:+--merged-manifest "$MERGED"}
