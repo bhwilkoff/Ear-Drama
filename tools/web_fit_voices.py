@@ -8,7 +8,7 @@ stub; in the downloading state the model's bytes are a stream that stops partway
 answers for the model and the self-test result is preset. The state comes from the URL's #fit= so one injected script
 serves them all.
 
-Frames (with --shots DIR): the first-launch step (WEB-DESIGN 4.11b) and the step on a full disk; Library, scrolled to its Voices section, not downloaded, downloading, downloaded, and unsupported; the cast sheet
+Frames (with --shots DIR): the first-use step (WEB-DESIGN 4.11b) and the step on a full disk; Library, scrolled to its Voices section, not downloaded, downloading, downloaded, and unsupported; the cast sheet
 with its Default chips and the "Better voices" offer (not downloaded), and with the Kokoro Defaults (downloaded).
 
 Fails on a sideways scroll, a sheet wider than the screen, a Download button without the manifest's size, no progress
@@ -264,15 +264,18 @@ def main():
             if ref != 'This browser can’t run Kokoro voices.': bad(f'the refusal reads {ref!r}')
             if ev(engine): bad('the engine scripts loaded without WebGPU')
             shot('unsupported')
-            # 7. Better voices at first launch (WEB-DESIGN 4.11b, PLAYS-DESIGN 2.8 rule 13): once at launch, Not now kept,
-            #    once more at the first cast or record, then never; low storage said; never where the browser cannot run them.
+            # 7. Better voices at first launch (WEB-DESIGN 4.11b, PLAYS-DESIGN 2.8 rule 13): never at launch (I017), once at the first cast or record, Not now kept, then never; low storage said; never where the browser cannot run them.
             step = "document.querySelector('dialog#voices-step[open]')"
             ev("localStorage.removeItem('ed.voicesStep')")
             go(f'{base}?mute=1#fit=unsupported')
             time.sleep(1.5)
             if ev(step): bad('the step showed in a browser without WebGPU')
             go(f'{base}?mute=1#fit=absent')
-            if not wait(f"{step} && document.querySelector('#voices-step .vs-get')", 'the first-launch step'): return
+            time.sleep(1.5)
+            if ev(step): bad('the step showed at a first launch (I017)')
+            if not ev("localStorage.getItem('ed.voicesStep') === null"): bad('a first launch wrote the record')
+            go(f'{base}?play={script["id"]}&mute=1#fit=absent')
+            if not wait(f"{step} && document.querySelector('#voices-step .vs-get')", 'the step at the first cast'): return
             if ev("document.querySelector('#voices-step .vs-get').textContent") != 'Download (340 MB)': bad('the step does not name the size on Download')
             if ev("document.querySelector('#voices-step h2').textContent") != 'Better voices': bad('the step is not headed Better voices')
             if ev("document.activeElement && document.activeElement.textContent") != 'Not now': bad('the step does not focus Not now')
@@ -282,13 +285,6 @@ def main():
             ev("document.querySelector('#voices-step .vstep-close').click()")
             time.sleep(0.3)
             if ev(step): bad('Not now did not close the step')
-            if ev("localStorage.getItem('ed.voicesStep')") != '1': bad('the launch offer was not recorded')
-            go(f'{base}?mute=1#fit=absent')
-            time.sleep(1.5)
-            if ev(step): bad('the step showed again at the next launch')
-            go(f'{base}?play={script["id"]}&mute=1#fit=absent')
-            if not wait(step, 'the step at the first cast'): return
-            ev("document.querySelector('#voices-step').close()")
             if ev("localStorage.getItem('ed.voicesStep')") != '2': bad('the first-use offer was not recorded')
             go(f'{base}?play={script["id"]}&mute=1#fit=absent')
             time.sleep(1.5)
