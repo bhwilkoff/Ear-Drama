@@ -32,6 +32,7 @@ import base64, gzip, http.server, json, os, re, shutil, socketserver, subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import scratch  # noqa: E402
 import web_fixture, web_run  # noqa: E402
 from web_fit_label import launch  # noqa: E402
 
@@ -189,13 +190,13 @@ def main():
         return 1
     if shots:
         os.makedirs(shots, exist_ok=True)
-    work = tempfile.mkdtemp(prefix='fit-plays-')
+    work = scratch.temp_dir(prefix='fit-plays-')
     for f in os.listdir(ROOT):
         if f not in ('.git', 'build', 'android', 'apple', 'catalog', 'docs', 'worker', 'windows', 'data'):
             os.symlink(os.path.join(ROOT, f), os.path.join(work, f))
     fault = {'on': False}
     srv, port = serve(work, library, data, fault)
-    profile = tempfile.mkdtemp(prefix='fit-plays-chrome-')
+    profile = scratch.temp_dir(prefix='fit-plays-chrome-')
     proc = None
     problems = 0
     try:

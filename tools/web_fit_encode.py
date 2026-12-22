@@ -18,6 +18,7 @@ import base64, json, os, shutil, struct, subprocess, sys, tempfile, time, zlib  
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import scratch  # noqa: E402
 import webdrive  # noqa: E402
 import web_fit_ports  # noqa: E402
 
@@ -223,7 +224,7 @@ def check(label, r, folder, say):
 
 def main():
     shots = sys.argv[sys.argv.index('--shots') + 1] if '--shots' in sys.argv else None
-    work = tempfile.mkdtemp(prefix='fit-encode-')
+    work = scratch.temp_dir(prefix='fit-encode-')
     os.symlink(os.path.join(ROOT, 'js'), os.path.join(work, 'js'))
     open(os.path.join(work, 'index.html'), 'w').write(PAGE)
     srv, port = web_fit_ports.start_static(work)

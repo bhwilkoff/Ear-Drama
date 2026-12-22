@@ -29,6 +29,7 @@ import base64, json, os, subprocess, sys, tempfile, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import scratch  # noqa: E402
 import web_run  # noqa: E402
 import web_fit_ports  # noqa: E402
 import web_fit_studio as WS  # noqa: E402
@@ -107,7 +108,7 @@ def main():
         else:
             print(f'note: {sid} is not in the bundle and no --data was given; the {name} case is skipped')
     studio_script = WS.pick_script()
-    work = tempfile.mkdtemp(prefix='fit-marks-')
+    work = scratch.temp_dir(prefix='fit-marks-')
     for f in os.listdir(ROOT):
         if f not in ('index.html', '.git', 'build', 'android', 'apple', 'docs', 'worker', 'windows', 'data'):
             os.symlink(os.path.join(ROOT, f), os.path.join(work, f))
@@ -129,7 +130,7 @@ def main():
         tag = f'{w} {"dark" if dark else "light"}'
         theme = 'dark' if dark else 'light'
         h = 900 if w > 600 else 760
-        profile = tempfile.mkdtemp(prefix='fit-marks-chrome-')
+        profile = scratch.temp_dir(prefix='fit-marks-chrome-')
         proc = None
         try:
             proc, ws = WS.launch(profile)

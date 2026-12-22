@@ -40,6 +40,7 @@ import base64, json, os, re, shutil, subprocess, sys, tempfile, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import scratch  # noqa: E402
 import web_fixture, web_run  # noqa: E402
 import web_fit_ports  # noqa: E402
 
@@ -235,7 +236,7 @@ def main():
         'progress': [{'id': 'P1', 'title': script['title'], 'seats': seat_rows(False)}, {'id': 'P2', 'title': script['title'] + ' (Period 2)', 'seats': seat_rows(True)}],
     }
     stub = STUB.replace('__F__', json.dumps(data))
-    work = tempfile.mkdtemp(prefix='fit-class-')
+    work = scratch.temp_dir(prefix='fit-class-')
     for f in os.listdir(ROOT):
         if f not in ('index.html', '.git', 'build', 'android', 'apple', 'catalog', 'docs', 'worker', 'windows'):
             os.symlink(os.path.join(ROOT, f), os.path.join(work, f))
@@ -254,7 +255,7 @@ def main():
     def run(w, dark):
         tag = f'{w} {"dark" if dark else "light"}'
         h = 900 if w > 600 else 760
-        profile = tempfile.mkdtemp(prefix='fit-class-chrome-')
+        profile = scratch.temp_dir(prefix='fit-class-chrome-')
         proc = None
         try:
             proc, ws = web_run._launch(profile)

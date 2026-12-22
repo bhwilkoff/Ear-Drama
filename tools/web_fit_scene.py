@@ -20,6 +20,7 @@ import json, os, re, shutil, sys, tempfile, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import scratch  # noqa: E402
 import web_fixture  # noqa: E402
 from web_fit_label import launch  # noqa: E402
 from web_fit_plays import FRAME, serve  # noqa: E402
@@ -39,12 +40,12 @@ def main():
         return 1
     if shots:
         os.makedirs(shots, exist_ok=True)
-    work = tempfile.mkdtemp(prefix='fit-scene-')
+    work = scratch.temp_dir(prefix='fit-scene-')
     for f in os.listdir(ROOT):
         if f not in ('.git', 'build', 'android', 'apple', 'catalog', 'docs', 'worker', 'windows', 'data'):
             os.symlink(os.path.join(ROOT, f), os.path.join(work, f))
     srv, port = serve(work, library, data, {'on': False})
-    profile = tempfile.mkdtemp(prefix='fit-scene-chrome-')
+    profile = scratch.temp_dir(prefix='fit-scene-chrome-')
     proc = None
     problems = 0
     try:

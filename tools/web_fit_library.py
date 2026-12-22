@@ -20,6 +20,7 @@ import json, os, subprocess, sys, tempfile, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import scratch  # noqa: E402
 import web_fixture, web_run  # noqa: E402
 import web_fit_ports  # noqa: E402
 
@@ -152,7 +153,7 @@ def main():
     shots = sys.argv[sys.argv.index('--shots') + 1] if '--shots' in sys.argv else None
     if shots:
         os.makedirs(shots, exist_ok=True)
-    work = tempfile.mkdtemp(prefix='fit-library-')
+    work = scratch.temp_dir(prefix='fit-library-')
     for f in sorted(os.listdir(ROOT)):
         if f not in ('index.html', '.git', 'build', 'android', 'apple', 'catalog', 'docs', 'worker', 'windows'):
             os.symlink(os.path.join(ROOT, f), os.path.join(work, f))

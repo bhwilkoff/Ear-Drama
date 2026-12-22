@@ -28,6 +28,7 @@ import base64, json, os, re, shutil, subprocess, sys, tempfile, threading, time,
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import scratch  # noqa: E402
 import web_fixture, web_run  # noqa: E402
 import web_fit_ports  # noqa: E402
 
@@ -129,7 +130,7 @@ def main():
     data = sys.argv[sys.argv.index('--data') + 1] if '--data' in sys.argv else web_fixture.base()
     if shots:
         os.makedirs(shots, exist_ok=True)
-    work = tempfile.mkdtemp(prefix='fit-label-')
+    work = scratch.temp_dir(prefix='fit-label-')
     for f in os.listdir(ROOT):
         if f not in ('index.html', '.git', 'build', 'android', 'apple', 'catalog', 'docs', 'worker', 'windows', 'data'):
             os.symlink(os.path.join(ROOT, f), os.path.join(work, f))
@@ -141,7 +142,7 @@ def main():
                 "class H(http.server.SimpleHTTPRequestHandler):\n def log_message(self,*a): pass\n"
                 "S(('127.0.0.1',int(sys.argv[1])),functools.partial(H,directory=sys.argv[2])).serve_forever()\n")
     srv, port = web_fit_ports.start_server(srv_code, work)
-    profile = tempfile.mkdtemp(prefix='fit-label-chrome-')
+    profile = scratch.temp_dir(prefix='fit-label-chrome-')
     proc = None
     problems = 0
     try:

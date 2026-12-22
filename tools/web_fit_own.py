@@ -29,6 +29,7 @@ import base64, json, os, shutil, subprocess, sys, tempfile, time, zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import scratch  # noqa: E402
 import web_run  # noqa: E402
 import web_fit_ports  # noqa: E402
 import web_fit_studio as FS  # noqa: E402
@@ -109,8 +110,8 @@ def main():
     widths = [int(x) for x in arg('--widths', ','.join(map(str, WIDTHS))).split(',')]
     themes = arg('--themes', 'light,dark').split(',')
     text = the_text()
-    work = tempfile.mkdtemp(prefix='fit-own-')
-    fixtures = tempfile.mkdtemp(prefix='fit-own-files-')
+    work = scratch.temp_dir(prefix='fit-own-')
+    fixtures = scratch.temp_dir(prefix='fit-own-files-')
     docx(os.path.join(fixtures, 'The Lantern.docx'), LANTERN)
     docx(os.path.join(fixtures, 'A walk.docx'), PROSE)
     for f in os.listdir(ROOT):
@@ -132,7 +133,7 @@ def main():
     def run(w, dark):
         tag = f'{w} {"dark" if dark else "light"}'
         h = 900 if w >= 768 else 760
-        profile = tempfile.mkdtemp(prefix='fit-own-chrome-')
+        profile = scratch.temp_dir(prefix='fit-own-chrome-')
         proc = None
         try:
             proc, ws = FS.launch(profile)

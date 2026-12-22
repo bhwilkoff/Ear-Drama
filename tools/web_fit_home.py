@@ -34,6 +34,7 @@ import datetime, json, os, subprocess, sys, tempfile, time, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import scratch  # noqa: E402
 import web_fixture, web_run  # noqa: E402
 import web_fit_ports  # noqa: E402
 
@@ -160,7 +161,7 @@ def main():
     data = sys.argv[sys.argv.index('--data') + 1] if '--data' in sys.argv else web_fixture.base()
     if shots:
         os.makedirs(shots, exist_ok=True)
-    work = tempfile.mkdtemp(prefix='fit-home-')
+    work = scratch.temp_dir(prefix='fit-home-')
     for f in os.listdir(ROOT):
         if f not in ('index.html', '.git', 'build', 'android', 'apple', 'catalog', 'docs', 'worker', 'windows'):
             os.symlink(os.path.join(ROOT, f), os.path.join(work, f))

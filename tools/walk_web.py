@@ -32,6 +32,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import scratch  # noqa: E402
 import local_worker  # noqa: E402
 from webdrive import Browser  # noqa: E402
 
@@ -70,7 +71,7 @@ def serve_site(live_data="https://eardrama.org/data/"):
     import http.server
     import socketserver
     import threading
-    work = tempfile.mkdtemp(prefix="walk-site-")
+    work = scratch.temp_dir(prefix="walk-site-")
     root = Path(__file__).resolve().parent.parent
     for f in os.listdir(root):
         if f not in ("index.html", ".git", "build", "android", "apple", "catalog", "docs", "worker", "windows"):
@@ -517,9 +518,9 @@ def main():
         keep = True
     else:
         keep = False
-        lw = local_worker.LocalWorker(a.port, scratch=Path(tempfile.mkdtemp(prefix="walk-worker-")), test_auth=True).start()
+        lw = local_worker.LocalWorker(a.port, scratch=Path(scratch.temp_dir(prefix="walk-worker-")), test_auth=True).start()
         worker = lw.local_base
-    prof = tempfile.mkdtemp(prefix="walk-chrome-")
+    prof = scratch.temp_dir(prefix="walk-chrome-")
     ctx = dict(site=site, worker=worker, shots=a.shots, prof=prof, lw=lw)
     out = {}
     try:

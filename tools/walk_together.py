@@ -44,6 +44,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import scratch  # noqa: E402
 import local_site  # noqa: E402
 import local_worker  # noqa: E402
 import walk_web  # noqa: E402
@@ -651,7 +652,7 @@ def main():
     if a.views != "full":
         walk_web.VIEWS = [(375, 812, True)]
         walk_web.THEMES = ("light",)
-    scratch = Path(tempfile.mkdtemp(prefix="walk-together-"))
+    scratch = Path(scratch.temp_dir(prefix="walk-together-"))
     site = local_site.LocalSite().start()
     if a.brk == "claim":
         local_worker.WORKER = patched_worker(scratch)

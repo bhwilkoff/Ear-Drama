@@ -16,6 +16,7 @@ import json, os, subprocess, sys, tempfile, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import scratch  # noqa: E402
 import web_fixture, web_run  # noqa: E402
 import web_fit_ports  # noqa: E402
 
@@ -161,7 +162,7 @@ def main():
     if broke:
         invite['chosen'] = {}
         invite['parts'] = invite['parts'][:3]
-    work = tempfile.mkdtemp(prefix='fit-invite-')
+    work = scratch.temp_dir(prefix='fit-invite-')
     for f in os.listdir(ROOT):
         if f not in ('index.html', '.git', 'build', 'android', 'apple', 'catalog', 'docs', 'worker', 'windows'):
             os.symlink(os.path.join(ROOT, f), os.path.join(work, f))

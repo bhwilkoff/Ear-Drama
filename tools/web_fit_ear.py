@@ -29,6 +29,7 @@ from urllib.parse import quote
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import scratch  # noqa: E402
 import web_run  # noqa: E402
 import web_fit_ports  # noqa: E402
 import web_fit_studio as FS  # noqa: E402
@@ -157,7 +158,7 @@ def main():
         os.makedirs(shots, exist_ok=True)
     widths = [int(x) for x in arg('--widths', ','.join(map(str, WIDTHS))).split(',')]
     themes = arg('--themes', 'light,dark').split(',')
-    work = tempfile.mkdtemp(prefix='fit-ear-')
+    work = scratch.temp_dir(prefix='fit-ear-')
     srv, port = web_fit_ports.start_server(SERVER, work)
     site(port, work)
     broken = arg('--break', None)
@@ -174,7 +175,7 @@ def main():
         tag = f'{w} {"dark" if dark else "light"}'
         h = 900 if w >= 768 else 760
         wide = w >= 860
-        profile = tempfile.mkdtemp(prefix='fit-ear-chrome-')
+        profile = scratch.temp_dir(prefix='fit-ear-chrome-')
         proc = cdp = None
         try:
             proc, ws = FS.launch(profile)

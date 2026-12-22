@@ -48,6 +48,7 @@ import base64, json, os, subprocess, sys, tempfile, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import scratch  # noqa: E402
 import web_fixture  # noqa: E402
 import web_fit_ports  # noqa: E402
 from webdrive import Browser  # noqa: E402
@@ -249,7 +250,7 @@ FRAME = """<!doctype html><meta charset="utf-8"><style>html,body{margin:0;backgr
 
 
 def serve():
-    work = tempfile.mkdtemp(prefix='fit-np-')
+    work = scratch.temp_dir(prefix='fit-np-')
     art = os.environ.get('RADIO_ART')  # a tools/fetch_radio_art.py DEST: the published sprites, served at art/radios/render
     for f in os.listdir(ROOT):
         if f not in ('index.html', '.git', 'build', 'android', 'apple', 'catalog', 'docs', 'worker', 'windows') and not (art and f == 'art'):

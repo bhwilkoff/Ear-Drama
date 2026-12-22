@@ -20,6 +20,7 @@ import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import scratch  # noqa: E402
 import web_fit_ports  # noqa: E402
 
 PID_PORT = re.compile(r'pid\(?\)?\s*%|process\.pid\s*%|pid\s*%')
@@ -74,7 +75,7 @@ for base, mod in OLD:
     except OSError:
         pass
 check(len(decoys) >= 5, f'{len(decoys)} decoys hold the ports the old code would have chosen')
-work = tempfile.mkdtemp(prefix='ports-test-')
+work = scratch.temp_dir(prefix='ports-test-')
 open(os.path.join(work, 'marker.txt'), 'w').write('MINE')
 held = {s.server_address[1] for s in decoys}
 for name, starter in (('web_fit_cast / reader style (static)', lambda: web_fit_ports.start_static(work)),
@@ -111,7 +112,7 @@ if p:
 # Chrome reports its own port.
 import webdrive  # noqa: E402
 if os.path.exists(webdrive.CHROME):
-    prof = tempfile.mkdtemp(prefix='ports-chrome-')
+    prof = scratch.temp_dir(prefix='ports-chrome-')
     b = webdrive.Browser(port=0, profile=prof)
     try:
         check(b.port > 0 and b.port not in held, f'Browser(port=0) is debuggable on Chrome\'s own port {b.port}')
