@@ -665,6 +665,7 @@ web app follows today.
     a dashed red edge and "Next" while the cue plays, a solid red edge and
     "Recording 0:03" while the microphone is open. The cue card is the
     surface; the playing speaker's face takes an ink ring, never red.
+  - The round control wears its name under it in caption type ("Record", "Record from here", "Stop", "Cancel", "Pause").
   - **Step**: Previous, the round red Record, Next; the take's review is
     Again (red dot), With cue (blue), Keep (ink); Keep lands on the next
     line, ready (it does not play its cue). Aids: Run-up, Hear it read, the

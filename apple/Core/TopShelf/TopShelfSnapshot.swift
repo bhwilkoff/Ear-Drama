@@ -30,6 +30,11 @@ nonisolated struct TopShelfSnapshot: Codable, Equatable, Sendable {
     static let limit = 10
 
     var items: [Item]
+    /// When the app wrote the file; nil in a file from before 1.3.8.
+    var writtenAt: Date? = nil
+
+    /// A list nobody has refreshed in this long is no longer what they are listening to.
+    static let shelfLife: TimeInterval = 14 * 24 * 60 * 60
 
     /// `eardrama://episode/{percent-encoded id}` (DEEP_LINKS.md).
     static func link(forEpisode id: String) -> URL {
@@ -48,8 +53,9 @@ nonisolated struct TopShelfSnapshot: Codable, Equatable, Sendable {
     }
 
     /// What the Top Shelf shows: the items, or nil so tvOS keeps the static image.
-    static func shelf(from snapshot: TopShelfSnapshot?) -> [Item]? {
+    static func shelf(from snapshot: TopShelfSnapshot?, now: Date = Date()) -> [Item]? {
         guard let items = snapshot?.items, !items.isEmpty else { return nil }
+        if let written = snapshot?.writtenAt, now.timeIntervalSince(written) > shelfLife { return nil }
         return items
     }
 
@@ -63,8 +69,10 @@ nonisolated struct TopShelfSnapshot: Codable, Equatable, Sendable {
         return caches
     }
 
-    func write(to directory: URL) throws {
-        let data = try JSONEncoder().encode(self)
+    func write(to directory: URL, now: Date = Date()) throws {
+        var stamped = self
+        stamped.writtenAt = now
+        let data = try JSONEncoder().encode(stamped)
         try data.write(to: directory.appendingPathComponent(Self.fileName), options: .atomic)
     }
 

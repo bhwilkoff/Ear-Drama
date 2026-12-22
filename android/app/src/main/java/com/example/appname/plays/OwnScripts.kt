@@ -166,7 +166,7 @@ object OwnWords {
         "pdf" to "Copy the text from the PDF and paste it.", "too_big" to "That file is over 5 MB.", "unreadable" to "That file could not be read.",
     )
 
-    fun say(code: String): String = REFUSAL[code] ?: "That did not work."
+    fun say(code: String): String = REFUSAL[code] ?: "The script was not changed."
     fun file(code: String): String = if (code == "too_long") "That file is too long." else say(code)
     fun script(code: String): String = if (code == "too_long" || code == "too_many_lines") "This script is too long." else say(code)
     fun name(code: String): String = when (code) {

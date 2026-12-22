@@ -390,6 +390,9 @@ const Studio = (() => {
       const locked = busy || !!s.run;
       const hearing = !!(ss.listen && ss.listen.playing);
       center.addEventListener('click', quiet, true);
+      // The word under the round control (W30): its name is already the button's, so it is not read twice.
+      const named = el('span', { class: 'st-recwrap' }, center,
+        el('span', { class: 'caption st-muted', 'aria-hidden': 'true' }, center.getAttribute('aria-label')));
       // My part's last line has its take (§2.13 rule 5): Done closes the studio and changes no state.
       const first = [];
       api.footer.classList.toggle('st-whole', core.whole());
@@ -398,7 +401,7 @@ const Studio = (() => {
         ...first,
         el('button', { type: 'button', class: 'icon-btn', dataset: { act: 'prev' }, 'aria-label': 'Previous line', title: 'Previous line',
                        disabled: locked || i <= 0, onclick: () => { core.move(-1); revealCurrent(); } }, icon('prev')),
-        center,
+        named,
         el('button', { type: 'button', class: 'icon-btn', dataset: { act: 'next' }, 'aria-label': 'Next line', title: 'Next line',
                        disabled: locked || i + 1 >= core.mine.length, onclick: () => { core.move(1); revealCurrent(); } }, icon('next')),
         el('button', { type: 'button', class: 'icon-btn st-hear', dataset: { act: 'listen' }, 'aria-label': hearing ? 'Stop' : 'Listen from here',

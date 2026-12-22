@@ -1,6 +1,7 @@
 #if os(iOS) && canImport(CarPlay)
 import CarPlay
 import ImageIO
+import Observation
 import UIKit
 
 /// The stores the phone app already owns, handed to the car screen. The car
@@ -53,6 +54,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private var carStations: CarStations?
     private var artTasks: [ObjectIdentifier: Task<Void, Never>] = [:]
     private var tabs: [(id: String, template: CPListTemplate)] = []
+    private var shownContinue: [String] = []
     private lazy var artStore = CarArtStore(dir: URL.cachesDirectory.appending(path: "carart"))
 
     func templateApplicationScene(
@@ -74,6 +76,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         tabBar.delegate = self
         interfaceController.setRootTemplate(tabBar, animated: false, completion: nil)
         configureNowPlaying()
+        watchContinue()
         // The car can launch the app with no phone window, so the catalog
         // may not have been opened yet. `start()` runs once.
         Task { [weak self] in
@@ -91,6 +94,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         artTasks.values.forEach { $0.cancel() }
         artTasks = [:]
         tabs = []
+        shownContinue = []
         library = nil
         carStations = nil
         self.interfaceController = nil
@@ -125,6 +129,18 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             followed: { follows?.followedKeys ?? [] },
             stations: { try await stations.list() }
         )
+    }
+
+    /// Continue moves while driving: reload that tab when the episodes in it, or their order, change.
+    private func watchContinue() {
+        guard interfaceController != nil, let history = CarPlayServices.history else { return }
+        let ids = withObservationTracking { history.inProgressIDs } onChange: { [weak self] in
+            // Called before the change lands, so the next look reads it.
+            Task { @MainActor in self?.watchContinue() }
+        }
+        guard ids != shownContinue else { return }
+        shownContinue = ids
+        if let tab = tabs.first(where: { $0.id == CarLibrary.continueTab }) { reload(tab.id, into: tab.template) }
     }
 
     private func reloadAll() {

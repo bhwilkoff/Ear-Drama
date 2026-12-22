@@ -1,28 +1,11 @@
 #!/usr/bin/env python3
 """
-make_tv_banner.py — render the app's TV banner at BOTH sizes it is
-needed in, from the one icon master.
+make_tv_banner.py: render the in-APK leanback banner (`android:banner`, 320x180,
+res/drawable-xhdpi/tv_banner.png) from the 1024px app icon. The Play listing's
+1280x720 TV banner is a different picture, drawn by tools/play_art.py.
 
-There are two different "TV banners" and conflating them costs a submission:
-
-  1280x720  the Google Play STORE LISTING asset (`tvBanner` in the Play
-            Developer API). Play REJECTS anything else outright:
-            "Invalid dimensions - expected width: [1280], expected height: [720]".
-  320x180   the in-APK leanback banner (`android:banner`, TV-BN) that the
-            Android TV launcher draws. Ships in res/drawable-xhdpi/.
-
-The store asset is rendered NATIVELY at 1280x720 rather than upscaled from the
-320 version, which would be a visibly soft 4x blowup on a 10-foot screen.
-
-Source of truth for the artwork is the ONE canonical 1024px icon master
-(APP_ICON_1024). Derive every banner from it; a second master drifts.
-
-The wordmark is the product name (BANNER_TITLE, else app_config.PRODUCT_NAME):
-the first word in white, the rest in the brand color. BANNER_TAGLINE adds an
-optional small line underneath.
-
-Usage:  python3 tools/make_tv_banner.py [--check]
-        --check verifies the committed files match a fresh render.
+Usage:  /usr/bin/python3 tools/make_tv_banner.py [--check]
+        --check verifies the committed file matches a fresh render.
 """
 
 import os
@@ -42,8 +25,7 @@ _WORDS = (os.environ.get("BANNER_TITLE") or getattr(_cfg, "PRODUCT_NAME", "AppNa
 TITLE_1 = _WORDS[0] if _WORDS else "APP"
 TITLE_2 = " ".join(_WORDS[1:])
 TAGLINE = os.environ.get("BANNER_TAGLINE", "").upper()
-MASTER = REPO / os.environ.get("APP_ICON_1024", "branding/icon-1024.png")  # FILL IN: your 1024px icon master
-STORE_OUT = REPO / "assets/tv/tv-banner-1280x720.png"
+MASTER = REPO / os.environ.get("APP_ICON_1024", "apple/Assets.xcassets/AppIcon.appiconset/Icon-1024.png")
 APK_OUT = REPO / "android/app/src/main/res/drawable-xhdpi/tv_banner.png"
 
 # Colors come from design-tokens.json (the dark palette: TV is dark-first), so
@@ -153,10 +135,8 @@ def main() -> int:
     if not MASTER.exists():
         print(f"missing master: {MASTER}", file=sys.stderr)
         return 2
-    STORE_OUT.parent.mkdir(parents=True, exist_ok=True)
-
     failed = False
-    for out, (w, h) in ((STORE_OUT, (1280, 720)), (APK_OUT, (320, 180))):
+    for out, (w, h) in ((APK_OUT, (320, 180)),):
         img = render(w, h)
         if check:
             if not out.exists():

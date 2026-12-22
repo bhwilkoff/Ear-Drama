@@ -347,7 +347,7 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | wm:W27 | I059 | fixed-unseen | - | - | fixed f7c5b4dc (1.2.17) |
 | wm:W28 | I004 | fixed-unseen | - | - | tick 80: already in code, recorded; not re-checked in a browser |
 | wm:W29 | I007 | fixed-unseen | - | - | fixed bda39ff7 (1.2.16) |
-| wm:W30 | I021 | partial | hygiene | P04 | 1.3.6: Step is the default and Pause has its glyph (js/studio.js:383); the round control still has no visible caption, only aria-label and title (js/studio.js:349) |
+| wm:W30 | I021 | fixed-unseen | hygiene | P04 | 1.3.8: the round control wears its name under it in caption type (js/studio.js) |
 | wm:W31 | I022 | fixed-unseen | design | P04 | 1.3.6: every listed target is var(--tap) or has a ::after hit box (css/styles.css:1883, 1896-1902, 2580) |
 | wm:W32 | I060 | fixed-unseen | - | - | 3b1df7f3: literal font sizes in the plays styles use the type tokens (I060) |
 | wm:W33 | I061 | fixed-unseen | - | - | 3b1df7f3: one performer name kept and prefilled (I061) |
@@ -396,7 +396,7 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | am:A31 | I001 | fixed-unseen | - | - | apple/Shared/ReadRoomReader.swift:329 draws ShareCard(room:klass:) (found 2026-12-20) |
 | am:A32 | I019 | fixed-unseen | - | - | f13cf4df: Record always on the reader bar, a parts menu when none chosen, a compact toolbar (I019) |
 | am:A33 | I019 | fixed-unseen | - | - | f13cf4df: Record always on the reader bar, a parts menu when none chosen, a compact toolbar (I019) |
-| am:A34 | I020 | partial | design | P06 | 1.3.6: the room Start Recording is .borderedProminent tinted red (apple/Shared/ReadRoomReader.swift:245-247), the studio uses .play(.record) (StudioViews.swift:460) |
+| am:A34 | I020 | fixed-unseen | design | P06 | 1.3.8: the room Start Recording uses the studio's .play(.record); the room's Next is ink |
 | am:A35 | I023 | fixed-unseen | hygiene | P06 | 1.3.6: review row is ViewThatFits and the glyph scales (apple/Shared/StudioViews.swift:657, 741); not seen at the largest sizes |
 | am:A36 | I021 | fixed-unseen | - | - | tick 81 (89c10755): the wide takes chip is plain text with the spoken label and the status is spoken as Recording; not read with VoiceOver |
 | am:A37 | I073 | fixed-unseen | - | - | f13cf4df: Recast All moved to the Voices sheet behind a confirm (I073) |
@@ -523,7 +523,7 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | al:F31 | I121 | fixed-unseen | - | - | tick 81 (89c10755, 4095db34): the TV day shelf has a Year menu and the night shelf follows the pick; not seen on the TV |
 | al:F32 | I122 | fixed-unseen | design | P09 | read in code 2026-12-20: the empty state is a row of the results column, above the field, not an overlay |
 | al:F33 | I123 | fixed-unseen | - | - | tick 38: an All voices tile |
-| al:F34 | I124 | partial | hygiene | P09 | 1.3.6: the watch shows a count, not ids (apple/watchOS/EarDramaWatchApp.swift), deep CarPlay stacks pop (CarPlay_iOS.swift:276-280); Continue still reloads only on select or after an act (no history observation). Dormant without the entitlement |
+| al:F34 | I124 | fixed-unseen | hygiene | P09 | 1.3.8: the car observes the history and reloads Continue. Dormant without the entitlement |
 | dl:F1 | I125 | fixed-unseen | - | - | fixed bfa63dd9 (1.2.29) |
 | dl:F2 | I030 | fixed-unseen | - | - | fixed bfa63dd9 (1.2.29) |
 | dl:F3 | I036 | fixed-unseen | - | - | fixed bfa63dd9 (1.2.29) |
@@ -563,7 +563,7 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | dl:F37 | I029 | fixed-unseen | - | - | d9e87b9d (P11): one PlayButton, Play on the first screen, rows say played/downloaded, Continue clearable, timers, speed, notification, Stations |
 | dl:F38 | I143 | fixed | - | - | 7f3cf3c7: Continue Remove and Mark as played offer Undo; seen (tick 72). The dead Marks row is gone (549b3e7a); seen on the Pixel or Google TV (ticks 44, 72) |
 | dl:F39 | I144 | fixed-unseen | - | - | 13e24658: Back at a tab root returns to Home |
-| dl:F40 | I145 | partial | hygiene | P11 | 1.3.6: drawable-xhdpi/tv_banner.png is still flat text on slate (looked at); Wear is unpublished; the doc lines cited are gone |
+| dl:F40 | I145 | fixed-unseen | hygiene | P11 | 1.3.8: tv_banner.png drawn from the app icon (tools/make_tv_banner.py); Wear stays unpublished |
 | gw:G01 | I017 | fixed-unseen | - | - | 4998fbb2 and fe0600c9 (P04 units 1 and 2; tick 27); G01 at js/app.js:3735 |
 | gw:G02 | I016 | fixed-unseen | - | - | 4998fbb2 and fe0600c9 (P04 units 1 and 2; tick 27); G01 at js/app.js:3735 |
 | gw:G03 | I146 | fixed-unseen | - | - | 4998fbb2 and fe0600c9 (P04 units 1 and 2; tick 27); G01 at js/app.js:3735 |
@@ -587,7 +587,7 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | gw:G21 | I025 | fixed-unseen | - | - | web words gate passes (tools/test_make_words.py: ok web, 73 files, 2026-12-20) |
 | gw:G22 | I027 | fixed-unseen | - | - | 3b1df7f3: the episode door is Cast this episode, the screen Cast by ear (I027) |
 | gw:G23 | I029 | fixed-unseen | - | - | 4998fbb2 and fe0600c9 (P04 units 1 and 2; tick 27); G01 at js/app.js:3735 |
-| gw:G24 | I018 | partial | hygiene | P04 | 1.3.6: js/own-ui.js:63 fallback is still "That did not work." |
+| gw:G24 | I018 | fixed-unseen | hygiene | P04 | 1.3.8: the fallback is "The script was not changed." on web, Apple and Android; the web names the codes the others already named |
 | gw:G25 | I155 | fixed-unseen | - | - | 4998fbb2 and fe0600c9 (P04 units 1 and 2; tick 27); G01 at js/app.js:3735 |
 | gw:G26 | I156 | fixed-unseen | - | - | 4998fbb2 and fe0600c9 (P04 units 1 and 2; tick 27); G01 at js/app.js:3735 |
 | gw:G27 | I157 | fixed-unseen | - | - | 4998fbb2 and fe0600c9 (P04 units 1 and 2; tick 27); G01 at js/app.js:3735 |
@@ -663,7 +663,7 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | gz:G13 | I043 | fixed-unseen | - | - | 5372ce2c: CarPlay gets speed, sleep timer, Up next |
 | gz:G14 | I188 | wont-fix | - | - | the Apple Watch stub is not shipped; owner decides if it ever is |
 | gz:G15 | I189 | fixed-unseen | - | - | tick 76 (eec7b628): a Top Shelf item with no allowed picture wears the drawn show label; tick 82 lists the label tile as not yet seen on the TV |
-| gz:G16 | I190 | open | hygiene | P09 | 1.3.6: publish runs only in a .task (apple/tvOS/ContentView_tvOS.swift:49-62); the snapshot has no expiry |
+| gz:G16 | I190 | fixed-unseen | hygiene | P09 | 1.3.8: the snapshot is dated, not drawn after 14 days, and written again on background |
 | gz:G17 | I041 | fixed-unseen | - | - | c11b5608 and 1ba60201 (P09 units 2, 3): multi-scene manifest (apple/Tests/CarSceneManifestTests.swift:28), CarPlay failure line, Mac menus and chords, one window per link, Delete Account lists recordings, Export crash |
 | gz:G18 | I028 | fixed-unseen | - | - | c11b5608 and 1ba60201 (P09 units 2, 3): multi-scene manifest (apple/Tests/CarSceneManifestTests.swift:28), CarPlay failure line, Mac menus and chords, one window per link, Delete Account lists recordings, Export crash |
 | gz:G19 | I051 | fixed-unseen | - | - | 7b669a30: the Controls menu always lists Download Episode |
@@ -745,7 +745,7 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | gc:WK-18 | I241 | fixed-unseen | - | - | worker/test/wk12-wk18.test.js: the silent-part claim and the stranger's reopen are in the replay; no source change |
 | gc:WK-19 | I242 | fixed-unseen | - | - | deployed: migrations 0016 and 0017 applied, Worker version f9de93e0 (2026-12-20 18:08 Mountain); not probed route by route |
 | gc:WK-20 | I243 | fixed-unseen | - | - | deployed: migrations 0016 and 0017 applied, Worker version f9de93e0 (2026-12-20 18:08 Mountain); not probed route by route |
-| gc:WK-21 | I244 | partial | hygiene | P01b | 1.3.6: each literal /v1 path in worker/src appears in worker/test; method and parameter routes not mapped |
+| gc:WK-21 | I244 | fixed-unseen | hygiene | P01b | route families mapped by hand against worker/test: each method and parameter route is exercised; no code change |
 | gr:RK-01 | I056 | wont-fix | - | - | Roku is left out of 1.3.0 (gap-roku verdict: a 1.0 stub, not a shippable channel) |
 | gr:RK-02 | I056 | wont-fix | - | - | Roku is left out of 1.3.0 (gap-roku verdict: a 1.0 stub, not a shippable channel) |
 | gr:RK-03 | I056 | wont-fix | - | - | Roku is left out of 1.3.0 (gap-roku verdict: a 1.0 stub, not a shippable channel) |
