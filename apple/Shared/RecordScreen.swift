@@ -50,6 +50,7 @@ struct RecordScreen: View {
             }
         }
         .navigationTitle("Record")
+        .navDiag("RecordScreen")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.large)
         #endif

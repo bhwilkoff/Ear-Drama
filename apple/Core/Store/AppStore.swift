@@ -97,11 +97,20 @@ enum PageIdentity {
 /// Global app state, injected via @Environment(AppStore.self).
 @Observable
 final class AppStore {
-    var selectedTab: AppTab = .home
+    var selectedTab: AppTab = .home {
+        didSet { if NavDiag.enabled, oldValue != selectedTab { NavDiag.mark("tab \(oldValue) -> \(selectedTab)") } }
+    }
     /// Moves each time something asks Library to show its Voices section (Better Voices).
     var libraryVoicesRequest = 0
     /// One NavigationPath per tab.
-    var paths: [AppTab: NavigationPath] = [:]
+    var paths: [AppTab: NavigationPath] = [:] {
+        didSet {
+            guard NavDiag.enabled else { return }
+            for tab in Set(oldValue.keys).union(paths.keys) where oldValue[tab]?.count != paths[tab]?.count {
+                NavDiag.mark("path \(tab) \(oldValue[tab]?.count ?? 0) -> \(paths[tab]?.count ?? 0) by \(NavDiag.stack())")
+            }
+        }
+    }
     /// The full player is showing (iPhone sheet, TV full screen).
     var isPlayerPresented = false
     /// Why a Play did nothing (PlayRefusal), shown by the mini player until something plays.
@@ -234,7 +243,10 @@ final class AppStore {
     }
 
     func path(for tab: AppTab) -> Binding<NavigationPath> {
-        Binding(get: { self.paths[tab] ?? NavigationPath() }, set: { self.paths[tab] = $0 })
+        Binding(get: { self.paths[tab] ?? NavigationPath() }, set: {
+            if NavDiag.enabled { NavDiag.mark("binding set \(tab) \(self.paths[tab]?.count ?? 0) -> \($0.count)") }
+            self.paths[tab] = $0
+        })
     }
 
     func push(_ route: some Hashable) {

@@ -251,6 +251,7 @@ final class ProductionStore {
     }
 
     func save(_ production: Production) throws {
+        NavDiag.mark("store save \(production.id) known=\(self.production(production.id) != nil)")
         let production = settled(production)
         try Self.encoder.encode(production).write(to: folder(production.id).appending(path: "production.json"),
                                                   options: .atomic)

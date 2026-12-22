@@ -86,7 +86,9 @@ final class LayoutSweepUITests: DeviceTestCase {
     /// made here is deleted again.
     func testCreate() {
         // Scratch: a production made here and deleted again never touches the owner's own (as MakeFlowUITests).
-        let app = tab("record", ["APP_SCRATCH": "1"])
+        // The sweeps take about five minutes on the iPhone 12: the door's default 300 s ended mid-flow and emptied
+        // every stack as the name alert opened (APP_NAV_DIAG=1 caught endDoor, 2026-12-21), so the door stays 900 s.
+        let app = tab("record", ["APP_SCRATCH": "1", "APP_RESET_USER_STATE": "0", "APP_DOOR_SECONDS": "900", "APP_NAV_DIAG": "1"])
         sweep(app, "create-record", pages: 3)
         for _ in 0..<3 { app.swipeDown(velocity: .fast) }
         // The identifier reaches the corner Read button too: take a tile's own body, and press it away from the
