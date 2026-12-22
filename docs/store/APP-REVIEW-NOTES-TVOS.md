@@ -1,24 +1,24 @@
-BACKGROUND AUDIO (Guideline 2.5.4): Ear Drama is an audio player. It plays old-time radio episodes and live radio "stations" (a real broadcast evening played on its own clock), and it plays ear dramas people record in the app. Listening continues when the person leaves the app: press the TV button during an episode and the audio keeps playing, with Ear Drama in Now Playing in Control Center, where it can be paused, resumed, or skipped. This is why the app declares the "audio" background mode. A recording from a physical Apple TV 4K (tvOS 27.3) is attached in App Review Information (ear-drama-tvos-background-audio.mp4, made from the device's own screenshots, each labeled with the time): an episode playing in Ear Drama at 9:54, the Home Screen with audio still playing, Control Center's Now Playing showing the episode at 12:06 and then 12:27, and back in the app at 12:52.
+WHAT CHANGED since 1.2.8: a Top Shelf Play now resumes the episode; a play's tile opens its facts and Show a Reading; Search shows how many shows each genre holds; a page that cannot load offers Try Again.
 
-HOW TO SEE IT: open Ear Drama, choose Listen Live on Home (or any show, an episode, Play), then press the TV button. Open Control Center to see Ear Drama in Now Playing.
+BACKGROUND AUDIO (Guideline 2.5.4): Ear Drama is an audio player. It plays old-time radio episodes and live radio "stations" (a real broadcast evening played on its own clock), and ear dramas people record in the app. Listening continues outside the app: press the TV button during an episode and the audio keeps playing, with Ear Drama in Now Playing in Control Center, where it can be paused, resumed or skipped. This is why the app declares the "audio" background mode. HOW TO SEE IT: open Ear Drama, choose Listen Live on Home (or any show, an episode, Play), then press the TV button and open Control Center.
 
 1. PURPOSE AND AUDIENCE
-Ear Drama is a free, ad-free place to hear drama made for the ear: old-time radio and radio drama from the Internet Archive, and new ear dramas that people record from play scripts in the app on iPhone, iPad, and Mac. On Apple TV it is for listening: series and episodes with dates and casts, live stations, and a read-along panel that shows the script as a recorded ear drama plays.
+Ear Drama is a free, ad-free place to hear drama made for the ear: old-time radio and radio drama from the Internet Archive, and ear dramas people record from play scripts on iPhone, iPad and Mac. On Apple TV it is for listening: series and episodes with dates and casts, live stations, and a read-along panel that shows the script as a recorded ear drama plays. Apple TV records nothing and has no class page or downloads.
 
-2. HOW TO USE THE MAIN FEATURES (no login needed)
-- Home: "On the air" plays a station right away (Listen Live).
-- Browse and Search: find any series or episode; select an episode and Play.
-- Library: what you have played and queued.
+2. HOW TO USE IT (no login needed)
+- Home: "On the air" plays a station (Listen Live).
+- Search: find a show or episode; select an episode and Play.
+- Library: what you played and queued.
+- Show a Reading (on a play's page) shows a code; a leader on iPhone, iPad or Mac types it and the script appears on the TV.
 Signing in (Sign in with Apple, optional) only syncs listening between devices.
 
 3. EXTERNAL SERVICES
-- Internet Archive (archive.org): the audio streams and the recordings' public metadata.
-- eardrama.org (GitHub Pages): our published catalog data.
-- Our own server (a Cloudflare Worker): optional accounts and sync.
-- Sign in with Apple: authentication. No analytics, no ads, no payments, no AI services.
+archive.org (audio and public metadata); eardrama.org on GitHub Pages (catalog); our Cloudflare Worker (optional accounts and sync); Sign in with Apple. No analytics, ads, payments or AI service.
 
-4. REGIONS
-The app works the same in every region.
+4. REGIONS: the same everywhere.
 
 5. THIRD-PARTY MATERIAL
-Ear Drama does not host audio; it streams recordings that the Internet Archive publishes publicly, each linked to its archive.org source. Recordings are removed on request: https://eardrama.org/takedown/ (answered within 48 hours), and Learning is Change, Inc. has a designated DMCA agent registered with the U.S. Copyright Office (DMCA-1083942).
+We host no audio; each episode streams from its archive.org record. Recordings are removed on request at eardrama.org/takedown; Learning is Change, Inc. has a registered DMCA agent (DMCA-1083942).
+
+6. USER CONTENT AND CHILDREN
+Apple TV shows what others made but lets no one post, record or message. Reports and blocking are on iPhone, iPad and Mac. A child under 13 can take part only as a seat in a teacher's class, with no account.

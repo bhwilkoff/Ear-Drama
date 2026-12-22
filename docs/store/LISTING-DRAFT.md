@@ -43,7 +43,7 @@ publish), 803 plays in the play library. No radio script is castable yet
 Subtitle options for the owner: "Hear old radio. Make new drama" (30); "Classic radio. New audio drama" (30); "Listen to and make audio drama" (30); "Radio drama to hear and make" (28).
 
 **Promotional text** (170 max):
-> Ear Dramas, past and present: More than 60,000 old-time radio episodes to hear, and more than 1,100 plays to read and record with friends, one part at a time. Free, with no ads.
+> Ear Dramas, past and present: More than 60,000 old-time radio episodes to hear, and more than 1,100 plays to read and record with friends. Free, with no ads.
 
 **Description:**
 > Ear Drama is a home for drama made to be heard. Listen to the golden age of radio, then make new ear dramas yourself from real scripts.
