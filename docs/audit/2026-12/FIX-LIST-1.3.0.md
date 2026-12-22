@@ -22,7 +22,7 @@ Findings (470): fixed 40, fixed-unseen 375, partial 15, open 10, duplicate 6, wo
 | blocker | 5 | 15 | 3 | 0 | 0 | 4 |
 | major | 28 | 155 | 5 | 5 | 4 | 8 |
 | minor | 7 | 191 | 7 | 5 | 2 | 12 |
-| recommendation | 0 | 0 | 0 | 0 | 0 | 0 |
+| recommendation | 0 | 14 | 0 | 0 | 0 | 0 |
 
 | by platform | fixed | fixed-unseen | partial | open | duplicate | wont-fix |
 |---|---|---|---|---|---|---|
