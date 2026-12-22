@@ -65,7 +65,7 @@ def sf(size, name=b"Semibold"):
 TOUCH_SET = [
     ("01-hear-and-make", "Hear Old Radio.\nMake New Drama.", [("LISTEN", "home"), ("MAKE", "record")]),
     ("02-play-and-record", "Press Play.\nThen Press Record.", [("LISTEN", "playing"), ("MAKE", "studio")]),
-    ("03-episodes-and-plays", "68,000 Episodes.\n800 Plays.", [("LISTEN", "series"), ("MAKE", "reader")]),
+    ("03-episodes-and-plays", "68,000 Episodes.\n1,100 Plays.", [("LISTEN", "series"), ("MAKE", "reader")]),
     ("04-hear-the-cast", "Rehearse With\nDevice Voices", [(None, "hear")]),
     ("05-your-part", "Follow Your Part,\nLine by Line", [(None, "part")]),
     ("06-sleep", "A Sleep Timer\nfor Bedtime", [(None, "sleep")]),
@@ -76,7 +76,7 @@ TOUCH_SET = [
 MAC_SET = [
     ("01-hear-and-make", "Hear Old Radio. Make New Drama.", [(None, "record")]),
     ("02-play-and-record", "Press Play. Then Press Record.", [(None, "studio")]),
-    ("03-episodes-and-plays", "68,000 Episodes. 800 Plays.", [(None, "series")]),
+    ("03-episodes-and-plays", "68,000 Episodes. 1,100 Plays.", [(None, "series")]),
     ("04-your-part", "Follow Your Part, Line by Line", [(None, "part")]),
 ]
 
@@ -88,13 +88,11 @@ TV_SET = [
     ("01-on-the-air", "Old-Time Radio, On the Air Tonight", [(None, "home")]),
     ("02-series", "68,000 Episodes to Hear", [(None, "series")]),
     ("03-playing", "Lean Back and Listen", [(None, "playing")]),
-    ("04-start-a-show", "Find a Show by Genre and Decade", [(None, "browse")]),
+    ("04-start-a-show", "Find a Show, Follow a Voice", [(None, "browse")]),
 ]
-# 1.3.6 (2026-12-21): Stations and a pushed series page drew over Home on Ben Bedroom (Home's Continue row showed
-# through), so Stations is out of the TV set until that is fixed, and the series frame keeps its header only.
-# Home keeps its hero: the Continue row under it is the device owner's own listening. Playing and Search lose a
-# row the screen edge cuts through.
-TV_KEEP_TOP = {"home": 0.69, "series": 0.532, "playing": 0.955, "browse": 0.9}
+# 1.3.7 (2026-12-21): every TV frame is the whole screen, never a crop (cropped fragments were rejected). Home is shot
+# with the launch door that sets the owner's lists aside, so no Continue row shows. Stations is left out: tonight's
+# 1942 evening is mostly "not surviving" blocks over an empty lower half.
 
 # slot -> (raw device folder, width, height, kind, set)
 SLOTS = {
@@ -246,8 +244,6 @@ def load(raw_dir, screen, device, paired=False):
     if not os.path.exists(p):
         return None
     img = Image.open(p).convert("RGB")
-    if device == "tv" and screen in TV_KEEP_TOP:
-        img = img.crop((0, 0, img.width, round(img.height * TV_KEEP_TOP[screen])))
     if device == "ipad" and screen in IPAD_KEEP_LEFT:
         img = img.crop((0, 0, round(img.width * IPAD_KEEP_LEFT[screen]), img.height))
     if device == "ipad" and paired:

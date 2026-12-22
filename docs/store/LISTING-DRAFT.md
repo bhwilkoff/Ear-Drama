@@ -55,7 +55,7 @@ Subtitle options for the owner: "Hear old radio. Make new drama" (30); "Classic 
 > • A sleep timer that ends with the episode or fades out, your place saved as you listen, and downloads for the car or a flight.
 >
 > MAKE
-> • 800 stage plays in a script reader built for performers: turn pages, follow your part, highlight, underline, and write notes.
+> • 1,100 stage plays in a script reader built for performers: turn pages, follow your part, highlight, underline, and write notes.
 > • Record your part line by line in the script. Retake any line, and hear it in the scene.
 > • Until someone records a part, a device voice reads it, so you can rehearse alone. That voice is never saved.
 > • Invite friends to a shared production: each person records their own part on their own device, and the play comes together as one ear drama.
