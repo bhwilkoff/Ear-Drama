@@ -853,6 +853,8 @@ Reports go to `docs/research/data/t7/<tag>-report.json` (and per-device delays),
   native clients' fallback cannot be forced without a build that points at another Worker.
 - Each device is leased by its bench name (`android`, `gtv`, `iphone`, `duo`, `ipad`, `atv`); a busy or unreachable device
   is reported SKIP with the reason. Every app is terminated and the device is asked whether it is gone.
+- `duo` is the owner's personal iPhone Duo. A default run leaves it out; `--only duo` is for Duo layout and features
+  alone (install our app, open, screenshot, stop), under its lease.
 - Traps met: a cold Chrome profile can drop its first navigation (the bench waits, then navigates once and notes it); the
   scratchpad may hold a `copy.py` that shadows the stdlib for scripts run from there; a Screen Time limit covers the iPhone
   while the app underneath keeps logging, so logs pass and frames are blind; the Apple TV needs `atvremote ... turn_on`
