@@ -18,7 +18,9 @@
   - File timestamp (C617.1, files inside the app's own container):
     FileManager.attributesOfItem on the downloaded catalog
     (CatalogRefreshService), which returns the file's dates with its size.
-  No disk-space, system-boot-time, or active-keyboard APIs are used.
+  - Disk space (E174.1, checked before writing files): free space before a
+    download (DownloadSpace) and before fetching the voices (VoicesOffer).
+  No system-boot-time or active-keyboard APIs are used.
 -->
 <plist version="1.0">
 <dict>
@@ -105,6 +107,14 @@
             <key>NSPrivacyAccessedAPITypeReasons</key>
             <array>
                 <string>C617.1</string>
+            </array>
+        </dict>
+        <dict>
+            <key>NSPrivacyAccessedAPIType</key>
+            <string>NSPrivacyAccessedAPICategoryDiskSpace</string>
+            <key>NSPrivacyAccessedAPITypeReasons</key>
+            <array>
+                <string>E174.1</string>
             </array>
         </dict>
     </array>

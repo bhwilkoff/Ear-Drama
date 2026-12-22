@@ -582,8 +582,16 @@ fun AppRoot(
         // A production that could not begin without an account (Decision 079): the reason and the sign-in, in place of the studio.
         val askRemove by container.plays.accountAskRemove.collectAsState()
         val askScope = rememberCoroutineScope()
+        val askAccount by container.accounts.account.collectAsState()
+        val clear = { container.plays.accountAsk.value = null; container.plays.accountAskRemove.value = null; container.plays.accountAskThen = null }
+        LaunchedEffect(askAccount, accountAsk) {
+            val then = container.plays.accountAskThen
+            if (askAccount != null && accountAsk == com.example.appname.plays.StudioOpen.SECOND_PRODUCTION && then != null) {
+                clear()
+                then()
+            }
+        }
         accountAsk?.let { why ->
-            val clear = { container.plays.accountAsk.value = null; container.plays.accountAskRemove.value = null }
             SignInSheet(why, askRemove?.let { (id, title) -> title to { askScope.launch { container.plays.delete(id) }; clear() } }, clear)
         }
     }

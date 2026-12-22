@@ -189,10 +189,11 @@ const AccountUI = (() => {
   let sheet = null;
   let reason = null;
   let removeOffer = null;
+  let resume = null;
   function ensureSheet() {
     if (sheet) return sheet;
     sheet = el('dialog', { class: 'account-sheet', 'aria-labelledby': 'account-h' });
-    sheet.addEventListener('close', () => { sheet.replaceChildren(); reason = null; removeOffer = null; });
+    sheet.addEventListener('close', () => { sheet.replaceChildren(); reason = null; removeOffer = null; resume = null; });
     document.body.append(sheet);
     return sheet;
   }
@@ -200,6 +201,7 @@ const AccountUI = (() => {
   function openSheet(opts) {
     reason = opts && typeof opts.reason === 'string' ? opts.reason : null;
     removeOffer = opts && opts.remove && typeof opts.remove.run === 'function' ? opts.remove : null;
+    resume = opts && typeof opts.then === 'function' ? opts.then : null;
     const d = ensureSheet();
     paintSheet();
     if (!d.open) d.showModal();
@@ -215,7 +217,12 @@ const AccountUI = (() => {
         el('h2', { id: 'account-h', class: 'section-header' }, 'Sign in'),
         reason ? el('p', { class: 'body account-reason' }, reason)
           : el('p', { class: 'caption' }, 'What this device has played is kept and added to your account.'),
-        signInButtons(() => { paintSheet(); if (hasSync) syncNow(); }),
+        signInButtons(() => {
+          const next = resume;
+          if (next) sheet.close(); else paintSheet();
+          if (hasSync) syncNow();
+          if (next) next();
+        }),
         ...(removeOffer ? [el('div', { class: 'actions' }, el('button', { type: 'button', class: 'btn btn-way account-remove', onclick: async () => {
           if (!confirm(`Delete ${removeOffer.title}? Its takes go with it.`)) return;
           await removeOffer.run();

@@ -72,7 +72,7 @@ Subtitle options for the owner: "Hear old radio. Make new drama" (30); "Classic 
 > • More than 60,000 old-time radio episodes from the Internet Archive's collections, in thousands of series with air dates, networks, and casts where the records carry them.
 > • On the Air plays a real broadcast evening at the hour it aired, rebuilt from the day's listings. Where a program does not survive, Ear Drama says so instead of filling the gap.
 > • Browse by genre, decade, and network. Search titles, people, and air dates.
-> • A sleep timer that ends with the episode or fades out, your place saved as you listen, and downloads for the car or a flight.
+> • A sleep timer that ends with the episode or fades out, your place saved as you listen.
 >
 >
 > EAR DRAMAS YOU MAKE
@@ -149,8 +149,10 @@ Make New Drama." in the art safe area, between Now Playing and the studio
 - Signed in: an account identifier from Apple or Google (no email, no name
   stored, Decision 063) and listening history, queue, and follows, linked to the
   account, used only for sync; deletable in the app and at the web deletion page.
-- Recording a play: audio stays on the device in phase 1 (M7); nothing is
-  uploaded.
+- Sharing a play or a class (optional): the name shown, and recordings. A take
+  passes through the server to the director's or teacher's device and is not
+  stored there; a play the person publishes goes to the Internet Archive,
+  public under CC0. Reports, blocks, and a script's own words are also sent.
 
 ---
 

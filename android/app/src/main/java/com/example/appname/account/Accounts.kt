@@ -103,7 +103,7 @@ class Accounts(
         when {
             pending == null || callback.state != pending.state -> _notice.value = "Apple sign-in did not finish."
             callback.error != null -> if (callback.error != "user_cancelled_authorize") {
-                _notice.value = "Apple sign-in did not finish."
+                _notice.value = if (pending.forDeletion) "That did not finish." else "Apple sign-in did not finish."
             }
             pending.forDeletion -> verb {
                 worker.deleteAccount(appleAuthorizationCode = callback.code, appleClientId = config.appleServicesId)

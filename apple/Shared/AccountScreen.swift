@@ -219,7 +219,7 @@ struct DeleteAccountModifier: ViewModifier {
             do {
                 code = try await apple.request().authorizationCode
             } catch {
-                if !AppleAuthorization.isCanceled(error) { account.report(error) }
+                if !AppleAuthorization.isCanceled(error) { account.report(error, otherwise: "That did not finish.") }
                 return
             }
         }

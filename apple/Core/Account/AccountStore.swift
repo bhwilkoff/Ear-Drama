@@ -113,14 +113,14 @@ final class AccountStore {
     }
 
     /// A sign-in the provider refused or the person abandoned halfway.
-    func report(_ error: Error) {
+    func report(_ error: Error, otherwise: String = "Sign-in did not finish.") {
         if let worker = error as? WorkerError {
             lastError = worker.message
         } else if (error as NSError).domain == "com.apple.AuthenticationServices.AuthorizationError", (error as NSError).code == 1000 {
             // Apple's own sheet could not reach Apple (seen on the Duo after Touch ID, 2026-12-21): the app was never handed a token.
             lastError = "Apple could not connect. Try again."
         } else {
-            lastError = "Sign-in did not finish."
+            lastError = otherwise
         }
     }
 
@@ -164,7 +164,7 @@ final class AccountStore {
             status = .signedOut
             lastError = WorkerError.sessionEnded.message
         } catch {
-            report(error)
+            report(error, otherwise: "That did not finish.")
         }
     }
 
@@ -242,7 +242,7 @@ final class AccountStore {
         do {
             _ = try await api.deleteAccount(appleAuthorizationCode: appleAuthorizationCode)
         } catch {
-            report(error)
+            report(error, otherwise: "That did not finish.")
             throw error
         }
         forgetAccountState()

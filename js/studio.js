@@ -57,9 +57,9 @@ const Studio = (() => {
     return e;
   }
   /** True when the press stopped for the account: the sign-in sheet opens with the reason. */
-  function askAccount(e) {
+  function askAccount(e, then) {
     if (!e || !e.account) return false;
-    if (typeof AccountUI !== 'undefined') AccountUI.openSheet({ reason: e.message, ...(e.limit || {}) });
+    if (typeof AccountUI !== 'undefined') AccountUI.openSheet({ reason: e.message, then, ...(e.limit || {}) });
     return true;
   }
 

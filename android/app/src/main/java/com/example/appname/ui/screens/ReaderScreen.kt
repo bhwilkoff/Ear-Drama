@@ -1963,7 +1963,15 @@ internal fun ReaderBody(
     fun record() {
         val raw = part ?: return
         scope.launch {
-            StudioOpen.resolve(container.plays, script, PartID(raw))?.let { onOpenStudio(it, raw, posId) }
+            try {
+                val id = StudioOpen.resolve(container.plays, script, PartID(raw))
+                if (id != null) onOpenStudio(id, raw, posId) else container.plays.accountAskThen = ::record
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                println("[Reader] Record failed: ${e.message}")
+                snackbar.showSnackbar("The ear drama could not be saved.")
+            }
         }
     }
 

@@ -203,16 +203,17 @@ fun StartEarDramaButton(script: PlayListing, onOpenProduction: (String) -> Unit)
     val scope = rememberCoroutineScope()
     var error by remember { mutableStateOf<String?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
-        Button(colors = playButtonColors(), onClick = {
+        fun start() {
             scope.launch {
                 runCatching {
                     val whole = script as? PlayScript ?: plays.script(script.id) ?: error("This play is not on this device.")
                     StudioOpen.recordThis(plays, whole)
                 }
-                    .onSuccess { id -> id?.let(onOpenProduction) }
-                    .onFailure { error = it.message ?: "The ear drama could not be saved." }
+                    .onSuccess { id -> if (id != null) onOpenProduction(id) else plays.accountAskThen = ::start }
+                    .onFailure { error = it.message.takeUnless { _ -> it is java.io.IOException } ?: "The ear drama could not be saved." }
             }
-        }) {
+        }
+        Button(colors = playButtonColors(), onClick = { start() }) {
             Icon(Icons.Filled.Mic, contentDescription = null)
             Text("Record this", Modifier.padding(start = Spacing.S2.dp))
         }
@@ -873,7 +874,7 @@ internal fun ListenThrough(production: Production, script: PlayScript, shared: S
             mixing = true
             try {
                 val file = render(false, MixUse.Save)
-                if (file != null) withContext(Dispatchers.IO) { context.contentResolver.openOutputStream(uri)?.use { out -> file.inputStream().use { it.copyTo(out) } } }
+                if (file != null) withContext(Dispatchers.IO) { (context.contentResolver.openOutputStream(uri) ?: throw java.io.IOException("no stream")).use { out -> file.inputStream().use { it.copyTo(out) } } }
                 error = null
                 failedUse = null
             } catch (e: CancellationException) { throw e } catch (e: Exception) { error = "The play could not be mixed."; failedUse = MixUse.Save } finally { mixing = false }
