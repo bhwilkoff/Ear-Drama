@@ -39,7 +39,7 @@ Wont-fix: all 20 Roku findings (left out of 1.3.0), gd:G23 (Wear stays unpublish
 "Owner" marks a decision or an act only the owner can take. No open row is a code defect that stops an Apple submission; the largest gap is what has never been seen on a device.
 
 **Blocker**
-1. wm:W06 with dm:A11 (web, Android; owner): a typed room code of a class room still asks for the class code. One code needs the Worker to show the class's seats to whoever holds the room code, which is a privacy call. Links already carry both.
+1. wm:W06 with dm:A11: closed, owner 2026-12-21 (keep both codes).
 2. dm:A09 (Android; verification): Join to a real room and the dead-microphone refusal have never run.
 3. gc:CT-01 (catalog; design): single uploads still stand as shows; grouping them is client design.
 
@@ -323,7 +323,7 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | wm:W03 | I005 | fixed-unseen | - | - | fixed f7c5b4dc (1.2.17) |
 | wm:W04 | I003 | fixed-unseen | - | - | fixed 3a466269 (1.2.24) |
 | wm:W05 | I002 | fixed-unseen | - | - | fixed f7c5b4dc (1.2.17) |
-| wm:W06 | I002 | partial | blocker-fix | P14 | 1.3.6: js/read-ui.js:183 sends a typed room code of a class room to classStep, which asks the class code (js/read-ui.js:289); a class link carries it. One code for a typed room needs a Worker change |
+| wm:W06 | I002 | wont-fix | blocker-fix | P14 | Owner 2026-12-21: a typed room code keeps asking the class code, so a room code alone never shows a class\'s seats (DECISIONS) |
 | wm:W07 | I003 | fixed-unseen | - | - | fixed 3a466269 (1.2.24) |
 | wm:W08 | I003 | fixed-unseen | - | - | fixed 3a466269 (1.2.24) |
 | wm:W09 | I057 | open | feature | P01b | 1.3.6: owner call, not changed (worker/src/plays.js reopenRefusal) |
@@ -418,7 +418,7 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | dm:A08 | I007 | fixed-unseen | - | - | fixed d32ffdee (1.2.19) |
 | dm:A09 | I076 | partial | blocker-fix | DEVICES | 1.3.6: verification only; DEVICE-PASS-ANDROID.md:157-159 and 261: real room and dead input never run |
 | dm:A10 | I002 | fixed-unseen | - | - | fixed 72fe84d9 (1.2.22) |
-| dm:A11 | I002 | partial | design | P07b | 1.3.6: ReadScreens.kt:310 opens the seat picker, :446 asks for a Class code unless a link carried it |
+| dm:A11 | I002 | wont-fix | design | P07b | Owner 2026-12-21: a typed room code keeps asking the class code, so a room code alone never shows a class\'s seats (DECISIONS) |
 | dm:A12 | I003 | fixed | - | - | fixed db0f5d0b (1.2.25); seen on the Pixel 8a (tick 61) |
 | dm:A13 | I003 | fixed | - | - | fixed db0f5d0b (1.2.25); seen on the Pixel 8a (tick 61) |
 | dm:A14 | I003 | fixed | - | - | fixed db0f5d0b (1.2.25); seen on the Pixel 8a (tick 61) |

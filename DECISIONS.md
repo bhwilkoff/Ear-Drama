@@ -313,3 +313,11 @@ Binding text: PLAYS-DESIGN §2 rule 3b, §12.4, §12.12 item 8; the account sect
 **How to apply**: a new screen that lists the person's next episodes says "Up next"; a button that adds or removes one says "queue". Never write "Series" in a heading, count or accessibility announcement; say "show", or "single recording" under five episodes. A button that sends someone to find something says "Search". WL-38 (stale Resume label, Network facet outside the top 40, history stubs, filter-withheld sections) holds no naming: it is state work and stays open.
 
 **Who was in the room, who gains, who pays:** no owner question was asked: each word was already the owner's. A person looking for a queue finds Up next where every platform already puts it; the web pays four strings; Android pays one heading.
+
+## 102: A typed room code still asks for the class code (owner 2026-12-21; closes wm:W06 and dm:A11)
+
+A class room is entered with its link, or by typing the room code and then the class code. The owner chose "Keep both codes".
+
+**Why:** with one code, anyone holding a shared or guessed room code would see a class's list of seats. Links carry both codes, so students who follow one type nothing.
+
+**How to apply:** do not add a Worker route that returns a class's seats for a room code alone, on any platform.
