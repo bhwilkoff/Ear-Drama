@@ -297,12 +297,8 @@ struct RootView: View {
                 if phase != .inactive { Task { await account.sync() } }
             }
             // The ONE place the inbox is consumed: deep links and test doors.
-            .onChange(of: store.inbox, initial: true) { _, pending in
-                guard !pending.isEmpty else { return }
-                let play = PlayEpisodeAction(catalog: catalog, player: player, store: store)
-                for id in store.drainInbox() { play(id) }
-                if store.takeOnAir() { Task { await tuneInNow() } }
-            }
+            .onChange(of: store.inbox, initial: true) { _, _ in drainInbox() }
+            .onChange(of: store.shellReady) { _, _ in drainInbox() }
             #if os(iOS) || os(macOS)
             .task(id: catalog.loadKey) {
                 guard catalog.state == .ready else { return }
@@ -346,6 +342,13 @@ struct RootView: View {
             return
         }
         await on.tuneIn(catalog: catalog, live: live, player: player, muted: store.isMuted)
+    }
+
+    private func drainInbox() {
+        guard !store.inbox.isEmpty, store.shellReady else { return }
+        let play = PlayEpisodeAction(catalog: catalog, player: player, store: store)
+        for id in store.drainInbox() { play(id) }
+        if store.takeOnAir() { Task { await tuneInNow() } }
     }
 
     @ViewBuilder private var platformRoot: some View {

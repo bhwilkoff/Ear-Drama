@@ -17,9 +17,9 @@ struct ContentView_tvOS: View {
         // tvOS-DESIGN §2.1a: the system sidebar starts collapsed with focus in Home, as the TV app does.
         // APP_FOCUS_PROBE=system (measurement only) leaves the bare TabView, the negative control.
         if LaunchDiag.probe == "system" {
-            tabs
+            tabs.onAppear { store.shellReady = true }
         } else {
-            SidebarLaunchFocusHost { tabs }.ignoresSafeArea()
+            SidebarLaunchFocusHost(onAppear: { store.shellReady = true }) { tabs }.ignoresSafeArea()
         }
     }
 
@@ -1531,21 +1531,41 @@ private struct RoutePicker_tvOS: UIViewRepresentable {
 /// only from an environment containing the focused item; this controller contains the sidebar and Home, so the moment
 /// the sidebar takes focus without a press it names Home's `SidebarLaunchAnchor` as its preferred environment for one
 /// update. Focus in the content collapses the sidebar into its pill, and the anchor hands focus to Home's default.
+///
+/// Only the app's own objects cross into the hosted tree. Copying the whole outer `EnvironmentValues` replaced the
+/// hosting controller's own bridge values with the outer host's, and a push made during the launch hand-off then
+/// drew over Home without removing it (Stations over Home's Continue row, 1.3.6 on Ben Bedroom).
 struct SidebarLaunchFocusHost<Content: View>: UIViewControllerRepresentable {
-    @Environment(\.self) private var environment
+    @Environment(AppStore.self) private var store
+    @Environment(CatalogStore.self) private var catalog
+    @Environment(ListeningHistory.self) private var history
+    @Environment(ListeningQueue.self) private var queue
+    @Environment(FollowedSeries.self) private var follows
+    @Environment(AudioPlayer.self) private var player
+    @Environment(LiveRadio.self) private var live
+    @Environment(AccountStore.self) private var account
+    @Environment(SharePlayRoom.self) private var room
+    @Environment(\.colorScheme) private var colorScheme
+    let onAppear: () -> Void
     @ViewBuilder let content: () -> Content
 
     func makeUIViewController(context: Context) -> SidebarLaunchFocusController {
-        SidebarLaunchFocusController(rootView: root())
+        let controller = SidebarLaunchFocusController(rootView: root())
+        controller.onAppear = onAppear
+        return controller
     }
 
     func updateUIViewController(_ controller: SidebarLaunchFocusController, context: Context) {
+        controller.onAppear = onAppear
         controller.rootView = root()
     }
 
     private func root() -> AnyView {
-        let source = environment
-        return AnyView(content().transformEnvironment(\.self) { $0 = source })
+        AnyView(content()
+            .environment(store).environment(catalog).environment(history).environment(queue)
+            .environment(follows).environment(player).environment(live).environment(account).environment(room)
+            .environment(\.colorScheme, colorScheme)
+            .tint(Color.brandSecondary))
     }
 }
 
@@ -1559,6 +1579,12 @@ final class SidebarLaunchFocusController: UIHostingController<AnyView> {
     private var observer: (any NSObjectProtocol)?
     private var retries: Task<Void, Never>?
     private var finished = false
+    var onAppear: (() -> Void)?
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        onAppear?()
+    }
 
     override var preferredFocusEnvironments: [any UIFocusEnvironment] {
         preferred.map { [$0] } ?? super.preferredFocusEnvironments

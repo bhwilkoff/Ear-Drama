@@ -154,6 +154,14 @@ final class AppStore {
     /// consumed by RootView once foregrounded.
     private(set) var inbox: [InboxRequest] = []
 
+    /// False on the TV until its shell is on screen (tvOS-DESIGN §2.1a): a NavigationStack in the launch-focus host
+    /// that got a path before its window drew the pushed page over Home and never removed Home.
+    #if os(tvOS)
+    var shellReady = false
+    #else
+    var shellReady = true
+    #endif
+
     enum InboxRequest: Hashable, Sendable {
         case tab(String)
         case item(String)
