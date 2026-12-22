@@ -91,6 +91,11 @@ Subtitle options for the owner: "Hear old radio. Make new drama" (30); "Classic 
 
 ## Screenshot captions
 
+**1.3.6 set, 2026-12-21:** shot on the iPhone 12, iPad Pro 12.9, Ben Bedroom and this Mac (window only), dark,
+muted, make-flow doors in APP_SCRATCH; composed by `tools/store_art.py` and committed in `docs/store/app-store/<slot>/`
+(iPhone, iPad: 7; Mac: 4; Apple TV: 4; header and search assets). Stations is out this round and Gunsmoke is gone
+(hidden 2026-12-19): Now Playing and the series page are Suspense. Play: `docs/store/play/en-US/graphics/phone-1,2`.
+
 Drafted 2026-11-16 for 1.0.133, for the owner to review. The words on the
 store images: each frame is a real capture from a real device (DEBUG launch
 doors, signed out, history reset), set on the On Air dark page with one

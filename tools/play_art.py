@@ -35,11 +35,11 @@ BAND = 120  # Android status bar, device pixels on the 1080x2400 capture
 # episodes", "more than 1,000 stage plays": docs/store/play/en-US/full_description.txt).
 PLAY_SET = [
     ("phone-1", "Hear Old Radio.\nMake New Drama.", [("LISTEN", "home"), ("MAKE", "record")]),
-    ("phone-2", "Press Play.\nThen Press Record.", [("LISTEN", "playing"), ("MAKE", "studio")]),
-    ("phone-3", "70,000+ Episodes.\n1,000+ Plays.", [("LISTEN", "series"), ("MAKE", "reader")]),
-    ("phone-4", "Rehearse With\nDevice Voices", [(None, "studio")]),
-    ("phone-5", "A Sleep Timer\nfor Bedtime", [(None, "sleep")]),
+    ("phone-2", "Find a Show by\nGenre and Decade", [(None, "search")]),
 ]
+# 1.3.6 (2026-12-21): two frames only. On the Pixel the autoplay door did not open Now Playing, the studio door
+# met "A second ear drama needs an account" (the phone already holds one), and the reader's footer cuts
+# "I'm playing" short, so those frames wait for a reshoot.
 
 
 def clean_status(img):
