@@ -1197,7 +1197,7 @@ describe("teacher classes (Decision 059)", () => {
   it("no school consent can be recorded until the owner's privacy policy names its version", async () => {
     const t = await person("u13-nopolicy");
     const c = await (await call("POST", "/v1/plays/classes", { token: t.access_token, body: { name: "Grade 4", under13: true } })).json();
-    const r = await call("POST", `/v1/plays/classes/${c.id}/school-consent`, { token: t.access_token, body: {} });
+    const r = await call("POST", `/v1/plays/classes/${c.id}/school-consent`, { token: t.access_token, body: {}, envOverride: { SCHOOL_CONSENT_POLICY: "" } });
     expect(r.status).toBe(503);
     expect((await r.json()).error).toBe("pending_owner_policy");
   });

@@ -1018,7 +1018,7 @@ fills them):
 | `GOOGLE_AUDIENCES` | comma-separated Google OAuth client ids: web, iOS, and the web id Android requests |
 | `ALLOWED_ORIGINS` | browser origins; `http://localhost` and `http://127.0.0.1` on any port are always allowed |
 | `APPLE_TEAM_ID`, `APPLE_KEY_ID` | only for Apple token revocation |
-| `SCHOOL_CONSENT_POLICY` | not set: the version of the privacy policy that covers school consent for students under 13. Until the owner sets it, no school consent can be recorded and no under-13 class takes a student |
+| `SCHOOL_CONSENT_POLICY` | `privacy-2026-11-21` (set in `wrangler.toml`, owner 2026-12-21): the version of the privacy policy that covers school consent for students under 13. Change it when the policy changes. |
 
 Bindings: `DB` (D1); `READ_ROOMS` (the `ReadRoom` Durable Object, migration tag
 `v1-read-rooms`, `new_sqlite_classes`; without it read rooms run on D1 polling);
