@@ -2055,3 +2055,24 @@ Welles and Breakfast with the Johnsons none. Networks: distinct strings listed 4
 **Left**: Dick Lawrence's musicals keep "mystery" (one item's one keyword, `crime`; the one-source rule is not applied to
 mystery); BBC dramas whose item text names no BBC (British Radio Fun, Chief Inspector Dover Mysteries) have no evidence in
 the data; the "No credits" header is a client line; `serial` as a format is a design item.
+
+## 056 — A renamed file's Ogg leftover is not an episode; "Golden Age of Comedy" is held (CT-16; owner 2026-12-21)
+
+*Date: 2026-12-21*
+
+**Rule**: an Ogg or Opus file that archive.org derived (`source` derivative) from a differently named file of the same
+item, where that file is one we serve, is not its own episode or copy (`build_db.stale_leftovers`, removed by
+`drop_leftovers` after the series-level judgements). The series
+`goldenageofcomedy` is held in `editorial/held_series.json`.
+
+**Why**: the owner asked whether the Ogg-only episodes Apple cannot open could be converted and reuploaded. Nothing
+needs converting. Five of CT-16's six were leftovers: `beulah|1954-01-04`, `-06`, `-08` derive from the February 1954
+MP3s already served (identical lengths), and Pulp Pourri's two derive from MP3s served under names that differ only in
+case. The sixth is a 1971 commercial record album; the owner chose to hold it. The hold covers the whole series, not
+only episode 50: its other ten tracks are the same album, and the twelfth episode is a record side of the same name
+from another item.
+
+**How to apply**: read a file's `original` before counting an Ogg as a recording. An Ogg whose original is missing, is
+a format we do not serve (FLAC, WMA), or is an upload itself still stands. Do not drop them earlier: the first
+build did, and SF68 (South African, hidden by 006) surfaced with 39 episodes, because half its files naming
+Springbok Radio had been counted with the leftovers among them. That share counting every file is fragile.

@@ -325,18 +325,18 @@ def held_case(key):
     return run
 
 
-for _k in ("twilightzone", "drwho", "gunsmoke", "dragnet", "adventuresofsuperman", "avengers", "havegunwilltravel", "thunderbirds"):
+for _k in ("twilightzone", "drwho", "gunsmoke", "dragnet", "adventuresofsuperman", "avengers", "havegunwilltravel", "thunderbirds", "goldenageofcomedy"):
     case(held_case(_k))
 
 
 @case
 def the_named_programs_are_the_whole_hold_list():
     named = {"Twilight Zone", "Dr Who", "Gunsmoke", "Dragnet", "Superman", "The Adventures of Superman", "The Avengers",
-             "Have Gun Will Travel", "Thunderbirds"}
+             "Have Gun Will Travel", "Thunderbirds", "Golden Age of Comedy"}
     names = {v["series"] for v in HELD.values()}
     assert names <= named, sorted(names - named)
     for program in ("twilightzone", "drwho", "gunsmoke", "dragnet", "adventuresofsuperman", "avengers", "havegunwilltravel",
-                    "thunderbirds"):
+                    "thunderbirds", "goldenageofcomedy"):
         assert program in HELD, program
     for v in HELD.values():
         assert v.get("reason"), v

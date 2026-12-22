@@ -290,7 +290,7 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | I219 | major | feature | Network, credits and sponsor are missing for most episodes, and some networks are not networks | **worker/catalog** gc:CT-13 P | partial | P02 |
 | I220 | major | fix | Large commercially owned or television programs sit in the catalog as "no rights claim known" | **worker/catalog** gc:CT-14 P | partial | P02 |
 | I221 | minor | - | Public domain wording | **worker/catalog** gc:CT-15 F | fixed | - |
-| I222 | minor | fix | Episodes whose first copy is Ogg or Opus | **worker/catalog** gc:CT-16 P | partial | P02 |
+| I222 | minor | fix | Episodes whose first copy is Ogg or Opus | **worker/catalog** gc:CT-16 P | fixed | P02 |
 | I223 | minor | - | Lengths at the edges | **worker/catalog** gc:CT-17 F | fixed | - |
 | I224 | minor | - | Audio liveness is fine in the sample | **worker/catalog** gc:CT-18 W | wont-fix | - |
 | I225 | major | - | A class code is the only secret, and anyone holding it can take a student's seat | **worker/catalog** gc:WK-01 F | fixed | - |
@@ -722,7 +722,7 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | gc:CT-13 | I219 | partial | feature | P02 | 1.3.6: catalog 055 published; missing credits are not in the sources; no "No credits" line in any client |
 | gc:CT-14 | I220 | partial | fix | P02 | 1.3.6: catalog 055 published (three franchises held); OWNER: Johnny Dollar stays shown |
 | gc:CT-15 | I221 | fixed | - | - | f86e95c8: one broadcast one episode, series run from its episodes, film stills dropped, out-of-scope names, label-number names, no public domain on the Cast loading screen, length 0 is unknown |
-| gc:CT-16 | I222 | partial | fix | P02 | 1.3.6: catalog/DECISIONS.md:2002: the six Ogg-only episodes have no other copy |
+| gc:CT-16 | I222 | fixed | fix | P02 | catalog/DECISIONS.md 056: five of the six were stale Ogg derivatives of MP3s already served, the sixth is a held commercial album; takes effect at the next catalog publish |
 | gc:CT-17 | I223 | fixed | - | - | f86e95c8: one broadcast one episode, series run from its episodes, film stills dropped, out-of-scope names, label-number names, no public domain on the Cast loading screen, length 0 is unknown |
 | gc:CT-18 | I224 | wont-fix | - | - | the reader recorded that nothing needs fixing (liveness fine in the sample) |
 | gc:WK-01 | I225 | fixed | - | - | 9d725ee2, c396ea7b; deployed 8d996474 (853845e1): worker/src/plays.js:898 rotate-code, plays.js:351 not_open, plays-own.js:36 cap |
