@@ -58,41 +58,37 @@ def sf(size, name=b"Semibold"):
 # ── the set: (file name, caption, [(label, raw screen)]) ─────────────────────
 # Slots 1-3 pair a listening screen with a making screen, so the two halves
 # carry equal weight in the three thumbnails most shoppers see.
-# 1.3.6 set (2026-12-21). Stations is out of every set this round: tonight's evening (1942) opened on "Not
-# surviving" and its shelf carried "Not in the catalog" (and on the TV it drew over Home); a Stations frame waits
-# for an evening that reads well. The Mac's first pane is Search: Mac Home leads with this Mac's own Resume and
-# Continue rows, which are the owner's listening.
+# 1.3.12 set (2026-12-22): the live 1.0.133 compositions, frame for frame (owner: "The screenshots on the App Store
+# are incredibly well designed currently"), recaptured on 1.3.12: iPhone and iPad light, Mac and TV dark, as live.
+# Gunsmoke and Dragnet (hidden 2026-12-19) are gone: Now Playing is Suspense, the series is Yours Truly Johnny Dollar.
 TOUCH_SET = [
     ("01-hear-and-make", "Hear Old Radio.\nMake New Drama.", [("LISTEN", "home"), ("MAKE", "record")]),
     ("02-play-and-record", "Press Play.\nThen Press Record.", [("LISTEN", "playing"), ("MAKE", "studio")]),
     ("03-episodes-and-plays", "68,000 Episodes.\n1,100 Plays.", [("LISTEN", "series"), ("MAKE", "reader")]),
     ("04-hear-the-cast", "Rehearse With\nDevice Voices", [(None, "hear")]),
-    ("05-your-part", "Follow Your Part,\nLine by Line", [(None, "part")]),
-    ("06-sleep", "A Sleep Timer\nfor Bedtime", [(None, "sleep")]),
-    ("07-search", "Find a Show by\nGenre and Decade", [(None, "search")]),
+    ("05-on-the-air", "A Real Evening\nof Radio, Rebuilt", [(None, "stations")]),
+    ("06-your-part", "Follow Your Part,\nLine by Line", [(None, "part")]),
+    ("07-sleep", "A Sleep Timer\nfor Bedtime", [(None, "sleep")]),
 ]
 
-# One window per Mac frame: two side by side were unreadable at store size (read 2026-12-21).
+# The live Mac order. LISTEN in the first pair is Search: Mac Home leads with this Mac's own Resume and Continue
+# rows, which are the owner's listening.
 MAC_SET = [
-    ("01-hear-and-make", "Hear Old Radio. Make New Drama.", [(None, "record")]),
-    ("02-play-and-record", "Press Play. Then Press Record.", [(None, "studio")]),
-    ("03-episodes-and-plays", "68,000 Episodes. 1,100 Plays.", [(None, "series")]),
-    ("04-your-part", "Follow Your Part, Line by Line", [(None, "part")]),
+    ("01-hear-and-make", "Hear Old Radio. Make New Drama.", [("LISTEN", "search"), ("MAKE", "record")]),
+    ("02-episodes-and-plays", "68,000 Episodes. 1,100 Plays.", [("LISTEN", "series"), ("MAKE", "reader")]),
+    ("03-on-the-air", "A Real Evening of Radio, Rebuilt", [(None, "stations")]),
+    ("04-play-and-record", "Press Play. Then Press Record.", [("LISTEN", "playing"), ("MAKE", "studio")]),
+    ("05-your-part", "Follow Your Part, Line by Line", [(None, "part")]),
 ]
 
-# Apple TV has no reader or studio (PARITY): it plays, and reads along with
-# ear dramas made on the other devices. The read-along frame waits for a real
-# published ear drama: the only way to draw it today is the DEBUG rehearsal
-# door, a stand-in production (it also printed "Dec 31, 1969", 2026-11-16).
+# Apple TV has no reader or studio (PARITY): it plays. The live order; every frame is the whole screen.
 TV_SET = [
     ("01-on-the-air", "Old-Time Radio, On the Air Tonight", [(None, "home")]),
-    ("02-series", "68,000 Episodes to Hear", [(None, "series")]),
+    ("02-stations", "A Real Evening of Radio, Rebuilt", [(None, "stations")]),
     ("03-playing", "Lean Back and Listen", [(None, "playing")]),
-    ("04-start-a-show", "Find a Show, Follow a Voice", [(None, "browse")]),
+    ("04-start-a-show", "Find a Show by Genre and Decade", [(None, "browse")]),
+    ("05-series", "68,000 Episodes to Hear", [(None, "series")]),
 ]
-# 1.3.7 (2026-12-21): every TV frame is the whole screen, never a crop (cropped fragments were rejected). Home is shot
-# with the launch door that sets the owner's lists aside, so no Continue row shows. Stations is left out: tonight's
-# 1942 evening is mostly "not surviving" blocks over an empty lower half.
 
 # slot -> (raw device folder, width, height, kind, set)
 SLOTS = {
@@ -234,9 +230,9 @@ def label(canvas, text, cx, y, size):
 IPAD_SIDEBAR = 0.205
 DUO_STRIP = 0.076  # 216 of 2853 px: the strip's glass and its margin, measured on 1.0.135 frames
 IPAD_HAS_SIDEBAR = {"home", "record", "series", "stations", "browse"}
-# Full-screen iPad screens whose right side is an empty pane on a new listener's device (Up next with no queue,
-# a cast with no part chosen): the frame keeps the left fraction, the real content, and drops the empty pane.
-IPAD_KEEP_LEFT = {"playing": 0.54, "sleep": 0.54, "hear": 0.49}
+# Now Playing in a pair keeps its left part, the player, and drops the empty Up next pane of a new listener's
+# device. Every other iPad screen is used whole: a crop of the two-page reader left a sliver (2026-12-22).
+IPAD_KEEP_LEFT = {"playing": 0.54}
 
 
 def load(raw_dir, screen, device, paired=False):

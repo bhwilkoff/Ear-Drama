@@ -91,10 +91,13 @@ Subtitle options for the owner: "Hear old radio. Make new drama" (30); "Classic 
 
 ## Screenshot captions
 
-**1.3.6 set, 2026-12-21:** shot on the iPhone 12, iPad Pro 12.9, Ben Bedroom and this Mac (window only), dark,
-muted, make-flow doors in APP_SCRATCH; composed by `tools/store_art.py` and committed in `docs/store/app-store/<slot>/`
-(iPhone, iPad: 7; Mac: 4; Apple TV: 4; header and search assets). Stations is out this round and Gunsmoke is gone
-(hidden 2026-12-19): Now Playing and the series page are Suspense. Play: `docs/store/play/en-US/graphics/phone-1,2`.
+**1.3.12 set, 2026-12-22:** the live 1.0.133 compositions frame for frame (seven touch frames with Stations at 5,
+Mac five with the LISTEN/MAKE pairs, Apple TV five, header and search), recaptured on Debug 1.3.12: iPhone 12 and
+iPad Pro 12.9 light, this Mac (window only) and Ben Bedroom dark, muted, make-flow doors in APP_SCRATCH; composed by
+`tools/store_art.py` into `docs/store/app-store/<slot>/`. Gunsmoke and Dragnet are gone (hidden 2026-12-19): Now
+Playing is Suspense, "Sorry, Wrong Number", and the series page is Yours Truly Johnny Dollar. The Mac's first LISTEN
+pane is Search (Mac Home leads with this Mac's own Resume rows). The Duo slot was not reshot (the owner was using the
+Duo). Play: `docs/store/play/en-US/graphics/phone-1,2`.
 
 Drafted 2026-11-16 for 1.0.133, for the owner to review. The words on the
 store images: each frame is a real capture from a real device (DEBUG launch
