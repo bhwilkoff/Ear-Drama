@@ -50,6 +50,8 @@ import kotlinx.serialization.json.put
     val under13: Boolean = false,
     /** `card` (the code and the PIN on a seat card) or `name` (the class's names); an older Worker says nothing, which is names. */
     val access: String = "name",
+    /** Wrong PINs have closed the card door; only the teacher is told. */
+    @SerialName("pin_locked") val pinLocked: Boolean = false,
     @SerialName("school_consent") val schoolConsent: Boolean = false,
     @SerialName("ends_on") val endsOn: String? = null,
     @SerialName("deletes_on") val deletesOn: String? = null,
@@ -97,6 +99,8 @@ interface ReadClassWire {
 
     /** `card` or `name`; an under-13 class is refused `seat_cards_required`. */
     suspend fun setAccess(id: String, access: String): Unit = throw ReadFailure("error")
+    /** Opens a card door that wrong PINs closed; cards, code and seats stay. */
+    suspend fun unlockCards(id: String): Unit = throw ReadFailure("error")
     suspend fun classProduction(id: String, scriptId: String, revision: String, cast: List<Pair<String, String>>): ReadProductionInfo
 
     /** A class production made from a body of the caller's (an own script's carries its title and `own: true`). */
@@ -155,6 +159,8 @@ class WorkerReadClass(private val worker: WorkerApi) : ReadClassWire {
         ShareJson.decodeFromString<ReadSeatPin>(signed(HttpMethod.Post, "$p/classes/${enc(id)}/seats/${enc(seat)}/pin", JsonObject(emptyMap())))
 
     override suspend fun setAccess(id: String, access: String) { signed(HttpMethod.Patch, "$p/classes/${enc(id)}", buildJsonObject { put("access", access) }) }
+
+    override suspend fun unlockCards(id: String) { signed(HttpMethod.Post, "$p/classes/${enc(id)}/unlock", JsonObject(emptyMap())) }
 
     override suspend fun detail(id: String) = ShareJson.decodeFromString<ReadClassDetail>(signed(HttpMethod.Get, "$p/classes/${enc(id)}"))
 

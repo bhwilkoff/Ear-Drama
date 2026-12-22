@@ -393,6 +393,15 @@ struct ClassPageScreen: View {
                 }
             }
             Section("Seats") {
+                if detail?.pinLocked == true {
+                    LabeledContent {
+                        Button("Unlock") { act { try await wire.unlockCards(id) } }
+                            .buttonStyle(.borderless)
+                            .accessibilityIdentifier("class-unlock")
+                    } label: {
+                        Label("Card sign-in is locked.", systemImage: "lock")
+                    }
+                }
                 ForEach(detail?.seats ?? []) { s in
                     HStack {
                         Text(verbatim: s.label).font(TypeRamp.body)

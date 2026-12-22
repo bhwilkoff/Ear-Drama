@@ -450,8 +450,7 @@ The Play listing (`docs/store/play/en-US/full_description.txt`) says "More than 
 1,100 stage plays"; the App Store description says 73,000 episodes and 800 plays (`LISTING-DRAFT.md`, 2026-11-16).
 The catalog today is 73,630 episodes in 4,841 series (manifest 2026-11-29, as read then; **NOT VERIFIED today**), and the
 play library 1,194 (2026-11-25, not re-read). One set of numbers should reach both stores; the owner chooses which
-(a smaller true number is safer than a larger drifting one). The Play text says "Android Auto"; Apple's says nothing
-about CarPlay: consistent while both are dormant. Both say free, no ads, signing in optional, and the take-down link.
+(a smaller true number is safer than a larger drifting one). Neither listing mentions a car (DECISIONS 103). Both say free, no ads, signing in optional, and the take-down link.
 Play's Data safety and Apple's label must list the same data (section 4).
 
 Play's words were refreshed 2026-12-20 (`full_description.txt` 2,192 of 4,000 characters, `release_notes_first.txt` 335 of 500, `short_description.txt` 60 of 80, `title.txt` 9). They now say what the App Store text says where both platforms have it (seat cards, a script from Word, ODT, RTF or a web page, 120 sounds, On this device, the radio download, Home that opens at once) and differ where the platforms do: Android lists shows before single recordings in Search (Apple has it since 1.2.77), has launcher shortcuts and Assistant instead of Siri and Spotlight, and reads a PDF by paste, where Apple reads it. Assistant's Open app feature XML is from the docs and unobserved. Neither store's text says CarPlay.

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android Auto: this app is a media app; Auto draws PlaybackService's browse tree. -->
-<automotiveApp>
+<!-- Android Auto: this app is a media app; Auto draws PlaybackService's browse tree.
+     Not named by the manifest until the car ships (DECISIONS 103). -->
+<automotiveApp xmlns:tools="http://schemas.android.com/tools" tools:ignore="UnusedResources">
     <uses name="media"/>
 </automotiveApp>

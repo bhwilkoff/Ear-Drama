@@ -321,3 +321,17 @@ A class room is entered with its link, or by typing the room code and then the c
 **Why:** with one code, anyone holding a shared or guessed room code would see a class's list of seats. Links carry both codes, so students who follow one type nothing.
 
 **How to apply:** do not add a Worker route that returns a class's seats for a room code alone, on any platform.
+
+## 103: Android Auto is left out of the first Play release; a teacher can unlock a class's card door (owner 2026-12-21)
+
+(1) The first Play release carries no car declaration (`com.google.android.gms.car.application`) and its listing names no car feature. The media service, `CarLibrary` and `automotive_app_desc.xml` stay. The owner chose "Drop it for first release".
+
+**Why:** Google's extra car review can delay approval of the whole release.
+
+**How to apply:** to ship the car later, restore the meta-data in `AndroidManifest.xml`, send it to an internal or closed track first, and add the listing words then.
+
+(2) The wrong-PIN limits stay (12 in 10 minutes, 30 in a UTC day). The teacher's class page says when they have closed the card door and **Unlock** reopens it (`POST /v1/plays/classes/:id/unlock`). The owner chose "Teacher can clear it".
+
+**Why:** a young class can hit the limit, and the only reset was a new class code, which voids every printed card.
+
+**How to apply:** any new client of the class page shows `pin_locked` with Unlock.

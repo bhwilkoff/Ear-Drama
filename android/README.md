@@ -69,10 +69,10 @@ core's shared code only after the core five are done.
   four car tabs (R17): Continue (this device's in-progress episodes, played
   through the same engine and queue as the phone), and Radio, Series and
   Downloads, empty for now. Nothing plays at start (MA-1).
-  `res/xml/automotive_app_desc.xml` declares the media app. **Every release
-  that carries the car declaration waits on Google's manual car review, and
-  updates are held until it passes**, so a car-enabled build goes to the
-  internal or a closed track first, never straight to production.
+  `res/xml/automotive_app_desc.xml` declares the media app, but **the manifest
+  does not name it for the first Play release** (DECISIONS 103). Putting the
+  `com.google.android.gms.car.application` meta-data back makes every release
+  wait on Google's manual car review.
 - **Android TV / Fire TV** is also `:app`: a `LEANBACK_LAUNCHER` entry, the
   320×180 banner `res/drawable-xhdpi/tv_banner.png`, touchscreen and leanback
   not required, and a runtime branch (`ui/Television.kt`), never a flavor.

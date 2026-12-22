@@ -1667,7 +1667,8 @@ web app follows today.
   5b. **Class**: when it ends, Change date, **Way in** (a native select, **Seat cards** or **Code
      and name**, `PATCH { access }`; absent for an under-13 class, which is always Seat cards),
      **New code** (`confirm()`: "Give the class a new code? The old code stops working."; it also
-     reopens a card door closed by wrong PINs), Export class, Delete class. A class made on the
+     reopens a card door closed by wrong PINs), Export class, Delete class. While wrong PINs have
+     closed the door, Seats opens with "Card sign-in is locked." and **Unlock**. A class made on the
      web is a Seat cards class (`createClass` sends `access: "card"`); the choice is made here,
      not at making, since one select is fewer words than a question nobody can answer before
      the class exists.

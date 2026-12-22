@@ -847,6 +847,12 @@ fun ClassPageScreen(id: String, onBack: () -> Unit, onCasting: (String, String) 
                 }
             }
             SectionHeader("Seats")
+            if (detail?.pinLocked == true) {
+                ListItem(
+                    headlineContent = { Text("Card sign-in is locked.", style = MaterialTheme.typography.bodyMedium) },
+                    trailingContent = { TextButton(onClick = { act { wire.unlockCards(id) } }, enabled = !busy) { Text("Unlock") } },
+                )
+            }
             detail?.seats.orEmpty().forEach { s ->
                 ListItem(
                     headlineContent = { Text(s.label, style = MaterialTheme.typography.bodyMedium) },

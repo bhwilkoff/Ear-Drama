@@ -30,6 +30,8 @@ nonisolated struct ReadClassDetail: Codable, Equatable, Sendable {
     var code: String?
     /// "card" (Seat cards) or "name" (Code and name); nil from a Worker that has not heard of the choice.
     var access: String?
+    /// Wrong PINs have closed the card door; only the teacher is told.
+    var pinLocked: Bool?
     var seats: [Seat]?
     var under13: Bool?
     var schoolConsent: Bool?
@@ -37,7 +39,7 @@ nonisolated struct ReadClassDetail: Codable, Equatable, Sendable {
     var deletesOn: String?
 
     enum CodingKeys: String, CodingKey {
-        case id, name, code, seats, under13, schoolConsent = "school_consent", endsOn = "ends_on", deletesOn = "deletes_on"
+        case id, name, code, seats, under13, pinLocked = "pin_locked", schoolConsent = "school_consent", endsOn = "ends_on", deletesOn = "deletes_on"
     }
 }
 
@@ -85,6 +87,8 @@ nonisolated protocol ReadClassWire: Sendable {
     func seatCards(_ id: String) async throws -> ReadSeatCards
     func newPin(_ id: String, seat: String) async throws -> ReadNewPin
     func setAccess(_ id: String, access: String) async throws
+    /// Opens a card door that wrong PINs closed; cards, code and seats stay (POST /classes/:id/unlock).
+    func unlockCards(_ id: String) async throws
     func detail(_ id: String) async throws -> ReadClassDetail
     func progress(_ id: String) async throws -> ReadProgress
     func production(_ pid: String) async throws -> ReadProductionInfo
@@ -101,6 +105,10 @@ nonisolated protocol ReadClassWire: Sendable {
     func setEnd(_ id: String, endsOn: String) async throws -> ReadClassEnd
     func exportClass(_ id: String) async throws -> Data
     func schoolConsent(_ id: String, reference: String) async throws
+}
+
+extension ReadClassWire {
+    nonisolated func unlockCards(_ id: String) async throws { throw ReadFailure(code: "error") }
 }
 
 nonisolated struct WorkerReadClass: ReadClassWire {
@@ -157,6 +165,10 @@ nonisolated struct WorkerReadClass: ReadClassWire {
 
     func setAccess(_ id: String, access: String) async throws {
         _ = try await call("PATCH", "\(Self.root)/classes/\(Self.esc(id))", json: ["access": access])
+    }
+
+    func unlockCards(_ id: String) async throws {
+        _ = try await call("POST", "\(Self.root)/classes/\(Self.esc(id))/unlock", json: [:])
     }
 
     func detail(_ id: String) async throws -> ReadClassDetail {
