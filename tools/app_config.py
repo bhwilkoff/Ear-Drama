@@ -65,6 +65,12 @@ DEVICES = {
     "windows": None,      # hostname or IP for SSH; see winbox.py
     "web":     "local",   # a local Chrome driven over CDP
 }
+# Extra bench fields for the simple form. Without pyatv_id an Apple TV has no power
+# check, wake or remote: every runner read its power as "unknown" and a TV that slept
+# mid-run (Ben Bedroom was Off 2026-12-21) looked like the app dropping to Home.
+DEVICE_DETAILS = {
+    "appletv": {"address": "10.0.0.223", "pyatv_id": "783F0C4E-201E-48FF-8C0D-D45595F4433E"},
+}
 
 # --- Tool locations -----------------------------------------------------------
 # Durable, never /tmp: /tmp is cleared on reboot, and an instrument that vanishes

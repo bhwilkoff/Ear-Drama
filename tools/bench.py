@@ -129,6 +129,7 @@ def load():
              "capabilities": [], "quirks": [], "source": "app_config.DEVICES"}
         if field:
             e[field] = value
+        e.update(getattr(app_config, "DEVICE_DETAILS", {}).get(name, {}))
         out[name] = e
     return out
 
