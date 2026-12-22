@@ -272,6 +272,26 @@ check("control: an Ogg copy still leads when it is the only complete one",
       [r["name"] for r in B.order_recordings([dict(copy("o", 1740), format="Ogg Vorbis"),
                                               dict(copy("m", 400), format="VBR MP3")])], ["o", "m"])
 
+# CT-16: archive.org keeps an Ogg derivative after its uploaded file is renamed; it is the served file again, not an
+# episode (TheBeulahShow_201606: "1954-01-04 ... .ogg" derived from "1954-02-16 ... .mp3").
+def af(name, fmt, source="original", original=None):
+    return {"name": name, "format": fmt, "source": source, "original": original, "size": "6000000", "length": "855.95"}
+def names(files):
+    return sorted(f["name"] for f in B.pick_files(files))
+check("stale derivative: an Ogg of a differently named served MP3 is not an episode",
+      names([af("1954-02-16 - Part 2.mp3", "VBR MP3"),
+             af("1954-01-04 - Part 1.ogg", "Ogg Vorbis", "derivative", "1954-02-16 - Part 2.mp3")]),
+      ["1954-02-16 - Part 2.mp3"])
+check("stale derivative: Opus, and a name that differs only in case",
+      names([af("episode13.mp3", "VBR MP3"), af("Episode13.opus", "Opus", "derivative", "episode13.mp3")]),
+      ["episode13.mp3"])
+check("control: an Ogg whose original is not in the item stays",
+      names([af("a.mp3", "VBR MP3"), af("b.ogg", "Ogg Vorbis", "derivative", "gone.mp3")]), ["a.mp3", "b.ogg"])
+check("control: an Ogg of a FLAC, which is not served, stays",
+      names([af("disc.flac", "Flac"), af("side1.ogg", "Ogg Vorbis", "derivative", "disc.flac")]), ["side1.ogg"])
+check("control: an uploaded Ogg stays", names([af("a.mp3", "VBR MP3"), af("b.ogg", "Ogg Vorbis", "original", "a.mp3")]),
+      ["a.mp3", "b.ogg"])
+
 # A compilation file is not a copy of one episode (Q1, 2026-10-29): five serial parts in one 73-minute file.
 arc = [copy("a", 875, otrr=True), copy("b", 875), copy("c", 4365, kbps=320), copy("d", 877)]
 check("overlong: a copy 5x the median of 4 is dropped", sorted(r["name"] for r in B.order_recordings(arc)), ["a", "b", "d"])

@@ -158,12 +158,15 @@ def sane_length(f, others):
 def pick_files(files):
     """One playable file per stem: the uploaded MP3 when there is one (92% are VBR MP3
     and archive.org derives only Ogg from them, MEASURED), else the best derivative. A name starting "._" is a
-    macOS AppleDouble resource fork an uploader's zip carried along: never audio."""
+    macOS AppleDouble resource fork an uploader's zip carried along: never audio. An Ogg or Opus derivative
+    whose original is a differently named file we serve is that file again, left behind by a rename (CT-16)."""
+    usable = [f for f in files if f.get("private") not in ("true", True) and f.get("format") in PLAYABLE
+              and not os.path.basename(f.get("name") or "").startswith("._")]   # a macOS resource fork, not audio (037)
+    native = {f["name"] for f in usable if not NO_NATIVE_PLAYER.search(f["format"])}
     by = collections.defaultdict(list)
-    for f in files:
-        if f.get("private") in ("true", True) or f.get("format") not in PLAYABLE:
-            continue
-        if os.path.basename(f.get("name") or "").startswith("._"):   # a macOS resource fork, not audio (037)
+    for f in usable:
+        if f.get("source") == "derivative" and NO_NATIVE_PLAYER.search(f["format"]) and f.get("original") in native \
+                and stem_key(f["original"]) != stem_key(f["name"]):
             continue
         by[stem_key(f["name"])].append(f)
     out = []
