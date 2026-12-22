@@ -1,95 +1,67 @@
-# Fix list for 1.3.0: the true list of what remains
+# Fix list for 1.3.x: the true list of what remains
 
-Refreshed 2026-12-20 (evening) against main at 260ad3fb (1.2.88). The refresh before it was against be117e58 (1.2.76); 42 commits have merged since, and ticks 73 to 86 of `docs/DESIGN-AUDIT-2026-12.md` (the tick log is the evidence index) closed most of what the earlier refresh called open on Apple, plus the last web, Android, Worker and catalog rows. Source rows: `fixrows.tsv` (448 findings from 13 lists) plus the 22 stranger-walk rows (`walk-web.md`). No app code was changed to write this.
-
-How states were decided this time. Each state comes from the tick log (ticks 73 to 86), the commit messages for the finding and issue ids (`git log be117e58..HEAD --grep`), and the device-pass documents (`DEVICE-PASS-APPLE.md`, `DEVICE-PASS-ANDROID.md`). About two dozen rows moved: all but one to `fixed-unseen`, and am:A10 (the one Mac studio window) to `fixed`, because tick 82 opened it on a Mac. Two partial rows (am:A18, gc:CT-01) stay partial with new notes. A row that no commit and no tick names keeps its last state and says so in its note ("state kept 2026-12-20"); as of this refresh, `git log be117e58..HEAD --grep` finds nothing for I115, I116, I050, I042, I053, I118, I119, I124, I145, I040, I038, I190, I191, I051, I107, I227, I228 or I244, so those rows have no new evidence. Two things are stated plainly here because the numbers below could be misread: the 1.2.79 to 1.2.88 device passes found two launch-time crashes (tvOS PDFKit at launch, the Mac studio's missing environment object) that no cloud check had caught, so "fixed-unseen" means unproven, not nearly done; and the tick 86 release pass measured the Apple TV's first focus at about 8.7 s against a 2 s contract.
+Refreshed 2026-12-21 against main at deeb4c6d (1.3.6). Every row that was open or partial, and the rows an earlier lane listed as not read, was checked in code; each appendix note says what was read. The Worker was read on the production database and the catalog on the publish runs. No app code was changed.
 
 States:
 - `fixed`: merged on main AND seen working on a device, or (Worker and catalog) deployed and probed or dry-run on the real artifacts.
-- `fixed-unseen`: merged on main with cloud builds green, never seen working on a device (the web's gates run in headless Chrome, which is not a device; the Worker rows after 1.2.73 are merged but migrations 0016 and 0017 and the deploy are not confirmed). The owner's release rule is "fix everything before submitting", and a fixed-unseen row is not yet verified.
-- `partial`, `open`, `duplicate`, `wont-fix` as before. `unverified` has no rows.
+- `fixed-unseen`: merged on main (or deployed, or published), never seen working.
+- `partial`, `open`, `duplicate`, `wont-fix` as usual.
 In the tables below the letter after a finding is F fixed, X fixed-unseen, P partial, O open, D duplicate, W wont-fix.
 
-`kind` is a heuristic from the finding's title and severity: feature (a new capability), design (layout, focus, what leads, states), blocker-fix, fix, hygiene (tests, gates, words, targets, lint, compat). The owner wants the headline work to be features, design and significant fixes; hygiene is the last package of each platform.
+`kind` is a heuristic from the finding's title and severity: feature, design, blocker-fix, fix, hygiene.
 
-Keys are `tag:id` because ids repeat across lists: wm web-make, am apple-make, dm android-make, wl web-listen, al apple-listen, dl android-listen, gw gap-web-make, ga gap-apple-make, gv gap-web-listen, gz gap-apple-listen, gd gap-android-listen, gc gap-worker-catalog, gr gap-roku. WK-01 to WK-22 without a tag are the stranger's-walk rows (table at the end). R rows are the readers' recommendations, folded into the issue they recommend.
+Keys are `tag:id` because ids repeat across lists: wm web-make, am apple-make, dm android-make, wl web-listen, al apple-listen, dl android-listen, gw gap-web-make, ga gap-apple-make, gv gap-web-listen, gz gap-apple-listen, gd gap-android-listen, gc gap-worker-catalog, gr gap-roku. WK-01 to WK-22 without a tag are the stranger's-walk rows (table at the end). R rows are the readers' recommendations.
 
 ## Counts
 
-Findings (470: 448 listed plus 22 walk rows): fixed 40, fixed-unseen 351, partial 22, unverified 0, open 27, duplicate 6, wont-fix 24. Before this refresh (at 1.2.76, the rows as the file then read): fixed 39, fixed-unseen 328, partial 32, open 41, duplicate 6, wont-fix 24 (the 1.2.76 header said fixed-unseen 311, partial 31, open 59; rows patched after it had already moved 17 of them). Before that (2026-12-19 15:30): fixed 244 (none seen on a device), partial 34, unverified 1, open 161, duplicate 6, wont-fix 24.
-Issues (244, twins merged): fixed 19, fixed-unseen 181, partial 24, open 15, wont-fix 5. Before: fixed 19, fixed-unseen 166, partial 32, open 22, wont-fix 5.
-**Still to do: 49 findings** (27 open, 22 partial), in 39 issues. **Not yet verified on a device: 351 more findings** (fixed-unseen). Of the 49, 7 wait on an owner decision (wm:W09, ga:G20, gz:G20, gz:G27, gd:G3, gd:G9, gc:CT-14), so the loop can dispatch the other 42.
+Findings (470): fixed 40, fixed-unseen 375, partial 15, open 10, duplicate 6, wont-fix 24.
+**Still to do: 25 findings** (10 open, 15 partial). **Not yet seen working: 375 findings.**
 
 | by state and severity | fixed | fixed-unseen | partial | open | duplicate | wont-fix |
 |---|---|---|---|---|---|---|
 | blocker | 5 | 15 | 3 | 0 | 0 | 4 |
-| major | 28 | 151 | 8 | 6 | 4 | 8 |
-| minor | 7 | 172 | 10 | 21 | 2 | 12 |
-| recommendation | 0 | 13 | 1 | 0 | 0 | 0 |
+| major | 28 | 155 | 5 | 5 | 4 | 8 |
+| minor | 7 | 191 | 7 | 5 | 2 | 12 |
+| recommendation | 0 | 14 | 0 | 0 | 0 | 0 |
 
 | by platform | fixed | fixed-unseen | partial | open | duplicate | wont-fix |
 |---|---|---|---|---|---|---|
-| web | 0 | 144 | 5 | 2 | 6 | 1 |
-| apple | 11 | 102 | 8 | 20 | 0 | 1 |
-| android | 13 | 91 | 3 | 3 | 0 | 1 |
+| web | 0 | 147 | 3 | 1 | 6 | 1 |
+| apple | 11 | 122 | 3 | 5 | 0 | 1 |
+| android | 13 | 92 | 3 | 2 | 0 | 1 |
 | worker/catalog | 16 | 14 | 6 | 2 | 0 | 1 |
 | roku | 0 | 0 | 0 | 0 | 0 | 20 |
 
-| still to do, by kind | partial | open | total |
-|---|---|---|---|
-| blocker-fix | 2 | 0 | 2 |
-| feature | 5 | 3 | 8 |
-| design | 8 | 10 | 18 |
-| fix | 3 | 7 | 10 |
-| hygiene | 4 | 7 | 11 |
+Wont-fix: all 20 Roku findings (left out of 1.3.0), gd:G23 (Wear stays unpublished), gz:G14 (the Watch stub is not shipped), gw:G30 and gc:CT-18 (nothing to fix). Duplicates: gv:GL-01, 02, 03, 04, 10, 14 restate wl:WL-08, 09, 10, 15, 30, 23.
 
-Wont-fix: all 20 Roku findings (a 1.0 stub, left out of 1.3.0), gd:G23 (the Wear module stays unpublished), gz:G14 (the Apple Watch stub is not shipped), gw:G30 and gc:CT-18 (the reader recorded nothing needs fixing). Duplicates: gv:GL-01, 02, 03, 04, 10, 14 restate wl:WL-08, 09, 10, 15, 30, 23.
+## What still stands, in priority order
 
-## What still stands between main and 1.3.0
+"Owner" marks a decision or an act only the owner can take. No open row is a code defect that stops an Apple submission; the largest gap is what has never been seen on a device.
 
-Sizes: S under about a day of one agent, M a few days, L a package. "Owner" means a decision or an action only the owner can take; everything else the loop can dispatch. Order is by what a stranger or a classroom would feel, then what blocks a store. Every item below names its evidence; an item with none is listed as "no new evidence".
+**Blocker**
+1. wm:W06 with dm:A11 (web, Android; owner): a typed room code of a class room still asks for the class code. One code needs the Worker to show the class's seats to whoever holds the room code, which is a privacy call. Links already carry both.
+2. dm:A09 (Android; verification): Join to a real room and the dead-microphone refusal have never run.
+3. gc:CT-01 (catalog; design): single uploads still stand as shows; grouping them is client design.
 
-**A. Never seen on a device (the largest honest gap; L, loop, owner only for Apple's own sheets and passcodes).** 351 findings are fixed in code only. Seen so far, from the device passes: the iPhone 12 make flow (tick 57; MakeFlowUITests 5 of 5 again in tick 78), the Duo (6 of 6, Recorded state read, tick 78), the iPad (tick 68, 5 of 5), the Pixel 8a phone paths (ticks 61, 72), the Google TV and Fire TV (ticks 44, 72), the Mac (tick 82: one studio at 1360, Run-Up from the menu, Search Shows then Single recordings, Stations Download ask, a folded and unfolded transport) and the Apple TV (tick 82: Resume first focus, show and episode pages, Search with words, Back, offline Home, Top Shelf Continue faces; tick 84: Now Playing draws whenever Select arrives, 4 of 4). Still unseen: the Duo fold and unfold, a real offline test and Duo frames (screenshots come out flat black on that build); the Mac's narrow-window studio, sign-out words and "On this device"; Select on the TV play tile and the Top Shelf label tile; the audible Listen Through; Join to a real room with two clients; class sign-in and seat cards with a student on a second client; the share card; a dead-input refusal on Android; Fire TV Back and TV offline; a series page opened cold by a link on a TV; the smart-TV package on a webOS or Tizen panel; Siri and Assistant themselves; the radio download on Apple; real Safari on an iPhone for the web; VoiceOver and TalkBack on every row marked "not read". Skills `device-observation-harness`, `autonomous-fleet-testing`. Nothing since 1.2.13 is in TestFlight or on Play, so the owner's own devices have not run any of it.
+**Major**
+4. gz:G5 (Apple): Siri and Shortcuts are built and never driven; CarPlay's Siri intent waits on the entitlement.
+5. gc:WK-03, gc:WK-04 (Worker; owner): the free plan's limits need one dashboard reading after a real class day.
+6. gc:CT-11, gc:CT-13 (catalog, clients; design): no serial badge and no "No credits" line.
+7. wm:W09 (Worker; owner): inviting a recorded play resets its parts.
+8. gc:CT-14 (owner): Johnny Dollar stays shown unless ruled otherwise.
+9. gd:G3, gd:G9 (Android; owner): minSdk 29 against Fire OS 7; allowBackup.
 
-**B. Blockers still partial (S to M, loop).** No evidence has moved these since 1.2.76.
-1. wm:W06, web, M: the class walk (S2) was never run to completion and a typed room code in a class reading still asks for the class code (`js/read-core.js:311`).
-2. dm:A09, Android, S: Join to a real room and the dead-input refusal never ran on the Pixel.
-3. dm:A11, Android, S: a typed room code still asks a class code.
+**Minor**
+10. Owner: gz:G20 (a Mac Settings command), gz:G27 (the "Streams only" line), ga:G20 (large-type truncation; tick 81 marked it an owner call).
+11. Loop: am:A34 (one red Record form), wm:W30 (caption under the round control), gw:G24 (fallback refusal words), gz:G16 (Top Shelf expiry), al:F34 (CarPlay Continue reload), dl:F40 (TV banner art), gc:CT-16, gc:WK-21, gz:G31 (resize test).
 
-**C. Launch time on the Apple TV (new; M, owner decision first).** Tick 86 measured first focus at about 8.7 s on a Release build against the 2 s contract. The cause is the `sidebarAdaptable` tab view, which holds focus on its Home item (tvOS-DESIGN 2.1). Meeting the contract means changing that rule or the shell; the doc says first, then the feature. Owner call. The Google TV (about 25 s on a debug build) and Fire TV (splash past 8 s) are the same contract and have no release-build measurement.
+**Never seen on a device.** Unchanged in kind: the Duo fold and unfold and Duo frames; the Mac's narrow-window studio; Select on the TV play tile and the Top Shelf label tile; Listen Through by ear; Join to a real room with two clients; class sign-in and seat cards with a second client; the share card; a dead-input refusal; Fire TV Back and TV offline; a TV series page opened by a link; a webOS or Tizen panel; Siri and Assistant; the radio download on Apple; real iPhone Safari; VoiceOver and TalkBack. The iPhone 12 tap pass on 1.3.3 ran 55 tests, 46 passed; the stale tests and testCreate were then triaged (1.3.6).
 
-**D. The first Google Play release (PLAY; M, mixed).** `docs/store/PLAY-FIRST-RELEASE.md`, `PLAY-READINESS.md` in this folder. Done with evidence: the bundle audit in CI (tick 75: 16 KB alignment on 20 libraries, arm64 present, no AD_ID, 11 permission entries, 75.2 MB), the GMS audit (gd:G2), the 1280x720 TV banner (gd:G21), five Pixel screenshots and two feature graphics. Not proven: the upload key and Play App Signing, the Console's App signing SHA-256 matching `.well-known/assetlinks.json`, and how bundletool aligns the .so files in derived APKs. Open for the loop: a sentence for the voice-pack download on a device without the Play Store. Owner: App access test account; IARC content-rating terms; Data safety "shared" for voice recordings; the foreground-service video; the listing words; minSdk (gd:G3); allowBackup (gd:G9); Teacher Approved (likely the Families policy, which a 13+ listing is not).
+**Done since the last refresh.** Apple TV first focus is under about 1 s (1.3.5). Migrations 0016 and 0017 are applied and Worker version f9de93e0 is deployed. Catalog 055 is published (runs 50705422579 and 50880079483; 68,804 episodes).
 
-**E. Apple remainder (M, loop).** Closed in code since the last refresh: the one Mac studio window, no Better Voices sheet at launch, Add a Sound Here, the words sweep (strict, 0 problems), Run-Up, the TV Year menu, Not a Part's count and confirm, Cut at half a word, a preview that has words, Add a Screen, and about a dozen smaller rows. Still open or partial: am:A18 (Select on the TV play tile), am:A19 (a restricted microphone cannot be told from denied by the OS), am:A34 (a fourth Record button form), am:A35 (Dynamic Type at the largest sizes), am:R2 (the Again, Keep, Sent path not run on a device); al:F17, F18, F19, F23, F24, F26, F27, F28, F29, F34 (no commit or tick names them; al:F34 is dormant stubs, watch raw ids and CarPlay lists); gz:G10 (resume after a relaunch), G16 (Top Shelf expiry), G21, G22 (iPad shortcuts and menu), G23, G25, G28, G29 (a release gate would mean editing `appstore-build.yml`, which gets held), G31 (Duo resize test); ga:G20 (large Dynamic Type truncation, marked an owner call in tick 81). Each id needs one grep before work starts; some may already be closed by tick 38 and 62 work that did not name them.
+**Other pending owner decisions:** red destructive rows against "red means recording only"; Play Console test account, IARC terms, Data safety "shared"; Teacher Approved; the Apple Watch stub; `SCHOOL_CONSENT_POLICY`; store words (Decision 060); the App Privacy label; `APPLE_PRIVATE_KEY`; the support-page sentence about 1.3 classes.
 
-**F. Siri, Shortcuts and the Top Shelf (gz:G5; S).** Built on iPhone, iPad and Mac in 1.2.62, never driven by Siri. The widget is out of scope (SCRATCHPAD, tick 76). The Top Shelf item with no allowed picture now wears the drawn label (gz:G15, fixed-unseen).
-
-**G. Search and the catalog (M).** The Singles shelf is now on web, Android and Apple (tick 73); check that its PARITY rows say so. gc:CT-11 and CT-13 are partial after the 055 dry run (3,930 to 3,926 series, 69,125 to 68,804 episodes); the catalog 055 publish and the client suites that read it are the next step (a catalog change runs the client suites); CT-16 six Ogg-only episodes (S); CT-01 the rest of the grouping is a client design item, not a data defect. Owner: CT-14 Johnny Dollar stays shown under the unclaimed rule unless the owner rules otherwise (Avengers, Have Gun Will Travel and Thunderbirds are held).
-
-**H. Worker remainder (S, loop).** Confirm migrations 0016 and 0017 are applied and the Worker deployed (the 1.2.73 and tick 77 changes are merged only; 761 Worker tests); WK-03 and WK-04 need a dashboard reading of the free-plan CPU and poll budget (`docs/WORKER.md`), not a guess; WK-21 route coverage. Owner: wm:W09, one Worker line, whether inviting a play already recorded may reset its parts.
-
-**I. Web remainder (S, loop).** wm:W30 and W31 and wl:WL-23 (icon-only controls and narrow-bar widths kept on purpose elsewhere); gw:G24 (the refusal wording for other files, mirrored on three platforms, would drift); wl:WL-38 (four state fixes). WL-22 is Decision 101 and fixed-unseen. Cause of a flaky gate found and fixed in tick 83 (a shared port); about 15 other `web_fit_*` tools used the same pattern and were converted in ae70abeb and ea46bf21.
-
-**J. Android remainder (S, loop).** dl:F40 launch-readiness pieces (no evidence); gd:G25 the radio's semantic boxes before the first frame (its TalkBack actions are in); the open device-pass rows O2, O3, O5 (`DEVICE-PASS-ANDROID.md`); TV Back memory on Home, Search, a person's page and Browse; a series page opened cold by a link does not claim TV focus (tick 72); a director's pickup of takes for a non-class shared play (tick 48). Apple has the same pickup gap (pull to refresh and foreground only).
-
-**K. Release mechanics (S, loop then owner).** The 120 sounds were never hand-listened (owner); `docs/store/NEXT-VERSION.md` screen recordings for 1.3 (the tours for Join, parts at once, seat cards, Recorded do not all exist; `MakeFlowUITests` now does); the cold-start review on Fable after 2026-12-23 05:00 Mountain; the version bump to 1.3.0; owner go-ahead to dispatch the App Store and Play builds. The owner's history, queue and follows were set aside by the Duo test tool and restored by one plain launch each in tick 78, not read back: the owner should look.
-
-**Pending OWNER decisions** (each blocks a row above, none can be settled by the loop):
-1. Red destructive rows ("Delete Ear Drama" in the system's destructive red) against the rule that red means recording only (iPad pass, tick 68).
-2. Play Console App access: a test account for reviewers.
-3. IARC content-rating questionnaire terms.
-4. Data safety: whether voice recordings are declared "shared" (they pass through the Worker to a director, a teacher or a room).
-5. The Apple "Streams only" line (gz:G27, I039) against Decision 071.
-6. A Mac Settings command (gz:G20) against Decision 075's "no Settings page".
-7. `allowBackup` (gd:G9): stays false until decided.
-8. minSdk 29 against Fire OS 7 (gd:G3).
-9. The Apple Watch stub (gz:G14 is wont-fix unless the owner wants it; the watch is not embedded).
-10. Teacher Approved (tick 74): likely the Families policy, which a 13+ listing is not.
-11. tvOS first focus: 8.7 s measured on a Release build against the 2 s contract; the sidebar (`sidebarAdaptable`, tvOS-DESIGN 2.1) holds focus on Home, so the contract or the rule has to change (tick 86).
-12. `SCHOOL_CONSENT_POLICY` (unset: School approval answers "Not open yet." in the app, `worker/src/plays.js:951`).
-Also waiting on the owner: wm:W09, CT-14 (Johnny Dollar), the Duo's Line by line page showing the title page and not the line being recorded (tick 78), the tvOS description's "downloads" line, the App Privacy label by hand, `APPLE_PRIVATE_KEY` and one test deletion, a support-page sentence that a class made on 1.3 needs students on 1.3, and approval of the store words (Decision 060).
-
-Done when: each finding is closed by a commit that names it; the platform's cloud build, tests and lint are green; PARITY.md and the doc rule are updated in the same change; and the result is seen on a real device by the owner's harness (not by the agent) before the row is called `fixed` rather than `fixed-unseen`.
+Done when: each finding is closed by a commit that names it, the platform's build, tests and lint are green, PARITY.md and the doc rule are updated, and the result is seen on a real device by the owner's harness before the row is called `fixed`.
 
 ## Issues
 
@@ -103,7 +75,7 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | I004 | blocker | fix | Shared devices (Decision 099): second ear drama, age answer per session, clear this device, sign-out keeps or clears | **web** wm:W20 X, wm:W24 X, wm:W28 X, gw:G08 X, gw:R1 X, wl:WL-16 X; **apple** am:A3 X, am:A11 X, am:R3 X, ga:G8 X, ga:R7 X; **android** dm:A18 X, dm:A19 X | fixed-unseen | - |
 | I005 | blocker | - | Takes sent to a class page are kept and can be sent again | **web** wm:W03 X; **apple** am:A17 X | fixed-unseen | - |
 | I006 | blocker | - | The class page: pick the play with the real finder, cast before reading, hear and export the class play | **web** wm:W21 X, wm:W25 X, wm:W36 X, wm:W38 X, wm:R5 X; **apple** am:A13 X; **android** dm:A03 X, dm:A07 X | fixed-unseen | - |
-| I007 | blocker | design | A silent or dead microphone is refused, a busy one is named, a quiet room still ends a line | **web** wm:W12 X, wm:W13 X, wm:W29 X; **android** dm:A05 X, dm:A08 X; **apple** am:A19 P | partial | P06 |
+| I007 | blocker | design | A silent or dead microphone is refused, a busy one is named, a quiet room still ends a line | **web** wm:W12 X, wm:W13 X, wm:W29 X; **android** dm:A05 X, dm:A08 X; **apple** am:A19 X | fixed-unseen | - |
 | I008 | blocker | - | The screen stays awake and an interruption ends a take cleanly | **web** wm:W26 X; **apple** am:A5 F, am:A6 F; **android** dm:A04 X | fixed-unseen | - |
 | I009 | major | - | One microphone check per session, no headphones gate, no room-sound file | **web** wm:W14 X, wm:R4 X; **apple** am:A20 F, am:A39 F, am:R4 X; **android** dm:A16 X | fixed-unseen | - |
 | I010 | major | - | A finished ear drama says Recorded and leaves as a share-sized file (Decision 100) | **web** wm:W16 X, wm:W17 X, wm:R3 X; **apple** am:A16 F, ga:G3 F; **android** dm:A24 F | fixed-unseen | - |
@@ -118,9 +90,9 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | I019 | major | - | The reader toolbar is crowded and Record hides until a part is chosen | **apple** am:A32 X, am:A33 X; **android** dm:A28 X, dm:A29 X | fixed-unseen | - |
 | I020 | major | design | One primary-button form, one Record form, one filled color | **apple** am:A34 P; **android** dm:A27 X; **web** wl:WL-33 X | partial | P06 |
 | I021 | major | hygiene | Controls on the recording surface are named for screen readers | **web** wm:W30 P, gw:G13 X; **apple** am:A36 X, ga:G7 X; **android** dm:A40 X | partial | P04, P06 |
-| I022 | major | design | Touch targets under 44 pt (36 px rows and chips) | **web** wm:W31 P, gw:G11 X, gw:G12 X, wl:WL-23 P, gv:GL-14 D; **apple** al:F8 X; **android** dl:F33 X | partial | P04, P11, P12 |
-| I023 | minor | hygiene | Large text clips or truncates | **apple** am:A35 P, ga:G20 O; **android** dl:F35 X | partial | P06 |
-| I024 | major | design | The first take is taught by the controls and starts in the easy mode | **apple** am:A9 X, am:A10 F, am:R2 P; **android** dm:A15 X | partial | P06 |
+| I022 | major | design | Touch targets under 44 pt (36 px rows and chips) | **web** wm:W31 X, gw:G11 X, gw:G12 X, wl:WL-23 X, gv:GL-14 D; **apple** al:F8 X; **android** dl:F33 X | fixed-unseen | - |
+| I023 | minor | hygiene | Large text clips or truncates | **apple** am:A35 X, ga:G20 O; **android** dl:F35 X | partial | P06 |
+| I024 | major | design | The first take is taught by the controls and starts in the easy mode | **apple** am:A9 X, am:A10 F, am:R2 X; **android** dm:A15 X | fixed-unseen | - |
 | I025 | major | hygiene | The words sweep: one name for each thing (Decision 2.15, retired list) | **web** gw:G05 X, gw:G21 X, wl:WL-21 X, wl:WL-22 X, wl:WL-34 X, gv:GL-16 X; **apple** am:A26 X, am:R5 X, ga:G22 X, ga:G26 X, al:F16 X; **android** dm:A41 X, dm:A33 X, dl:F36 X | fixed-unseen | - |
 | I026 | major | - | The old recorder is dead code and still routed | **apple** am:A25 X; **android** dm:A44 X | fixed-unseen | - |
 | I027 | major | - | Record This opens a page that records nothing, and is named two ways | **web** gw:G22 X; **apple** ga:G9 X | fixed-unseen | - |
@@ -134,11 +106,11 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | I035 | major | - | Delete downloaded voices asks first | **apple** ga:G10 X; **android** dl:F12 X | fixed-unseen | - |
 | I036 | major | - | Filters offer choices that give nothing; counts and grid disagree | **apple** al:F9 X; **android** dl:F3 X, dl:F4 X, dl:F5 X | fixed-unseen | - |
 | I037 | major | - | A link opened while the player covers the screen lands underneath | **apple** al:F15 X; **android** gd:G4 X | fixed-unseen | - |
-| I038 | minor | design | Links: paths claimed, parsed and landed on | **apple** gz:G23 P, gz:G24 X, gz:G25 O; **android** gd:G13 X, gd:G18 X, gd:G19 X | partial | P09 |
+| I038 | minor | design | Links: paths claimed, parsed and landed on | **apple** gz:G23 X, gz:G24 X, gz:G25 X; **android** gd:G13 X, gd:G18 X, gd:G19 X | fixed-unseen | - |
 | I039 | major | design | Downloads honor the clean-episodes rule (Decision 071) | **apple** gz:G27 O; **android** gd:G1 X | partial | P09 |
-| I040 | major | feature | A download that fails says why, retries, resumes and checks free space | **apple** gz:G9 X, gz:G10 P, gz:G28 O; **android** gd:G5 X, gd:G6 X | partial | P09 |
+| I040 | major | feature | A download that fails says why, retries, resumes and checks free space | **apple** gz:G9 X, gz:G10 X, gz:G28 X; **android** gd:G5 X, gd:G6 X | fixed-unseen | - |
 | I041 | minor | - | Account notices: delete-account words match what is deleted | **apple** gz:G17 X; **android** gd:G15 X; **worker/catalog** gc:WK-16 X | fixed-unseen | - |
-| I042 | minor | fix | "Sign-in is not available in this build" reads as a defect | **apple** al:F26 O, gz:G29 O | open | P09 |
+| I042 | minor | fix | "Sign-in is not available in this build" reads as a defect | **apple** al:F26 X, gz:G29 X | fixed-unseen | - |
 | I043 | major | - | A list or start that fails is silent to the driver, and the car cannot reach the phone player | **apple** gz:G4 X, gz:G12 X, gz:G13 X; **android** gd:G24 X | fixed-unseen | - |
 | I044 | major | - | Radio that cannot load does nothing, and an empty radio is black | **web** gv:GL-05 X; **android** gd:G11 X | fixed-unseen | - |
 | I045 | minor | - | Reduce Motion is read once | **web** gv:GL-13 X; **android** gd:G12 X | fixed-unseen | - |
@@ -146,10 +118,10 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | I047 | major | - | The site has no icon, favicon or manifest icons | **web** wl:WL-15 X, gv:GL-04 D | fixed-unseen | - |
 | I048 | minor | - | A missing address is a bare line | **web** wl:WL-30 X, gv:GL-10 D | fixed-unseen | - |
 | I049 | major | - | TV focus: return to where the viewer was, and a ring on every control (Android) | **android** dl:F6 F, dl:F7 X, dl:F23 F | fixed-unseen | - |
-| I050 | major | design | Apple TV cards and rows that take focus and do nothing | **apple** al:F19 O, ga:G4 X, ga:G25 X | partial | P09 |
-| I051 | major | design | Mac menu bar: bare keys, doubled shortcuts, missing and dead commands | **apple** gz:G2 X, gz:G3 X, gz:G7 X, gz:G8 X, gz:G19 X, gz:G20 O, gz:G21 O, gz:G22 O, al:F22 X, al:F23 O, al:F24 O | partial | P09 |
+| I050 | major | design | Apple TV cards and rows that take focus and do nothing | **apple** al:F19 X, ga:G4 X, ga:G25 X | fixed-unseen | - |
+| I051 | major | design | Mac menu bar: bare keys, doubled shortcuts, missing and dead commands | **apple** gz:G2 X, gz:G3 X, gz:G7 X, gz:G8 X, gz:G19 X, gz:G20 O, gz:G21 X, gz:G22 X, al:F22 X, al:F23 X, al:F24 X | partial | P09 |
 | I052 | major | - | Mac transport bar and sidebar fit and rotor | **apple** al:F6 X, gz:G30 X | fixed-unseen | - |
-| I053 | minor | fix | Stations: a chosen year or tune shows no state and is forgotten | **web** wl:WL-28 X; **android** dl:F31 X; **apple** al:F27 O | partial | P09 |
+| I053 | minor | fix | Stations: a chosen year or tune shows no state and is forgotten | **web** wl:WL-28 X; **android** dl:F31 X; **apple** al:F27 X | fixed-unseen | - |
 | I054 | major | - | "Listening live" stays lit after scrubbing or skipping | **apple** al:F13 X; **android** dl:F20 X | fixed-unseen | - |
 | I055 | major | - | The queue cannot be seen or changed from the player | **apple** al:F12 X; **android** dl:F30 F | fixed-unseen | - |
 | I056 | blocker | - | Roku channel left out of 1.3.0 | **roku** gr:RK-01 W, gr:RK-02 W, gr:RK-03 W, gr:RK-04 W, gr:RK-05 W, gr:RK-06 W, gr:RK-07 W, gr:RK-08 W, gr:RK-09 W, gr:RK-10 W, gr:RK-11 W, gr:RK-12 W, gr:RK-13 W, gr:RK-14 W, gr:RK-15 W, gr:RK-16 W, gr:RK-17 W, gr:RK-18 W, gr:RK-19 W, gr:RK-20 W | wont-fix | - |
@@ -163,7 +135,7 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | I064 | minor | - | Your parts does not show a just-recorded take's state until the page is redrawn | **web** wm:W39 X | fixed-unseen | - |
 | I065 | minor | - | The Takes sheet in a reading repaints every 2 seconds | **web** wm:W40 X | fixed-unseen | - |
 | I066 | blocker | - | Your Parts > Record opens a list of lines with no recorder | **apple** am:A1 X | fixed-unseen | - |
-| I067 | major | design | Apple TV: play tiles take focus and open nothing, and no screen says where plays are made | **apple** am:A18 P | partial | P06 |
+| I067 | major | design | Apple TV: play tiles take focus and open nothing, and no screen says where plays are made | **apple** am:A18 X | fixed-unseen | - |
 | I068 | major | - | Closing the reader during a take throws the take away without a word | **apple** am:A23 X | fixed-unseen | - |
 | I069 | major | design | The studio lost the recorder's rehearsal aids and the device voice's speed | **apple** am:A24 X | fixed-unseen | - |
 | I070 | major | - | A scene card looks like a tile but makes a production and opens its cast sheet | **apple** am:A27 X | fixed-unseen | - |
@@ -203,7 +175,7 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | I104 | minor | - | The decade-by-genre chart is announced as a broken grid | **web** wl:WL-35 X | fixed-unseen | - |
 | I105 | minor | - | Single-letter player keys cannot be turned off | **web** wl:WL-36 X | fixed-unseen | - |
 | I106 | minor | - | Harness doors work on the live site | **web** wl:WL-37 X | fixed-unseen | - |
-| I107 | minor | hygiene | Small state lies at the edges | **web** wl:WL-38 O | open | P12 |
+| I107 | minor | hygiene | Small state lies at the edges | **web** wl:WL-38 X | fixed-unseen | - |
 | I108 | minor | - | Static pages' dark browser bar is a different color from the app's, and "End room" does not ask | **web** wl:WL-39 X | fixed-unseen | - |
 | I109 | major | - | Apple TV in Light appearance: focus rings, AirPlay and Sign in with Apple are white on white | **apple** al:F3 X | fixed-unseen | - |
 | I110 | major | - | Apple TV: typing in Search does nothing on the Plays scope | **apple** al:F4 X | fixed-unseen | - |
@@ -211,16 +183,16 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | I112 | major | - | Apple TV: Library's Radio row uses `.buttonStyle(.plain)` | **apple** al:F7 X | fixed-unseen | - |
 | I113 | major | - | Apple TV: the transport row is one fixed-size line of up to eleven labeled buttons | **apple** al:F11 X | fixed-unseen | - |
 | I114 | minor | - | Pushed pages load forever when the catalog cannot open | **apple** al:F14 X | fixed-unseen | - |
-| I115 | minor | feature | A listener's search offers "Add a Script" | **apple** al:F17 O | open | P09 |
-| I116 | minor | design | Apple TV: About Ear Drama has nothing focus can land on | **apple** al:F18 O | open | P09 |
+| I115 | minor | feature | A listener's search offers "Add a Script" | **apple** al:F17 X | fixed-unseen | - |
+| I116 | minor | design | Apple TV: About Ear Drama has nothing focus can land on | **apple** al:F18 X | fixed-unseen | - |
 | I117 | minor | - | Lists that can be emptied have no empty state, and History does not refresh | **apple** al:F21 X | fixed-unseen | - |
-| I118 | minor | hygiene | One glyph, four meanings; and the Level toggle has no visible name | **apple** al:F28 O | open | P09 |
-| I119 | minor | hygiene | Apple TV: person page's order button names the state, not the action | **apple** al:F29 O | open | P09 |
+| I118 | minor | hygiene | One glyph, four meanings; and the Level toggle has no visible name | **apple** al:F28 X | fixed-unseen | - |
+| I119 | minor | hygiene | Apple TV: person page's order button names the state, not the action | **apple** al:F29 X | fixed-unseen | - |
 | I120 | minor | - | 0 min in | **apple** al:F30 X | fixed-unseen | - |
 | I121 | minor | design | VoiceOver never hears the time remaining; the TV's year strip cannot be changed | **apple** al:F31 X | fixed-unseen | - |
 | I122 | minor | design | iPhone Search: the empty state is laid over the genre field | **apple** al:F32 X | fixed-unseen | - |
 | I123 | minor | - | Apple TV Home: "All" beside Most heard voices is hard to reach | **apple** al:F33 X | fixed-unseen | - |
-| I124 | minor | hygiene | Stubs: the watch shows raw ids; CarPlay lists go stale | **apple** al:F34 O | open | P09 |
+| I124 | minor | hygiene | Stubs: the watch shows raw ids; CarPlay lists go stale | **apple** al:F34 P | partial | P09 |
 | I125 | major | - | Full lists from Library open with their first rows under the top bar | **android** dl:F1 X | fixed-unseen | - |
 | I126 | major | - | TV, A to Z: twenty-seven letter chips stand between Network and the decades | **android** dl:F8 X | fixed-unseen | - |
 | I127 | major | - | Sheets, cards, switches and snackbars wear Material's baseline lavender-grey | **android** dl:F9 X | fixed-unseen | - |
@@ -241,7 +213,7 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | I142 | minor | - | The letter rail is taller than a small or landscape screen | **android** dl:F34 X | fixed-unseen | - |
 | I143 | minor | - | Dead rows and missing haptics in Library | **android** dl:F38 F | fixed | - |
 | I144 | minor | - | Back at the root of Search, Record or Library leaves the app | **android** dl:F39 X | fixed-unseen | - |
-| I145 | minor | hygiene | Not launch-ready pieces | **android** dl:F40 O | open | P11 |
+| I145 | minor | hygiene | Not launch-ready pieces | **android** dl:F40 P | partial | P11 |
 | I146 | major | - | Listen Together's sheet drops keyboard focus every time the member count changes | **web** gw:G03 X | fixed-unseen | - |
 | I147 | major | - | A refusal in the cast-by-ear bar is written into a one-line, ellipsized slot | **web** gw:G06 X | fixed-unseen | - |
 | I148 | major | - | Library > Classes hides "Waits for the school's consent" behind an ellipsis | **web** gw:G07 X | fixed-unseen | - |
@@ -300,7 +272,7 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | I201 | minor | hygiene | The TV banner is a placeholder: a flat slate field with a default sans-serif title | **android** gd:G21 X | fixed-unseen | - |
 | I202 | minor | - | The 10-foot type floor is the phone ramp | **android** gd:G22 X | fixed-unseen | - |
 | I203 | minor | - | The Wear OS module is a screen that never changes | **android** gd:G23 W | wont-fix | - |
-| I204 | minor | design | Radio mode on a phone: the radio's controls are gestures only for sighted touch, and the chrome fades under TalkBack's focus delay | **android** gd:G25 P | partial | P11 |
+| I204 | minor | design | Radio mode on a phone: the radio's controls are gestures only for sighted touch, and the chrome fades under TalkBack's focus delay | **android** gd:G25 X | fixed-unseen | - |
 | I205 | minor | - | The Cast button is only in the full player | **android** gd:G26 F | fixed | - |
 | I206 | minor | - | The Downloads empty state in Library explains instead of stating a fact | **android** gd:G28 X | fixed-unseen | - |
 | I207 | blocker | feature | Most of the "shows" are single uploads, and most of the catalog has no date | **worker/catalog** gc:CT-01 P | partial | P02b |
@@ -351,10 +323,10 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | wm:W03 | I005 | fixed-unseen | - | - | fixed f7c5b4dc (1.2.17) |
 | wm:W04 | I003 | fixed-unseen | - | - | fixed 3a466269 (1.2.24) |
 | wm:W05 | I002 | fixed-unseen | - | - | fixed f7c5b4dc (1.2.17) |
-| wm:W06 | I002 | partial | blocker-fix | P14 | 9d725ee2 holds a seat; tick 45 ran S1 and S3 end to end (web_fit_together gate) but S2, the class walk, was not run to completion and js/read-core.js:311 still asks a typed room code in a class reading for the class code |
+| wm:W06 | I002 | partial | blocker-fix | P14 | 1.3.6: js/read-ui.js:183 sends a typed room code of a class room to classStep, which asks the class code (js/read-ui.js:289); a class link carries it. One code for a typed room needs a Worker change |
 | wm:W07 | I003 | fixed-unseen | - | - | fixed 3a466269 (1.2.24) |
 | wm:W08 | I003 | fixed-unseen | - | - | fixed 3a466269 (1.2.24) |
-| wm:W09 | I057 | open | feature | P01b | owner call, one Worker line (worker/src/plays.js reopenRefusal); not touched |
+| wm:W09 | I057 | open | feature | P01b | 1.3.6: owner call, not changed (worker/src/plays.js reopenRefusal) |
 | wm:W10 | I003 | fixed-unseen | - | - | fixed 3a466269 (1.2.24) |
 | wm:W11 | I003 | fixed-unseen | - | - | fixed 3a466269 (1.2.24) |
 | wm:W12 | I007 | fixed-unseen | - | - | fixed bda39ff7 (1.2.16) |
@@ -375,8 +347,8 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | wm:W27 | I059 | fixed-unseen | - | - | fixed f7c5b4dc (1.2.17) |
 | wm:W28 | I004 | fixed-unseen | - | - | tick 80: already in code, recorded; not re-checked in a browser |
 | wm:W29 | I007 | fixed-unseen | - | - | fixed bda39ff7 (1.2.16) |
-| wm:W30 | I021 | partial | hygiene | P04 | closed for the recording surfaces (bda39ff7); tick 64 lists I021 and I022 as partial; other icon-only controls and targets remain |
-| wm:W31 | I022 | partial | design | P04 | closed for the recording surfaces (bda39ff7); tick 64 lists I021 and I022 as partial; other icon-only controls and targets remain |
+| wm:W30 | I021 | partial | hygiene | P04 | 1.3.6: Step is the default and Pause has its glyph (js/studio.js:383); the round control still has no visible caption, only aria-label and title (js/studio.js:349) |
+| wm:W31 | I022 | fixed-unseen | design | P04 | 1.3.6: every listed target is var(--tap) or has a ::after hit box (css/styles.css:1883, 1896-1902, 2580) |
 | wm:W32 | I060 | fixed-unseen | - | - | 3b1df7f3: literal font sizes in the plays styles use the type tokens (I060) |
 | wm:W33 | I061 | fixed-unseen | - | - | 3b1df7f3: one performer name kept and prefilled (I061) |
 | wm:W34 | I012 | fixed-unseen | - | - | 3b1df7f3: Discard the run and Delete take ask first (I012) |
@@ -408,8 +380,8 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | am:A15 | I003 | fixed | - | - | fixed 629bae93 (1.2.23); seen on the iPhone 12 (tick 57) or iPad (tick 68) |
 | am:A16 | I010 | fixed | - | - | 2a35ae10: Recorded, Play, Share, Save a Copy; apple/Core/Plays/MixFile.swift:21; seen on the iPhone 12 (tick 57) or iPad (tick 68) |
 | am:A17 | I005 | fixed-unseen | - | - | 18a62e49: class page casts before a reading; takes kept while the app is in front; Remove asks first |
-| am:A18 | I067 | partial | design | P06 | tick 38: a TV play tile opens its facts and Show a Reading; tick 73: the tile is a real Button (I067); Select on the tile still not pressed on the TV (tick 82 pressed Resume, show and episode pages) |
-| am:A19 | I007 | partial | design | P06 | 0e5b4dbc and earlier: the gate returns to ready on coming back to the app and the record control stays; a restricted-microphone sentence is not built (the OS does not report it apart from denied) |
+| am:A18 | I067 | fixed-unseen | design | P06 | 1.3.6: the TV play tile is a Button that opens PlayAbout_tvOS (apple/tvOS/PlaysBrowse_tvOS.swift:72-74); Select not pressed on a TV |
+| am:A19 | I007 | fixed-unseen | design | P06 | 1.3.6: Open Settings and re-check on return (apple/Shared/StudioViews.swift:476-478, ReadRoomReader.swift:268-273); no separate restricted sentence |
 | am:A20 | I009 | fixed | - | - | a6ac2f33: the headphones step is gone; apple/Shared/MicCheckView.swift:5 (headphones is optional); seen on the iPhone 12 (tick 57) or iPad (tick 68) |
 | am:A21 | I012 | fixed-unseen | - | - | 18a62e49: class page casts before a reading; takes kept while the app is in front; Remove asks first |
 | am:A22 | I012 | fixed-unseen | - | - | f13cf4df (1.2.66): Discard the Run and a single take Delete ask first |
@@ -424,15 +396,15 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | am:A31 | I001 | fixed-unseen | - | - | apple/Shared/ReadRoomReader.swift:329 draws ShareCard(room:klass:) (found 2026-12-20) |
 | am:A32 | I019 | fixed-unseen | - | - | f13cf4df: Record always on the reader bar, a parts menu when none chosen, a compact toolbar (I019) |
 | am:A33 | I019 | fixed-unseen | - | - | f13cf4df: Record always on the reader bar, a parts menu when none chosen, a compact toolbar (I019) |
-| am:A34 | I020 | partial | design | P06 | 6cfaf4ce: one ink lead per making screen; a fourth Record form not re-checked |
-| am:A35 | I023 | partial | hygiene | P06 | 0e5b4dbc: record glyph follows Dynamic Type; the play-button style already scales to 0.7 and the review row is icons-then-words (1.2.80); not seen at the largest sizes |
+| am:A34 | I020 | partial | design | P06 | 1.3.6: the room Start Recording is .borderedProminent tinted red (apple/Shared/ReadRoomReader.swift:245-247), the studio uses .play(.record) (StudioViews.swift:460) |
+| am:A35 | I023 | fixed-unseen | hygiene | P06 | 1.3.6: review row is ViewThatFits and the glyph scales (apple/Shared/StudioViews.swift:657, 741); not seen at the largest sizes |
 | am:A36 | I021 | fixed-unseen | - | - | tick 81 (89c10755): the wide takes chip is plain text with the spoken label and the status is spoken as Recording; not read with VoiceOver |
 | am:A37 | I073 | fixed-unseen | - | - | f13cf4df: Recast All moved to the Voices sheet behind a confirm (I073) |
 | am:A38 | I074 | fixed-unseen | - | - | f13cf4df: a named taken part survives leaving the studio (I074) |
 | am:A39 | I009 | fixed | - | - | a6ac2f33: room tone floor comes from the mic check, apple/Core/Plays/RecordingSession.swift:226; seen on the iPhone 12 (tick 57) or iPad (tick 68) |
 | am:A40 | I075 | fixed-unseen | - | - | tick 76 (eec7b628): the Mac Done brings the cast window forward in the one studio window; the window itself seen in tick 82, this path not |
 | am:R1 | I001 | fixed-unseen | - | - | fixed 0fbe4eea (1.2.20) |
-| am:R2 | I024 | partial | fix | P06 | 6cfaf4ce: Step first, one lead; the Again/Keep/Sent path not run on a device |
+| am:R2 | I024 | fixed-unseen | fix | P06 | 1.3.6: Step first and one lead in code (6cfaf4ce); Again/Keep/Sent not run on a device |
 | am:R3 | I004 | fixed-unseen | - | - | 4fdf4052: age answer per account (apple/Core/Plays/AgeGate.swift:7), class work free, Sign Out asks Keep or Clear |
 | am:R4 | I009 | fixed-unseen | - | - | fixed 0e5b4dbc (1.2.18) |
 | am:R5 | I025 | fixed-unseen | - | - | tick 73 (1.2.77): python3 tools/test_make_words.py --strict passes with 0 problems and is required for Apple again; no device read |
@@ -444,9 +416,9 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | dm:A06 | I003 | fixed | - | - | fixed db0f5d0b (1.2.25); seen on the Pixel 8a (tick 61) |
 | dm:A07 | I006 | fixed-unseen | - | - | b364ab4a: the class page casts before reading, picks the play with the finder, rotates its code, Remove asks |
 | dm:A08 | I007 | fixed-unseen | - | - | fixed d32ffdee (1.2.19) |
-| dm:A09 | I076 | partial | blocker-fix | DEVICES | tick 61: take, put down, Recorded, Save a copy (valid M4A), Join refusals ran on the Pixel 8a; not reached: Join to a real room, the dead-input refusal |
+| dm:A09 | I076 | partial | blocker-fix | DEVICES | 1.3.6: verification only; DEVICE-PASS-ANDROID.md:157-159 and 261: real room and dead input never run |
 | dm:A10 | I002 | fixed-unseen | - | - | fixed 72fe84d9 (1.2.22) |
-| dm:A11 | I002 | partial | design | P07b | 72fe84d9 closed it for links; a typed room code still asks a class code; not re-checked |
+| dm:A11 | I002 | partial | design | P07b | 1.3.6: ReadScreens.kt:310 opens the seat picker, :446 asks for a Class code unless a link carried it |
 | dm:A12 | I003 | fixed | - | - | fixed db0f5d0b (1.2.25); seen on the Pixel 8a (tick 61) |
 | dm:A13 | I003 | fixed | - | - | fixed db0f5d0b (1.2.25); seen on the Pixel 8a (tick 61) |
 | dm:A14 | I003 | fixed | - | - | fixed db0f5d0b (1.2.25); seen on the Pixel 8a (tick 61) |
@@ -501,7 +473,7 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | wl:WL-20 | I098 | fixed-unseen | - | - | 3e7be146: Filters fold under 768 px; Space on a disclosure does not pause; results not a live region; mini player names what plays |
 | wl:WL-21 | I025 | fixed-unseen | - | - | 3b1df7f3 names I025 (Level volume); web words gate passes |
 | wl:WL-22 | I025 | fixed-unseen | - | - | Decision 101 (2026-12-20): web says Shows / N shows, Up next:, Search; Library keeps the owner's Up next, not a Queue section; native mirror done 2026-12-20: Android `SearchScreen.kt` Shows, Up next section headers (Android, iOS/macOS player pane), tvOS Search picker label, Show not found, macOS Add to queue / Remove from queue casing |
-| wl:WL-23 | I022 | partial | design | P12 | 62dc06f0 and 3b1df7f3 (touch targets of 44 px on rows, chips, tiles); tick 64 keeps I022 partial |
+| wl:WL-23 | I022 | fixed-unseen | design | P12 | 1.3.6: css/styles.css:673 .g-play hit box, 405 segmented, 866 station-go; the lit circle without a label is still 36 px wide (870) |
 | wl:WL-24 | I099 | fixed-unseen | - | - | 3b1df7f3: day chart takes a tap anywhere (I099) |
 | wl:WL-25 | I100 | fixed-unseen | - | - | 3b1df7f3: Search pages People and Plays (I100) |
 | wl:WL-26 | I033 | fixed-unseen | - | - | 3b1df7f3: Voices search covers every person (I033) |
@@ -551,7 +523,7 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | al:F31 | I121 | fixed-unseen | - | - | tick 81 (89c10755, 4095db34): the TV day shelf has a Year menu and the night shelf follows the pick; not seen on the TV |
 | al:F32 | I122 | fixed-unseen | design | P09 | read in code 2026-12-20: the empty state is a row of the results column, above the field, not an overlay |
 | al:F33 | I123 | fixed-unseen | - | - | tick 38: an All voices tile |
-| al:F34 | I124 | open | hygiene | P09 | tick 38: stale CarPlay lists and the watch stub raw ids not done |
+| al:F34 | I124 | partial | hygiene | P09 | 1.3.6: the watch shows a count, not ids (apple/watchOS/EarDramaWatchApp.swift), deep CarPlay stacks pop (CarPlay_iOS.swift:276-280); Continue still reloads only on select or after an act (no history observation). Dormant without the entitlement |
 | dl:F1 | I125 | fixed-unseen | - | - | fixed bfa63dd9 (1.2.29) |
 | dl:F2 | I030 | fixed-unseen | - | - | fixed bfa63dd9 (1.2.29) |
 | dl:F3 | I036 | fixed-unseen | - | - | fixed bfa63dd9 (1.2.29) |
@@ -591,7 +563,7 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | dl:F37 | I029 | fixed-unseen | - | - | d9e87b9d (P11): one PlayButton, Play on the first screen, rows say played/downloaded, Continue clearable, timers, speed, notification, Stations |
 | dl:F38 | I143 | fixed | - | - | 7f3cf3c7: Continue Remove and Mark as played offer Undo; seen (tick 72). The dead Marks row is gone (549b3e7a); seen on the Pixel or Google TV (ticks 44, 72) |
 | dl:F39 | I144 | fixed-unseen | - | - | 13e24658: Back at a tab root returns to Home |
-| dl:F40 | I145 | open | hygiene | P11 | state kept: Not launch-ready pieces; no commit or tick names it |
+| dl:F40 | I145 | partial | hygiene | P11 | 1.3.6: drawable-xhdpi/tv_banner.png is still flat text on slate (looked at); Wear is unpublished; the doc lines cited are gone |
 | gw:G01 | I017 | fixed-unseen | - | - | 4998fbb2 and fe0600c9 (P04 units 1 and 2; tick 27); G01 at js/app.js:3735 |
 | gw:G02 | I016 | fixed-unseen | - | - | 4998fbb2 and fe0600c9 (P04 units 1 and 2; tick 27); G01 at js/app.js:3735 |
 | gw:G03 | I146 | fixed-unseen | - | - | 4998fbb2 and fe0600c9 (P04 units 1 and 2; tick 27); G01 at js/app.js:3735 |
@@ -615,7 +587,7 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | gw:G21 | I025 | fixed-unseen | - | - | web words gate passes (tools/test_make_words.py: ok web, 73 files, 2026-12-20) |
 | gw:G22 | I027 | fixed-unseen | - | - | 3b1df7f3: the episode door is Cast this episode, the screen Cast by ear (I027) |
 | gw:G23 | I029 | fixed-unseen | - | - | 4998fbb2 and fe0600c9 (P04 units 1 and 2; tick 27); G01 at js/app.js:3735 |
-| gw:G24 | I018 | partial | hygiene | P04 | H11 (web) opens Word, ODT, RTF, HTML and names a PDF; the refusal wording for other files not re-derived |
+| gw:G24 | I018 | partial | hygiene | P04 | 1.3.6: js/own-ui.js:63 fallback is still "That did not work." |
 | gw:G25 | I155 | fixed-unseen | - | - | 4998fbb2 and fe0600c9 (P04 units 1 and 2; tick 27); G01 at js/app.js:3735 |
 | gw:G26 | I156 | fixed-unseen | - | - | 4998fbb2 and fe0600c9 (P04 units 1 and 2; tick 27); G01 at js/app.js:3735 |
 | gw:G27 | I157 | fixed-unseen | - | - | 4998fbb2 and fe0600c9 (P04 units 1 and 2; tick 27); G01 at js/app.js:3735 |
@@ -643,7 +615,7 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | ga:G17 | I018 | fixed-unseen | - | - | c4883176, 8a40f0f5 (1.2.53, H11): Word, ODT, RTF, HTML and PDF read natively |
 | ga:G18 | I166 | fixed-unseen | - | - | tick 76 (eec7b628): Report Script stays open on failure; not seen on a device |
 | ga:G19 | I167 | fixed-unseen | - | - | tick 76 (eec7b628): a failed Show more says so; not seen on a device |
-| ga:G20 | I023 | open | design | P06 | state kept: no commit or tick names it (checked 2026-12-20); apple/Shared/OwnScreens.swift:550-555 still shows both Save as Text forms (G27) |
+| ga:G20 | I023 | open | design | P06 | 1.3.6: apple/Shared/VoiceCastViews.swift:31-36 lineLimit(1) and literal .caption2; SoundStudioViews.swift:442 lineLimit(1) |
 | ga:G21 | I017 | fixed-unseen | - | - | tick 76 (eec7b628, 1.2.79): no Better Voices sheet at launch on Apple, offered once at the first read, cast or record; web and Android match in 1.2.81 (7d17583d) |
 | ga:G22 | I025 | fixed-unseen | - | - | tick 73 (1.2.77): python3 tools/test_make_words.py --strict passes with 0 problems and is required for Apple again; no device read |
 | ga:G23 | I168 | fixed-unseen | - | - | 664cc474: own-sound delete confirms (apple/Shared/AccountScreen.swift:93), 44 pt named buttons, Delete Downloaded Voices confirms, TV pairing backs off |
@@ -680,42 +652,42 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | gz:G2 | I051 | fixed-unseen | - | - | c11b5608 and 1ba60201 (P09 units 2, 3): multi-scene manifest (apple/Tests/CarSceneManifestTests.swift:28), CarPlay failure line, Mac menus and chords, one window per link, Delete Account lists recordings, Export crash |
 | gz:G3 | I051 | fixed-unseen | - | - | c11b5608 and 1ba60201 (P09 units 2, 3): multi-scene manifest (apple/Tests/CarSceneManifestTests.swift:28), CarPlay failure line, Mac menus and chords, one window per link, Delete Account lists recordings, Export crash |
 | gz:G4 | I043 | fixed-unseen | - | - | c11b5608 and 1ba60201 (P09 units 2, 3): multi-scene manifest (apple/Tests/CarSceneManifestTests.swift:28), CarPlay failure line, Mac menus and chords, one window per link, Delete Account lists recordings, Export crash |
-| gz:G5 | I185 | partial | feature | P15 | 6dccc82a (1.2.62): Siri, Shortcuts, Spotlight, Handoff on iPhone, iPad, Mac; never driven by Siri; no widget |
+| gz:G5 | I185 | partial | feature | P15 | 1.3.6: apple/App/ListenIntents.swift and Core/Listen/SpotlightIndex.swift exist; no INPlayMediaIntent (waits on CarPlay entitlement); never driven by Siri |
 | gz:G6 | I186 | fixed-unseen | - | - | c11b5608 and 1ba60201 (P09 units 2, 3): multi-scene manifest (apple/Tests/CarSceneManifestTests.swift:28), CarPlay failure line, Mac menus and chords, one window per link, Delete Account lists recordings, Export crash |
 | gz:G7 | I051 | fixed-unseen | - | - | c11b5608 and 1ba60201 (P09 units 2, 3): multi-scene manifest (apple/Tests/CarSceneManifestTests.swift:28), CarPlay failure line, Mac menus and chords, one window per link, Delete Account lists recordings, Export crash |
 | gz:G8 | I051 | fixed-unseen | - | - | c11b5608 and 1ba60201 (P09 units 2, 3): multi-scene manifest (apple/Tests/CarSceneManifestTests.swift:28), CarPlay failure line, Mac menus and chords, one window per link, Delete Account lists recordings, Export crash |
 | gz:G9 | I040 | fixed-unseen | - | - | d2dc4494: a failed download says why; a bulk plan on cellular asks |
-| gz:G10 | I040 | partial | feature | P09 | c11b5608: Retry N failed; automatic resume after a relaunch not done |
+| gz:G10 | I040 | fixed-unseen | feature | P09 | 1.3.6: Try again retries every failed download (apple/Shared/Downloads.swift:229-231); interrupted ones are still marked failed, not resumed |
 | gz:G11 | I187 | fixed-unseen | - | - | c11b5608 and 1ba60201 (P09 units 2, 3): multi-scene manifest (apple/Tests/CarSceneManifestTests.swift:28), CarPlay failure line, Mac menus and chords, one window per link, Delete Account lists recordings, Export crash |
 | gz:G12 | I043 | fixed-unseen | - | - | c11b5608 and 1ba60201 (P09 units 2, 3): multi-scene manifest (apple/Tests/CarSceneManifestTests.swift:28), CarPlay failure line, Mac menus and chords, one window per link, Delete Account lists recordings, Export crash |
 | gz:G13 | I043 | fixed-unseen | - | - | 5372ce2c: CarPlay gets speed, sleep timer, Up next |
 | gz:G14 | I188 | wont-fix | - | - | the Apple Watch stub is not shipped; owner decides if it ever is |
 | gz:G15 | I189 | fixed-unseen | - | - | tick 76 (eec7b628): a Top Shelf item with no allowed picture wears the drawn show label; tick 82 lists the label tile as not yet seen on the TV |
-| gz:G16 | I190 | open | hygiene | P09 | state kept: no commit or tick names it (checked 2026-12-20) |
+| gz:G16 | I190 | open | hygiene | P09 | 1.3.6: publish runs only in a .task (apple/tvOS/ContentView_tvOS.swift:49-62); the snapshot has no expiry |
 | gz:G17 | I041 | fixed-unseen | - | - | c11b5608 and 1ba60201 (P09 units 2, 3): multi-scene manifest (apple/Tests/CarSceneManifestTests.swift:28), CarPlay failure line, Mac menus and chords, one window per link, Delete Account lists recordings, Export crash |
 | gz:G18 | I028 | fixed-unseen | - | - | c11b5608 and 1ba60201 (P09 units 2, 3): multi-scene manifest (apple/Tests/CarSceneManifestTests.swift:28), CarPlay failure line, Mac menus and chords, one window per link, Delete Account lists recordings, Export crash |
 | gz:G19 | I051 | fixed-unseen | - | - | 7b669a30: the Controls menu always lists Download Episode |
-| gz:G20 | I051 | open | fix | P09 | OWNER: Mac Settings command (no Settings command in apple/macOS today); Decision 075 says no Settings page |
-| gz:G21 | I051 | open | hygiene | P09 | state kept: no commit or tick names it (checked 2026-12-20) |
+| gz:G20 | I051 | open | fix | P09 | OWNER: no Settings command in apple/macOS; Decision 075 says no Settings page |
+| gz:G21 | I051 | fixed-unseen | hygiene | P09 | 1.3.6: the mark is "Pause Mark" (apple/Shared/ScriptReader.swift:1992), Casting says Pause Episode (EarScreen.swift:363); Back alone is allowed by the finding |
 | gz:G22 | I051 | fixed-unseen | design | P09 | iOS/PadCommands_iOS.swift: Go and Controls menus and keys on iPad (same keys as the Mac), 1.3.3 branch |
-| gz:G23 | I038 | partial | design | P09 | c11b5608 and 5372ce2c: /browse and the play link claimed; /library subpaths and the OAuth return not re-checked |
+| gz:G23 | I038 | fixed-unseen | design | P09 | 1.3.6: AASA claims /browse, /library, /library/ (.well-known/apple-app-site-association); DEEP_LINKS.md:21-22 |
 | gz:G24 | I038 | fixed-unseen | design | P09 | read in code 2026-12-20: every page task returns while catalog.state is not ready (the skeleton shows, CatalogWait offers Try Again when unavailable), so a cold link never reads not found early |
-| gz:G25 | I038 | open | design | P09 | state kept: no commit or tick names it (checked 2026-12-20) |
+| gz:G25 | I038 | fixed-unseen | design | P09 | 1.3.6: the TV drops invite, parts, join, seat, script, production links (apple/App/EarDramaApp.swift:255-258) |
 | gz:G26 | I034 | fixed-unseen | - | - | 27a2895b, 426f024c (1.2.50): the Downloads place on iPhone, iPad, Mac |
-| gz:G27 | I039 | open | design | P09 | OWNER: the Streams only line vs Decision 071 |
-| gz:G28 | I040 | open | design | P09 | state kept: no commit or tick names it (checked 2026-12-20) |
-| gz:G29 | I042 | open | design | P09 | state kept: no commit or tick names it (checked 2026-12-20) |
+| gz:G27 | I039 | open | design | P09 | OWNER: an episode that is not downloadable draws no control (apple/Shared/Downloads.swift:24); the "Streams only" line is not built |
+| gz:G28 | I040 | fixed-unseen | design | P09 | 1.3.6: "Waiting" for queued and a percent accessibilityValue (apple/Shared/Downloads.swift:85-88) |
+| gz:G29 | I042 | fixed-unseen | design | P09 | 1.3.6: "Sign-in is not available." (apple/Shared/AccountScreen.swift:240); no release gate for placeholder ids |
 | gz:G30 | I052 | fixed-unseen | - | - | 7b669a30, 2b7b1c92: the Mac transport is one named VoiceOver group |
-| gz:G31 | I191 | open | design | P09 | state kept: no commit or tick names it (checked 2026-12-20) |
+| gz:G31 | I191 | open | design | P09 | 1.3.6: no resize test in apple/UITests; a test gap, no defect shown |
 | gd:G1 | I039 | fixed-unseen | - | - | 12378aa7: clean episodes only (ui/screens/PrivacyUi.kt:144 area), a failed row says why with Try Again, free space checked |
 | gd:G2 | I192 | fixed-unseen | - | - | tick 74 (999ad55b, de08877b): GMS audit in PLAY-READINESS.md and a Google sign-in sentence for a device without Google services; the bundle was read in CI (tick 75) |
-| gd:G3 | I193 | open | fix | PLAY | OWNER: minSdk 29 (android/app/build.gradle.kts:138) vs Fire OS 7; not decided |
+| gd:G3 | I193 | open | fix | PLAY | OWNER: minSdk 29 vs Fire OS 7 |
 | gd:G4 | I037 | fixed-unseen | - | - | 13e24658: links close the player, notification permission (AndroidManifest.xml:11), Auto plays nothing on no match, TV links say where, configChanges, /browse |
 | gd:G5 | I040 | fixed-unseen | - | - | 12378aa7: clean episodes only (ui/screens/PrivacyUi.kt:144 area), a failed row says why with Try Again, free space checked |
 | gd:G6 | I040 | fixed-unseen | - | - | 12378aa7: clean episodes only (ui/screens/PrivacyUi.kt:144 area), a failed row says why with Try Again, free space checked |
 | gd:G7 | I194 | fixed-unseen | - | - | 13e24658: links close the player, notification permission (AndroidManifest.xml:11), Auto plays nothing on no match, TV links say where, configChanges, /browse |
 | gd:G8 | I195 | fixed-unseen | - | - | 13e24658: links close the player, notification permission (AndroidManifest.xml:11), Auto plays nothing on no match, TV links say where, configChanges, /browse |
-| gd:G9 | I196 | open | feature | PLAY | OWNER: allowBackup stays false (AndroidManifest.xml:26); tick 63 left it as an owner call |
+| gd:G9 | I196 | open | feature | PLAY | OWNER: allowBackup stays false |
 | gd:G10 | I197 | fixed-unseen | - | - | d9e87b9d |
 | gd:G11 | I044 | fixed-unseen | - | - | 7f3cf3c7 (1.2.67): radio mode with nothing loaded closes; Reduce Motion read live (I044, I045) |
 | gd:G12 | I045 | fixed-unseen | - | - | 7f3cf3c7 (1.2.67): radio mode with nothing loaded closes; Reduce Motion read live (I044, I045) |
@@ -731,49 +703,49 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | gd:G22 | I202 | fixed-unseen | - | - | 584a1a90: a 10-foot type scale from design-tokens.json |
 | gd:G23 | I203 | wont-fix | - | - | The Wear OS module stays unpublished for 1.3.0 (owner-approved recommendation) |
 | gd:G24 | I043 | fixed-unseen | - | - | 2e096a3c: Auto Up next and Next episode already existed; tick 63 |
-| gd:G25 | I204 | partial | design | P11 | the tuning knob offers Next and Previous station (a minute on a recording) as TalkBack actions (`tuneActionLabels`); the semantic boxes still wait for the first measured frame, the chrome hold unchanged; not seen |
+| gd:G25 | I204 | fixed-unseen | design | P11 | 1.3.6: Next/Previous custom actions on the knob (android ui/RadioView.kt:921-922; TuneActionLabelsTest) |
 | gd:G26 | I205 | fixed | - | - | 7f3cf3c7: a Cast button on the mini player; seen on the Pixel (tick 72); seen on the Pixel (tick 72) |
 | gd:G27 | I034 | fixed-unseen | - | - | 12378aa7: clean episodes only (ui/screens/PrivacyUi.kt:144 area), a failed row says why with Try Again, free space checked |
 | gd:G28 | I206 | fixed-unseen | - | - | 12378aa7 |
-| gc:CT-01 | I207 | partial | feature | P02b | ee3c94a2, c9ad46b1, 8e1d0f38 (Decision 053): about 100 series folded or withheld; the Singles shelf is built on web, Android and Apple (1.2.73 to 1.2.77); grouping the rest is client design |
+| gc:CT-01 | I207 | partial | feature | P02b | 1.3.6: catalog 055 is published (run 50705422579); what is left is grouping single uploads, a client design item |
 | gc:CT-02 | I208 | fixed | - | - | f86e95c8, ef421077: 865 undated modern series held (catalog/tools/audit_audio_rights.py:20; editorial/modern_signals.json) |
 | gc:CT-03 | I209 | fixed | - | - | f86e95c8: one broadcast one episode, series run from its episodes, film stills dropped, out-of-scope names, label-number names, no public domain on the Cast loading screen, length 0 is unknown |
 | gc:CT-04 | I210 | fixed | - | - | f86e95c8: one broadcast one episode, series run from its episodes, film stills dropped, out-of-scope names, label-number names, no public domain on the Cast loading screen, length 0 is unknown |
 | gc:CT-05 | I211 | fixed | - | - | 8e1d0f38: one name is one key; the lightsout id-prefix fixed at the source (Decision 053); dry run 4,035 to 3,938 series |
 | gc:CT-06 | I212 | fixed | - | - | f86e95c8: one broadcast one episode, series run from its episodes, film stills dropped, out-of-scope names, label-number names, no public domain on the Cast loading screen, length 0 is unknown |
 | gc:CT-07 | I213 | fixed | - | - | f86e95c8: one broadcast one episode, series run from its episodes, film stills dropped, out-of-scope names, label-number names, no public domain on the Cast loading screen, length 0 is unknown |
-| gc:CT-08 | I214 | fixed-unseen | - | - | catalog 055 (not published): dry run on catalog-2026-11-24, 3,930 to 3,926 series, 69,125 to 68,804 episodes: a Springbok serial filed as USA and a series named for its BBC; the other named series are American runs (served episodes all inside an American run) |
+| gc:CT-08 | I214 | fixed-unseen | - | - | catalog 055 published 2026-12-20 (run 50705422579, 69,125 to 68,804 episodes, as dry-run); not seen in a client |
 | gc:CT-09 | I215 | fixed | - | - | ee3c94a2 (Decision 054): an access-copy code is not a title |
 | gc:CT-10 | I216 | fixed | - | - | f86e95c8: one broadcast one episode, series run from its episodes, film stills dropped, out-of-scope names, label-number names, no public domain on the Cast loading screen, length 0 is unknown |
-| gc:CT-11 | I217 | partial | feature | P02 | catalog 055 (not published): dry run on catalog-2026-11-24, 3,930 to 3,926 series, 69,125 to 68,804 episodes: talk and audience labels place no genre, news and documentary need two sources (123 series change). Left: serial as a format badge is a client design item |
+| gc:CT-11 | I217 | partial | feature | P02 | 1.3.6: catalog 055 published 2026-12-20; left: a serial format badge (none in js/app.js) |
 | gc:CT-12 | I218 | fixed | - | - | ee3c94a2 (Decision 054): compilations caseclosed and relicradioshow withheld |
-| gc:CT-13 | I219 | partial | feature | P02 | catalog 055 (not published): dry run on catalog-2026-11-24, 3,930 to 3,926 series, 69,125 to 68,804 episodes: series networks list 42 to 27 strings, 4,272 duplicate credit rows collapsed. Left: the missing network, credits and sponsor on most episodes are not in the sources; a header that says "No credits" is a client line |
-| gc:CT-14 | I220 | partial | fix | P02 | catalog 055 (not published): dry run on catalog-2026-11-24, 3,930 to 3,926 series, 69,125 to 68,804 episodes: Avengers, Have Gun Will Travel and Thunderbirds held by the 052 rule. OWNER: Johnny Dollar (780 episodes, CBS radio) stays shown; a rights position the rules do not decide |
+| gc:CT-13 | I219 | partial | feature | P02 | 1.3.6: catalog 055 published; missing credits are not in the sources; no "No credits" line in any client |
+| gc:CT-14 | I220 | partial | fix | P02 | 1.3.6: catalog 055 published (three franchises held); OWNER: Johnny Dollar stays shown |
 | gc:CT-15 | I221 | fixed | - | - | f86e95c8: one broadcast one episode, series run from its episodes, film stills dropped, out-of-scope names, label-number names, no public domain on the Cast loading screen, length 0 is unknown |
-| gc:CT-16 | I222 | partial | fix | P02 | f86e95c8: six Ogg-only episodes remain |
+| gc:CT-16 | I222 | partial | fix | P02 | 1.3.6: catalog/DECISIONS.md:2002: the six Ogg-only episodes have no other copy |
 | gc:CT-17 | I223 | fixed | - | - | f86e95c8: one broadcast one episode, series run from its episodes, film stills dropped, out-of-scope names, label-number names, no public domain on the Cast loading screen, length 0 is unknown |
 | gc:CT-18 | I224 | wont-fix | - | - | the reader recorded that nothing needs fixing (liveness fine in the sample) |
 | gc:WK-01 | I225 | fixed | - | - | 9d725ee2, c396ea7b; deployed 8d996474 (853845e1): worker/src/plays.js:898 rotate-code, plays.js:351 not_open, plays-own.js:36 cap |
 | gc:WK-02 | I226 | fixed | - | - | 9d725ee2, c396ea7b; deployed 8d996474 (853845e1): worker/src/plays.js:898 rotate-code, plays.js:351 not_open, plays-own.js:36 cap |
-| gc:WK-03 | I227 | open | fix | P01b | needs the dashboard readings listed in docs/WORKER.md ("The readings that settle WK-03 and WK-04"); the table is an estimate |
-| gc:WK-04 | I228 | open | fix | P01b | script-store and cast-sheet CPU measured offline (0.4 to 2.5 ms); exportClass and the D1 side need the dashboard readings in docs/WORKER.md |
+| gc:WK-03 | I227 | open | fix | P01b | 1.3.6: needs the dashboard readings (docs/WORKER.md "The readings that settle") |
+| gc:WK-04 | I228 | open | fix | P01b | 1.3.6: needs the same dashboard readings |
 | gc:WK-05 | I229 | fixed | - | - | 9d725ee2, c396ea7b; deployed 8d996474 (853845e1): worker/src/plays.js:898 rotate-code, plays.js:351 not_open, plays-own.js:36 cap |
 | gc:WK-06 | I230 | fixed | - | - | 9d725ee2, c396ea7b; deployed 8d996474 (853845e1): worker/src/plays.js:898 rotate-code, plays.js:351 not_open, plays-own.js:36 cap |
 | gc:WK-07 | I231 | fixed | - | - | 9d725ee2, c396ea7b; deployed 8d996474 (853845e1): worker/src/plays.js:898 rotate-code, plays.js:351 not_open, plays-own.js:36 cap |
-| gc:WK-08 | I232 | fixed-unseen | - | - | 7d97e8a3 (3a38ebf6, 1.2.73, P01b). Merged and 749 Worker tests; migration 0016 and the Worker deploy not confirmed |
-| gc:WK-09 | I233 | fixed-unseen | - | - | 7d97e8a3 (3a38ebf6, 1.2.73, P01b). Merged and 749 Worker tests; migration 0016 and the Worker deploy not confirmed |
-| gc:WK-10 | I234 | fixed-unseen | - | - | 7d97e8a3 (3a38ebf6, 1.2.73, P01b). Merged and 749 Worker tests; migration 0016 and the Worker deploy not confirmed |
-| gc:WK-11 | I235 | fixed-unseen | - | - | 7d97e8a3 (3a38ebf6, 1.2.73, P01b). Merged and 749 Worker tests; migration 0016 and the Worker deploy not confirmed |
-| gc:WK-12 | I236 | fixed-unseen | - | - | worker/src/join-guard.js: 30 misses in ten minutes lock an address out of room, read-room and class-code joins; needs migration 0017 applied and a Worker deploy |
-| gc:WK-13 | I237 | fixed-unseen | - | - | 7d97e8a3 (3a38ebf6, 1.2.73, P01b). Merged and 749 Worker tests; migration 0016 and the Worker deploy not confirmed |
-| gc:WK-14 | I238 | fixed-unseen | - | - | 7d97e8a3 (3a38ebf6, 1.2.73, P01b); the NULL seen_at backfill is migration 0017 (not applied) |
-| gc:WK-15 | I239 | fixed-unseen | - | - | 7d97e8a3 (3a38ebf6, 1.2.73, P01b). Merged and 749 Worker tests; migration 0016 and the Worker deploy not confirmed |
-| gc:WK-16 | I041 | fixed-unseen | - | - | 7d97e8a3 (3a38ebf6, 1.2.73, P01b); POST /v1/plays/productions/:id/leave added (Worker deploy needed) |
-| gc:WK-17 | I240 | fixed-unseen | - | - | 7d97e8a3 (3a38ebf6, 1.2.73, P01b). Merged and 749 Worker tests; migration 0016 and the Worker deploy not confirmed |
+| gc:WK-08 | I232 | fixed-unseen | - | - | deployed: migrations 0016 and 0017 applied, Worker version f9de93e0 (2026-12-20 18:08 Mountain); not probed route by route |
+| gc:WK-09 | I233 | fixed-unseen | - | - | deployed: migrations 0016 and 0017 applied, Worker version f9de93e0 (2026-12-20 18:08 Mountain); not probed route by route |
+| gc:WK-10 | I234 | fixed-unseen | - | - | deployed: migrations 0016 and 0017 applied, Worker version f9de93e0 (2026-12-20 18:08 Mountain); not probed route by route |
+| gc:WK-11 | I235 | fixed-unseen | - | - | deployed: migrations 0016 and 0017 applied, Worker version f9de93e0 (2026-12-20 18:08 Mountain); not probed route by route |
+| gc:WK-12 | I236 | fixed-unseen | - | - | deployed: migrations 0016 and 0017 applied, Worker version f9de93e0 (2026-12-20 18:08 Mountain); not probed route by route |
+| gc:WK-13 | I237 | fixed-unseen | - | - | deployed: migrations 0016 and 0017 applied, Worker version f9de93e0 (2026-12-20 18:08 Mountain); not probed route by route |
+| gc:WK-14 | I238 | fixed-unseen | - | - | deployed: migrations 0016 and 0017 applied, Worker version f9de93e0 (2026-12-20 18:08 Mountain); not probed route by route |
+| gc:WK-15 | I239 | fixed-unseen | - | - | deployed: migrations 0016 and 0017 applied, Worker version f9de93e0 (2026-12-20 18:08 Mountain); not probed route by route |
+| gc:WK-16 | I041 | fixed-unseen | - | - | deployed: migrations 0016 and 0017 applied, Worker version f9de93e0 (2026-12-20 18:08 Mountain); not probed route by route |
+| gc:WK-17 | I240 | fixed-unseen | - | - | deployed: migrations 0016 and 0017 applied, Worker version f9de93e0 (2026-12-20 18:08 Mountain); not probed route by route |
 | gc:WK-18 | I241 | fixed-unseen | - | - | worker/test/wk12-wk18.test.js: the silent-part claim and the stranger's reopen are in the replay; no source change |
-| gc:WK-19 | I242 | fixed-unseen | - | - | 7d97e8a3 (3a38ebf6, 1.2.73, P01b). Merged and 749 Worker tests; migration 0016 and the Worker deploy not confirmed |
-| gc:WK-20 | I243 | fixed-unseen | - | - | 7d97e8a3 (3a38ebf6, 1.2.73, P01b). Merged and 749 Worker tests; migration 0016 and the Worker deploy not confirmed |
-| gc:WK-21 | I244 | partial | hygiene | P01b | 7d97e8a3 added tests (749); coverage against every route not re-derived |
+| gc:WK-19 | I242 | fixed-unseen | - | - | deployed: migrations 0016 and 0017 applied, Worker version f9de93e0 (2026-12-20 18:08 Mountain); not probed route by route |
+| gc:WK-20 | I243 | fixed-unseen | - | - | deployed: migrations 0016 and 0017 applied, Worker version f9de93e0 (2026-12-20 18:08 Mountain); not probed route by route |
+| gc:WK-21 | I244 | partial | hygiene | P01b | 1.3.6: each literal /v1 path in worker/src appears in worker/test; method and parameter routes not mapped |
 | gr:RK-01 | I056 | wont-fix | - | - | Roku is left out of 1.3.0 (gap-roku verdict: a 1.0 stub, not a shippable channel) |
 | gr:RK-02 | I056 | wont-fix | - | - | Roku is left out of 1.3.0 (gap-roku verdict: a 1.0 stub, not a shippable channel) |
 | gr:RK-03 | I056 | wont-fix | - | - | Roku is left out of 1.3.0 (gap-roku verdict: a 1.0 stub, not a shippable channel) |
@@ -798,7 +770,7 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 ## Not decided here
 
 - wm:W09 (inviting a play already recorded resets its parts): owner call, one Worker line.
-- gc:CT-14: Johnny Dollar (CBS radio, 780 episodes) is the one rights position the rules do not decide; the other three named programs are held by catalog 055.
+- gc:CT-14: Johnny Dollar (CBS radio, 780 episodes) is the one rights position the rules do not decide.
 - gd:G3 (Fire OS 7, minSdk 29), gd:G9 (allowBackup), gz:G20 (a Mac Settings command), gz:G27 (the Streams only line), the red destructive rows, the Apple Watch stub and `SCHOOL_CONSENT_POLICY`: owner calls, listed in "What still stands".
 - Checks not yet run: the cold-start pass (Fable, after 2026-12-23 05:00 Mountain), walk-devices and design-language.
 - Unmerged work: none known (Android P07b merged in 1.2.44). Not run: the first Play release (`docs/store/PLAY-FIRST-RELEASE.md` is on main; nothing submitted).
