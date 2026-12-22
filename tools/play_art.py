@@ -35,11 +35,18 @@ BAND = 120  # Android status bar, device pixels on the 1080x2400 capture
 # episodes", "more than 1,000 stage plays": docs/store/play/en-US/full_description.txt).
 PLAY_SET = [
     ("phone-1", "Hear Old Radio.\nMake New Drama.", [("LISTEN", "home"), ("MAKE", "record")]),
-    ("phone-2", "Find a Show by\nGenre and Decade", [(None, "search")]),
+    ("phone-2", "68,000 Episodes\nto Hear", [(None, "series")]),
+    ("phone-3", "Press Play,\nDay or Night", [(None, "playing")]),
+    ("phone-4", "Pick a Play,\nMeet the Cast", [(None, "reader")]),
+    ("phone-5", "Find a Show by\nGenre and Decade", [(None, "search")]),
 ]
-# 1.3.6 (2026-12-21): two frames only. On the Pixel the autoplay door did not open Now Playing, the studio door
-# met "A second ear drama needs an account" (the phone already holds one), and the reader's footer cuts
-# "I'm playing" short, so those frames wait for a reshoot.
+# Android TV frames: whole 1920x1080 Google TV captures, never cropped. Now Playing is left out: on the TV it
+# scrolls its artwork half away beside an empty Up next pane.
+TV_PLAY_SET = [
+    ("tv-1", "Old-Time Radio, On the Air Tonight", "tv-home"),
+    ("tv-2", "68,000 Episodes to Hear", "tv-series"),
+    ("tv-3", "Find a Show by Genre and Decade", "tv-search"),
+]
 
 
 def clean_status(img):
@@ -79,6 +86,19 @@ def phones(raw, out):
         print("OK  ", path, os.path.getsize(path))
         done.append(path)
     return done
+
+
+def tvs(raw, out):
+    for name, caption, screen in TV_PLAY_SET:
+        p = os.path.join(raw, f"{screen}.png")
+        if not os.path.exists(p):
+            print("SKIP", name, "missing raw frame")
+            continue
+        img = S.compose_wide(1920, 1080, caption, [(None, Image.open(p).convert("RGB"))], "wide")
+        path = os.path.join(out, f"{name}.png")
+        img.save(path, "PNG")
+        verify(path, 1920, 1080)
+        print("OK  ", path, os.path.getsize(path))
 
 
 # ── feature graphics ─────────────────────────────────────────────────────────
@@ -203,6 +223,7 @@ def main():
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     phones(a.raw, a.out)
+    tvs(a.raw, a.out)
     features(a.out)
 
 
