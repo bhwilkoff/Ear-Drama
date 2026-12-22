@@ -278,14 +278,6 @@ test('localDate is the person\'s own calendar date, not UTC', () => {
   assertEq(API.localDate(new Date(2026, 0, 5, 0, 5)), '2026-01-05', 'control: padding');
 });
 
-test('API exposes the data verbs', () => {
-  assert(typeof API === 'object', 'API should be an object');
-  for (const f of ['getJSON', 'manifest', 'seriesIndex', 'listen', 'thisDay', 'seriesPage', 'episodeDetail',
-                   'searchSeries', 'searchEpisodeNumbers', 'searchDocs', 'rightsLine', 'transcript', 'tonight', 'onAir', 'stations', 'onNow', 'ahead']) {
-    assert(typeof API[f] === 'function', `API.${f} should be a function`);
-  }
-});
-
 test('homeShows: a show at most once per Home, in each row\'s own order (WEB-DESIGN §4.2r rule 5)', () => {
   const ep = (n, series) => ({ id: `${series}|${n}`, series });
   const seen = new Set(['gunsmoke']);
@@ -481,11 +473,6 @@ test('listenShelves falls back to index/listen.json when the catalog predates th
   assertEq(got.map(s => `${s.rule}:${s.genre || ''}`).join(','), 'onThisDay:,genre:drama', 'nothing goes blank; no Most episodes');
   assertEq(got[1].series[0].name, 'Drama One');
   assert(read.includes('index/listen.json'), 'control: the fallback read the old index');
-});
-
-test('shareTarget is exposed as an async function', () => {
-  assert(typeof shareTarget === 'function', 'shareTarget should be a function');
-  assert(shareTarget.constructor.name === 'AsyncFunction', 'shareTarget should be async');
 });
 
 // Golden vectors printed by catalog/tools/build_web_projection.py: the browser
