@@ -1,5 +1,42 @@
 # Where each rule in AGENTS.md went
 
+`AGENTS.md` was cut twice. This page is the record of both, so no rule is
+lost: the December 2026 split first, then the October 2026 move.
+
+## December 22, 2026: the shared method left for `docs/AGENT-RULES.md`
+
+`AGENTS.md` was 23,971 bytes, most of it the same in every app. Now
+`AGENTS.md` holds only what is true of one app, `docs/AGENT-RULES.md` holds
+the method and is synced to every app, and `tools/test_agent_rules.py` keeps
+the first under 8,000 bytes and keeps the two from repeating each other.
+
+| Section of the old file | Now |
+|---|---|
+| A fresh copy; Why we build; What this app does | `AGENTS.md` |
+| Run `learning-orientation-design` first; write, play, publish; propose, don't decide | `docs/AGENT-RULES.md`, "The order of a change" |
+| The skill table | Each skill's own description, and `.claude/skills/README.md`, which lists every one by stage |
+| Where each platform's rules live | `AGENTS.md`, "Platforms", and `docs/AGENT-RULES.md` for `design-system.md` and `shared-data.md` |
+| Hard rules on every platform | `docs/AGENT-RULES.md`, "Hard rules in the code"; the version file is in `AGENTS.md` |
+| Debugging philosophy | `docs/AGENT-RULES.md`, "When something is broken"; the door files are in `docs/AUTONOMOUS-FLEET-TESTING.md` section 3; Compose previews and Roborazzi moved to `docs/platforms/android.md` |
+| One simulator or emulator at a time | Replaced. The owner, December 22, 2026: none on their computer; cloud CI may run them |
+| Platform set; when tvOS and macOS earn their place | `AGENTS.md`, "Platforms" |
+| Feature parity, not design consistency; `PARITY.md` | `docs/AGENT-RULES.md`, "Design"; the ledger, the guard, and the floors row are in `cross-platform-parity-discipline` and `docs/templates/PORT-PARITY-LEDGER-template.md` |
+| Shared design system | `docs/platforms/design-system.md` in full; the rules in `docs/AGENT-RULES.md`, "Design"; the generator in `AGENTS.md` |
+| Binding design docs | `docs/AGENT-RULES.md`, "Design"; the workflow is in `binding-design-doc-discipline`; the iPad and feature docs are in `docs/templates/` |
+| Shared data | `docs/platforms/shared-data.md` in full; the rule in `docs/AGENT-RULES.md` |
+| Automation, CI, and verification | `docs/AGENT-RULES.md`, "Data and unattended work"; cloud submission and media playback are named in `AGENTS.md` |
+| How we collaborate | `docs/AGENT-RULES.md`, "What to write down" and "The order of a change" |
+| Standing instructions | `docs/AGENT-RULES.md`, by subject; the size rule is in `AGENTS.md` |
+| Current state | `AGENTS.md` |
+
+The test paragraph in `docs/AGENT-RULES.md` is new, from the owner's words
+the same day.
+
+## October 3, 2026: the platform detail left for `docs/platforms/`
+
+What follows is that day's record as it was written. Where it says a rule was
+"kept" in `AGENTS.md`, the table above says where it is now.
+
 On October 3, 2026, `AGENTS.md` was 49,871 bytes, and Antigravity, which
 stops reading any rule file at 24,000 bytes, saw only its first half
 (`docs/research/gemini-and-other-agents.md`). Ben decided that day that
@@ -73,9 +110,9 @@ wording, with the examples, is in the linked page.
 | 2. Isolate layers; the bug is where output diverges | Kept |
 | 3. `print` / `console.log` / `Log.d`, not `os.Logger` | Kept |
 | 4. Temporary visual overlay for invisible UI bugs, doubly on tvOS | Kept |
-| 5. Offline sim for visual and 3D bugs; Roborazzi on Android; Node DOM shim on the web; headless Chrome's timer distortion | Kept |
+| 5. Offline sim for visual and 3D bugs; Roborazzi on Android; Node DOM shim on the web; headless Chrome's timer distortion | Kept, short (December 12, 2026): the web detail is in `web-platform-patterns` (Node DOM shim, `--virtual-time-budget` distorts timers and AbortSignal) |
 | 6. Env-gated permanent diagnostics; remove one-offs | Kept |
-| 7. Launch doors for known states; their files; names from `tools/app_config.py` | Kept |
+| 7. Launch doors for known states; their files; names from `tools/app_config.py` | Kept, short (December 12, 2026): the per-platform files (`LaunchDoors.swift`, `LaunchDoors.kt`, `LaunchHooks.cs`, web `?view=`/`?item=`/`?mute=1`) are in `docs/AUTONOMOUS-FLEET-TESTING.md` section 3 |
 | 3+ iterations of "still broken": `3d-feature-debug-loop` | Kept |
 | One simulator or emulator at a time; real-device check for filesystem, entitlements, sync | Kept |
 
@@ -86,7 +123,7 @@ wording, with the examples, is in the linked page.
 | Fill in what the app does | Kept |
 | Five core platforms, the optional ones; note equivalent work in SCRATCHPAD.md, update PARITY.md | Kept |
 | Feature parity, not design consistency | Kept |
-| Decide the platform set in M0, record it; when tvOS and macOS earn their place | Kept |
+| The owner decides the platform set when a second platform comes up (stage 02 or 03), recorded; when tvOS and macOS earn their place | Kept, reworded 2026-11-12 for fresh copies |
 | A skipped platform is a 🚫 column with a reason | Kept |
 
 ### Web app
@@ -183,7 +220,7 @@ the full ship command.
 |---|---|
 | The memory ratchet: corrections and confirmations with a Why line, project state with a date, an index | Kept |
 | Fix the doc first, then the feature | Kept |
-| Trust but verify subagent summaries | Kept |
+| Trust but verify subagent summaries | Kept; December 12, 2026 added: subagents stay out of the owner's browser tabs |
 | Auto-pace decisiveness | Kept |
 | Verify before declaring done; rebuild every platform after a shared file changes | Kept |
 | Show the evidence, not the claim (the command and what it returned, or a screenshot) | Added October 7, 2026, from both tools' docs (`docs/research/curriculum/03-claude-code-and-antigravity.md`) |
@@ -207,6 +244,8 @@ on the website only, one spelling locale, cross-platform parity, and
 | `SCRATCHPAD.md`, `DECISIONS.md`, `PARITY.md` | Kept |
 | Cloud submission, CI, loops, harnesses, TV stores, Windows docs | Under "Automation, CI, and verification" and "Where each platform's rules live" |
 | Humans start at `docs/path/` and `COURSE.md` | Kept |
+| Presenting in a physical room | `docs/platforms/in-room.md` and the `in-room-presenting` skill; one table row and one bullet here (December 12, 2026: to make room, the web and Apple pointers lost their summaries and two automation bullets were shortened; the pages carry that detail; December 13, 2026: the rehearsal, hibernation, quiz, and first-run rules went to the page, the skill, and Decision 059, none to this file) |
+| Running several apps from one template (the fleet) | `docs/FLEET.md` and the `app-fleet-stewardship` skill; one table row under 06 here (December 17, 2026: to make room, the skills intro was tightened, "research agents" left the three-strikes sentence (the `3d-feature-debug-loop` skill carries it), "Not on day 1" left the design-doc paragraph ("past ~5 views" already says it), and the humans' pointer was shortened; no rule moved) |
 
 ## The short version, for small models
 
@@ -221,7 +260,7 @@ grows past 4,000 bytes or stops pointing to `AGENTS.md`.
 
 ## When you add a rule
 
-Ask whether it holds on every platform. If it does, it belongs in
-`AGENTS.md`, and the byte count is the cost to weigh. If it holds on one
-platform, it belongs in that platform's page in `docs/platforms/`, and
-`AGENTS.md` already points there.
+A rule for every app goes in `docs/AGENT-RULES.md`, and the byte count is the
+cost to weigh, because every session in every app loads it. A rule for one
+platform goes in that platform's page in `docs/platforms/`. A rule true of
+one app goes in that app's `AGENTS.md`.
