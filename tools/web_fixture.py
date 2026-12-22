@@ -6,7 +6,7 @@ tools/make_web_fixture.py, served on a loopback port with the catalog's own path
 
     base(argv)  the data URL a gate puts in <meta name="ed-data">: the fixture, or the live site with `--live`
     LIVE        True with `--live` on the command line or ED_WEB_LIVE=1 (a human checking the real data)
-    DAY         the fixture's own "today" (a date key of tonight.json); gates that need a day read this
+    today()     the fixture's own "today" (a date key of tonight.json); gates that need its recorded evening read this
 """
 import datetime, functools, http.server, json, os, re, sys, threading, zoneinfo
 
@@ -63,9 +63,14 @@ class _Handler(http.server.SimpleHTTPRequestHandler):
 SNAPSHOT_DAY = datetime.date(2026, 12, 19)
 
 
+def today():
+    """The date key the snapshot's day is moved to: today in New York."""
+    return datetime.datetime.now(zoneinfo.ZoneInfo('America/New_York')).date().isoformat()
+
+
 def _moved(path):
     """The snapshot's 2026 dates, moved by whole days so the snapshot's day is today in New York."""
-    delta = (datetime.datetime.now(zoneinfo.ZoneInfo('America/New_York')).date() - SNAPSHOT_DAY).days
+    delta = (datetime.date.fromisoformat(today()) - SNAPSHOT_DAY).days
     text = open(path).read()
     if delta:
         text = re.sub(r'2026-\d\d-\d\d', lambda m: str(datetime.date.fromisoformat(m.group(0)) + datetime.timedelta(days=delta)), text)
