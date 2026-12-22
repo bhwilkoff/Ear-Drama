@@ -2061,7 +2061,8 @@ the data; the "No credits" header is a client line; `serial` as a format is a de
 *Date: 2026-12-21*
 
 **Rule**: an Ogg or Opus file that archive.org derived (`source` derivative) from a differently named file of the same
-item, where that file is one we serve, is not its own episode or copy (`build_db.pick_files`). The series
+item, where that file is one we serve, is not its own episode or copy (`build_db.stale_leftovers`, removed by
+`drop_leftovers` after the series-level judgements). The series
 `goldenageofcomedy` is held in `editorial/held_series.json`.
 
 **Why**: the owner asked whether the Ogg-only episodes Apple cannot open could be converted and reuploaded. Nothing
@@ -2072,4 +2073,6 @@ only episode 50: its other ten tracks are the same album, and the twelfth episod
 from another item.
 
 **How to apply**: read a file's `original` before counting an Ogg as a recording. An Ogg whose original is missing, is
-a format we do not serve (FLAC, WMA), or is an upload itself still stands.
+a format we do not serve (FLAC, WMA), or is an upload itself still stands. Do not drop them earlier: the first
+build did, and SF68 (South African, hidden by 006) surfaced with 39 episodes, because half its files naming
+Springbok Radio had been counted with the leftovers among them. That share counting every file is fragile.

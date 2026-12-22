@@ -277,7 +277,8 @@ check("control: an Ogg copy still leads when it is the only complete one",
 def af(name, fmt, source="original", original=None):
     return {"name": name, "format": fmt, "source": source, "original": original, "size": "6000000", "length": "855.95"}
 def names(files):
-    return sorted(f["name"] for f in B.pick_files(files))
+    stale = B.stale_leftovers(files)
+    return sorted(f["name"] for f in B.pick_files(files) if f["name"] not in stale)
 check("stale derivative: an Ogg of a differently named served MP3 is not an episode",
       names([af("1954-02-16 - Part 2.mp3", "VBR MP3"),
              af("1954-01-04 - Part 1.ogg", "Ogg Vorbis", "derivative", "1954-02-16 - Part 2.mp3")]),
@@ -291,6 +292,14 @@ check("control: an Ogg of a FLAC, which is not served, stays",
       names([af("disc.flac", "Flac"), af("side1.ogg", "Ogg Vorbis", "derivative", "disc.flac")]), ["side1.ogg"])
 check("control: an uploaded Ogg stays", names([af("a.mp3", "VBR MP3"), af("b.ogg", "Ogg Vorbis", "original", "a.mp3")]),
       ["a.mp3", "b.ogg"])
+# The leftovers leave after the series-level judgements, which count every file an item holds (SF68).
+def ep(i, *recs):
+    return {"id": i, "recordings": [{"stale": x} for x in recs]}
+eps = {e["id"]: e for e in (ep("a|1", True), ep("a|2", True, False), ep("b|1", True), ep("c|1"))}
+series = {"a": [eps["a|1"], eps["a|2"]], "b": [eps["b|1"]], "c": [eps["c|1"]]}
+B.drop_leftovers(eps, series)
+check("leftovers: an episode that was only leftovers goes, with its empty series",
+      (sorted(eps), sorted(series), len(eps["a|2"]["recordings"])), (["a|2", "c|1"], ["a", "c"], 1))
 
 # A compilation file is not a copy of one episode (Q1, 2026-10-29): five serial parts in one 73-minute file.
 arc = [copy("a", 875, otrr=True), copy("b", 875), copy("c", 4365, kbps=320), copy("d", 877)]
