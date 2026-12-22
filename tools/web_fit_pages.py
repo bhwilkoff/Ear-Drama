@@ -38,11 +38,11 @@ ZONE = 'America/Denver'
 
 
 def after_the_evening():
-    """An instant (ISO, UTC) a minute after today's published evening ends, for the harness's ?now= door. Today is the
-    day in ZONE, and the browser is pinned to ZONE, so the page and this agree on which evening is tonight on any runner."""
-    import datetime, urllib.request, zoneinfo
-    today = datetime.datetime.now(zoneinfo.ZoneInfo(ZONE)).strftime('%Y-%m-%d')
-    day = web_fixture.get('tonight.json')['days'][today]
+    """An instant (ISO, UTC) a minute after the fixture's recorded evening ends, for the harness's ?now= door. The day
+    is web_fixture.today() (New York, where the fixture moves its dates): only that evening's episodes are recorded,
+    so the browser's own zone must not pick the day (from 10 PM to midnight in Denver it picked the evening before)."""
+    import datetime
+    day = web_fixture.get('tonight.json')['days'][web_fixture.today()]
     last = max(datetime.datetime.fromisoformat(s['utc_end'].replace('Z', '+00:00')) for s in day['slots'])
     return (last + datetime.timedelta(minutes=1)).strftime('%Y-%m-%dT%H:%M:%SZ')
 
