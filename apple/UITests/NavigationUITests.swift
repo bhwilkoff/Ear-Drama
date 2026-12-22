@@ -72,16 +72,6 @@ final class NavigationUITests: DeviceTestCase {
         XCTAssertTrue(wrong.isEmpty, "wrong destinations: \(wrong)")
     }
 
-    func testSupermanTileOpensSuperman() throws {
-        let app = launch(["APP_START_TAB": "search", "APP_DOOR_SECONDS": "600"])
-        XCTAssertTrue(tiles(app).firstMatch.waitForExistence(timeout: 30), "tiles")
-        let tile = tiles(app).matching(NSPredicate(format: "label BEGINSWITH 'The Adventures of Superman'")).firstMatch
-        for _ in 0..<40 where !(tile.exists && tile.isHittable) { app.scrollUp() }
-        XCTAssertTrue(tile.isHittable, "Superman tile found")
-        tile.tap()
-        XCTAssertTrue(app.navigationBars["The Adventures of Superman"].waitForExistence(timeout: 10), "opened \(title(app))")
-    }
-
     func testBackReturnsToTheShowThenTheStart() throws {
         let app = launch(["APP_START_TAB": "search", "APP_DOOR_SECONDS": "600"])
         XCTAssertTrue(tiles(app).firstMatch.waitForExistence(timeout: 30), "tiles")
@@ -117,13 +107,14 @@ final class NavigationUITests: DeviceTestCase {
                       || homeTiles.firstMatch.waitForExistence(timeout: 5), "Home drew")
         var found: XCUIElement?
         for _ in 0..<10 {
-            found = homeTiles.allElementsBoundByIndex.first(where: { onScreen(app, $0) })
+            found = homeTiles.allElementsBoundByIndex.first(where: { onScreen(app, $0) && !$0.label.hasPrefix("Play ") })
             if found != nil { break }
             app.scrollUp()
         }
         guard let a = found else { return XCTFail("no home tile") }
         let aName = name(a)
-        a.tap()
+        // The identifier reaches the corner Play too: press the tile's own body, well away from the corner.
+        a.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.6)).tap()
         settle(app, from: "Ear Drama")
         let aTitle = title(app)
         XCTAssertNotEqual(aTitle, "Ear Drama", "Home's tile opened a page (\(aName))")

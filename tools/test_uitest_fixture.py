@@ -34,7 +34,7 @@ def build(path, n=6):
         db.execute("INSERT INTO series VALUES (?, ?, 1, NULL, NULL, NULL, NULL)", (f"lv{i}", "A Very Long Name " * 5))
         for j, (lo, tag) in enumerate([(1800, "long"), (120, "short")]):
             eid = f"rich{i}|19{50 + j}-01-0{i + 1}"
-            db.execute("INSERT INTO episodes VALUES (?, ?, '1950-01-01', ?, ?, 'unclaimed', NULL)",
+            db.execute("INSERT INTO episodes VALUES (?, ?, '1950-01-01', ?, ?, 'clean', NULL)",
                        (eid, f"rich{i}", f"The {tag.title()} Night {chr(65 + i)}", lo))
             db.execute("INSERT INTO recordings VALUES (?, 0, ?, 0)", (eid, lo))
     # Shapes the picker must refuse: a duplicated title, digits, a hidden episode, a partial recording.

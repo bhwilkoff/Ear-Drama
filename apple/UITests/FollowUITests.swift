@@ -30,7 +30,7 @@ final class FollowUITests: DeviceTestCase {
         shot(app, "01-followed")
         app.terminate()
 
-        let library = launch(["APP_START_TAB": "library", "APP_DOOR_SECONDS": "300"])
+        let library = launch(["APP_START_TAB": "library", "APP_LIBRARY_SIDE": "listening", "APP_DOOR_SECONDS": "300"])
         XCTAssertTrue(libraryLoaded(library), "Library loaded")
         XCTAssertTrue(scrollTo(library.staticTexts["Shows you follow"], in: library), "Shows you follow in Library")
         let tile = seriesTile(library)
@@ -45,7 +45,7 @@ final class FollowUITests: DeviceTestCase {
         XCTAssertTrue(library.buttons["Follow"].waitForExistence(timeout: 5), "unfollowed")
         library.terminate()
 
-        let after = launch(["APP_START_TAB": "library", "APP_DOOR_SECONDS": "300"])
+        let after = launch(["APP_START_TAB": "library", "APP_LIBRARY_SIDE": "listening", "APP_DOOR_SECONDS": "300"])
         XCTAssertTrue(libraryLoaded(after), "Library loaded")
         XCTAssertFalse(scrollTo(after.staticTexts["Shows you follow"], in: after, swipes: 3), "Shows you follow gone")
         shot(after, "03-unfollowed")

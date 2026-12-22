@@ -5,7 +5,7 @@ import XCTest
 final class EmptyStateUITests: DeviceTestCase {
     /// An empty Library keeps Account and the site pages, and Search opens Search (Decision 092).
     func testEmptyLibraryKeepsAccountAndBrowses() throws {
-        let app = launch(["APP_START_TAB": "library", "APP_EMPTY_LIBRARY": "1", "APP_DOOR_SECONDS": "60"])
+        let app = launch(["APP_START_TAB": "library", "APP_LIBRARY_SIDE": "listening", "APP_EMPTY_LIBRARY": "1", "APP_DOOR_SECONDS": "60"])
         XCTAssertTrue(text(app, matching: "Nothing played yet").waitForExistence(timeout: 25), "the empty state")
         XCTAssertTrue(text(app, matching: "^Account").waitForExistence(timeout: 5), "the Account row under it")
         let about = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "About Ear Drama")).firstMatch
@@ -17,7 +17,7 @@ final class EmptyStateUITests: DeviceTestCase {
         let browse = hittable(app, "empty-action")
         XCTAssertTrue(browse.waitForExistence(timeout: 5), "the Search action")
         browse.tap()
-        XCTAssertTrue(text(app, matching: "Genre|Decade").waitForExistence(timeout: 15), "Search opened with its filters")
+        XCTAssertTrue(text(app, matching: "Filters").waitForExistence(timeout: 15), "Search opened with its filters")
         shot(app, "empty-library-browse")
     }
 

@@ -13,7 +13,7 @@ final class DownloadsPlaceUITests: DeviceTestCase {
         XCTAssertTrue(wait(done, "exists == true", timeout: 120, "Downloaded"), "download finished")
         item.terminate()
 
-        let app = launch(["APP_START_TAB": "library", "APP_DOOR_SECONDS": "300"])
+        let app = launch(["APP_START_TAB": "library", "APP_LIBRARY_SIDE": "listening", "APP_DOOR_SECONDS": "300"])
         XCTAssertTrue(wait(app.navigationBars["Library"], "exists == true", timeout: 30, "Library"), "Library opened")
         let row = app.cells.containing(NSPredicate(format: "label CONTAINS 'Downloads'")).firstMatch
         XCTAssertTrue(reveal(row, in: app), "Downloads row in Library, clear of the bars")
