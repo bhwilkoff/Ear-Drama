@@ -68,6 +68,7 @@ import com.example.appname.ui.theme.Spacing
 import com.example.appname.ui.TvFocusMemory
 import com.example.appname.ui.tvFocusMark
 import com.example.appname.ui.tvRemember
+import com.example.appname.ui.LocalIsTelevision
 import kotlinx.coroutines.launch
 import com.example.appname.data.ItemLead
 import com.example.appname.data.labelItem
@@ -150,9 +151,14 @@ fun SeriesScreen(key: String, onBack: () -> Unit, onOpenEpisode: (String) -> Uni
             val list = rememberLazyListState()
             // Back from an episode: the row left may be far below the first screen, so it is scrolled to before the claim.
             val headItems = seriesHeadItems(series, seriesPage.seasons.size > 1)
+            // On a TV the first episode sits below the head: a lazy row that is not composed cannot take focus, and
+            // focus stayed on the rail. It is scrolled to before the claim, on a first visit with the head above kept.
+            val isTv = LocalIsTelevision.current
             LaunchedEffect(claimId) {
                 val at = rows.indexOfFirst { it.id == claimId }
-                if (left != null && claimId == left && at >= 0) list.scrollToItem(headItems + at)
+                if (at >= 0 && (isTv || (left != null && claimId == left))) {
+                    list.scrollToItem(headItems + at, if (claimId == left) 0 else -list.layoutInfo.viewportSize.height / 2)
+                }
             }
             ClaimTvFocus(firstRow, claimId)
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
