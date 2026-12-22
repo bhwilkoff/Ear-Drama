@@ -58,22 +58,26 @@ def sf(size, name=b"Semibold"):
 # ── the set: (file name, caption, [(label, raw screen)]) ─────────────────────
 # Slots 1-3 pair a listening screen with a making screen, so the two halves
 # carry equal weight in the three thumbnails most shoppers see.
+# 1.3.6 set (2026-12-21). Stations is out of every set this round: tonight's evening (1942) opened on "Not
+# surviving" and its shelf carried "Not in the catalog" (and on the TV it drew over Home); a Stations frame waits
+# for an evening that reads well. The Mac's first pane is Search: Mac Home leads with this Mac's own Resume and
+# Continue rows, which are the owner's listening.
 TOUCH_SET = [
     ("01-hear-and-make", "Hear Old Radio.\nMake New Drama.", [("LISTEN", "home"), ("MAKE", "record")]),
     ("02-play-and-record", "Press Play.\nThen Press Record.", [("LISTEN", "playing"), ("MAKE", "studio")]),
-    ("03-episodes-and-plays", "73,000 Episodes.\n800 Plays.", [("LISTEN", "series"), ("MAKE", "reader")]),
+    ("03-episodes-and-plays", "68,000 Episodes.\n800 Plays.", [("LISTEN", "series"), ("MAKE", "reader")]),
     ("04-hear-the-cast", "Rehearse With\nDevice Voices", [(None, "hear")]),
-    ("05-on-the-air", "A Real Evening\nof Radio, Rebuilt", [(None, "stations")]),
-    ("06-your-part", "Follow Your Part,\nLine by Line", [(None, "part")]),
-    ("07-sleep", "A Sleep Timer\nfor Bedtime", [(None, "sleep")]),
+    ("05-your-part", "Follow Your Part,\nLine by Line", [(None, "part")]),
+    ("06-sleep", "A Sleep Timer\nfor Bedtime", [(None, "sleep")]),
+    ("07-search", "Find a Show by\nGenre and Decade", [(None, "search")]),
 ]
 
+# One window per Mac frame: two side by side were unreadable at store size (read 2026-12-21).
 MAC_SET = [
-    ("01-hear-and-make", "Hear Old Radio. Make New Drama.", [("LISTEN", "home"), ("MAKE", "record")]),
-    ("02-play-and-record", "Press Play. Then Press Record.", [("LISTEN", "playing"), ("MAKE", "studio")]),
-    ("03-episodes-and-plays", "73,000 Episodes. 800 Plays.", [("LISTEN", "series"), ("MAKE", "reader")]),
-    ("04-on-the-air", "A Real Evening of Radio, Rebuilt", [(None, "stations")]),
-    ("05-your-part", "Follow Your Part, Line by Line", [(None, "part")]),
+    ("01-hear-and-make", "Hear Old Radio. Make New Drama.", [(None, "record")]),
+    ("02-play-and-record", "Press Play. Then Press Record.", [(None, "studio")]),
+    ("03-episodes-and-plays", "68,000 Episodes. 800 Plays.", [(None, "series")]),
+    ("04-your-part", "Follow Your Part, Line by Line", [(None, "part")]),
 ]
 
 # Apple TV has no reader or studio (PARITY): it plays, and reads along with
@@ -82,11 +86,15 @@ MAC_SET = [
 # door, a stand-in production (it also printed "Dec 31, 1969", 2026-11-16).
 TV_SET = [
     ("01-on-the-air", "Old-Time Radio, On the Air Tonight", [(None, "home")]),
-    ("02-series", "73,000 Episodes to Hear", [(None, "series")]),
+    ("02-series", "68,000 Episodes to Hear", [(None, "series")]),
     ("03-playing", "Lean Back and Listen", [(None, "playing")]),
-    ("04-stations", "A Real Evening of Radio, Rebuilt", [(None, "stations")]),
-    ("05-start-a-show", "Find a Show by Genre and Decade", [(None, "browse")]),
+    ("04-start-a-show", "Find a Show by Genre and Decade", [(None, "browse")]),
 ]
+# 1.3.6 (2026-12-21): Stations and a pushed series page drew over Home on Ben Bedroom (Home's Continue row showed
+# through), so Stations is out of the TV set until that is fixed, and the series frame keeps its header only.
+# Home keeps its hero: the Continue row under it is the device owner's own listening. Playing and Search lose a
+# row the screen edge cuts through.
+TV_KEEP_TOP = {"home": 0.69, "series": 0.532, "playing": 0.955, "browse": 0.9}
 
 # slot -> (raw device folder, width, height, kind, set)
 SLOTS = {
@@ -227,7 +235,10 @@ def label(canvas, text, cx, y, size):
 # removes chrome, never content.
 IPAD_SIDEBAR = 0.205
 DUO_STRIP = 0.076  # 216 of 2853 px: the strip's glass and its margin, measured on 1.0.135 frames
-IPAD_HAS_SIDEBAR = {"home", "record", "series", "playing", "stations", "sleep", "browse"}
+IPAD_HAS_SIDEBAR = {"home", "record", "series", "stations", "browse"}
+# Full-screen iPad screens whose right side is an empty pane on a new listener's device (Up next with no queue,
+# a cast with no part chosen): the frame keeps the left fraction, the real content, and drops the empty pane.
+IPAD_KEEP_LEFT = {"playing": 0.54, "sleep": 0.54, "hear": 0.49}
 
 
 def load(raw_dir, screen, device, paired=False):
@@ -235,6 +246,10 @@ def load(raw_dir, screen, device, paired=False):
     if not os.path.exists(p):
         return None
     img = Image.open(p).convert("RGB")
+    if device == "tv" and screen in TV_KEEP_TOP:
+        img = img.crop((0, 0, img.width, round(img.height * TV_KEEP_TOP[screen])))
+    if device == "ipad" and screen in IPAD_KEEP_LEFT:
+        img = img.crop((0, 0, round(img.width * IPAD_KEEP_LEFT[screen]), img.height))
     if device == "ipad" and paired:
         x0 = round(img.width * IPAD_SIDEBAR) if screen in IPAD_HAS_SIDEBAR else 0
         return img.crop((x0, STATUS["ipad"]["band"], img.width, img.height))
@@ -298,7 +313,8 @@ def compose_wide(W, H, caption, panes, kind):
         shot = fit(panes[0][1], W - 2 * margin, H - top - margin)
         r = round(shot.width * 0.012)
         rr = rounded(shot, r)
-        c.paste(rr, ((W - shot.width) // 2, top), rr)
+        # A cropped (short) frame sits in the middle of the space under the caption, not against it.
+        c.paste(rr, ((W - shot.width) // 2, top + (H - top - margin - shot.height) // 2), rr)
         return c
     lab_size = round(H * 0.022)
     top += round(lab_size * 1.6)
@@ -430,7 +446,7 @@ def verify(path, W, H):
         sys.exit(f"FAIL {path}: mode {im.mode} (no alpha allowed)")
     small = im.resize((48, 48))
     counts = {}
-    for p in small.get_flattened_data():
+    for p in getattr(small, "get_flattened_data", small.getdata)():
         counts[p] = counts.get(p, 0) + 1
     if max(counts.values()) / (48 * 48) > 0.97:
         sys.exit(f"FAIL {path}: one flat color (blank frame)")
