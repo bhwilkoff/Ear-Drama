@@ -14,8 +14,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  runner:
+    uses: bhwilkoff/UniversalAppTemplate/.github/workflows/reusable-apple-runner.yml@main
+
   build:
-    runs-on: xcode-27
+    needs: runner
+    runs-on: ${{ needs.runner.outputs.label }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -23,12 +27,7 @@ jobs:
         dest: ['generic/platform=iOS', 'generic/platform=macOS', 'generic/platform=tvOS']
     steps:
       - uses: actions/checkout@v5
-      - name: Select a released Xcode
-        run: |
-          XC="$(ls -d /Applications/Xcode_27.*.app 2>/dev/null | grep -iv beta | sort -V | tail -1)"
-          [ -n "$XC" ] || XC="$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -iv beta | sort -V | tail -1)"
-          sudo xcode-select -s "$XC"
-          echo "DEVELOPER_DIR=$XC/Contents/Developer" >> "$GITHUB_ENV"
+      - uses: bhwilkoff/UniversalAppTemplate/.github/actions/select-xcode@main
       - name: Generate the project
         run: |
           command -v xcodegen >/dev/null || brew install xcodegen
