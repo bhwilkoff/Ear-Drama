@@ -36,6 +36,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.appname.ui.ClaimTvFocus
+import com.example.appname.ui.LocalIsTelevision
 import com.example.appname.ui.EmptyMessage
 import com.example.appname.ui.EpisodeListItem
 import com.example.appname.data.PersonShows
@@ -103,13 +104,17 @@ fun PersonScreen(id: String, onBack: () -> Unit, onOpenEpisode: (String) -> Unit
             val ids = groups.flatMap { g -> g.episodes.map { it.episode.id } }
             val firstId = TvFocusMemory.claim(left, ids)
             val list = rememberLazyListState()
-            // Back from an episode: the row left may be far below the first screen, so it is scrolled to before the claim.
+            // The row to claim may be below the first screen (the row left, or the first episode under the head and the
+            // shows): a lazy row that is not composed cannot take focus, so on a TV it is scrolled to before the claim.
+            val isTv = LocalIsTelevision.current
             LaunchedEffect(firstId) {
-                if (left == null || firstId != left) return@LaunchedEffect
+                if (firstId == null || (!isTv && firstId != left)) return@LaunchedEffect
+                // A first visit keeps what sits above the row on screen; a return puts the row at the top.
+                val lower = if (firstId == left) 0 else -list.layoutInfo.viewportSize.height / 2
                 var at = 1 + (if (groups.size > 1) 1 else 0) + (if (personPage.episodes.size > 1) 1 else 0)
                 for (g in groups) {
                     val i = g.episodes.indexOfFirst { it.episode.id == firstId }
-                    if (i >= 0) { list.scrollToItem(at + 1 + i); return@LaunchedEffect }
+                    if (i >= 0) { list.scrollToItem(at + 1 + i, lower); return@LaunchedEffect }
                     at += 1 + g.episodes.size
                 }
             }
