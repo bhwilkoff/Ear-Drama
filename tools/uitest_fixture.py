@@ -40,6 +40,7 @@ MAX_AGE_S = 12 * 3600
 # A title the tests can find by its words: letters, apostrophes and spaces only (no digits, which
 # displayTitle may spell as a date), at least two words, unique in the catalog.
 TITLE_RX = re.compile(r"^[A-Za-z][A-Za-z' ]{6,38}[A-Za-z]$")
+CLEAN_TITLE_RX = re.compile(r"^[A-Za-z][A-Za-z' -]{6,60}[A-Za-z]$")
 NAME_RX = re.compile(r"^[A-Za-z][A-Za-z' &.-]{2,38}[A-Za-z.]$")
 
 FIELDS = ("long", "longTitle", "series", "seriesName", "short", "shortTitle",
@@ -61,16 +62,26 @@ def fetch(dest=CACHE, url=RELEASE_URL, max_age=MAX_AGE_S):
     return dest
 
 
-def _episode_pool(db, lo, hi):
+def _episode_pool(db, lo, hi, rights=("clean", "unclaimed")):
+    """Shape-checked episodes. A clean-only pool (Decision 071: only clean episodes download) is the
+    LibriVox readings and speeches, which have no air date and sit in small series, so those two checks
+    and the name check relax; the title stays plain ASCII words the tests can find."""
+    only_clean = tuple(rights) == ("clean",)
     rows = db.execute(
         """SELECT e.id, e.title, s.key, s.name FROM episodes e JOIN series s ON s.key = e.series_key
-           WHERE e.length_s BETWEEN ? AND ? AND e.rights IN ('clean', 'unclaimed') AND e.no_recommend IS NULL
-             AND e.air_date IS NOT NULL AND e.title IS NOT NULL AND s.episodes >= 10
+           WHERE e.length_s BETWEEN ? AND ? AND e.rights IN (%s) AND e.no_recommend IS NULL
+             AND e.title IS NOT NULL %s
              AND EXISTS (SELECT 1 FROM recordings r WHERE r.episode_id = e.id AND r.rank = 0 AND r.partial = 0
                          AND r.length_s BETWEEN e.length_s * 0.9 AND e.length_s * 1.1)
-           ORDER BY e.id""", (lo, hi)).fetchall()
+           ORDER BY e.id""" % (", ".join(f"'{r}'" for r in rights),
+                               "" if only_clean else "AND e.air_date IS NOT NULL AND s.episodes >= 10"),
+        (lo, hi)).fetchall()
     out = []
     for eid, title, key, name in rows:
+        if only_clean:
+            if CLEAN_TITLE_RX.match(title):
+                out.append((eid, title, key, name))
+            continue
         if not (TITLE_RX.match(title) and " " in title and NAME_RX.match(name)):
             continue
         if title.lower() == name.lower() or name.lower() in title.lower():
@@ -91,8 +102,8 @@ def pick(db_path, seed):
     db = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
     rng = random.Random(seed)
 
-    def choose_episode(lo, hi, avoid=()):
-        pool = [p for p in _episode_pool(db, lo, hi) if p[2] not in avoid]
+    def choose_episode(lo, hi, avoid=(), rights=("clean", "unclaimed")):
+        pool = [p for p in _episode_pool(db, lo, hi, rights) if p[2] not in avoid]
         rng.shuffle(pool)
         for p in pool:
             if _unique_title(db, p[1]):
@@ -106,7 +117,8 @@ def pick(db_path, seed):
         return rng.choice(pool)
 
     long_ = choose_episode(1500, 2100)
-    short = choose_episode(60, 240, avoid={long_[2]})
+    # Only a clean episode offers Download (Decision 071): the download and action-row tests need the control.
+    short = choose_episode(60, 240, avoid={long_[2]}, rights=("clean",))
     pictured = {k for (k,) in db.execute("SELECT key FROM series WHERE picture IS NOT NULL")}
     faced_pool = [p for p in _episode_pool(db, 1500, 2100) if p[2] in pictured and _unique_title(db, p[1])]
     if not faced_pool:

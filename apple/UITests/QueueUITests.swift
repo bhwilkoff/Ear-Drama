@@ -28,7 +28,7 @@ final class QueueUITests: DeviceTestCase {
         enqueue(Fixture.long)
         enqueue(Fixture.short)
 
-        let app = launch(["APP_START_TAB": "library", "APP_DOOR_SECONDS": "300"])
+        let app = launch(["APP_START_TAB": "library", "APP_LIBRARY_SIDE": "listening", "APP_DOOR_SECONDS": "300"])
         XCTAssertTrue(app.staticTexts["Up next"].waitForExistence(timeout: 20), "Up next section in Library")
         let first = row(app, Fixture.longTitle)
         XCTAssertTrue(first.waitForExistence(timeout: 10), "queued row")

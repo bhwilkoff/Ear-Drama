@@ -85,29 +85,39 @@ final class LayoutSweepUITests: DeviceTestCase {
     /// a taken part's studio gate. Nothing is recorded: Start Recording is never pressed. The production
     /// made here is deleted again.
     func testCreate() {
-        let app = tab("record")
+        // Scratch: a production made here and deleted again never touches the owner's own (as MakeFlowUITests).
+        let app = tab("record", ["APP_SCRATCH": "1"])
         sweep(app, "create-record", pages: 3)
         for _ in 0..<3 { app.swipeDown(velocity: .fast) }
-        let tile = app.buttons.matching(identifier: "play-tile").firstMatch
-        for _ in 0..<8 where !(tile.exists && tile.isHittable) { app.scrollUp() }
-        XCTAssertTrue(tile.waitForExistence(timeout: 20) && tile.isHittable, "a play tile on Record")
-        tile.tap(); sleep(3)
+        // The identifier reaches the corner Read button too: take a tile's own body, and press it away from the
+        // corner once it is clear of the bars (a tile under the tab bar has a centre the bar receives).
+        let tiles = app.buttons.matching(identifier: "play-tile").matching(NSPredicate(format: "NOT label BEGINSWITH 'Read '"))
+        func clear() -> XCUIElement? {
+            tiles.allElementsBoundByIndex.first {
+                let f = $0.frame
+                return $0.exists && f.minY > 160 && f.maxY < app.frame.height - 130 && f.minX >= 0 && f.maxX <= app.frame.width
+            }
+        }
+        _ = tiles.firstMatch.waitForExistence(timeout: 20)
+        for _ in 0..<8 where clear() == nil { app.scrollUp() }
+        guard let tile = clear() else { return XCTFail("a play tile on Record, clear of the bars") }
+        tile.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap(); sleep(3)
         sweep(app, "create-script", pages: 4)
         for _ in 0..<4 { app.scrollDown() }
         let start = app.buttons["Record This"]
         XCTAssertTrue(start.waitForExistence(timeout: 5), "Record This")
         start.tap(); sleep(3)
         sweep(app, "create-cast", pages: 6)
-        // A part is taken from its card ("Take part", then a name in the alert), which opens the script reader
+        // A part is taken from its card ("Take Part", then a name in the alert), which opens the script reader
         // with the studio dock at its gate ("Start Recording", or the account a second production needs). Start
         // is never pressed: the microphone is asked for there, and nothing is recorded. Close returns to the
         // production. (A bare "Record" query matched the Record tab and left the production, 2026-11-23.)
-        let take = app.buttons["Take part"].firstMatch
+        let take = app.buttons["Take Part"].firstMatch
         for _ in 0..<6 where !(take.exists && take.isHittable) { app.scrollUp() }
         XCTAssertTrue(take.waitForExistence(timeout: 5) && take.isHittable, "Take part on a part's card")
         take.tap()
         let name = app.alerts.textFields.firstMatch
-        if name.waitForExistence(timeout: 3) { name.tap(); name.typeText("Sweep") }
+        if name.waitForExistence(timeout: 3) { name.typeText("Sweep") }
         let confirm = app.alerts.buttons["Take Part"]
         XCTAssertTrue(confirm.waitForExistence(timeout: 3), "the Take this part alert")
         confirm.tap(); sleep(3)
@@ -215,7 +225,8 @@ final class LayoutSweepUITests: DeviceTestCase {
     }
 
     func testActionRowsAreCentered() {
-        let ep = launch(["APP_START_ITEM": Fixture.long, "APP_DOOR_SECONDS": "300"])
+        // Download shows only on a clean episode (Decision 071), which Fixture.short always is.
+        let ep = launch(["APP_START_ITEM": Fixture.short, "APP_DOOR_SECONDS": "300"])
         sleep(8)
         shot(ep, "actions-episode")
         assertCentered(ep, ["Play", "Add to queue", "Download", "Share"], "episode")

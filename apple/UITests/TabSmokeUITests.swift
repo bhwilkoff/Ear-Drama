@@ -11,11 +11,11 @@ final class TabSmokeUITests: DeviceTestCase {
     }
 
     func testHome() { check("home", "Listen Live|All Stations|Start a show|Continue") }
-    func testRecord() { check("record", "Today.s play|Voices|Plays|Yours") }
+    func testRecord() { check("record", "Today.s Scene|Try a Line|Join") }
     /// Stations and Surprise are Home's pushes (Decision 075): their doors open Home, then the screen.
     func testStations() { check("stations", "Tonight in") }
     func testSurprise() { check("surprise", "An episode|An evening") }
-    /// Search holds Browse's filters under its field (Decision 092).
-    func testSearch() { check("search", "Genre|Decade") }
+    /// Search holds Browse's filters behind its Filters button (Decision 092).
+    func testSearch() { check("search", "Filters") }
     func testLibrary() { check("library", "Nothing played yet|Up next|Shows you follow|History|Downloads|Account and preferences") }
 }
