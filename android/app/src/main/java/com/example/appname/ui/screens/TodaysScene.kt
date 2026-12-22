@@ -228,7 +228,7 @@ private fun SceneCard(
                     modifier = Modifier.tvFocusMark(),
                 ) { Text(if (hearing != null) "Stop" else "Hear it", maxLines = 1) }
             }
-            FoldButton(Icons.AutoMirrored.Outlined.MenuBook, "Read", fit.folded, { stop(); onRead(row.id) }, description = "Read ${row.title}")
+            FoldButton(Icons.AutoMirrored.Outlined.MenuBook, "Read", fit.folded, { stop(); onRead(row.id) }, description = "Read ${row.title}", contentColor = ink)
         }
     }
     if (wide) {

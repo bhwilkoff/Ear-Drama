@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -83,9 +84,15 @@ fun FoldButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     description: String = label,
+    /** The row's ink, so the button reads like its siblings on a colored ground; unspecified keeps the theme's. */
+    contentColor: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Unspecified,
 ) {
     if (folded) {
-        OutlinedIconButton(onClick, modifier.size(48.dp).tvFocusMark(CircleShape), enabled = enabled, border = ButtonDefaults.outlinedButtonBorder(enabled)) {
+        OutlinedIconButton(
+            onClick, modifier.size(48.dp).tvFocusMark(CircleShape), enabled = enabled, border = ButtonDefaults.outlinedButtonBorder(enabled),
+            colors = if (contentColor.isSpecified) androidx.compose.material3.IconButtonDefaults.outlinedIconButtonColors(contentColor = contentColor)
+            else androidx.compose.material3.IconButtonDefaults.outlinedIconButtonColors(),
+        ) {
             Icon(icon, contentDescription = description)
         }
     } else {
@@ -93,6 +100,7 @@ fun FoldButton(
             onClick,
             modifier.tvFocusMark().semantics { contentDescription = description },
             enabled = enabled,
+            colors = if (contentColor.isSpecified) ButtonDefaults.outlinedButtonColors(contentColor = contentColor) else ButtonDefaults.outlinedButtonColors(),
             contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
         ) {
             Icon(icon, contentDescription = null)
