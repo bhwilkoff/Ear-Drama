@@ -140,8 +140,10 @@ The common text is in `docs/WEB-DESIGN.md` and `docs/iOS-DESIGN.md`
   its preferred focus environment for that one update (`UIFocusSystem.requestFocusUpdate`). Focus in the content
   collapses the sidebar; the anchor then sets Home's FocusState to its default (§4.1h) and is never focusable again.
   Contract: **focus on Resume or Listen Live within 2 s of launch** (measured 0.87 to 1.02 s, Release, 5 runs). It
-  stands down at the first swipe, Menu press, focus that reached content another way, or 5 s. A launch into another
-  tab or a pushed page has no anchor and keeps the system's behavior. Neither the shape of the tab set (2, 3 or 4
+  stands down at the first swipe, Menu press, focus that reached content another way, or 5 s. A series page, an episode page,
+  Search and Library carry their own anchor, so a cold link lands in the page; a page without one keeps the
+  system's behavior. (`eardrama://radio` and
+  `stations` are not Apple links; Stations is reached from Home.) The episode page's button reads Resume on a half-heard episode, as the series page does. Neither the shape of the tab set (2, 3 or 4
   tabs, a `TabSection`, the Search role or none) changes the hold, and UIKit has no public tvOS sidebar: a
   `UITabBarController` with `UITab`s, even with a `UITabGroup`, draws the top tab bar (`Mode.tabSidebar` and `sidebar`
   are unavailable on tvOS; measured 2026-12-21, `docs/audit/2026-12/DEVICE-PASS-APPLE.md`).

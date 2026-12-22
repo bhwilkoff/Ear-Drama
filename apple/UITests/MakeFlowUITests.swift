@@ -67,7 +67,7 @@ final class MakeFlowUITests: DeviceTestCase {
         take.tap()
         let name = app.textFields["Your name"]
         if name.waitForExistence(timeout: 5) {
-            name.tap(); name.typeText("Tester")
+            name.typeText("Tester")
             snap(app, "director-3-take-alert")
             app.alerts.buttons["Take Part"].firstMatch.tap()
         }
@@ -133,7 +133,7 @@ final class MakeFlowUITests: DeviceTestCase {
             if again.waitForExistence(timeout: 10) {
                 again.tap()
                 let n2 = app.textFields["Your name"]
-                if n2.waitForExistence(timeout: 5) { n2.tap(); n2.typeText("Tester"); app.alerts.buttons["Take Part"].firstMatch.tap() }
+                if n2.waitForExistence(timeout: 5) { n2.typeText("Tester"); app.alerts.buttons["Take Part"].firstMatch.tap() }
                 sleep(2)
                 snap(app, "director-13-taken-again")
             }
@@ -201,7 +201,7 @@ final class MakeFlowUITests: DeviceTestCase {
             if who == 1 { snap(app, "short-3-cast-sheet") }
             take.tap()
             let name = app.textFields["Your name"]
-            if name.waitForExistence(timeout: 5) { name.tap(); name.typeText("Tester"); app.alerts.buttons["Take Part"].firstMatch.tap() }
+            if name.waitForExistence(timeout: 5) { name.typeText("Tester"); app.alerts.buttons["Take Part"].firstMatch.tap() }
             sleep(3)
             let start = app.buttons["Start Recording"].firstMatch
             if start.waitForExistence(timeout: 30) {
@@ -245,7 +245,7 @@ final class MakeFlowUITests: DeviceTestCase {
         XCTAssertTrue(take.waitForExistence(timeout: 60))
         take.tap()
         let name = app.textFields["Your name"]
-        if name.waitForExistence(timeout: 5) { name.tap(); name.typeText("Tester"); app.alerts.buttons["Take Part"].firstMatch.tap() }
+        if name.waitForExistence(timeout: 5) { name.typeText("Tester"); app.alerts.buttons["Take Part"].firstMatch.tap() }
         let begin = app.buttons["Start Recording"].firstMatch
         XCTAssertTrue(begin.waitForExistence(timeout: 30))
         begin.tap()
@@ -286,7 +286,7 @@ final class MakeFlowUITests: DeviceTestCase {
         XCTAssertTrue(take.waitForExistence(timeout: 60))
         take.tap()
         let name = app.textFields["Your name"]
-        if name.waitForExistence(timeout: 5) { name.tap(); name.typeText("Tester"); app.alerts.buttons["Take Part"].firstMatch.tap() }
+        if name.waitForExistence(timeout: 5) { name.typeText("Tester"); app.alerts.buttons["Take Part"].firstMatch.tap() }
         let begin = app.buttons["Start Recording"].firstMatch
         XCTAssertTrue(begin.waitForExistence(timeout: 30))
         begin.tap()

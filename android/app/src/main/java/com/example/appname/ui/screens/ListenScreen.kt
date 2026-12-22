@@ -177,7 +177,7 @@ fun ListenScreen(
     // Back from an episode opened off Home's Continue lands on that row, not on Resume or Listen live (§9.2c).
     val screen = com.example.appname.navigation.Route.Listen.toString()
     val left = remember { com.example.appname.ui.TvFocusMemory.item(screen) }
-    val returnTo = left?.takeIf { l -> rest.take(HOME_CONTINUE).any { it.id == l } }
+    val returnTo = left?.takeIf { l -> rest.take(HOME_CONTINUE).any { it.id == l } || '|' in l }
     if (returnTo != null) ClaimTvFocus(returnFocus, returnTo)
     else if (resume != null) ClaimTvFocus(resumeFocus, resume.episode.id)
     else if (liveShown == true) ClaimTvFocus(liveFocus, true)
@@ -237,13 +237,13 @@ fun ListenScreen(
                     if (television) Spacer(Modifier.fillMaxWidth().height(96.dp)) else RowSpinner()
                 }
             } else {
-                item(key = "start") { ChipShelfRow("Start a show", start?.shelves.orEmpty(), onOpenEpisode, onOpenSeries) }
+                item(key = "start") { ChipShelfRow("Start a show", start?.shelves.orEmpty(), onOpenEpisode, onOpenSeries, screen, returnTo, returnFocus) }
             }
             if (!television) {
                 item(key = "record") { RecordAPlayHome(onOpenScript, onOpenProduction, onRead, onOpenStudio) }
             }
             if (published != null) {
-                item(key = "length") { ChipShelfRow("By length", length?.shelves.orEmpty(), onOpenEpisode, onOpenSeries) }
+                item(key = "length") { ChipShelfRow("By length", length?.shelves.orEmpty(), onOpenEpisode, onOpenSeries, screen, returnTo, returnFocus) }
             }
             val heard = (voices as? Loadable.Ready)?.value.orEmpty()
             if (heard.isNotEmpty()) {
