@@ -445,8 +445,8 @@ store-screenshot script (`tools/capture-screenshots.sh`): QA draws real
 data, and store capture enforces its own rules.
 
 The simulator is lenient about the filesystem, entitlements, sync,
-AirPlay routes, speech models and store billing. Boot one simulator at a
-time. `tools/test_ios_floor.py` and `tools/test_tvos_floor.py` hold the
+AirPlay routes, speech models and store billing. Run this sweep in cloud
+CI, never on the owner's computer, which cannot spare the memory or disk. `tools/test_ios_floor.py` and `tools/test_tvos_floor.py` hold the
 deployment floors in CI.
 
 ---

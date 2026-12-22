@@ -2,15 +2,19 @@
 """
 Every agent reads the same instructions and finds the same skills.
 
-AGENTS.md is the one source, and it stays under 24,000 bytes so Antigravity
-reads all of it. CLAUDE.md imports it for Claude Code, and
-GEMINI.md imports it for Gemini CLI. An earlier setup listed AGENTS.md in
+AGENTS.md holds the app's facts and docs/AGENT-RULES.md the shared method
+(tools/test_agent_rules.py holds both to their size and place). CLAUDE.md
+imports them for Claude Code, and GEMINI.md for Gemini CLI. An earlier setup listed AGENTS.md in
 .gemini/settings.json `context.fileName` instead; Gemini CLI ignores
 workspace settings until a folder is trusted (and under --skip-trust), and
 listing it there as well as importing it loads the file twice. This guards
 the construction, and checks that every skill a doc names is a skill the enabled plugins provide (or a
 folder here), and every folder in .agents/skills/ holds a real SKILL.md. Any .gemini/commands TOML and
 .gemini/settings.json must parse.
+
+MEASURES (function): every agent, whichever tool runs it, is given the same instructions and only skills it can open
+IF RED (2): fix the import, link, or name before merging; one tool's agent would start without the rules
+SEEN RED: GEMINI.md: `@./AGENTS.md` -> `@./OTHER.md`
 
 Run: python3 tools/test_agent_files.py   (exit 0 = pass)
 """
@@ -36,23 +40,7 @@ def first_line(path):
     return path.read_text().splitlines()[0].strip() if path.exists() else ""
 
 
-# Antigravity truncates any rule file at 24,000 bytes, so everything past
-# that point never reaches it. Rules and values stay in AGENTS.md; platform
-# detail lives in docs/platforms/ (docs/maintaining/AGENTS-MD-MAP.md).
-LIMIT = 24_000
-size = len((ROOT / "AGENTS.md").read_bytes())
-check(size < LIMIT, f"AGENTS.md is under {LIMIT:,} bytes", f"{size:,} bytes")
-
-# Every repository path AGENTS.md names under docs/, tools/, or .claude/
-# must exist, so a rule that moved out is always one link away. A few
-# files are written by the app later, the first time they are needed.
-CREATED_LATER = {"docs/DATA-CONTRACT.md", "docs/SESSION-LOG.md", "docs/IPAD-DESIGN.md"}
-agents_text = (ROOT / "AGENTS.md").read_text()
-linked = set(re.findall(r"`((?:docs|tools|\.claude)/[^`\s<>*{}]+)`", agents_text))
-linked |= set(re.findall(r"\]\(((?:docs|tools|\.claude)/[^)\s]+)\)", agents_text))
-gone = sorted(p for p in linked if p not in CREATED_LATER and not (ROOT / p.rstrip("/")).exists())
-check(not gone, "every doc and tool AGENTS.md links to exists", ", ".join(gone))
-check(any(p.startswith("docs/platforms/") for p in linked), "AGENTS.md links to docs/platforms/")
+# AGENTS.md's size, its links, and what it may repeat are tools/test_agent_rules.py's.
 
 # AGENTS-SHORT.md is for small local models on the open path, where all of
 # AGENTS.md would fill most of an 8K context
@@ -137,24 +125,21 @@ for entry in sorted(agents_skills.iterdir()):
         check(target.parent == SKILLS.resolve(), f".agents/skills/{entry.name} links into .claude/skills/",
               str(target))
 
-# A hyphenated name in backticks, on a line about skills or in the AGENTS.md
-# skill table, is a skill name. Each must exist.
+# A hyphenated name in backticks, on a line about skills, is a skill name. Each must exist.
 missing = set()
-for doc in [ROOT / "AGENTS.md", ROOT / "GEMINI.md", *sorted((ROOT / "docs/path").glob("*.md")),
+for doc in [ROOT / "AGENTS.md", ROOT / "docs/AGENT-RULES.md", ROOT / "GEMINI.md", *sorted((ROOT / "docs/path").glob("*.md")),
             *sorted((ROOT / "docs/platforms").glob("*.md"))]:
     text = doc.read_text()
-    table = re.search(r"^## How we build\n(.*?)^## ", text, re.M | re.S)
-    table_lines = set(table.group(1).splitlines()) if table and doc.name == "AGENTS.md" else set()
     lines = text.splitlines()
     for i, line in enumerate(lines):
         window = " ".join(lines[max(0, i - 1): i + 2]).lower()
-        if "skill" not in window and not (line.startswith("|") and line in table_lines):
+        if "skill" not in window:
             continue
         for m in re.finditer(r"`([a-z0-9]+(?:-[a-z0-9]+)+)`", line):
             name = m.group(1)
             if name not in plugin_names and not (SKILLS / name).is_dir() and not (agents_skills / name).is_dir():
                 missing.add((str(doc.relative_to(ROOT)), name))
-check(not missing, "every skill named in AGENTS.md, GEMINI.md, docs/path, and docs/platforms exists",
+check(not missing, "every skill named in AGENTS.md, docs/AGENT-RULES.md, GEMINI.md, docs/path, and docs/platforms exists",
       ", ".join(f"{d}: {n}" for d, n in sorted(missing)))
 
 print(f"\n{'FAIL' if fails else 'PASS'}: {len(fails)} failure(s)")
