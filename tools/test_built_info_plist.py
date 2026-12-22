@@ -30,7 +30,7 @@ REQUIRED = {
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "apple" / "Resources" / "PrivacyInfo.xcprivacy"
 COLLECTED = {"Name", "UserID", "AudioData", "OtherUserContent", "ProductInteraction"}
-ACCESSED = {"UserDefaults": ["CA92.1"], "FileTimestamp": ["C617.1"]}
+ACCESSED = {"UserDefaults": ["CA92.1"], "FileTimestamp": ["C617.1"], "DiskSpace": ["E174.1"]}
 
 
 def read(app, name, required=True):

@@ -21,14 +21,12 @@ object StudioOpen {
             is StudioCore.Pick.Take -> {
                 val production = store.production(pick.id) ?: return null
                 val cast = plays.castScript(pick.id) ?: return null
-                withContext(Dispatchers.IO) { runCatching { store.save(Relay.take(part, null, production, cast)) } }
-                    .getOrNull() ?: return null
+                withContext(Dispatchers.IO) { store.save(Relay.take(part, null, production, cast)) }
                 pick.id
             }
             StudioCore.Pick.Make -> {
                 val made = plays.create(script)
-                withContext(Dispatchers.IO) { runCatching { store.save(Relay.take(part, null, made, script)) } }
-                    .getOrNull() ?: return null
+                withContext(Dispatchers.IO) { store.save(Relay.take(part, null, made, script)) }
                 made.id
             }
         }

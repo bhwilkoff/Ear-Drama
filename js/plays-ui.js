@@ -501,7 +501,7 @@ const PlaysUI = (() => {
         // Signed out, a second production asks for an account here, with the reason (Decision 079).
         if (C.secondNeedsAccount(store.productions, API.account.signedIn(), (id) => !!store.share(id))) {
           start.disabled = false;
-          if (typeof AccountUI !== 'undefined') AccountUI.openSheet({ reason: 'A second ear drama needs an account.', ...limitOffer(store) });
+          if (typeof AccountUI !== 'undefined') AccountUI.openSheet({ reason: 'A second ear drama needs an account.', then: () => start.click(), ...limitOffer(store) });
           return;
         }
         const p = await store.create(whole);

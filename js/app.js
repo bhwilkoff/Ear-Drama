@@ -1145,7 +1145,7 @@
         navigate(`?read=${encodeURIComponent(id)}&production=${encodeURIComponent(pid)}&part=${encodeURIComponent(mine)}${at}`);
       } catch (e) {
         tryBtn.disabled = false;
-        if (Studio.askAccount(e)) return;
+        if (Studio.askAccount(e, () => tryBtn.click())) return;
         console.error(e);
         err.textContent = 'This browser could not save an ear drama.';
       }
@@ -1297,7 +1297,7 @@
         navigate(`?production=${encodeURIComponent(id)}`);
       } catch (err) {
         card.disabled = false;
-        if (Studio.askAccount(err)) return;
+        if (Studio.askAccount(err, () => card.click())) return;
         console.error(err);
         announce('This browser could not save an ear drama.', true);
       }
@@ -2830,7 +2830,7 @@
         const id = await Studio.begin(script, p);
         navigate(`?read=${encodeURIComponent(script.id)}&production=${encodeURIComponent(id)}&part=${encodeURIComponent(p)}`, true);
       } catch (err) {
-        if (Studio.askAccount(err)) return;
+        if (Studio.askAccount(err, () => onRecord(script, p))) return;
         console.error(err);
         announce('This browser could not save an ear drama.', true);
       }

@@ -178,7 +178,8 @@ private fun SceneCard(
                 val lines = PlayScript.openingOf(script, 4)
                 val part = PlayScript.answeringPart(lines, script) ?: error("no part")
                 val line = lines.firstOrNull { it.part == part }?.lineId ?: script.lines(part).firstOrNull()?.id
-                StudioOpen.resolve(plays, script, part)?.let { onOpenStudio(script.id, line, it, part.raw) }
+                val id = StudioOpen.resolve(plays, script, part)
+                if (id != null) onOpenStudio(script.id, line, id, part.raw) else plays.accountAskThen = ::tryLine
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

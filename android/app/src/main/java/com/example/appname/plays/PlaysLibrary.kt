@@ -128,6 +128,9 @@ class PlaysLibrary(private val context: Context, transport: LibraryTransport? = 
     /** With [accountAsk]: the one production here (id, title) whose deletion would lift the limit. */
     val accountAskRemove = MutableStateFlow<Pair<String, String>?>(null)
 
+    /** With [accountAsk]: what was pressed, run once signing in lifts the limit. */
+    var accountAskThen: (() -> Unit)? = null
+
     private val leaving = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     /**

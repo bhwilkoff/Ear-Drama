@@ -36,6 +36,8 @@ final class MixJob {
 
     func clear() { phase = .idle }
 
+    func copyFailed() { phase = .failed("The copy did not save.") }
+
     static func line(_ error: Error) -> String {
         switch error as? MixTimeline.Failure {
         case .incomplete?: "A line still needs a voice."
@@ -130,7 +132,10 @@ struct RecordedBlock: View {
             }
         }
         .fileExporter(isPresented: $saving, document: document, contentType: MixFile.contentType,
-                      defaultFilename: MixFile.base(production.title)) { _ in document = nil }
+                      defaultFilename: MixFile.base(production.title)) { result in
+            document = nil
+            if case let .failure(error) = result, (error as? CocoaError)?.code != .userCancelled { job.copyFailed() }
+        }
         .onChange(of: production.chosenFingerprint) {
             if player.isMade(production.id) { player.stop() }
             job.clear()
@@ -197,7 +202,7 @@ struct RecordedBlock: View {
                 player.isMuted = app.isMuted
                 player.playMade(id: id, title: production.title, url: url, duration: nil)
             case .save:
-                guard let copy = try? plays.store.namedMixCopy(id, of: url) else { return }
+                guard let copy = try? plays.store.namedMixCopy(id, of: url) else { job.copyFailed(); return }
                 document = MixDocument(url: copy)
                 saving = true
             case .share:

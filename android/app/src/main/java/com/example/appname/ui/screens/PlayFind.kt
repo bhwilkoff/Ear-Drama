@@ -284,13 +284,13 @@ fun SceneCard(hit: FindCore.SceneHit, modifier: Modifier = Modifier, inPlay: Boo
     val records = range != null && openProduction != null
     val kick = listOfNotNull(s.heading, if (s.minutes > 0) "${s.minutes} min" else null).joinToString(" · ")
     val spoken = listOfNotNull(if (records) "Record" else null, if (inPlay) null else hit.row.title, s.heading, if (s.minutes > 0) "${s.minutes} min" else null, FindCore.names(s.parts)).joinToString(", ")
-    val record: () -> Unit = {
+    fun record() {
         scope.launch {
             val id = runCatching {
                 val whole = plays.script(hit.row.id) ?: error("not on this device")
                 StudioOpen.recordScene(plays, whole, range!!, s.heading)
             }.getOrElse { onClick(); return@launch }
-            id?.let { openProduction?.invoke(it) }
+            if (id != null) openProduction?.invoke(id) else plays.accountAskThen = ::record
         }
     }
     Box(
@@ -304,7 +304,7 @@ fun SceneCard(hit: FindCore.SceneHit, modifier: Modifier = Modifier, inPlay: Boo
                 .fillMaxWidth()
                 .heightIn(min = if (inPlay) 72.dp else 104.dp)
                 .tvFocusMark()
-                .clickable(onClickLabel = if (records) "Record this scene" else "Open the reader at this scene", onClick = if (records) record else onClick)
+                .clickable(onClickLabel = if (records) "Record this scene" else "Open the reader at this scene", onClick = if (records) ::record else onClick)
                 .padding(Spacing.S3.dp)
                 .semantics(mergeDescendants = true) { contentDescription = spoken },
             verticalArrangement = Arrangement.spacedBy(Spacing.S1.dp),

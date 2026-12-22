@@ -370,6 +370,7 @@ struct SecondDramaRefusal: View {
 }
 
 struct SecondProductionSheet: View {
+    /// Runs what was pressed, once deleting or signing in has lifted the limit.
     var onDeleted: () -> Void = {}
     @Environment(AccountStore.self) private var account
     @Environment(\.dismiss) private var dismiss
@@ -388,7 +389,7 @@ struct SecondProductionSheet: View {
         #else
         .presentationDetents([.medium])
         #endif
-        .onChange(of: account.isSignedIn) { _, signedIn in if signedIn { dismiss() } }
+        .onChange(of: account.isSignedIn) { _, signedIn in if signedIn { dismiss(); onDeleted() } }
         .accessibilityIdentifier("second-production")
     }
 }
