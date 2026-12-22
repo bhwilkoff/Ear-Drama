@@ -848,6 +848,7 @@ private struct SeriesScreen_tvOS: View {
             .padding(.bottom, 60)
         }
         .defaultFocus($playFocused, true)
+        .background { SidebarLaunchAnchor { playFocused = true } }
     }
 }
 
@@ -1068,6 +1069,7 @@ private struct EpisodeScreen_tvOS: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .defaultFocus($playFocused, true)
+        .background { SidebarLaunchAnchor { playFocused = true } }
         .fullScreenCover(isPresented: $transcriptOpen) {
             if let url = episode.transcriptURL {
                 TranscriptScreen_tvOS(title: episode.displayTitle, url: url)
@@ -1632,8 +1634,14 @@ final class SidebarLaunchFocusController: UIHostingController<AnyView> {
     private func takeBack(attempt: Int = 1) {
         guard !finished, let window = view.window, let system = UIFocusSystem.focusSystem(for: window),
               let focused = system.focusedItem, Self.inSidebar(focused) else { return }
+        // A launch straight into a page (Top Shelf, a deep link) takes Home's anchor out of the window; the page's own
+        // anchor may still be drawing, so ask again before giving up.
         guard let anchor = SidebarLaunchAnchor.View.current, anchor.window === window, anchor.holds else {
-            finish("no anchor")
+            if attempt < 20 {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in self?.takeBack(attempt: attempt + 1) }
+            } else {
+                finish("no anchor")
+            }
             return
         }
         preferred = anchor
@@ -1653,6 +1661,7 @@ final class SidebarLaunchFocusController: UIHostingController<AnyView> {
         retries?.cancel()
         if let observer { NotificationCenter.default.removeObserver(observer) }
         observer = nil
+        SidebarLaunchAnchor.View.launchOver = true
         SidebarLaunchAnchor.View.current?.release()
         LaunchDiag.mark("launchfocus.done \(why)")
     }
@@ -1675,15 +1684,17 @@ struct SidebarLaunchAnchor: UIViewRepresentable {
 
     final class View: UIView {
         static weak var current: View?
+        /// Set when the launch hand-off ends: an anchor drawn after it never takes focus.
+        static var launchOver = false
         private(set) var holds = true
         var onHeld: (() -> Void)?
         private var handing: Task<Void, Never>?
 
-        override var canBecomeFocused: Bool { holds }
+        override var canBecomeFocused: Bool { holds && !Self.launchOver }
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
-            if window != nil, holds { View.current = self }
+            if window != nil, holds, !Self.launchOver { View.current = self }
         }
 
         override func didUpdateFocus(in context: UIFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {

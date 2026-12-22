@@ -564,6 +564,7 @@ fun GrammarRow(
     opens: Boolean = true,
 ) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val television = LocalIsTelevision.current
     Row(
         modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = Spacing.S4.dp, end = Spacing.S2.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -584,11 +585,14 @@ fun GrammarRow(
                         Modifier
                     },
                 )
+                // On a TV the focus ring is drawn at the edge: the length keeps inside it.
                 .padding(vertical = Spacing.S2.dp)
+                .padding(end = if (television) Spacing.S2.dp else 0.dp)
                 .semantics(mergeDescendants = true) { if (description != null) contentDescription = description },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            visual(Modifier.size(48.dp * LocalDensity.current.fontScale.coerceIn(1f, 4f / 3f)))
+            // The TV type is larger (AppTypographyTv): 48 dp cut a date block's two lines.
+            visual(Modifier.size((if (television) 72.dp else 48.dp) * LocalDensity.current.fontScale.coerceIn(1f, 4f / 3f)))
             Spacer(Modifier.width(Spacing.S3.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
                 Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)

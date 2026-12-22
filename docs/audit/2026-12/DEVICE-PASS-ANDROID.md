@@ -265,3 +265,9 @@ Real hardware only: Pixel 8a, Google TV (Dongle R 4K) and Fire TV (AFTKRT, light
 - Stations: a station with nothing airing ("Comedy, Not in the catalog" in `g4b`) still shows the download control and asks "1 episode, about 28 MB" (`cm1`): a clean slot exists for it, so the control is honest; left as is.
 - A series page opened from an episode page claims no TV focus on either TV (the first Down moved the rail); known open (row J).
 - The test script "Final Pass Knock" was left as a kept script on the Pixel (it does not appear as an ear drama).
+
+## Final pass before submission, 2026-12-21 (1.3.8)
+
+- Pixel 8a: Home, Record, Library, the Recorded state, the M4A share sheet, the sign-in sheet, the second-ear-drama refusal (dm:A19).
+- Google TV: Back returns to the Continue row and to the row on a person page. Fixed and seen: a person page and a series page opened with focus on the rail; TV date blocks and the length beside the focus ring were cut.
+- Fire TV: series page after the fix. Back from a "Start a show" tile still lands on the rail (only Continue and lists remember the row).

@@ -426,7 +426,7 @@ State per issue: fixed, fixed-unseen (every member fixed in code, at least one n
 | dm:A16 | I009 | fixed-unseen | - | - | 33fb177f (1.2.29); android/.../screens/MicCheckView.kt, plays/MicCheck present |
 | dm:A17 | I012 | fixed-unseen | - | - | d32ffdee and 7f3cf3c7 (1.2.67): Discard the run and a single take Delete ask |
 | dm:A18 | I004 | fixed-unseen | - | - | f4c73d0e and c223e631: the parts half and the scene-card flow are on main |
-| dm:A19 | I004 | fixed-unseen | - | - | f4c73d0e: shared device limit follows the person; refusal offers Delete {title} |
+| dm:A19 | I004 | fixed | - | - | f4c73d0e: shared device limit follows the person; refusal offers Delete {title}; seen on the Pixel 8a 2026-12-21 (Record this with one ear drama made: the refusal, both sign-ins, Delete Phone Pass Knock, Clear this device) |
 | dm:A20 | I077 | fixed-unseen | - | - | 29e45114, tick 63: the sound library is on main; the live manifest parses 120 cues |
 | dm:A21 | I002 | fixed-unseen | - | - | fixed 72fe84d9 (1.2.22) |
 | dm:A22 | I078 | fixed-unseen | - | - | f60d53c0: Back asks before discarding casting; cast sheet never blank or dead |
