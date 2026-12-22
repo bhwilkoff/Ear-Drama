@@ -7,7 +7,7 @@ These rules lived in `AGENTS.md` until October 3, 2026, when it was cut
 below 24,000 bytes so that Antigravity, which stops reading a rule file
 at that size, would read all of it. They moved here word for word, and
 `AGENTS.md` links to this page with one line saying when to read it. The
-rules that hold on every platform stayed in `AGENTS.md`.
+rules that hold on every platform are in `docs/AGENT-RULES.md`.
 
 ## Which skill
 
@@ -93,6 +93,8 @@ once you create it, and the Android skill stack carry the depth):
   one. Lock-screen controls are a parity row, not a polish item.
 - **Release signing**: upload keystore lives in `~/keystores/`,
   credentials in `~/.gradle/gradle.properties`, NEVER in git.
+- **For a picture you cannot see**, use Compose `@Preview` and Roborazzi
+  screenshot tests, which need no emulator.
 - **Declare EVERY deep-link host/path you emit.** A share link or
   App Link route that isn't in the manifest's intent-filter fails
   silently for external opens. Audit the manifest whenever a new

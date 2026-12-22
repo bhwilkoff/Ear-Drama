@@ -295,10 +295,10 @@ time before it was written down.
   that each brief now forbids. An agent booted an iOS simulator for a
   screenshot and stalled with it running; the load average reached 852,
   every other agent stalled behind it, a scheduled tick ran three hours
-  late, and the owner had to quit the simulator by hand. So an agent boots
-  no simulator unless it shuts it down in the same step, runs builds in
-  the background with short foreground commands, and proves `pgrep
-  launchd_sim` and its build daemons are empty before it reports. Four
+  late, and the owner had to quit the simulator by hand. So an agent never
+  boots a simulator or emulator on the owner's computer (cloud CI may),
+  runs builds in the background with short foreground commands, and proves
+  `pgrep launchd_sim` and its build daemons are empty before it reports. Four
   times a crashed background run read as success because the command
   ended in `echo` or `gradlew --stop`, so a run is judged by its log or its
   test reports, never by a trailing command's exit code. And twice a

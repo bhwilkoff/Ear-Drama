@@ -1,5 +1,5 @@
 {
-  "_comment": "Copy to ~/.device-bench.json (machine-wide) or tools/bench.json (gitignored). Keys are LEASE names. Roles: test | floor | os-control | owner-watches | owner-personal-never-touch. See tools/bench.py.",
+  "_comment": "Copy to ~/.device-bench.json (machine-wide) or tools/bench.json (gitignored). Keys are LEASE names. Roles: test | floor | os-control | owner-watches | owner-personal-never-touch. \"use\": \"app-only\" marks a personal phone lent for this app only. See tools/bench.py.",
   "devices": {
     "atv": {
       "platform": "tvos",
@@ -68,6 +68,16 @@
       "role": "owner-personal-never-touch",
       "capabilities": [],
       "quirks": ["paired for development, never a test device"]
+    },
+    "duo": {
+      "platform": "ios",
+      "model": "iPhone Duo",
+      "udid": "00000000-0000-0000-0000-000000000008",
+      "role": "owner-watches",
+      "use": "app-only",
+      "names": ["Duo"],
+      "capabilities": ["screenshot", "launch", "install"],
+      "quirks": ["the owner's personal phone: install this app, open it, screenshot, stop"]
     },
     "pixel": {
       "platform": "android",

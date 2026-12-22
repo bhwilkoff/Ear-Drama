@@ -8,7 +8,7 @@ These rules lived in `AGENTS.md` until October 3, 2026, when it was cut
 below 24,000 bytes so that Antigravity, which stops reading a rule file
 at that size, would read all of it. They moved here word for word, and
 `AGENTS.md` links to this page with one line saying when to read it. The
-rules that hold on every platform stayed in `AGENTS.md`.
+rules that hold on every platform are in `docs/AGENT-RULES.md`.
 
 ## Which skill
 
