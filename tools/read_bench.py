@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Read-room bench (R3c section 8, T4-T9): one adult room on the deployed Worker, opened on every reachable real device.
 
-    python3 tools/read_bench.py                       # every device it can reach, 100 presses, both transports
+    python3 tools/read_bench.py                       # every default device it can reach, 100 presses, both transports
     python3 tools/read_bench.py --only pixel,web1 --presses 20
     python3 tools/read_bench.py --list                # the device table and what each one is for
 
 Doctrine (docs/DEVICE-HARNESSES.md "Read-room bench"):
+  * The iPhone Duo is the owner's personal phone: never in a default run. It runs only when --only names it, and only
+    for Duo layout and features (install our app, open it, screenshot, stop), under its lease.
   * Real devices only. Never a simulator or emulator. The Mac app is driven only with --owner-ok.
   * The leader is tools/read_bench_leader.mjs: a protocol leader that times each press on the Worker's clock. Every
     device prints, with APP_READ_DIAG / appname_read_diag / ?readdiag=1, one line per cursor it drew: `lit <line> gen <g>
@@ -54,7 +56,7 @@ DEVICES = {
     "gtv":    dict(kind="android", lease="gtv", serial="10.0.0.55:5555", role="screen", what="Google TV Streamer (10.0.0.55)", tv=True),
     "atv2":   dict(kind="android", lease="atv2", serial="10.0.0.139:5555", role="screen", what="Android TV (10.0.0.139)", tv=True),
     "iphone": dict(kind="apple", lease="iphone", udid="00008101-000339320188801E", role="reader", what="iPhone 12"),
-    "duo":    dict(kind="apple", lease="duo", udid="00008160-001814623AA00036", role="reader", what="open iPhone Duo"),
+    "duo":    dict(kind="apple", lease="duo", udid="00008160-001814623AA00036", role="reader", what="open iPhone Duo (owner's personal phone, Duo layout only)", named_only=True),
     "ipad":   dict(kind="apple", lease="ipad", udid="00008103-0019388E3CF1001E", role="reader", what="iPad Pro 12.9"),
     "atv":    dict(kind="apple", lease="atv", udid="00008110-001979813499801E", pyatv_id="7A:3F:0C:4E:20:1E", address="10.0.0.223", role="screen", what="Apple TV 4K Ben Bedroom", tv=True),
     "web1":   dict(kind="web", lease=None, role="reader", what="Chrome headless, muted, reader"),
@@ -541,7 +543,7 @@ def serve_site():
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--list", action="store_true")
-    ap.add_argument("--only", help="comma list of device names")
+    ap.add_argument("--only", help="comma list of device names; the only way to reach one marked named only")
     ap.add_argument("--skip", help="comma list of device names to leave out")
     ap.add_argument("--local-worker", type=int, metavar="PORT", help="run the Worker in this tree locally (tools/local_worker.py) on PORT and point every device at it: a protocol change on real devices before any deploy")
     ap.add_argument("--base", default=BASE_URL, help="the Worker (the deployed one by default; `wrangler dev` on the LAN works too)")
@@ -559,9 +561,10 @@ def main():
     a = ap.parse_args()
     if a.list:
         for k, v in DEVICES.items():
-            print(f"{k:8} {v['kind']:8} {v['role']:7} lease={v['lease']} {v['what']}")
+            print(f"{k:8} {v['kind']:8} {v['role']:7} lease={v['lease']} {v['what']}{' [named only]' if v.get('named_only') else ''}")
         return 0
-    names = [n for n in (a.only.split(",") if a.only else DEVICES) if n not in (a.skip.split(",") if a.skip else [])]
+    defaults = [n for n, spec in DEVICES.items() if not spec.get("named_only")]
+    names = [n for n in (a.only.split(",") if a.only else defaults) if n not in (a.skip.split(",") if a.skip else [])]
     tests = set(a.tests.split(","))
     out, frames = Path(a.out), Path(a.frames)
     out.mkdir(parents=True, exist_ok=True)

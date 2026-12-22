@@ -652,12 +652,12 @@ def main():
     if a.views != "full":
         walk_web.VIEWS = [(375, 812, True)]
         walk_web.THEMES = ("light",)
-    scratch = Path(scratch.temp_dir(prefix="walk-together-"))
+    work = Path(scratch.temp_dir(prefix="walk-together-"))
     site = local_site.LocalSite().start()
     if a.brk == "claim":
-        local_worker.WORKER = patched_worker(scratch)
-    lw = local_worker.LocalWorker(a.port or free_port(), scratch=scratch / "worker", test_auth=True, library_url=site.library_url).start()
-    ctx = dict(site=site.base, worker=lw.local_base, shots=a.shots, prof=str(scratch / "chrome"), lw=lw, noshots=not a.shots)
+        local_worker.WORKER = patched_worker(work)
+    lw = local_worker.LocalWorker(a.port or free_port(), scratch=work / "worker", test_auth=True, library_url=site.library_url).start()
+    ctx = dict(site=site.base, worker=lw.local_base, shots=a.shots, prof=str(work / "chrome"), lw=lw, noshots=not a.shots)
     report = Report()
     t0 = time.time()
     try:
@@ -680,7 +680,7 @@ def main():
             os.makedirs(a.shots, exist_ok=True)
             shutil.copy(lw.log_path, os.path.join(a.shots, "wrangler.log"))
         site.stop()
-        shutil.rmtree(scratch, ignore_errors=True)
+        shutil.rmtree(work, ignore_errors=True)
         if not gone:
             print("FAIL the local Worker is still running", flush=True)
     n = len(report.problems)
