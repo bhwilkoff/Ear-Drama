@@ -12,6 +12,7 @@ struct ContentView_tvOS: View {
     @Environment(AppStore.self) private var store
     @Environment(CatalogStore.self) private var catalog
     @Environment(ListeningHistory.self) private var history
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         // tvOS-DESIGN §2.1a: the system sidebar starts collapsed with focus in Home, as the TV app does.
@@ -46,20 +47,26 @@ struct ContentView_tvOS: View {
             NowPlaying_tvOS().tint(nil)
         }
         // The Top Shelf's Continue items follow the history from any tab.
-        .task(id: history.inProgressIDs.joined(separator: "\n") + "#\(catalog.loadKey)") {
-            guard catalog.state == .ready else { return }
-            let episodes = await catalog.episodes(Array(history.inProgressIDs.prefix(TopShelfSnapshot.limit)))
-            var pageFaces: [String: Face] = [:]
-            for episode in episodes {
-                if let face = await catalog.episodeDetail(episode.id)?.starFace { pageFaces[episode.id] = face }
-            }
-            let left = Dictionary(episodes.compactMap { e in
-                ResumeCard.card(e, history.entry(for: e.id))?.leftText.map { (e.id, $0) }
-            }, uniquingKeysWith: { first, _ in first })
-            LaunchDiag.mark("topshelf.publish begin")
-            TopShelfSnapshot.publish(episodes, pageFaces: pageFaces, left: left)
-            LaunchDiag.mark("topshelf.publish end")
+        .task(id: history.inProgressIDs.joined(separator: "\n") + "#\(catalog.loadKey)") { await publishTopShelf() }
+        // Again on the way out, so the shelf has the last time left and a fresh date.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { Task { await publishTopShelf() } }
         }
+    }
+
+    private func publishTopShelf() async {
+        guard catalog.state == .ready else { return }
+        let episodes = await catalog.episodes(Array(history.inProgressIDs.prefix(TopShelfSnapshot.limit)))
+        var pageFaces: [String: Face] = [:]
+        for episode in episodes {
+            if let face = await catalog.episodeDetail(episode.id)?.starFace { pageFaces[episode.id] = face }
+        }
+        let left = Dictionary(episodes.compactMap { e in
+            ResumeCard.card(e, history.entry(for: e.id))?.leftText.map { (e.id, $0) }
+        }, uniquingKeysWith: { first, _ in first })
+        LaunchDiag.mark("topshelf.publish begin")
+        TopShelfSnapshot.publish(episodes, pageFaces: pageFaces, left: left)
+        LaunchDiag.mark("topshelf.publish end")
     }
 
     private func stack<Root: View>(_ tab: AppTab, @ViewBuilder root: () -> Root) -> some View {

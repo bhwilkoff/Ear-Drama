@@ -160,7 +160,7 @@ struct RoomBar: View {
             if room.leads {
                 Button("Back") { move(snap, -1) }.keyboardShortcut(.leftArrow, modifiers: [])
                 if snap.mode == "rehearse" { Button("Again") { again(snap) } }
-                Button("Next") { move(snap, 1) }.keyboardShortcut(.rightArrow, modifiers: []).buttonStyle(.borderedProminent)
+                Button("Next") { move(snap, 1) }.keyboardShortcut(.rightArrow, modifiers: []).buttonStyle(.borderedProminent).tint(Color.brandPrimary)
             }
             readingMenu(snap)
         }
@@ -243,8 +243,7 @@ struct RoomRecordRow: View {
                             pause()
                             Task { await recorder.arm { await Self.microphone() } }
                         } label: { Label("Start Recording", systemImage: "mic.fill") }
-                            .buttonStyle(.borderedProminent)
-                            .tint(StudioPalette.record)
+                            .buttonStyle(.play(.record))
                             .accessibilityIdentifier("room-start-recording")
                     } else if let r = snap.readsNow, (snap.kind == "class" ? r.seat != nil : r.holder != nil),
                               snap.nextMine?.in != 0, !snap.done.contains(snap.cursor) {

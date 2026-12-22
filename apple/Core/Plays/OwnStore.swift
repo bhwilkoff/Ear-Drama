@@ -148,7 +148,7 @@ nonisolated enum OwnText {
         case .no_such_part: "That part is not in the script."
         case .no_line_above: "No line above."
         case .no_line_below: "No line below."
-        default: "That did not work."
+        default: "The script was not changed."
         }
     }
 

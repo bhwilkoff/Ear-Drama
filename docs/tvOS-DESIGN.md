@@ -582,8 +582,9 @@ The rights line, the transcript label, and volume leveling are as in
   items, up to ten in Home's order, one line each (series, then episode, then the time left, "15 min left", December 2026
   audit WK-10), Play and select open `eardrama://episode/{id}`. The app writes
   `topshelf.json` into the App Group `group.app.eardrama` (the only place
-  besides Caches tvOS can write; §10.1) whenever the history changes; the
-  extension reads it and has no catalog or network. Each item wears the
+  besides Caches tvOS can write; §10.1) whenever the history changes and as
+  the app leaves the screen; the extension reads it and has no catalog or
+  network, and draws nothing from a file older than 14 days. Each item wears the
   face its Detail draws (`EpisodeDetail.starFace`), else the series' face.
   The shelf cannot draw a caption, so a portrait whose license asks for a
   credit rides it only as the Detail face: select (and Play) opens that

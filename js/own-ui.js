@@ -57,10 +57,11 @@ const OwnUI = (() => {
 
   const REFUSAL = {
     shared: 'This script is shared.', too_long: 'That text is too long.', too_many_lines: 'That text is too long.', empty: 'There are no words.', bad_name: 'That name does not work.',
-    line_has_take: 'This line has a take.', lines_have_take: 'A line there has a take.', part_has_take: 'A line of this part has a take.', no_parts: 'No line has a part.', no_lines: 'No lines.',
+    bad_part: 'That name does not work.', no_such_line: 'No line is lit.', nothing_to_undo: 'Nothing to undo.', no_such_part: 'That part is not in the script.',
+    no_line_above: 'No line above.', no_line_below: 'No line below.', line_has_take: 'This line has a take.', lines_have_take: 'A line there has a take.', part_has_take: 'A line of this part has a take.', no_parts: 'No line has a part.', no_lines: 'No lines.',
     not_text: 'That is not a text file.', pdf: 'Copy the text from the PDF and paste it.', too_big: 'That file is over 5 MB.', unreadable: 'That file could not be read.', no_title: 'Add a title.', title_too_long: 'That title is too long.',
   };
-  const say = (code) => REFUSAL[code] || 'That did not work.';
+  const say = (code) => REFUSAL[code] || 'The script was not changed.';
   const nameWhy = (why) => (why === 'too_long' ? 'That name is too long.' : why === 'empty' ? 'Add a name.' : say(why));
   /** Why a write failed, in essential words. */
   function notKept(err) {

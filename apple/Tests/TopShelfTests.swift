@@ -34,7 +34,7 @@ struct TopShelfTests {
         let art = Artwork(url: URL(string: "https://upload.example/face.jpg")!)
         let snapshot = TopShelfSnapshot.make(from: [episode("a|1", art: art), episode("b|2")])
         try snapshot.write(to: dir)
-        #expect(TopShelfSnapshot.read(from: dir) == snapshot)
+        #expect(TopShelfSnapshot.read(from: dir)?.items == snapshot.items)
     }
 
     @Test func nothingWrittenReadsAsNil() throws {
@@ -106,5 +106,14 @@ struct TopShelfTests {
         let old = #"{"items":[{"id":"a|1","title":"T","series":"S","link":"eardrama://episode/a%7C1"}]}"#
         let read = try JSONDecoder().decode(TopShelfSnapshot.self, from: Data(old.utf8))
         #expect(read.items[0].left == nil)
+    }
+
+    @Test func aListNobodyRefreshedLeavesTheShelf() throws {
+        let dir = try tempDirectory()
+        let then = Date(timeIntervalSince1970: 1_000_000)
+        try TopShelfSnapshot.make(from: [episode("a|1")]).write(to: dir, now: then)
+        let read = TopShelfSnapshot.read(from: dir)
+        #expect(TopShelfSnapshot.shelf(from: read, now: then + TopShelfSnapshot.shelfLife - 60)?.count == 1)
+        #expect(TopShelfSnapshot.shelf(from: read, now: then + TopShelfSnapshot.shelfLife + 60) == nil)
     }
 }
