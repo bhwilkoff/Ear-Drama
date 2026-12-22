@@ -8,7 +8,7 @@ LISTEN
 Search by title, person or date. Shows come first, then single recordings. Filter by genre, decade and network, with a count on every choice.
 Home opens on the episode you were halfway through, even with no connection.
 On the Air plays a broadcast evening at the hour it aired. Where a program does not survive, Ear Drama says so. It does not fill the gap. Download tonight's evening, or a station's, before a drive. It asks first, Wi-Fi only.
-A sleep timer that ends with the episode or fades out. Downloads for the car or a flight, with Pause and Resume. Cast to a speaker. Android Auto.
+A sleep timer that ends with the episode or fades out. Downloads for the car or a flight, with Pause and Resume. Cast to a speaker.
 Long-press the icon for Resume, Radio or Record a Play. Assistant can open them too.
 
 MAKE

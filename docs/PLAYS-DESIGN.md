@@ -2266,13 +2266,18 @@ on a device write nothing. The address's count is the seat-join limiter (60 a mi
 At 30 wrong PINs a day, someone holding a leaked code against 30 seats not yet on a device finds
 one with a chance of about 9 in 100 a day; the remedy for a leaked code is New code.
 
+**The teacher can clear it** (owner 2026-12-21): while the door is closed, the teacher's class page
+says so over the seats, with **Unlock** (`POST /classes/:id/unlock`): both counts start again, and
+the code, the PINs and every printed card stay.
+
 **Words** (every platform the same; a refusal is `ReadCore.refusal(code)`'s line): the field
 **PIN** (four digits, the number pad), **Join**; `seat_pin_required` "Type the PIN on your
 card.", `seat_pin_wrong` "No card has that PIN.", `seat_pin_locked` "Too many wrong PINs. Ask
 your teacher.", `seat_in_use` "Someone is already in on another device." (with "Your teacher can
 free it." where the student is), `seat_cards_required` "An under-13 class joins by seat card.",
 offline "You are offline.". The teacher's: **Print seat cards**, **Print**, **Done**, **New PIN**,
-**New code** ("Give the class a new code? The old code stops working.").
+**New code** ("Give the class a new code? The old code stops working."), "Card sign-in is locked.",
+**Unlock**.
 
 **What an older client sees** (1.2.x apps and a cached web): against a Code and name class,
 everything as before. Against a Seat cards class, listing or picking a name answers `403

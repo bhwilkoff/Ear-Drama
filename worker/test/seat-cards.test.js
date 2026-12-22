@@ -206,6 +206,28 @@ describe("wrong PINs close the card door briefly, one write each", () => {
   });
 });
 
+describe("the teacher unlocks the card door", () => {
+  const unlock = (c, who) => call("POST", `/v1/plays/classes/${c.id}/unlock`, { token: who.access_token });
+  const klass = async (c, who) => (await call("GET", `/v1/plays/classes/${c.id}`, { token: who.access_token })).json();
+
+  it("the class page says it is locked; Unlock opens it with the same code and cards, the teacher's alone", async () => {
+    const t = await person("unlock");
+    const stranger = await person("unlock-x");
+    const c = await cardClass(t);
+    expect((await klass(c, t)).pin_locked).toBe(false);
+    const day = Math.floor(Date.now() / 86400000);
+    await env.DB.prepare("UPDATE play_classes SET pin_day = ?2, pin_day_fails = ?3, pin_window_at = ?4, pin_window_fails = ?5 WHERE id = ?1")
+      .bind(c.id, day, PIN_DAY_FAILS, Date.now(), PIN_WINDOW_FAILS)
+      .run();
+    expect((await klass(c, t)).pin_locked).toBe(true);
+    expect((await unlock(c, stranger)).status).toBe(403);
+    expect((await join(c.code, c.pins.Lucy)).status).toBe(429);
+    expect((await unlock(c, t)).status).toBe(204);
+    expect((await klass(c, t)).pin_locked).toBe(false);
+    expect((await join(c.code, c.pins.Lucy)).status).toBe(201);
+  });
+});
+
 describe("New PIN and Print seat cards", () => {
   it("New PIN: the old card opens nothing, the device holding the seat is let go, the new PIN opens it; the teacher's alone", async () => {
     const t = await person("reissue");

@@ -1898,6 +1898,7 @@ const API = (() => {
       /* Seat cards (PLAYS-DESIGN §12.4): a PIN comes back once, from these and from addSeats. */
       newPin: (id, seat) => c('POST', `${P}/classes/${encodeURIComponent(id)}/seats/${encodeURIComponent(seat)}/pin`, {}),
       seatCards: (id) => c('POST', `${P}/classes/${encodeURIComponent(id)}/cards`, {}),
+      unlockCards: (id) => c('POST', `${P}/classes/${encodeURIComponent(id)}/unlock`, {}),
       setClassAccess: (id, access) => c('PATCH', `${P}/classes/${encodeURIComponent(id)}`, { access }),
       rotateCode: (id) => c('POST', `${P}/classes/${encodeURIComponent(id)}/rotate-code`, {}),
       classProduction: (id, body) => c('POST', `${P}/classes/${encodeURIComponent(id)}/productions`, body),

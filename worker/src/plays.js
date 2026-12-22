@@ -52,7 +52,7 @@ import {
 import { castable, isPublishable, madeFrom } from "./plays-castable.js";
 import { heldRefusal, hiddenFromReporter, newOwnScript, newPersonRefusal, ownScriptOut, putScript, reportedScriptOwner, sendScript } from "./plays-own.js";
 import { extOf, fileName, iaConfigured, sendFile } from "./plays-archive.js";
-import { ACCESS, assignmentRows, classHandlers, putAssignments, review, reviewsFor, rosterFor, seatsOf, setAccess } from "./plays-seats.js";
+import { ACCESS, assignmentRows, classHandlers, pinLock, putAssignments, review, reviewsFor, rosterFor, seatsOf, setAccess } from "./plays-seats.js";
 import { deleteClassRoute, deleteProductionRoute, deletesOn, endsDeletion, exportClass, schoolYearEnd, setEndDate, touchClass } from "./plays-retention.js";
 
 /** Tables that hold no person's rows; test/account.test.js checks they reference no user. */
@@ -1029,7 +1029,7 @@ async function getClass(auth, env, classId, now) {
     )
       .bind(classId)
       .all();
-    return json({ id: c.id, name: c.name, code: c.code, under13: !!c.under13, access: c.access, school_consent: !!c.policy_version, ends_on: c.ends_on, deletes_on: null, members: results, seats: await rosterFor(env, classId) });
+    return json({ id: c.id, name: c.name, code: c.code, under13: !!c.under13, access: c.access, pin_locked: c.access === "card" && pinLock(c, now) > 0, school_consent: !!c.policy_version, ends_on: c.ends_on, deletes_on: null, members: results, seats: await rosterFor(env, classId) });
   }
   const m = await env.DB.prepare("SELECT 1 FROM play_class_members WHERE class_id = ?1 AND user_id = ?2").bind(classId, auth.userId).first();
   if (!m) return problem(404, "class_not_found");

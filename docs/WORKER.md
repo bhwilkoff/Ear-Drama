@@ -539,6 +539,7 @@ All under `/v1/plays`, all bearer except the open reads below. `:pid` is a produ
 | `POST /classes/:id/seats/:seat/pin` | the teacher | | `200 { seat: { id, label }, pin }` (New PIN): a new PIN, this once, and the device holding the seat is let go; `404 no_such_seat` |
 | `POST /classes/:id/cards` | the teacher | | `200 { class: { id, name, code }, cards: [{ id, label, pin }] }` (Print seat cards): a new PIN for every seat on no device, this once; earlier cards for those seats stop working; a seat on a device keeps its PIN and key and has no card |
 | `DELETE /classes/:id/seats/:seat` | the teacher | | `204`; the seat's casting goes, its takes stay the teacher's |
+| `POST /classes/:id/unlock` | the teacher | | `204`; a card door closed by wrong PINs opens: both counts start again; code, PINs and held seats stay; `403 teacher_only`. The teacher's `GET /classes/:id` says `pin_locked` |
 | `POST /classes/:id/rotate-code` | the teacher | | `200 { id, code }`; the old code opens nothing, held seats keep their keys, the wrong-PIN counts start again (the card door opens); `403 teacher_only` |
 | `POST /classes/:id/seats/:seat/release` | the teacher | | `204`; the device holding it is let go and the next may take it |
 | `POST /classes/:id/productions` | the teacher | as `POST /productions` | `201` the record with `class_id`; every seat of the class is in it without an invite |
@@ -629,7 +630,7 @@ a glance; it cannot protect four digits from someone holding the database, which
 10,000, so the protection that matters is the door's: **wrong PINs** count on the class's row
 (`pin_window_at`/`pin_window_fails`, `pin_day`/`pin_day_fails`), one UPDATE each, and 12 in 10
 minutes or 30 in a UTC day close the card door (`429 seat_pin_locked`, `detail` the seconds until
-it opens); New code (`rotate-code`) resets both. Writes per join: a wrong PIN 1, a right PIN 1 (the
+it opens); Unlock (`unlock`) and New code (`rotate-code`) reset both. Writes per join: a wrong PIN 1, a right PIN 1 (the
 seat's key), a missing PIN, a closed door or a PIN for a seat already on a device 0. CPU: one
 SHA-256 per seat with a PIN (at most 64) per join; making PINs compares each new one with the
 hashes of the seats keeping theirs (at most 64 x 64 digests for a full reprint, usually none).

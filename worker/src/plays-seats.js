@@ -301,6 +301,17 @@ export async function setAccess(auth, request, env, classId) {
   return json({ id: classId, access: body.access });
 }
 
+/**
+ * POST /v1/plays/classes/:id/unlock: the teacher opens a card door that wrong PINs closed. The
+ * counts start again; the code, every PIN and every held seat stay, so printed cards still work.
+ */
+async function unlockPins(auth, env, classId) {
+  const t = await teacherClass(env, classId, auth.userId);
+  if (t.error) return t.error;
+  await env.DB.prepare("UPDATE play_classes SET pin_window_fails = 0, pin_day_fails = 0 WHERE id = ?1").bind(classId).run();
+  return new Response(null, { status: 204 });
+}
+
 /* ---- Class productions, casting, review, progress ---- */
 
 /** POST /v1/plays/classes/:id/productions: the teacher's; every seat of the class is in it without an invite. */
@@ -410,6 +421,7 @@ export async function classHandlers(auth, request, env, seg, now) {
   if (c === "seats" && d && e === "release" && seg.length === 5 && m === "POST") return releaseSeat(auth, env, b, d);
   if (c === "seats" && d && e === "pin" && seg.length === 5 && m === "POST") return reissuePin(auth, env, b, d);
   if (c === "cards" && !d && m === "POST") return issueCards(auth, env, b);
+  if (c === "unlock" && !d && m === "POST") return unlockPins(auth, env, b);
   if (c === "productions" && !d && m === "POST") return createClassProduction(auth, request, env, b, now);
   if (c === "progress" && !d && m === "GET") return progress(auth, env, b);
   return null;

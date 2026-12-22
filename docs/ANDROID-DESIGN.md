@@ -1451,7 +1451,7 @@ file (`StandInNeverStoredTest`). No analytics.
 
 ## §9 Stubs that live in the Android build, and parity
 
-- **§9.1 Android Auto** (`playback/CarLibrary.kt`) is the browse tree the
+- **§9.1 Android Auto** (not declared in the first Play release, DECISIONS 103; `playback/CarLibrary.kt`) is the browse tree the
   service serves: four roots, Continue, Stations, Browse, Downloads (R17).
   Continue lists this device's in-progress episodes as playable nodes
   (title, series and date) within an 8 s budget; Downloads lists the

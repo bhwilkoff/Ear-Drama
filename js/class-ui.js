@@ -345,6 +345,12 @@ const ClassUI = (() => {
       try { await fn(); redraw(); } catch (err) { console.error(err); line.textContent = say(err); free(btn); }
     };
     const cards = cls.access === 'card';
+    let locked = null;
+    if (cls.pin_locked) {
+      const open = net(h.el('button', { type: 'button', class: 'btn btn-primary' }, 'Unlock'));
+      open.addEventListener('click', act(open, () => API.plays.unlockCards(cls.id)));
+      locked = h.el('div', { class: 'actions cl-locked' }, h.el('span', { class: 'body-strong', role: 'status' }, 'Card sign-in is locked.'), open);
+    }
     const rows = (cls.seats || []).map((s) => {
       const tools = h.el('div', { class: 'cl-seat-tools' });
       if (cards) {
@@ -395,6 +401,7 @@ const ClassUI = (() => {
     }
     return h.el('section', { class: 'block', id: 'cl-seats', 'aria-labelledby': 'cl-seats-h' },
       h.el('h2', { class: 'section-header', id: 'cl-seats-h' }, 'Seats'),
+      locked,
       rows.length ? h.el('ul', { class: 'cast-list', 'aria-label': 'Seats' }, rows) : h.el('p', { class: 'caption' }, 'No names yet.'),
       print ? h.el('div', { class: 'actions' }, print) : null,
       form, line);

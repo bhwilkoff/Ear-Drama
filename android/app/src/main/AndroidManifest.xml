@@ -137,11 +137,9 @@
             android:name="androidx.mediarouter.media.MediaTransferReceiver"
             android:exported="true"/>
 
-        <!-- Android Auto. Every car-enabled release waits on Google's manual car
-             review, so it never goes to the production track first. -->
-        <meta-data
-            android:name="com.google.android.gms.car.application"
-            android:resource="@xml/automotive_app_desc"/>
+        <!-- No car declaration in the first Play release (DECISIONS 103): the
+             com.google.android.gms.car.application meta-data naming
+             @xml/automotive_app_desc goes back here when the car ships. -->
 
         <provider
             android:name="androidx.startup.InitializationProvider"
