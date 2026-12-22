@@ -8,7 +8,8 @@ play_art.py: Ear Drama's Google Play images, from real Pixel 8a captures.
 Reuses tools/store_art.py's composition (On Air dark page, one caption, LISTEN
 over MAKE pairs) without changing it, so the Apple outputs are untouched.
 Phone frames are 1080x1920 (9:16; Play allows each side 320 to 3840 px and a
-long side of at most twice the short side). The real capture is composited,
+long side of at most twice the short side); tablet frames are 2560x1440 (16:9),
+from raw/tablet/. The real capture is composited,
 never redrawn; the Android status bar (it showed this bench's other apps'
 notification icons) is painted out row by row, leaving a clean band.
 
@@ -31,15 +32,18 @@ W, H = 1080, 1920
 S.caption_block.__defaults__ = (1.1, "center")
 BAND = 120  # Android status bar, device pixels on the 1080x2400 capture
 
-# The Apple captions, with the counts the Play description uses ("more than 70,000
-# episodes", "more than 1,000 stage plays": docs/store/play/en-US/full_description.txt).
-PLAY_SET = [
-    ("phone-1", "Hear Old Radio.\nMake New Drama.", [("LISTEN", "home"), ("MAKE", "record")]),
-    ("phone-2", "68,000 Episodes\nto Hear", [(None, "series")]),
-    ("phone-3", "Press Play,\nDay or Night", [(None, "playing")]),
-    ("phone-4", "Pick a Play,\nMeet the Cast", [(None, "reader")]),
-    ("phone-5", "Find a Show by\nGenre and Decade", [(None, "search")]),
-]
+# The App Store touch set (store_art.TOUCH_SET), frame for frame: the same seven compositions, captions and counts
+# (owner, 2026-12-22, of the App Store set: "incredibly well designed"). Phone frames are 1080x1920; tablet frames are
+# 2560x1440 landscape like the iPad set, captured on the Pixel 8a at a 2560x1600, 320 dpi display size (one set serves
+# 7-inch and 10-inch). Every screen exists on Android, so nothing is substituted.
+PLAY_SET = [(f"phone-{i}", caption, panes) for i, (_, caption, panes) in enumerate(S.TOUCH_SET, 1)]
+TABLET_SET = [(f"tablet-{i}", caption, panes) for i, (_, caption, panes) in enumerate(S.TOUCH_SET, 1)]
+TW, TH = 2560, 1440
+TABLET_BAND = 72  # the status bar at 320 dpi, device pixels on the 2560x1600 capture
+TABLET_RAIL = 160  # the navigation rail: a pair shows the content column, as the iPad pairs drop the sidebar
+TABLET_HAS_RAIL = {"home", "record", "series", "stations"}
+# Now Playing in a pair keeps the player and drops the empty Up next pane of a new listener's device (as the iPad).
+TABLET_KEEP_LEFT = {"playing": 0.49}
 # Android TV frames: whole 1920x1080 Google TV captures, never cropped. Now Playing is left out: on the TV it
 # scrolls its artwork half away beside an empty Up next pane.
 TV_PLAY_SET = [
@@ -49,10 +53,11 @@ TV_PLAY_SET = [
 ]
 
 
-def clean_status(img):
-    """Crop the status bar away: it carried this bench's other apps' icons, and a crop adds nothing."""
+def clean_status(img, band=BAND, full=2400):
+    """Crop the status bar away: it carries this bench's other apps' icons. The committed raws are stored already cropped
+    (no notification icons in the public repo), so only a full-height capture is cropped, never twice."""
     img = img.convert("RGB")
-    return img.crop((0, BAND, img.width, img.height))
+    return img.crop((0, band, img.width, img.height)) if img.height == full else img
 
 
 def verify(path, w, h):
@@ -86,6 +91,31 @@ def phones(raw, out):
         print("OK  ", path, os.path.getsize(path))
         done.append(path)
     return done
+
+
+def load_tablet(raw, screen, paired):
+    p = os.path.join(raw, "tablet", f"{screen}.png")
+    if not os.path.exists(p):
+        return None
+    img = Image.open(p).convert("RGB")
+    if screen in TABLET_KEEP_LEFT:
+        img = img.crop((0, 0, round(img.width * TABLET_KEEP_LEFT[screen]), img.height))
+    x0 = TABLET_RAIL if paired and screen in TABLET_HAS_RAIL else 0
+    img = clean_status(img, TABLET_BAND, 1600)
+    return img.crop((x0, 0, img.width, img.height))
+
+
+def tablets(raw, out):
+    for name, caption, panes in TABLET_SET:
+        imgs = [(lab, load_tablet(raw, scr, len(panes) > 1)) for lab, scr in panes]
+        if any(im is None for _, im in imgs):
+            print("SKIP", name, "missing raw frame")
+            continue
+        img = S.compose_touch(TW, TH, "ipad", caption, imgs, "android")
+        path = os.path.join(out, f"{name}.png")
+        img.save(path, "PNG")
+        verify(path, TW, TH)
+        print("OK  ", path, os.path.getsize(path))
 
 
 def tvs(raw, out):
@@ -223,6 +253,7 @@ def main():
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     phones(a.raw, a.out)
+    tablets(a.raw, a.out)
     tvs(a.raw, a.out)
     features(a.out)
 
