@@ -860,6 +860,7 @@ struct EpisodeScreen: View {
     let id: String
     @Environment(CatalogStore.self) private var catalog
     @Environment(AudioPlayer.self) private var player
+    @Environment(ListeningHistory.self) private var history
     @Environment(AppStore.self) private var store
     @Environment(DownloadStore.self) private var downloads
     @Environment(PlaysLibrary.self) private var plays
@@ -932,7 +933,8 @@ struct EpisodeScreen: View {
                     Button {
                         if isCurrent { player.togglePlayPause() } else { play(episode.id) }
                     } label: {
-                        Label(isCurrent && player.isPlaying ? "Pause" : "Play",
+                        Label(isCurrent && player.isPlaying ? "Pause"
+                                  : history.resumePosition(for: episode.id) != nil ? "Resume" : "Play",
                               systemImage: isCurrent && player.isPlaying ? "pause.fill" : "play.fill")
                     }
                     .pageAction(primary: true)

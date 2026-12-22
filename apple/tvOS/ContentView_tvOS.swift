@@ -586,6 +586,8 @@ private struct SearchScreen_tvOS: View {
                 ProgressView()
             }
         }
+        // §2.1a: a cold `search` link holds the anchor until the page is drawn, then the system picks its first stop.
+        .background { SidebarLaunchAnchor { if series != nil { SidebarLaunchAnchor.View.current?.release() } } }
         .task(id: catalog.loadKey) { facets = await catalog.browseFacets() }
         .task(id: Key(genre: genre, network: filters.network, decade: decade, sort: sort, load: catalog.loadKey)) {
             guard catalog.state == .ready else { return }
@@ -929,6 +931,7 @@ private struct PersonScreen_tvOS: View {
 
 private struct EpisodeScreen_tvOS: View {
     let id: String
+    @Environment(ListeningHistory.self) private var history
     @Environment(CatalogStore.self) private var catalog
     @Environment(AudioPlayer.self) private var player
     @Environment(AppStore.self) private var store
@@ -980,7 +983,8 @@ private struct EpisodeScreen_tvOS: View {
                             play(episode.id, presentPlayer: true)
                         }
                     } label: {
-                        Label(episode.durationText.map { "Play \u{00B7} \($0)" } ?? "Play", systemImage: "play.fill")
+                        Label(history.resumePosition(for: episode.id) != nil ? "Resume"
+                              : episode.durationText.map { "Play \u{00B7} \($0)" } ?? "Play", systemImage: "play.fill")
                     }
                     .focused($playFocused)
                     .disabled(detail.recordings.isEmpty)
@@ -1189,6 +1193,7 @@ private struct LibraryScreen_tvOS: View {
     @State private var queued: [EpisodeRow] = []
     @State private var following: [SeriesRow] = []
     @FocusState private var emptyFocused: Bool
+    @FocusState private var firstFocused: String?
     @State private var earDramasShow = false
 
     private struct Key: Equatable { let ids: [String]; let queue: [String]; let load: Int }
@@ -1218,15 +1223,19 @@ private struct LibraryScreen_tvOS: View {
                                             Label("Remove from History", systemImage: "trash")
                                         }
                                     }
+                                    .focused($firstFocused, equals: episode.id)
                                 }
                                 ForEach(queued.filter { !startedIDs.contains($0.id) }) { episode in
                                     TVEpisodeLink(episode: episode) { QueueRowMenu(episodeID: episode.id) }
+                                        .focused($firstFocused, equals: episode.id)
                                 }
                             }
                         }
                         if !following.isEmpty {
                             TVShelf(title: "Shows you follow") {
-                                ForEach(following) { TileLink(value: Route.series($0.key), series: $0) }
+                                ForEach(following) {
+                                    TileLink(value: Route.series($0.key), series: $0).focused($firstFocused, equals: $0.key)
+                                }
                             }
                         }
                         SharedEarDramasSection_tvOS(shows: $earDramasShow)
@@ -1253,6 +1262,17 @@ private struct LibraryScreen_tvOS: View {
                 .defaultFocus($emptyFocused, true)
             } else {
                 ProgressView()
+            }
+        }
+        .background {
+            // §2.1a: a cold `library` link lands on the first card, or the empty state's button.
+            SidebarLaunchAnchor {
+                guard let inProgress else { return }
+                if let first = inProgress.first?.id ?? queued.first?.id ?? following.first?.key {
+                    firstFocused = first
+                } else {
+                    emptyFocused = true
+                }
             }
         }
         .task(id: Key(ids: history.inProgressIDs, queue: queue.items, load: catalog.loadKey)) {

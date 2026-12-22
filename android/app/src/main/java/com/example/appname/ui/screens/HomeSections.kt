@@ -1,5 +1,6 @@
 package com.example.appname.ui.screens
 
+import com.example.appname.ui.tvRemember
 import com.example.appname.plays.PlayLibraryFeed
 import com.example.appname.plays.SharedPlays
 import androidx.compose.foundation.clickable
@@ -263,6 +264,9 @@ fun ChipShelfRow(
     shelves: List<HomeShelf>,
     onOpenEpisode: (String) -> Unit,
     onOpenSeries: (String) -> Unit,
+    screen: String,
+    returnTo: String? = null,
+    returnFocus: FocusRequester? = null,
 ) {
     if (shelves.isEmpty()) return
     var pickedKey by rememberSaveable(title) { mutableStateOf<String?>(null) }
@@ -309,8 +313,13 @@ fun ChipShelfRow(
                 ) {
                     items(rows, key = { on.key + "|" + it.id }) { ep ->
                         val series = state.value.series[ep.seriesKey] ?: SeriesRow(ep.seriesKey, ep.seriesName, ep.seriesGenre, null, null, 0)
+                        // Back from a tile's page lands on the tile (§9.2c).
+                        val id = "$title|${ep.id}"
                         EpisodeRailTile(
                             ep, series, nameHeight,
+                            modifier = Modifier
+                                .then(if (id == returnTo && returnFocus != null) Modifier.focusRequester(returnFocus) else Modifier)
+                                .tvRemember(screen, id),
                             onOpen = { onOpenEpisode(ep.id) },
                             onPlay = { container.playback.play(ep) },
                         )
@@ -323,9 +332,9 @@ fun ChipShelfRow(
 
 /** An episode as a show tile with Play on the window's corner: the series' window and name, the title and length. */
 @Composable
-private fun EpisodeRailTile(ep: EpisodeRow, series: SeriesRow, nameHeight: Dp, onOpen: () -> Unit, onPlay: () -> Unit) {
+private fun EpisodeRailTile(ep: EpisodeRow, series: SeriesRow, nameHeight: Dp, onOpen: () -> Unit, onPlay: () -> Unit, modifier: Modifier = Modifier) {
     val window = innerWidth(RailTileWidth)
-    Box {
+    Box(modifier) {
         ShowTile(
             series, onOpen = onOpen, width = RailTileWidth, nameHeight = nameHeight,
             facts = listOfNotNull(episodeTitle(ep), formatLength(ep.lengthSeconds)),
