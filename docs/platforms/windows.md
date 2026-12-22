@@ -7,13 +7,13 @@ These rules lived in `AGENTS.md` until October 3, 2026, when it was cut
 below 24,000 bytes so that Antigravity, which stops reading a rule file
 at that size, would read all of it. They moved here word for word, and
 `AGENTS.md` links to this page with one line saying when to read it. The
-rules that hold on every platform stayed in `AGENTS.md`.
+rules that hold on every platform are in `docs/AGENT-RULES.md`.
 
 ## Which skill
 
 - **Windows (optional)**: `windows-production-gotchas`
   FIRST: the CI-is-the-Windows-machine doctrine, headless-PNG
-  observability, the visual-baseline gate, the platform-TFM and MSIX
+  observability, measured layout checks, the platform-TFM and MSIX
   traps. The `windows/` scaffold is the as-shipped architecture
   (builds green out of the box); pipeline depth in `docs/windows/`.
 
@@ -31,7 +31,7 @@ The **`windows/` scaffold is the as-shipped architecture** of a
 Store-certified app. Adopt it per `windows/README.md`; don't re-derive
 it. Four projects, and the shape is load-bearing: `AppName.Core`
 (OS-agnostic C# port of the shared logic), `AppName.App` (Avalonia UI),
-`AppName.HeadlessTests` (PNG snapshots + the visual-baseline gate +
+`AppName.HeadlessTests` (PNG snapshots + measured layout checks +
 golden vectors), `AppName.Windows` (the ONLY `net10.0-windows` TFM:
 content-free WinRT edge, loaded reflectively; the TFM on the app project
 kills every MSIX publish with MSB4062).

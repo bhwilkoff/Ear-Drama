@@ -24,11 +24,6 @@ on:
         description: 'Extra PowerShell to run in windows/ AFTER the tests (blank = none)'
         required: false
         default: ''
-      update_baselines:
-        description: 'Rewrite the committed visual baselines from this run'
-        type: boolean
-        required: false
-        default: false
       run_app:
         description: 'Launch the real .exe and screenshot the desktop'
         type: boolean
@@ -54,7 +49,6 @@ jobs:
       - name: Tests (real Windows render + input)
         env:
           APPNAME_ARTIFACTS: ${{ github.workspace }}/windows/artifacts
-          APPNAME_UPDATE_BASELINES: ${{ inputs.update_baselines && '1' || '' }}
         shell: pwsh
         run: |
           $args = @('test','AppName.HeadlessTests/AppName.HeadlessTests.csproj','-c','Release','--no-build')
@@ -85,16 +79,6 @@ jobs:
         env:
           APPNAME_ARTIFACTS: ${{ github.workspace }}/windows/artifacts
         run: ${{ inputs.command }}
-
-      # Baselines are captured on Windows (the ship target) — download this artifact
-      # and commit it when refreshing them.
-      - name: Upload refreshed baselines
-        if: ${{ inputs.update_baselines }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: windows-baselines
-          path: windows/AppName.HeadlessTests/Baselines/windows/*.png
-          if-no-files-found: warn
 
       - name: Upload artifacts (always — a FAILED run's PNGs are the diagnostic)
         if: always()

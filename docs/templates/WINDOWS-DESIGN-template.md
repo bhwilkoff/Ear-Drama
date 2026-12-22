@@ -323,8 +323,8 @@ Toasts need package identity (0.5).
    PARITY.md row updated in the same change set.
 5. **Headless-PNG test.** An `[AvaloniaFact]` renders the surface to
    PNG (`Read` it) at every window size that matters and in both theme
-   variants. The visual-baseline gate
-   (`windows/AppName.HeadlessTests/VisualBaseline.cs`) passes.
+   variants. The layout checks
+   (`windows/AppName.HeadlessTests/ShellSnapshots.cs`) pass.
 6. **Real-Windows test.** `windows-latest` CI builds, runs the headless
    capture, and (for Mica, chrome and snap) takes a desktop screenshot.
    Download the artifacts and look at them.

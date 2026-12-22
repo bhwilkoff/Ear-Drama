@@ -1,0 +1,35 @@
+# Reviewing design and copy
+
+For the reader who judges a changed screen or sentence. The standard it serves is `docs/TESTING.md`.
+
+The owner, December 22, 2026: "There is no perfect version that can be used for tests. ... We should measure whether or not the designs and copy meet the documented expectations."
+
+**Judge the screen against what is written, not against how it looked before.** A difference from the last version is not a finding. A preference with no document behind it is not a finding either; if it matters, propose the rule.
+
+## Before judging
+
+1. Look at the drawn screen, at phone size and one large size, in light and dark. Code is not a screen. If you have no picture, say which screens you did not see, and do not pass them.
+2. Look at `docs/images/judge/control.png` first and answer the questions for it. It is a screen made wrong on purpose. Whoever asked for the review checks those answers against `docs/images/judge/control-answers.md`, which the reader does not open. If the reader missed any, the review does not count.
+
+## The questions
+
+Each is yes, no, or could not see. A no needs all three: **where** (the screen and element, or the file and line), **the expectation** (the document and its words, quoted), and **the fix** in one sentence.
+
+| # | Question | Where the expectation is written |
+|---|---|---|
+| 1 | Is every control, sheet, menu, and gesture the platform's own, unless a document says why not? | `native-platform-first`; the platform's page in `docs/platforms/`; the app's `*-DESIGN.md` |
+| 2 | Is there one clear main action? | the app's `*-DESIGN.md` |
+| 3 | Is the hierarchy made with type and space, with no more than six levels, and no tinted boxes, extra rules, or badges? | `mobile-first-density-design`, rules 1 and 2; `docs/platforms/design-system.md` |
+| 4 | Does it work at 375 px: nothing cut off, covered, or too small to press? | `docs/platforms/design-system.md`; `mobile-first-density-design` |
+| 5 | Do color, type, and icons come from the tokens and the platform's icon set? | `AGENTS.md`, Shared design system |
+| 6 | Are loading, empty, error, and offline each designed, and does each say what to do next? | `universal-feature-states` |
+| 7 | Is every caption a refusal, a warning, or a fact the person could not see for themselves? | `mobile-first-density-design`, rule 7 |
+| 8 | Do the words follow the writing guide: its refused words, no em dashes, no run of short commands, the Oxford comma? | `docs/maintaining/WRITING.md` |
+| 9 | Would it read as the owner's own sentence? | `docs/maintaining/WRITING.md`; `docs/human-shaped/PRINCIPLES.md`, principle 13 |
+| 10 | Does it add to what a person can do, leave the decision with them, and pretend nothing? | `docs/human-shaped/PRINCIPLES.md`, principles 2, 11, 12, and 13 |
+
+An app's own design document wins over the shared ones. A skill named here is in `.claude/skills/` or in the plugin of the same name.
+
+## After judging
+
+A no at level 2 or 3 holds the merge. When the same no comes back twice, it becomes a measured test with an `EXPECTS:` line, so nobody has to notice it a third time.

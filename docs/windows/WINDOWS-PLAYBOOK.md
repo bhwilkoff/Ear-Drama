@@ -42,7 +42,7 @@ windows/
 ├── AppName.App/              # Avalonia UI (net10.0): shell, views, VMs, the
 │                             #   ONE Win32 seam, DPAPI secrets, AppxManifest
 ├── AppName.HeadlessTests/    # xUnit v3 + Avalonia.Headless: PNG capture,
-│                             #   visual-baseline gate, golden vectors
+│                             #   measured layout checks, golden vectors
 └── AppName.Windows/          # the ONLY net10.0-windows TFM: content-free
                               #   WinRT edge (Store IAP), loaded reflectively
 ```
@@ -113,8 +113,8 @@ cd windows && APPNAME_ARTIFACTS=$PWD/artifacts dotnet test AppName.HeadlessTests
   sizes.** Generous-size single-view renders hide the clipping/wrapping bugs
   an owner sees on a small laptop. The scaffold snapshots 1180×760 AND the
   900×680 floor, light AND dark.
-- **Doubles as visual-regression:** the `VisualBaseline` gate diffs renders
-  against committed baselines (§4.2).
+- **Measures what it draws:** `ShellSnapshots` fails when words are cut off
+  at any of those sizes (§4.2).
 - **What it does NOT show:** native Win11 title bar, Mica, OS font
   substitution, snap flyout. Those need real Windows (§4).
 - **Gate network-touching auto-load behind a test flag.** A headless test
@@ -138,7 +138,6 @@ gh run watch $(gh run list -w 'Windows REPL' -L1 --json databaseId -q '.[0].data
 gh run download <run-id> -n windows-repl-artifacts   # then `Read` the PNGs
 
 gh workflow run windows-repl.yml -f run_app=true             # launch the real .exe
-gh workflow run windows-repl.yml -f update_baselines=true    # refresh baselines
 gh workflow run windows-repl.yml -f command='dotnet --info'  # ad-hoc pwsh
 ```
 
@@ -150,11 +149,10 @@ Round trip ~2–4 min. **A green run here outranks a green run on the Mac.**
    input stack (`win.MouseDown/MouseUp/KeyPressQwerty`), so the wiring BETWEEN
    a widget and the engine is covered, not just the render. Deterministic
    frame timing via `AvaloniaHeadlessPlatform.ForceRenderTimerTick()`.
-2. **A visual-regression gate** (`VisualBaseline` in the scaffold): baselines
-   captured ON Windows and enforced only there. Baseline-gated renders **must
-   be deterministic**: fixed fixtures, never anything drawn from live or
-   random data (a render fed by a random pick differs every run: fine for
-   "prove it renders", useless as a baseline).
+2. **Measured layout checks** (`ShellSnapshots` in the scaffold): draw the
+   whole shell at each size and in both themes, then measure the drawing.
+   Nothing is compared with a saved picture, because the design keeps
+   improving (`docs/TESTING.md`). Draw from fixed data, never live or random.
 3. **Structure Windows-only work as pure behaviour + a thin platform edge.**
    The state decision is a pure function (unit-tested anywhere); only the
    final P/Invoke is Windows-gated (`Win32HostInterop` in the scaffold). This
@@ -163,9 +161,9 @@ Round trip ~2–4 min. **A green run here outranks a green run on the Mac.**
 > **Pixel-format trap (cost real time once):** `Bitmap.CopyPixels` returns each
 > bitmap's NATIVE format: a **captured frame is RGBA**, a **PNG-decoded file is
 > BGRA**. Comparing them directly reads R against B and reports identical images
-> as differing *only where they're coloured* (grey has R==G==B and agrees). Always
-> normalize through one decode path (`VisualBaseline.Normalize`). Test the gate on
-> COLOURED pixels; grey passes either way.
+> as differing *only where they're coloured* (grey has R==G==B and agrees). If
+> you compare two pictures (an icon export, a decoder), save and reload both first,
+> and test the comparison on COLOURED pixels; grey passes either way.
 
 Two captures: headless PNG (deterministic) + a desktop screenshot (real
 chrome/Mica). `windows-build.yml` runs tests + publish + a launch smoke on
@@ -321,8 +319,8 @@ than unsigned).
    before any UI.
 3. **First real surface** rendering fixture data → headless PNG → `Read`.
    First visual proof.
-4. **Shell wiring:** replace the placeholder sections with real views; arm
-   the baseline gate (`-f update_baselines=true`, commit the artifact).
+4. **Shell wiring:** replace the placeholder sections with real views, with
+   a measured check for each (`docs/TESTING.md`).
 5. **Parity features:** port surface by surface; PARITY.md row per feature.
 6. **Package** (MSIX + single-file `.exe`), first GitHub Release, Store
    bootstrap (`WINDOWS-STORE-SUBMISSION.md` §1).
