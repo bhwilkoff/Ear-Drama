@@ -330,6 +330,7 @@ struct RootView: View {
                 guard !doors.isEmpty, store.openDoorsOnce(doors) else { return }
                 if let seconds = doors.doorSeconds {
                     guard (try? await Task.sleep(for: .seconds(seconds))) != nil else { return }
+                    NavDiag.mark("door ended after \(seconds) s")
                     player.stop()
                     store.endDoor()
                 }

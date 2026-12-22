@@ -9,7 +9,8 @@ final class MakeFlowUITests: DeviceTestCase {
 
     private func start(_ env: [String: String]) -> XCUIApplication {
         XCUIDevice.shared.orientation = .portrait
-        return launch(["APP_SCRATCH": "1", "APP_DOOR_SECONDS": "900"].merging(env) { $1 })
+        // Scratch never touches the person's own lists either: the tap tier's reset door stays shut here.
+        return launch(["APP_SCRATCH": "1", "APP_DOOR_SECONDS": "900", "APP_RESET_USER_STATE": "0", "APP_NAV_DIAG": "1"].merging(env) { $1 })
     }
 
     private func any(_ app: XCUIApplication, _ id: String) -> XCUIElement {

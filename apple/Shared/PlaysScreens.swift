@@ -208,6 +208,7 @@ struct PlayScriptScreen: View {
             }
         }
         .task(id: Key(id: id, changed: plays.own.row(id)?.updated)) { await load() }
+        .navDiag("PlayScriptScreen \(id)")
     }
 
     /// An own script is read again when it is corrected.
@@ -398,7 +399,7 @@ struct ProductionScreen: View {
     }
 
     var body: some View {
-        content.modifier(ProductionPresenceModifier(id: id))
+        content.modifier(ProductionPresenceModifier(id: id)).navDiag("ProductionScreen \(id)")
     }
 
     @ViewBuilder private var content: some View {
@@ -556,6 +557,8 @@ struct CastSheet: View {
             .modifier(CastColumnRows(on: sizeClass == .regular))
         }
         .listStyle(.plain)
+        .navDiag("CastSheet \(production.id)")
+        .onChange(of: taking) { _, t in NavDiag.mark("taking -> \(t?.rawValue ?? "nil")") }
         .onDisappear { plays.store.acknowledgeDroppedRange(production.id) }
         .repaintsOnVoiceChange(voices)
         .voicesStepAtFirstUse()
@@ -612,6 +615,7 @@ struct CastSheet: View {
     }
 
     private func take() {
+        NavDiag.mark("take() part=\(taking?.rawValue ?? "nil")")
         guard let part = taking else { return }
         taking = nil
         if apply({ try Relay.take(part, performer: performer, in: $0, script: script) }) { open(part) }

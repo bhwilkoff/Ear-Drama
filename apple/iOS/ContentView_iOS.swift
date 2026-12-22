@@ -62,6 +62,7 @@ struct ContentView_iOS: View {
         .fullScreenCover(item: $store.reading) { target in
             NavigationStack { ScriptReaderView(scriptID: target.scriptID, startLine: target.line, studio: target.studio) }
         }
+        .onAppear { NavDiag.watchKeyboard() }
         #if DEBUG
         .onAppear { ScrollDoor.openIfAsked() }
         #endif
