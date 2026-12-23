@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { call, installProviderKeys, signIn } from "./helpers.js";
+import { READ_OVERLAP_MS } from "../src/sync.js";
+import { call, env, installProviderKeys, signIn } from "./helpers.js";
 
 beforeEach(() => {
   installProviderKeys();
