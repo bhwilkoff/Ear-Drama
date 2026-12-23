@@ -33,11 +33,9 @@ jobs:
     needs: [runner, once]
     if: ${{ !cancelled() && needs.runner.result == 'success' && needs.once.outputs.build != 'false' }}
     runs-on: ${{ needs.runner.outputs.label }}
+    # One Mac for all three, not one each: GitHub often fails to hand out a Mac (December 23, 2026),
+    # and three requests fail far more often than one. Built in turn it takes about 4 minutes longer.
     timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        dest: ['generic/platform=iOS', 'generic/platform=macOS', 'generic/platform=tvOS']
     steps:
       - uses: actions/checkout@v5
       - uses: bhwilkoff/UniversalAppTemplate/.github/actions/select-xcode@main
@@ -45,8 +43,14 @@ jobs:
         run: |
           command -v xcodegen >/dev/null || brew install xcodegen
           xcodegen generate
-      - name: Build ${{ matrix.dest }}
+      - name: Build iOS, macOS, and tvOS
         run: |
           set -o pipefail
-          xcodebuild build -project EarDrama.xcodeproj -scheme EarDrama -destination '${{ matrix.dest }}' \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log | grep -E "error:|warning:|BUILD (SUCCEEDED|FAILED)" | tail -60
+          failed=""
+          for platform in iOS macOS tvOS; do
+            echo "== $platform"
+            xcodebuild build -project EarDrama.xcodeproj -scheme EarDrama -destination "generic/platform=$platform" \
+              CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log | grep -E "error:|warning:|BUILD (SUCCEEDED|FAILED)" | tail -60 \
+              || failed="$failed $platform"
+          done
+          [ -z "$failed" ] || { echo "::error::Build failed for:$failed"; exit 1; }
