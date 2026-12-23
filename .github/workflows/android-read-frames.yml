@@ -30,12 +30,12 @@ jobs:
       run:
         working-directory: android
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
         with:
           cache-read-only: true
       - name: Draw the frames
@@ -55,7 +55,7 @@ jobs:
           grep -h -A14 "<failure" app/build/test-results/testDebugUnitTest/*Join*.xml app/build/test-results/testDebugUnitTest/*Read*.xml 2>/dev/null | head -150 || true
       - name: Upload frames
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: android-read-frames
           path: ${{ runner.temp }}/frames

@@ -28,7 +28,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Test the issue's rules and its privacy
         run: python3 tools/test_reports_issue.py
       - name: Ask, and keep the one issue

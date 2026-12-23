@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: python3 tools/test_apple_design_rules.py
       - run: python3 tools/test_built_info_plist.py --source
       - run: python3 tools/test_no_model_in_bundle.py

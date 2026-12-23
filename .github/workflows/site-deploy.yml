@@ -89,7 +89,7 @@ jobs:
 
       # Found 2026-10-28: no workflow ran the web tests, so a red one never
       # blocked a deploy. A red test blocks this one (as in catalog-publish).
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: steps.ready.outputs.go == 'yes'
         with:
           node-version: 24
@@ -110,12 +110,14 @@ jobs:
         if: steps.ready.outputs.go == 'yes'
         run: bash tools/assemble_site.sh built/web _site
 
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
         if: steps.ready.outputs.go == 'yes'
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         if: steps.ready.outputs.go == 'yes'
         with:
+          # v5 leaves dotfiles out unless asked; v3 published them (.well-known/, .nojekyll).
+          include-hidden-files: true
           path: _site
 
       # Pages refuses a deploy while another writer's is still settling ("in progress
@@ -124,7 +126,7 @@ jobs:
       - id: deployment
         if: steps.ready.outputs.go == 'yes'
         continue-on-error: true
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
       - name: Pages was busy, wait for it
         if: steps.ready.outputs.go == 'yes' && steps.deployment.outcome == 'failure'
@@ -132,7 +134,7 @@ jobs:
 
       - id: deployment_retry
         if: steps.ready.outputs.go == 'yes' && steps.deployment.outcome == 'failure'
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
       - name: The live site serves this push's shell
         if: steps.ready.outputs.go == 'yes'

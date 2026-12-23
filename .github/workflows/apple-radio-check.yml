@@ -116,7 +116,7 @@ jobs:
           cp "$RUNNER_TEMP/keep-dl.swift" "$F"
       - name: Upload frames
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: radio-frames
           path: ${{ runner.temp }}/frames

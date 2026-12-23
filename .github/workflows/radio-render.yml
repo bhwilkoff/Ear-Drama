@@ -42,7 +42,7 @@ jobs:
     env:
       BLENDER_VERSION: 4.2.9
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install Blender LTS
         run: |
@@ -76,7 +76,7 @@ jobs:
           ls -la build/radio-render/out
           test -s "build/radio-render/out/layout-${{ matrix.pass }}.json"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: radio-render-${{ matrix.pass }}
           path: build/radio-render/out/
@@ -88,8 +88,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           pattern: radio-render-*
           path: build/radio-render/out
@@ -99,7 +99,7 @@ jobs:
           set -euo pipefail
           python3 -m pip install --quiet pillow==11.0.0 numpy
           python3 tools/radio_render/package_art.py build/radio-render/out build/radio-art --radio "${{ inputs.radio }}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: radios-art-${{ inputs.radio }}
           path: build/radio-art/
