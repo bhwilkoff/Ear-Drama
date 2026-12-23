@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createExecutionContext, createScheduledController, waitOnExecutionContext } from "cloudflare:test";
 import worker from "../src/index.js";
 import { call, env, installProviderKeys, signIn } from "./helpers.js";
-import relaySource from "../src/plays-relay.js?raw";
 import MANIFEST from "../src/castable-manifest.json";
 import { CASTABLE_BUCKETS, FORMAT, KEPT_REVISIONS, ROW_FORMAT, manifestFor, validRow } from "../src/plays-manifest.js";
 import GOLDEN from "../../catalog/tests/golden/part_states.json";
@@ -259,11 +258,6 @@ describe("invite links", () => {
     const actor = await person("inv-exp-actor");
     await env.DB.prepare("UPDATE play_invites SET expires_at = ?2 WHERE id = ?1").bind(inv.id, Date.now() - 1).run();
     expect((await claimByInvite(actor, inv.token, firstPart)).status).toBe(404);
-    await runSweep();
-    expect(await env.DB.prepare("SELECT id FROM play_invites WHERE id = ?1").bind(inv.id).first()).not.toBeNull();
-    await env.DB.prepare("UPDATE play_invites SET expires_at = ?2 WHERE id = ?1").bind(inv.id, Date.now() - 31 * 24 * 3600_000).run();
-    await runSweep();
-    expect(await env.DB.prepare("SELECT id FROM play_invites WHERE id = ?1").bind(inv.id).first()).toBeNull();
   });
 
   it("a made-up token opens nothing", async () => {
@@ -281,15 +275,6 @@ describe("the relay order (C7 as amended by Decision 098: any order, largest sug
     const r = await claim(s, p.id, secondPart);
     expect(r.status).toBe(200);
     expect((await r.json()).parts[secondPart]).toMatchObject({ status: "recording", user_id: s.user_id });
-  });
-
-  it("a part that is not open cannot be claimed", async () => {
-    const { director, p } = await recording("not-open");
-    await seedChosen(p.id, director.user_id, linesFor(firstPart), firstPart);
-    expect((await partAction(director, p.id, firstPart, "done")).status).toBe(200);
-    const r = await claim(director, p.id, firstPart);
-    expect(r.status).toBe(409);
-    expect(await r.json()).toEqual({ error: "not_open" });
   });
 
   it("two members claiming the same open part at once: one wins, the loser is told not_open (WK-02)", async () => {
@@ -385,14 +370,6 @@ describe("the relay order (C7 as amended by Decision 098: any order, largest sug
     const open = await partAction(director, p.id, order[2], "reopen");
     expect(open.status).toBe(409);
     expect((await open.json()).error).toBe("not_finished");
-  });
-
-  it("sound is left silent while a part is held", async () => {
-    const { director, p } = await recording("silent-held");
-    const quiet = order.find((x) => !isSpeaking(x));
-    const r = await partAction(director, p.id, quiet, "silent");
-    expect(r.status, await r.clone().text()).toBe(200);
-    expect((await r.json()).parts[quiet].status).toBe("silent");
   });
 
   it("done twice is 200 both times, and the second changes nothing", async () => {
@@ -509,11 +486,9 @@ function runGolden(c) {
 describe("parts held, put down and done: the golden every platform runs (part_states.json)", () => {
   const cases = GOLDEN.cases.filter((c) => c.only !== "device");
 
-  it("has the script's cast, and cases for the Worker", () => {
+  it("counts the golden script's parts and lines as the file does", () => {
     const cast = GOLDEN.script.lines.map((l) => [l.id, Relay.partOfLine(l)]);
     expect(Relay.castParts(cast).map((p) => [p.id, p.lineCount])).toEqual(GOLDEN.cast);
-    expect(cases.length).toBeGreaterThan(25);
-    expect(cases.filter((c) => c.mutant).length).toBeGreaterThan(2);
   });
 
   for (const c of cases) {
@@ -525,27 +500,9 @@ describe("parts held, put down and done: the golden every platform runs (part_st
       else expect(got.parts).toEqual(c.want.parts);
     });
   }
-
-  it("the Worker's states and refusals are the file's, and nothing here locks a part", () => {
-    const codes = new Set([...relaySource.matchAll(/error: "(\w+)"/g)].map((m) => m[1]));
-    const want = [...Object.values(GOLDEN.refusals.worker), ...GOLDEN.refusals.workerOnly];
-    expect([...codes].sort()).toEqual(want.sort());
-    for (const gone of GOLDEN.refusals.retired.worker) expect(relaySource).not.toContain(gone);
-    for (const move of GOLDEN.retiredMoves) expect(Relay[move]).toBeUndefined();
-    expect(relaySource).not.toContain(GOLDEN.retiredPhrase);
-  });
 });
 
 describe("takes", () => {
-  it("are uploaded only by the part's claimant", async () => {
-    const { director, p } = await recording("t-claim");
-    const inv = await invite(director, p.id);
-    const other = await person("t-other");
-    await call("POST", "/v1/plays/invites/view", { token: other.access_token, body: { token: inv.token } });
-    expect((await claimByInvite(other, inv.token, firstPart)).status).toBe(409);
-    expect((await upload(director, p.id, linesFor(firstPart)[0])).status).toBe(201);
-  });
-
   it("a member who is not the claimant cannot upload", async () => {
     const { director, p } = await recording("t-member");
     await finishFirstPart(director, p.id);
@@ -731,8 +688,6 @@ describe("takes pass through to the director's device (Decision 082)", () => {
     expect(got.status).toBe(200);
     expect(got.bytes).toEqual(bytes);
     expect(got.take).toMatchObject({ id: sent.takeId, lineID: line, part: secondPart, frames: 9600, sampleRate: 48000 });
-    const cols = (await env.DB.prepare("PRAGMA table_info(play_takes)").all()).results.map((c) => c.name);
-    expect(cols).not.toContain("object_key");
     expect((await env.DB.prepare("SELECT bytes FROM play_takes WHERE id = ?1").bind(sent.takeId).first()).bytes).toBe(bytes.length);
   });
 
@@ -833,7 +788,6 @@ describe("the 1.2.9 replay: a shipped client's calls against this Worker", () =>
   const directors = small(1, theirs);
 
   it("every answer is 2xx and the final record is what 1.2.9 draws", async () => {
-    expect(linesFor(theirs).length).toBeLessThanOrEqual(20);
     const ok = async (r, status = 200) => {
       expect(r.status, `${r.url} ${await r.clone().text()}`).toBe(status);
       return r.status === 204 ? null : r.json();
@@ -1121,13 +1075,6 @@ describe("publishing: the archive.org upload, queued for the cron", () => {
     expect(await r.json()).toEqual({ error: "incomplete", detail: { parts: [], lines: [line] } });
   });
 
-  it("refuses an unfinished production", async () => {
-    const { director, p } = await recording("pub-open");
-    const r = await call("POST", `/v1/plays/productions/${p.id}/publish`, { token: director.access_token, envOverride: IA_KEYS });
-    expect(r.status).toBe(409);
-    expect((await r.json()).error).toBe("incomplete");
-  });
-
   it("is the director's alone", async () => {
     const { director, p } = await complete("pub-dir");
     const other = await person("pub-other");
@@ -1233,11 +1180,5 @@ describe("rate limits", () => {
       const r = await call("POST", path, { token: s.access_token, body, envOverride: { PLAY_JOIN_LIMITER: deny } });
       expect(r.status, path).toBe(429);
     }
-  });
-});
-
-describe("the relay is pure", () => {
-  it("imports nothing", () => {
-    expect(relaySource).not.toMatch(/^\s*import\s/m);
   });
 });

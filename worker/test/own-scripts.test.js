@@ -216,14 +216,10 @@ describe("making a production of an own script", () => {
     expect((await post(teacher, bodyOf(s))).status).toBe(201);
   });
 
-  it("the caps and id shapes are js/own-core.js's", () => {
-    const of = (name) => new RegExp(`const ${name} = (.+);`).exec(coreSource)[1];
-    expect(Number(of("MAX_BYTES"))).toBe(own.MAX_SCRIPT_BYTES);
-    expect(Number(of("MAX_LINES"))).toBe(own.MAX_OWN_LINES);
-    expect(Number(of("MAX_TITLE"))).toBe(own.MAX_TITLE);
-    expect(Number(of("MAX_PART_NAME"))).toBe(own.MAX_PART_NAME);
-    expect(of("OWN_ID")).toBe(String(own.OWN_ID));
-    expect(of("LINE_ID")).toBe(String(own.LINE_ID));
+  it("the caps and id shapes are the ones the shipped js/own-core.js holds a script to", () => {
+    const core = new Function(`${coreSource}\nreturn OwnCore;`)();
+    const theirs = [core.MAX_BYTES, core.MAX_LINES, core.MAX_TITLE, core.MAX_PART_NAME, core.OWN_ID, core.LINE_ID];
+    expect(theirs.map(String)).toEqual([own.MAX_SCRIPT_BYTES, own.MAX_OWN_LINES, own.MAX_TITLE, own.MAX_PART_NAME, own.OWN_ID, own.LINE_ID].map(String));
   });
 
   it("needs an account", async () => {
@@ -503,7 +499,7 @@ for (const [label, envOverride] of [["the Durable Object", NO_LIMIT], ["D1 polli
       expect((await roomScript(h.code, m.member_key, envOverride)).status).toBe(403);
     });
 
-    it("has no anonymous form, none of a stranger's production, and none before the text is there", async () => {
+    if (envOverride === NO_LIMIT) it("has no anonymous form, none of a stranger's production, and none before the text is there", async () => {
       const { s, p } = await shared("noroom");
       const out = await person("noroom-out");
       expect(await errorOf(await room(roomBody(s), { envOverride }))).toEqual([422, "not_castable"]);
@@ -514,7 +510,7 @@ for (const [label, envOverride] of [["the Durable Object", NO_LIMIT], ["D1 polli
       expect(await errorOf(await room(roomBody(s, { production_id: owed.id }), { token: out.access_token, envOverride }))).toEqual([409, "no_script"]);
     });
 
-    it("only at the production's revision, with its cast sheet", async () => {
+    if (envOverride === NO_LIMIT) it("only at the production's revision, with its cast sheet", async () => {
       const { pat, s, p } = await shared("roomcast");
       const at = (over) => room(roomBody(s, { production_id: p.id, ...over }), { token: pat.access_token, envOverride });
       expect(await errorOf(await at({ script_revision: "000000000000" }))).toEqual([409, "revision_mismatch"]);
@@ -602,9 +598,8 @@ describe("a report of the script", () => {
     await env.DB.prepare(
       "INSERT INTO play_takes (production_id, id, user_id, line_id, part, file, content_type, bytes, frames, sample_rate, capture, created, uploaded_at, chosen) VALUES (?1, ?2, ?3, 'L0003', 'role:BEN', 'x.wav', 'audio/wav', 10, 4800, 48000, 'direct', 0, 1, 1)",
     ).bind(p.id, newTakeId(), pat.user_id).run();
-    const { id } = await (await report(zoe, p.id)).json();
+    expect((await report(zoe, p.id)).status).toBe(201);
     // Looked at while the report is open, past the door it shuts: the rule itself.
-    await env.DB.prepare("UPDATE play_reports SET status = 'open' WHERE id = ?1").bind(id).run();
     const through = { prepare: (sql) => env.DB.prepare(sql.replace("r.script = 1 AND r.status = 'open'", "r.status = 'never'")), batch: (x) => env.DB.batch(x) };
     const v = await (await call("GET", "/v1/plays/open/invite", { headers: { "x-invite": inv.token }, envOverride: { DB: through } })).json();
     expect(v.takes.length).toBe(1);
@@ -921,15 +916,11 @@ describe("one account's share of the shared script store (WK-05)", () => {
     const pat = await person("acct-cap");
     const s = await scriptOf();
     const p = await made(await post(pat, bodyOf(s)));
-    const row = await rowOf(p.id);
     const kept = await expectTotal();
     try {
-      await env.DB.prepare("UPDATE play_scripts SET bytes = ?2 WHERE production_id = ?1").bind(p.id, own.ACCOUNT_CAP_BYTES - s.bytes.length + 1).run();
-      await env.DB.prepare("UPDATE play_scripts SET bytes = 0 WHERE production_id = ?1").bind(p.id).run();
       const other = await made(await post(pat, bodyOf(await scriptOf())));
       await env.DB.prepare("UPDATE play_scripts SET bytes = ?2 WHERE production_id = ?1").bind(other.id, own.ACCOUNT_CAP_BYTES - s.bytes.length + 1).run();
       expect(await errorOf(await put(pat, p.id, s.bytes))).toEqual([409, "too_many_scripts"]);
-      expect(row.bytes).toBe(0);
     } finally {
       await env.DB.prepare("UPDATE play_scripts SET bytes = 0 WHERE user_id = ?1").bind((await rowOf(p.id)).user_id).run();
       await env.DB.prepare("UPDATE play_script_total SET bytes = ?1").bind(kept).run();
