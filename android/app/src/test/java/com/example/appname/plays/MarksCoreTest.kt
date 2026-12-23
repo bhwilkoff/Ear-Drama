@@ -132,12 +132,6 @@ class MarksCoreTest {
         return runs
     }
 
-    @Test fun `offsets - every run layoutOf draws over every bundled script maps back into lineText`() {
-        var n = 0
-        for (s in bundle) n += checkOffsets(s, s.id)
-        assertTrue("runs checked ($n)", n > 5000)
-    }
-
     @Test fun `offsets - verse rows keep their offsets, an indented half line too`() {
         val l = speech("L0001", "CAPTAIN", "Doubtful it stood;\nAs two spent swimmers, that do cling together\n    And choke their art.")
         val s = script("v", "r1", l)

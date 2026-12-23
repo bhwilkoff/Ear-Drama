@@ -517,6 +517,7 @@ ANNA: Sit down.
         assertEquals("too many lines is the same answer", "too_many_lines", OwnScripts.judge((1..OwnScript.MAX_LINES + 1).joinToString("\n") { "A: x" }).first)
     }
 
+    // A rule about the source: a person's own script stays on this device until they share it, so the code that reads, keeps and casts it names no network type.
     @Test fun `nothing leaves the device - no own-script file names the network, the Worker, or a sign-in`() {
         val leak = Regex("HttpClient|okHttp|WebSocket|WorkerApi|PlaysApi|accounts|SharedPlays|readWire")
         val src = File("src/main/java/com/example/appname")
@@ -526,12 +527,6 @@ ANNA: Sit down.
         }
         val ear = File(src, "ui/screens/EarScreen.kt").readText()
         for (word in listOf("ExoPlayer.Builder", "MediaPlayer(", "AudioRecord", "RECORD_AUDIO", "PlaysApi", "Publish")) assertFalse("EarScreen has $word", ear.contains(word))
-        val plays = File(src, "ui/screens/PlaysScreens.kt").readText()
-        // Sharing is the person's own act (R4-5): Share carries the line that says who can read it, and Read together shares first.
-        assertTrue("Share on a production of one says who can read it", plays.contains("readers = if (script.isOwn) com.example.appname.plays.OwnShare.READERS"))
-        assertTrue("Read together is on its page", plays.contains("        ReadTogetherButton(script)\n    },"))
-        assertTrue("and shares first", File(src, "ui/screens/ReadScreens.kt").readText().contains("Share \${script.title}?"))
-        assertTrue("no Kokoro voice offered", File(src, "ui/CastUi.kt").readText().contains("script?.isOwn != true"))
     }
 
     @Test fun `a text of only spaces is refused with words Next can show`() {

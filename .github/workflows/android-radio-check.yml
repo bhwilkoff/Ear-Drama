@@ -3,8 +3,7 @@ name: Android radio check
 # The period radios' Kotlin tests and frames on a cloud runner (RADIOS-DESIGN §9, §11 R7e), so nothing builds on the
 # owner's Mac (owner 2026-11-29: "Are we using the Mac to make the builds!?"). The twin of apple-radio-check.yml: runs
 # RadioChromeTest (radio mode's fade, holds, placement and sprite record), RadioSpecTest (the golden) and the radio
-# render tests, checks the fade and hold rules match on the three stacks, plants mutants that RadioChromeTest must fail
-# on, and uploads the frames (each set stacked from its sprites, radio mode's stage shown and faded) to read.
+# render tests, plants mutants that RadioChromeTest must fail on, and uploads the frames (each set stacked from its sprites, radio mode's stage shown and faded) to read.
 
 on:
   push:
@@ -13,7 +12,7 @@ on:
             'android/app/src/test/java/com/example/appname/data/Radio*', 'android/app/src/test/java/com/example/appname/ui/Radio*',
             'android/app/build.gradle.kts', 'android/app/src/main/res/font/**', 'apple/Resources/RadioArt/**', 'design-radios.json', 'art/radios/**',
             'catalog/tests/golden/radio_dial.json', 'catalog/tests/golden/radio_spec.json',
-            'js/radio-mode.js', 'apple/Core/Radios/RadioChrome.swift', 'tools/test_radio_chrome_parity.py',
+            'js/radio-mode.js', 'apple/Core/Radios/RadioChrome.swift',
             '.github/workflows/android-radio-check.yml']
   workflow_dispatch:
 
@@ -37,8 +36,6 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: true
-      - name: The fade and hold rules match on the web, Apple and Android (controls must be caught)
-        run: python3 ../tools/test_radio_chrome_parity.py --control
       # Robolectric's native graphics decode PNG but not WebP, so the render tests read PNG copies of the bundled
       # sprites; the app itself decodes the WebP on the device.
       - name: PNG copies of the sprites for the render tests

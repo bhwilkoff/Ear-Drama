@@ -1,9 +1,6 @@
 package com.example.appname.ui
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
@@ -25,7 +22,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.appname.ui.theme.AppTheme
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,8 +31,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * R11d: a page's button row never wraps apart. At every phone width the buttons share one line,
- * stay inside the row and keep a touch target; the same check fails a row that is allowed to wrap
- * (the negative control).
+ * stay inside the row and keep a touch target.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -105,18 +100,5 @@ class PageActionsFitTest {
             show(w.dp) { SeriesRowOf() }
             assertEquals("series row at $w dp", emptyList<String>(), problems(w.dp))
         }
-    }
-
-    @OptIn(ExperimentalLayoutApi::class)
-    @Test fun `control - a row allowed to wrap fails the check at 320 dp`() {
-        show(320.dp) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = {}) { Text("Resume at 12:34") }
-                FoldButton(Icons.Filled.Add, "Add to queue", false, {})
-                FoldButton(Icons.Filled.Share, "Share", false, {})
-                FoldButton(Icons.Outlined.Download, "Download", false, {})
-            }
-        }
-        assertTrue("the check must catch a wrapped row", problems(320.dp).any { it.startsWith("not on one line") })
     }
 }

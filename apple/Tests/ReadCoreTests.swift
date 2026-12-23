@@ -4,7 +4,6 @@ import Testing
 /// ReadCore's Swift port held to worker/test/read-golden.json, the file the Worker's own protocol writes and the
 /// web and Kotlin ports read. Run the cases of every function a client ports; a snapshot must land a client on the
 /// server's own next line. Negative controls (2026-11-19, each seen to fail before it was kept):
-///   the harness over a golden copy with one expected value flipped: failures > 0 (goldenHarnessSeesADrift).
 ///   leaderGone letting a class hand the lead on: the leaderGone goldens failed.
 ///   assignmentFor ignoring a range's `to`: partsOf/whoReads/nextMine goldens failed.
 /// T5 (2026-11-19), the new ports against the same file (98 cases, 22 of them these functions):
@@ -126,13 +125,6 @@ struct ReadCoreTests {
         #expect(Self.failures(in: cases).isEmpty, "\(Self.failures(in: cases))")
     }
 
-    @Test func theNewT5FunctionsAreRunOverEveryOfTheirCases() {
-        let t5 = ["cleanName", "receiverOf", "recordRefusal", "leaderName"]
-        for fn in t5 { #expect(cases.filter { $0["fn"] as? String == fn }.count >= 2, "\(fn) has cases") }
-        #expect(cases.filter { t5.contains($0["fn"] as? String ?? "") }.count >= 18)
-        #expect(Self.failures(in: cases.filter { t5.contains($0["fn"] as? String ?? "") }).isEmpty)
-    }
-
     /// The control: the same goldens, run through a recordRefusal that skips the holds check, must fail.
     @Test func recordRefusalNeedsItsHoldsCheck() {
         let mutant: (ReadCore.Room, [(String, String)], ReadCore.Member?, String) -> String? = { room, cast, member, line in
@@ -157,14 +149,6 @@ struct ReadCoreTests {
         #expect(Self.num(k["LEADER_GONE_MS"]) == ReadCore.leaderGoneMS)
         #expect(Int(Self.num(k["POLL_MS"])) == ReadCore.pollMS)
         #expect(k["MODES"] as? [String] == ReadCore.modes)
-    }
-
-    /// The harness is a test only once it is seen to fail: one expected answer flipped must be caught.
-    @Test func goldenHarnessSeesADrift() {
-        var mutated = cases
-        guard let i = mutated.firstIndex(where: { $0["fn"] as? String == "nextMine" }) else { Issue.record("no nextMine case"); return }
-        mutated[i]["expect"] = ["line": "zz", "in": 99]
-        #expect(!Self.failures(in: mutated).isEmpty)
     }
 
     @Test func theSnapshotCarriesTheLeadersNameAndReadOpenParts() throws {

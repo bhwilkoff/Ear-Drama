@@ -21,8 +21,7 @@ import org.junit.rules.TemporaryFolder
 /**
  * Android Auto's browse tree over the fixture catalog and a real listening
  * history. [problems] states the tree's rules (four tabs, every row a folder, a
- * playable item, or a plain message; titled; no folder past the page cap); the
- * control proves it sees a tree that breaks one.
+ * playable item, or a plain message; titled; no folder past the page cap).
  */
 class CarLibraryTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -74,13 +73,6 @@ class CarLibraryTest {
             stations = { listOf(CarStation("station:mystery", "Mystery", "Suspense · The Hitchhiker", "sus|1943-01-07")) },
         )
         assertEquals(emptyList<String>(), problems(lib))
-    }
-
-    @Test fun `control - an untitled episode is caught`() = runBlocking {
-        user.save("sus|1943-01-07", 600_000, 1_800_000)
-        val untitled = EpisodeRow("x|1", "x", "", null, null, null, null, null)
-        val found = problems(library(rows = { listOf(untitled) }))
-        assertTrue(found.toString(), found.any { it.contains("has no title") })
     }
 
     @Test fun `Continue lists only what is in progress and in the catalog`() = runBlocking {

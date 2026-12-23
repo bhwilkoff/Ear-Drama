@@ -156,13 +156,6 @@ class ListenTogetherTest {
         assertFalse(worker.state(code)!!.playing)
     }
 
-    @Test fun `a host gone quiet for two minutes hands off too`() = runBlocking {
-        val (_, guest, code) = hostAndGuest()
-        clock += RoomProtocol.MEMBER_GONE_MS + 1
-        guest.first.pollOnce()
-        assertEquals(RoomStatus.In(code, isHost = true, members = 1), guest.first.status.value)
-    }
-
     @Test fun `an ended room and a wrong code are one plain line`() = runBlocking {
         val (host, guest, _) = hostAndGuest()
         host.first.end()

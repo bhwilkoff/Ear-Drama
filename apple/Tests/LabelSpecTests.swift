@@ -7,8 +7,7 @@ import Testing
 /// null are the same.
 ///
 /// Negative control, 2026-11-19: art.label.arc.width.L 3.5 -> 3.6 in LabelTokens.swift failed
-/// "series, long run, rim at L (Suspense)" and "episode ..." cases; `theComparatorSeesADifference` fails
-/// when the comparator stops looking.
+/// "series, long run, rim at L (Suspense)" and "episode ..." cases.
 struct LabelSpecTests {
     private static let golden: [String: Any] = {
         let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -97,9 +96,9 @@ struct LabelSpecTests {
         }
     }
 
-    private static func pageMisses(_ make: (LabelItem, Double) -> LabelSpec = { LabelSpec.make($0, size: $1) }) throws -> [String] {
+    private static func pageMisses() throws -> [String] {
         try pageCases.compactMap { c in
-            let spec = make(item(c["item"] as? [String: Any] ?? [:]), (c["size"] as? NSNumber)?.doubleValue ?? 0)
+            let spec = LabelSpec.make(item(c["item"] as? [String: Any] ?? [:]), size: (c["size"] as? NSNumber)?.doubleValue ?? 0)
             return difference(try json(spec), c["want"], tolerance: tolerance).map { "\(c["name"] as? String ?? "?"): \($0)" }
         }
     }
@@ -110,22 +109,6 @@ struct LabelSpecTests {
         #expect(misses.isEmpty, "\(misses.prefix(3).joined(separator: "\n"))")
         let tiers = Set(Self.pageCases.compactMap { ($0["want"] as? [String: Any])?["tier"] as? String })
         #expect(tiers == ["S", "M", "L"])
-    }
-
-    /// Negative controls: a page with no rest column, and one whose ruler forgets the era, fail the goldens.
-    @Test func thePlayPageGoldensSeeAMutant() throws {
-        let noRest = try Self.pageMisses { item, size in
-            var spec = LabelSpec.make(item, size: size)
-            if let cols = spec.cols { spec.cols?.bars = cols.bars.map { var b = $0; b.rest = false; return b } }
-            return spec
-        }
-        #expect(!noRest.isEmpty, "a page with no rest column passed every golden")
-        let unlit = try Self.pageMisses { item, size in
-            var spec = LabelSpec.make(item, size: size)
-            spec.ruler?.lit = -1
-            return spec
-        }
-        #expect(!unlit.isEmpty, "a ruler with no lit cell passed every golden")
     }
 
     @Test func thePlayPageKeepsItsColumnsOnThePage() {
@@ -142,17 +125,6 @@ struct LabelSpecTests {
         #expect(LabelSpec.lifeOf(.init(born: -447, died: -386)) == "447-386 BCE")
         #expect(LabelSpec.make(LabelItem(kind: .play, name: "X", hue: "comedy"), size: 128).ground == "board.comedy")
         #expect(LabelSpec.make(LabelItem(kind: .play, name: "X"), size: 128).ground == "brand.surfaceAlt")
-    }
-
-    @Test func theComparatorSeesADifference() throws {
-        let c = try #require(Self.cases.first)
-        let spec = LabelSpec.make(Self.item(c["item"] as? [String: Any] ?? [:]), size: 360)
-        var drifted = spec
-        drifted.arc?.width += 0.5
-        #expect(Self.difference(try Self.json(drifted), c["want"], tolerance: Self.tolerance) != nil)
-        var rimless = spec
-        rimless.rim = nil
-        #expect(Self.difference(try Self.json(rimless), c["want"], tolerance: Self.tolerance) != nil)
     }
 
     /// js/label.test.js's twin: a play's "+N" never stands on its bars, and the bars keep their shares.

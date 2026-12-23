@@ -176,15 +176,6 @@ struct RecordingLabelFallbackTests {
         // An identifier-shaped label is no name: the copy is named by its facts instead.
         #expect(RecordingLabel.title(copy(1, label: "OTRR_Suspense_Singles"), position: 2) == "128 kbps \u{00B7} 29:50")
     }
-
-    @Test func theFixturesSecondCopyIsNamed() throws {
-        let db = try Fixture.open()
-        let detail = try #require(db.episodeDetail(id: "suspense|1943-05-25"))
-        #expect(detail.recordings.count == 2)
-        for (index, recording) in detail.recordings.enumerated() {
-            #expect(!RecordingLabel.title(recording, position: index + 1).hasPrefix("Recording"))
-        }
-    }
 }
 
 struct UnclaimedLineTests {

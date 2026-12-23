@@ -12,10 +12,9 @@ import org.junit.Test
  * Finding a play (B31 §3), FindCore held to js/find.test.js's own fixture (and Apple's FindCoreTests): an index shaped as contract
  * §4.1 publishes it (never the real catalog's contents), the facets and their counts against each other, rails that never repeat a
  * play, search by title, character and spoken line (the words in order before scattered ones), a library built before B31 decoding
- * with none of it, and negative controls.
+ * with none of it.
  *
- * Seen to fail, 2026-11-26, then restored: `rails` taking a play a rail above already holds (`theRepeatCheckSeesARepeat` runs the
- * naive builder), `counts` dropping the skip (a facet counting against its own pick), `lineHit` with no phrase test, the lenient
+ * Seen to fail, 2026-11-26, then restored: `rails` taking a play a rail above already holds, `counts` dropping the skip (a facet counting against its own pick), `lineHit` with no phrase test, the lenient
  * decode of a malformed field (the junk index lost its row).
  */
 class FindCoreTest {
@@ -92,13 +91,6 @@ class FindCoreTest {
         assertTrue("the TV has no scenes", FindCore.rails(rows, collections, withScenes = false).none { it.kind == FindCore.RailKind.Scenes })
     }
 
-    /** Negative control: a rail builder that forgets what it has shown repeats a play the test above would catch. */
-    @Test fun `the repeat check sees a repeat`() {
-        val shown = FindCore.rails(rows, collections).flatMap { r -> r.plays.map { it.id } + r.scenes.map { it.row.id } }
-        val naive = listOf("a", "c") + collections.data.first { it.id == "ten-minutes" }.plays
-        assertTrue(shown.toSet().size == shown.size && naive.toSet().size != naive.size)
-    }
-
     @Test fun `a collection keeps its order and the plays neighbors`() {
         assertEquals(listOf("a", "f"), FindCore.collection(rows, collections, "ten-minutes")?.second?.map { it.id })
         assertNull(FindCore.collection(rows, collections, "nope"))
@@ -153,6 +145,7 @@ class FindCoreTest {
         assertTrue(m.phrase && m.line == "L9" && m.role == "Portia")
         assertEquals(listOf(m), FindCore.shownHits(listOf(k, m)))
         assertEquals(listOf(k), FindCore.shownHits(listOf(k)))
+        assertEquals("with no phrase match, every hit shows", 2, FindCore.shownHits(listOf(k, m.copy(phrase = false))).size)
         assertTrue(FindCore.lineHit(script(say("L1", "A", "QUALITY -- of... Mercy!")), row, q, null)?.phrase == true)
         val candidate = script(say("L1", "A", "He is a candidate."))
         assertNull("a whole word, not a prefix", FindCore.lineHit(candidate, row, "candida", null))
@@ -161,14 +154,6 @@ class FindCoreTest {
         assertNull("only the line places the shards name", FindCore.lineHit(script(say("L0", "A", q), say("L1", "A", "x")), row, q, listOf(1)))
         assertTrue(FindCore.snippet("word ".repeat(60) + "mercy " + "tail ".repeat(40), "mercy", 60).startsWith("…"))
         assertEquals("beside Geltrude and Candida", FindCore.snippet("beside _Geltrude_ and _Candida_", "candida"))
-    }
-
-    /** Negative control: with no phrase test every line is only "every word", and Portia would not lead. */
-    @Test fun `the phrase test is what makes Portia lead`() {
-        val kinsmen = FindCore.LineHit(rows[0], "L1", "Emilia", "alters to The quality of his thoughts, and mercy follows", false)
-        val merchant = FindCore.LineHit(rows[0], "L9", "Portia", "The quality of mercy is not strain’d", true)
-        assertEquals(listOf(merchant), FindCore.shownHits(listOf(kinsmen, merchant)))
-        assertEquals("without the phrase flag both show", 2, FindCore.shownHits(listOf(kinsmen, merchant.copy(phrase = false))).size)
     }
 
     @Test fun `the budget and the reading order`() {

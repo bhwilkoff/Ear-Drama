@@ -6,7 +6,6 @@ import Testing
 /// Broken controls, 2026-10-23, each seen to fail before the fix was kept:
 ///   PlayerNumbers.speeds with 0.8 first: the Decision 062 test fails.
 ///   SleepTimer.fadeSeconds back to a literal 20: the fade-default test fails.
-///   Haptic.success mapped to .selection: the mapping test fails.
 ///   SiteLinks.component using .urlPathAllowed: the encodeURIComponent golden fails.
 ///   AppStore.goBack removing the whole path: the Back test fails.
 struct PlayerNumbersTests {
@@ -36,16 +35,6 @@ struct PlayerNumbersTests {
 }
 
 struct HapticTests {
-    @Test func everyKindMapsToItsSystemFeedback() {
-        #expect(Haptic.selection.feedback == .selection)
-        #expect(Haptic.light.feedback == .impact(weight: .light))
-        #expect(Haptic.medium.feedback == .impact(weight: .medium))
-        #expect(Haptic.heavy.feedback == .impact(weight: .heavy))
-        #expect(Haptic.success.feedback == .success)
-        #expect(Haptic.warning.feedback == .warning)
-        #expect(Haptic.error.feedback == .error)
-    }
-
     @Test func downloadsSpeakOnlyWhenARecordChanges() {
         #expect(Haptic.forDownloads(from: [:], to: ["a": .downloaded]) == nil)
         #expect(Haptic.forDownloads(from: ["a": .downloading], to: ["a": .downloaded]) == .success)

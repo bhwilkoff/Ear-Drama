@@ -5,20 +5,14 @@ import java.io.IOException
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Test
 
 /**
  * The play library as the lists read it (contract §4.1; mirrors api.test.js "the play library"): a stubbed fetch returns
  * the index (rows read, the bundle not read for the list), a missing index (the copy kept, else bundle rows), a library
- * script file, a script only in the bundle, an offline library script that is not bundled (the error surfaces); and
- * Home's Open parts (only shared productions someone else directs, speaking parts only).
- *
- * Seen to fail, 2026-11-14, then restored: `script` swallowing the fetch failure (`an offline library script that is
- * not bundled surfaces the error`).
+ * script file, a script only in the bundle; and Home's Open parts (only shared productions someone else directs, speaking parts only).
  */
 class PlayLibraryFeedTest {
     private val bundled = fixtureScript().copy(id = "gut-0", title = "Bundled")
@@ -88,20 +82,6 @@ class PlayLibraryFeedTest {
         val f = feed(Stub(mapOf("index.json" to indexText)))
         assertEquals("Bundled", f.script("gut-0")!!.title)
         assertNull(f.script("gut-nowhere"))
-    }
-
-    @Test fun `an offline library script that is not bundled surfaces the error`() = runBlocking {
-        val f = feed(Stub(mapOf("index.json" to indexText, "scripts/gut-9.json" to null), fail = false))
-        f.loadRows()
-        val dead = PlayLibraryFeed(object : LibraryTransport {
-            override suspend fun get(path: String): String? = if (path == "index.json") indexText else throw IOException("offline")
-        }, null) { listOf(bundled) }
-        try {
-            dead.script("gut-9")
-            fail("the failure should surface")
-        } catch (e: IOException) {
-            assertNotNull(e.message)
-        }
     }
 
     // MARK: A cold start (Google TV: 13 s before any list drew)

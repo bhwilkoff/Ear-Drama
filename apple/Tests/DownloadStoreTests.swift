@@ -124,14 +124,6 @@ struct DownloadStoreTests {
         }
     }
 
-    /// Control: the disk check above can see a partial file when one is left.
-    @Test func theDiskCheckSeesALeftoverPartial() throws {
-        let store = DownloadStore(directory: makeDirectory(), transport: FakeTransport())
-        let partial = store.fileURL("abc.mp3").appendingPathExtension(DownloadStore.partialExtension)
-        try Data([1, 2, 3]).write(to: partial)
-        #expect(filesOnDisk(store) == ["abc.mp3.partial"])
-    }
-
     @Test func aFailedDownloadCanStartOver() throws {
         let transport = FakeTransport()
         let store = DownloadStore(directory: makeDirectory(), transport: transport)

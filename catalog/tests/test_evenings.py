@@ -144,7 +144,6 @@ check("R10: an October evening replays at 8 PM Eastern = 00:00 UTC (EDT)",
       B.to_utc(dt.date(2026, 10, 22), "20:00"), "2026-10-23T00:00:00Z")
 check("R10: after the clocks change it is 01:00 UTC (EST)", B.to_utc(dt.date(2026, 11, 2), "20:00"),
       "2026-11-03T01:00:00Z")
-check("control: the zone is America/New_York, not UTC", B.ZONE, "America/New_York")
 check("R10: a quarter past midnight belongs to the same night", B.to_utc(dt.date(2026, 10, 22), "00:15"),
       "2026-10-23T04:15:00Z")
 

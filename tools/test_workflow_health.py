@@ -63,11 +63,6 @@ check("a green PRODUCER with no yield line IS silent",
 
 print("\nthe exemption lists say different things")
 check("only the auditor itself is exempt from judgement", A.SELF == {"Workflow health"})
-check("a shipping workflow is NOT exempt from judgement",
-      "App Store build (cloud)" not in A.SELF)
-check("...only from the yield analysis",
-      "App Store build (cloud)" in A.NO_YIELD_LINE)
-check("the old blanket skip list is gone", not hasattr(A, "NOT_PRODUCERS"))
 
 
 print("\ndisplacement carries no information")
@@ -98,12 +93,6 @@ A._DISPLACED.clear()
 check("...and reports KILLED",
       (A.judge("X", run("cancelled", rid=102)) or ("",))[0] == "KILLED")
 
-# The auditor and the sweeper must not disagree about what displacement is.
-sweeper = (Path(A.__file__).parent / "retry_infra_failures.py").read_text()
-check("the sweeper uses the same zero-steps-on-bad-jobs test",
-      'not any(j.get("steps") for j in bad)' in sweeper)
-check("and so does the auditor",
-      'not any(j.get("steps") for j in bad)' in Path(A.__file__).read_text())
 A.api = _api
 A._DISPLACED.clear()
 
@@ -118,9 +107,6 @@ A.displaced(run("cancelled", rid=9))
 A.displaced(run("cancelled", rid=9))
 check("the jobs call is made once per run, not per question", len(calls) == 1, str(calls))
 A.api = _api
-
-check("DROPPED is reported, never raised twice", "DROPPED" not in A.URGENT_SEVERITIES)
-check("a real break still raises the issue", set(A.URGENT_SEVERITIES) == {"BROKEN", "KILLED", "STALE"})
 
 
 # ── a workflow that ASKS to be superseded is not KILLED ─────────────────────

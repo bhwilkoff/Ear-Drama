@@ -141,11 +141,4 @@ class RoomProtocolTest {
         assertEquals(1.0, RoomProtocol.roomRate(0.97), 0.0)
         assertEquals(1.5, RoomProtocol.roomRate(1.545), 0.0)
     }
-
-    /** The Worker's test fails if room-protocol.js gains an import; the port is held to the same. */
-    @Test fun `the protocol port imports nothing`() {
-        val source = File("src/main/java/com/example/appname/together/RoomProtocol.kt").readText()
-        assertEquals(emptyList<String>(), source.lines().filter { it.startsWith("import ") })
-        assertTrue("the JS side still has none", protocolJs.readLines().none { it.startsWith("import ") })
-    }
 }

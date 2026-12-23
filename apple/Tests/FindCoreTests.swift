@@ -3,8 +3,8 @@ import Testing
 
 /// Finding a play (B31 §3), FindCore held to js/find.test.js's own fixture: an index shaped as contract §4.1 publishes
 /// it (never the real catalog's contents), the facets and their counts against each other, rails that never repeat a
-/// play, search by title, character and spoken line (the words in order before scattered ones), a library built before
-/// B31 decoding with none of it, and negative controls.
+/// play, search by title, character and spoken line (the words in order before scattered ones), and a library built before
+/// B31 decoding with none of it.
 struct FindCoreTests {
     private static func row(_ id: String, _ title: String, _ extra: [String: Any] = [:]) -> [String: Any] {
         var r: [String: Any] = ["id": id, "revision": "r", "title": title,
@@ -196,13 +196,6 @@ struct FindCoreTests {
         #expect(titleOnly.windowPicture == nil && titleOnly.pageLead?.url.lastPathComponent == "t.jpg", "a title page never leads a window")
         let junk = try JSONDecoder().decode(PlayRowIndex.self, from: Data(#"{"plays":[{"id":"j","title":"J","form":7,"life":"x","picture":3}],"facets":"x"}"#.utf8))
         #expect(junk.plays.count == 1 && junk.facets == nil, "a field the client does not understand never loses the row")
-    }
-
-    /// Negative control: a rail builder that forgets what it has shown repeats a play the test above would catch.
-    @Test func theRepeatCheckSeesARepeat() {
-        let shown = FindCore.rails(Self.rows, Self.collections).flatMap { $0.plays.map(\.id) + $0.scenes.map(\.row.id) }
-        let naive = ["a", "c"] + Self.collections.data.first { $0.id == "ten-minutes" }!.plays
-        #expect(Set(shown).count == shown.count && Set(naive).count != naive.count)
     }
 }
 

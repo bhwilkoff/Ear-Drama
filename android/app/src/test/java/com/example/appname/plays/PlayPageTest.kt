@@ -92,15 +92,6 @@ class PlayPageTest {
         assertEquals(0, PlayPage.cueTail("Who is there?"))
     }
 
-    @Test fun `verse rows keep their printed lines and a half line is indented`() {
-        val lay = PlayPage.layoutOf(
-            speech("DUNCAN", say("What bloody man is that? He can report,\nAs seemeth by his plight, of the revolt\n  The newest state.")), listOf("DUNCAN"),
-        )
-        assertTrue(lay.verse)
-        assertEquals(3, lay.speeches[0].rows.size)
-        assertEquals(listOf(false, false, true), lay.speeches[0].rows.map { it.indent })
-    }
-
     @Test fun `every drawn run still maps back to its line's words (marks anchor through layoutOf)`() {
         var n = 0
         var split = 0

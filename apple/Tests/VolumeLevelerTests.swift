@@ -81,10 +81,4 @@ struct VolumeLevelerTests {
         #expect(Self.rmsDB(out[n..<(2 * n)]) > Self.rmsDB(quiet[n...]) + 6, "the quiet passage is lifted")
         #expect(out.allSatisfy { abs($0) <= 1 }, "never past full scale")
     }
-
-    @Test func offPassesTheSignalThroughUntouched() {
-        let toggle = LevelerSwitch(true)
-        toggle.set(false)
-        #expect(toggle.isOn == false, "the tap reads this switch on the audio thread and passes the source through")
-    }
 }

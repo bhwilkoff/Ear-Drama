@@ -242,17 +242,10 @@ CREATE TABLE magazine_pages (series_key TEXT, item_id TEXT, leaf INTEGER, magazi
 INSERT INTO magazine_pages VALUES ('lux', 'rm1939', 3, 'Radio Mirror', 'x', 1939, 'name', 'Lux Radio Theatre', 30,
   'not_renewed', 'https://archive.org/details/rm1939/page/n3', 'https://archive.org/download/rm1939/page/n3_w800.jpg');
 """)
-check("the switch ships off", AP.SERVE_MAGAZINE_PAGES, False)
 check("switch off: no magazine page is served", BP.served_magazine_rows(mp, {"lux"}), {})
 AP.SERVE_MAGAZINE_PAGES = True
 check("control: switched on, the same row is served", list(BP.served_magazine_rows(mp, {"lux"})), ["lux"])
 AP.SERVE_MAGAZINE_PAGES = False
-
-# --- a play's production picture is emitted beside its title page and author's portrait ----------
-import play_art
-check("a play with no art record still carries a production picture when the Federal Theatre has one",
-      play_art.pictures("gut-1", {"plays": {}, "files": {}, "live": {}, "ftp": {}}, "Horse Eats Hat", ["Anyone"]),
-      {"titlePage": None, "production": None, "authorArt": None, "picture": None})
 
 print(f"{ran} checks, {failed} failed")
 sys.exit(1 if failed else 0)

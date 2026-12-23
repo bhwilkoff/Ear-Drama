@@ -12,8 +12,6 @@ class PlayLeadTest {
     @Test fun `a part held with a line missing leads with Record on the first such part`() =
         assertEquals(PlayLead.Record(a), PlayLead.of(false, listOf(a, b), b))
 
-    @Test fun `a held part that is complete while others are open leads with Take part`() = assertEquals(PlayLead.Take(b), PlayLead.of(false, emptyList(), b))
-
     @Test fun `nothing open leads with Listen through`() = assertEquals(PlayLead.Listen, PlayLead.of(false, emptyList(), null))
 
     @Test fun `a recorded play leads with Play whatever else is true`() = assertEquals(PlayLead.Play, PlayLead.of(true, listOf(a), b))

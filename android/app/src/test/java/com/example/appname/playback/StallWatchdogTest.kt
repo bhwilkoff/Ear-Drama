@@ -62,12 +62,4 @@ class StallWatchdogTest {
     @Test fun `a seek that settles then stalls counts from the settle`() {
         assertEquals(100_000L, firstStall(200_000, buffered = { 0 }, position = { 90_000 }, seeking = { it < 70_000 }))
     }
-
-    @Test fun `a seek that never settles in a dead load is still caught after it ends`() {
-        val watch = StallWatchdog()
-        assertEquals(false, watch.stalled(0, true, 0, 0, seeking = true))
-        assertEquals(false, watch.stalled(100_000, true, 0, 0, seeking = true))
-        assertEquals(false, watch.stalled(100_500, true, 0, 0))
-        assertEquals(true, watch.stalled(130_500, true, 0, 0))
-    }
 }

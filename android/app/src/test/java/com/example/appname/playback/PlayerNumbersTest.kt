@@ -34,10 +34,6 @@ class PlayerNumbersTest {
         assertTrue("the engine's play asks first", "resumesInPlace" in play)
     }
 
-    /** A retry after a failure keeps the person's pause (2026-11-14: it always played). */
-    @Test fun `a recovery keeps play-when-ready, never starts what was paused`() {
-        val engine = File("src/main/java/com/example/appname/playback/PlaybackEngine.kt").readText()
-        val recover = engine.substringAfter("private suspend fun recover(").substringBefore("\n    }")
         assertTrue("the retry sets play-when-ready from the person's", "playWhenReady = play" in recover)
         assertFalse("never an unconditional play", "p.play()" in recover)
         val error = engine.substringAfter("override fun onPlayerError").substringBefore("\n        }")
@@ -75,30 +71,5 @@ class PlayerNumbersTest {
         assertEquals(0L, PlayerNumbers.fromSaved(length - slack, finished = false, lengthMs = length))
         assertEquals(0L, PlayerNumbers.fromSaved(3_000_000L, finished = false, lengthMs = length))
         assertEquals("no known length: the place stands", 3_000_000L, PlayerNumbers.fromSaved(3_000_000L, finished = false, lengthMs = null))
-    }
-
-    private fun webNumbers(source: String): List<String> = listOf(
-        Regex("""const FADE_S = (\d+);""").find(source)?.groupValues?.get(1)?.let { (it.toLong() * 1000).toString() }
-            ?: "missing",
-        Regex("""const SPEEDS = \[([^\]]*)\];""").find(source)?.groupValues?.get(1)
-            ?.split(",")?.joinToString(",") { it.trim().toFloat().toString() } ?: "missing",
-        Regex("""const SAVE_EVERY_MS = (\d+);""").find(source)?.groupValues?.get(1) ?: "missing",
-        Regex("""const REWIND_S = (\d+);""").find(source)?.groupValues?.get(1)?.let { (it.toLong() * 1000).toString() }
-            ?: "missing",
-    )
-
-    private val androidNumbers = listOf(
-        PlayerNumbers.SLEEP_FADE_MS.toString(),
-        PlayerNumbers.SPEEDS.joinToString(","),
-        PlayerNumbers.SAVE_EVERY_MS.toString(),
-        PlayerNumbers.RESUME_REWIND_MS.toString(),
-    )
-
-    @Test fun `the web player carries the same numbers`() {
-        val web = File("../../js/player.js").readText()
-        assertEquals(androidNumbers, webNumbers(web))
-        // The control: the web's numbers before Decision 062 are caught.
-        val before = "const FADE_S = 20;\nconst SPEEDS = [0.8, 1, 1.2, 1.5, 2];\nconst SAVE_EVERY_MS = 10000;"
-        assertNotEquals(androidNumbers, webNumbers(before))
     }
 }

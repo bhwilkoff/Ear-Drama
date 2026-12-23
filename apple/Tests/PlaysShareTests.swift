@@ -95,7 +95,6 @@ private final class StubWorker: PlaysTransport {
     var agreed: [String] = []
     var published: [String] = []
     var uploaded: [String] = []
-    var removedLines: [String] = []
     var audioFetched: [String] = []
     var audio: [String: Data] = [:]
     var inviteView: InviteView?
@@ -139,7 +138,7 @@ private final class StubWorker: PlaysTransport {
         published.append(pid)
         return PublishJob(status: "pending_owner_account")
     }
-    func removeLine(_ pid: String, lineID: String, reason: String) async throws { removedLines.append("\(lineID) \(reason)") }
+    func removeLine(_ pid: String, lineID: String, reason: String) async throws {}
     func report(_ pid: String, takeID: String?, userID: String?, reason: ReportReason, note: String?) async throws {}
     func block(_ userID: String) async throws {}
     func classes() async throws -> PlayClasses { throw unused }
@@ -309,13 +308,6 @@ struct PlaysSharePendingTests {
         #expect(PlaysShare.onThisDeviceLine(1) == "1 take on this device" && PlaysShare.onThisDeviceLine(3) == "3 takes on this device")
         rec.parts[molly.rawValue] = .init(status: .done, performer: "Bo", userID: "user-bo")
         #expect(PlaysShare.pending(local, script, rec, me).isEmpty, "never another person's part")
-    }
-
-    @Test func removingALineAsksTheWorkerWithTheReason() async throws {
-        let api = StubWorker(mollyIsMine())
-        try await api.removeLine("P1", lineID: "L4", reason: "withdrawn")
-        #expect(api.removedLines == ["L4 withdrawn"])
-        #expect(PlaysShare.line(PlaysRefusal.code("removed_by_director")) == "The director removed this line.")
     }
 
     @Test func publishIsRefusedWhileTheWorkerCannotReachArchive() async throws {
@@ -571,6 +563,7 @@ struct PlaysShareLineTests {
     @Test func eachRefusalIsTheWebsLine() {
         #expect(PlaysShare.line(PlaysRefusal.code("storage_not_configured")) == "Uploads are off.")
         #expect(PlaysShare.line(PlaysRefusal.code("not_open")) == "This part is taken.")
+        #expect(PlaysShare.line(PlaysRefusal.code("removed_by_director")) == "The director removed this line.")
         #expect(PlaysShare.line(PlaysRefusal.code("script_not_publishable", status: 422)) == "This play cannot be published.")
         #expect(PlaysShare.line(PlaysRefusal.code("another_part_is_recording", detail: "role:MOLLY")) == "MOLLY is still recording.")
         #expect(PlaysShare.line(PlaysRefusal.code("another_part_is_recording", detail: "sound")) == "Sound is still recording.")

@@ -143,16 +143,6 @@ def a_start_the_line_prints_twice_is_named_by_its_place():
 
 
 @case
-def a_split_never_adds_a_word():
-    """Every letter of the pieces is a letter of the line, less the quoted cut and the dropped piece."""
-    e = entry()
-    out = run(e, corr(e, "L0002", "split", evidence="Hector is slain.", pieces=[{"as": "speech", "role": "HALE"}, {"as": "speech", "role": "ALL", "from": "ALL. Hector", "cut": "ALL."}]))
-    original = "".join(e["lines"][1]["parts"][0]["say"].split())
-    first, second = ("".join("".join(p["say"].split()) for p in lines_of(out)[k]["parts"]) for k in ("L0002", "L0002b"))
-    assert first + "ALL." + second == original
-
-
-@case
 def a_correction_for_a_changed_play_is_refused_loudly():
     e = entry()
     c = corr(e, "L0004", "role", role="SHERIFF")

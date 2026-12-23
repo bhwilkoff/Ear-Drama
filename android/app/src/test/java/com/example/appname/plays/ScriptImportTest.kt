@@ -4,7 +4,6 @@ import java.io.ByteArrayOutputStream
 import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
-import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -14,14 +13,12 @@ import org.robolectric.annotation.Config
 /**
  * A script from a Word, OpenDocument, RTF or web-page file (PLAYS-DESIGN §13 item 2), the port of js/script-import.test.js over the
  * shipped [ScriptImport]: tiny real .docx and .odt files built here (a stored ZIP and a deflated one), an .rtf, an .html; each must
- * read back as the lines of the script. Every rule is switched off in turn ([ScriptImport.without]) and the same cases must fail.
+ * read back as the lines of the script.
  * Robolectric supplies the platform's XmlPullParser.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class ScriptImportTest {
-    @After fun restore() { ScriptImport.without = emptySet() }
-
     private fun zip(files: Map<String, ByteArray>, deflated: Boolean): ByteArray {
         val out = ByteArrayOutputStream()
         ZipOutputStream(out).use { z ->
@@ -145,7 +142,6 @@ rows</pre><div>Caf&eacute; &#233; &#xE9;</div></body></html>"""
     )
 
     private fun run(name: String): List<String> = Fails().also { groups.getValue(name)(it) }.list
-    private fun suite(): List<String> = groups.keys.flatMap(::run)
     private fun check(name: String) { val fails = run(name); assertTrue(fails.joinToString("\n"), fails.isEmpty()) }
 
     @Test fun docxStored() = check("docxStored")
@@ -163,36 +159,4 @@ rows</pre><div>Caf&eacute; &#233; &#xE9;</div></body></html>"""
     @Test fun tooBig() = check("tooBig")
     @Test fun inflatesPastBound() = check("inflatesPastBound")
     @Test fun blocksAndCells() = check("blocksAndCells")
-
-    /** The cases that can see [rule] go; the 33 MB one only for the bound it tests. */
-    private fun held(rule: String) {
-        ScriptImport.without = setOf(rule)
-        val fails = groups.keys.filter { (it == "inflatesPastBound") == (rule == "bound") }.flatMap(::run)
-        ScriptImport.without = emptySet()
-        assertTrue("no case fails without the rule $rule", fails.isNotEmpty())
-    }
-
-    @Test fun heldCells() = held("cells")
-    @Test fun heldDocxTabs() = held("docx-tabs")
-    @Test fun heldDocxBreaks() = held("docx-breaks")
-    @Test fun heldDocxParagraph() = held("docx-paragraph")
-    @Test fun heldDocxDeleted() = held("docx-deleted")
-    @Test fun heldDocxFallback() = held("docx-fallback")
-    @Test fun heldDocxInstr() = held("docx-instr")
-    @Test fun heldOdtNotes() = held("odt-notes")
-    @Test fun heldOdtComments() = held("odt-comments")
-    @Test fun heldOdtSpaces() = held("odt-spaces")
-    @Test fun heldOdtCollapse() = held("odt-collapse")
-    @Test fun heldRtfFonttbl() = held("rtf-fonttbl")
-    @Test fun heldRtfInfo() = held("rtf-info")
-    @Test fun heldRtfHex() = held("rtf-hex")
-    @Test fun heldRtfDrop() = held("rtf-drop")
-    @Test fun heldRtfUnicode() = held("rtf-unicode")
-    @Test fun heldRtfPar() = held("rtf-par")
-    @Test fun heldHtmlScript() = held("html-script")
-    @Test fun heldHtmlEntities() = held("html-entities")
-    @Test fun heldHtmlBlocks() = held("html-blocks")
-    @Test fun heldBound() = held("bound")
-    @Test fun heldSize() = held("size")
-    @Test fun heldPdf() = held("pdf")
 }

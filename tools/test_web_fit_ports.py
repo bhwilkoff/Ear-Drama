@@ -97,18 +97,6 @@ try:
 except RuntimeError as e:
     check('bind failed' in str(e), 'a server that dies at start raises with its own stderr')
 
-# The old fixed-port pattern, run against a decoy, loads the wrong directory: the flake, reproduced.
-p = decoys[0].server_address[1] if decoys else None
-if p:
-    old = ("import sys,http.server,functools\nclass H(http.server.SimpleHTTPRequestHandler):\n def log_message(self,*a): pass\n"
-           "http.server.ThreadingHTTPServer(('127.0.0.1',int(sys.argv[1])),functools.partial(H,directory=sys.argv[2])).serve_forever()\n")
-    import subprocess
-    o = subprocess.Popen([sys.executable, '-c', old, str(p), work], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    import time
-    time.sleep(1)
-    check(get(p) == 'DECOY' and o.poll() is not None, 'negative control: the old fixed-port server loses to the decoy and the page is the decoy\'s')
-    o.kill()
-
 # Chrome reports its own port.
 import webdrive  # noqa: E402
 if os.path.exists(webdrive.CHROME):

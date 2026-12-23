@@ -861,10 +861,10 @@ you are using."*
    Android reads TalkBack as touch exploration and Switch Access as an
    enabled accessibility service of that id, both followed live (R7e).
    The rule now lives in three languages (`js/radio-mode.js`,
-   `RadioChrome.swift`, `RadioChrome.kt`); *check:
-   `tools/test_radio_chrome_parity.py --control`* holds their holds, the
-   knob-turn exemption, the hold that reveals, the 4 s idle and the
-   placement numbers to one rule (five planted drifts each caught).
+   `RadioChrome.swift`, `RadioChrome.kt`); *check: each stack's own
+   behavior tests (`js/radio-mode.test.js`, `RadioChromeTests`,
+   `RadioChromeTest`) hold the holds, the knob-turn exemption, the hold
+   that reveals, and the 4 s idle.*
 4. **The chrome when shown** is a top strip (Close, the Radio menu,
    AirPlay or Cast) and a panel: title and event line, the scrubber with
    times, back 15, Play, forward 30, and the five-slot options row of

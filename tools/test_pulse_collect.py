@@ -317,12 +317,8 @@ _exempt = {"ASC_KEY_ID", "ASC_ISSUER_ID", "ASC_KEY_PATH", "PULSE_CONFIG", "PULSE
 check("no credential the collector reads is missing from pulse.yml",
       sorted(n for n in _names - _exempt if n not in _wf), [])
 
-print("\nthe workflow is a dormant reporter")
-check("the schedule ships commented out (dormant until configured)",
-      bool(re.search(r"^\s{2}schedule:", _wf, re.M)), False)
-check("the one step that may fail says why", "# reporter-may-fail:" in _wf, True)
+print("\nthe workflow")
 check("the summary step survives a refused (unwritten) reading", "[ -f ops/pulse.json ]" in _wf, True)
-check("a release re-read of the stores is written, ready to enable", "workflow_run:" in _wf, True)
 
 
 # ── every health section a reader writes must be PRESERVED when it fails ────

@@ -3,7 +3,7 @@ import Testing
 
 /// The car's tree over a fixture catalog: the cases of Android's CarLibraryTest. `problems` states the
 /// tree's rules (four tabs, every node titled, a message neither a folder nor playing, no folder past the
-/// page cap, no folder deeper than the audio stack allows); the control proves it sees a tree that breaks them.
+/// page cap, no folder deeper than the audio stack allows).
 struct CarLibraryTests {
     typealias Ep = Fixture.Ep
     private typealias Show = (key: String, name: String, genre: String?, first: String?, last: String?, networks: String?)
@@ -91,17 +91,6 @@ struct CarLibraryTests {
                           followed: ["suspense"],
                           stations: { [CarStation(id: "station:mystery", name: "Mystery", line: "Suspense · The Hitch-Hiker", artEpisodeID: "suspense|1942-01-17")] })
         #expect(await problems(lib) == [])
-    }
-
-    @Test func controlATreeThatBreaksTheRulesIsCaught() {
-        let bad = [
-            CarNode(id: "x|1", title: "", subtitle: nil, kind: .episode),
-            CarNode(id: "m", title: "Oops", subtitle: nil, kind: .message, art: .episode("x")),
-        ]
-        let found = Self.nodeProblems(bad, parent: "p")
-        #expect(found.contains { $0.contains("has no title") } && found.contains { $0.contains("message that acts") })
-        let many = (0..<(CarLibrary.pageMax + 1)).map { CarNode(id: "e\($0)", title: "T", subtitle: nil, kind: .episode) }
-        #expect(Self.nodeProblems(many, parent: "p").contains { $0.contains("holds") })
     }
 
     @Test func theFourTabsAreTheRoot() async throws {

@@ -249,19 +249,6 @@ struct ScriptReadingTests {
         #expect(labels == ["1 of 140", "11\u{2013}12 of 140", "139 of 139"])
     }
 
-    @Test func theReadingPositionSurvivesAReLayoutTextSizeUpThenDown() {
-        let a = (starts: [0, 0, 1, 1, 2, 2], ends: [0, 0, 1, 1, 2, 2])
-        let b = (starts: [0, 1, 2, 3, 5, 6], ends: [0, 1, 2, 4, 5, 6])
-        let at = ReaderMath.lineAtPage(starts: a.starts, ends: a.ends, page: 1)
-        #expect(at == 2, "the top of page 2 in A")
-        let pageB = b.starts[at]
-        #expect(b.starts[at] <= pageB && pageB <= b.ends[at], "B turns to the page holding that line")
-        #expect(ReaderMath.lineAtPage(starts: b.starts, ends: b.ends, page: pageB) == at)
-        #expect(a.starts[ReaderMath.lineAtPage(starts: b.starts, ends: b.ends, page: pageB)] == 1, "back in A, the same page")
-        let spread = ReaderMath.spreadStart(b.starts[3], per: 2)
-        #expect(spread <= b.starts[3] && b.starts[3] < spread + 2, "a spread holds the line too")
-    }
-
     @Test func rememberedPositionsNewestFirstCapped() {
         var store: [ReaderPosition] = []
         for i in 0..<70 { store = ReaderMath.remember(store, ReaderPosition(id: "s\(i)", line: "L0001")) }

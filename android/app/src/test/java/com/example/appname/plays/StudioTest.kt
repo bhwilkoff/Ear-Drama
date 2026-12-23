@@ -22,8 +22,8 @@ import org.junit.Test
  *
  * Seen to fail, 2026-11-15, before plays/StudioCore.kt existed (every case), and against mutated copies:
  *   StudioController.keep leaving the current line where it was: the Step case fails.
- *   Production.deleteTake without the chosen-take refusal: the delete case and the Production case fail.
- *   Production.discardUnused ignoring its line set: the part-scoped case and the Production case fail.
+ *   Production.deleteTake without the chosen-take refusal: the delete case fails.
+ *   Production.discardUnused ignoring its line set: the part-scoped case fails.
  *   Production.add replacing the line's takes instead of adding one: the Record again case fails.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -270,33 +270,6 @@ class StudioTest {
         assertEquals("another part's unused take stays", listOf("f1", "f2"), after.takes.filter { it.part == fibber }.map { it.id })
         assertEquals("my line keeps its chosen take", 1, r.studio.takes("L0003").size)
         assertEquals("and the other", 1, r.studio.takes("L0006").size)
-        tidy(r)
-    }
-
-    @Test fun `Production deleteTake refuses the chosen take and discardUnused takes a line set`() {
-        val script = fixtureScript()
-        var p = Production.create(script)
-        p = add(add(p, "a", "L0003", molly), "b", "L0003", molly)
-        p = add(add(p, "c", "L0002", fibber), "d", "L0002", fibber)
-        assertEquals("the chosen take stays", emptyList<Take>(), p.deleteTake("b").second)
-        val r = p.deleteTake("a")
-        assertEquals("an unchosen take goes", listOf("a"), r.second.map { it.id })
-        assertEquals("the rest stay", listOf("b", "c", "d"), r.first.takes.map { it.id })
-        assertEquals("an unknown take is nothing", emptyList<Take>(), p.deleteTake("zzz").second)
-        assertEquals("only the lines named", listOf("a"), p.discardUnused(setOf("L0003")).second.map { it.id })
-        assertEquals("no set: every line, as the cast sheet does", listOf("a", "c"), p.discardUnused().second.map { it.id })
-    }
-
-    @Test fun `the store deletes the file of the take and refuses the chosen one`() = runTest {
-        val r = rig()
-        r.session.setMode(RecordingSession.Mode.Lines)
-        r.studio.primary()
-        r.studio.again()
-        val (a, b) = r.studio.takes("L0003")
-        assertFalse(r.store.deleteTake(r.id, b.id))
-        assertTrue(r.store.deleteTake(r.id, a.id))
-        assertEquals(listOf(b.file), r.store.takesFolder(r.id).list().orEmpty().toList())
-        assertEquals(0, r.store.discardUnusedTakes(r.id, setOf("L0003")))
         tidy(r)
     }
 

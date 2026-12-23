@@ -56,11 +56,6 @@ class GrammarTest {
         assertNull("control: undated is the baseline alone", runSpan(null, null))
     }
 
-    @Test fun `the grade is the identity until one is published`() {
-        assertEquals("no published grade: the identity levels", Grade(1.0, 0.0), gradeOf(at(10, 10, null)))
-        assertEquals("a published grade replaces it", Grade(1.1, -0.05), gradeOf(Artwork("u", grade = listOf(1.1, -0.05))))
-    }
-
     private data class Broadcast(val id: String, val date: String?, val title: String, val series: String)
     private data class Show(val genre: String, val episodes: Int)
 

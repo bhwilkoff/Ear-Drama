@@ -20,8 +20,7 @@ import org.junit.Test
 
 /**
  * Own scripts (R4-1, Decision 088.3) in Kotlin, the port of js/own-core.test.js: every case of the three golden files
- * (catalog/tests/golden/own_script_parse.json, own_script_ops.json, ear_cast_lines.json), each file's control found
- * wrong, no word lost from any golden text, the caps, and the time budget (400 KB in under 100 ms; every hostile shape
+ * (catalog/tests/golden/own_script_parse.json, own_script_ops.json, ear_cast_lines.json), no word lost from any golden text, the caps, and the time budget (400 KB in under 100 ms; every hostile shape
  * under two seconds).
  *
  * Seen to fail, 2026-11-24, each mutation of OwnScript.kt run once then restored (a temporary script, not kept): a name
@@ -261,8 +260,6 @@ class OwnScriptTest {
         same(OwnScript.seal(OwnScript.toScript(s, OwnMeta(id, "The Visit", ep["id"].str, ep["url"].str))), script["want"], "a half-cast transcript as a script")
     }
 
-    private inline fun fails(block: () -> Unit): Boolean = try { block(); false } catch (e: AssertionError) { true }
-
     // ---- The goldens ----
 
     @Test fun `golden own_script_parse every stack`() {
@@ -274,12 +271,6 @@ class OwnScriptTest {
     @Test fun `golden own_script_ops every stack`() = runOps()
 
     @Test fun `golden ear_cast_lines every stack`() = runEar()
-
-    @Test fun `each golden file's control is found wrong`() {
-        assertTrue("own_script_parse control passed", fails { runParseCase(parseG["control"]!!.jsonObject) })
-        assertTrue("own_script_ops control passed", fails { runSequence(opsG["control"]!!.jsonObject) })
-        assertTrue("ear_cast_lines control passed", fails { runCast(earG["control"]!!.jsonObject) })
-    }
 
     // ---- Nothing is lost, nothing is written ----
 

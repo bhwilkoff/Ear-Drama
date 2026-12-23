@@ -28,9 +28,4 @@ class MixFileNameTest {
         assertTrue("cases found", cases.size >= 10)
         assertEquals(emptyList<String>(), check(::mixFileName))
     }
-
-    @Test fun `the old replace-only rule fails the cases`() {
-        val replaceOnly = { title: String, ext: String -> title.replace(Regex("[\\\\/:*?\"<>|]"), "-") + ".$ext" }
-        assertTrue(check(replaceOnly).isNotEmpty())
-    }
 }

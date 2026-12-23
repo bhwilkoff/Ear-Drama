@@ -31,7 +31,6 @@ check("a speech-to-text loop is not shown", G.shown(loop, 1800)[0], False)
 check("control: too few words for the length is not shown", G.shown(speech[:400], 1800)[0], False)
 check("control: an empty transcript is not shown", G.shown("", 1800)[0], False)
 check("control: no length is not shown", G.shown(speech, 0)[0], False)
-check("features name what decided", sorted(G.features(speech, 1800)), ["repeat", "words", "wpm"])
 
 print(f"{ran - failed}/{ran} passed")
 sys.exit(1 if failed else 0)

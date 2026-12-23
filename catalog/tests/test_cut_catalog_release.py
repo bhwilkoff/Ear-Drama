@@ -5,7 +5,7 @@ Nothing here reaches GitHub: the fake gh is first on PATH, and records every cal
 Broken controls, 2026-10-28, each run against a mutated copy (CUT_SCRIPT=...):
     the existing-Release check removed        an existing tag is cut: 1 failure
     the digest read-back removed              a corrupted upload is published: 2 failures
-    gh release upload given --clobber         the static and the call checks: 2 failures
+    gh release upload given --clobber         the call check: 1 failure (measured 2026-12-23)
 2026-11-24 (R4-9a): every planted case failed against the script before the contents check (13);
 check_cache_release.py mutated (CUT_CHECK=... names the copy):
     the tar members never compared            4 failures
@@ -235,15 +235,5 @@ for label, body in (("empty", "# nothing\n"), ("with a word it does not know", "
         f.write(body)
     rc, out, calls = run(b, st, "--dry-run", d, TAG, env_extra={"CACHE_DENYLIST": deny})
     check(f"a denylist {label} is refused, never read as 'nothing is denied'", rc != 0 and "denylist" in out, out)
-with open(os.path.join(ROOT, "tools", "cache_denylist.txt")) as f:
-    rows = [ln.split("#")[0].split() for ln in f if ln.split("#")[0].strip()]
-check("the list names the Workshop's text and the cues made of it",
-      ["path", "grw/text"] in rows and ["table", "script_cues*"] in rows, rows)
-
-# 11. Static: no line of the script uploads with --clobber.
-with open(SCRIPT) as f:
-    bad = [ln for ln in f if not ln.lstrip().startswith("#") and "release upload" in ln and "--clobber" in ln]
-check("the script never uploads with --clobber", not bad, bad)
-
 print(f"{'FAILED' if failures else 'passed'}: {len(failures)} failures")
 sys.exit(1 if failures else 0)

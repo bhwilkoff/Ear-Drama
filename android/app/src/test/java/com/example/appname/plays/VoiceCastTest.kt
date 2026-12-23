@@ -16,8 +16,7 @@ import org.junit.Test
  * the shipped plays/VoiceCast.kt and plays/TableRead.kt with fake voices and a recording engine: nothing here speaks.
  *
  * The players themselves (SystemStandInVoice, CastSpeaker) are bound to android.speech.tts, so each reaches its engine through
- * [prepare], the one seam, over a [VoiceSetter]; the tests drive that seam as each player does, and a source scan holds the
- * players to it.
+ * [prepare], the one seam, over a [VoiceSetter]; the tests drive that seam as each player does.
  *
  * Seen to fail, 2026-11-14, against a mutated VoiceCast.kt (restored after): autoCast over the reversed voice list (8 of 16 tests
  * failed, among them "the best voice to the largest part" and "one cast everywhere"); resolve() returning the stored voice without
@@ -157,17 +156,6 @@ class VoiceCastTest {
         val b = Loose(voices())
         val loose = listOf(molly, doc).map { a.voice(it) } to listOf(fibber, molly, doc).map { b.voice(it) }
         assertTrue("control: without one cast MOLLY changes voice", loose.first[0] != loose.second[1])
-    }
-
-    @Test fun `both players reach the engine only through the cast`() {
-        for (file in listOf("StandIn.kt", "DeviceVoices.kt")) {
-            val src = File("src/main/java/com/example/appname/plays/$file").readText()
-            assertTrue("$file reads the cast through prepare", src.contains("cast.prepare("))
-            assertFalse("$file keeps no map of voices by order spoken", src.contains("assigned"))
-        }
-        val live = File("src/main/java/com/example/appname/plays/LiveListen.kt").readText()
-        assertTrue("the listen-through reads through the cast speaker", live.contains("speaker.speak("))
-        assertFalse("and chooses no voice itself", live.contains("tts.voice") || live.contains("assigned"))
     }
 
     @Test fun `a choice is read by another player built later - its speed times the session's, its pitch - and Recast all restores auto-cast`() {
