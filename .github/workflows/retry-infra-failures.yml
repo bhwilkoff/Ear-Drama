@@ -30,4 +30,3 @@ jobs:
     with:
       lookback_hours: ${{ github.event.inputs.lookback_hours || '12' }}
       dry_run: ${{ github.event.inputs.dry_run || '0' }}
-      max_attempts: '2'
