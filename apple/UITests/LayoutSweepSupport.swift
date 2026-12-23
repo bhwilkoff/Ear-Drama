@@ -1,6 +1,6 @@
 import XCTest
 
-/// The layout sweep's helpers, shared by LayoutSweepUITests and IPadAuditUITests.
+/// The layout sweep's helpers, used by LayoutSweepUITests.
 extension DeviceTestCase {
     /// At the end of a screen's scroll nothing may straddle the top of the bar (the mini player, else
     /// the tab bar), and no list row may sit wholly behind it: the last element is fully visible.

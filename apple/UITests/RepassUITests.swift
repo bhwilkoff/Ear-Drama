@@ -1,7 +1,7 @@
 import XCTest
 
-/// Frames of what was built after the 1.2.48 device pass (Re-pass 2026-12-20): Home kept on disk, the radio's Download ask,
-/// the reader's toolbar. Muted, scratch scripts, and nothing is downloaded:
+/// Frames of what was built after the 1.2.48 device pass (Re-pass 2026-12-20): the radio's Download ask and the reader's
+/// toolbar. Muted, scratch scripts, and nothing is downloaded:
 /// the ask is opened and left with Cancel.
 final class RepassUITests: DeviceTestCase {
     private func snap(_ app: XCUIApplication, _ name: String) {
@@ -14,21 +14,6 @@ final class RepassUITests: DeviceTestCase {
         a.name = "ui-\(name)"
         a.lifetime = .keepAlways
         add(a)
-    }
-
-    func testHomeColdAndOffline() throws {
-        let app = launch(["APP_START_TAB": "home", "APP_SCRATCH": "1"])
-        XCTAssertTrue(app.tabBars.buttons["Home"].waitForExistence(timeout: 40) || app.buttons["Home"].waitForExistence(timeout: 5))
-        snap(app, "home-1-cold-1s")
-        sleep(6)
-        snap(app, "home-2-cold-7s")
-        app.terminate()
-        let off = launch(["APP_START_TAB": "home", "APP_SCRATCH": "1", "APP_FORCE_OFFLINE": "1"])
-        XCTAssertTrue(off.tabBars.buttons["Home"].waitForExistence(timeout: 40) || off.buttons["Home"].waitForExistence(timeout: 5))
-        sleep(2)
-        snap(off, "home-3-offline-2s")
-        sleep(5)
-        snap(off, "home-4-offline-7s")
     }
 
     func testStationsDownloadAsk() throws {

@@ -465,12 +465,11 @@ class OwnShareTest {
         assertEquals("a 503 with a code says the code's", "Sharing scripts is full.", PlaysShare.line(problem(503, "scripts_full")))
         assertEquals("a room's own refusal is the room's", "", OwnShare.scriptLine(problem(403, "room_full")))
         assertEquals("Copyright is first of Report script's reasons", "copyright", OwnShare.SCRIPT_REASONS.first().first)
-        val src = File("../worker/src/plays-own.js").takeIf { it.isFile } ?: File("worker/src/plays-own.js")
-        if (src.isFile) {
-            val codes = Regex("""(?:problem|refuse)\((\d+), "([a-z_]+)"""").findAll(src.readText()).map { it.groupValues[2] }.toSet() - setOf("bad_request", "length_required", "already_there")
-            assertTrue("${codes.size} codes read", codes.size > 8)
-            for (code in codes) assertTrue("$code has no words", said(code) != said("nothing_like_it"))
-        }
+        // The Worker's own list of codes, from the test's directory (android/app); a missing file fails here.
+        val src = File("../../worker/src/plays-own.js")
+        val codes = Regex("""(?:problem|refuse)\((\d+), "([a-z_]+)"""").findAll(src.readText()).map { it.groupValues[2] }.toSet() - setOf("bad_request", "length_required", "already_there")
+        assertTrue("${codes.size} codes read", codes.size > 8)
+        for (code in codes) assertTrue("$code has no words", said(code) != said("nothing_like_it"))
     }
 
     // ---- The class export ----

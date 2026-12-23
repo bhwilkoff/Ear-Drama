@@ -1,11 +1,10 @@
 import XCTest
 
-/// The make-an-ear-drama flow pressed on a real device (December 2026 device pass): the stranger's first look at Record,
-/// the director's studio with the real microphone, Join, and the interruptions. Every launch keeps its scripts and
+/// The make-an-ear-drama flow pressed on a real device (December 2026 device pass): the director's studio with
+/// the real microphone, and a short script recorded to the end. Every launch keeps its scripts and
 /// productions in scratch (APP_SCRATCH) and is muted, so nothing of the owner's is read or changed.
 final class MakeFlowUITests: DeviceTestCase {
     private let phone = "gut-53388"
-    private let scenePlay = "gut-46058-1"
 
     private func start(_ env: [String: String]) -> XCUIApplication {
         XCUIDevice.shared.orientation = .portrait
@@ -39,17 +38,6 @@ final class MakeFlowUITests: DeviceTestCase {
             let button = alert.buttons.matching(NSPredicate(format: "label == %@", b)).firstMatch
             if button.exists { button.tap(); return }
         }
-    }
-
-    func testStranger() throws {
-        let app = start(["APP_START_TAB": "record"])
-        XCTAssertTrue(app.buttons["add-script"].waitForExistence(timeout: 40) || app.descendants(matching: .any)["add-script"].waitForExistence(timeout: 5), "Record's bar")
-        sleep(4)
-        snap(app, "stranger-1-record-5s")
-        app.scrollUp(); sleep(1)
-        snap(app, "stranger-2-record-scrolled")
-        app.scrollUp(); sleep(1)
-        snap(app, "stranger-3-record-scrolled-more")
     }
 
     func testDirector() throws {
@@ -274,70 +262,5 @@ final class MakeFlowUITests: DeviceTestCase {
             if keep.waitForExistence(timeout: 5) { keep.tap(); sleep(2) }
         }
         stage("D3 control/status pairs seen: \(seen.sorted())")
-    }
-
-    /// Leaving mid-take (Home), coming back, and turning the phone: a take is kept and never resumes (PLAYS-DESIGN 4.7 rule 4).
-    func testInterruptions() throws {
-        let app = start(["APP_START_PLAY": phone])
-        let record = app.buttons["Record This"].firstMatch
-        XCTAssertTrue(record.waitForExistence(timeout: 60))
-        record.tap()
-        let take = app.buttons["Take Part"].firstMatch
-        XCTAssertTrue(take.waitForExistence(timeout: 60))
-        take.tap()
-        let name = app.textFields["Your name"]
-        if name.waitForExistence(timeout: 5) { name.typeText("Tester"); app.alerts.buttons["Take Part"].firstMatch.tap() }
-        let begin = app.buttons["Start Recording"].firstMatch
-        XCTAssertTrue(begin.waitForExistence(timeout: 30))
-        begin.tap()
-        allowMicrophone()
-        let go = app.buttons["Start Recording"].firstMatch
-        _ = wait(go, "isEnabled == true", timeout: 15, "way on")
-        go.tap()
-        sleep(2)
-        let rec = dock(app, ["Record"])
-        XCTAssertTrue(rec.waitForExistence(timeout: 20))
-        rec.tap()
-        sleep(4)
-        snap(app, "interrupt-1-recording")
-        XCUIDevice.shared.press(.home)
-        sleep(4)
-        app.activate()
-        sleep(4)
-        snap(app, "interrupt-2-back-after-home")
-        stage("after home: \(dock(app, ["Stop", "Cancel", "Record", "Keep"]).label)")
-        XCUIDevice.shared.orientation = .landscapeLeft
-        sleep(3)
-        snap(app, "interrupt-3-landscape")
-        XCUIDevice.shared.orientation = .portrait
-        sleep(3)
-        snap(app, "interrupt-4-portrait-again")
-    }
-
-    func testJoin() throws {
-        let app = start(["APP_START_TAB": "record"])
-        let field = app.textFields["join-field"].firstMatch
-        let alt = any(app, "join-field")
-        XCTAssertTrue(field.waitForExistence(timeout: 40) || alt.waitForExistence(timeout: 5), "the Code or Link field")
-        snap(app, "join-1-record")
-        let f = field.exists ? field : alt
-        func attempt(_ typed: String, _ name: String) {
-            f.tap()
-            sleep(1)
-            if let v = f.value as? String, !v.isEmpty, v != "Code or link" { f.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: v.count)) }
-            f.typeText(typed)
-            sleep(1)
-            snap(app, "join-\(name)-typed")
-            let go = any(app, "join-go")
-            if go.exists && go.isEnabled { go.tap() } else { app.keyboards.buttons["Go"].firstMatch.tap() }
-            sleep(5)
-            snap(app, "join-\(name)-result")
-            let back = app.buttons["BackButton"].firstMatch
-            if back.exists && !any(app, "join-field").exists { back.tap(); sleep(2) }
-        }
-        attempt("ABCD", "2-short")
-        attempt("KBCDEF", "3-room")
-        attempt("https://eardrama.org/read/KBCDEF", "4-link")
-        attempt("KBCDEFGH", "5-class")
     }
 }

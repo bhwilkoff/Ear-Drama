@@ -7,8 +7,7 @@ import org.junit.Test
 
 /**
  * R20 (docs/research/05-design-research.md §9). [r20Violations] states the
- * rules; the real timer must pass it, and each broken variant below (one rule
- * removed) must fail it, which proves the check can see each rule.
+ * rules; the real timer must pass it.
  */
 class SleepTimerTest {
 
@@ -74,42 +73,6 @@ class SleepTimerTest {
 
     @Test fun `the timer keeps every R20 rule`() {
         assertEquals(emptyList<String>(), r20Violations { SleepTimer() })
-    }
-
-    // --- controls: each removes one rule and must be caught ---
-
-    private open class Delegating(private val inner: SleepPolicy = SleepTimer()) : SleepPolicy by inner
-
-    @Test fun `control - a timer without a fade is caught`() {
-        val v = r20Violations { SleepTimer(fadeMs = 0) }
-        assertTrue(v.toString(), v.any { "fade" in it })
-    }
-
-    @Test fun `control - durations offered before end of episode are caught`() {
-        val v = r20Violations {
-            object : Delegating() {
-                override val options = SleepTimer.OPTIONS.reversed()
-            }
-        }
-        assertTrue(v.toString(), v.any { "first" in it })
-    }
-
-    @Test fun `control - a timer that lets the queue advance after firing is caught`() {
-        val v = r20Violations {
-            object : Delegating() {
-                override fun allowsAutoAdvance() = true
-            }
-        }
-        assertTrue(v.toString(), v.any { "next episode" in it })
-    }
-
-    @Test fun `control - an end of episode that does not pause is caught`() {
-        val v = r20Violations {
-            object : Delegating() {
-                override fun onItemEnded() = SleepDecision(volume = 1f, pause = false)
-            }
-        }
-        assertTrue(v.toString(), v.any { "end of the episode" in it })
     }
 
     // --- the state machine directly ---

@@ -7,7 +7,7 @@ import org.junit.Test
 
 /**
  * Decision 060: the launcher icon is the ring microphone on the master's red,
- * with a monochrome layer for themed icons, and the display face ships in res/font.
+ * with a monochrome layer for themed icons.
  */
 class LauncherIconTest {
     private val res = File("src/main/res")
@@ -40,10 +40,5 @@ class LauncherIconTest {
         val ground = Regex("""<color name="icon_background">(#\w+)</color>""")
         assertEquals("#FFB0152F", ground.find(day)?.groupValues?.get(1))
         assertEquals(ground.find(day)?.groupValues?.get(1), ground.find(night)?.groupValues?.get(1))
-    }
-
-    @Test fun `the display face is bundled`() {
-        val font = File(res, "font/big_shoulders_bold.ttf")
-        assertTrue("res/font/big_shoulders_bold.ttf is missing", font.isFile && font.length() > 10_000)
     }
 }

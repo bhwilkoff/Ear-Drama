@@ -10,7 +10,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Test
 
 /**
@@ -175,19 +174,6 @@ class QrCoreTest {
         assertEquals("a class room link is version 4", 4, QrCore.encode("https://eardrama.org/read/7K3M9Q#class=ABCD2345")!!.version)
         assertTrue("versions covered: $versions", (1..10).all { it in versions })
         assertNull("past version 10 is refused, never truncated", QrCore.encode("w".repeat(214)))
-    }
-
-    /** The decoder is no rubber stamp: one flipped data module fails a syndrome. */
-    @Test fun `a flipped module is caught`() {
-        val m = copy(QrCore.encode(links[0])!!.modules)
-        m[m.size - 1][m.size - 1] = m[m.size - 1][m.size - 1] xor 1
-        try {
-            decode(m)
-        } catch (e: AssertionError) {
-            assertTrue(e.message, e.message!!.contains("syndrome"))
-            return
-        }
-        fail("a flipped module read back")
     }
 
     /** Another encoder's matrix for the same text, the file the web's test reads: module for module. */

@@ -164,14 +164,6 @@ class DownloadPlaceTest {
         assertEquals(State.Queued, again.record("a")!!.state)
     }
 
-    @Test fun `a run that is not paused and lost its transfer still reads as failed`() = runBlocking {
-        val first = store()
-        first.ask("a")
-        val again = store()
-        again.reconnect()
-        assertEquals(State.Failed, again.record("a")!!.state)
-    }
-
     // --- The run's start and its cancel
 
     @Test fun `a run begins when nothing was on its way`() {

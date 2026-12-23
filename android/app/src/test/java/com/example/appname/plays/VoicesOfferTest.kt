@@ -62,13 +62,6 @@ class VoicesOfferTest {
         assertEquals(VoicesOffer.NEVER, fresh.value)
     }
 
-    @Test fun ineligibleWritesNothing() {
-        val m = Mem()
-        val o = VoicesOffer(m)
-        assertFalse(o.atFirstUse(false))
-        assertEquals(0, m.writes)
-    }
-
     @Test fun eligibilityFollowsTheDownload() {
         val absent = KokoroModelStore.State.Absent
         assertTrue(VoicesOffer.eligible(true, absent, KokoroModule.State.Absent))

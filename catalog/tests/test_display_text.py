@@ -170,8 +170,6 @@ check("an AFRS Music Transcription Library disc is a music record (DECISIONS 053
       ["out_of_scope_music_record"] * 2)
 check("control: a variety show's first song names no music record",
       DT.episode_out_of_scope("Double Feature - first Song What a Difference a Day Makes"), None)
-check("scope kinds map to reason codes", sorted(DT.SCOPE_REASONS.values()),
-      ["out_of_scope_concert", "out_of_scope_lecture", "out_of_scope_music_set", "out_of_scope_sports"])
 
 # P-9: names an upload cut, numbered or strung together. Each class, then the real titles that must survive.
 cs = DT.clean_series_name

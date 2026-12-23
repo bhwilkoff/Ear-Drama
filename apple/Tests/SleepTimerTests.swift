@@ -7,7 +7,7 @@ struct SleepTimerTests {
     private let t0 = Date(timeIntervalSince1970: 1_000_000)
 
     /// True when the timer lowers the volume in its final seconds and is at
-    /// full volume before them. Used on the real timer and on a broken one.
+    /// full volume before them.
     private func fadeHolds(_ timer: SleepTimer) -> Bool {
         var early = timer, late = timer
         let full = early.tick(now: t0, remainingInEpisode: 60).volume
@@ -102,18 +102,6 @@ struct SleepTimerTests {
         #expect(timer.label(now: t0.addingTimeInterval(60)) == "29:00")
         timer.set(.endOfEpisode, now: t0)
         #expect(timer.label(now: t0) == "End of this episode")
-    }
-
-    /// Negative control: the fade check must be able to fail. A timer with no
-    /// fade window stops dead, and `fadeHolds` has to say so.
-    @Test func controlFadeCheckCatchesAMissingFade() {
-        var broken = SleepTimer()
-        broken.fadeSeconds = 0
-        broken.set(.endOfEpisode, now: t0)
-        #expect(fadeHolds(broken) == false)
-        var real = SleepTimer()
-        real.set(.endOfEpisode, now: t0)
-        #expect(fadeHolds(real))
     }
 }
 

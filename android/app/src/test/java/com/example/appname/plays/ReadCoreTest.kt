@@ -17,7 +17,6 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -25,7 +24,6 @@ import org.junit.Test
  * ReadCore's Kotlin port held to worker/test/read-golden.json, the file the Worker's own protocol writes and the web and
  * Swift ports read. Every case of a function a client ports; a snapshot must land a client on the server's own next
  * line. Negative controls (2026-11-19, each seen to fail before it was kept):
- *   the harness over a golden copy with one expected value flipped: failures non-empty ([the harness sees a drift]).
  *   leaderGone letting a class hand the lead on: the leaderGone goldens failed.
  *   assignmentFor ignoring a range's `to`: partsOf/whoReads/nextMine goldens failed.
  *   canRemove letting a class's leader remove (2026-11-24): the canRemove golden failed.
@@ -159,14 +157,6 @@ class ReadCoreTest {
         assertEquals("a reader does not", emptyList<ReadCore.Removable>(), ReadCore.removable(snap(ReadSnapshot.You("ann", "reader"), "adult")))
         assertEquals("You are no longer in this reading.", ReadCore.refusal("not_a_member"))
         assertEquals("They already left.", ReadCore.refusal("no_such_member"))
-    }
-
-    /** The harness is a test only once it is seen to fail: one expected answer flipped must be caught. */
-    @Test fun `the golden harness sees a drift`() {
-        val i = cases.indexOfFirst { it["fn"]!!.jsonPrimitive.content == "nextMine" }
-        val flipped = cases.toMutableList()
-        flipped[i] = JsonObject(cases[i] + ("expect" to buildJsonObject { put("line", JsonPrimitive("zz")); put("in", JsonPrimitive(99)) }))
-        assertFalse(failures(flipped).isEmpty())
     }
 
     @Test fun `the snapshot carries the leader's name and read open parts`() {

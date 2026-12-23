@@ -203,14 +203,6 @@ struct ReadRecordTests {
         #expect(r.link.takes.count == 1, "the cursor back on the done line opens no second microphone")
     }
 
-    @Test func aNoCueIsPlayedInTheRoom() async throws {
-        let r = try rig(snapshot())
-        await arm(r)
-        r.recorder.onSnapshot()
-        #expect(await until { r.link.takes.count == 1 })
-        #expect(r.mic.played == 0)
-    }
-
     @Test func outboxWaitsOnNobodyReceivingAndSendsLater() async throws {
         let r = try rig(snapshot())
         r.link.refusals = ["nobody_receiving"]

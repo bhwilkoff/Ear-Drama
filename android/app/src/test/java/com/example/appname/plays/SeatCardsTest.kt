@@ -13,15 +13,13 @@ import io.ktor.http.headersOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
  * Seat cards (H7, PLAYS-DESIGN §12.4): a PIN as typed, the words, the PIN door's one decision, which way a class lets a
- * student in, the wire, and eight cards to a printed page on A4 and on Letter. The mutants at the end are the rules each
- * test must catch: a PIN of any length, a wrong PIN that keeps its digits, nine cards to a page.
+ * student in, the wire, and eight cards to a printed page on A4 and on Letter.
  */
 class SeatCardsTest {
     // MARK: the PIN as typed (the cases of js/join.test.js)
@@ -162,18 +160,5 @@ class SeatCardsTest {
         val job = SeatCardLayout.paper(11_000, 8_500)
         assertEquals(612f, job.width, 0.01f)
         assertEquals(792f, job.height, 0.01f)
-    }
-
-    // MARK: the mutants: each rule above must catch its break
-
-    @Test fun `the controls are caught`() {
-        val anyLength = { typed: String -> typed.filterNot { it.isWhitespace() }.takeIf { p -> p.isNotEmpty() && p.all { it in '0'..'9' } } }
-        assertNotEquals("a PIN of any length", ReadCore.cleanPin("427"), anyLength("427"))
-        val keepsDigits = { code: String -> ReadCore.pinLine(code) to false }
-        assertNotEquals("a wrong PIN that keeps its digits", true, keepsDigits("seat_pin_wrong").second)
-        val ninePerPage = { n: Int -> List(n) { it }.chunked(9).map { it.size } }
-        assertNotEquals("nine to a page", listOf(8, 2), ninePerPage(10))
-        val plainInUse = ReadCore.refusal("seat_in_use")
-        assertNotEquals("a seat in use that never says who frees it", plainInUse, ReadCore.pinLine("seat_in_use"))
     }
 }

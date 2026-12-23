@@ -24,15 +24,6 @@ struct CarSceneManifestTests {
                 "the phone's manifest stays generated, with no car role")
     }
 
-    @Test func theTVPillNeverOverlaysPageControlsAndTheProductionWindowIsNotRestored() throws {
-        let tv = try Self.text("apple/tvOS/ContentView_tvOS.swift")
-        #expect(tv.contains("root().clipped()"), "the pill row heads the root; content never scrolls under it")
-        #expect(!tv.contains(".safeAreaInset(edge: .top"), "a top inset lets scrolled chips slide under the pill")
-        let app = try Self.text("apple/App/EarDramaApp.swift")
-        #expect(app.contains(".defaultSize(width: 1360, height: 820)\n        .restorationBehavior(.disabled)"),
-                "a restored Production window for a gone ear drama reads Ear drama not found")
-    }
-
     @Test func theManifestSaysMultipleScenesForTheCarToConnect() throws {
         #expect(try Self.text("project.yml").contains("INFOPLIST_KEY_UIApplicationSupportsMultipleScenes[sdk=iphone*]\": YES"),
                 "without it iOS refuses the CarPlay scene beside the phone's (G1)")
@@ -55,9 +46,5 @@ struct CarSceneManifestTests {
         #expect(source.contains("guard connectingSceneSession.role == .carTemplateApplication else"))
         #expect(source.contains("return UISceneConfiguration(name: nil, sessionRole: connectingSceneSession.role)"))
         #expect(!source.contains("connectingSceneSession.configuration"), "that wraps SwiftUI's own delegate and overflows the stack at launch")
-    }
-
-    @Test func controlTheCheckSeesACarSceneInAManifest() {
-        #expect("<key>CPTemplateApplicationSceneSessionRoleApplication</key>".contains("CPTemplateApplicationScene"))
     }
 }

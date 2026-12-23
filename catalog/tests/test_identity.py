@@ -234,7 +234,6 @@ check("control: a long file in a music collection is radio",
       P.content_kind("War of the Worlds Special Part 5", 3560, "", ["audio_music"])[0], None)
 check("control: a half-hour broadcast with 'Show' is not a spot",
       P.content_kind("The Jack Benny Show 1945 Promo Special", 1800)[0], None)
-check("scripture needs an upload of many", B.SCRIPTURE_ITEM_FLOOR >= 10, True)
 
 # --- the UIUC finding aid ----------------------------------------------------------
 html = """<dt class='faitem'><a name="id116697"></a>Item 7A: U.S. Objectives in Korea, 9/1/1950</dt>

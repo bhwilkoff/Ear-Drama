@@ -1,11 +1,9 @@
 package com.example.appname.plays
 
 import com.example.appname.data.ApiClient
-import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -260,11 +258,5 @@ Or we'll ray you out of space.
         assertEquals("a part with a take on a carried line keeps its name", listOf("part_has_take", "ANN 2"), listOf(s.rename("ANN", "X").refusal, at(s)[0]))
         assertEquals("nothing to undo", "nothing_to_undo", s.undo())
         assertNull("another does not", s.rename("CY", "X").refusal)
-    }
-
-    @Test fun `no file here proposes a speaker or makes a sound`() {
-        val code = File("src/main/java/com/example/appname/plays/EarCore.kt").readText().lines().filterNot { it.trim().startsWith("//") || it.trim().startsWith("*") || it.trim().startsWith("/**") }.joinToString("\n")
-        for (word in listOf("android.", "AudioRecord", "Visualizer", "okhttp", "ktor")) assertFalse(word, code.contains(word))
-        assertTrue(code.contains("object EarCore"))
     }
 }

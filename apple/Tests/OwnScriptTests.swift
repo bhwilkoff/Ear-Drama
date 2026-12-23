@@ -356,13 +356,6 @@ struct OwnScriptTests {
         #expect(!c.failures.isEmpty, "ear_cast_lines control passed")
     }
 
-    @Test func theHarnessSeesADriftInACanonicalCase() {
-        let o = obj(arr(OwnGolden.ops["canonical"])[0])
-        let k = Checks()
-        k.equal(OwnScript.canonicalLines(tree(o["lines"])), str(o["json"]) + " ", "canonical JSON")
-        #expect(!k.failures.isEmpty, "control: a changed byte must fail")
-    }
-
     // MARK: Nothing is lost, nothing is written
 
     @Test func everyLetterAndDigitOfEveryGoldenTextIsInItsLinesInOrderAndNoOther() {

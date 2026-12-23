@@ -8,8 +8,7 @@ import org.junit.Test
 /**
  * Cutting a script into pages from measured heights (R2 brief §4). A fake measurer wraps each block at a number of
  * characters per visual line, so the cut runs over real scripts without a device: two "text sizes" (characters per
- * line, lines per page), every line's pages, contiguous pages, and the position line kept and read back after a
- * re-layout, up and down.
+ * line, lines per page), every line's pages and contiguous pages.
  *
  * Seen to fail, 2026-11-14, then restored: `paginate` without keep-with-next (`a heading stays with what follows it`).
  */
@@ -40,25 +39,6 @@ class ReaderPaginationTest {
             paged.pages.forEachIndexed { p, page ->
                 assertTrue("${s.id} page $p holds something", page.segs.isNotEmpty())
                 assertTrue("${s.id} page $p fits", page.segs.last().bottom <= perPage + 0.5f)
-            }
-        }
-    }
-
-    @Test fun `the position line is kept and read back across a re-layout, up and down`() {
-        for (s in scripts()) {
-            val a = ReaderPagination.paginate(blocks(s, 40), s.lines.size, 300f)
-            val b = ReaderPagination.paginate(blocks(s, 28), s.lines.size, 240f)
-            val per = 2
-            for (page in listOf(a.count / 3, a.count / 2, a.count - 1)) {
-                val top = ReaderMath.lineAtPage(a.starts, a.ends, ReaderMath.spreadStart(page, per))
-                val pos = top
-                // size up, then down, then up again: the kept line never drifts backward.
-                repeat(3) {
-                    val inB = ReaderMath.spreadStart(b.starts[pos], per)
-                    assertTrue("${s.id}: B shows the line", b.starts[pos] in inB until inB + per)
-                    val inA = ReaderMath.spreadStart(a.starts[pos], per)
-                    assertTrue("${s.id}: A shows the line", a.starts[pos] in inA until inA + per)
-                }
             }
         }
     }

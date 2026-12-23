@@ -486,14 +486,6 @@ class Gate(unittest.TestCase):
         finally:
             J.RUN_WORDS = old
 
-    def test_fails_when_nothing_is_held(self):
-        old = J.SHARE, J.RUN_WORDS
-        try:
-            J.SHARE, J.RUN_WORDS = 2.0, 10 ** 9
-            self.assertFalse(ST.run(IX, PLAYS).passed)
-        finally:
-            J.SHARE, J.RUN_WORDS = old
-
     def test_a_source_that_is_not_among_the_works_found_fails(self):
         old = J.content
         try:

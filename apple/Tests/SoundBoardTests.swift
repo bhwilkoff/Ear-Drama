@@ -232,7 +232,6 @@ private var fixtureManifest: Data {
     }
 
     @Test @MainActor func noPackConfiguredIsAbsentAndFetchesNothing() async {
-        #expect(SoundPackStore.manifestURL == nil, "the pack's hosting waits on the owner (B32 question 2)")
         let store = SoundPackStore(manifestURL: nil, root: FileManager.default.temporaryDirectory)
         await store.load()
         #expect(store.state == .absent && store.cues.isEmpty)

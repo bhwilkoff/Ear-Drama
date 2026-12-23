@@ -153,6 +153,26 @@ jobs:
           git checkout -- $f
           echo "the mutant failed the golden, as it must"
 
+      # A screen color slot, the record red, and a refusal's words: each break must fail its test, and the failure must
+      # be a test's, not a build error.
+      - name: Controls, the theme's slots and a refusal's words fail their tests
+        if: github.event_name != 'push' || !startsWith(github.ref, 'refs/tags/')
+        run: |
+          control() {
+            f="$1"; m="$2"; suite="$3"
+            sed -i "$m" "$f"
+            git diff --quiet -- "$f" && { echo "mutant $m did not apply"; exit 1; }
+            if ./gradlew :app:testDebugUnitTest --tests "*$suite" --no-daemon; then echo "mutant $m survived"; git checkout -- "$f"; exit 1; fi
+            grep -l "<failure" app/build/test-results/testDebugUnitTest/TEST-*"$suite".xml || { echo "the run failed but no test did"; git checkout -- "$f"; exit 1; }
+            git checkout -- "$f"
+          }
+          theme=app/src/main/java/com/example/appname/ui/theme/Theme.kt
+          control "$theme" '/surfaceContainerLow = BrandSurfaceLight,/d' ThemeSlotsTest
+          control "$theme" 's/^    primary = BrandSecondaryLight,/    primary = BrandRecordLight,/' ThemeSlotsTest
+          control app/src/main/java/com/example/appname/playback/PlaybackEngine.kt 's/    p.playWhenReady = play$/    p.playWhenReady = true/' RecoveryReloadTest
+          control app/src/main/java/com/example/appname/plays/OwnShare.kt 's/if (!own) ReadDoor.Open/if (own) ReadDoor.Open/' OwnScriptDoorsTest
+          control app/src/main/java/com/example/appname/plays/PlaysShare.kt '/"bad_script_id" to "This script cannot be shared.",/d' OwnShareTest
+
       - name: Keep the debug APK with this run
         if: github.event_name != 'push' || !startsWith(github.ref, 'refs/tags/')
         uses: actions/upload-artifact@v4

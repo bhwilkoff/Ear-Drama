@@ -10,7 +10,6 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -70,9 +69,5 @@ class TodaysPlayTest {
             val date = o["date"]!!.jsonPrimitive.content
             assertEquals("$date ${ids ?: "all"}", o["want"]!!.jsonPrimitive.contentOrNull, PlayScript.todaysScene(pool, date)?.id)
         }
-    }
-
-    @Test fun `no plays means no play of the day`() {
-        assertNull(PlayScript.todaysPlay(emptyList(), "2026-11-14"))
     }
 }

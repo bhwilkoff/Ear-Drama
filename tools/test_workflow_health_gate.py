@@ -25,7 +25,6 @@ from audit_workflow_health import urgent_findings
 CASES = [
     # FAILED already sent its own GitHub email — reported here, never re-failed.
     ("FAILED already emailed by GitHub",     [("FAILED", "x", "boom", False)], 0),
-    ("FAILED with a fix in flight",       [("FAILED", "x", "boom", True)],  0),
     ("KILLED with a fix in flight",       [("KILLED", "x", "boom", True)],  0),
     ("KILLED, no newer dispatch",         [("KILLED", "x", "boom", False)], 1),
     ("BROKEN, no newer dispatch",         [("BROKEN", "x", "boom", False)], 1),

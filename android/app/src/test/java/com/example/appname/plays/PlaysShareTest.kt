@@ -412,6 +412,7 @@ class PlaysShareTest {
         assertEquals("This play has changed since it was cast.", said("revision_mismatch"))
         assertEquals("A take holds the device voice. Re-take it with headphones.", said("bleed_flagged"))
         assertEquals("Only the director can do that.", said("director_only"))
+        assertEquals("The director removed this line.", said("removed_by_director"))
         assertEquals("Too many tries. Try again in a minute.", said("", PlaysException.Kind.RateLimited))
         assertEquals("You are offline.", said("", PlaysException.Kind.Offline))
         assertEquals("Not available yet.", said("", PlaysException.Kind.NotConfigured))
@@ -469,13 +470,6 @@ class PlaysShareTest {
         val pub = done.copy(archive = SharedArchive("published"))
         assertEquals(listOf("t-new"), PlaysShare.pending(replaced, script, pub, me).map { it.id })
         assertEquals("t-new", PlaysShare.mergedChosen(replaced, script, pub, me)[first])
-    }
-
-    @Test fun `removing a line asks the Worker with the reason`() = runBlocking {
-        val api = FakeApi()
-        api.removeLine("pid-1", "L0003", "withdrawn")
-        assertEquals(listOf("remove L0003 withdrawn"), api.calls)
-        assertEquals("The director removed this line.", PlaysShare.line(PlaysException("removed_by_director")))
     }
 
     @Test fun `the relay helpers read the Worker's record`() {

@@ -272,7 +272,10 @@ def aired(out, prefix):
 
 check("fnv1a: the empty string is the offset basis", W.fnv1a(""), 0x811C9DC5)
 check("fnv1a: a published test vector", W.fnv1a("a"), 0xE40C292C)
-check("fnv1a: UTF-8 bytes, not code points", W.fnv1a("é"), W.fnv1a("é"))
+# MEASURES (function): a non-ASCII id lands in the shard the browser looks in, so its page opens
+# IF RED (2): hold the merge; accented ids would be missing on the web
+# SEEN RED: catalog/tools/build_web_projection.py: `encode("utf-8")` -> `encode("latin-1")`
+check("fnv1a: UTF-8 bytes, not code points", W.fnv1a("é"), 0x1E9DE8C1)
 check("shard: three hex digits", W.shard_of("suspense|1943-05-25"), format(W.fnv1a("suspense|1943-05-25") & 0xFFF, "03x"))
 check("tokens: unicode61 folding", W.tokens("Café, Sorry-Wrong_Number's"), ["cafe", "sorry", "wrong", "number", "s"])
 check("term file: safe name for non-ASCII", W.term_file("ñu"), "xf175")
@@ -355,7 +358,6 @@ with tempfile.TemporaryDirectory() as tmp:
           (voices["fields"], voices["rows"]), (W.PEOPLE_FIELDS, [["p1", "Agnes Moorehead", 2, None]]))
     check("control: the gate open adds the unclaimed-only voice, ranked after",
           [r[0] for r in load(opened, "index", "voices.json")["rows"]], ["p1", "p2"])
-    check("art arrays end with the grade, [k, o] or null", W.ART_FIELDS[-1], "grade")
     check("control: an unclaimed-only person has no page with the gate closed",
           os.path.exists(os.path.join(out, "people", W.shard_of("p2") + ".json")), False)
     check("gate open: the unclaimed-only person has a page", "p2" in

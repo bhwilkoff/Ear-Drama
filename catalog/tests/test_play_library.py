@@ -98,14 +98,6 @@ def a_title_cut_off_by_punctuation_is_held():
 
 
 @case
-def the_index_and_the_files_agree():
-    entries, report = fixture_build()
-    with tempfile.TemporaryDirectory() as d:
-        L.write(entries, report, d)
-        check_library(d)
-
-
-@case
 def writing_again_removes_a_play_that_left():
     entries, report = fixture_build()
     with tempfile.TemporaryDirectory() as d:

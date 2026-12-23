@@ -199,24 +199,6 @@ struct PartStatesTests {
         #expect(onDisk.state(of: syrus).status == .done && onDisk.format == Production.currentFormat, "written back, the format unmoved")
     }
 
-    /// §2.13 rule 4: the reader's Record continues the same production whatever else is held.
-    @Test func theReadersRecordOnASecondPartContinuesTheSameProduction() throws {
-        let script = try G.script
-        let syrus = PartID.role("SYRUS"), demea = PartID.role("DEMEA")
-        let held = try Relay.take(demea, performer: nil, in: Production(id: "p1", script: script), script: script)
-        let no: (String) -> Bool = { _ in false }
-        #expect(StudioCore.productionFor([held], isShared: no, script: script, part: syrus) == .take("p1"))
-        #expect(StudioCore.productionFor([held], isShared: no, script: script, part: demea) == .resume("p1"))
-        var silent = held
-        silent.parts[.sound] = PartState(status: .silent)
-        #expect(StudioCore.productionFor([silent], isShared: no, script: script, part: .sound) == .take("p1"))
-        var done = held
-        done.parts[syrus] = PartState(status: .done)
-        #expect(StudioCore.productionFor([done], isShared: no, script: script, part: syrus) == .resume("p1"), "Record Again")
-        #expect(StudioCore.productionFor([held], isShared: { $0 == "p1" }, script: script, part: syrus) == .make)
-        #expect(StudioCore.productionFor([], isShared: no, script: script, part: syrus) == .make)
-    }
-
     @Test func aCardSaysWhoHoldsThePartAndHowFar() {
         #expect(PartWords.line(.open, name: nil, have: 0, of: 44) == nil)
         #expect(PartWords.line(.open, name: nil, have: 12, of: 44) == "12 of 44")

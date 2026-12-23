@@ -566,7 +566,7 @@ fun ProductionScreen(
                 item(key = "share") {
                     ShareEntry(
                         signedIn = account != null,
-                        readers = if (script.isOwn) com.example.appname.plays.OwnShare.READERS else null,
+                        readers = com.example.appname.plays.OwnShare.readersLine(script.isOwn),
                         error = shareError ?: notSent[id]?.let(PlaysShare::line),
                         onShare = { name ->
                             shareError = null

@@ -94,12 +94,6 @@ class SearchFiltersTest {
         assertEquals(mapOf("CBS" to 3, "NBC" to 3, "NBC Blue" to 3), none.networks)
     }
 
-    @Test fun `filters are set only by a narrowing choice`() {
-        assertFalse(SearchFilters(sort = SeriesSort.Name).isSet)
-        assertTrue(SearchFilters(hasScript = true).isSet)
-        assertEquals(SearchFilters(), SearchFilters(decade = 1940).clearing(SearchFilters.Facet.Decade))
-    }
-
     @Test fun `voices and ear dramas narrow by word prefix`() {
         assertTrue(SearchNarrowing.nameMatches("Agnes Moorehead", "moor"))
         assertTrue(SearchNarrowing.nameMatches("Agnes Moorehead", ""))

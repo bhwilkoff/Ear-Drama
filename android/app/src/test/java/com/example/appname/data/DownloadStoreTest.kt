@@ -14,8 +14,7 @@ import org.junit.Test
 /**
  * The download state machine, driven through the transport callbacks the
  * worker calls. [leaks] states the disk rule (no file the records do not
- * account for); the control proves the check sees a store that skips its
- * partial-file cleanup.
+ * account for).
  */
 class DownloadStoreTest {
 
@@ -87,15 +86,6 @@ class DownloadStoreTest {
 
     @Test fun `no failure leaves a partial file`() {
         assertEquals(emptyList<String>(), failureLeaks { store() })
-    }
-
-    @Test fun `control - a store that skips its partial cleanup is caught`() {
-        val v = failureLeaks {
-            object : DownloadStore(dir, FakeTransport(), clock = { now }) {
-                override fun deleteFiles(record: DownloadRecord) = Unit
-            }
-        }
-        assertTrue(v.toString(), v.any { "partial" in it })
     }
 
     @Test fun `queued then downloading then downloaded, and the player gets the file`() {

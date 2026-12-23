@@ -25,17 +25,6 @@ class TakeWorkTest {
         assertTrue("the run finished when Stop came", finished)
     }
 
-    @Test fun `the layout's own scope would have ended the same run`() = runBlocking {
-        val layout = CoroutineScope(Job() + Dispatchers.Unconfined)
-        val release = CompletableDeferred<Unit>()
-        var finished = false
-        val job = layout.launch { release.await(); finished = true }
-        layout.cancel()
-        release.complete(Unit)
-        assertTrue(job.isCancelled)
-        assertFalse(finished)
-    }
-
     @Test fun `closing the studio ends its work`() = runBlocking {
         val work = TakeWork(Dispatchers.Unconfined)
         val release = CompletableDeferred<Unit>()

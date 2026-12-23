@@ -76,7 +76,6 @@ final class LayoutSweepUITests: DeviceTestCase {
     func testMiniLibrary() { withMini("Library", "mini-library") }
     func testMiniHome() { withMini("Home", "mini-home", root: "Ear Drama") }
     func testMiniBrowse() { withMini("Search", "mini-browse") }
-    func testMiniSearch() { withMini("Search", "mini-search") }
 
     /// A name of 60 characters or more (Fixture.longName): the head board holds it to three lines and its facts stay on screen.
     func testLongTitleSeries() { sweep(tab("search", ["APP_START_ITEM": Fixture.longName]), "series-long-title") }

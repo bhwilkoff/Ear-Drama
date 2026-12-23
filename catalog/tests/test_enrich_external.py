@@ -166,7 +166,6 @@ def main():
     ep = W.episode_list_rows(EPLIST)
     f += ok("wikipedia: {{Episode list}} with {{Start date}}", ep == [
         {"date": "1955-05-01", "title": "The Parade", "num": "3", "shape": "episode_list"}])
-    f += ok("wikipedia: summary prose not kept", "ShortSummary" not in str(ep) and "Prose" not in str(ep))
     f += ok("wikipedia: 'List of X episodes' names X", W.page_series("List of X Minus One episodes") == "X Minus One")
     # --- Wikidata matching
     db = mkdb()

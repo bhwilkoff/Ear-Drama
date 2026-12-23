@@ -3,12 +3,30 @@ package com.example.appname.ui
 import com.example.appname.ui.theme.BrandRecordDark
 import com.example.appname.ui.theme.BrandRecordLight
 import com.example.appname.ui.theme.genreColor
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import com.example.appname.ui.theme.AppTheme
+import com.example.appname.ui.theme.BrandSecondaryDark
+import com.example.appname.ui.theme.BrandSecondaryLight
+import com.example.appname.ui.theme.BrandBackgroundDark
+import com.example.appname.ui.theme.BrandBackgroundLight
+import com.example.appname.ui.theme.BrandSurfaceAltDark
+import com.example.appname.ui.theme.BrandSurfaceAltLight
+import com.example.appname.ui.theme.BrandSurfaceDark
+import com.example.appname.ui.theme.BrandSurfaceLight
+import com.example.appname.ui.theme.BrandTextDark
+import com.example.appname.ui.theme.BrandTextLight
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /** DECISIONS 064 and ANDROID-DESIGN §6.1a: red means recording, ink is the primary action, blue for the rest, genre marks from the tokens. */
 class ColorRolesTest {
@@ -41,21 +59,6 @@ class ColorRolesTest {
         assertEquals(setOf("OnAir.colors.record"), recordRole("Icon(Icons.Filled.PlayArrow, tint = OnAir.colors.record)"))
     }
 
-    /** Sheets, cards, switch tracks and snackbars draw on M3's container slots; left unset they wear its lavender-grey (audit F9). */
-    @Test fun `every surface container slot is set from the tokens in both schemes`() {
-        val theme = File("src/main/java/com/example/appname/ui/theme/Theme.kt").readText()
-        for (slot in listOf("surfaceContainerLowest", "surfaceContainerLow", "surfaceContainer", "surfaceContainerHigh", "surfaceContainerHighest", "surfaceBright", "surfaceDim", "inverseSurface")) {
-            assertEquals(slot, 2, Regex("""\n\s+$slot = Brand\w+,""").findAll(theme).count())
-        }
-    }
-
-    /** M3 components default to `primary`, so its slot holds the blue, never the ink or the red. */
-    @Test fun `the Material primary slot is the blue`() {
-        val theme = File("src/main/java/com/example/appname/ui/theme/Theme.kt").readText()
-        val primaries = Regex("""\n\s+primary = (\w+),""").findAll(theme).map { it.groupValues[1] }.toList()
-        assertEquals(listOf("BrandSecondaryLight", "BrandSecondaryDark"), primaries)
-    }
-
     @Test fun `every genre the tokens name has its mark, in both modes`() {
         val json = File("../../design-tokens.json").readText()
         val group = json.substringAfter("\"genre\"").substringBefore("\n    }")
@@ -68,5 +71,51 @@ class ColorRolesTest {
         }
         assertNull(genreColor("opera", dark = false))
         assertNull(genreColor(null, dark = true))
+    }
+}
+
+/** The colors Material components draw with, read from the composed theme. The SEEN RED breaks below have not been run: CI compiles Kotlin. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class ThemeSlotsTest {
+    @get:Rule val compose = createComposeRule()
+
+    private fun schemes(): Pair<ColorScheme, ColorScheme> {
+        lateinit var light: ColorScheme
+        lateinit var dark: ColorScheme
+        compose.setContent {
+            AppTheme(darkTheme = false) { light = MaterialTheme.colorScheme }
+            AppTheme(darkTheme = true) { dark = MaterialTheme.colorScheme }
+        }
+        compose.waitForIdle()
+        return light to dark
+    }
+
+    private fun containers(s: ColorScheme) = mapOf(
+        "surfaceContainerLowest" to s.surfaceContainerLowest, "surfaceContainerLow" to s.surfaceContainerLow,
+        "surfaceContainer" to s.surfaceContainer, "surfaceContainerHigh" to s.surfaceContainerHigh,
+        "surfaceContainerHighest" to s.surfaceContainerHighest, "surfaceBright" to s.surfaceBright,
+        "surfaceDim" to s.surfaceDim, "inverseSurface" to s.inverseSurface,
+    )
+
+    // MEASURES (design): sheets, cards, switch tracks and snackbars wear the app's colors, never Material's lavender-grey (audit F9)
+    // IF RED (2): fix before merging; those surfaces would turn lavender-grey
+    // SEEN RED: android/app/src/main/java/com/example/appname/ui/theme/Theme.kt: `surfaceContainerLow = BrandSurfaceLight,` -> ``
+    // EXPECTS: docs/ANDROID-DESIGN.md "Light and dark come from the generated tokens."
+    @Test fun `every surface container slot is one of the tokens in both schemes`() {
+        val (light, dark) = schemes()
+        val lightTokens = setOf(BrandBackgroundLight, BrandSurfaceLight, BrandSurfaceAltLight, BrandTextLight)
+        val darkTokens = setOf(BrandBackgroundDark, BrandSurfaceDark, BrandSurfaceAltDark, BrandTextDark)
+        assertEquals(emptyList<String>(), containers(light).filterValues { it !in lightTokens }.keys.toList())
+        assertEquals(emptyList<String>(), containers(dark).filterValues { it !in darkTokens }.keys.toList())
+    }
+
+    // MEASURES (design): tabs, chips, filled buttons and spinners are the blue, never the ink or the recording red
+    // IF RED (2): fix before merging; controls across the app would change color
+    // SEEN RED: android/app/src/main/java/com/example/appname/ui/theme/Theme.kt: `    primary = BrandSecondaryLight,` -> `    primary = BrandRecordLight,`
+    // EXPECTS: docs/ANDROID-DESIGN.md "puts the brand's blue `secondary` in M3's `primary` and `secondary` slots"
+    @Test fun `the Material primary slot is the blue`() {
+        val (light, dark) = schemes()
+        assertEquals(BrandSecondaryLight to BrandSecondaryDark, light.primary to dark.primary)
     }
 }

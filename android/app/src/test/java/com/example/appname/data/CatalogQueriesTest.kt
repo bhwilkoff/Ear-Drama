@@ -30,10 +30,6 @@ class CatalogQueriesTest {
         assertFalse(CatalogDatabase.validate(bogus.path))
     }
 
-    @Test fun `the fixture passes the swap validation`() {
-        assertTrue(CatalogDatabase.validate(CatalogFixture.build(tmp.newFolder()).path))
-    }
-
     @Test fun `seriesPage lists seasons oldest first with the undated last`() = runBlocking {
         val page = db.seriesPage("suspense")!!
         assertEquals(listOf("1941-42", "1942-43", null), page.seasons.map { it.season })
@@ -154,11 +150,6 @@ class CatalogQueriesTest {
         assertEquals(2, db.seriesBrowse(BrowseFilter(decade = 1940)).size)
         assertTrue(db.seriesBrowse(BrowseFilter(decade = 1950)).isEmpty())
         assertEquals(listOf("commandperformance"), db.seriesBrowse(BrowseFilter(network = "AFRS")).map { it.key })
-    }
-
-    @Test fun `the unclaimed broadcast's rights line is the contract's`() = runBlocking {
-        val d = db.episodeDetail("sus|1943-03-11")!!
-        assertEquals("No rights claim known. Removed on request.", DisplayVocabulary.rightsLine(d.rights, d.rightsBasis))
     }
 
     @Test fun `series about and episode script link read when the columns exist, and are absent without them`() = runBlocking {

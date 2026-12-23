@@ -7,7 +7,7 @@ import kotlin.math.min
 /**
  * Radio mode's chrome (RADIOS-DESIGN §4.2, Decision 094), the rules js/radio-mode.js keeps on the web and
  * apple/Core/Radios/RadioChrome.swift on Apple, as plain values so every Android screen and the tests read the same
- * ones. Nothing here draws or touches audio. `tools/test_radio_chrome_parity.py` holds the three to one rule.
+ * ones. Nothing here draws or touches audio. Each stack's own tests hold the rule.
  */
 object RadioChrome {
     /** What can hold the chrome up (rule 3). */

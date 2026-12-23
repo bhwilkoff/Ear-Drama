@@ -3,10 +3,12 @@
 
     python3 tools/test_ios_uitest_capture.py
 """
-import re
+import contextlib
+import io
 import sys
 import tempfile
 from pathlib import Path
+from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ios_uitest as U  # noqa: E402
@@ -50,11 +52,44 @@ check("device could not be asked: nothing is captured", (made, left), ([], []))
 made, left = run_case([True, False, False])
 check("app gone after the capture: the frame is deleted", (made, left), (["A"], []))
 
-src = Path(U.__file__).read_text()
-body = src[src.index("def run(entry"):]
-check("no capture call follows the terminate in run()", "display_evidence(" in body.split("terminate_verified")[-1], False)
-check("the sampler stops before the terminate", body.index("sampler.stop.set()") < body.index("terminate_verified"), True)
-check("no after-the-run capture", bool(re.search(r"^\s*display_evidence\(", body, re.M)), False)
+# The whole run, with the device stood in for: what happens to the screen, in order.
+# MEASURES (function): no photograph of the device's screen is taken once the run has closed the app
+# IF RED (3): stop the run; a frame could hold the owner's private screen
+# SEEN RED: tools/ios_uitest.py: `sampler.stop.set()` -> `pass`
+events = []
+
+
+class Sampler:
+    def __init__(self, *a):
+        self.stop = self
+
+    def start(self):
+        events.append("sampler on")
+
+    def set(self):
+        events.append("sampler off")
+
+    def join(self, timeout=None):
+        pass
+
+
+U.displays = lambda udid: ["A", "B"]
+U.DisplaySampler = Sampler
+U.crash_logs = lambda udid: set()
+U.xcodebuild = lambda action, *a, **k: events.append(action) or 0
+U.install_and_confirm = lambda udid, app: (True, "stand-in")
+U.uitest_fixture.resolve = lambda *a, **k: {}
+U.uitest_fixture.describe = lambda fx: ""
+U.overlay_check = lambda *a, **k: {}
+U.display_evidence = lambda *a, **k: events.append("capture")
+U.ad.terminate_verified = lambda udid, *a: events.append("terminate") or (True, "gone")
+out = Path(tempfile.mkdtemp())
+with contextlib.redirect_stdout(io.StringIO()):  # the stood-in run reports "no tests ran"; only the order is read here
+    U.run({"name": "duo"}, "udid", SimpleNamespace(fixture_seed=1, fixture=None, only=[]), out, out / "r.xcresult")
+after = events[events.index("terminate") + 1:] if "terminate" in events else ["never terminated"]
+check("nothing is photographed after the run's terminate", after, [])
+check("the sampler runs for the tests and is off before the terminate",
+      [e for e in events if e != "build-for-testing"], ["sampler on", "test-without-building", "sampler off", "terminate"])
 
 print(f"{ran - failed}/{ran} passed")
 sys.exit(1 if failed else 0)

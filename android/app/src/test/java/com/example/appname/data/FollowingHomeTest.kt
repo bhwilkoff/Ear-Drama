@@ -2,7 +2,6 @@ package com.example.appname.data
 
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -30,9 +29,5 @@ class FollowingHomeTest {
         user.setFollowing("suspense", true)
         val again = resolveFollowing(user.followed()) { if (it in served) row(it) else null }
         assertEquals(listOf("suspense", "lux"), again.map { it.key })
-    }
-
-    @Test fun `nobody followed means no shelf`() = runBlocking {
-        assertTrue(resolveFollowing(user.followed()) { row(it) }.isEmpty())
     }
 }

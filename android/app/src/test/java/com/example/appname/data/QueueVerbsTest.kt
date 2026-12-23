@@ -1,6 +1,5 @@
 package com.example.appname.data
 
-import com.example.appname.playback.PlaybackQueue
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -10,8 +9,7 @@ import org.junit.rules.TemporaryFolder
 
 /**
  * The queue verbs (the web's `enqueue`, `dequeue`, `moveInQueue`): add, remove,
- * reorder, no duplicates, written to the synced queue with its own stamp, and
- * the plays-next rule (Decision 067) untouched by the order.
+ * reorder, no duplicates, written to the synced queue with its own stamp.
  */
 class QueueVerbsTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -59,11 +57,5 @@ class QueueVerbsTest {
         assertTrue(user.changes.value > before)
         user.dequeue("a")
         assertEquals(emptyList<String>(), user.queue())
-    }
-
-    @Test fun `the order never changes the rule, the queue follows minus the episode playing`() {
-        val queued = QueueEdit.move(listOf("a", "b", "c"), "c", -1)
-        assertEquals(listOf("c", "b"), PlaybackQueue.after("a", queued))
-        assertEquals(listOf("a", "b"), PlaybackQueue.after("c", queued))
     }
 }

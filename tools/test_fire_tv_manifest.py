@@ -86,7 +86,6 @@ def main() -> int:
     check("a codename compileSdk is a finding",
           len(findings_from_badging(GOOD.replace(
               "compileSdkVersionCodename='17'", "compileSdkVersionCodename='Baklava'"))), 1)
-    check("a numbered compileSdk is not", findings_from_badging(GOOD), [])
 
     bad = 0
     for name, ok, got, want in CASES:

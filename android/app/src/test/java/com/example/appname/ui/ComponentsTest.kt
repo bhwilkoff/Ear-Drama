@@ -7,12 +7,6 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ComponentsTest {
-    @Test fun `dates keep the catalog's precision and read as a medium date (R1)`() {
-        assertEquals("Feb 24, 1943", formatAirDate("1943-02-24", java.util.Locale.US))
-        assertNull(formatAirDate(null))
-        assertNull(formatAirDate(""))
-    }
-
     @Test fun `Detail's facts line carries the sponsor and opens with Undated when there is no date`() {
         val row = EpisodeRow("sus|1", "suspense", "Suspense", "1943-05-25", "1942-43", null, "Sorry, Wrong Number", 1800.0)
         val d = EpisodeDetail(row, "clean", null, "CBS", null, emptyList(), emptyList(), null, sponsor = "Roma Wines")

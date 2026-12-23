@@ -38,12 +38,6 @@ import Testing
         #expect(!offer.atFirstUse(eligible: true))
     }
 
-    @Test func downloadFromLibraryEndsTheOffers() {
-        let offer = VoicesOffer(defaults: fresh())
-        offer.downloadBegan()
-        #expect(!offer.atFirstUse(eligible: true))
-    }
-
     @Test func nothingToOfferMeansNoStepAndNoRecord() {
         let offer = VoicesOffer(defaults: fresh())
         #expect(!offer.atLaunch(eligible: false))

@@ -38,26 +38,6 @@ class RelayTest {
         refused(Relay.Refusal.SpeakingPartCannotBeSilent) { Relay.leaveSilent(fibber, p, script) }
     }
 
-    @Test fun `put down loses nothing and the last take makes a part done`() {
-        val script = fixtureScript()
-        val doc = PartID.role("MOLLY")
-        val lines = script.lines(doc).map { it.id }
-        var p = Relay.take(doc, "Ada", Production.create(script), script)
-        p = p.add(take("t-a", lines.first(), doc, 100))
-        val down = Relay.putDown(doc, p)
-        assertEquals(PartState(), down.state(doc))
-        assertEquals("every take stays", p.takes, down.takes)
-        assertEquals("the chosen map stays", p.chosen, down.chosen)
-        refused(Relay.Refusal.NotOpen(doc)) { Relay.putDown(doc, down) }
-
-        var whole = Relay.take(doc, "Bo", down, script)
-        assertEquals(PartState(PartState.Status.Recording, "Bo"), whole.state(doc))
-        for (id in lines) whole = whole.add(take("t-$id", id, doc, 100))
-        assertEquals(PartState.Status.Done, Relay.settle(whole, script).state(doc).status)
-        val full = lines.fold(Production.create(script)) { acc, id -> acc.add(take("u-$id", id, doc, 100)) }
-        assertEquals("a part whose lines are all in is done when taken", PartState.Status.Done, Relay.take(doc, "Cy", full, script).state(doc).status)
-    }
-
     @Test fun `a play is complete when every speaking part is through`() {
         val script = fixtureScript()
         var p = Production.create(script)

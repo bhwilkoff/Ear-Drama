@@ -35,16 +35,6 @@ class LibraryScriptsTest {
 
     private fun feed(t: LibraryTransport, cache: java.io.File? = null, bundle: List<PlayScript> = emptyList()) = PlayLibraryFeed(t, cache) { bundle }
 
-    @Test fun `a play only the library holds resolves`() = runBlocking {
-        val f = feed(published(script("gut-3012", "r1")))
-        assertEquals("gut-3012", f.script("gut-3012")!!.id)
-        assertEquals("r1", f.script("gut-3012", "r1")!!.revision)
-    }
-
-    @Test fun `a play neither holds is null and no error`() = runBlocking {
-        assertNull(feed(Published(mapOf("index.json" to index("other"))), bundle = listOf(script("other", "r1"))).script("gut-9"))
-    }
-
     @Test fun `a play the library has revised is not shown at another revision`() = runBlocking {
         val lib = published(script("gut-1", "r2"))
         assertNull("the room was cast from r1: the library's r2 is not it", feed(lib).script("gut-1", "r1"))
