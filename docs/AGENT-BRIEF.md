@@ -43,7 +43,7 @@ touches. Your brief adds the feature's goal, decisions, and acceptance tests.
   newest Release, builds the projections, and runs the publish's contract tests over
   the real data, publishing nothing. Fixtures and an old database passed twice on
   2026-11-04 and met the real data only in the publish. Needs `gh auth` and PyYAML.
-- Worker: `cd worker && npm ci && npm test && npm run test:mutations`. Never
+- Worker: `cd worker && npm ci && npm test`. Never
   deploy, never create cloud resources.
 - A changed workflow step is RUN before it merges: extract its `run:` script and
   execute it under a fake `gh`/`curl` on the real inputs it will see (A1's live

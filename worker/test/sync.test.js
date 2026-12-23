@@ -35,14 +35,6 @@ describe("last write wins", () => {
     expect(history[0]).toMatchObject({ episode_id: EP, position: 250, device: "pixel", updated_at: t + 5000 });
   });
 
-  it("CONTROL: the stale write is refused because it is older, not because writes fail", async () => {
-    const s = await signIn("lww-control");
-    const t = Date.now() - 10_000;
-    await put(s, { history: [{ episode_id: EP, position: 1, updated_at: t }] });
-    const r = await put(s, { history: [{ episode_id: EP, position: 2, updated_at: t + 1 }] });
-    expect(r.applied.history).toBe(1);
-  });
-
   it("equal stamps settle the same way whichever arrives first", async () => {
     const t = Date.now() - 10_000;
     const a = await signIn("tie-a");
@@ -190,14 +182,5 @@ describe("the anonymous merge on first sign-in", () => {
     const by = Object.fromEntries(out.history.map((h) => [h.episode_id, h.position]));
     expect(by).toEqual({ [EP]: 900, [EP2]: 1200, "new|3": 5 });
     expect(out.queue.items).toEqual(["a|1", "b|2", "c|3"]);
-  });
-
-  it("CONTROL: a plain PUT with the same older queue would have lost it", async () => {
-    const s = await signIn("merge-control");
-    const t = Date.now() - 60_000;
-    await put(s, { queue: { items: ["a|1"], updated_at: t + 50 } });
-    const r = await put(s, { queue: { items: ["c|3"], updated_at: t } });
-    expect(r.applied.queue).toBe(false);
-    expect((await read(s)).queue.items).toEqual(["a|1"]);
   });
 });

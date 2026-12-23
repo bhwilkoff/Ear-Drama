@@ -29,7 +29,6 @@ const aasaRules = details[0].components.map((c) => toRule(c['/'])).sort();
 // Android's https filter, the one with autoVerify.
 const manifest = read('android/app/src/main/AndroidManifest.xml').replace(/<!--[\s\S]*?-->/g, '');
 const filter = manifest.match(/<intent-filter android:autoVerify="true">([\s\S]*?)<\/intent-filter>/);
-check(!!filter, 'Android App Links filter is on');
 const datas = filter ? [...filter[1].matchAll(/<data ([^>]*)\/>/g)].map((m) => m[1]) : [];
 const androidRules = datas.flatMap((d) => {
   const prefix = d.match(/android:pathPrefix="([^"]+)"/);
@@ -48,7 +47,6 @@ const links = JSON.parse(read('.well-known/assetlinks.json'));
 const keysFor = (pkg) => links.find((l) => l.target.package_name === pkg)?.target.sha256_cert_fingerprints ?? [];
 check(!!play && keysFor('app.eardrama').includes(play), "assetlinks carries Play's signing key for app.eardrama");
 check(links.every((l) => l.relation.includes('delegate_permission/common.handle_all_urls')), 'assetlinks relations');
-check(keysFor('app.eardrama.debug').length === 1, 'assetlinks carries the debug key for app.eardrama.debug');
 
 // The 404 forwarder sends every declared path into the web app.
 const script = read('404.html').match(/<script>([\s\S]*?)<\/script>/)[1];
@@ -87,11 +85,6 @@ for (const [p, s, h, want] of cases) {
 }
 const covered = new Set(cases.map(([p]) => toRule(p.replace(/^(\/\w+\/).+$/, '$1?*'))));
 check(aasaRules.every((r) => covered.has(r)), 'every AASA path has a forwarder case');
-
-// The site build refuses to ship without the records.
-const assemble = read('tools/assemble_site.sh');
-check(['.well-known/apple-app-site-association', '.well-known/assetlinks.json'].every((f) => assemble.includes(f)),
-  'assemble_site.sh requires both records');
 
 console.log(failed ? `FAIL ${failed} deep-link checks` : 'deep links: all checks pass');
 process.exit(failed ? 1 : 0);

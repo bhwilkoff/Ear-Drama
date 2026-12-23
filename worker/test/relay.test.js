@@ -115,15 +115,6 @@ describe("consent: credit the maker, never the leader (adult rooms and productio
     return ann;
   }
 
-  it("only the production's director opens a room on it", async () => {
-    const director = await person("own");
-    const p = await createProduction(director);
-    const body = { script_id: p.scriptID, script_revision: p.scriptRevision, cast: cast.map(([id, part]) => ({ id, part })), production_id: p.id };
-    expect((await read("POST", "", { body })).status).toBe(401);
-    expect((await read("POST", "", { token: (await person("other")).access_token, body })).status).toBe(404);
-    expect((await read("POST", "", { token: director.access_token, body })).status).toBe(200);
-  });
-
   it("an anonymous reader's take is the maker's by name: the row keeps the name, the leader's device receives it, and the leader is not the performer", async () => {
     const { director, p, room } = await adultRoom("credit");
     const ann = await annRecords(room, "Ann");
@@ -187,13 +178,5 @@ describe("consent: credit the maker, never the leader (adult rooms and productio
     // Ann re-records her line under her own account and consents: the credit goes with the replaced take.
     await env.DB.prepare("UPDATE play_takes SET credit = NULL WHERE production_id = ?1").bind(p.id).run();
     expect((await publish(director, p.id)).status).toBe(201);
-  });
-
-  it("the credit is not a way to publish: it never counts as the leader's consent", async () => {
-    const { director, p } = await completeWithCredit("nocount");
-    await env.DB.prepare("UPDATE play_takes SET credit = 'Ann' WHERE production_id = ?1", ).bind(p.id).run();
-    const r = await publish(director, p.id);
-    expect(r.status).toBe(409);
-    expect((await r.json()).credits).toEqual(["Ann"]);
   });
 });

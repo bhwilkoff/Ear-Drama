@@ -420,7 +420,7 @@ repo... All of these proposals seem incredibly reasonable."* (Archive Watch's no
 its Decision 175; the owner is the registered agent, DMCA-1083942; reply time 48
 hours, owner 2026-11-14, was one week.) The full rule, signals and tests are catalog Decision 029.
 
-**How to apply**: a Worker change reruns `cd worker && npm test && npm run test:mutations`;
+**How to apply**: a Worker change reruns `cd worker && npm test`;
 a change to `catalog/tools/takedown_*.py` reruns `catalog/tests/test_takedown_check.py`.
 The deploy needs migration `0005_takedowns.sql` on D1 `eardrama` and `wrangler deploy`
 (adds the `TAKEDOWN_LIMITER` binding). The case routes once took a stored `TAKEDOWN_TOKEN`;

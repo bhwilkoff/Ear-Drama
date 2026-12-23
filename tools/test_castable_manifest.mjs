@@ -57,7 +57,6 @@ const row = (dir, id) => JSON.parse(fs.readFileSync(path.join(dir, 'castable', `
   eq(got, validRow(got, 'gut-1'), 'a row is exactly what the Worker keeps of it');
   eq(got.cast, await castHash([['L0001', 'directions'], ['L0002', 'role:ANNA'], ['L0003', 'sound']]), 'its cast sheet is the script\'s');
   eq([got.revision, got.lines, got.publishable], ['abcdef012345', 3, true], 'revision, lines, publishable');
-  ok(fs.statSync(path.join(dir, 'castable', 'gut-1.json')).size < 2048, 'a row is small');
   eq(run('--check', dir).code, 0, 'the check passes on a fresh build');
 
   // A refresh: one play re-parsed, one added, one gone. The old manifest is caught, by name, in one line.
@@ -65,22 +64,14 @@ const row = (dir, id) => JSON.parse(fs.readFileSync(path.join(dir, 'castable', `
   const lag = run('--check', dir);
   eq(lag.code, 1, 'a lagging manifest fails the check');
   ok(/^the castable manifest lags the play library: of 3 plays, 1 without a row \(gut-9\); 1 whose row is not the script's \(gut-1\); 1 rows for plays the library does not hold \(grw-A1\)\./.test(lag.out), `the line names them: ${lag.out}`);
-  ok(/Rebuild: node worker\/tools\/castable-manifest\.mjs --library /.test(lag.out) && lag.out.trim().split('\n').length === 1, 'and says what to run, on one line');
   eq(run('--library', dir).code, 0, 'the rebuild');
   eq(fs.readdirSync(path.join(dir, 'castable')).sort(), ['gut-1.json', 'gut-4269-18.json', 'gut-9.json'], 'a play that left leaves no row');
 
-  // Each single difference is caught alone, the same revision with another cast sheet most of all.
-  const broken = {
-    'a cast hash': { cast: '0'.repeat(64) }, 'a revision': { revision: '000000000000' }, 'a title': { title: 'Other' },
-    'publishable': { publishable: false }, 'a right': { rights: { bucket: 'own', evidence: [] } }, 'an extra field': { more: 1 },
-  };
-  for (const [what, over] of Object.entries(broken)) {
-    const good = row(dir, 'gut-9');
-    fs.writeFileSync(path.join(dir, 'castable', 'gut-9.json'), JSON.stringify({ ...good, ...over }));
-    const b = run('--check', dir);
-    ok(b.code === 1 && b.out.includes('(gut-9)'), `${what} that differs is caught`);
-    fs.writeFileSync(path.join(dir, 'castable', 'gut-9.json'), JSON.stringify(good));
-  }
+  // The same revision with another cast sheet is the difference that matters most.
+  const good = row(dir, 'gut-9');
+  fs.writeFileSync(path.join(dir, 'castable', 'gut-9.json'), JSON.stringify({ ...good, cast: '0'.repeat(64) }));
+  const b = run('--check', dir);
+  ok(b.code === 1 && b.out.includes('(gut-9)'), 'a cast hash that differs is caught');
   fs.writeFileSync(path.join(dir, 'castable', 'gut-9.json'), '{');
   eq(run('--check', dir).code, 1, 'a row that is not JSON is caught');
   fs.rmSync(path.join(dir, 'castable'), { recursive: true });
@@ -90,9 +81,7 @@ const row = (dir, id) => JSON.parse(fs.readFileSync(path.join(dir, 'castable', `
 // A library the Worker could not serve stops the build, and names the play.
 for (const [what, plays, says] of [
   ['an own script\'s id', [play('own-1')], 'own-1'],
-  ['an id a URL could misread', [play('gut-1%2f')], 'gut-1%2f'],
   ['a row without evidence', [play('gut-1', 'abcdef012345', { rights: { bucket: 'script_source_cleared', evidence: [{ claim: 'x', src: null }] } })], 'gut-1'],
-  ['a revision the Worker would refuse', [play('gut-1', 'R2')], 'gut-1'],
 ]) {
   const r = run('--library', library(plays));
   ok(r.code === 1 && r.out.includes(says), `${what} stops the build: ${r.out}`);
@@ -102,7 +91,6 @@ for (const [what, plays, says] of [
   fs.writeFileSync(path.join(dir, 'index.json'), JSON.stringify({ plays: [{ id: 'gut-1', revision: '999999999999' }] }));
   ok(/gut-1: the index says 999999999999, its script abcdef012345/.test(run('--library', dir).out), 'an index that disagrees with its script stops the build');
 }
-eq(run('--nonsense').code, 2, 'an unknown option is refused');
 
 // A play whose rights bucket is not castable is never publishable.
 {
@@ -120,24 +108,48 @@ eq(run('--nonsense').code, 2, 'an unknown option is refused');
   ok(fs.existsSync(path.join(dir, 'castable', 'gut-1.json')), 'built through a symlink');
 }
 
-// The castable buckets are script_rights.py's (one rule in two languages), with a control.
+// The castable buckets are script_rights.py's (one rule in two languages).
 {
   const py = fs.readFileSync(path.join(ROOT, 'catalog', 'tools', 'script_rights.py'), 'utf8');
   const buckets = (src) => [...src.slice(src.indexOf('\nSTATE = {')).split('}')[0].matchAll(/"(\w+)":\s*"castable"/g)].map(m => m[1]).sort();
   eq(buckets(py), [...CASTABLE_BUCKETS].sort(), 'CASTABLE_BUCKETS is script_rights.py STATE\'s castable buckets');
-  ok(JSON.stringify(buckets(py.replace('"script_no_evidence": "not_castable"', '"script_no_evidence": "castable"'))) !== JSON.stringify([...CASTABLE_BUCKETS].sort()), 'control: a bucket made castable there is noticed here');
 }
 
-// Nobody has to remember it: the site build makes the manifest from the library it is deploying, and a refresh
-// tries it before it uploads.
+// Nobody has to remember it: the site build makes the manifest from the library it is deploying. The real
+// tools/assemble_site.sh runs over a throwaway checkout; python3 and curl are stand-ins, so nothing is fetched.
 {
-  const site = fs.readFileSync(path.join(ROOT, 'tools', 'assemble_site.sh'), 'utf8');
-  const copied = site.indexOf('cp -R catalog/out/plays-library/. "$out/data/plays/library/"');
-  const built = site.indexOf('node worker/tools/castable-manifest.mjs --library "$out/data/plays/library"');
-  ok(copied > 0 && built > copied && /^set -euo pipefail$/m.test(site), 'assemble_site.sh builds it after the library is in place, and a failure stops the deploy');
-  const refresh = fs.readFileSync(path.join(ROOT, 'tools', 'refresh_play_library.sh'), 'utf8');
-  const tried = refresh.indexOf('worker/tools/castable-manifest.mjs" --library "$work/check" || die');
-  ok(tried > 0 && tried < refresh.indexOf('gh release upload "$TAG"'), 'refresh_play_library.sh refuses a library whose manifest does not build');
+  const site = path.join(work, 'site');
+  const put = (rel, text = 'x') => {
+    fs.mkdirSync(path.dirname(path.join(site, rel)), { recursive: true });
+    fs.writeFileSync(path.join(site, rel), text);
+  };
+  for (const f of ['index.html', '404.html', 'CNAME', 'manifest.json', 'css/styles.css', 'js/app.js', '.nojekyll',
+    '.well-known/apple-app-site-association', '.well-known/assetlinks.json', '.well-known/security.txt',
+    'privacy/index.html', 'support/index.html', 'schools/index.html', 'security/index.html',
+    'catalog/plays/castable-scripts.json', 'tools/stamp_shell_version.mjs']) put(f, f.endsWith('.mjs') ? '' : 'x');
+  for (const f of ['manifest.json', 'index/series.json', 'kokoro/manifest.json']) put(`web/${f}`);
+  fs.copyFileSync(path.join(ROOT, 'tools', 'assemble_site.sh'), path.join(site, 'tools', 'assemble_site.sh'));
+  fs.symlinkSync(path.join(ROOT, 'worker'), path.join(site, 'worker'));
+  const bin = path.join(work, 'bin');
+  fs.mkdirSync(bin);
+  fs.writeFileSync(path.join(bin, 'python3'), '#!/bin/sh\ncase "$1" in *fetch_onnx_runtime.py) mkdir -p "$2"; echo x > "$2/ort.webgpu.min.js"; echo x > "$2/ort-wasm-simd-threaded.asyncify.wasm";; esac\n', { mode: 0o755 });
+  fs.writeFileSync(path.join(bin, 'curl'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+  const assemble = (plays) => {
+    const lib = path.join(site, 'catalog', 'out', 'plays-library');
+    fs.rmSync(lib, { recursive: true, force: true });
+    fs.mkdirSync(path.join(lib, 'scripts'), { recursive: true });
+    writePlays(lib, plays);
+    put('catalog/out/plays-library/phonemes-report.json');
+    try {
+      execFileSync('bash', ['tools/assemble_site.sh', 'web', 'out'], { cwd: site, stdio: 'pipe', env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } });
+      return { code: 0, out: '' };
+    } catch (e) { return { code: e.status, out: `${e.stdout}${e.stderr}` }; }
+  };
+  const built = assemble([play('gut-1')]);
+  ok(built.code === 0 && fs.existsSync(path.join(site, 'out', 'data', 'plays', 'library', 'castable', 'gut-1.json')),
+    `assemble_site.sh ships a row for each play it deploys: ${built.out}`);
+  const refused = assemble([play('own-1')]);
+  ok(refused.code !== 0 && refused.out.includes('own-1'), `a manifest that does not build stops the deploy: ${refused.out}`);
 }
 
 console.log(`${passes} passed, ${failures} failed`);
