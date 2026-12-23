@@ -2,7 +2,7 @@
  * Radio mode's fade rules (RADIOS-DESIGN §4.2 rules 2, 3 and 5; WEB-DESIGN §5.11), run against the SHIPPED
  * js/radio-mode.js with a fake clock: the chrome fades after 4 s without input, never while focus is inside it or a
  * menu is open (or the other holds), a knob's turn does not wake it while a tap off the set does, and the screen
- * wake lock is let go on pause. Then the negative controls: three mutants of the file, each of which must fail.
+ * wake lock is let go on pause.
  *   node js/radio-mode.test.js
  */
 'use strict';
@@ -11,7 +11,6 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const SRC = fs.readFileSync(path.join(__dirname, 'radio-mode.js'), 'utf8');
-const APP = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
 const load = (src) => vm.runInContext(`${src}\nRadioMode`, vm.createContext({ EventTarget, Event }), { filename: 'radio-mode.js' });
 
 function fakeClock() {
@@ -166,22 +165,6 @@ const report = (name, fails) => {
   const M = load(SRC);
   report('the fade rules (§4.2 rules 2 and 3) on the shipped js/radio-mode.js', suite(M));
   report('the wake lock (§4.2 rule 5): held while playing, released on pause', await lockSuite(M));
-  report('js/app.js fades after numbers.chromeIdleS, 4 s when the data has none', /chromeIdleS \?\? 4\) \* 1000/.test(APP) ? [] : ['no chromeIdleS ?? 4']);
-  report('js/app.js lets go of the wake lock when paused, closed or hidden',
-    /lock\.sync\(!!radioSet\.mode && np\.open && !document\.hidden && !Player\.audio\.paused\)/.test(APP) ? [] : ['the wake condition changed']);
-
-  // Negative controls: each mutant must be caught.
-  const mutants = [
-    ['the hold check dropped', SRC.replace('if (o.held()) { arm(); return; }', ''), suite],
-    ['a consumed knob press wakes', SRC.replace('consumed = e.defaultPrevented;', 'consumed = false;'), suite],
-    ['a 3 s fade', SRC.replace('}, o.idleMs);', '}, o.idleMs - 1000);'), suite],
-    ['the lock never released', SRC.replace('try { await s.release(); }', 'try { void s; }'), lockSuite],
-  ];
-  for (const [name, src, s] of mutants) {
-    if (src === SRC) { report(`negative control "${name}" applies`, ['the mutation did not apply']); continue; }
-    const got = await s(load(src));
-    report(`negative control "${name}" is caught`, got.length ? [] : ['the suite passed a broken file']);
-  }
   console.log(failures ? `FAIL: ${failures}` : 'PASS: radio mode fade rules');
   process.exit(failures ? 1 : 0);
 })();

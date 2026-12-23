@@ -5,7 +5,6 @@
  *   node js/age-gate.test.js
  */
 'use strict';
-const fs = require('node:fs');
 const assert = require('node:assert');
 
 const mem = new Map();
@@ -56,9 +55,38 @@ assert.strictEqual(AgeGate.yearOf('85', 2026), null, 'two digits are not a year'
 assert.strictEqual(AgeGate.yearOf('2027', 2026), null, 'a year to come');
 assert.strictEqual(AgeGate.yearOf('1900', 2026), null, 'more than 120 years back');
 assert.strictEqual(AgeGate.yearOf('19a5', 2026), null);
-// Only the boolean is ever kept: the source writes no year.
-const src = fs.readFileSync(`${__dirname}/age-gate.js`, 'utf-8');
-assert.ok(!/setItem\([^)]*(sel\.value|born)/.test(src), 'the birth year is never stored');
-assert.ok(!/<option|'option'/.test(src), 'no list of years to scroll (WK-18)');
-assert.ok(!/fetch|XMLHttpRequest|API\.plays|API\.read/.test(src), 'the answer is never sent');
-console.log('age-gate: PASS');
+// The question itself, driven: a typed year with no default and no list; only the boolean is kept and nothing is sent.
+const made = [];
+const el = (tag, attrs = {}, ...kids) => {
+  const on = {};
+  const node = { tag, ...attrs, kids, on, value: '', addEventListener: (t, f) => { on[t] = f; }, append: (...k) => { kids.push(...k); },
+    remove() {}, showModal() {}, close() {}, focus() {} };
+  made.push(node);
+  return node;
+};
+globalThis.document = { body: { append() {} } };
+const sent = [];
+globalThis.fetch = async (url) => { sent.push(url); };
+globalThis.XMLHttpRequest = function () { sent.push('XMLHttpRequest'); };
+account = { user_id: 'C' };
+Object.assign(globalThis.API, { plays: new Proxy({}, { get: (_, k) => () => sent.push(`API.plays.${String(k)}`) }),
+  read: new Proxy({}, { get: (_, k) => () => sent.push(`API.read.${String(k)}`) }) });
+mem.clear();
+session.clear();
+const answer = AgeGate.ask({ el });
+const field = made.find((n) => n.tag === 'input');
+const go = made.find((n) => n.tag === 'button' && n.type === 'submit');
+assert.strictEqual(field.value, '', 'no default year');
+assert.strictEqual(field.type, 'text', 'the year is typed');
+assert.ok(!made.some((n) => n.tag === 'select' || n.tag === 'option'), 'no list of years to scroll (WK-18)');
+assert.strictEqual(go.disabled, true, 'Continue waits for a year');
+field.value = '1985';
+field.on.input();
+assert.strictEqual(go.disabled, false);
+made.find((n) => n.tag === 'form').onsubmit({ preventDefault() {} });
+answer.then((over) => {
+  assert.strictEqual(over, true, 'born 1985 may share');
+  assert.deepStrictEqual([...mem, ...session], [[`${AgeGate.KEY}.C`, '1']], 'only the boolean is kept, never the year');
+  assert.deepStrictEqual(sent, [], 'the answer is never sent');
+  console.log('age-gate: PASS');
+});

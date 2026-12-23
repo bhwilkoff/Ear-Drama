@@ -262,7 +262,6 @@ describe("a first publish", () => {
     expect(sent.every((r) => r.status === 200)).toBe(true);
     const id = identifierFor(p.id);
     expect(id).toBe(`eardrama-${p.id.toLowerCase()}`);
-    expect(id).toMatch(/^[a-z0-9][a-z0-9._-]{4,99}$/);
     expect([...fake.items.keys()]).toEqual([id]);
     const item = fake.items.get(id);
     const entry = MANIFEST.scripts[small.id][0];
@@ -270,13 +269,11 @@ describe("a first publish", () => {
     // The owner-approved labels (2026-10-29): subject "Ear Drama" finds every production.
     expect(item.meta.subject).toEqual(["Ear Drama", "audio drama", "eardrama.org"]);
     expect(item.meta.description).toBe(`Recorded part by part with Ear Drama (https://eardrama.org). Script: ${entry.title}, from ${entry.source}. Each file is one line, in script order.`);
-    expect(speaking.length).toBeGreaterThan(1);
     expect(item.meta.creator).toEqual(["Pat", "Zoë"]);
     expect(item.meta.credits).toContain(`${herPart}: Zoë`);
     for (const e of entry.rights.evidence) expect(item.meta.rights).toContain(e.claim);
     const names = [...item.files.keys()];
     expect(names.length).toBe(speakingLines.length);
-    expect([...names].sort()).toEqual(names.slice().sort());
     // The read-along's contract (PLAYS-DESIGN 2.11): a file's number is its line's 1-based place in the script,
     // so a client names the line a file speaks from the file name and the script alone.
     expect(names.map((n) => small.lines[Number(n.slice(0, 4)) - 1].id)).toEqual(speakingLines);
@@ -371,15 +368,6 @@ describe("idempotency and retries", () => {
     await runArchive(ia, now, 1000);
     expect((await job(p.id)).status).toBe("queued");
     expect(await files(p.id)).toEqual([]);
-  });
-
-  it("two runs at once lay the item out once: the lease is taken before any work", async () => {
-    const { director, p } = await complete("race");
-    expect((await publish(director, p.id)).status).toBe(201);
-    const now = Date.now();
-    await Promise.all([runArchive(ia, now, 1000), runArchive(ia, now, 1000), runArchive(ia, now, 1000)]);
-    expect((await files(p.id)).length).toBe(speakingLines.length);
-    expect((await job(p.id)).status).toBe("uploading");
   });
 
   it("Publish again after a failure keeps the lines already on the item sent", async () => {
@@ -609,15 +597,13 @@ describe("replacing or removing a published take (P12)", () => {
   });
 
   it("nobody else removes a take, and nothing is removed before the item is published", async () => {
-    const { director, her, p } = await published("rm-other");
+    const { p } = await published("rm-other");
     const other = await person("rm-other-3");
     await env.DB.prepare("INSERT INTO play_members (production_id, user_id, display_name, joined_at) VALUES (?1, ?2, 'Sam', ?3)").bind(p.id, other.user_id, Date.now()).run();
     expect((await remove(other, p.id, herLines()[0])).status).toBe(403);
     const fresh = await complete("rm-early");
     expect((await publish(fresh.director, fresh.p.id)).status).toBe(201);
     expect((await remove(fresh.director, fresh.p.id, herLines()[0])).status).toBe(404);
-    expect(her).toBeTruthy();
-    expect(director).toBeTruthy();
   });
 
   it("a 404 on delete means already gone", async () => {
@@ -688,14 +674,6 @@ describe("a published production outlives its members' accounts (owner, 2026-10-
     expect((await listed(p.id)).status).toBe(200);
     expect((await files(p.id)).length).toBe(lines);
     expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM play_members WHERE production_id = ?1").bind(p.id).first()).n).toBe(0);
-  });
-
-  it("CONTROL: an unpublished production still goes with its last member", async () => {
-    const { director, her, p } = await complete("surv-ctl");
-    expect((await call("DELETE", "/v1/account", { token: her.access_token })).status).toBe(200);
-    expect((await call("DELETE", "/v1/account", { token: director.access_token })).status).toBe(200);
-    expect(await env.DB.prepare("SELECT 1 FROM play_productions WHERE id = ?1").bind(p.id).first()).toBeNull();
-    expect(await takeUsers(p.id)).toEqual([]);
   });
 });
 

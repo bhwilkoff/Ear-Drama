@@ -750,11 +750,6 @@ The rules:
   `hashchange` were all added this way), and assert `tabindex="-1"` both
   ways.
 
-`tools/tv_browser_tests.js` is the real-Chrome suite for what a shim
-cannot prove: computed CSS, layout geometry, `<dialog>` semantics and
-media elements. It reports progress per assertion and time-boxes the
-player block, so an autoplay-blocked tab fails by name instead of hanging.
-
 ### Retail Tizen
 
 A retail Samsung set closes `sdb shell` entirely: no shell, no log, no

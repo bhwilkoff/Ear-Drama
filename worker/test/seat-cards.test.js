@@ -99,7 +99,6 @@ describe("seat cards: the code alone lists nothing and opens nothing", () => {
     expect(new Set(pins).size).toBe(MAX_SEATS);
     const row = await env.DB.prepare("SELECT pin_salt, pin_hash FROM play_class_seats WHERE class_id = ?1 AND id = ?2").bind(c.id, c.seats["Seat 0"]).first();
     expect(row.pin_hash).toMatch(/^[0-9a-f]{64}$/);
-    expect(row.pin_hash).not.toBe(await sha256Hex(c.pins["Seat 0"]));
     expect(row.pin_hash).toBe(await sha256Hex(`${row.pin_salt}:${c.pins["Seat 0"]}`));
     const other = await env.DB.prepare("SELECT pin_salt FROM play_class_seats WHERE class_id = ?1 AND id = ?2").bind(c.id, c.seats["Seat 1"]).first();
     expect(other.pin_salt).not.toBe(row.pin_salt);

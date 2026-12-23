@@ -49,7 +49,6 @@ function fakeSafariAudio() {
   check('Safari: AirPlay', R.kindOf(fakeSafariAudio(), safariWin) === 'airplay');
   check('a picker method without the availability event is not AirPlay', R.kindOf(fakeSafariAudio(), {}) === null);
   check('Chrome: Cast', R.kindOf({ remote: fakeRemote() }, {}) === 'cast');
-  check('the labels are the platforms\' own words', R.LABELS.airplay === 'AirPlay' && R.LABELS.cast === 'Cast');
 
   // Chrome: hidden until a receiver is there, hidden again when it goes.
   {

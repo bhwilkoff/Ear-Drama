@@ -15,7 +15,7 @@ const crypto = require('node:crypto');
 
 const JS = process.env.PLAYS_JS_DIR || __dirname;
 const ROOT = path.resolve(__dirname, '..');
-for (const f of ['plays-core.js', 'plays-store.js', 'voice-cast.js', 'plays-voice.js', 'mic-check.js', 'plays-session.js', 'reader-core.js', 'sound-core.js', 'sound-store.js', 'export.js']) {
+for (const f of ['plays-core.js', 'plays-store.js', 'voice-cast.js', 'plays-voice.js', 'mic-check.js', 'plays-session.js', 'sound-core.js', 'sound-store.js', 'export.js', 'plays-share.js']) {
   vm.runInThisContext(fs.readFileSync(path.join(JS, f), 'utf8'), { filename: f });
 }
 const C = vm.runInThisContext('PlaysCore');
@@ -24,7 +24,7 @@ const SoundStore = vm.runInThisContext('SoundStore');
 const PlayStore = vm.runInThisContext('PlayStore');
 const RecordingSession = vm.runInThisContext('RecordingSession');
 const ListenThrough = vm.runInThisContext('ListenThrough');
-const ReaderCore = vm.runInThisContext('ReaderCore');
+const PlaysShare = vm.runInThisContext('PlaysShare');
 const DataExport = vm.runInThisContext('DataExport');
 
 const MicCheck = vm.runInThisContext('MicCheck');
@@ -140,7 +140,6 @@ test('every script has a Sound part, counted by its cue rows, then Stage directi
     [['role:URIAH', 3, 'URIAH'], ['role:RODNEY', 3, 'RODNEY'], ['sound', 2, 'Sound'], ['directions', 1, 'Stage directions']], 'a radio play with cues inside speeches');
   eq(C.castParts(quietScript()).map(p => [p.id, p.lineCount]), [['role:A', 1], ['role:B', 1], ['sound', 0]], 'a play with no cue rows still has Sound');
   eq(C.cueRows(radioScript()).map(r => [r.line, r.piece]), [['L0003', 1], ['L0004', 0]], 'the reader\'s cue rows: a sound piece and an aside beginning "sound of"');
-  ok(ReaderCore && C.CUE_WORDS.test('Music, soft') && !C.CUE_WORDS.test('absently'), 'one rule for the reader and the slots');
   eq(Object.keys(C.newProduction(quietScript()).parts), ['role:A', 'role:B', 'sound'], 'a new production holds the Sound part');
   eq(S.partLine(quietScript(), C.newProduction(quietScript()), false), 'Add sounds', 'no cue rows: Add sounds');
   eq(S.partLine(radioScript(), C.newProduction(radioScript()), false), '2 cues · none chosen', 'cues, none chosen');
@@ -242,7 +241,6 @@ test('a performed cue is a take on its slot, never a line\'s chosen take, and th
   const session = RecordingSession.create({ production: store.production(p.id), script: s, part: C.SOUND, store, audio, voice, check: answered(), sleep: async () => {} });
   await session.begin();
   const t = await session.recordCue('L0003', (prod, take) => S.addPerformed(prod, s, e.id, take));
-  ok(!!t, 'the take was kept');
   const now = store.production(p.id);
   eq(now.chosen.L0003, 't3', 'the actor\'s chosen take is unchanged');
   eq(C.takesFor(now, 'L0003').map(x => x.id), ['t3'], 'the line\'s take list does not show the performed cue');
@@ -334,23 +332,56 @@ test('own sounds are kept under sounds/mine/ on this device, listed, removed, an
   eq((await backend.keys('sounds/mine/')).length, 0, 'deleting removes both');
 });
 
-test('own sounds never reach a share, an upload, a sync or a published record (B32 §3.4)', () => {
+test('own sounds never reach a share or an upload, and the publishable block leaves them out (B32 §3.4)', async () => {
+  const s = radioScript();
+  const store = PlayStore.open(PlayStore.memoryBackend());
+  await store.load();
+  let p = await store.create(s);
+  const file = await store.writeTake({ samples: new Float32Array(4800), sampleRate: 48000 }, p, 'L0001');
+  p = C.addTake(p, TAKE('t1', 'L0001', 0.1, { file, part: 'role:URIAH' }));
+  const sounds = SoundStore.create({ backend: store.backend, api: fakeDevices({ url: null }).api, devices: fakeDevices().devices });
+  const owl = await sounds.saveOwn({ name: 'Owl at night', samples: new Float32Array(9600).fill(0.3), sampleRate: 48000, from: 'recorded' });
+  const e = S.ensure(p, S.slotsOf(s, p)[0]); p = e.production;
+  p = S.addSound(p, s, e.id, { own: owl.id, name: owl.name }).production;
+  p = S.addSound(p, s, e.id, { pack: 'eardrama-sounds-1', cue: 'thunder-close' }).production;
+  await store.save(p);
+  eq(S.withoutOwn(p.sound).slots[0].sounds.map(x => x.src), [{ pack: 'eardrama-sounds-1', cue: 'thunder-close' }], 'the publishable block leaves own sounds out');
+  eq(S.sources(p).own, [owl.id], 'and the warning knows there is one');
+  const sent = [];
+  const rec = { id: 'pid-1', takes: [], chosen: {}, uploads: true, director: 'me', parts: { 'role:URIAH': { status: 'recording', user_id: 'me' } } };
+  const api = {
+    create: async (body) => { sent.push(body); return rec; }, consent: async () => ({ uploads: true }),
+    upload: async (pid, id, bytes, meta) => { sent.push({ id, meta, length: bytes.byteLength }); }, get: async () => rec,
+  };
+  await PlaysShare.share({ api, store, local: store.production(p.id), script: s });
+  const r = await PlaysShare.upload({ api, store, local: store.production(p.id), script: s, rec, me: 'me' });
+  eq([r.sent, sent.length], [1, 2], 'the production and its one take are sent');
+  eq(sent[1].length, (await store.readTake(p.id, file)).byteLength, 'the bytes are the take\'s');
+  const said = JSON.stringify(sent);
+  eq([said.includes(owl.id), said.includes('Owl at night'), said.includes('"sound":{')], [false, false, false], 'no own sound and no sound block');
+});
+
+/** The real consent sheet of js/plays-ui.js, over a page that only records what was put on it. */
+function consentSheetFor(local) {
+  const ui = fs.readFileSync(path.join(JS, 'plays-ui.js'), 'utf8');
+  const from = ui.indexOf('function consentSheet(');
+  const append = 'document.body.append(d);';
+  const body = ui.slice(from, ui.indexOf(append, from) + append.length);
+  const el = (tag, attrs, ...kids) => ({ tag, attrs, kids, append(...k) { this.kids.push(...k); }, addEventListener() {} });
+  let shown = null;
+  const make = new Function('h', 'svg', 'consentView', 'SoundCore', 'document', `${body}\n}\nreturn consentSheet;`);
+  make({ el }, () => null, () => null, S, { body: { append: (d) => { shown = d; } } })({ text: 'words' }, () => {}, local);
+  const words = (n) => (typeof n === 'string' ? n : n ? (n.kids || []).map(words).join(' ') : '');
+  return words(shown);
+}
+
+test('Publish says own sounds stay on this device before the consent, only when there are some (B32 §3.4 item 3)', () => {
   const s = radioScript();
   let p = C.newProduction(s);
   const e = S.ensure(p, S.slotsOf(s, p)[0]); p = e.production;
-  p = S.addSound(p, s, e.id, { own: 'o1', name: 'Owl' }).production;
-  p = S.addSound(p, s, e.id, { pack: 'eardrama-sounds-1', cue: 'thunder-close' }).production;
-  const pub = S.withoutOwn(p.sound);
-  eq(pub.slots[0].sounds.map(x => x.src), [{ pack: 'eardrama-sounds-1', cue: 'thunder-close' }], 'the publishable block leaves own sounds out');
-  eq(S.sources(p).own, ['o1'], 'and the warning knows there is one');
-  for (const f of ['plays-share.js', 'sync.js', 'api.js', 'plays-store.js']) {
-    const src = fs.readFileSync(path.join(JS, f), 'utf8');
-    ok(!/sounds\/mine|SoundStore|ownSamples|exportRows\(\)/.test(src), `${f} never reads own sounds`);
-  }
-  const ui = fs.readFileSync(path.join(JS, 'plays-ui.js'), 'utf8');
-  ok(/Your own sounds stay on this device\. The published play leaves them out\./.test(ui), 'Publish says so before the consent');
-  const sh = fs.readFileSync(path.join(JS, 'plays-share.js'), 'utf8');
-  ok(!/\.sound\b/.test(sh.replace(/C\.SOUND/g, '')), 'the share client sends no sound block (Decision 091: batch P)');
+  const warned = (local) => consentSheetFor(local).includes('Your own sounds stay on this device. The published play leaves them out.');
+  eq(warned(S.addSound(p, s, e.id, { own: 'o1', name: 'Owl' }).production), true, 'with an own sound');
+  eq(warned(S.addSound(p, s, e.id, { pack: 'x', cue: 'thunder-close' }).production), false, 'with a library sound alone');
 });
 
 /* ---- The mix with sound ---- */

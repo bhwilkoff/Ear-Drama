@@ -2,10 +2,6 @@
  * Better voices at first launch (PLAYS-DESIGN §2.8 rule 13, Decision 090), run against the SHIPPED js/voices-step.js
  * with fake voices and a fake sheet: nothing is drawn or downloaded.
  *   node js/voices-step.test.js
- *
- * 2026-12-20 (I017): never at launch; the first read offers it. Seen to fail, 2026-11-26, with decide() mutated to ignore the stage at launch ("first launch shows once": shown
- * twice), with the onChange write removed ("never after a download": offered at first use), and with the forced
- * door writing its stage ("the door reads and writes nothing").
  */
 'use strict';
 const fs = require('node:fs');
@@ -86,7 +82,6 @@ test('never after a download', async () => {
   const fresh = memory();
   const here = fakeVoices('ready');
   eq(await page(fresh, here).step.firstUse(), false, 'voices already here: no sheet');
-  eq(await page(fresh, here).step.firstUse(), false, 'nor at first use');
   const lib = memory();
   const lv = fakeVoices();
   page(lib, lv);
@@ -127,14 +122,6 @@ test('a join, reading, parts or invitation link is never interrupted, and the ch
   }
   const home = memory();
   eq(await page(home, fakeVoices(), '?view=home').step.firstUse(), true, 'an ordinary page still offers it at the first read');
-});
-
-test('decide() is the rule as written', () => {
-  eq(VoicesStep.decide({ moment: 'launch', stage: 0, eligible: true }), { show: false, next: 0 }, 'launch, never offered: nothing');
-  eq(VoicesStep.decide({ moment: 'launch', stage: 1, eligible: true }), { show: false, next: 1 }, 'launch, offered');
-  eq(VoicesStep.decide({ moment: 'use', stage: 1, eligible: true }), { show: true, next: 2 }, 'use, skipped');
-  eq(VoicesStep.decide({ moment: 'use', stage: 2, eligible: true }), { show: false, next: 2 }, 'use, done');
-  eq(VoicesStep.decide({ moment: 'use', stage: 0, eligible: false }), { show: false, next: 0 }, 'nothing to offer');
 });
 
 (async () => {

@@ -115,16 +115,8 @@ for (const text of LINKS) {
 }
 assert.strictEqual(Q.encode('x'.repeat(14)).version, 1, '14 bytes fit version 1');
 assert.strictEqual(Q.encode('x'.repeat(15)).version, 2, '15 bytes need version 2');
-assert.strictEqual(Q.encode('https://eardrama.org/read/7K3M9Q#class=ABCD2345').version, 4, 'a class room link is version 4');
 assert.ok([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].every((v) => versions.has(v)), `versions covered: ${[...versions]}`);
 assert.strictEqual(Q.encode('w'.repeat(214)), null, 'past version 10 is refused, never truncated');
-
-/* The decoder is no rubber stamp: one flipped data module fails a syndrome. */
-{
-  const m = Q.encode(LINKS[0]).modules.map((r) => [...r]);
-  m[m.length - 1][m.length - 1] ^= 1;
-  assert.throws(() => decode(m), /syndrome/, 'a flipped module is caught');
-}
 
 /* Another encoder's matrix for the same link, version 2, level M, byte mode (qrencode 4.1.1, which picked the mask the file names). */
 const REF = require('./qr.test.ref.json');

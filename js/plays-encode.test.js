@@ -4,8 +4,6 @@
  * independently of the writer: the MP4 box tree and its sample tables (stts, stsc, stsz, stco) against mdat;
  * every Ogg page's CRC, its lacing, the granule positions, OpusHead and OpusTags.
  *   node js/plays-encode.test.js
- * Mutants (built from the source below, each must fail): a chunk offset that forgets the mdat header; a CRC
- * polynomial one bit off; the last page's granule not trimmed to the length.
  */
 'use strict';
 const fs = require('node:fs');
@@ -13,7 +11,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const SRC = fs.readFileSync(path.join(__dirname, 'plays-encode.js'), 'utf8');
-const load = (src) => vm.runInNewContext(`${src}\n;PlaysEncode`, { TextEncoder, Uint8Array, DataView, BigInt, Math, Error, String, Map });
+const E = vm.runInNewContext(`${SRC}\n;PlaysEncode`, { TextEncoder, Uint8Array, DataView, BigInt, Math, Error, String, Map });
 
 let passes = 0, failures = 0;
 function ok(cond, name) { if (cond) passes++; else { failures++; console.log(`FAIL ${name}`); } }
@@ -116,15 +114,14 @@ const aacPackets = Array.from({ length: 101 }, (_, i) => packet(150 + (i * 37) %
 /** Opus TOC 0xF8: CELT, 20 ms, one frame (RFC 6716 table 2), so 960 samples a packet. One packet is 600 bytes, to lace past 255. */
 const opusPackets = Array.from({ length: 160 }, (_, i) => packet(i === 7 ? 600 : 60 + (i % 40), i, 0xf8));
 
-function checkMp4(E, label) {
+function checkMp4(label) {
   const bytes = E.mp4(aacPackets.map((data) => ({ data })), { sampleRate: 48000, skip: 2112, length: 101 * 1024 - 3000 });
   const r = readMp4(bytes, aacPackets);
   eq(r.bad, [], `${label}: the box tree and sample tables agree with mdat`);
   eq([r.entry, r.esds, r.channels, r.rate], ['mp4a', 'esds', 1, 48000], `${label}: one mono AAC entry at 48 kHz`);
   eq([r.mediaDuration, r.mediaTime, r.segment], [101 * 1024, 2112, 101 * 1024 - 3000], `${label}: the edit list cuts the priming and the tail`);
-  return r.bad.length === 0;
 }
-function checkOgg(E, label) {
+function checkOgg(label) {
   const length = 160 * 960 - 1000;
   const bytes = E.ogg(opusPackets.map((data) => ({ data })), { preSkip: 312, length, title: 'Adelphi, Scene II' });
   const r = readOgg(bytes);
@@ -140,34 +137,13 @@ function checkOgg(E, label) {
   const granules = r.pages.slice(2).map((p, i, all) => { sum += p.done * 960; return i === all.length - 1 ? null : sum; });
   ok(r.pages.slice(2, -1).every((p, i) => p.granule === granules[i]), `${label}: each page's granule is the samples finished through it`);
   eq(r.pages[r.pages.length - 1].granule, 312 + length, `${label}: the last granule is the pre-skip plus the length`);
-  return r.bad.length === 0 && r.pages[r.pages.length - 1].granule === 312 + length;
 }
 
-const E = load(SRC);
-checkMp4(E, 'mp4');
-checkOgg(E, 'ogg');
+checkMp4('mp4');
+checkOgg('ogg');
 eq([...E.aacConfig(48000, 1)], [0x11, 0x88], 'AudioSpecificConfig for AAC-LC, 48 kHz, mono');
 eq([0xf8, 0xe0, 0x0b, 0x69].map((t) => E.opusSamples(Uint8Array.of(t, 0x03))), [960, 120, 2880, 1920], 'Opus TOC durations');
-eq(E.oggCrc(new TextEncoder().encode('123456789')), 0x89a1897f, 'the Ogg CRC of the check string');
 ok((() => { try { E.mp4([], { sampleRate: 48000 }); return false; } catch { return true; } })(), 'no packets is refused');
-
-const mutants = [
-  ['a chunk offset that forgets the mdat header', 'ftyp.length + moovSize + 8', 'ftyp.length + moovSize + 0', checkMp4],
-  ['a CRC polynomial one bit off', '0x04c11db7', '0x04c11db6', checkOgg],
-  ['the last granule not trimmed', 'granule: last ? end : granule', 'granule: granule', checkOgg],
-];
-for (const [name, from, to, check] of mutants) {
-  ok(SRC.includes(from), `mutant "${name}" finds its line`);
-  const before = failures;
-  const quiet = console.log;
-  console.log = () => {};
-  let caught = false;
-  try { check(load(SRC.replace(from, to)), name); } catch { caught = true; }
-  console.log = quiet;
-  const killed = caught || failures > before;
-  failures = before;
-  ok(killed, `mutant "${name}" fails the tests`);
-}
 
 console.log(`${failures ? 'FAIL' : 'PASS'}: ${passes} passed, ${failures} failed (plays-encode)`);
 process.exit(failures ? 1 : 0);

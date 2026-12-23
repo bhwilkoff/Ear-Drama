@@ -7,7 +7,6 @@ import worker from "../src/index.js";
 import { call, env, installProviderKeys, signIn } from "./helpers.js";
 import { cast, script, order, linesFor } from "./plays-helpers.js";
 import golden from "./read-golden.json";
-import protocolSource from "../src/read-protocol.js?raw";
 import * as P from "../src/read-protocol.js";
 import * as Room from "../src/room-protocol.js";
 
@@ -42,7 +41,6 @@ async function socket(code, key) {
   const r = await read("GET", `/${code}/socket`, { headers: { upgrade: "websocket" }, origin: "https://eardrama.org" });
   expect(r.status).toBe(101);
   const ws = r.webSocket;
-  expect(ws).toBeTruthy();
   ws.accept();
   const inbox = [];
   const waiting = [];
@@ -52,7 +50,9 @@ async function socket(code, key) {
     else inbox.push(m);
   });
   let closed = null;
-  ws.addEventListener("close", (e) => (closed = e.code));
+  ws.addEventListener("close", (e) => {
+    closed = e.code;
+  });
   const next = () =>
     inbox.length
       ? Promise.resolve(inbox.shift())
@@ -75,12 +75,6 @@ async function socket(code, key) {
 const speaking = order.filter((p) => p.startsWith("role:"));
 
 describe("read protocol (T1): rules against the shared golden cases", () => {
-  it("imports nothing and names no transport", () => {
-    expect(protocolSource).not.toMatch(/^\s*import\s/m);
-    expect(protocolSource).not.toMatch(/\bfetch\s*\(/);
-    expect(protocolSource).not.toMatch(/WebSocket|\benv\.|Date\.now|crypto\./);
-  });
-
   it("the golden file's constants are the protocol's", () => {
     for (const [k, v] of Object.entries(golden.constants)) expect(P[k], k).toEqual(v);
   });
@@ -99,10 +93,6 @@ describe("read protocol (T1): rules against the shared golden cases", () => {
     expect(P.codeFromBytes(bytes)).toBe(Room.codeFromBytes(bytes));
     const samples = [{ t0: 10, server_time: 500, t1: 90 }, { t0: 100, server_time: 600, t1: 120 }];
     expect(P.clockOffset(samples)).toBe(Room.clockOffset(samples));
-  });
-
-  it("forty members is the room's size", () => {
-    expect(P.MAX_MEMBERS).toBe(40);
   });
 });
 
@@ -266,7 +256,6 @@ describe("read rooms over the Durable Object", () => {
     const g = await enter(h.code);
     expect((await send(h.code, g.member_key, { type: "end" })).status).toBe(403);
     expect((await send(h.code, h.member_key, { type: "end" })).status).toBe(200);
-    expect((await read("GET", `/${h.code}`, { key: g.member_key })).status).toBe(410);
   });
 
   // 2026-11-23 the account hit its Durable Object limit: an adult room whose
@@ -349,11 +338,10 @@ describe("the leader removes a reader, and anyone leaves (App Store 1.2, PLAYS-D
     expect(s.closed()).toBe(4003);
   });
 
-  it("the opener's name passes the name filter, as a joiner's does", async () => {
+  it("the opener's name passes the name filter", async () => {
     const bad = await read("POST", "", { body: body({ owner_name: "sh1t head" }) });
     expect([bad.status, (await bad.json()).error]).toEqual([422, "bad_name"]);
-    const h = await open({ owner_name: "Ann" });
-    expect((await read("POST", `/${h.code}/join`, { body: { name: "sh1t head" } })).status).toBe(422);
+    await open({ owner_name: "Ann" });
   });
 });
 

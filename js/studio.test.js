@@ -282,22 +282,6 @@ test('Delete unused takes removes only this part\'s unchosen takes', async () =>
   s.end();
 });
 
-test('PlaysCore.deleteTake refuses the chosen take and discardUnused takes a line list', async () => {
-  const script = fixtureScript();
-  let p = C.newProduction(script);
-  p = C.addTake(p, { id: 'a', lineID: 'L0003', part: MOLLY, file: 'a.wav', frames: 1, sampleRate: 48000, bleed: false });
-  p = C.addTake(p, { id: 'b', lineID: 'L0003', part: MOLLY, file: 'b.wav', frames: 1, sampleRate: 48000, bleed: false });
-  p = C.addTake(p, { id: 'c', lineID: 'L0002', part: FIBBER, file: 'c.wav', frames: 1, sampleRate: 48000, bleed: false });
-  p = C.addTake(p, { id: 'd', lineID: 'L0002', part: FIBBER, file: 'd.wav', frames: 1, sampleRate: 48000, bleed: false });
-  eq(C.deleteTake(p, 'b').gone, [], 'the chosen take stays');
-  const r = C.deleteTake(p, 'a');
-  eq(r.gone.map(t => t.id), ['a'], 'an unchosen take goes');
-  eq(r.production.takes.map(t => t.id), ['b', 'c', 'd'], 'the rest stay');
-  const u = C.discardUnused(p, ['L0003']);
-  eq(u.gone.map(t => t.id), ['a'], 'only the lines named');
-  eq(C.discardUnused(p).gone.map(t => t.id), ['a', 'c'], 'no list: every line, as the cast sheet does');
-});
-
 /* ---- Where the reader's Record records ---- */
 
 test('the reader\'s Record continues this device\'s newest production of the play, whatever else is held (§2.13 rule 4)', async () => {

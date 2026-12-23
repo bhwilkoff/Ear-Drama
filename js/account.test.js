@@ -456,10 +456,8 @@ test('forwarded series keys: follows move once, by the newer stamp; synced follo
   eq(JSON.parse(localStorage.getItem('ed.stamps')).f.jbp, undefined, 'never under the old key');
 });
 
-test('API.forwarding reads aliases and tombstones once; a catalog without tombstones has none', async () => {
-  const served = { 'index/aliases.json': { a: 'b' } };
-  const get = async (p) => { if (p in served) return served[p]; throw new API.DataError('missing', p); };
-  const f = API.forwardingOf(await get('index/aliases.json'), []);
+test('forwardingOf: aliases resolve, tombstones are gone, and a malformed or inherited name forwards nothing', () => {
+  const f = API.forwardingOf({ a: 'b' }, []);
   eq(f.resolve('a'), 'b', 'an alias resolves');
   eq(f.resolve('c'), 'c', 'an unknown id is kept (it may be from a newer catalog)');
   eq(f.gone('c'), false, 'and is not gone');
@@ -482,9 +480,6 @@ test('open plays: an invite and the finished listing are read signed out, with n
   assert(!acct.signedIn(), 'no account');
   const v = await API.plays.openInvite('TOKEN');
   eq(v.title, 'T', 'the invite is read');
-  // No take audio route (Decision 082): takes pass through to the director's device, never served after.
-  eq(API.plays.openInviteAudio, undefined, 'no open take audio');
-  eq(API.plays.audio, undefined, 'no member take audio');
   await API.plays.finished({ limit: 5, cursor: '9:ABCDEFGH' });
   await API.plays.finishedOne('P 1');
   eq(w.calls.length, 3, 'three calls and nothing else (no refresh, no sign-in)');

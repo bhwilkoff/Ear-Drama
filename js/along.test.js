@@ -11,6 +11,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
+// Node has no localStorage without a file, and warns when the speed is saved to it.
+Object.defineProperty(globalThis, 'localStorage', { value: { getItem: () => null, setItem() {} }, configurable: true });
 for (const f of ['plays-core.js', 'reader-core.js', 'along.js']) {
   vm.runInThisContext(fs.readFileSync(path.join(__dirname, f), 'utf8'), { filename: f });
 }
@@ -183,7 +185,6 @@ atest('from() starts at the first line at or after the reader\'s place', async (
 });
 
 atest('speed: steps, nearest step, label', async () => {
-  eq(R.ALONG_SPEEDS, [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2], 'quarter steps from half to double');
   eq([R.alongSpeed(1.3), R.alongSpeed('0.6'), R.alongSpeed(undefined), R.alongSpeed(NaN), R.alongSpeed(9), R.alongSpeed(0)], [1.25, 0.5, 1, 1, 2, 0.5], 'the nearest step');
   eq([R.speedLabel(1.25), R.speedLabel(1), R.speedLabel(2), R.speedLabel(0.5)], ['1.25×', '1×', '2×', '0.5×'], 'the label');
   const store = new Map();

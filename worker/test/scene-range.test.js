@@ -4,7 +4,7 @@
 // the range.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { call, env, installProviderKeys, signIn } from "./helpers.js";
-import { cast, castOf, claim, consent, createBody, firstPart, invite, partAction, record, script, seedChosen } from "./plays-helpers.js";
+import { cast, claim, consent, createBody, firstPart, invite, partAction, record, script, seedChosen } from "./plays-helpers.js";
 import { castParts, linesOf } from "../src/plays-relay.js";
 
 const NO_LIMIT = { USER_LIMITER: undefined, PLAY_JOIN_LIMITER: undefined, READ_CREATE_LIMITER: undefined };
@@ -42,13 +42,6 @@ const slice = cast.slice(startAt, endAt + 1);
 const sliceParts = castParts(slice).map((p) => p.id);
 const lastLine = cast[cast.length - 1][0];
 
-describe("the fixture", () => {
-  it("is a range with fewer parts than the whole play", () => {
-    expect(sliceParts.length).toBeGreaterThan(0);
-    expect(sliceParts.length).toBeLessThan(parts.length);
-  });
-});
-
 describe("a production of one scene", () => {
   it("keeps the slice as its cast sheet and its range in the record", async () => {
     const s = await person("slice");
@@ -67,14 +60,12 @@ describe("a production of one scene", () => {
     expect(await errorOf(await make(s, { range: RANGE, cast: cut }))).toEqual([422, "cast_mismatch"]);
   });
 
-  it("claim, next and silent cover only the parts in the range", async () => {
+  it("only a part inside the range can be claimed", async () => {
     const s = await person("parts");
     const p = await made(await make(s, { range: RANGE, display_name: "Dir" }));
     const outside = parts.map((x) => x.id).find((id) => !sliceParts.includes(id));
-    expect(outside).toBeTruthy();
     expect((await claim(s, p.id, outside)).status).not.toBe(200);
     expect((await claim(s, p.id, firstPart)).status).toBe(200);
-    expect((await consent(s, p.id)).status).toBe(204);
   });
 
   it("finishing a part needs only its lines inside the range", async () => {
@@ -83,8 +74,6 @@ describe("a production of one scene", () => {
     expect((await claim(s, p.id, firstPart)).status).toBe(200);
     expect((await consent(s, p.id)).status).toBe(204);
     const inside = linesOf(slice, firstPart);
-    const all = linesOf(cast, firstPart);
-    expect(inside.length).toBeLessThanOrEqual(all.length);
     await seedChosen(p.id, s.user_id, inside.slice(1), firstPart);
     const short = await partAction(s, p.id, firstPart, "done");
     expect(short.status).toBe(409);

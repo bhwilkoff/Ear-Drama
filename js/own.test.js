@@ -4,19 +4,17 @@
  * line, a change reaching its productions, the version 1 to 2 migration, a full disk, export, Save as
  * text, and the one seam every reader of a script goes through. Nothing here touches a network.
  *   node js/own.test.js
- *
- * Broken controls (tools/own_mutants.mjs runs each against a mutated copy and wants a failure).
  */
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const dir = process.env.OWN_JS_DIR || __dirname;
 const ROOT = path.resolve(__dirname, '..');
-const load = (f) => vm.runInThisContext(fs.readFileSync(path.join(dir, f), 'utf8'), { filename: f });
+const read = (f) => fs.readFileSync(path.join(__dirname, f), 'utf8');
+const load = (f) => vm.runInThisContext(read(f), { filename: f });
 for (const f of ['plays-core.js', 'plays-store.js', 'own-core.js', 'own-store.js', 'api.js']) load(f);
-vm.runInThisContext(fs.readFileSync(path.join(dir, 'export.js'), 'utf8').replace(/if \(typeof module[\s\S]*$/, ''), { filename: 'export.js' });
+vm.runInThisContext(read('export.js').replace(/if \(typeof module[\s\S]*$/, ''), { filename: 'export.js' });
 const C = vm.runInThisContext('PlaysCore');
 const O = vm.runInThisContext('OwnCore');
 const PlayStore = vm.runInThisContext('PlayStore');
@@ -286,15 +284,16 @@ test('a file is text or refused, counted before it is read', () => {
 test('the nearest speakers of every line answer as the core does', () => {
   let seed = 7;
   const rnd = (n) => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) % n; };
+  const differ = [];
   for (let round = 0; round < 200; round++) {
     const lines = Array.from({ length: 1 + rnd(30) }, (_, i) => {
       const r = rnd(10);
       return r < 4 ? { k: i + 1, kind: 'speech', role: 'ABCD'[rnd(1 + rnd(4))], text: 'x' } : r < 6 ? { k: i + 1, kind: 'direction', text: 'x' } : { k: i + 1, kind: 'open', role: null, text: 'x' };
     });
     const all = OwnScripts.nearestAll(lines);
-    lines.forEach((l, i) => { if (l.kind === 'open') { const a = all.get(l.k), b = O.nearestParts(lines, i); if (JSON.stringify(a) !== JSON.stringify(b)) eq(a, b, `round ${round} line ${i}`); } });
+    lines.forEach((l, i) => { if (l.kind === 'open') { const a = all.get(l.k), b = O.nearestParts(lines, i); if (JSON.stringify(a) !== JSON.stringify(b)) differ.push(`round ${round} line ${i}`); } });
   }
-  ok(true, '200 scripts agree');
+  eq(differ, [], '200 scripts agree');
   const big = Array.from({ length: 6000 }, (_, i) => ({ k: i, kind: i === 0 ? 'speech' : 'open', role: i === 0 ? 'A' : null, text: 'x' }));
   const t = performance.now();
   OwnScripts.nearestAll(big);
@@ -416,15 +415,50 @@ test('API.playScript reads an own id from this device and never asks the network
   vm.runInThisContext('OwnScripts').shared = was;
 });
 
-test('nothing leaves the device: no own-script file names the network, the Worker, or a sign-in', () => {
-  const leaks = (src) => (src.replace(/\/\*[\s\S]*?\*\//g, '').match(/\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|\bAPI\.(plays|account|read)\b|AccountUI|AgeGate/g) || []);
-  for (const f of ['own-core.js', 'own-store.js', 'own-ui.js']) eq(leaks(fs.readFileSync(path.join(dir, f), 'utf8')), [], f);
-  eq(leaks('API.plays.share(x); fetch (u)').length, 2, 'control: a call is caught');
-  const ui = fs.readFileSync(path.join(dir, 'plays-ui.js'), 'utf8');
-  ok(/isOwn\(script\) \? \(\) => roomFor\(script\) : null/.test(ui), 'Read together on its page shares first');
-  ok(/script\.kind === 'own' \? 'Your script'/.test(ui), 'its kicker is its own');
-  ok(/voices: \(\) => \{ const h = hifi\(\); return \[\.\.\.\(h && spoken/.test(fs.readFileSync(path.join(dir, 'cast-ui.js'), 'utf8')), 'no Kokoro voice offered');
-  ok(/script\.kind !== 'own'\) return shared\.prepare/.test(fs.readFileSync(path.join(dir, 'kokoro-voice.js'), 'utf8')), 'no phonemes asked for');
+test('nothing leaves the device: adding, keeping, recording, changing, exporting and deleting a script send nothing', async () => {
+  const sent = [];
+  const trap = (what) => async () => { sent.push(what); throw new Error('no network'); };
+  const was = { fetch: globalThis.fetch, plays: { ...API.plays } };
+  globalThis.fetch = trap('fetch');
+  for (const k of Object.keys(API.plays)) API.plays[k] = trap(`API.plays.${k}`);
+  try {
+    const env = await fresh();
+    await env.own.setDraft({ title: 'T', text: TEXT });
+    const rec = await made(env);
+    const s = await env.own.script(rec.id);
+    await record(env, s, s.lines.find(l => l.role === 'ANNA').id);
+    step(rec, { op: 'words', line: speech(rec, 'BEN').k, text: 'Nobody.' });
+    await env.own.keep(rec);
+    await env.own.copy(await env.own.script(rec.id));
+    await env.own.exportRows();
+    OwnScripts.asText(s);
+    await env.own.remove(rec.id);
+    await new Promise(r => setTimeout(r, 10));
+    eq(sent, [], 'nothing left the device');
+  } finally { globalThis.fetch = was.fetch; Object.assign(API.plays, was.plays); }
+});
+
+test('the own-script screens never name the network, the Worker, or a sign-in', () => {
+  // A source check: own-ui.js needs a page to run, so it is read, not driven.
+  const src = read('own-ui.js').replace(/\/\*[\s\S]*?\*\//g, '');
+  eq(src.match(/\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|\bAPI\.(plays|account|read)\b|AccountUI|AgeGate/g) || [], [], 'own-ui.js');
+});
+
+test('an own script is read by the device\'s own voices: no downloaded voice is offered and no phonemes are asked for', async () => {
+  const asked = [], kept = new Map();
+  const ctx = vm.createContext({ console, Promise, Set, Map, setTimeout, clearTimeout, Float32Array, Int32Array,
+    localStorage: { getItem: (k) => (kept.has(k) ? kept.get(k) : null), setItem: (k, v) => { kept.set(k, String(v)); }, removeItem: (k) => kept.delete(k) },
+    fetch: async (u) => { asked.push(String(u)); return { ok: false }; },
+    KokoroModel: { create: () => ({ check: async () => {}, isReady: () => true }) } });
+  for (const f of ['plays-core.js', 'voice-cast.js', 'kokoro-voice.js', 'cast-ui.js']) vm.runInContext(read(f), ctx, { filename: f });
+  vm.runInContext(`const Voices = { shared: () => KokoroVoice };
+    const StandInVoice = { voices: () => [{ engine: 'system', id: 's', name: 'Samantha', lang: 'en-US', tier: 0, gender: null }] };`, ctx);
+  const [KokoroVoice, CastUI] = vm.runInContext('[KokoroVoice, CastUI]', ctx);
+  await KokoroVoice.boot();
+  const script = (id, kind) => ({ id, kind, lines: [{ id: 'L0001', kind: 'speech', role: 'ANNA', parts: [{ say: 'Who is there?' }] }] });
+  const engine = (s) => CastUI.castFor({ script: s }).resolve('role:ANNA').voice.engine;
+  eq([engine(script('own-1', 'own')), asked], ['system', []], 'an own script: a device voice, and nothing fetched');
+  eq([engine(script('gut-1', 'radio')), asked], ['kokoro', ['data/plays/library/phonemes/gut-1.json']], 'a catalog play: the downloaded voice and its phonemes');
 });
 
 test('a real play, pasted, is corrected, kept and read by the recorder\'s own core', async () => {
