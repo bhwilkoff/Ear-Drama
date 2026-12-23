@@ -247,6 +247,9 @@ android {
             it.dependsOn(stageRobolectricJars)
             it.systemProperty("robolectric.offline", "true")
             it.systemProperty("robolectric.dependency.dir", robolectricJarDir.get().asFile.absolutePath)
+            // The *RenderTest classes are picture tools, not tests (docs/TESTING.md rule 5): they draw screens for a
+            // person to read and run only when GRAMMAR_RENDER_DIR says where. The suite leaves them out, not skipped.
+            if (System.getenv("GRAMMAR_RENDER_DIR").isNullOrBlank()) it.filter.excludeTestsMatching("*RenderTest")
         }
     }
 }
