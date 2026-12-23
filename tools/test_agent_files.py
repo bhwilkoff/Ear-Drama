@@ -105,15 +105,19 @@ def skill_name(skill_md):
 
 agents_skills = ROOT / ".agents/skills"
 
-# Skills come from plugins. Each plugin in PLUGIN-SKILLS.json must be
-# enabled, and its marketplace registered, in .claude/settings.json.
+# Skills come from plugins. Each plugin in PLUGIN-SKILLS.json is turned on or off
+# on purpose in .claude/settings.json (a repository loads only what it uses), with
+# its marketplace registered. Only a plugin that is on provides skill names.
 plugin_names = set()
 claude_settings = json.loads((ROOT / ".claude/settings.json").read_text())
 enabled = claude_settings.get("enabledPlugins", {})
 markets = claude_settings.get("extraKnownMarketplaces", {})
 for plugin, names in json.loads(PLUGIN_SKILLS.read_text())["plugins"].items():
-    plugin_names |= set(names)
-    check(enabled.get(plugin) is True, f"{plugin} is enabled in .claude/settings.json")
+    # all-ios-skills is the whole Apple set; its skills also come in the smaller ios-* plugins of the same marketplace.
+    whole_set = plugin.startswith("all-ios-skills@") and any(on and k.endswith("@swift-ios-skills") for k, on in enabled.items())
+    if enabled.get(plugin) is True or whole_set:
+        plugin_names |= set(names)
+    check(plugin in enabled, f"{plugin} is turned on or off in .claude/settings.json")
     check(plugin.split("@")[1] in markets, f"marketplace of {plugin} is registered in .claude/settings.json")
 for entry in sorted(agents_skills.iterdir()):
     md = entry / "SKILL.md"

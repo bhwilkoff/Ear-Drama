@@ -3,6 +3,8 @@
 
     python3 tools/test_ios_uitest_capture.py
 """
+import contextlib
+import io
 import sys
 import tempfile
 from pathlib import Path
@@ -82,7 +84,8 @@ U.overlay_check = lambda *a, **k: {}
 U.display_evidence = lambda *a, **k: events.append("capture")
 U.ad.terminate_verified = lambda udid, *a: events.append("terminate") or (True, "gone")
 out = Path(tempfile.mkdtemp())
-U.run({"name": "duo"}, "udid", SimpleNamespace(fixture_seed=1, fixture=None, only=[]), out, out / "r.xcresult")
+with contextlib.redirect_stdout(io.StringIO()):  # the stood-in run reports "no tests ran"; only the order is read here
+    U.run({"name": "duo"}, "udid", SimpleNamespace(fixture_seed=1, fixture=None, only=[]), out, out / "r.xcresult")
 after = events[events.index("terminate") + 1:] if "terminate" in events else ["never terminated"]
 check("nothing is photographed after the run's terminate", after, [])
 check("the sampler runs for the tests and is off before the terminate",
