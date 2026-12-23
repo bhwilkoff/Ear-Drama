@@ -462,7 +462,7 @@ Play's words were refreshed 2026-12-20 (`full_description.txt` 2,192 of 4,000 ch
   on disk, seat cards, Downloads, Add a Sound Here, and the Duo's fold and unfold. Apple TV first focus was measured at about 8.7 s on a Release build against a 2 s contract (tick 86), so no store line may promise a quick launch on the TV.
 - What App Store Connect holds: live versions, the App Privacy label, the age rating, the review details, the listing.
 - Whether any build after 1.2.46 is on TestFlight (the last known upload; build 1.2.88 is main today).
-- Whether `APPLE_PRIVATE_KEY`, `IA_S3_*` and `SESSION_SECRET` are set on the Worker (no secret list was read).
+- Whether `APPLE_PRIVATE_KEY`, `IA_S3_*` and `SESSION_SECRET` are set on the Worker (no secret list was read). *Read 2026-12-23: all four are set (section 12).*
 - The class page's seat progress sentence beyond tick 25; the TV's counted Genre chip beyond tick 38.
 - That the seat-card flow works with both clients on one network; PDF page counts; printing from a Mac.
 - Whether the `UIApplicationSupportsMultipleScenes` change (`project.yml:139`) affects the iPad or the Mac.
@@ -478,3 +478,47 @@ Play's words were refreshed 2026-12-20 (`full_description.txt` 2,192 of 4,000 ch
   "signing in only syncs listening", both false.
 - `docs/store/APP-REVIEW-NOTES-1.2.md`: superseded by section 2 once approved; keep as history, do not paste both.
 - `docs/store/STORE-SCREENSHOTS.md`: Tidbits' page; Ear Drama's real set is `LISTING-DRAFT.md` and `tools/store_art.py`.
+
+## 12. The guideline walk of 2026-12-23 (main at cecf8d9f, 1.3.13)
+
+Each store rule that applies (user content, children and classes, account deletion, recording consent, sign-in,
+privacy labels) was read against the code and the live service. Nothing was built, submitted or deployed. This
+section replaces what sections 3, 8 and 10 say about the two Worker settings.
+
+**Seen, and true today**
+
+- **Sign in with Apple is revoked on deletion.** `tools/cf.sh wrangler secret list` names `APPLE_PRIVATE_KEY`,
+  `IA_S3_ACCESS_KEY`, `IA_S3_SECRET_KEY` and `SESSION_SECRET` (names only, no value read). With `APPLE_TEAM_ID` and
+  `APPLE_KEY_ID` in `worker/wrangler.toml`, `revokeApple` has all three (`worker/src/account.js`). Not run: one real
+  deletion that answers `apple_token_revoked: true`.
+- **School approval is on.** `SCHOOL_CONSENT_POLICY` is set (0227ff4b), so a reviewer no longer meets "Not open yet."
+  It named an older policy version than the page prints: pull request 29.
+- **Delete Account is on every client that signs in:** iPhone, iPad and Mac (`apple/Shared/AccountScreen.swift`), Apple
+  TV (`apple/tvOS/AccountScreen_tvOS.swift`), Android (`ui/AccountRow.kt`), the web, and `eardrama.org/delete-account/`.
+- **Recording starts from a press on the person's own device**, with "Recording" on screen while the microphone is
+  open (`apple/Shared/ReadRoomReader.swift`, `ui/screens/ReaderRoom.kt`, `js/read-ui.js`); a device records only its
+  own microphone (`js/read-record.js` and its Apple mirror).
+- **An under-13 class takes no student and no recording before the school's approval** on the class join, seat and
+  room routes (`plays.js`, `plays-seats.js`, `read-rooms.js`: `school_consent_required`), and the PIN lock is 12 wrong
+  in 10 minutes (`plays-seats.js`).
+- **The age question stands before invite, share, agree and publish** on the web, Apple and Android.
+- **The live pages answer:** privacy (version privacy-2026-12-17), delete-account, support, takedown, schools, and
+  both `.well-known` files.
+- **The privacy manifest** named one of the two uses of disk space: pull request 30.
+
+**Open, and the owner's to decide**
+
+1. **A published ear drama has no Report.** Its page is open to everyone, signed in or not, and offers Listen, Share,
+   View on archive.org and Read Along (`apple/Shared/FinishedViews.swift`, `ui/screens/OpenPlaysScreens.kt`,
+   `js/plays-ui.js` `renderDrama`). The Worker's report route answers only a member of the production
+   (`worker/src/plays.js`, `report`). Apple 1.2 and Play's user-content policy both ask for a way to report content
+   from where it is shown. No ear drama is published yet (`GET /v1/plays/finished` lists none), so no one has met this.
+   It needs a route a listener can call and a control on five clients.
+2. **Nobody agrees to rules before sharing.** The only agreement is the CC0 consent at publishing. Play's user-content
+   policy asks that people accept terms or a user policy that names what is not allowed before they create or upload,
+   and App Review often asks the same under 1.2. The words are the owner's (Decisions 084, 088).
+3. **Play's target audience is 13 and over while the app has an Under 13 class.** `PLAY-FIRST-RELEASE.md` section 2
+   records the choice and its reason. It is the one answer a Play reviewer can question.
+4. **`support/index.html` says Android "is not yet on Google Play."** Release 41 is in review with managed publishing
+   off, so the sentence turns false the hour Play approves it.
+
