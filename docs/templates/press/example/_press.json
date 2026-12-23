@@ -1,0 +1,67 @@
+{
+  "name": "Lantern",
+  "home": "../",
+  "icon": "icon.png",
+  "line": "A reading list that stays on your device.",
+  "line_source": {
+    "file": "docs/templates/press/example/listing.md",
+    "says": "Keeps a reading list on this device."
+  },
+  "theme": {
+    "display": "Georgia, serif",
+    "body": "system-ui, sans-serif",
+    "light": {
+      "bg": "#ffffff",
+      "ink": "#16201c",
+      "muted": "#4e5b55",
+      "rule": "#dde3e0",
+      "accent": "#1f4d3a"
+    },
+    "dark": {
+      "bg": "#131916",
+      "ink": "#e8edea",
+      "muted": "#c1cac5",
+      "rule": "#28302c",
+      "accent": "#dcc4f0"
+    }
+  },
+  "links": [
+    {
+      "label": "Use it on the web",
+      "url": "https://example.org/",
+      "source": {
+        "file": "docs/templates/press/example/listing.md",
+        "says": "https://example.org/"
+      }
+    }
+  ],
+  "about_from": "From the app's listing.",
+  "about": [
+    {
+      "text": "Keeps a reading list on this device.",
+      "source": {
+        "file": "docs/templates/press/example/listing.md",
+        "says": "Keeps a reading list on this device."
+      }
+    }
+  ],
+  "facts": [
+    {
+      "label": "Price",
+      "value": "Free",
+      "source": {
+        "file": "docs/templates/press/example/listing.md",
+        "says": "Price: Free"
+      }
+    },
+    {
+      "label": "Contact",
+      "value": "help@example.org",
+      "url": "mailto:help@example.org",
+      "source": {
+        "file": "docs/templates/press/example/listing.md",
+        "says": "help@example.org"
+      }
+    }
+  ]
+}
