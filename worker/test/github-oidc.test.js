@@ -25,6 +25,7 @@ describe("GitHub OIDC on the operator route", () => {
     "another repository": { repository: "someone/Ear-Drama" },
     "a recreated namesake (another repository id)": { repository_id: "999" },
     "another branch": { ref: "refs/heads/feature", job_workflow_ref: "bhwilkoff/Ear-Drama/.github/workflows/operator.yml@refs/heads/feature" },
+    "the workflow file at another ref": { job_workflow_ref: "bhwilkoff/Ear-Drama/.github/workflows/operator.yml@refs/heads/feature" },
     "another workflow": { job_workflow_ref: "bhwilkoff/Ear-Drama/.github/workflows/pulse.yml@refs/heads/main" },
     "another repository's reusable workflow": { job_workflow_ref: "someone/tools/.github/workflows/operator.yml@refs/heads/main" },
     "a push event": { event_name: "push" },
@@ -77,6 +78,8 @@ describe("GitHub OIDC on the reports count (Decision 088.6)", () => {
   it("refuses another workflow or event", async () => {
     expect(await count(await githubToken("operator.yml"))).toBe(403);
     expect(await count(await githubToken("reports.yml", { event_name: "push" }))).toBe(403);
+    const elsewhere = "bhwilkoff/Ear-Drama/.github/workflows/reports.yml@refs/heads/feature";
+    expect(await count(await githubToken("reports.yml", { event_name: "schedule", job_workflow_ref: elsewhere }))).toBe(403);
   });
 
   it("refuses no token, and a signed-in person's", async () => {

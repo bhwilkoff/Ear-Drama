@@ -283,6 +283,8 @@ for (const search of ['', '?view=home', '?view=listen']) {
   sel.focus();
   press(K.DOWN);
   check('DOWN on a focused select does not move focus', doc.activeElement?.attrs.name, 'filter-select');
+  press(K.UP);
+  check('UP likewise stays on the control', doc.activeElement?.attrs.name, 'filter-select');
   sel.focus();
   press(K.LEFT);
   check('LEFT still navigates away, so nobody is trapped',
@@ -347,6 +349,9 @@ for (const search of ['', '?view=home', '?view=listen']) {
     const ev = { keyCode: K.RIGHT, preventDefault() { cancelled++; } };
     handlers.forEach(h => h(ev));
     check(`RIGHT on ${ctl.attrs.name} is not cancelled and focus stays`, cancelled === 0 && doc.activeElement === ctl, true);
+    cancelled = 0;
+    handlers.forEach(h => h({ keyCode: K.LEFT, preventDefault() { cancelled++; } }));
+    check(`LEFT on ${ctl.attrs.name} is not cancelled`, cancelled, 0);
   }
   nodes.splice(nodes.length - 2, 2);
 }

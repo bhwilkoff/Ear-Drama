@@ -397,6 +397,30 @@ test('a tap starts the AudioContext inside the gesture, before any render, so iO
   });
 });
 
+test('a spoken line keeps no synthetic audio: nothing is cached, stored or made into a file (PLAYS-DESIGN §5 rule 3)', async () => {
+  const audio = fakeAudio();
+  const kept = [];
+  const trap = (what) => () => { kept.push(what); throw new Error('nothing is kept'); };
+  const names = ['caches', 'indexedDB', 'localStorage'];
+  const was = names.map(n => [n, Object.getOwnPropertyDescriptor(globalThis, n)]);
+  const url = URL.createObjectURL;
+  const stubs = { caches: { open: trap('caches.open') }, indexedDB: { open: trap('indexedDB.open') }, localStorage: { getItem: () => null, setItem: trap('localStorage.setItem') } };
+  for (const n of names) Object.defineProperty(globalThis, n, { configurable: true, writable: true, value: stubs[n] });
+  URL.createObjectURL = trap('URL.createObjectURL');
+  try {
+    await withEngine({ AudioCtx: audio.Ctx }, async (env, e) => {
+      env.fire('touchend');
+      await e.prepare('p.json');
+      eq(await e.speak('Come in.', 'af_heart'), true, 'the line is read');
+      await new Promise(r => setTimeout(r, 10));
+    });
+  } finally {
+    for (const [n, d] of was) { if (d) Object.defineProperty(globalThis, n, d); else delete globalThis[n]; }
+    URL.createObjectURL = url;
+  }
+  eq(kept, [], 'nothing was kept');
+});
+
 test('a line on a context that will not start is refused, never left hanging', async () => {
   const audio = fakeAudio({ resumes: false });
   await withEngine({ AudioCtx: audio.Ctx }, async (env, e) => {

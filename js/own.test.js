@@ -438,6 +438,12 @@ test('nothing leaves the device: adding, keeping, recording, changing, exporting
   } finally { globalThis.fetch = was.fetch; Object.assign(API.plays, was.plays); }
 });
 
+test('the own-script screens never name the network, the Worker, or a sign-in', () => {
+  // A source check: own-ui.js needs a page to run, so it is read, not driven.
+  const src = read('own-ui.js').replace(/\/\*[\s\S]*?\*\//g, '');
+  eq(src.match(/\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|\bAPI\.(plays|account|read)\b|AccountUI|AgeGate/g) || [], [], 'own-ui.js');
+});
+
 test('an own script is read by the device\'s own voices: no downloaded voice is offered and no phonemes are asked for', async () => {
   const asked = [], kept = new Map();
   const ctx = vm.createContext({ console, Promise, Set, Map, setTimeout, clearTimeout, Float32Array, Int32Array,

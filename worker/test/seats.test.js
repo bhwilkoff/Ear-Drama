@@ -457,9 +457,13 @@ describe("nothing at rest (owner 2026-11-19: \"We are using archive.org for stor
     const stores = Object.entries(env).filter(([, v]) => /^(R2Bucket|KvNamespace)$/.test(v?.constructor?.name));
     expect(stores.map(([name]) => name)).toEqual([]);
     const { teacher, p, lucy } = await cast2("at-rest");
+    const relay = env.TAKE_RELAY.get(env.TAKE_RELAY.idFromName(p.id));
+    // Watched from before the take, so a chunk put and then deleted counts too.
+    let put;
+    await runInDurableObject(relay, async (_, ctx) => { put = vi.spyOn(ctx.storage, "put"); });
     const [sent, got] = await seatRelayed(teacher, lucy, p.id, linesFor(partA)[0]);
     expect([sent.status, got.status]).toEqual([201, 200]);
-    const relay = env.TAKE_RELAY.get(env.TAKE_RELAY.idFromName(p.id));
+    expect(put.mock.calls.map(([key]) => key)).toEqual([]);
     await runInDurableObject(relay, async (_, ctx) => expect([...(await ctx.storage.list()).keys()]).toEqual([]));
   });
 

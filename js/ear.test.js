@@ -383,6 +383,12 @@ test('held, the player keeps a page\'s speed and never the person\'s, and its en
   audio.fire('ended');
   eq(Player.current.id, 'next', 'and the queue goes on');
 });
+test('the Cast by Ear screen never names the network or a sound of its own', () => {
+  // A source check: ear-ui.js needs a page to run, so it is read, not driven.
+  const src = read('ear-ui.js').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+  eq(src.match(/\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|\bAPI\.(plays|account|read)\b|AccountUI|AgeGate|PlaysShare|workers\.dev|publish|new Audio\(|createMediaElementSource|AnalyserNode|createAnalyser|getUserMedia/g) || [], [], 'ear-ui.js');
+});
+
 test('casting by ear, keeping it and exporting it sends nothing', async () => {
   const sent = [];
   const trap = (what) => async () => { sent.push(what); throw new Error('no network'); };

@@ -8,8 +8,8 @@
 # last write wins, deletion), Listen Together against a stubbed Worker built
 # from worker/src/room-protocol.js (join, leave, drift, handoff, an ended
 # room, the core golden-checked against the protocol), the label (its golden specs, shared with Swift and
-# Kotlin, and a mutant that must fail them), the period radios (their golden spec and pairing, the art data's rules, the dial's printing fit, the rendered layers' record, radio mode's fade and wake-lock rules, mutants that must fail), reading together (the read room's client golden-checked against
-# worker/test/read-golden.json with a mutant, the socket and its polling fallback against a stub Worker, the casting board), the library's castable manifest (built from the library it names, its drift caught by name), a person's own scripts on the device (what is kept, the locks a take puts on a line, the database's version 1 to 2, a full disk, export), an episode cast by ear (what is lit, heard, carried, undone and taken up again, the keys, the times' address, the player held), an own script shared (the one resolver by every door, what it refuses to draw, owed and undone, the freeze and Edit a copy), and two checks a browser
+# Kotlin), the period radios (their golden spec and pairing, the art data's rules, the dial's printing fit, the rendered layers' record, radio mode's fade and wake-lock rules), reading together (the read room's client golden-checked against
+# worker/test/read-golden.json, the socket and its polling fallback against a stub Worker, the casting board), the library's castable manifest (built from the library it names, its drift caught by name), a person's own scripts on the device (what is kept, the locks a take puts on a line, the database's version 1 to 2, a full disk, export), an episode cast by ear (what is lit, heard, carried, undone and taken up again, the keys, the times' address, the player held), an own script shared (the one resolver by every door, what it refuses to draw, owed and undone, the freeze and Edit a copy), and two checks a browser
 # will not show you. Each suite runs the SHIPPED files, so a test can never
 # drift from what actually runs.
 #
@@ -65,6 +65,7 @@ DEFAULT_SUITES="js/api.test.js
   tools/test_pulse_charts.mjs
   tools/test_pulse_render.mjs
   tools/test_design_tokens.mjs
+  tools/test_no_edge_stripes.mjs
   tools/test_sw.mjs
   tools/test_castable_manifest.mjs
   tools/test_deep_links.mjs"

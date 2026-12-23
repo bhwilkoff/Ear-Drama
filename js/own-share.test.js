@@ -149,12 +149,12 @@ test('a sending that may pass later leaves it owed, and Try again sends it', asy
 });
 
 test('a sending that can never pass undoes the share, on the Worker and here', async () => {
-  {
+  for (const [status, code] of [[413, 'script_too_long'], [422, 'revision_mismatch'], [410, 'script_removed'], [400, 'bad_request']]) {
     const W = worker(), d = await device();
-    W.fail.put = [problem(413, 'script_too_long')];
+    W.fail.put = [problem(status, code)];
     const s = await made(d);
     const local = await d.plays.create(s);
-    await refused(S.share({ api: W.api, store: d.plays, local, script: s, scripts: d.own }), 'script_too_long', 'a final refusal');
+    await refused(S.share({ api: W.api, store: d.plays, local, script: s, scripts: d.own }), code, code);
     eq([W.count('delete'), W.rows.size, d.plays.share(local.id)], [1, 0, null], 'nothing is left shared');
     eq(await d.plays.backend.get(`${local.id}/share.json`), null, 'on disk too');
     eq(await d.own.frozen(s.id), false, 'and nothing is frozen');
