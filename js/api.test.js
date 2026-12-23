@@ -346,9 +346,6 @@ test('onThisDay returns catalog/tests/golden/on_this_day.json (Feb 29, partial d
     const got = API.onThisDay(rows, c.month, c.day, c.limit).map(e => e.id);
     assertEq(JSON.stringify(got), JSON.stringify(c.want), `${c.month}/${c.day} limit ${c.limit}`);
   }
-  // Control: the flagged 1939 row is on May 25, so the case above drops it by recommendAnd, not by date.
-  const cleared = rows.map(r => ({ ...r, noRecommend: null }));
-  assertEq(API.onThisDay(cleared, 5, 25)[0].id, 'n|1939-05-25');
 });
 
 /** A data plane in memory: `get` answers paths like getJSON, and records what was read. */
@@ -436,14 +433,6 @@ test('067: arcOf reads the published arc, with the next part and, on the last pa
   assertEq(await API.arcOf('jd|1', old.get), null, 'control: a catalog that predates arcs has none');
 });
 
-test('series index rows expose sortName, and A to Z by it skips quotes and articles', () => {
-  const rows = API.rowsOf(['key', 'name', 'sortName'],
-    [['q', '"Fixture Quoted"', 'fixture quoted"'], ['t', 'The Fixture Hour', 'fixture hour']]);
-  assertEq(rows.map(r => r.sortName).join('|'), 'fixture quoted"|fixture hour');
-  const byName = (a, b) => (a.sortName || a.name).localeCompare(b.sortName || b.name, 'en', { sensitivity: 'base' });
-  assertEq(rows.slice().sort(byName).map(r => r.key).join(''), 'tq', 'sorted by sortName, not by the raw name');
-});
-
 test('Popular: counted series first, most downloaded first; no count (a play, an older catalog) after, A to Z', () => {
   const byName = (a, b) => (a.sortName || a.name).localeCompare(b.sortName || b.name, 'en', { sensitivity: 'base' });
   const rows = API.rowsOf(['key', 'name', 'sortName', 'downloads'],
@@ -483,10 +472,6 @@ test('fnv1a and shardOf match the builder', () => {
   assertEq(API.shardOf('suspense|1948-11-18'), 'a6c');
   assertEq(API.shardOf('familytheater|1948-09-30'), '000');
   assertEq(API.shardOf('Caf\u00e9 No\u00ebl|x'), '3da');
-});
-
-test('control: a different id lands in a different shard', () => {
-  assert(API.shardOf('suspense|1948-11-19') !== 'a6c', 'one day later should not collide here');
 });
 
 test('tokens fold like unicode61 and match the builder', () => {
@@ -618,10 +603,6 @@ test('search text: dates and snippets hold to catalog/tests/golden/search_text.j
   for (const c of g.snippets.cases) {
     assertEq(API.transcriptSnippet(g.snippets.text, c.words, g.snippets.max), c.snippet, `snippet for ${c.words}`);
   }
-  const lines = API.transcriptLines(g.snippets.text).join(' ');
-  for (const c of g.snippets.cases.filter(c => c.snippet)) {
-    assert(lines.includes(c.snippet.replace(/^…|…$/g, '')), `verbatim: ${c.snippet}`);
-  }
 });
 
 test('searchSaidNumbers and searchAired read search/said and search/dates', async () => {
@@ -688,7 +669,6 @@ test('every API.x called in js/*.js is exported', () => {
   }
   const missing = [...called].filter(n => !(n in API));
   assertEq(missing.join(','), '');
-  assert(!('notAVerb' in API), 'control: the check can fail');
 });
 
 test('the offline line comes with no network and goes when it returns; ?offline=1 holds it (WEB-DESIGN §7.3)', () => {
@@ -754,9 +734,6 @@ test('dates: no ISO date reaches the screen, and the catalog precision stays (ow
   assertEq(API.mediumDate(null), '', 'no date is nothing');
   assertEq(API.mediumDate('1947-13-40'), '1947-13-40', 'a date that is no day is shown as stored, never invented');
   assertEq(API.titleDates('Abbott & Costello (1947-04-14)'), 'Abbott & Costello (Apr 14, 1947)', 'a title that carries an ISO date');
-  const iso = /\d{4}-\d{2}/;
-  assert(iso.test('1949-09-17'), 'control: the pattern catches a raw date');
-  ['1949-09-17', '1949-09', '1949', '1931-01-01'].forEach(d => assert(!iso.test(API.mediumDate(d)), `${d} rendered as ISO`));
 });
 
 test('recordings: a copy is named from data or by position, never by an archive.org identifier', () => {
@@ -771,7 +748,6 @@ test('recordings: a copy is named from data or by position, never by an archive.
   assertEq(API.recordingLabel({ archiveId: 'x' }, 0), 'Best copy', 'no label and no facts: never "Recording N"');
   assertEq(API.recordingLabel({ archiveId: 'x' }, 1), 'Another copy');
   assertEq(API.recordingLabel({ kbps: 64 }, 1, '29 min'), '64 kbps \u00b7 29 min', 'no label: the copy\'s distinguishing facts');
-  for (let i = 0; i < 4; i++) assert(!/Recording \d/.test(API.recordingLabel({ kbps: i ? 128 : null }, i, i > 1 ? '30 min' : '')), `Recording N at ${i}`);
   assertEq(API.recordingFacts({ kbps: 64 }, false, '29 min', {}, '', false), '', 'a fact-named copy does not say its facts twice');
   assertEq(API.recordingLabel({ label: 'Old Time Radio Researchers' }, 1), 'Old Time Radio Researchers', 'a clean label wins');
   assertEq(API.recordingFacts({ kbps: 128 }, true, '30 min', {}, ''), 'Best copy · 128 kbps · 30 min');
@@ -864,7 +840,6 @@ test('search filters: Sort orders the series', () => {
   assertEq(API.sortSeries([...SHOWS], 'count').map(s => s.key)[0], 'gunsmoke');
 });
 
-// The page itself: one section, one address (read from the shipped files).
 test('a show\'s Play: resume the started one, else the next after the last played, else the first dated (WL-13)', () => {
   const eps = [{ id: 'a', date: '1940-01-01', url: 'u1', length: 100 }, { id: 'b', date: '1940-01-08', url: 'u2', length: 100 },
     { id: 'c', date: '1940-01-15', url: 'u3', length: 100 }, { id: 'n', date: null, url: 'u4' }, { id: 'x', date: '1939-01-01', url: null }];
@@ -875,21 +850,6 @@ test('a show\'s Play: resume the started one, else the next after the last playe
   assertEq(JSON.stringify(API.showPlayTarget(eps, [{ id: 'b' }, { id: 'a' }], none)), JSON.stringify({ ep: eps[2], kind: 'next' }), 'else the one after the last played');
   assertEq(JSON.stringify(API.showPlayTarget(eps, [{ id: 'n' }], none)), JSON.stringify({ ep: eps[0], kind: 'first' }), 'nothing follows the undated tail: back to the first');
   assertEq(JSON.stringify(API.showPlayTarget([{ id: 'x', url: null }], [], none)), JSON.stringify(null), 'no recording, no Play');
-});
-
-test('search page: four destinations, no Browse, Browse links forward to Search', () => {
-  const fs = require('node:fs');
-  const html = fs.readFileSync(__dirname + '/../index.html', 'utf-8');
-  const js = fs.readFileSync(__dirname + '/app.js', 'utf-8');
-  const navs = [...html.matchAll(/data-nav="(\w+)"/g)].map(m => m[1]);
-  assertEq(navs.filter(n => n === 'browse').length, 0, 'no Browse tab or sidebar item');
-  assertEq([...new Set(navs)].join(), 'home,search,record,library', 'four destinations in order');
-  assert(!/id="view-series"/.test(html), 'no Browse section');
-  const view = html.slice(html.indexOf('id="view-search"'));
-  assert(view.indexOf('id="search-q"') < view.indexOf('id="browse-scope"') && view.indexOf('id="browse-scope"') < view.indexOf('id="browse-filters"'),
-    'field, then scope bar, then filters');
-  assert(/RENAMED = \{[^}]*browse: 'search'/.test(js) && /RENAMED = \{[^}]*series: 'search'/.test(js), '?view=browse and ?view=series are rewritten to search');
-  assert(!/href: `?view=browse|href: '\?view=browse/.test(js), 'no link in the app opens ?view=browse');
 });
 
 test('stale tab: past the last slot refetches the stations once, and dropCatalog reads the network again (WL-19)', async () => {

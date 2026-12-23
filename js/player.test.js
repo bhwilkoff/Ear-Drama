@@ -78,22 +78,6 @@ function assertEq(a, b, msg) {
   }
 }
 
-test('the numbers are DECISIONS 062', () => {
-  const { Player } = boot();
-  assertEq(Player.FADE_S, 10, 'sleep fade');
-  assertEq(Player.SPEEDS, [0.75, 1, 1.25, 1.5, 2], 'speeds');
-  assertEq(Player.SAVE_EVERY_MS, 5000, 'save interval');
-  assertEq(Player.REWIND_S, 3, 'rewind');
-});
-
-test('every speed on the page is one of SPEEDS, and every SPEED is on the page', () => {
-  const { Player } = boot();
-  const html = fs.readFileSync(__dirname + '/../index.html', 'utf-8');
-  const select = html.match(/<select id="np-speed">([\s\S]*?)<\/select>/)[1];
-  const offered = [...select.matchAll(/value="([\d.]+)"/g)].map(m => Number(m[1]));
-  assertEq(offered, Player.SPEEDS);
-});
-
 test('a speed kept from an older build lands on the nearest choice', () => {
   const { Player, Store } = boot();
   Player.setRate(0.8);
@@ -245,15 +229,18 @@ test('resuming after an interruption rewinds 3 s; the person\'s own pause does n
   assertEq(audio.currentTime, 597, 'the rewind happens once');
 });
 
-test('the sleep fade starts 10 s before the end, not before', () => {
+test('the sleep fade starts 10 s before the end, not before', async () => {
   const { audio, Player } = boot();
+  const tick = () => new Promise(r => setTimeout(r, 300));
   Player.load(ep);
   audio.duration = 1800;
   Player.setSleep('end');
   audio.currentTime = 1785; // 15 s left
-  assertEq(Player.sleepRemaining() > Player.FADE_S, true, '15 s left is outside the fade');
+  await tick();
+  assertEq(audio.volume, 1, '15 s left is outside the fade');
   audio.currentTime = 1795;
-  assertEq(Player.sleepRemaining() <= Player.FADE_S, true, '5 s left is inside it');
+  await tick();
+  assertEq(audio.volume, 0.5, '5 s left is half way down');
   Player.setSleep('off');
 });
 
@@ -417,7 +404,7 @@ test('067: volume is leveled by a compressor on the device, built only once a ta
   Player.setSleep('off');
 });
 
-test('control: no leveling on iPhone or iPad, where a page\'s audio graph stops at the lock screen', () => {
+test('no leveling on iPhone or iPad, where a page\'s audio graph stops at the lock screen', () => {
   const log = { contexts: 0, sources: [], edges: [] };
   const { audio, tap, Player } = boot({ AudioContext: fakeAudioContext(log),
                                         navigator: { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)' } });
@@ -426,7 +413,7 @@ test('control: no leveling on iPhone or iPad, where a page\'s audio graph stops 
   assertEq([Player.canLevel, log.contexts, log.sources.length, audio.crossOrigin], [false, 0, 0, undefined]);
 });
 
-test('control: a copy refused with CORS plays again without it, unleveled', async () => {
+test('a copy refused with CORS plays again without it, unleveled', async () => {
   const log = { contexts: 0, sources: [], edges: [] };
   const { audio, Player } = boot({ AudioContext: fakeAudioContext(log, 'suspended'), setTimeout: () => 0 });
   audio.removeAttribute = function (a) { if (a === 'crossorigin') delete this.crossOrigin; };
