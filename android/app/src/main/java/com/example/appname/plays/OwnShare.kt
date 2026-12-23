@@ -43,6 +43,18 @@ class Sent(val rec: SharedRecord, val unsent: Throwable?)
 
 object OwnShare {
     const val READERS = "Only people you invite can read this script."
+
+    /** The line beside Share that says who can read it: a person's own script only. */
+    fun readersLine(own: Boolean): String? = if (own) READERS else null
+
+    /** What Read together does first: an own script is shared before anyone reads it, which takes an account and the age question. */
+    enum class ReadDoor { Open, NeedsAccount, AskAgeThenShare }
+
+    fun readDoor(own: Boolean, signedIn: Boolean): ReadDoor =
+        if (!own) ReadDoor.Open else if (!signedIn) ReadDoor.NeedsAccount else ReadDoor.AskAgeThenShare
+
+    /** An own script has no published voices, so only the device's own voices read it (PLAYS-DESIGN section 13 item 8). */
+    fun kokoroOffered(own: Boolean?): Boolean = own != true
     const val CLASS_READERS = "Only this class can read this script."
     const val MEMBER_READERS = "Only people invited can read this script."
     const val CANT_PUBLISH = "This script can’t be published."

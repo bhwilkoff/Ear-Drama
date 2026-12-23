@@ -134,7 +134,7 @@ fun rememberCast(source: DeviceVoiceSource, script: PlayScript?, productionId: S
     // Behind a flag (PARITY "Downloadable voices"): none at all when off.
     val container = LocalAppContainer.current
     // An own script has no published phonemes: its parts are read by the device's own voices (PLAYS-DESIGN §13 item 8).
-    val kokoro = container.takeIf { BuildConfig.KOKORO_VOICES && script?.isOwn != true }?.kokoro
+    val kokoro = container.takeIf { BuildConfig.KOKORO_VOICES && com.example.appname.plays.OwnShare.kokoroOffered(script?.isOwn) }?.kokoro
     val defaultsStore = remember { PrefsDefaultsStore(context) }
     val handle = remember(source, script?.id, productionId) {
         script?.let {

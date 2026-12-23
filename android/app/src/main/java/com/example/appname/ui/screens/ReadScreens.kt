@@ -154,8 +154,11 @@ fun ReadTogetherButton(script: PlayScript) {
     }
     OutlinedButton(onClick = {
         failure = null
-        if (!script.isOwn) { open(null); return@OutlinedButton }
-        if (container.accounts.account.value == null) { container.plays.accountAsk.value = "Sharing needs an account."; return@OutlinedButton }
+        when (com.example.appname.plays.OwnShare.readDoor(script.isOwn, container.accounts.account.value != null)) {
+            com.example.appname.plays.OwnShare.ReadDoor.Open -> { open(null); return@OutlinedButton }
+            com.example.appname.plays.OwnShare.ReadDoor.NeedsAccount -> { container.plays.accountAsk.value = "Sharing needs an account."; return@OutlinedButton }
+            com.example.appname.plays.OwnShare.ReadDoor.AskAgeThenShare -> Unit
+        }
         age.ask {
             scope.launch {
                 try {

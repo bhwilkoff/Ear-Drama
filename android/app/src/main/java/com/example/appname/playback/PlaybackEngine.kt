@@ -80,6 +80,14 @@ data class NowPlaying(
         }
 }
 
+/** Loads [item] again where the failed one stopped. It plays only if the person wanted it playing ([play]). */
+internal fun reloadAfterFailure(p: androidx.media3.common.Player, index: Int, item: androidx.media3.common.MediaItem, at: Long, play: Boolean) {
+    p.replaceMediaItem(index, item)
+    p.seekTo(index, at)
+    p.prepare()
+    p.playWhenReady = play
+}
+
 /**
  * Owns the one ExoPlayer, the sleep timer, and resume positions. The
  * [PlaybackService] wraps this player in the MediaSession, so the
@@ -418,10 +426,7 @@ class PlaybackEngine(
         }
         if (playerOrNull?.currentMediaItemIndex != index || episodes.getOrNull(index)?.id != row.id) return true
         urls = urls.toMutableList().also { it[index] = next }
-        p.replaceMediaItem(index, mediaItem(row, next, card = index == 0))
-        p.seekTo(index, at)
-        p.prepare()
-        p.playWhenReady = play
+        reloadAfterFailure(p, index, mediaItem(row, next, card = index == 0), at, play)
         return true
     }
 
