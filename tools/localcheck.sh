@@ -34,7 +34,7 @@ count_proc() { ps -axo args= | grep -E "$1" | grep -v -E "grep|localcheck" | wc 
 stats() {
   echo "  load $(load1) | free mem $(free_pct)% | free disk $(disk_gb) GB | xcodebuild $(count_proc '(^|/)xcodebuild( |$)') swift-frontend $(count_proc 'swift-frontend') gradle-client $(count_proc 'gradle-wrapper\.jar|GradleWrapperMain') gradle-daemon $(count_proc 'GradleDaemon') java $(count_proc '(^|/)java ')"
 }
-cloud_for() { case "$1" in apple) echo "gh workflow run apple-build.yml (a push runs it, plus apple-plays-check.yml)";; android) echo "android-build.yml (a push runs it)";; *) echo "the push";; esac; }
+cloud_for() { case "$1" in apple) echo "gh workflow run apple-build.yml (its pull request runs it, plus apple-plays-check.yml)";; android) echo "android-build.yml (a push runs it)";; *) echo "the push";; esac; }
 
 refuse() { echo "localcheck: REFUSED ($1)"; echo "localcheck: run it in the cloud instead: $(cloud_for "$2")"; exit 3; }
 

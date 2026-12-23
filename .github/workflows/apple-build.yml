@@ -1,24 +1,37 @@
 name: Apple build check
 
-# Compiles the iOS, macOS and tvOS app on a cloud runner for any pushed branch, so agents verify Swift changes
+# Compiles the iOS, macOS and tvOS app on a cloud runner for a pull request (and a direct push to main), so agents verify Swift changes
 # here instead of on the owner's Mac (owner 2026-11-29: "Are we using the Mac to make the builds!?").
 # No signing, no upload: the store build stays appstore-build-x27.yml (dispatch-only).
 
 on:
+  pull_request:
+    paths: &apple ['apple/**', 'project.yml', 'AppVersion.xcconfig', 'design-radios.json', 'design-tokens.json', 'art/radios/**', '.github/workflows/apple-build.yml']
   push:
-    paths: ['apple/**', 'project.yml', 'AppVersion.xcconfig', 'design-radios.json', 'design-tokens.json', 'art/radios/**', '.github/workflows/apple-build.yml']
+    branches: [main]
+    paths: *apple
   workflow_dispatch:
 
+permissions:
+  contents: read
+  actions: read          # once per change: the pull request's run
+  pull-requests: read    # once per change: which pull request made a main commit
+
+# Main runs do not share a group: a merge that skips the Mac must not cancel a direct push's build.
 concurrency:
-  group: apple-build-${{ github.ref }}
+  group: apple-build-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
   cancel-in-progress: true
 
 jobs:
   runner:
     uses: bhwilkoff/UniversalAppTemplate/.github/workflows/reusable-apple-runner.yml@main
 
+  once:
+    uses: bhwilkoff/UniversalAppTemplate/.github/workflows/reusable-apple-once.yml@main
+
   build:
-    needs: runner
+    needs: [runner, once]
+    if: ${{ !cancelled() && needs.runner.result == 'success' && needs.once.outputs.build != 'false' }}
     runs-on: ${{ needs.runner.outputs.label }}
     timeout-minutes: 45
     strategy:
