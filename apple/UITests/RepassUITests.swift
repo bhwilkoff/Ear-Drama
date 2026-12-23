@@ -1,7 +1,7 @@
 import XCTest
 
 /// Frames of what was built after the 1.2.48 device pass (Re-pass 2026-12-20): Home kept on disk, the radio's Download ask,
-/// Search with words, the reader's toolbar, Library's On this device. Muted, scratch scripts, and nothing is downloaded:
+/// the reader's toolbar. Muted, scratch scripts, and nothing is downloaded:
 /// the ask is opened and left with Cancel.
 final class RepassUITests: DeviceTestCase {
     private func snap(_ app: XCUIApplication, _ name: String) {
