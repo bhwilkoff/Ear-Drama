@@ -4,8 +4,6 @@ import XCTest
 /// and a finished ear drama. Not part of the suite: run one at a time with tools/review_tour.py, which records the
 /// device while the test drives it. Each prints TOUR-MARK lines; the recording is cut at "launch" and "end".
 final class AppReviewNewFlowsUITests: DeviceTestCase {
-    /// A short public-domain play that fits a phone (MakeFlowUITests uses the same one).
-    private let play = "gut-53388"
     private var environment: [String: String] { ProcessInfo.processInfo.environment }
 
     private func mark(_ s: String) { print("TOUR-MARK \(Date().timeIntervalSince1970) \(s)") }
@@ -45,55 +43,10 @@ final class AppReviewNewFlowsUITests: DeviceTestCase {
         return app
     }
 
-    /// The first six-character room code on screen ("ABC DEF").
-    private func roomCode(_ app: XCUIApplication) -> String? {
-        let rx = "[0-9A-HJKMNP-TV-Z]{3} [0-9A-HJKMNP-TV-Z]{3}"
-        let e = app.descendants(matching: .any).matching(NSPredicate(format: "label MATCHES %@", rx)).firstMatch
-        return e.waitForExistence(timeout: 5) ? e.label : nil
-    }
-
-    /// The other half of the join recording, run on a second device and not recorded: opens a reading, prints its
-    /// code, turns a line every few seconds, and ends the reading.
-    func testHostReading() throws {
-        let app = coldLaunch(["APP_START_PLAY": play])
-        let start = app.buttons["Read Together"].firstMatch
-        try require(start, app, "Read Together", wait: 60)
-        start.tap()
-        // A leader alone is shown the code once (PLAYS-DESIGN 12.1); otherwise it is on the room's people button.
-        var code = roomCode(app)
-        if code == nil {
-            try require(any(app, "room-people"), app, "the room")
-            any(app, "room-people").tap()
-            code = roomCode(app)
-        }
-        dump(app, "host-code")
-        let found = try XCTUnwrap(code, "the room code")
-        print("TOUR-ROOM \(found.replacingOccurrences(of: " ", with: ""))")
-        let done = app.buttons["Done"].firstMatch
-        if done.waitForExistence(timeout: 3) { done.tap() }
-        let people = any(app, "room-people")
-        try require(people, app, "the room bar")
-        let joined = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label BEGINSWITH '2 '"), object: people)
-        XCTAssertEqual(XCTWaiter().wait(for: [joined], timeout: 420), .completed, "the second reader joined")
-        for _ in 0..<6 {
-            pause(5)
-            let next = app.buttons["Next"].firstMatch
-            if next.exists { next.tap() }
-        }
-        pause(12)
-        any(app, "reading-menu").tap()
-        let end = app.buttons["End the Reading"].firstMatch
-        if end.waitForExistence(timeout: 5) { end.tap() }
-        pause(1.5)
-        let confirm = app.buttons.matching(identifier: "End the Reading").allElementsBoundByIndex.last { $0.isHittable }
-        confirm?.tap()
-        pause(3)
-    }
-
     /// Recording 1: a second person joins the reading from the Join field, with no account.
     func testJoinReading() throws {
         let code = environment["APPREVIEW_ROOM"] ?? ""
-        if code.isEmpty { throw XCTSkip("TEST_RUNNER_APPREVIEW_ROOM: the code testHostReading prints") }
+        if code.isEmpty { throw XCTSkip("APPREVIEW_ROOM: the code `review_tour.py host` prints") }
         let app = coldLaunch()
         mark("record")
         openTab(app, "Record")
@@ -119,7 +72,7 @@ final class AppReviewNewFlowsUITests: DeviceTestCase {
         mark("reading")
         pause(30)
         mark("menu")
-        any(app, "reading-menu").tap()
+        app.buttons["Reading"].firstMatch.tap()
         pause(2)
         let leave = app.buttons["Leave the Reading"].firstMatch
         if leave.waitForExistence(timeout: 5) { leave.tap() }
