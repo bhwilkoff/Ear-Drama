@@ -1055,7 +1055,15 @@ extension FocusedValues {
 extension EnvironmentValues {
     /// Set by a window that hosts the reader beside its own panes: a finished part returns to that window's lines, and the
     /// reader does not close the window (macOS-DESIGN §4.7).
-    @Entry var studioFinished: (@MainActor () -> Void)? = nil
+    @Entry var studioFinished: StudioFinished? = nil
+}
+
+/// The window's way back from a finished part. A value, not a bare closure, so the environment does not treat it as
+/// changed on every update.
+struct StudioFinished: Equatable {
+    let id: String
+    let action: @MainActor () -> Void
+    static func == (a: StudioFinished, b: StudioFinished) -> Bool { a.id == b.id }
 }
 
 /// Keeps the studio's controls off the open Duo's fold (`reservedRegions(kind: .division)`, iOS 27.1): the view is

@@ -49,6 +49,8 @@ import com.example.appname.data.WindowFill
 import com.example.appname.data.windowFill
 import com.example.appname.ui.theme.OnAir
 import com.example.appname.ui.theme.Spacing
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.graphics.takeOrElse
 
 /** What an [ActionRow] tells its buttons about the room they have. */
 data class RowFit(val folded: Boolean, val tight: Boolean)
@@ -87,10 +89,13 @@ fun FoldButton(
     /** The row's ink, so the button reads like its siblings on a colored ground; unspecified keeps the theme's. */
     contentColor: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Unspecified,
 ) {
+    // On a board the label, icon, and edge all take the board's ink: the theme's own colors vanish into it.
+    val ink = contentColor.takeOrElse { LocalBoardInk.current }
+    val edge = if (ink.isSpecified) BorderStroke(1.dp, ink.copy(alpha = if (enabled) 1f else 0.38f)) else ButtonDefaults.outlinedButtonBorder(enabled)
     if (folded) {
         OutlinedIconButton(
-            onClick, modifier.size(48.dp).tvFocusMark(CircleShape), enabled = enabled, border = ButtonDefaults.outlinedButtonBorder(enabled),
-            colors = if (contentColor.isSpecified) androidx.compose.material3.IconButtonDefaults.outlinedIconButtonColors(contentColor = contentColor)
+            onClick, modifier.size(48.dp).tvFocusMark(CircleShape), enabled = enabled, border = edge,
+            colors = if (ink.isSpecified) androidx.compose.material3.IconButtonDefaults.outlinedIconButtonColors(contentColor = ink)
             else androidx.compose.material3.IconButtonDefaults.outlinedIconButtonColors(),
         ) {
             Icon(icon, contentDescription = description)
@@ -100,7 +105,8 @@ fun FoldButton(
             onClick,
             modifier.tvFocusMark().semantics { contentDescription = description },
             enabled = enabled,
-            colors = if (contentColor.isSpecified) ButtonDefaults.outlinedButtonColors(contentColor = contentColor) else ButtonDefaults.outlinedButtonColors(),
+            colors = if (ink.isSpecified) ButtonDefaults.outlinedButtonColors(contentColor = ink) else ButtonDefaults.outlinedButtonColors(),
+            border = edge,
             contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
         ) {
             Icon(icon, contentDescription = null)

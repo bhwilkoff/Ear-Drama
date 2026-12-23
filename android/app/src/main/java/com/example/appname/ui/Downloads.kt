@@ -86,6 +86,10 @@ import com.example.appname.radio.RadioSlot
 import androidx.compose.runtime.produceState
 import com.example.appname.ui.theme.AppSemantics
 import com.example.appname.ui.theme.Spacing
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.ProgressIndicatorDefaults
+import androidx.compose.ui.graphics.takeOrElse
 
 // Downloads on phone and tablet. A downloaded file is played, never exported:
 // there is no share or open-with action anywhere (research 04 §11).
@@ -105,7 +109,11 @@ fun DownloadButton(detail: EpisodeDetail, folded: Boolean, modifier: Modifier = 
     val id = detail.episode.id
     val record = records[id]
     val start = { downloads.download(detail, episodeTitle(detail.episode)) }
-    when (record?.state) {
+    // On a board, every state of this button takes the board's ink.
+    val ink = LocalBoardInk.current
+    val ring = ink.takeOrElse { ProgressIndicatorDefaults.circularColor }
+    val content = ink.takeOrElse { LocalContentColor.current }
+    CompositionLocalProvider(LocalContentColor provides content) { when (record?.state) {
         null -> if (detail.isDownloadable) {
             FoldButton(
                 Icons.Outlined.Download, "Download", folded, start,
@@ -116,9 +124,9 @@ fun DownloadButton(detail: EpisodeDetail, folded: Boolean, modifier: Modifier = 
             val fraction = record.fraction
             IconButton(onClick = { downloads.cancel(id) }, modifier = modifier.size(48.dp).tvFocusMark(CircleShape)) {
                 if (fraction != null) {
-                    CircularProgressIndicator(progress = { fraction }, modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                    CircularProgressIndicator(progress = { fraction }, modifier = Modifier.size(24.dp), color = ring, strokeWidth = 2.dp)
                 } else {
-                    CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp), color = ring, strokeWidth = 2.dp)
                 }
                 Icon(
                     Icons.Outlined.Close,
@@ -142,9 +150,9 @@ fun DownloadButton(detail: EpisodeDetail, folded: Boolean, modifier: Modifier = 
             }
         }
         DownloadRecord.State.Failed -> IconButton(onClick = start, modifier = modifier.size(48.dp).tvFocusMark(CircleShape)) {
-            Icon(Icons.Outlined.Refresh, contentDescription = "Download failed. Try again", tint = AppSemantics.colors.error)
+            Icon(Icons.Outlined.Refresh, contentDescription = "Download failed. Try again", tint = ink.takeOrElse { AppSemantics.colors.error })
         }
-    }
+    } }
 }
 
 /**

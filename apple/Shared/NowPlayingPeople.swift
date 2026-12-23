@@ -46,9 +46,6 @@ struct NowPlayingPeople: View {
                     SectionHead(title: "That night on the radio") { EmptyView() }
                     ForEach(night) { row in
                         nightRow(row)
-                            .contentShape(Rectangle())
-                            .onTapGesture { open(.episode(row.id)) }
-                            .accessibilityAddTraits(.isButton)
                     }
                 }
                 .accessibilityIdentifier("now-playing-that-night")
@@ -110,6 +107,7 @@ struct NowPlayingPeople: View {
             sub: [row.seriesName, row.network],
             length: row.durationText,
             playLabel: "Play \(row.displayTitle)",
-            onPlay: { PlayEpisodeAction(catalog: catalog, player: player, store: store)(row.id) })
+            onPlay: { PlayEpisodeAction(catalog: catalog, player: player, store: store)(row.id) },
+            onOpen: { open(.episode(row.id)) })
     }
 }

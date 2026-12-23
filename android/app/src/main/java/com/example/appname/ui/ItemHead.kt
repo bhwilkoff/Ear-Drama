@@ -61,6 +61,7 @@ import com.example.appname.ui.theme.OnAir
 import com.example.appname.ui.theme.Spacing
 import com.example.appname.ui.theme.boardColor
 import com.example.appname.ui.theme.onBoardColor
+import androidx.compose.runtime.CompositionLocalProvider
 
 // Item pages wear Home's hero (WEB-DESIGN §6.4g, ANDROID-DESIGN §4.3g, Decision 081, Round 3 V7; owner, 2026-11-19: "We need to
 // continue making the app more visually appealing, both from the home screen perspective ... and the individual item
@@ -101,65 +102,67 @@ fun ItemHeadBoard(
     val screenHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }.value
     val plateMax = if (tv) screenHeight * 0.3f else null
     val labelMax = if (tv) null else screenHeight * 0.4f
-    BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp)) {
-        val frame = ItemLead.window(if (customWindow != null) null else shown, maxWidth.value, plateMax, labelMax)
-        val beside = maxWidth.value >= ItemLead.BESIDE_FROM
-        val wide = maxWidth.value >= 600f
-        val window = @Composable {
-            HeadWindow(shown, label, round, frame, customWindow) { failed = true }
-        }
-        val words = @Composable { m: Modifier ->
-            Column(m, verticalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
-                kicker?.invoke(ink)
-                Text(
-                    name,
-                    style = nameStyle(headNameStep(name), t, headL1 = true),
-                    color = ink,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.semantics { heading() },
-                )
-                if (credits != null) Text(credits, style = t.titleMedium, color = ink)
-                EventLine(facts, color = ink)
+    CompositionLocalProvider(LocalBoardInk provides ink) {
+        BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp)) {
+            val frame = ItemLead.window(if (customWindow != null) null else shown, maxWidth.value, plateMax, labelMax)
+            val beside = maxWidth.value >= ItemLead.BESIDE_FROM
+            val wide = maxWidth.value >= 600f
+            val window = @Composable {
+                HeadWindow(shown, label, round, frame, customWindow) { failed = true }
             }
-        }
-        val strip = @Composable { h: Dp ->
-            if (mark != null) mark(h)
-            else if (first != null || last != null || !years.isNullOrEmpty()) RunStrip(first, last, ink, height = h, years = years, markYear = markYear)
-        }
-        val card = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(ground)
-        // A plate a TV capped to 30% of the screen's height is much narrower than the board: it stands left of the words
-        // like an upright picture, never alone at the top with an empty band beside it (V8 follow-up, Google TV 2026-11-20).
-        val cappedPlate = ItemLead.cappedPlate(frame, maxWidth.value)
-        if (beside && (!frame.plate || cappedPlate)) {
-            Row(card.heightIn(min = frame.height.dp)) {
-                window()
-                Column(
-                    Modifier.weight(1f).heightIn(min = frame.height.dp).padding(Spacing.S6.dp),
-                    verticalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S3.dp)) {
+            val words = @Composable { m: Modifier ->
+                Column(m, verticalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
+                    kicker?.invoke(ink)
+                    Text(
+                        name,
+                        style = nameStyle(headNameStep(name), t, headL1 = true),
+                        color = ink,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    if (credits != null) Text(credits, style = t.titleMedium, color = ink)
+                    EventLine(facts, color = ink)
+                }
+            }
+            val strip = @Composable { h: Dp ->
+                if (mark != null) mark(h)
+                else if (first != null || last != null || !years.isNullOrEmpty()) RunStrip(first, last, ink, height = h, years = years, markYear = markYear)
+            }
+            val card = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(ground)
+            // A plate a TV capped to 30% of the screen's height is much narrower than the board: it stands left of the words
+            // like an upright picture, never alone at the top with an empty band beside it (V8 follow-up, Google TV 2026-11-20).
+            val cappedPlate = ItemLead.cappedPlate(frame, maxWidth.value)
+            if (beside && (!frame.plate || cappedPlate)) {
+                Row(card.heightIn(min = frame.height.dp)) {
+                    window()
+                    Column(
+                        Modifier.weight(1f).heightIn(min = frame.height.dp).padding(Spacing.S6.dp),
+                        verticalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S3.dp)) {
+                            words(Modifier.fillMaxWidth())
+                            actions?.invoke()
+                        }
+                        Spacer(Modifier.height(Spacing.S3.dp))
+                        strip(56.dp)
+                    }
+                }
+            } else {
+                Column(card) {
+                    if (shown == null && customWindow == null && frame.width < this@BoxWithConstraints.maxWidth.value) {
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { window() }
+                    } else {
+                        window()
+                    }
+                    Column(
+                        Modifier.fillMaxWidth().padding(if (beside) Spacing.S6.dp else Spacing.S4.dp),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.S3.dp),
+                    ) {
                         words(Modifier.fillMaxWidth())
                         actions?.invoke()
+                        strip(if (wide) 56.dp else 40.dp)
                     }
-                    Spacer(Modifier.height(Spacing.S3.dp))
-                    strip(56.dp)
-                }
-            }
-        } else {
-            Column(card) {
-                if (shown == null && customWindow == null && frame.width < this@BoxWithConstraints.maxWidth.value) {
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { window() }
-                } else {
-                    window()
-                }
-                Column(
-                    Modifier.fillMaxWidth().padding(if (beside) Spacing.S6.dp else Spacing.S4.dp),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.S3.dp),
-                ) {
-                    words(Modifier.fillMaxWidth())
-                    actions?.invoke()
-                    strip(if (wide) 56.dp else 40.dp)
                 }
             }
         }

@@ -619,6 +619,8 @@ struct GrammarRow: View {
     var genre: String? = nil
     var playLabel: String? = nil
     var onPlay: (() -> Void)? = nil
+    /// Opens the row's page; without it the row's caller wraps it.
+    var onOpen: (() -> Void)? = nil
 
     #if os(tvOS)
     private let minHeight: CGFloat = 96
@@ -638,48 +640,58 @@ struct GrammarRow: View {
         #endif
     }
 
-    var body: some View {
+    private var lead: some View {
         HStack(spacing: Spacing.s3) {
-            HStack(spacing: Spacing.s3) {
-                visualView
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(TypeRamp.bodyStrong)
+            visualView
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(TypeRamp.bodyStrong)
+                    .foregroundStyle(Color.brandText)
+                    .multilineTextAlignment(.leading)
+                    .lineLimit(2)
+                if playAtRight, let progress, progress > 0, progress < 1 {
+                    ProgressView(value: progress)
+                        .tint(Color.brandPrimary)
+                        .frame(maxWidth: 120)
+                        .accessibilityHidden(true)
+                }
+                EventLine(facts: playAtRight && badge == nil ? sub + [length] : sub)
+                if let quote {
+                    Text(verbatim: quote)
+                        .font(TypeRamp.caption)
+                        .italic()
                         .foregroundStyle(Color.brandText)
                         .multilineTextAlignment(.leading)
-                        .lineLimit(2)
-                    if playAtRight, let progress, progress > 0, progress < 1 {
-                        ProgressView(value: progress)
-                            .tint(Color.brandPrimary)
-                            .frame(maxWidth: 120)
-                            .accessibilityHidden(true)
-                    }
-                    EventLine(facts: playAtRight && badge == nil ? sub + [length] : sub)
-                    if let quote {
-                        Text(verbatim: quote)
-                            .font(TypeRamp.caption)
-                            .italic()
-                            .foregroundStyle(Color.brandText)
-                            .multilineTextAlignment(.leading)
-                    }
                 }
-                Spacer(minLength: 0)
-                if let badge {
-                    Text(verbatim: badge)
-                        .font(TypeRamp.caption.weight(.semibold))
-                        .foregroundStyle(Color.brandOnPrimary)
-                        .padding(.horizontal, Spacing.s2)
-                        .padding(.vertical, 2)
-                        .background(Capsule().fill(Color.brandPrimary))
-                } else if let length, !playAtRight {
-                    Text(verbatim: length)
-                        .font(TypeRamp.tabular)
-                        .foregroundStyle(Color.brandTextMuted)
-                }
-                progressMark
             }
-            .accessibilityElement(children: .combine)
-            .accessibilityValue(progressWords)
+            Spacer(minLength: 0)
+            if let badge {
+                Text(verbatim: badge)
+                    .font(TypeRamp.caption.weight(.semibold))
+                    .foregroundStyle(Color.brandOnPrimary)
+                    .padding(.horizontal, Spacing.s2)
+                    .padding(.vertical, 2)
+                    .background(Capsule().fill(Color.brandPrimary))
+            } else if let length, !playAtRight {
+                Text(verbatim: length)
+                    .font(TypeRamp.tabular)
+                    .foregroundStyle(Color.brandTextMuted)
+            }
+            progressMark
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(progressWords)
+    }
+
+    var body: some View {
+        HStack(spacing: Spacing.s3) {
+            if let onOpen {
+                // A real button, so a keyboard reaches it; Play stays its sibling.
+                Button(action: onOpen) { lead.contentShape(Rectangle()) }
+                    .buttonStyle(.plain)
+            } else {
+                lead
+            }
             #if !os(tvOS)
             if let onPlay {
                 Button(action: onPlay) {

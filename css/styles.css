@@ -22,6 +22,7 @@
   --color-scrim: #131316;
   --color-text-muted: #5C5C66;
   --color-border: #D8D8DD;
+  --color-control-border: #808088;
   --color-secondary: #0B6E99;
   --color-on-secondary: #FFFFFF;
   --color-link: #0B6E99;
@@ -111,6 +112,7 @@ html[data-theme="dark"] {
   --color-scrim: #000000;
   --color-text-muted: #C4C4CC;
   --color-border: #34343A;
+  --color-control-border: #6E6E76;
   --color-secondary: #6CC0E0;
   --color-on-secondary: #06141B;
   --color-link: #6CC0E0;
@@ -176,6 +178,7 @@ html[data-theme="dark"] {
     --color-scrim: #000000;
     --color-text-muted: #C4C4CC;
     --color-border: #34343A;
+    --color-control-border: #6E6E76;
     --color-secondary: #6CC0E0;
     --color-on-secondary: #06141B;
     --color-link: #6CC0E0;
@@ -391,12 +394,12 @@ h1:focus, main:focus { outline: none; }
 
 .field-input {
   width: 100%; min-height: var(--tap); padding: 0 var(--space-3);
-  border: 1px solid var(--color-border); border-radius: var(--radius-control);
+  border: 1px solid var(--color-control-border); border-radius: var(--radius-control);
   background: var(--color-background); font-size: var(--type-body-size);
 }
 select {
   min-height: var(--tap); padding: 0 var(--space-2); max-width: 100%;
-  border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-background);
+  border: 1px solid var(--color-control-border); border-radius: var(--radius-control); background: var(--color-background);
 }
 
 /* ---- Segmented scope (a season, a library section): a scope, not a push ---- */
@@ -1626,7 +1629,7 @@ body.reading #main-content { overflow: hidden; }
 .rd-title, .rd-where { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
 .rd-where:empty { display: none; }
 .rd-part { flex: 1 1 auto; min-width: 0; }
-.rd-part-sel { width: 100%; max-width: 18rem; min-height: var(--tap); padding: 0 var(--space-2); border: 1px solid var(--color-border);
+.rd-part-sel { width: 100%; max-width: 18rem; min-height: var(--tap); padding: 0 var(--space-2); border: 1px solid var(--color-control-border);
   border-radius: var(--radius-control); background: var(--color-background); text-overflow: ellipsis; }
 .rd-tool { flex: none; min-height: var(--tap); padding: 0 var(--space-2); white-space: nowrap; }
 .rd-tool-lab { display: none; }
@@ -1636,7 +1639,7 @@ body.reading #main-content { overflow: hidden; }
 /* A phone's bar holds the part, four tools and the page: tighter gaps, so the part's name still reads. */
 @media (max-width: 399px) {
   .rd-bottom { gap: 4px; }
-  .rd-bottom .rd-tool { padding: 0 4px; min-width: 34px; }
+  .rd-bottom .rd-tool { padding: 0 4px; min-width: var(--tap); }
   .rd-part-sel { padding: 0 2px 0 6px; font-size: var(--type-tabular-size); }
   .rd-page { min-width: 0; font-size: var(--type-caption-size); }
   .rd-of { font-size: 0; }
@@ -2572,7 +2575,7 @@ span.sb-row-t { cursor: default; }
 .sb-add { flex: none; min-height: var(--tap); padding: 0 var(--space-3); border-radius: 999px; gap: 4px; }
 .sb-add .i-inline { width: 18px; height: 18px; }
 .sb-add.on { background: var(--color-text); color: var(--color-background); border-color: var(--color-text); cursor: default; }
-.sb-dim .sb-row-t, .sb-dim .pl-play-dot { opacity: 0.55; }
+.sb-dim .pl-play-dot { opacity: 0.55; }
 .sb-del { flex: none; width: 40px; }
 .sb-del svg { width: 20px; height: 20px; fill: currentColor; }
 .sb-record { display: flex; flex-direction: column; gap: 2px; padding: var(--space-2) 0 var(--space-2) 44px; border-bottom: 1px solid var(--color-border); color: var(--color-text-muted); }

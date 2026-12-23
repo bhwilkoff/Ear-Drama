@@ -20,6 +20,7 @@ extension Color {
     nonisolated static let brandScrim = Color.tokenPair(light: 0x131316, dark: 0x000000)
     nonisolated static let brandTextMuted = Color.tokenPair(light: 0x5C5C66, dark: 0xC4C4CC)
     nonisolated static let brandBorder = Color.tokenPair(light: 0xD8D8DD, dark: 0x34343A)
+    nonisolated static let brandControlBorder = Color.tokenPair(light: 0x808088, dark: 0x6E6E76)
     nonisolated static let brandSecondary = Color.tokenPair(light: 0x0B6E99, dark: 0x6CC0E0)
     nonisolated static let brandOnSecondary = Color.tokenPair(light: 0xFFFFFF, dark: 0x06141B)
     nonisolated static let brandLink = Color.tokenPair(light: 0x0B6E99, dark: 0x6CC0E0)

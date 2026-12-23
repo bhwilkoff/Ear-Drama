@@ -420,7 +420,7 @@ struct ProductionWindow_macOS: View {
                     if let recording {
                         ScriptReaderView(scriptID: production.scriptID, startLine: recording.line, studio: recording.target)
                             .id(recording)
-                            .environment(\.studioFinished, { self.recording = nil })
+                            .environment(\.studioFinished, StudioFinished(id: production.id) { self.recording = nil })
                     } else {
                         PartDetail(production: production, script: script, part: selected ?? Relay.firstHeld(production, script),
                                    replacing: replacing)

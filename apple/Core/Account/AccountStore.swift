@@ -118,7 +118,7 @@ final class AccountStore {
             lastError = worker.message
         } else if (error as NSError).domain == "com.apple.AuthenticationServices.AuthorizationError", (error as NSError).code == 1000 {
             // Apple's own sheet could not reach Apple (seen on the Duo after Touch ID, 2026-12-21): the app was never handed a token.
-            lastError = "Apple could not connect. Try again."
+            lastError = "Apple could not connect."
         } else {
             lastError = otherwise
         }

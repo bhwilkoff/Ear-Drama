@@ -13,7 +13,12 @@ final class FakeTransport: DownloadTransport {
     func begin(token: String, url: URL) { begun.append((token, url)); live.insert(token) }
     func cancel(token: String) { cancelled.append(token); live.remove(token) }
     func cancelAll() { cancelledAll += 1; live.removeAll() }
-    func liveTokens() async -> Set<String> { live }
+    var duringLiveTokens: (() -> Void)?
+    func liveTokens() async -> Set<String> {
+        let answer = live
+        duringLiveTokens?()
+        return answer
+    }
     func finishBackgroundEvents() async {}
 }
 
@@ -212,6 +217,21 @@ struct DownloadStoreTests {
 /// takes, the Downloads place's grouping, a series removed, and the player
 /// choosing the file only when it is finished.
 struct DownloadRunTests {
+    // MEASURES (feature): a download tapped while the app is reconnecting downloads, and does not show as failed
+    // IF RED (2): fix before merging
+    // SEEN RED: apple/Core/Downloads/DownloadStore.swift: `guard asked.contains(r.token) else {` -> `guard true else {`
+    @Test func aDownloadAskedWhileReconnectingIsLeftAlone() async {
+        let transport = FakeTransport()
+        let store = makeStore(transport)
+        transport.duringLiveTokens = {
+            store.download(episodeID: "a|9", title: "New", seriesName: "A", seriesKey: "a",
+                           url: URL(string: "https://archive.org/download/a/9.mp3")!)
+        }
+        await store.reconnect()
+        #expect(store.record(for: "a|9")?.state != .failed)
+        #expect(store.record(for: "a|9") != nil)
+    }
+
     private func makeStore(_ transport: FakeTransport = FakeTransport()) -> DownloadStore {
         DownloadStore(directory: FileManager.default.temporaryDirectory
             .appendingPathComponent("downloads-\(UUID().uuidString)", isDirectory: true), transport: transport)
