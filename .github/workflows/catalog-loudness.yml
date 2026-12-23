@@ -166,7 +166,7 @@ jobs:
 
       - name: Keep this run's cache for the publish job
         if: always() && steps.verdict.outputs.changed == 'yes'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: loudness-run
           path: work/loudness.json.gz
@@ -191,7 +191,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: loudness-run
           path: run

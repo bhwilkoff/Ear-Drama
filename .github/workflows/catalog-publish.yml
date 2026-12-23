@@ -369,7 +369,7 @@ jobs:
             --summary "$GITHUB_STEP_SUMMARY"
 
       - name: Keep the publishable artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: catalog-publish
           path: |
@@ -403,7 +403,7 @@ jobs:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: catalog-publish
           path: built
@@ -558,12 +558,14 @@ jobs:
         if: steps.pages.outputs.go == 'yes'
         run: bash tools/assemble_site.sh built/web _site
 
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
         if: steps.pages.outputs.go == 'yes'
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         if: steps.pages.outputs.go == 'yes'
         with:
+          # v5 leaves dotfiles out unless asked; v3 published them (.well-known/, .nojekyll).
+          include-hidden-files: true
           path: _site
 
       # Pages refuses a deploy while another writer's is still settling ("in progress
@@ -572,7 +574,7 @@ jobs:
       - id: deployment
         if: steps.pages.outputs.go == 'yes'
         continue-on-error: true
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
       - name: Pages was busy, wait for it
         if: steps.pages.outputs.go == 'yes' && steps.deployment.outcome == 'failure'
@@ -580,7 +582,7 @@ jobs:
 
       - id: deployment_retry
         if: steps.pages.outputs.go == 'yes' && steps.deployment.outcome == 'failure'
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
       - name: The live site serves this run's web projection
         if: steps.pages.outputs.go == 'yes'
