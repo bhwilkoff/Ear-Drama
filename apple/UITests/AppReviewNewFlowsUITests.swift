@@ -89,7 +89,10 @@ final class AppReviewNewFlowsUITests: DeviceTestCase {
         openTab(app, "Record")
         let make = any(app, "make-class")
         try require(app.textFields["join-field"], app, "Record")
-        if !reveal(make, in: app) { throw XCTSkip("Make a Class is not on screen") }
+        // Classes is the last section on Record, under the plays: a long way down on a phone.
+        for _ in 0..<30 where !make.isHittable { app.swipeUp(velocity: .fast) }
+        try require(make, app, "Make a Class", wait: 5)
+        _ = reveal(make, in: app)
         pause()
         make.tap()
         if any(app, "class-account").waitForExistence(timeout: 4) {

@@ -121,7 +121,7 @@ class Frames(threading.Thread):
 def cut(folder, marks, out):
     times = {name: float(t) for t, name in marks}
     start = times.get("launch", 0)
-    end = times.get("end", marks and float(marks[-1][0]) or 1e12) + 3
+    end = times.get("end", 1e12) + 3
     frames = sorted((float(p.stem), p) for p in folder.glob("*.png") if start <= float(p.stem) <= end)
     if len(frames) < 3:
         print(f"no recording: {len(frames)} frames between launch and end")
