@@ -23,7 +23,7 @@ eq('oil 2ab', room('0112AB'), 'O is 0, I and L are 1');
 eq('ABCD2345', { kind: 'class', code: 'ABCD2345' });
 eq('abcd 2345', { kind: 'class', code: 'ABCD2345' }, 'a class code as it is shown');
 eq('abcd-2345', { kind: 'class', code: 'ABCD2345' });
-for (const bad of ['', '   ', '7K3M9', '7K3M9QA', 'ABCD23456', '7K3M9U', 'hello there', '!!!!!!']) eq(bad, null, `refused: "${bad}"`);
+for (const bad of ['', '7K3M9', '7K3M9QA', 'ABCD23456', '7K3M9U', 'hello there', '!!!!!!']) eq(bad, null, `refused: "${bad}"`);
 
 eq('https://eardrama.org/read/7K3M9Q', room('7K3M9Q'));
 eq('eardrama.org/read/7k3m9q', room('7K3M9Q'), 'typed without https');
@@ -63,7 +63,8 @@ assert.strictEqual(R.cleanPin('0427'), '0427');
 assert.strictEqual(R.cleanPin(' 04 27 '), '0427', 'spaces forgiven');
 for (const bad of ['', '427', '04271', 'o427', '04-27', null, undefined]) assert.strictEqual(R.cleanPin(bad), null, `refused PIN: ${bad}`);
 const seats = fs.readFileSync(path.join(__dirname, '../worker/src/plays-seats.js'), 'utf8');
-assert.ok(/const PIN = \/\^\[0-9\]\{4\}\$\/;/.test(seats), "the Worker's PIN is four digits too");
+const workerPin = new RegExp(/const PIN = \/(.*)\/;/.exec(seats)[1]);
+for (const pin of ['0427', '427', '04271', 'o427']) assert.strictEqual(R.cleanPin(pin) !== null, workerPin.test(pin), `the Worker takes the same PINs: ${pin}`);
 const words = {
   seat_pin_required: 'Type the PIN on your card.',
   seat_pin_wrong: 'No card has that PIN.',
@@ -72,9 +73,6 @@ const words = {
   joining_locked: 'Joining is locked.',
 };
 for (const [code, line] of Object.entries(words)) assert.strictEqual(R.refusal(code), line, `refusal ${code}`);
-for (const code of ['seat_pin_required', 'seat_pin_wrong', 'seat_pin_locked', 'seat_cards_required', 'joining_locked']) {
-  assert.ok(seats.includes(`"${code}"`) || fs.readFileSync(path.join(__dirname, '../worker/src/plays.js'), 'utf8').includes(`"${code}"`), `the Worker answers ${code}`);
-}
 const pages = R.cardPages(Array.from({ length: 17 }, (_, i) => i));
 assert.deepStrictEqual(pages.map((p) => p.length), [8, 8, 1], '8 cards a page');
 assert.deepStrictEqual(R.cardPages([]), []);

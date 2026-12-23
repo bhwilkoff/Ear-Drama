@@ -1770,8 +1770,7 @@ like, or ranking of a performance.
 Phase 2 makes one production recordable across several devices, by people a
 director invites (LOOP-PLAN M8, Decisions 057 and 059). This section is the
 server side; §11.7 is the apps' side. Every rule
-below is proven by `worker/test/plays.test.js` and `account.test.js`, with a
-deliberate break for each in `worker/test/mutations.mjs`. The endpoints, the
+below is proven by `worker/test/plays.test.js` and `account.test.js`. The endpoints, the
 record's fields, and the schema are in `docs/WORKER.md`, "Shared plays".
 
 ### §11.1 What a production is on the Worker
@@ -2366,8 +2365,7 @@ Worker's read room, not SharePlay.
 ### §12.8 As built on the Worker (T2, 2026-11-19)
 
 The contract is `docs/WORKER.md` ("Shared plays", "Seats"); each rule below has its test
-in `worker/test/seats.test.js`, `plays.test.js` or `archive.test.js` and a deliberate
-break in `worker/test/mutations.mjs`.
+in `worker/test/seats.test.js`, `plays.test.js` or `archive.test.js`.
 
 1. **Seats.** The teacher pastes a list (one name a line; duplicates once; the name
    filter applies; at most 64). A student lists the seats by class code and claims one,
@@ -2435,7 +2433,7 @@ WEB-DESIGN §4.17 to §4.19 hold the web's idiom; what the other ports need to k
    A director's cast sheet holds the pickup while it is open and imports what passes through; the
    class page holds it for review, keeping arrived takes in the tab only.
 6. **Deleting a class keeps its published production**: the account deletion detaches a submitted
-   class production from its class before the class goes (worker test and mutant, owner ruling
+   class production from its class before the class goes (worker test, owner ruling
    2026-10-29 that published works stay).
 
 ### §12.10 Record in the room, pairing a TV, names (T5, 2026-11-19; binding on every client)
@@ -2445,8 +2443,8 @@ WEB-DESIGN §4.17 to §4.19 hold the web's idiom; what the other ports need to k
 > table read). Ideally, all of this would work quite easily..."* Rulings: storage is archive.org,
 > never Cloudflare; *"teachers could upload the full recording under their name"*; takes pass
 > through the Worker to the leader's device and are deleted on arrival. The Worker's side is
-> `docs/WORKER.md` "Read rooms"; each rule has its test in `worker/test/read-record.test.js` and a
-> break in `worker/test/mutations.mjs` (`t5:`). The protocol's new rules (`recordRefusal`,
+> `docs/WORKER.md` "Read rooms"; each rule has its test in `worker/test/read-record.test.js`.
+> The protocol's new rules (`recordRefusal`,
 > `receiverOf`, `cleanName`, the paired screen) are in `worker/test/read-golden.json`, which every
 > stack runs.
 
@@ -2529,7 +2527,7 @@ WEB-DESIGN §4.17 to §4.19 hold the web's idiom; what the other ports need to k
 > time)."* Rulings: storage is archive.org, never Cloudflare; takes pass through the Worker to the
 > receiving (teacher's or leader's) device and are deleted on arrival; nothing at rest. The
 > Worker's side is `docs/WORKER.md` ("Is the receiver here?", "Credit and consent"); each rule has
-> its test in `worker/test/relay.test.js` and a break in `worker/test/mutations.mjs` (`t6:`).
+> its test in `worker/test/relay.test.js`.
 
 **Relay across time** is mode 4 of §12.3 made concrete. A class seat (no account) or an adult
 production's member who holds a part records their lines at home, whenever they like, in the
@@ -2592,7 +2590,7 @@ the leader.
 > already shown how to allow schools to create such great works of art (ear dramas) without compromising student
 > privacy."* On retention: *"I don't mind deleting the info about who recorded what, but we need to be able to keep
 > the recorded Ear Dramas in our database."* The Worker's side is `docs/WORKER.md` ("Retention and deletion"); each
-> rule has a test in `worker/test/retention.test.js` and a break (`084:`) in `worker/test/mutations.mjs`.
+> rule has a test in `worker/test/retention.test.js`.
 
 Same verbs on every platform that has the class page (web, iOS, iPadOS, macOS, Android phone; a TV records nothing
 and has no class page). Words are exactly these; a refusal is `ReadCore.refusal(code)`'s line.

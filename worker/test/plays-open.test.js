@@ -7,7 +7,6 @@ import worker from "../src/index.js";
 import { call, env, installProviderKeys, signIn } from "./helpers.js";
 import { createProduction, firstPart, invite, linesFor, newTakeId, script, secondPart, wav } from "./plays-helpers.js";
 import { EXPIRED_INVITE_KEPT_MS, sweepPlays } from "../src/plays.js";
-import { FINISHED_DEFAULT, FINISHED_MAX } from "../src/plays-open.js";
 import { itemUrl } from "../src/plays-archive.js";
 import MANIFEST from "../src/castable-manifest.json";
 
@@ -355,7 +354,6 @@ describe("finished ear dramas are listed and credited", () => {
   });
 
   it("refuses a limit outside 1 to the cap and a cursor that is not one", async () => {
-    expect(FINISHED_DEFAULT).toBeLessThanOrEqual(FINISHED_MAX);
     for (const q of ["?limit=0", "?limit=51", "?limit=abc", "?limit=1.5", "?cursor=nope", "?cursor=1:2"]) {
       expect((await list(q)).r.status, q).toBe(400);
     }

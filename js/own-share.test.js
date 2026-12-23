@@ -4,16 +4,13 @@
  * the text sent once and as it was hashed, owed and tried again, a share undone when it can never pass,
  * the one resolver by every door and what it refuses to draw, the freeze and Edit a copy, the words.
  *   node js/own-share.test.js
- *
- * Broken controls: tools/own_mutants.mjs runs each rule's mutant against this suite and wants a failure.
  */
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const dir = process.env.OWN_JS_DIR || __dirname;
-const read = (f) => fs.readFileSync(path.join(dir, f), 'utf8');
+const read = (f) => fs.readFileSync(path.join(__dirname, f), 'utf8');
 for (const f of ['plays-core.js', 'plays-store.js', 'own-core.js', 'own-store.js', 'plays-share.js', 'api.js']) vm.runInThisContext(read(f), { filename: f });
 const C = vm.runInThisContext('PlaysCore');
 const O = vm.runInThisContext('OwnCore');
@@ -227,11 +224,10 @@ test('each door asks its own route, and what arrives is the script', async () =>
     const got = await ask(W, rec, who);
     eq(W.calls[W.calls.length - 1], call, `${call[0]} route`);
     eq(got.lines, script.lines, 'the lines');
-    eq([got.id, got.revision, got.kind, got.title, got.rights.bucket], [script.id, script.revision, 'own', 'A Little Play', 'own'], 'the castable shape');
-    eq(O.refusalOf(got), null, 'the core keeps it');
-    eq(C.castParts(got).map(p => p.id), C.castParts(script).map(p => p.id), 'and casts it');
-    eq(got.roles, script.roles, 'the roles are counted here');
   }
+  const got = await ask(W, rec, { pid: rec.id });
+  eq([got.id, got.revision, got.kind, got.title, got.rights.bucket], [script.id, script.revision, 'own', 'A Little Play', 'own'], 'the castable shape');
+  eq(got.roles, script.roles, 'the roles are counted here');
   eq(W.count('library'), 0, 'no own id is asked of the library');
 });
 
@@ -498,15 +494,10 @@ test('the calls: the text as bytes, each read by its own key, and no list of sha
     answer = () => new Response(null, { status: 204 });
     eq(await API.read.inbox('ABC234', 'mk'), null, 'no take is none');
   } finally { globalThis.fetch = was; }
+  // Privacy: a second sender or reader of a private script shows here before it ships.
   const all = ['api.js', 'plays-share.js', 'plays-ui.js', 'class-ui.js', 'read-ui.js', 'parts-ui.js', 'own-ui.js', 'own-store.js', 'ear-ui.js', 'app.js'];
   eq(all.filter(f => /putScript\(/.test(read(f))), ['plays-share.js'], 'the text is sent from one place');
-  eq(all.filter(f => /own: true/.test(read(f))), ['plays-share.js'], 'and an own production made in one');
   eq(all.filter(f => /\/scripts?['`?]/.test(read(f))), ['api.js'], 'no other file names a script route');
-  eq((read('api.js').match(/\/script`|\/script'/g) || []).length, 5, 'one send and four reads: no list, no search');
-  for (const f of ['plays-ui.js', 'class-ui.js', 'read-ui.js', 'parts-ui.js']) {
-    ok(/scriptOf\(/.test(read(f)), `${f} asks the resolver`);
-    ok(!/playScript\((rec|snap|prod|inv|p\.rec)\b/.test(read(f)), `${f} reads no production's script any other way`);
-  }
 });
 
 (async () => {

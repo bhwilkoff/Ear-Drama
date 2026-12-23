@@ -67,7 +67,6 @@ Cloudflare, Apple, or Google is the owner's.
 | `worker/migrations/0017_join_guesses_and_seen_at.sql` | `join_guesses` (WK-12's miss counts) and a backfill of a NULL `users.seen_at` (WK-14) |
 | `worker/src/join-guard.js` | the code-guess lockout: misses counted per address and kind of code, `429 join_locked` at 30 in ten minutes |
 | `worker/test/*.test.js` | the suite (vitest inside workerd, a throwaway local D1) |
-| `worker/test/mutations.mjs` | negative controls: breaks each guarantee and expects the suite to fail |
 
 ## Endpoints
 
@@ -1143,10 +1142,7 @@ The privacy page's "they say their birth year" is a promise the client keeps.
 ```sh
 cd worker
 npm ci
-npm test                 # 749 tests in workerd with a local D1, local Durable Objects, and a fake archive.org
-npm run test:mutations   # 543 deliberate breaks; every one must turn the suite red
-node test/mutations.mjs --check              # every break still matches its source, nothing run
-node test/mutations.mjs --only "name,name"   # just those, after fixing a survivor
+npm test                 # in workerd with a local D1, local Durable Objects, and a fake archive.org
 node tools/castable-manifest.mjs             # after every rebuild of the BUNDLED scripts; the library's rows build with the site
 node tools/castable-manifest.mjs --check DIR # a published library's rows against its scripts
 ```

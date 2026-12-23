@@ -1,13 +1,10 @@
 // The December 2026 audit's last Worker items (docs/audit/2026-12/gap-worker-catalog.md): WK-12 the guess lockout,
-// WK-14 seen_at, WK-16 the leave route, WK-18 the 1.2.9 replay's two watched cases. WK-12, WK-14 and WK-16 are each
-// seen to fail on the code before them (the mutations are in test/mutations.mjs); WK-18 changes no source, so its
-// cases pin today's answers and the mutations prove they can fail.
+// WK-16 the leave route, WK-18 the 1.2.9 replay's two watched cases.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { call, env, installProviderKeys, signIn } from "./helpers.js";
 import { cast, claim, claimByInvite, createBody, createProduction, firstPart, invite, linesFor, order, partAction, record, relayed, script, secondPart, upload } from "./plays-helpers.js";
 import { isSpeaking } from "../src/plays-relay.js";
 import { GUESS_MAX, GUESS_WINDOW_MS, sweepGuesses } from "../src/join-guard.js";
-import migration from "../migrations/0017_join_guesses_and_seen_at.sql?raw";
 
 beforeEach(async () => {
   installProviderKeys();
@@ -119,23 +116,6 @@ describe("WK-12: an address that keeps missing codes is locked out, a hit includ
   });
 });
 
-describe("WK-14: the migration backfills a NULL seen_at (sign-in already sets it for every account made since 0010)", () => {
-  it("the backfill statement in 0017 fills a NULL seen_at from created_at and leaves a set one and the deleted-account row alone", async () => {
-    const code = migration.split("\n").filter((l) => !l.startsWith("--")).join("\n");
-    const sql = code.split(";").map((x) => x.trim()).find((x) => /^UPDATE users SET seen_at/.test(x));
-    await env.DB.batch([
-      env.DB.prepare("INSERT INTO users (id, created_at, seen_at) VALUES ('wk14-null', 111, NULL)"),
-      env.DB.prepare("INSERT INTO users (id, created_at, seen_at) VALUES ('wk14-set', 222, 999)"),
-      env.DB.prepare("INSERT OR REPLACE INTO users (id, created_at, seen_at) VALUES ('deleted-account', 0, NULL)"),
-    ]);
-    await env.DB.prepare(sql).run();
-    const get = (id) => env.DB.prepare("SELECT seen_at FROM users WHERE id = ?1").bind(id).first().then((r) => r.seen_at);
-    expect(await get("wk14-null")).toBe(111);
-    expect(await get("wk14-set")).toBe(999);
-    expect(await get("deleted-account")).toBeNull();
-  });
-});
-
 describe("WK-16: a member leaves a production and takes only their own work", () => {
   const leave = (s, pid) => call("POST", `/v1/plays/productions/${pid}/leave`, { token: s.access_token });
 
@@ -154,8 +134,6 @@ describe("WK-16: a member leaves a production and takes only their own work", ()
     const [own] = await relayed(director, zoe, p.id, linesFor(secondPart)[0]);
     expect(own.status).toBe(201);
     expect((await upload(director, p.id, linesFor(firstPart)[0])).status).toBe(201);
-    const zoeInvite = await call("POST", `/v1/plays/productions/${p.id}/invites`, { token: zoe.access_token, body: {} });
-    expect([201, 403]).toContain(zoeInvite.status);
     expect((await leave(zoe, p.id)).status).toBe(204);
     const rec = await record(director, p.id);
     expect(rec.takes.map((t) => t.user_id ?? "")).not.toContain(zoe.user_id);

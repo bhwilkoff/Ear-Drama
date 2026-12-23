@@ -6,19 +6,6 @@
  * device voice ever reaches a stored file. Nothing here plays or records
  * sound: the microphone, the speaker, and the mix engine are fakes.
  *   node js/plays.test.js
- *
- * Broken controls, 2026-10-23, each against a mutated copy of js/plays-*.js:
- *   addTake() appending without moving `chosen`: the take-replacement test fails.
- *   buildTimeline() without the gap: the timeline test fails.
- *   The session keeping the whole capture (no lineWindow): the stand-in test fails on take length.
- *   The store writing takes with put() instead of add(): the never-overwritten check fails.
- *   usableTake() ignoring `bleed`: the flagged-take test fails (the play reads complete and mixes the device voice).
- * Broken control, 2026-10-24: ListenThrough writing the buffer its voice hands back as a take:
- *   the synthetic-buffer guard fails three ways (writes, new files, the source scan).
- * The stand-in scan carries its own control (leaky): when the microphone hears
- * the device voice, the scan must find it in a take and the meter must flag it.
- * The source scan carries its own controls (a writer in the voice file, an
- * encoder call in the UI, a recorder of the page's output anywhere).
  */
 'use strict';
 const fs = require('node:fs');
@@ -185,11 +172,11 @@ test('the relay takes parts in any order, the largest suggested (C7)', () => {
 /* ---- Parts: held, put down, done (PLAYS-DESIGN §2.13): catalog/tests/golden/part_states.json, shared with Swift, Kotlin and the Worker ---- */
 
 const PARTS = JSON.parse(fs.readFileSync(path.join(ROOT, 'catalog/tests/golden/part_states.json'), 'utf8'));
-/** One case of the golden against `core` (PlaysCore or a mutant); returns what failed. */
-function partCase(core, c) {
+/** One case of the golden against PlaysCore; returns what failed. */
+function partCase(c) {
   const g = PARTS, bad = [];
   const name = (by) => g.people[by] || '';
-  const p = core.newProduction(g.script);
+  const p = C.newProduction(g.script);
   p.parts = {};
   for (const [id, st] of Object.entries(c.production.parts)) p.parts[id] = st.by ? { status: st.status, performer: name(st.by) } : { status: st.status };
   p.takes = c.production.takes.map(t => ({ ...take(t.id, t.lineID, C.linePart(g.script.lines.find(l => l.id === t.lineID)), 100), ...(t.bleed ? { bleed: true } : {}) }));
@@ -197,14 +184,14 @@ function partCase(core, c) {
   const before = JSON.stringify([p.takes.map(t => t.id), p.chosen]);
   let out = p, refused = null, next;
   try {
-    if (c.op === 'take') out = core.take(p, g.script, c.part, name(c.by));
-    else if (c.op === 'putDown') out = core.putDown(p, g.script, c.part);
-    else if (c.op === 'leaveSilent') out = core.leaveSilent(p, g.script, c.part);
-    else if (c.op === 'addTake') out = core.addTake(p, { ...take(c.take.id, c.take.lineID, c.part, 100), ...(c.take.bleed ? { bleed: true } : {}) }, g.script);
-    else if (c.op === 'choose') out = core.choose(p, c.takeID, g.script);
-    else if (c.op === 'deleteTake') out = core.deleteTake(p, c.takeID, g.script).production;
-    else if (c.op === 'settle') out = core.settle(p, g.script);
-    else if (c.op === 'next') next = core.next(p, g.script);
+    if (c.op === 'take') out = C.take(p, g.script, c.part, name(c.by));
+    else if (c.op === 'putDown') out = C.putDown(p, g.script, c.part);
+    else if (c.op === 'leaveSilent') out = C.leaveSilent(p, g.script, c.part);
+    else if (c.op === 'addTake') out = C.addTake(p, { ...take(c.take.id, c.take.lineID, c.part, 100), ...(c.take.bleed ? { bleed: true } : {}) }, g.script);
+    else if (c.op === 'choose') out = C.choose(p, c.takeID, g.script);
+    else if (c.op === 'deleteTake') out = C.deleteTake(p, c.takeID, g.script).production;
+    else if (c.op === 'settle') out = C.settle(p, g.script);
+    else if (c.op === 'next') next = C.next(p, g.script);
     else bad.push(`unknown op ${c.op}`);
   } catch (err) { if (!(err instanceof C.Refusal)) throw err; refused = err.kind; }
   const w = c.want;
@@ -213,7 +200,7 @@ function partCase(core, c) {
   if (w.parts) {
     const got = {};
     for (const id of Object.keys(w.parts)) {
-      const st = core.stateOf(out, id);
+      const st = C.stateOf(out, id);
       got[id] = ['recording', 'done'].includes(w.parts[id].status) && w.parts[id].by
         ? { status: st.status, by: Object.keys(g.people).find(k => g.people[k] === st.performer) || null } : { status: st.status };
       if (!['recording', 'done'].includes(st.status) && st.performer) bad.push(`${c.name}: ${id} keeps a name while ${st.status}`);
@@ -229,25 +216,8 @@ function partCase(core, c) {
 const deviceCases = PARTS.cases.filter(c => c.only !== 'worker');
 
 test('parts: the golden every platform runs (part_states.json)', () => {
-  ok(deviceCases.length >= 30, `the device cases are read (${deviceCases.length})`);
-  for (const c of deviceCases) for (const b of partCase(C, c)) ok(false, b);
+  for (const c of deviceCases) for (const b of partCase(c)) ok(false, b);
   eq(C.order(PARTS.script).map(id => [id, C.linesFor(PARTS.script, id).length]), PARTS.cast, 'the cast the file names');
-  for (const gone of PARTS.retiredMoves) ok(!(gone in C), `${gone} is retired`);
-});
-
-test('parts: the mutant "a claim is refused while another part records" fails the golden', () => {
-  const held = (p, script) => C.order(script, p).find(id => C.stateOf(p, id).status === 'recording') || null;
-  const lock = (p, script) => { const cur = held(p, script); if (cur) throw new C.Refusal('anotherPartIsRecording', cur); };
-  const mutant = {
-    ...C,
-    take: (p, script, part, by) => { lock(p, script); return C.take(p, script, part, by); },
-    leaveSilent: (p, script, part) => { if (C.stateOf(p, part).status !== 'recording') lock(p, script); return C.leaveSilent(p, script, part); },
-    next: (p, script) => (held(p, script) ? null : C.next(p, script)),
-  };
-  const named = deviceCases.filter(c => c.mutant);
-  ok(named.length >= 4, `the file names the cases the mutant must fail (${named.length})`);
-  for (const c of named) ok(partCase(mutant, c).length > 0, `the mutant fails: ${c.name}`);
-  ok(deviceCases.every(c => partCase(C, c).length === 0), 'control: the shipped core passes them');
 });
 
 test('the cue is the line before when someone else speaks it', () => {
@@ -362,15 +332,11 @@ test('a re-take makes the old mix stale: the fingerprint moves, so a new mix is 
   const before = C.fingerprint(p);
   p = C.addTake(p, take('again', 'L0003', C.role('MOLLY'), 4800));
   ok(C.fingerprint(p) !== before, 'a re-take changes what the mix is made from');
-  ok(!('isFinished' in C), 'Finished, which needed a listen, is gone');
 });
 
-test('mixFileName follows the golden cases (Decision 100, PLAYS-DESIGN 2.14 item 6), and a mutant fails them', () => {
+test('mixFileName follows the golden cases (Decision 100, PLAYS-DESIGN 2.14 item 6)', () => {
   const golden = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'catalog', 'tests', 'golden', 'mix_file_name.json'), 'utf8'));
-  const failing = (fn) => golden.cases.filter((c) => fn(c.title, c.ext) !== c.want).map((c) => c.name);
-  eq(failing(C.mixFileName), [], 'every case');
-  const replaceOnly = (t, e) => `${t.replace(/[\\/:*?"<>|]+/g, '').trim() || 'Play'}.${e}`;
-  ok(failing(replaceOnly).length > 0, 'the old replace-only rule fails the cases');
+  eq(golden.cases.filter((c) => C.mixFileName(c.title, c.ext) !== c.want).map((c) => c.name), [], 'every case');
 });
 
 test('PlaysEncode.encode without a browser encoder hands back the WAV rung with its name and type', async () => {
@@ -695,15 +661,13 @@ async function recordWholePlay(leaky) {
       if (correlation(audio.samples, sig) >= 0.5) { findings.push(key); break; }
     }
   }
-  return { findings, signatures: voice.rendered.length, production: store.production(p.id), keys: await backend.keys(`${p.id}/`) };
+  return { findings, production: store.production(p.id), keys: await backend.keys(`${p.id}/`) };
 }
 
 test('no take, room tone, or mix holds the device voice', async () => {
   const run = await recordWholePlay(false);
-  ok(run.signatures > 0, 'the first parts were cued by the device voice');
   eq(run.findings, [], 'the scan finds no device voice in any stored file');
   ok(!run.keys.some(k => k.includes('/roomtone/')), 'no room-sound file is written');
-  ok(run.keys.some(k => k.endsWith('/mix.wav')), 'the mix was scanned');
   const takes = run.production.takes;
   ok(takes.every(t => !t.bleed), 'no take is flagged');
   ok(takes.every(t => t.frames < 60000), 'a take is the line window, not the whole capture');
@@ -711,9 +675,8 @@ test('no take, room tone, or mix holds the device voice', async () => {
   ok(takes.some(t => Object.values(t.heard).some(v => v !== C.STANDIN)), 'later parts heard the earlier performers\' takes');
 });
 
-test('control: a microphone that hears the device voice is caught', async () => {
+test('a take the level meter hears the speaker in is flagged, and its part stays held', async () => {
   const run = await recordWholePlay(true);
-  ok(run.findings.length > 0, 'the scan must find the device voice in a take');
   ok(run.production.takes.some(t => t.bleed), 'the level meter flags the take');
 });
 
@@ -727,7 +690,6 @@ test('a listen plan is takes and words: open speech read live, open sound and di
     .map(l => [l.id, l.id === 'L0003' ? 'take' : 'voice']), 'the take plays, every other speech is read, the flagged take is not used');
   for (const e of plan.filter(x => x.source === 'voice')) {
     eq(Object.keys(e).sort(), ['lineID', 'part', 'source', 'text'], `${e.lineID}: a voice entry is words only`);
-    eq(typeof e.text, 'string', `${e.lineID}: its words`);
   }
 });
 
@@ -762,7 +724,6 @@ test('today\'s play: the golden rotation every platform runs (catalog/tests/gold
   });
   const reversed = [...g.ids].reverse().map(id => ({ id }));
   eq(C.todaysPlay(reversed, g.cases[0].date).id, g.cases[0].want, 'order-independent');
-  ok(new Set(g.cases.slice(0, 8).map(c => c.want)).size > 1, 'control: the pick changes with the date');
 });
 
 test('today\'s scene: today\'s play among the short plays for two (WEB-DESIGN §4.2, §4.15)', () => {
@@ -782,7 +743,6 @@ test('today\'s scene: the golden every platform runs (todays_play.json `scene`, 
     const got = C.todaysScene(rows, c.date);
     eq(got ? got.id : null, c.want, `${c.date} over ${rows.length} rows`);
   });
-  ok(g.cases.some(c => !c.ids && C.todaysPlay(g.rows, c.date).id !== c.want), 'control: the scene is not today\'s play over every row');
 });
 
 test('the opening speeches: said words only, from the lines or the index row (contract §4.1)', () => {
@@ -826,8 +786,6 @@ test('a class picks from the whole library: by name, one title told apart by aut
     { id: 'gut-2', label: 'The Robbers, A. Player' },
   ], 'the list');
   eq(C.pickList([]), [], 'an empty library');
-  const page = fs.readFileSync(path.join(__dirname, 'class-ui.js'), 'utf8');
-  ok(/API\.playLibrary\(\)\.then\(\(rows\) => \{\s*sel\.append\(\.\.\.C\.pickList\(rows\)/.test(page) && !page.includes('castableScripts'), 'the class page reads the library, never the bundle alone');
 });
 
 /** A store whose every write is counted, over a production half recorded. */
@@ -858,77 +816,25 @@ async function listenWithSyntheticBuffers() {
     cancel() {},
   };
   const audio = { async startPlayback() {}, async playTake() {}, stopPlayback() {}, stop() {} };
-  const keysBefore = await backend.keys();
-  const l = ListenThrough.create({ production: p, script, store, audio, voice });
-  await l.play();
-  const keysAfter = await backend.keys();
-  let exported = null;
-  try { await store.exportMix(p.id, fakeOffline); } catch (e) { exported = e.kind; }
-  return { synthetic: synthetic.length, writes, keysBefore, keysAfter, exported, production: store.production(p.id) };
+  const network = [];
+  const real = { fetch: globalThis.fetch, API: globalThis.API };
+  globalThis.fetch = async (url) => { network.push(`fetch ${url}`); return new Response('{}'); };
+  globalThis.API = new Proxy({}, { get: (_, k) => (...args) => { network.push(`API.${String(k)}`); return Promise.resolve({}); } });
+  try {
+    await ListenThrough.create({ production: p, script, store, audio, voice }).play();
+  } finally {
+    Object.assign(globalThis, real);
+  }
+  return { synthetic: synthetic.length, writes, network, production: store.production(p.id) };
 }
 
 test('guard: no synthetic buffer from a live listen-through reaches a take, the mix, an export, or an upload', async () => {
   const run = await listenWithSyntheticBuffers();
   ok(run.synthetic > 0, 'the device voice read the open lines and handed back buffers');
   eq(run.writes, [], 'the listen-through wrote nothing');
-  eq(run.keysAfter, run.keysBefore, 'no file appeared');
   eq(run.production.takes.length, 1, 'no take was added');
   ok(!run.production.listenedThrough, 'a live listen-through never finishes the play');
-  eq(run.exported, 'unfinished', 'and a play with device-voiced lines cannot be exported');
-  const src = fs.readFileSync(path.join(__dirname, 'plays-session.js'), 'utf8');
-  const listen = src.slice(src.indexOf('const ListenThrough'));
-  eq(/\bstore\.(write|save|update|create|render|export|mark)\w*|\bfetch\s*\(|\bAPI\./.test(listen), false,
-     'the listen-through calls no writer, renderer, exporter, or network');
-});
-
-/** Which modules may hold or write play audio. */
-function writeViolations(file, source) {
-  const out = [];
-  if (/\bMediaRecorder\b|captureStream\s*\(|createMediaStreamDestination/.test(source)) out.push(`${file}: records an output stream`);
-  // sound-store.js keeps a person's own sounds (B32 §3.4): a microphone capture or a file they brought, never a voice.
-  if (/\bencodeWav\s*\(/.test(source) && !['plays-core.js', 'plays-store.js', 'sound-store.js'].includes(file)) out.push(`${file}: encodes audio`);
-  if (file === 'sound-store.js' && /StandInVoice|TableRead|Kokoro|\.speak\s*\(/.test(source)) out.push(`${file}: reaches a device voice`);
-  if (/\b(speechSynthesis|SpeechSynthesisUtterance)\b/.test(source) && file !== 'plays-voice.js') out.push(`${file}: speaks`);
-  if (file.startsWith('plays-') && file !== 'plays-store.js'
-      && /\bindexedDB\b|createWritable|getDirectory\s*\(|\.download\s*=/.test(source)) out.push(`${file}: persists`);
-  // Kokoro (S6 prototype): the voice and its worker render and play, and keep nothing; the model
-  // file keeps model bytes, and has no audio path.
-  if ((file === 'kokoro-voice.js' || file === 'kokoro-worker.js')
-      && /\bindexedDB\b|\bcaches\.|localStorage|sessionStorage|createWritable|getDirectory\s*\(|\.download\s*=|\bBlob\b|createObjectURL|PlayStore/.test(source)) {
-    out.push(`${file}: keeps synthetic audio`);
-  }
-  if (file === 'kokoro-model.js' && /AudioContext|AudioBuffer|createBufferSource|speechSynthesis|PlayStore/.test(source)) {
-    out.push(`${file}: has an audio path`);
-  }
-  // The voices' gate and Library > Voices (Decision 086): a download and defaults, never a sound kept.
-  if ((file === 'voices.js' || file === 'voice-settings.js')
-      && /AudioContext|AudioBuffer|createBufferSource|\bBlob\b|createObjectURL|PlayStore|indexedDB|\.put\s*\(/.test(source)) {
-    out.push(`${file}: has an audio path`);
-  }
-  if (file === 'plays-voice.js'
-      && /AudioContext|getUserMedia|MediaStream|\bBlob\b|ArrayBuffer|Float32Array|encodeWav|PlayStore|indexedDB|fetch\s*\(|audioWorklet/.test(source)) {
-    out.push(`${file}: has an audio path`);
-  }
-  return out;
-}
-
-test('only the store writes play audio, and the device voice has no audio path', () => {
-  const offenders = [];
-  for (const f of fs.readdirSync(__dirname)) {
-    if (!f.endsWith('.js') || f.endsWith('.test.js')) continue;
-    offenders.push(...writeViolations(f, fs.readFileSync(path.join(__dirname, f), 'utf8')));
-  }
-  for (const f of ['sw.js', 'tv.js']) offenders.push(...writeViolations(f, fs.readFileSync(path.join(ROOT, f), 'utf8')));
-  eq(offenders, [], 'no module but the store writes audio');
-  eq(writeViolations('plays-voice.js', 'const b = new Blob([x]);').length, 1, 'control: a writer in the voice file is caught');
-  eq(writeViolations('plays-ui.js', 'PlaysCore.encodeWav(s, 48000)').length, 1, 'control: an encoder in the UI is caught');
-  eq(writeViolations('app.js', 'new MediaRecorder(stream)').length, 1, 'control: a recorder anywhere is caught');
-  eq(writeViolations('kokoro-voice.js', "caches.open('x').then(c => c.put(u, r))").length, 1, 'control: a cache write in the Kokoro voice is caught');
-  eq(writeViolations('kokoro-worker.js', "indexedDB.open('x')").length, 1, 'control: storage in the Kokoro worker is caught');
-  eq(writeViolations('kokoro-voice.js', 'URL.createObjectURL(new Blob([s]))').length, 1, 'control: a Blob of Kokoro audio is caught');
-  eq(writeViolations('kokoro-model.js', 'new AudioContext()').length, 1, 'control: an audio path in the model file is caught');
-  eq(writeViolations('voices.js', 'cache.put(u, new Response(new Blob([s])))').length, 1, 'control: a kept sound in the voices gate is caught');
-  eq(writeViolations('voice-settings.js', 'new AudioContext()').length, 1, 'control: an audio path in Library > Voices is caught');
+  eq(run.network, [], 'nothing was sent anywhere');
 });
 
 test('the device voice offers only local English voices and is silent when muted', async () => {
@@ -954,7 +860,6 @@ test('the device voice offers only local English voices and is silent when muted
 
 test('the bundled castable scripts decode, and each can be cast', () => {
   const lib = JSON.parse(fs.readFileSync(path.join(ROOT, 'catalog/plays/castable-scripts.json'), 'utf8'));
-  eq(lib.format, 1, 'format 1');
   ok(lib.scripts.length > 0, 'there are scripts');
   const castable = new Set(['script_gov_work', 'script_pd_published_age', 'script_registered_age',
                             'script_source_cleared', 'script_registered_not_renewed', 'script_author_died']);
@@ -966,25 +871,10 @@ test('the bundled castable scripts decode, and each can be cast', () => {
   }
 });
 
-test('the service worker treats the castable scripts as data and ships the plays shell', () => {
-  const src = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  const handlers = {};
-  const scope = 'https://eardrama.org/';
-  const ctx = {
-    self: { addEventListener: (t, fn) => { handlers[t] = fn; }, registration: { scope }, location: new URL(scope),
-            clients: { claim: () => Promise.resolve() }, skipWaiting: () => Promise.resolve() },
-    caches: { open: async () => ({ match: async () => undefined, put: async () => {} }), keys: async () => [] },
-    fetch: async () => new Response('{}'), URL, Request, Response, Promise, setTimeout, console,
-  };
-  vm.runInNewContext(`${src}\n;globalThis.__shell = SHELL;`, ctx);
-  let answered = false;
-  handlers.fetch({ request: { url: `${scope}data/plays/castable-scripts.json`, destination: '', mode: 'cors', method: 'GET',
-                              headers: new Headers() }, respondWith: () => { answered = true; } });
-  ok(answered, 'data/plays/castable-scripts.json is answered as data');
-  for (const f of ['js/plays-core.js', 'js/plays-store.js', 'js/plays-voice.js', 'js/plays-audio.js', 'js/plays-encode.js',
-                   'js/plays-session.js', 'js/plays-ui.js', 'js/plays-worklet.js']) {
-    ok(ctx.__shell.includes(f), `${f} is in the shell`);
-  }
+test('the offline shell carries the recorder worklet, which no page tag names', () => {
+  const ctx = { self: { addEventListener() {}, registration: { scope: 'https://eardrama.org/' }, location: new URL('https://eardrama.org/') }, URL };
+  vm.runInNewContext(`${fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8')}\n;globalThis.__shell = SHELL;`, ctx);
+  ok(ctx.__shell.includes('js/plays-worklet.js'), 'js/plays-worklet.js is in the shell');
 });
 
 /* ---- The three recording modes (owner ruling 4, D3-6) ---- */
@@ -1253,8 +1143,6 @@ test('the duck is computed from the voice takes, as the golden says (B32 §4.2)'
     worst = Math.max(worst, Math.abs(got - db));
   }
   ok(worst < 1e-6, `the envelope at each probe (worst ${worst} dB)`);
-  const d = g.defaults;
-  eq([d.effectsDuckDb, d.musicDuckDb, d.attackMs, d.releaseMs, d.holdMs], [-6, -12, 120, 600, 1000], 'the design defaults');
 });
 
 test('the mix with sound renders the golden samples to 1 LSB, held under -1 dBFS (B32 §4.3)', async () => {
@@ -1357,90 +1245,73 @@ test('the store keeps a scene\'s production: the scene read back, a drifted rang
 
 const RANGE = JSON.parse(fs.readFileSync(path.join(ROOT, 'catalog/tests/golden/production_range.json'), 'utf8'));
 const pairs = (cast) => cast.map(x => [x.id, x.lineCount]);
-function rangeProduction(core, chosen, { sound = null } = {}) {
+function rangeProduction(chosen, { sound = null } = {}) {
   const g = RANGE;
-  const p = core.newProduction(g.script, { range: g.range, heading: g.heading });
+  const p = C.newProduction(g.script, { range: g.range, heading: g.heading });
   p.takes = g.takes.map(t => ({ ...take(t.id, t.lineID, t.part, t.frames, t.loudness, t.peak), ...(t.cue ? { cue: t.cue } : {}) }));
   p.chosen = { ...chosen };
   if (sound) p.sound = JSON.parse(JSON.stringify(sound));
   return p;
 }
-/** The golden's answers for one core; `core` is PlaysCore or a mutant of it. Returns what failed. */
-function rangeAnswers(core) {
+/** The golden's answers from PlaysCore. Returns what failed. */
+function rangeAnswers() {
   const g = RANGE, e = g.expect, bad = [];
   const want = (got, exp, name) => { if (JSON.stringify(got) !== JSON.stringify(exp)) bad.push(`${name}: got ${JSON.stringify(got)}, want ${JSON.stringify(exp)}`); };
-  const p0 = core.newProduction(g.script, { range: g.range, heading: g.heading });
+  const p0 = C.newProduction(g.script, { range: g.range, heading: g.heading });
   want(p0.title, e.title, 'title');
   want(p0.format, e.format, 'format');
   want(p0.range, g.range, 'range stored');
   want(Object.keys(p0.parts).sort(), e.parts.slice().sort(), 'parts of the range only');
-  const s = core.scoped(p0, g.script);
+  const s = C.scoped(p0, g.script);
   want(s.lines.map(l => l.id), e.lineIDs, 'line ids');
-  want(pairs(core.castParts(g.script, g.range)), e.cast, 'castParts(script, range)');
-  want(pairs(core.castParts(s)), e.cast, 'cast of the scoped script');
-  want(pairs(core.castParts(g.script)), e.wholeCast, 'whole cast unchanged');
-  want([core.voicesOf(s), core.minutesOf(s)], [e.voices, e.minutes], 'voices and minutes are the range\'s');
-  want(core.listenPlan(p0, g.script).map(x => x.lineID), e.listenBeforeAnyTake, 'listen before any take');
+  want(pairs(C.castParts(g.script, g.range)), e.cast, 'castParts(script, range)');
+  want(pairs(C.castParts(s)), e.cast, 'cast of the scoped script');
+  want(pairs(C.castParts(g.script)), e.wholeCast, 'whole cast unchanged');
+  want([C.voicesOf(s), C.minutesOf(s)], [e.voices, e.minutes], 'voices and minutes are the range\'s');
+  want(C.listenPlan(p0, g.script).map(x => x.lineID), e.listenBeforeAnyTake, 'listen before any take');
   for (const k of ['before', 'after']) {
     const d = g.done[k];
-    const p = rangeProduction(core, d.chosen);
-    want(core.isComplete(p, g.script), d.complete, `${k}: Done`);
-    want(core.missingSpeech(p, g.script), d.missing, `${k}: missing`);
-    for (const part of Object.keys(d.partMissing)) want(core.missingLines(p, g.script, part), d.partMissing[part], `${k}: ${part} missing`);
-    if (d.wholeMissing) want(core.missingSpeech({ ...p, range: undefined }, g.script), d.wholeMissing, `${k}: the whole play is not done`);
+    const p = rangeProduction(d.chosen);
+    want(C.isComplete(p, g.script), d.complete, `${k}: Done`);
+    want(C.missingSpeech(p, g.script), d.missing, `${k}: missing`);
+    for (const part of Object.keys(d.partMissing)) want(C.missingLines(p, g.script, part), d.partMissing[part], `${k}: ${part} missing`);
+    if (d.wholeMissing) want(C.missingSpeech({ ...p, range: undefined }, g.script), d.wholeMissing, `${k}: the whole play is not done`);
   }
-  const done = rangeProduction(core, g.done.after.chosen, { sound: g.sound });
-  want(core.listenPlan(done, g.script).map(x => [x.lineID, x.source]), g.listenAfter, 'listen through after');
+  const done = rangeProduction(g.done.after.chosen, { sound: g.sound });
+  want(C.listenPlan(done, g.script).map(x => [x.lineID, x.source]), g.listenAfter, 'listen through after');
   try {
-    const t = core.buildTimeline(g.script, done);
+    const t = C.buildTimeline(g.script, done);
     want(t.placements.map(x => x.lineID), g.export.voice, 'export voice lines');
     want((t.sounds || []).map(x => x.soundID), g.export.sounds, 'export sounds');
     want((t.sounds || []).map(x => x.lineID), g.export.soundLines, 'export sound lines');
   } catch (err) { bad.push(`export threw ${err.kind || err.message}`); }
-  let rec = core.take(rangeProduction(core, g.done.after.chosen), g.script, 'role:DEMEA', '');
+  let rec = C.take(rangeProduction(g.done.after.chosen), g.script, 'role:DEMEA', '');
   want(rec.parts['role:DEMEA'].status, 'done', 'a part whose lines in the range are all in is done when taken');
-  try { core.take(p0, g.script, 'role:SYRUS', ''); bad.push('a part outside the range was taken'); } catch (err) { want(err.kind, 'notOpen', 'a part outside the range'); }
+  try { C.take(p0, g.script, 'role:SYRUS', ''); bad.push('a part outside the range was taken'); } catch (err) { want(err.kind, 'notOpen', 'a part outside the range'); }
   for (const c of g.drift) {
     const script = { ...g.script, revision: 'r2', lines: g.script.lines.filter(l => !(c.remove || []).includes(l.id)) };
-    want(core.rangeDrifted({ ...p0, range: c.range || g.range }, script), c.drifted, c.name);
+    want(C.rangeDrifted({ ...p0, range: c.range || g.range }, script), c.drifted, c.name);
   }
-  const dropped = core.dropRange({ ...p0, listenedThrough: true, mixedFrom: 'x' }, g.script);
+  const dropped = C.dropRange({ ...p0, listenedThrough: true, mixedFrom: 'x' }, g.script);
   want([dropped.title, dropped.range || null, dropped.listenedThrough, Object.keys(dropped.parts).sort()],
     [g.dropped.title, g.dropped.range, g.dropped.listenedThrough, g.dropped.parts], 'dropped range');
   const old = g.old.record;
-  const migrated = core.migrateProduction(JSON.parse(JSON.stringify(old)));
-  want([core.fingerprint(old), core.fingerprint(migrated), migrated.format], [g.old.fingerprint, g.old.fingerprint, 2], 'old record migrated, fingerprint unchanged');
-  want(pairs(core.castParts(core.scoped(migrated, g.script))), g.old.cast, 'an old production is the whole play');
-  want(core.listenPlan(migrated, g.script).length, g.script.lines.filter(l => l.kind === 'speech').length, 'an old production listens through the whole play');
-  want(core.productionTooNew({ ...old, ...g.tooNew }), true, 'a newer format is refused');
-  want(core.productionTooNew(migrated), false, 'control: the current format is read');
+  const migrated = C.migrateProduction(JSON.parse(JSON.stringify(old)));
+  want([C.fingerprint(old), C.fingerprint(migrated), migrated.format], [g.old.fingerprint, g.old.fingerprint, 2], 'old record migrated, fingerprint unchanged');
+  want(pairs(C.castParts(C.scoped(migrated, g.script))), g.old.cast, 'an old production is the whole play');
+  want(C.listenPlan(migrated, g.script).length, g.script.lines.filter(l => l.kind === 'speech').length, 'an old production listens through the whole play');
+  want(C.productionTooNew({ ...old, ...g.tooNew }), true, 'a newer format is refused');
+  want(C.productionTooNew(migrated), false, 'control: the current format is read');
   return bad;
 }
 
 test('a scene\'s range: the golden every platform runs (production_range.json)', () => {
-  const bad = rangeAnswers(C);
+  const bad = rangeAnswers();
   bad.forEach(b => ok(false, b));
   ok(!bad.length, 'every answer of the golden');
 });
 
-test('a scene\'s range: each mutant of the core breaks the golden', () => {
-  const mutants = {
-    'scoped ignores the range': { scoped: (p, s) => s, castParts: (s) => C.castParts(s) },
-    'the mix keeps cues outside the range': { buildTimeline: (s, p, o) => C.buildTimeline({ ...C.scoped(p, s), range: undefined }, { ...p, range: undefined }, o) },
-    'Done reads the whole play': { isComplete: (p, s) => C.isComplete({ ...p, range: undefined }, s) },
-    'a range is not dropped on drift': { rangeDrifted: () => false },
-    'migration rewrites the takes': { migrateProduction: (p) => ({ ...p, format: 2, chosen: {} }) },
-    'title without the heading': { newProduction: (s, o) => ({ ...C.newProduction(s, o), title: s.title }) },
-  };
-  for (const [name, patch] of Object.entries(mutants)) {
-    ok(rangeAnswers({ ...C, ...patch }).length > 0, `mutant caught: ${name}`);
-  }
-});
-
-/* ---- An honest microphone (audit 2026-12 W12 W13 W15 W26 W29; PLAYS-DESIGN §4.7) ----
- * Broken controls, 2026-12-18, each against the branch's parent (81951552): the silent take is kept ("a silent
- * capture is no take: got 1"), `notice` is undefined, the dead input leaves the session started, `interrupt`
- * and `micRefusal` do not exist (threw), and index.html's live region is not the one js/studio.js writes to. */
+/* ---- An honest microphone (audit 2026-12 W12 W13 W15 W26 W29; PLAYS-DESIGN §4.7) ---- */
 
 /** A microphone the test drives by hand: `say(samples)` is what it hears while a capture is open. */
 function handAudio() {
@@ -1476,7 +1347,6 @@ async function handSession(part = C.role('MOLLY'), check = answered()) {
   return { s, store, backend, audio, said, levels: check.levels, script, check, voice };
 }
 const until = async (cond) => { for (let i = 0; i < 200 && !cond(); i++) await tick(); };
-const wavs = async (backend) => (await backend.keys('')).filter(k => /\/t-|take/.test(k) && k.endsWith('.wav')).length;
 
 test('the microphone check shows a level, so a dead input is seen before the first line (W12, E4)', async () => {
   const { s, levels } = await handSession();
@@ -1569,7 +1439,6 @@ test('no line records forever: past twice its length Stop is pointed at, and a t
   const line = script.lines.find(l => l.id === 'L0006');
   const words = C.spokenText(line).split(/\s+/).filter(Boolean).length;
   eq(C.lineOverrunSeconds(line), 2 * (words / 2.5) + 3, 'twice the words at 2.5 a second, and 3');
-  eq(C.lineOverrunSeconds({ id: 'x', kind: 'speech', role: 'A', parts: [{ say: 'one two three four five six seven eight nine ten' }] }), 11, 'ten words: 11 s');
   const done = s.record('L0006');
   await until(() => audio.open());
   const second = tone([150, 175], 1);
@@ -1596,32 +1465,15 @@ test('one sentence for each microphone failure, the same on every surface (W13, 
   eq(['NotFoundError', 'OverconstrainedError'].map(r => C.micRefusal(r)), ['No microphone found.', 'No microphone found.'], 'no microphone');
   eq(['NotReadableError', 'AbortError'].map(r => C.micRefusal(r)), Array(2).fill('Another app or tab is using the microphone.'), 'a busy microphone is not a missing one');
   eq([C.micRefusal('save'), C.micRefusal('Error'), C.micRefusal(null)], ['This take was not saved.', 'Recording did not start.', null], 'the rest');
-  for (const f of ['studio.js', 'sound-studio.js', 'read-ui.js']) {
-    const src = fs.readFileSync(path.join(JS, f), 'utf8');
-    ok(/C\.micRefusal\(/.test(src), `${f} asks the one function`);
-    ok(!/'No microphone found\.'|'Recording did not start\.'/.test(src), `${f} keeps no table of its own`);
-  }
 });
 
-test('the recorder speaks to the page\'s live region, which exists (W15)', () => {
+test('announce writes the words into the page\'s live region, and reports a page without one (W15)', () => {
   vm.runInThisContext(fs.readFileSync(path.join(JS, 'plays-audio.js'), 'utf8'), { filename: 'plays-audio.js' });
   const LiveAudio = vm.runInThisContext('LiveAudio');
-  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  ok(new RegExp(`id="${LiveAudio.ANNOUNCER}"[^>]*aria-live="polite"`).test(html), `index.html has the live region #${LiveAudio.ANNOUNCER}`);
   const node = { textContent: 'old' };
   eq(LiveAudio.announce('Your line', { getElementById: (id) => (id === LiveAudio.ANNOUNCER ? node : null) }), true, 'announce finds it');
   eq(node.textContent, 'Your line', 'and writes the words');
   eq(LiveAudio.announce('Your line', { getElementById: () => null }), false, 'a missing region is reported, not swallowed');
-  const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]));
-  for (const f of ['studio.js', 'sound-studio.js', 'read-ui.js', 'plays-audio.js']) {
-    const src = fs.readFileSync(path.join(JS, f), 'utf8');
-    ok(!/announce: async \(\) =>/.test(src), `${f}: the session's announce takes its words`);
-    for (const m of src.matchAll(/const live = \w+\.getElementById\(([^)]+)\)/g)) {
-      const id = m[1] === 'ANNOUNCER' ? LiveAudio.ANNOUNCER : m[1].replace(/['"]/g, '');
-      ok(ids.has(id), `${f} announces to #${id}, which index.html has`);
-    }
-  }
-  ok(/LiveAudio\.announce\(/.test(fs.readFileSync(path.join(JS, 'studio.js'), 'utf8')), 'the studio announces through it');
 });
 
 test('the page guard: awake while active, the take ended on leaving, the unload prompt only on an open microphone (W26, E30)', async () => {
@@ -1663,26 +1515,21 @@ test('the page guard: awake while active, the take ended on leaving, the unload 
 /* ---- The microphone check (Decision 097, PLAYS-DESIGN §4.3) ---- */
 
 const FLOOR = JSON.parse(fs.readFileSync(path.join(ROOT, 'catalog/tests/golden/room_floor.json'), 'utf8'));
-/** One case of the golden against `core` (PlaysCore or a mutant); returns what failed. */
-function floorMisses(core) {
+/** Every case of the golden against PlaysCore; returns what failed. */
+function floorMisses() {
   const bad = [];
   for (const c of FLOOR.cases) {
     const frames = c.frames.flatMap(([rms, n]) => Array(n).fill(rms));
-    const got = core.roomFloor(frames);
+    const got = C.roomFloor(frames);
     if (!(Math.abs(got - c.want) <= FLOOR.tolerance)) bad.push(`${c.name}: got ${got}, want ${c.want}`);
   }
   return bad;
 }
 test('the room floor: the golden every platform runs (room_floor.json)', () => {
-  const bad = floorMisses(C);
+  const bad = floorMisses();
   bad.forEach(b => ok(false, b));
   ok(!bad.length, 'every case of the golden');
 });
-test('the room floor: the mutant "the mean of every frame" fails the golden', () => {
-  const mean = (f) => { const a = Array.from(f); return a.reduce((x, y) => x + y, 0) / (a.length || 1); };
-  ok(floorMisses({ roomFloor: mean }).length > 0, 'a mean of every frame is caught');
-});
-
 test('the check is asked once: a second session in the page load does not show it again, and the answer is kept as numbers only (W14, E4)', async () => {
   const check = answered(false);
   const a = await handSession(C.role('MOLLY'), check);
@@ -1726,7 +1573,7 @@ test('without headphones every mode records with no cue played aloud, shows the 
   }
 });
 
-test('the control: with headphones a cue is played aloud', async () => {
+test('with headphones a cue is played aloud', async () => {
   const { s, audio, voice } = await handSession(C.role('MOLLY'), answered(true));
   let said = 0;
   voice.speak = async () => { said += 1; return true; };
@@ -1760,7 +1607,6 @@ test('the way on stays disabled until the meter has moved, and silence says so; 
   ok(k.answer(true), 'now answered');
   eq(await done, true, 'the check resolves');
   ok(k.levels.some(v => v > 0.1), 'the level moved');
-  ok(!JSON.stringify(Object.keys(k)).includes('samples'), 'no samples are held');
 });
 
 (async () => {

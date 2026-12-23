@@ -6,6 +6,7 @@
 // through to the teacher's device; the teacher uploads the full recording under
 // their name, 13+ classes only. Scripts are picked from the data, never named.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { runInDurableObject } from "cloudflare:test";
 import { call, env, installProviderKeys, signIn } from "./helpers.js";
 import { cast, createBody, linesFor, newTakeId, order, receive, waitForReceiver, wav } from "./plays-helpers.js";
 import { isSpeaking } from "../src/plays-relay.js";
@@ -13,11 +14,6 @@ import { CONSENT_VERSION } from "../src/plays.js";
 import { pastedLabels, MAX_NOTE } from "../src/plays-seats.js";
 import { runArchive } from "../src/plays-archive.js";
 import { MAX_SEATS } from "../src/read-protocol.js";
-import relaySource from "../src/take-relay.js?raw";
-import playsSource from "../src/plays.js?raw";
-import seatsSource from "../src/plays-seats.js?raw";
-import archiveSource from "../src/plays-archive.js?raw";
-import wranglerToml from "../wrangler.toml?raw";
 
 const KEYS = { IA_S3_ACCESS_KEY: "TESTIAACCESSseat", IA_S3_SECRET_KEY: "TESTIASECRETseat" };
 const noLimit = { limit: async () => ({ success: false }) };
@@ -104,7 +100,9 @@ describe("seats: names the teacher typed, no accounts", () => {
     const out = await r.json();
     expect(out.seats.map((s) => s.label)).toEqual(["Lucy", "Tom", "Group 3"]);
     expect(out.refused.map((x) => x.label)).toEqual(["fuck"]);
-    // Pasting again adds only the new names.
+    // Pasting again adds only the new names. The roster is in the order added, a millisecond a name,
+    // so a second paste inside the first one's few milliseconds (no person's) would sort among them.
+    await new Promise((r) => setTimeout(r, 10));
     const again = await (await call("POST", `/v1/plays/classes/${c.id}/seats`, { token: t.access_token, body: { labels: ["Tom", "Ana"] } })).json();
     expect(again.seats.map((s) => s.label)).toEqual(["Lucy", "Tom", "Group 3", "Ana"]);
     await claimSeat(c.code, out.seats[0].id);
@@ -455,11 +453,18 @@ describe("the teacher publishes the full recording under their own name (13 and 
 });
 
 describe("nothing at rest (owner 2026-11-19: \"We are using archive.org for storage, not cloudflare.\")", () => {
-  it("no route, table or binding stores take audio: no R2 binding, no object key, and the relay never touches its storage", () => {
-    expect(wranglerToml).not.toMatch(/^\s*\[\[r2_buckets\]\]/m);
-    expect(wranglerToml).not.toMatch(/^\s*\[\[kv_namespaces\]\]/m);
-    expect(relaySource).not.toMatch(/\.storage\.\w/);
-    for (const src of [relaySource, playsSource, seatsSource, archiveSource]) expect(src).not.toMatch(/env\.TAKES\b/);
+  it("the Worker has no bucket or key-value store, and a relayed take leaves nothing in the relay's storage", async () => {
+    const stores = Object.entries(env).filter(([, v]) => /^(R2Bucket|KvNamespace)$/.test(v?.constructor?.name));
+    expect(stores.map(([name]) => name)).toEqual([]);
+    const { teacher, p, lucy } = await cast2("at-rest");
+    const relay = env.TAKE_RELAY.get(env.TAKE_RELAY.idFromName(p.id));
+    // Watched from before the take, so a chunk put and then deleted counts too.
+    let put;
+    await runInDurableObject(relay, async (_, ctx) => { put = vi.spyOn(ctx.storage, "put"); });
+    const [sent, got] = await seatRelayed(teacher, lucy, p.id, linesFor(partA)[0]);
+    expect([sent.status, got.status]).toEqual([201, 200]);
+    expect(put.mock.calls.map(([key]) => key)).toEqual([]);
+    await runInDurableObject(relay, async (_, ctx) => expect([...(await ctx.storage.list()).keys()]).toEqual([]));
   });
 
   it("the take table holds a take's fields only", async () => {
@@ -471,7 +476,7 @@ describe("nothing at rest (owner 2026-11-19: \"We are using archive.org for stor
 
 describe("limits by seat, never only by address", () => {
   it("each seat counts on its own, so a class behind one address is not one person; picking a seat has an address floor", async () => {
-    const { teacher, p, lucy, tom, c } = await cast2("limits");
+    const { p, lucy, tom, c } = await cast2("limits");
     const keys = [];
     const spy = { limit: async ({ key }) => (keys.push(key), { success: true }) };
     expect((await seatHome(lucy, { envOverride: { SEAT_LIMITER: spy }, ip: "203.0.113.9" })).status).toBe(200);
@@ -484,7 +489,6 @@ describe("limits by seat, never only by address", () => {
     const upSpy = { limit: async ({ key }) => (uploads.push(key), { success: false }) };
     expect((await seatUpload(lucy, p.id, linesFor(partA)[0], { envOverride: { PLAY_UPLOAD_LIMITER: upSpy } })).status).toBe(429);
     expect(uploads).toEqual([`seat:${c.id}:${c.seats.Lucy}`]);
-    void teacher;
   });
 });
 

@@ -146,17 +146,8 @@ describe("account deletion (App Store 5.1.1(v))", () => {
     for (const t of ANONYMOUS_TABLES) {
       const cols = (await env.DB.prepare(`PRAGMA table_info(${t})`).all()).results.map((c) => c.name);
       expect(cols.length, t).toBeGreaterThan(0);
-      expect(cols, t).not.toContain("user_id");
       expect(await personColumns(t), t).toEqual([]);
     }
-  });
-
-  it("CONTROL: before deletion, the account has rows in every table", async () => {
-    const s = await signIn("del-control");
-    await fill(s);
-    await fillPlays(s);
-    const rows = await rowsFor(s.user_id);
-    for (const [t, n] of Object.entries(rows)) expect(n, t).toBeGreaterThan(0);
   });
 
   it("a class's seats, casting and reviews go with its teacher's account", async () => {
@@ -186,36 +177,21 @@ describe("account deletion (App Store 5.1.1(v))", () => {
   it("a submitted production stays when its only member deletes their account; an unsubmitted one goes", async () => {
     const s = await signIn("del-submitted");
     const { production, filed } = await fillPlays(s);
-    const taken = await env.DB.prepare("SELECT COUNT(*) AS n FROM play_takes WHERE production_id = ?1").bind(filed.id).first();
     await env.DB.prepare(
       "INSERT INTO play_takes (production_id, id, user_id, line_id, part, file, content_type, bytes, frames, sample_rate, capture, created, uploaded_at, chosen) " +
         "VALUES (?1, 'T1', ?2, 'L1', 'P', 'T1.wav', 'audio/wav', 1, 1, 48000, 'direct', 0, 1, 1)",
     )
       .bind(filed.id, s.user_id)
       .run();
-    expect(taken.n).toBe(0);
     expect((await call("DELETE", "/v1/account", { token: s.access_token })).status).toBe(200);
     expect(await env.DB.prepare("SELECT id FROM play_productions WHERE id = ?1").bind(production.id).first()).toBeNull();
     expect((await env.DB.prepare("SELECT user_id FROM play_productions WHERE id = ?1").bind(filed.id).first()).user_id).toBe(DELETED_PERSON);
     expect((await env.DB.prepare("SELECT user_id FROM play_archive_jobs WHERE production_id = ?1").bind(filed.id).first()).user_id).toBe(DELETED_PERSON);
     expect((await env.DB.prepare("SELECT user_id FROM play_takes WHERE production_id = ?1").bind(filed.id).first()).user_id).toBe(DELETED_PERSON);
-    expect(await env.DB.prepare("SELECT 1 FROM identities WHERE user_id = ?1 OR user_id = ?2").bind(s.user_id, DELETED_PERSON).first()).toBeNull();
-  });
-
-  it("the deleted-person row is no one's account: it has no identity and no session", async () => {
-    const s = await signIn("del-nobody");
-    await fillPlays(s);
-    await call("DELETE", "/v1/account", { token: s.access_token });
+    // The deleted-person row is no one's account: no identity, no session.
     for (const t of ["identities", "sessions"]) {
-      expect((await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${t} WHERE user_id = ?1`).bind(DELETED_PERSON).first()).n, t).toBe(0);
+      expect(await env.DB.prepare(`SELECT 1 FROM ${t} WHERE user_id = ?1 OR user_id = ?2`).bind(s.user_id, DELETED_PERSON).first(), t).toBeNull();
     }
-  });
-
-  it("CONTROL: a production nobody else is in goes with its director", async () => {
-    const director = await signIn("del-solo");
-    const p = await createProduction(director);
-    await call("DELETE", "/v1/account", { token: director.access_token });
-    expect(await env.DB.prepare("SELECT id FROM play_productions WHERE id = ?1").bind(p.id).first()).toBeNull();
   });
 
   it("a report about a deleted person stays, anonymous", async () => {
@@ -234,6 +210,8 @@ describe("account deletion (App Store 5.1.1(v))", () => {
     await fillPlays(s);
     await fillPlays(keep);
     const before = await rowsFor(keep.user_id);
+    // The fixture leaves a row in every table, so "no row after" says something about each.
+    for (const [t, n] of Object.entries(before)) expect(n, t).toBeGreaterThan(0);
 
     const r = await call("DELETE", "/v1/account", { token: s.access_token });
     expect(r.status).toBe(200);

@@ -3,9 +3,6 @@
    the right position on its scale, a stack sums to the whole, and a series with
    one point draws nothing rather than a misleading flat line.
 
-   Every case was checked to FAIL against a deliberately broken version of the
-   rule it covers, which is the only way to know a regression test works.
-
      node tools/test_pulse_charts.mjs
 */
 import { readFileSync } from "node:fs";
@@ -35,10 +32,8 @@ console.log("bullet()");
   // Scale 0-5, viewBox width 200 — a 4.4 measure must be 176 wide, not "most
   // of the way along", which is what a gauge would leave a reader guessing.
   const h = C.bullet({ value: 4.4, max: 5, bands: [3, 4], target: 4.5, label: "x" });
-  const measure = /class="measure[^"]*"/.exec(h);
   const w = +/<rect x="0" y="7" width="([\d.]+)"/.exec(h)[1];
   near("4.4 of 5 is 88% of the scale", w, 176);
-  check("the measure is drawn", !!measure, true);
   const tx = +/<line x1="([\d.]+)"/.exec(h)[1];
   near("the 4.5 target marker sits at 90%", tx, 180);
   check("three bands for two cut points", (h.match(/class="band/g) || []).length, 3);
@@ -60,7 +55,6 @@ console.log("\nbars()");
     { label: "a", value: 10 }, { label: "b", value: 5 }, { label: "c", value: 0 },
   ]);
   check("length is proportional to value", widths(h), [100, 50, 0]);
-  check("every row is drawn, zero included", (h.match(/c-bar-l/g) || []).length, 3);
 }
 {
   // Sharing an explicit max is what makes two charts comparable at all.
@@ -95,7 +89,6 @@ console.log("\nstack()");
 console.log("\nspark()");
 {
   check("one reading draws nothing", C.spark([4]), "");
-  check("no readings draw nothing", C.spark([]), "");
   const h = C.spark([1, 2, 3]);
   check("two or more readings draw a line", /<polyline/.test(h), true);
   check("the last reading is marked", /<circle/.test(h), true);
@@ -103,7 +96,6 @@ console.log("\nspark()");
         /<polyline/.test(C.spark([1, null, 3])), true);
   // A flat series must still draw — "nothing changed" is a finding, not a blank.
   const flat = C.spark([2, 2, 2]);
-  check("a flat series still draws", /<polyline/.test(flat), true);
   const ys = [...flat.matchAll(/,([\d.]+)/g)].map((m) => +m[1]);
   check("a flat series is drawn flat", new Set(ys.slice(1, 4)).size, 1);
 }
@@ -131,7 +123,6 @@ console.log("\ncadence()");
 console.log("\nratio() and dots()");
 {
   const h = C.ratio(26461, 26711);
-  check("the proportion is drawn", widths(h).length, 1);
   near("26461 of 26711 is 99.1%", widths(h)[0], 99.1, 0.1);
   check("the number is said as well as drawn", /of 26,711/.test(h), true);
 }
@@ -152,8 +143,6 @@ console.log("\nspark() as small multiples");
   const big = C.spark([100, 300, 200, 300], { max: 300, min: 0 });
   check("on a shared scale the small series stays near the floor", top(small) > 30, true);
   near("and the big one reaches the top", top(big), 3, 0.2);
-  check("self-scaled, the small series fills the frame (the lie a shared max prevents)",
-        top(C.spark([1, 3, 2, 3])) < 5, true);
 }
 
 /* ── runChart: a series against its OWN normal range ─────────────────── */

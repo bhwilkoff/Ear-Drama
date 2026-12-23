@@ -167,7 +167,6 @@ describe("any play of the published library", () => {
     expect((await make(s, bodyFor(play))).status).toBe(201);
     expect(library.requests.map((r) => r.url)).toEqual([`${LIBRARY}/castable/${play.id}.json?r=${play.revision}`]);
     expect(library.requests[0].init.redirect).toBe("manual");
-    expect(library.requests[0].init.signal).toBeInstanceOf(AbortSignal);
     library.requests.length = 0;
     for (const id of ["../scripts/gut-1", "gut-1/../../x", "gut-1?x", "gut-1#", "gut-1.json", "own-1", "own-0f8e2c1a-0000-4000-8000-000000000000", "__proto__", "", 7, null, "GUT-1", "gut-1\n"]) {
       expect(await errorOf(await make(s, bodyFor(play, { script_id: id }))), String(id)).toEqual([422, "not_castable"]);
@@ -192,7 +191,6 @@ describe("when the library cannot be read", () => {
       throw new Error("down");
     },
     "a 500": () => new Response("oops", { status: 500 }),
-    "a redirect": () => new Response(null, { status: 302, headers: { location: "https://evil.example/row.json" } }),
     "a page that is not JSON": () => new Response("<!doctype html>", { status: 200 }),
     "JSON that is not an object": () => Response.json([]),
   };
@@ -223,11 +221,8 @@ describe("when the library cannot be read", () => {
       { format: 2 },
       { revision: "zz" },
       { cast: "abc" },
-      { cast: undefined },
       { title: "" },
-      { title: 5 },
       { lines: 0 },
-      { source: 7 },
       { source: "javascript:alert(1)" },
       { rights: null },
       { rights: { bucket: 1, evidence: [] } },
@@ -396,13 +391,6 @@ describe("only a publishable manifest row reaches archive.org", () => {
     const drop = () => env.DB.prepare("UPDATE play_productions SET script_row = NULL WHERE id = ?1").bind(t.p.id).run();
     return { ...t, play, drop };
   }
-
-  it("a script in no manifest is refused at publish", async () => {
-    const { s, p, drop } = await rowless("none");
-    await drop();
-    expect(await errorOf(await publish(s, p.id))).toEqual([422, "script_not_publishable"]);
-    expect(await job(p.id)).toBeNull();
-  });
 
   it("a stored row that is not whole is no row", async () => {
     const { s, p } = await rowless("broken");

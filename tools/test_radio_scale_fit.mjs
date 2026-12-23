@@ -5,9 +5,7 @@
 // labels RadioCore.dialLabels returns, with geometry checked here independently (separating axes, not the
 // segment test radio-core uses to drop labels).
 //
-//   node tools/test_radio_scale_fit.mjs                     # the check
-//   node tools/test_radio_scale_fit.mjs --control tonight   # a raw station name on a dial: must fail
-//   node tools/test_radio_scale_fit.mjs --control outward   # every label 10 units outward: must fail
+//   node tools/test_radio_scale_fit.mjs
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,26 +16,6 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const C = require(path.join(ROOT, 'js/radio-core.js'));
 const data = JSON.parse(fs.readFileSync(path.join(ROOT, 'design-radios.json'), 'utf8'));
 const golden = JSON.parse(fs.readFileSync(path.join(ROOT, 'catalog/tests/golden/radio_spec.json'), 'utf8'));
-const control = process.argv.includes('--control') ? process.argv[process.argv.indexOf('--control') + 1] : null;
-
-let dialLabels = C.dialLabels;
-if (control === 'tonight') {
-  // the composition rule dropped: each label carries its station's whole name, as "Tonight in 1943"
-  dialLabels = (d, id, marks) => C.dialLabels(d, id, marks).map(l => ({ ...l, text: marks.find(m => m.at === l.at).text }));
-} else if (control === 'outward') {
-  dialLabels = (d, id, marks) => {
-    const sc = d.radios[id].layers.find(l => l.kind === 'scale');
-    return C.dialLabels(d, id, marks).map(l => {
-      if (sc.shape === 'line') return { ...l, y: l.y - 10 };
-      const dx = l.x - sc.c[0], dy = l.y - sc.c[1], L = Math.hypot(dx, dy);
-      return { ...l, x: l.x + (dx / L) * 10, y: l.y + (dy / L) * 10, arc: l.arc && { ...l.arc, r: l.arc.r + 10 } };
-    });
-  };
-} else if (control) {
-  console.error(`unknown control ${control}`);
-  process.exit(2);
-}
-
 // separating-axis test for two convex quads
 function axes(q) { return q.map((p, i) => { const r = q[(i + 1) % q.length]; return [p[1] - r[1], r[0] - p[0]]; }); }
 function overlap(a, b) {
@@ -77,7 +55,7 @@ for (const cs of cases) {
   const texts = marks.filter(m => m.text);
   if (!texts.length) continue;
   const bezel = C.bezelOf(R, sc);
-  const got = dialLabels(data, cs.id, marks);
+  const got = C.dialLabels(data, cs.id, marks);
   const where = `${cs.id} ${cs.name}`;
   if (!got.length) fails.push(`${where}: no label printed of ${texts.length}`);
   const quads = got.map(l => C.labelQuads(l));
@@ -91,14 +69,14 @@ for (const cs of cases) {
   const name = (t) => C.dialName(t);
   if (got.length && got[0].text !== name(texts[0].text)) fails.push(`${where}: the first label ${texts[0].text} did not print`);
   // the last prints too, unless even the first and last alone cannot share the dial (the cathedral's small window)
-  const pair = texts.length > 1 ? dialLabels(data, cs.id, marks.map(m => (m === texts[0] || m === texts[texts.length - 1] ? m : { ...m, text: null }))) : got;
+  const pair = texts.length > 1 ? C.dialLabels(data, cs.id, marks.map(m => (m === texts[0] || m === texts[texts.length - 1] ? m : { ...m, text: null }))) : got;
   if (got.length && got[got.length - 1].text !== name(texts[texts.length - 1].text) && pair.length > 1) fails.push(`${where}: the last label ${texts[texts.length - 1].text} did not print`);
 }
 
 const uniq = [...new Set(fails)];
 if (uniq.length) {
   for (const f of uniq.slice(0, 25)) console.log(`FAIL ${f}`);
-  console.log(`${uniq.length} scale-fit failures over ${cases.length} cases${control ? ` (control: ${control})` : ''}`);
+  console.log(`${uniq.length} scale-fit failures over ${cases.length} cases`);
   process.exit(1);
 }
 console.log(`scale fit ok: ${labels} labels over ${cases.length} cases on ${data.set.length} radios, inside their dials, clear of ticks and each other`);

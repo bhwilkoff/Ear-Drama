@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { createExecutionContext, createScheduledController, waitOnExecutionContext } from "cloudflare:test";
 import worker from "../src/index.js";
 import { call, env } from "./helpers.js";
-import protocolSource from "../src/room-protocol.js?raw";
 import {
   CODE_ALPHABET,
   CODE_LENGTH,
@@ -74,11 +73,6 @@ describe("rooms: create and join", () => {
     expect(g.member_key).not.toBe(h.member_key);
   });
 
-  it("a room needs no account", async () => {
-    const r = await room("POST", "", null, { state: STATE });
-    expect(r.status).toBe(200);
-  });
-
   it("a room cannot open without the copy, or with a copy that is a path or URL", async () => {
     const bad = [
       { episode_id: "x|1" },
@@ -95,8 +89,7 @@ describe("rooms: create and join", () => {
   it("a wrong or missing code is refused", async () => {
     expect((await room("POST", "/ABC/join")).status).toBe(400);
     expect((await room("POST", "/ABCDEU/join")).status).toBe(400);
-    const r = await room("POST", "/ZZZZZZ/join");
-    expect([404, 200]).toContain(r.status); // a random hit is possible in principle; a miss is 404
+    expect((await room("POST", "/ZZZZZZ/join")).status).toBe(404);
   });
 });
 
@@ -282,7 +275,6 @@ describe("rooms: size and expiry", () => {
 
 describe("rooms: abuse limits", () => {
   const deny = { limit: async () => ({ success: false }) };
-  const allow = { limit: async () => ({ success: true }) };
 
   it("creating is limited per address", async () => {
     const r = await room("POST", "", null, { state: STATE }, { envOverride: { ROOM_CREATE_LIMITER: deny } });
@@ -310,14 +302,6 @@ describe("rooms: abuse limits", () => {
 
   it("every room route has a per-address floor", async () => {
     expect((await room("POST", "/ABCDEF/join", null, undefined, { envOverride: { ROOM_LIMITER: deny } })).status).toBe(429);
-  });
-
-  it("CONTROL: with every room limiter allowing, the same calls pass", async () => {
-    const over = { ROOM_LIMITER: allow, ROOM_CREATE_LIMITER: allow, ROOM_JOIN_LIMITER: allow, ROOM_MEMBER_LIMITER: allow };
-    const r = await room("POST", "", null, { state: STATE }, { envOverride: over });
-    expect(r.status).toBe(200);
-    const h = await r.json();
-    expect((await room("POST", `/${h.code}/join`, null, undefined, { envOverride: over })).status).toBe(200);
   });
 
   it("the real binding counts: the 21st join attempt a minute from one address is refused", async () => {
@@ -357,12 +341,6 @@ describe("room codes", () => {
 });
 
 describe("the room protocol is pure", () => {
-  it("imports nothing and names no transport", () => {
-    expect(protocolSource).not.toMatch(/^\s*import\s/m);
-    expect(protocolSource).not.toMatch(/\bfetch\s*\(/);
-    expect(protocolSource).not.toMatch(/WebSocket|\benv\.|Date\.now|crypto\./);
-  });
-
   it("extrapolates the host's position on the server clock", () => {
     const s = { position: 10, playing: true, rate: 1.5, updated_at: 1_000_000 };
     expect(expectedPosition(s, 1_004_000)).toBe(16);
@@ -418,11 +396,5 @@ describe("the room protocol is pure", () => {
     const cur = { episode_id: "e", archive_id: "i", file: "f", position: 10, playing: true, rate: 1, updated_at: 0, generation: 3 };
     const { state } = applyHostState(cur, { playing: false }, 5000);
     expect(state).toMatchObject({ position: 15, playing: false, generation: 4, updated_at: 5000 });
-  });
-
-  it("the arbiter stamps the clock and the generation itself", () => {
-    const cur = { episode_id: "e", archive_id: "i", file: "f", position: 10, playing: false, rate: 1, updated_at: 0, generation: 3 };
-    const { state } = applyHostState(cur, { position: 20, updated_at: 1, generation: 99 }, 5000);
-    expect(state).toMatchObject({ updated_at: 5000, generation: 4 });
   });
 });

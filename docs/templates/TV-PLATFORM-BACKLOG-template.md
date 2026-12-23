@@ -214,8 +214,7 @@ remote/ten-foot/parity tests; the phone build is unaffected in behavior.
 | **W6** | Lifecycle: pause on suspend/blur; resume state | ENG | S | |
 | **W7** | Bump the service-worker shell version | ENG | S | Or TVs serve a stale app for days |
 
-Permanent browser assertions for the TV layer live in `tools/tv_browser_tests.js`
-and `tools/test_tv_focus.mjs`.
+Permanent assertions for the TV focus engine live in `tools/test_tv_focus.mjs`.
 
 ### 3b. LG webOS *(first: a single person can publish globally)*
 

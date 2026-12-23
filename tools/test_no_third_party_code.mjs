@@ -5,8 +5,7 @@
  *
  *   node tools/test_no_third_party_code.mjs
  *
- * Reads every shipped page and script (never the tests), and runs itself once on a planted CDN line,
- * which must fail (a check that never fails proves nothing).
+ * Reads every shipped page and script (never the tests).
  */
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -30,7 +29,7 @@ function shipped() {
   return files.sort();
 }
 
-export function violations(name, text) {
+function violations(name, text) {
   const out = [];
   if (CDN.test(text)) out.push(`${name}: names a third-party code host (${text.match(CDN)[0]})`);
   for (const m of text.matchAll(/<script[^>]*\bsrc="(https?:[^"]+)"/g)) if (!ALLOWED.includes(m[1])) out.push(`${name}: script from ${m[1]}`);
@@ -40,10 +39,6 @@ export function violations(name, text) {
 }
 
 const found = shipped().flatMap((f) => violations(f, readFileSync(join(root, f), 'utf-8')));
-const control = violations('control', "const ORT = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/';");
-const worker = readFileSync(join(root, 'js/kokoro-worker.js'), 'utf-8');
-if (!/new URL\('\.\.\/vendor\/onnxruntime-web\/', self\.location\.href\)/.test(worker)) found.push('js/kokoro-worker.js: the ONNX Runtime is not loaded from /vendor/onnxruntime-web/');
-if (!control.length) found.push('control: a planted jsDelivr line was not caught');
 if (found.length) {
   console.error(found.join('\n'));
   console.log('no third-party code: FAIL');

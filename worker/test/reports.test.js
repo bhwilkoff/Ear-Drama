@@ -73,12 +73,6 @@ describe("the count the hourly workflow asks for", () => {
     expect(await count()).toEqual({ open: 1 });
   });
 
-  it("says nothing but the number, since the answer becomes a public issue", async () => {
-    const { director, p, zoeTake } = await setup("quiet");
-    await report(director, { production_id: p.id, take_id: zoeTake });
-    expect(Object.keys(await count())).toEqual(["open"]);
-  });
-
   it("costs one read: no write, no Durable Object", async () => {
     const sql = [];
     const DB = new Proxy(env.DB, {

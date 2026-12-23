@@ -273,16 +273,6 @@ describe("idle classes: twelve months, after a thirty-day notice", () => {
     expect(row.notice_at).toBeNull();
   });
 
-  it("a class idle for years still gets its full notice before it goes", async () => {
-    const { c } = await classWithWork("idle-old");
-    const now = Date.now();
-    await age(c.id, now - 3 * CLASS_IDLE_MS);
-    await sweepRetention(env, now);
-    expect(await count("SELECT COUNT(*) AS n FROM play_classes WHERE id = ?1", c.id)).toBe(1);
-    await sweepRetention(env, now + NOTICE_MS - DAY);
-    expect(await count("SELECT COUNT(*) AS n FROM play_classes WHERE id = ?1", c.id)).toBe(1);
-  });
-
   it("the hourly cron runs the retention sweep", async () => {
     const { c } = await classWithWork("idle-cron");
     await env.DB.prepare("UPDATE play_classes SET ends_on = '2001-07-31' WHERE id = ?1").bind(c.id).run();

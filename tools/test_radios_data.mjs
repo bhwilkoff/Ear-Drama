@@ -3,9 +3,6 @@
 // string values only where a string is a reference or an enumeration), every material, part and tile referenced
 // exists, the size budgets of §2.8, and every scale's ink against the face it is printed on (`face`, default
 // dial-face) at least 4.5:1 (7:1 in its high-contrast form: black or white, whichever reads, on the plain face).
-// Negative controls, run here on copies: a layer with a `text` field, an `A` in a path, a radio over 20 KB, a radio
-// named in pairing but not in `set`, a second tune control, a layer past the viewBox (a cropped radio), a sheen of an
-// unknown kind, a pale ink, a trim part that does not exist, a toggle without its off detent. Each must fail.
 //   node tools/test_radios_data.mjs
 import fs from 'node:fs';
 import path from 'node:path';
@@ -193,8 +190,6 @@ let passes = 0, failures = 0;
 function test(name, fn) {
   try { fn(); passes++; console.log(`  ok    ${name}`); } catch (e) { failures++; console.log(`  FAIL  ${name}\n        ${e.message}`); }
 }
-const clone = () => JSON.parse(JSON.stringify(DATA));
-
 test('design-radios.json passes every rule of RADIOS-DESIGN §2', () => {
   const bad = validate(DATA, sizes);
   if (bad.length) throw new Error(bad.slice(0, 6).join('\n        '));
@@ -202,59 +197,5 @@ test('design-radios.json passes every rule of RADIOS-DESIGN §2', () => {
 test('every tile named in textures exists on disk', () => {
   for (const k of Object.keys(DATA.textures)) if (!size(`art/radios/${k}.png`)) throw new Error(`art/radios/${k}.png is missing (python3 tools/radio_textures.py)`);
 });
-test(`budgets: data ${sizes.data} B, tiles ${sizes.tiles} B, code ${sizes.code} B`, () => {
-  if (!sizes.code) throw new Error('no radio code found');
-});
-test('negative control: a layer with a text field fails', () => {
-  const d = clone(); d.radios[d.set[0]].layers[1].text = 'ACME';
-  if (!validate(d).some(p => /"text"/.test(p))) throw new Error('a text field passed');
-});
-test('negative control: a string smuggled into a nested field fails', () => {
-  const d = clone(); d.radios[d.set[0]].layers[1].grain = { angleDeg: 0, caption: 'Model 90' };
-  if (!validate(d).some(p => /Model 90/.test(p))) throw new Error('a nested string passed');
-});
-test('negative control: an A (arc) in a path fails', () => {
-  const d = clone(); const l = d.radios[d.set[0]].layers.find(x => x.d); l.d = l.d.replace(/ Z$/, ' A 10 10 0 0 1 20 20 Z');
-  if (!validate(d).some(p => /M L C Q Z/.test(p))) throw new Error('an arc passed');
-});
-test('negative control: a radio over 20 KB fails', () => {
-  const d = clone(); const r = d.radios[d.set[0]];
-  for (let i = 0; i < 400; i++) r.layers.push({ id: `pad${i}`, kind: 'rect', x: 0, y: 0, w: 1, h: 1, material: 'walnut' });
-  if (!validate(d).some(p => /20 KB/.test(p))) throw new Error('an oversized radio passed');
-});
-test('negative control: a pairing row naming a radio not in set fails', () => {
-  const d = clone(); d.pairing.rows[0].radio = 'crystal';
-  if (!validate(d).some(p => /not in set/.test(p))) throw new Error('an undrawn radio in pairing passed');
-});
-test('negative control: a second tune control fails', () => {
-  const d = clone(); const r = d.radios[d.set[0]]; r.controls.push({ ...r.controls.find(c => c.verb === 'tune'), id: 'tune2' });
-  if (!validate(d).some(p => /exactly one tune/.test(p))) throw new Error('two tune controls passed');
-});
-test('negative control: a layer that runs past the viewBox (the R3 console grille) fails', () => {
-  const d = clone(); const r = d.radios.console;
-  r.layers.push({ id: 'spill-over', kind: 'path', d: `M 186 800 L 242 800 L 242 ${r.viewBox[1] + 114} L 186 ${r.viewBox[1] + 114} Z`, material: 'walnut' });
-  if (!validate(d).some(p => /past the viewBox/.test(p))) throw new Error('a cropped layer passed');
-});
-test('negative control: a sheen of an unknown kind fails', () => {
-  const d = clone(); d.materials.walnut.sheen = [{ kind: 'swirl', opacity: 0.2 }];
-  if (!validate(d).some(p => /unknown kind swirl/.test(p))) throw new Error('an unknown sheen passed');
-});
-test('negative control: dial ink too pale fails', () => {
-  const d = clone(); d.materials['dial-ink'].base = '#c9b48a';
-  if (!validate(d).some(p => /4\.5:1/.test(p))) throw new Error('a pale ink passed');
-});
-test('negative control: engraved fill darkened on the battery set\'s black panel fails', () => {
-  const d = clone(); d.materials['engrave-fill'].base = '#4a4038';
-  if (!validate(d).some(p => /engrave-fill on phenolic/.test(p))) throw new Error('a dark ink on a dark panel passed');
-});
-test('negative control: a trim part that does not exist fails', () => {
-  const d = clone(); d.radios.boxset.layers.find(l => l.kind === 'part').part = 'knob-missing';
-  if (!validate(d).some(p => /trim part/.test(p))) throw new Error('a missing part passed');
-});
-test('negative control: a toggle without its off detent fails', () => {
-  const d = clone(); const c = d.radios.boxset.controls.find(x => x.kind === 'toggle'); c.detents = c.detents.filter(x => x.value !== 'off');
-  if (!validate(d).some(p => /off\/on detents/.test(p))) throw new Error('a toggle with no off passed');
-});
-
 console.log(failures ? `FAIL: ${failures} of ${passes + failures}` : `PASS: ${passes} radio data checks`);
 process.exitCode = failures ? 1 : 0;

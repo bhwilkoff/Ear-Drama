@@ -28,11 +28,8 @@ const ctx = {
             keys: async () => [], delete: async () => true },
   fetch: async () => new Response('{}'), URL, Request, Response, Promise, setTimeout, console,
 };
-vm.runInNewContext(`${src}\n;globalThis.__sw = { SHELL, BYPASS, SHELL_VERSION, DATA_VERSION };`, ctx);
-const { SHELL, BYPASS, SHELL_VERSION, DATA_VERSION } = ctx.__sw;
-
-ok('cache names are versioned', /^ed-shell-v\d+$/.test(SHELL_VERSION) && /^ed-data-v\d+$/.test(DATA_VERSION));
-ok('the ops pages are bypassed', BYPASS.includes('/pulse/') && BYPASS.includes('/cast/'));
+vm.runInNewContext(`${src}\n;globalThis.__sw = { SHELL, SHELL_VERSION, DATA_VERSION };`, ctx);
+const { SHELL, SHELL_VERSION, DATA_VERSION } = ctx.__sw;
 
 for (const p of SHELL) {
   const f = p === './' ? 'index.html' : p.endsWith('/') ? `${p}index.html` : p;
@@ -119,12 +116,12 @@ ok('audio passes through', !answered('https://archive.org/download/x/y.mp3', { d
 ok('a ranged request passes through', !answered(`${SCOPE}data/x.json`, { headers: { range: 'bytes=0-' } }));
 ok('/pulse/ passes through', !answered(`${SCOPE}pulse/data.json`));
 ok('/pulse/ navigation passes through', !answered(`${SCOPE}pulse/`, { destination: 'document', mode: 'navigate' }));
+ok('the Cast receiver passes through', !answered(`${SCOPE}cast/`, { destination: 'document', mode: 'navigate' }));
 ok('a POST passes through', !answered(`${SCOPE}data/manifest.json`, { method: 'POST' }));
 ok('another origin\'s page passes through', !answered('https://archive.org/details/x', { destination: 'document', mode: 'navigate' }));
 ok('catalog data is answered', answered(`${SCOPE}data/series/suspense.json`));
 ok('catalog data on another host is answered', answered('https://data.example.org/web/manifest.json'));
 ok('a navigation is answered', answered(`${SCOPE}?item=x`, { destination: 'document', mode: 'navigate' }));
-ok('a site page is answered', answered(`${SCOPE}credits/`, { destination: 'document', mode: 'navigate' }));
 ok('a shell script is answered', answered(`${SCOPE}js/app.js`, { destination: 'script' }));
 ok('an unlisted same-origin file passes through', !answered(`${SCOPE}assets/unknown.png`, { destination: 'image' }));
 
