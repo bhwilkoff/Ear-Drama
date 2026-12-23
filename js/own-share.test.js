@@ -136,7 +136,7 @@ test('a text already there is the same text: success', async () => {
 });
 
 test('a sending that may pass later leaves it owed, and Try again sends it', async () => {
-  for (const e of [offline(), problem(503, 'scripts_full'), problem(429, 'rate_limited'), problem(401, 'unauthorized')]) {
+  for (const e of [offline(), problem(503, 'scripts_full'), problem(429, 'rate_limited'), problem(401, 'unauthorized'), Object.assign(new Error('reset'), { kind: 'error' })]) {
     const W = worker(), d = await device();
     W.fail.put = [e];
     const { rec, local, script } = await shared(W, d);
@@ -494,6 +494,10 @@ test('the calls: the text as bytes, each read by its own key, and no list of sha
     answer = () => new Response(null, { status: 204 });
     eq(await API.read.inbox('ABC234', 'mk'), null, 'no take is none');
   } finally { globalThis.fetch = was; }
+  // Privacy: a second sender or reader of a private script shows here before it ships.
+  const all = ['api.js', 'plays-share.js', 'plays-ui.js', 'class-ui.js', 'read-ui.js', 'parts-ui.js', 'own-ui.js', 'own-store.js', 'ear-ui.js', 'app.js'];
+  eq(all.filter(f => /putScript\(/.test(read(f))), ['plays-share.js'], 'the text is sent from one place');
+  eq(all.filter(f => /\/scripts?['`?]/.test(read(f))), ['api.js'], 'no other file names a script route');
 });
 
 (async () => {
