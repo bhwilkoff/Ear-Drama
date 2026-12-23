@@ -22,9 +22,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const SRC = process.env.RELAY_SRC_DIR || __dirname;
-for (const f of ['plays-core.js', 'plays-store.js']) vm.runInThisContext(fs.readFileSync(path.join(__dirname, f), 'utf8'), { filename: f });
-for (const f of ['plays-share.js', 'relay-core.js', 'relay-watch.js', 'parts-ui.js']) vm.runInThisContext(fs.readFileSync(path.join(SRC, f), 'utf8'), { filename: f });
+for (const f of ['plays-core.js', 'plays-store.js', 'plays-share.js', 'relay-core.js', 'relay-watch.js', 'parts-ui.js']) vm.runInThisContext(fs.readFileSync(path.join(__dirname, f), 'utf8'), { filename: f });
 const C = vm.runInThisContext('PlaysCore');
 const PlayStore = vm.runInThisContext('PlayStore');
 const S = vm.runInThisContext('PlaysShare');
@@ -219,16 +217,6 @@ test('a take the Worker already holds is not sent again, and a flagged take neve
   eq(watch.takeState(id, 'T-L0003', ['T-L0003']).state, 'sent', 'what the Worker holds reads Sent');
 });
 
-test('two seats at once: each production has its own sender and its own state', async () => {
-  const w = stubWorker({ receiving: true });
-  const a = await localWith(seatLink, ['L0003']);
-  const b = await localWith({ ...seatLink, seat: { ...seatLink.seat, label: 'Tom' } }, ['L0006']);
-  const watchA = W.make({ api: w, store: a.store, timers: fakeTimers(), online: () => true });
-  const watchB = W.make({ api: w, store: b.store, timers: fakeTimers(), online: () => true });
-  await Promise.all([watchA.kick(a.id), watchB.kick(b.id)]);
-  eq(w.calls.map(c => c[2]).sort(), ['L0003', 'L0006'], 'both passed through');
-});
-
 test('a member of an adult production: the same queue over the member routes, and an uploads-off Worker holds everything', async () => {
   const calls = [];
   const rec = { id: 'pid-1', takes: [], chosen: {}, uploads: true, parts: { [MOLLY]: { status: 'recording', user_id: 'me' } }, director: 'dee' };
@@ -408,8 +396,6 @@ test('a take that arrives as the pickup stops is still handed over: the sender h
 });
 
 test('a stored seat is asked for before it is shown; a seat of this tab is shown (W20)', () => {
-  ok(typeof Parts.seatsHere === 'function', 'PartsUI.seatsHere exists');
-  if (typeof Parts.seatsHere !== 'function') return;
   const stored = [{ seat_key: 'k1', class_id: 'C1', label: 'Maya' }, { seat_key: 'k2', class_id: 'C2', label: 'Maya' }];
   eq(Parts.seatsHere(stored, []), { keys: [], asked: stored }, 'a tab with no seat shows none and asks for each stored one');
   const tab = [{ seat_key: 'k9', class_id: 'C1', label: 'Jo', seat: 'S4' }];

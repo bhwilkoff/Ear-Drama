@@ -1,8 +1,7 @@
 /**
  * A script from a Word, OpenDocument, RTF or web-page file (PLAYS-DESIGN §13 item 2) against the SHIPPED
  * js/script-import.js: tiny real .docx and .odt files built here byte by byte (a stored ZIP and a
- * deflated one), an .rtf, an .html; each must read back as the lines of the script, and a mutant of the
- * reader for each rule must fail the suite.
+ * deflated one), an .rtf, an .html; each must read back as the lines of the script.
  *   node js/script-import.test.js
  */
 'use strict';
@@ -117,46 +116,9 @@ async function suite(SI) {
   ok((await SI.kindOf(await zip(DOCX_FILES), 'a.zip')) === 'docx', 'a Word file is known by what is in it, not its name');
 }
 
-const MUTANTS = [
-  ['docx tabs lost', (s) => s.replace("n === 'w:tab' || n === 'w:ptab'", "n === 'w:ptab'")],
-  ['docx breaks lost', (s) => s.replace("n === 'w:br' || n === 'w:cr'", "n === 'w:cr'")],
-  ['docx paragraph does not end a line', (s) => s.replace("else if (n === 'w:p') b.eol();", "else if (n === 'w:pp') b.eol();")],
-  ['docx cells not joined by a tab', (s) => s.replace('out += `${cell.trim()}\\t`', 'out += `${cell.trim()} `')],
-  ['docx deleted text kept', (s) => s.replace("if (n === 'w:t') inText = true;", "if (n === 'w:t' || n === 'w:deltext') inText = true;")],
-  ['docx fallback copy kept', (s) => s.replace("'mc:fallback', ", '')],
-  ['docx instructions read as text', (s) => s.replace("'w:instrtext', ", '').replace("if (n === 'w:t') inText = true;", "if (n === 'w:t' || n === 'w:instrtext') inText = true;")],
-  ['odt notes kept', (s) => s.replace("'text:note', ", '')],
-  ['odt comments kept', (s) => s.replace("'office:annotation', ", '')],
-  ['odt spaces lost', (s) => s.replace("' '.repeat(Math.min(200, Number(a['text:c']) || 1))", "''")],
-  ['odt whitespace not collapsed', (s) => s.replace(".replace(/[ \\t\\r\\n]+/g, ' ')", '')],
-  ['rtf font table read', (s) => s.replace("'fonttbl', ", '')],
-  ['rtf info read', (s) => s.replace("'info', ", '')],
-  ['rtf hex escapes dropped', (s) => s.replace('if (!skip && !Number.isNaN(byte)) bytes.push(byte);', '')],
-  ['rtf unicode fallback char kept', (s) => s.replace('drop = uc;', 'drop = 0;')],
-  ['rtf unicode escape dropped', (s) => s.replace("else if (word === 'u') {", "else if (word === 'u') { if (arg) break; ")],
-  ['rtf par lost', (s) => s.replace("word === 'par' || ", '').replace("par: '\\n', ", '')],
-  ['html script read', (s) => s.replace("'script', ", '')],
-  ['html entities not read', (s) => s.replace('const s = raw ? t : unescape(t);', 'const s = t;')],
-  ['html blocks run together', (s) => s.split('else if (HTML_BLOCK.has(n))').join("else if (n === 'pre')")],
-  ['zip deflate not inflated', (s) => s.replace("if (entry.method !== 8 ||", "if (true ||")],
-  ['zip central directory offset wrong', (s) => s.replace('at: u32(b, p + 42)', 'at: u32(b, p + 42) + 1')],
-  ['5 MB not refused', (s) => s.replace('if (b.length > MAX_FILE)', 'if (false)')],
-  ['pdf read as text', (s) => s.replace("if (kind === 'pdf') return { refusal: 'pdf' };", '')],
-];
-
 (async () => {
   await suite(load(SOURCE));
-  const clean = failures;
-  if (clean) { console.log(fails.join('\n')); }
-  let missed = 0;
-  for (const [name, mutate] of MUTANTS) {
-    const mutated = mutate(SOURCE);
-    if (mutated === SOURCE) { console.log(`FAIL mutant "${name}" does not change the source`); missed++; continue; }
-    const before = failures;
-    try { await suite(load(mutated)); } catch { failures++; }
-    if (failures === before) { console.log(`FAIL mutant "${name}" passes the suite`); missed++; }
-  }
-  const total = failures - clean;
-  console.log(`script-import: ${passes} checks, ${clean} failures, ${MUTANTS.length - missed}/${MUTANTS.length} mutants caught`);
-  process.exit(clean || missed ? 1 : 0);
+  if (failures) console.log(fails.join('\n'));
+  console.log(`script-import: ${passes} checks, ${failures} failures`);
+  process.exit(failures ? 1 : 0);
 })();

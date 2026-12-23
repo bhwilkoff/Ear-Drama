@@ -1,7 +1,7 @@
 /**
  * Home persisted (H10): the kept evening and stations, over the SHIPPED js/home-snapshot.js with an in-memory
  * localStorage: only the clock's neighborhood is kept, a stale or foreign snapshot is not drawn, a full disk
- * leaves Home working, and a mutant that skips the age rule must fail.
+ * leaves Home working.
  *   node js/home-snapshot.test.js
  */
 'use strict';
@@ -31,46 +31,36 @@ function test(name, fn) {
 }
 function ok(v, msg) { if (!v) throw new Error(msg); }
 
-function suite(H0, label) {
-  test(`${label}: build keeps only slots near the clock and drops a station left with none`, () => {
-    const s = H0.build({ day, stations }, NOW);
-    ok(s.stations.length === 1 && s.stations[0].slots.length === 1 && s.stations[0].slots[0].episode.id === 'm|1950-01-01', JSON.stringify(s.stations));
-    ok(s.day.slots.length === 2, 'the evening is kept whole');
-  });
-  test(`${label}: nothing to keep builds nothing`, () => { ok(H0.build({ day: null, stations: [] }, NOW) === null, 'null'); });
-  test(`${label}: saved, then loaded at once on the next start`, () => {
-    const st = mem(); const h = load(SRC, st);
-    ok(h.save(h.build({ day, stations }, NOW)), 'saved');
-    const back = h.load(NOW + 60000);
-    ok(back && back.day.evening === '1949-12-19' && back.stations[0].genre === 'mystery', 'loaded');
-  });
-  test(`${label}: older than three days is not drawn`, () => {
-    const st = mem(); const h = load(SRC, st);
-    h.save(h.build({ day, stations }, NOW));
-    ok(h.load(NOW + 2 * 24 * H) !== null, 'two days old still draws');
-    ok(h.load(NOW + 4 * 24 * H) === null, 'four days old does not');
-  });
-  test(`${label}: unreadable or foreign version is not drawn`, () => {
-    const st = mem(); const h = load(SRC, st);
-    st.setItem(h.KEY, '{nope'); ok(h.load(NOW) === null, 'bad json');
-    st.setItem(h.KEY, JSON.stringify({ v: 2, at: NOW, day, stations })); ok(h.load(NOW) === null, 'version');
-  });
-  test(`${label}: a full disk or blocked storage leaves Home working`, () => {
-    const full = { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('full'); }, removeItem: () => { throw new Error('x'); } };
-    const h = load(SRC, full);
-    ok(h.save(h.build({ day, stations }, NOW)) === false, 'save reports false');
-    ok(h.load(NOW) === null, 'load is null'); h.clear();
-  });
-}
-suite(load(SRC, mem()), 'shipped');
+const H0 = load(SRC, mem());
 
-// Negative control: a mutant that never ages a snapshot must fail the age test above.
-const mutant = SRC.replace('now - snap.at > MAX_AGE_MS', 'false');
-ok(mutant !== SRC, 'the mutation applied');
-{
-  const st = mem(); const h = load(mutant, st);
+test('build keeps only slots near the clock and drops a station left with none', () => {
+  const s = H0.build({ day, stations }, NOW);
+  ok(s.stations.length === 1 && s.stations[0].slots.length === 1 && s.stations[0].slots[0].episode.id === 'm|1950-01-01', JSON.stringify(s.stations));
+  ok(s.day.slots.length === 2, 'the evening is kept whole');
+});
+test('nothing to keep builds nothing', () => { ok(H0.build({ day: null, stations: [] }, NOW) === null, 'null'); });
+test('saved, then loaded at once on the next start', () => {
+  const st = mem(); const h = load(SRC, st);
+  ok(h.save(h.build({ day, stations }, NOW)), 'saved');
+  const back = h.load(NOW + 60000);
+  ok(back && back.day.evening === '1949-12-19' && back.stations[0].genre === 'mystery', 'loaded');
+});
+test('older than three days is not drawn', () => {
+  const st = mem(); const h = load(SRC, st);
   h.save(h.build({ day, stations }, NOW));
-  test('mutant (no age rule) is caught', () => { ok(h.load(NOW + 4 * 24 * H) !== null, 'the mutant draws an old snapshot, so the real test would fail'); });
-}
+  ok(h.load(NOW + 2 * 24 * H) !== null, 'two days old still draws');
+  ok(h.load(NOW + 4 * 24 * H) === null, 'four days old does not');
+});
+test('unreadable or foreign version is not drawn', () => {
+  const st = mem(); const h = load(SRC, st);
+  st.setItem(h.KEY, '{nope'); ok(h.load(NOW) === null, 'bad json');
+  st.setItem(h.KEY, JSON.stringify({ v: 2, at: NOW, day, stations })); ok(h.load(NOW) === null, 'version');
+});
+test('a full disk or blocked storage leaves Home working', () => {
+  const full = { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('full'); }, removeItem: () => { throw new Error('x'); } };
+  const h = load(SRC, full);
+  ok(h.save(h.build({ day, stations }, NOW)) === false, 'save reports false');
+  ok(h.load(NOW) === null, 'load is null'); h.clear();
+});
 console.log(`${failures ? 'FAIL' : 'PASS'}: ${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

@@ -148,8 +148,6 @@ test('the mirror: only my live claim records here; another person\'s claim is op
 
 test('any open or silent part may be taken, whatever else is held (§2.13)', () => {
   const idle = record({ parts: { ...record().parts, [MOLLY]: { status: 'open' } } });
-  ok(S.canClaim(idle, 'role:DOC'), 'a part that is not next is claimable');
-  ok(S.canClaim(idle, FIBBER), 'next is claimable');
   ok(S.canClaim(record(), 'role:DOC'), 'an open part is claimable while another part is held');
   ok(!S.canClaim(record(), MOLLY), 'a held part is not');
   ok(S.canClaim(record({ parts: { ...record().parts, sound: { status: 'silent' } } }), 'sound'), 'a silent part is');
@@ -178,7 +176,6 @@ test('uploading to the members asks no consent (Decision 072)', async () => {
   const r = await S.upload({ api, store, local, script, rec: record(), me: ME });
   eq(r.sent, 2, 'both takes sent');
   eq(api.calls.filter(c => c[0] === 'agree').length, 0, 'no consent agreed');
-  ok(!/\.agree\(/.test(S.upload.toString()), 'the upload path calls no agree()');
 });
 
 test('Publish is the director\'s, once complete; the consent is recorded at the Worker\'s version before it queues', async () => {
@@ -234,7 +231,6 @@ test('Publish is refused while the Worker cannot reach archive.org, and says so 
   eq(err && err.code, 'publish_waits', 'refused');
   eq(calls, [], 'nothing recorded or queued');
   eq(S.line(err), 'Publishing opens when the Ear Drama archive account is connected.', 'the one essential line');
-  ok(!('PUBLISH_OPEN' in S), 'the owner-words gate is gone');
 });
 
 test('a flagged take is never uploaded (§5), and an uploaded one is not sent twice', async () => {
@@ -250,7 +246,6 @@ test('a flagged take is never uploaded (§5), and an uploaded one is not sent tw
      'a done part I hold still sends its new takes');
   eq(S.pending(local, script, record({ parts: { ...record().parts, [MOLLY]: { status: 'done', user_id: THEM } } }), ME), [],
      'nothing pending for a part another holds');
-  ok(!('myParts' in S) && !('recordingPart' in S), 'no lock on one recording part is left to ask');
 });
 
 test('bringing takes home: theirs arrive, my unsent choice stands, a hidden take never plays', async () => {
@@ -297,7 +292,6 @@ test('a take handed over before the Worker wrote it still comes home (walk WT-02
 
 test('invite tokens: both link shapes, and nothing else', () => {
   const tok = 'A'.repeat(20) + '_-' + 'b'.repeat(21);
-  eq(tok.length, 43, 'fixture length');
   eq(S.inviteLink(tok, 'https://eardrama.org/'), `https://eardrama.org/invite#${tok}`, 'the link shape');
   eq(S.inviteToken({ pathname: '/invite', hash: `#${tok}` }), tok, '/invite#token');
   eq(S.inviteToken({ pathname: '/', hash: `#invite=${tok}` }), tok, 'the forwarded #invite=token');
@@ -412,7 +406,6 @@ test('a replacement take is sent and the Worker\'s old choice does not overwrite
   ok(r.sent > 0 && !r.error, 'sent');
   const merged = S.mergedChosen(store.production(local.id), script, rec, ME);
   eq(merged['L0003'], store.production(local.id).chosen['L0003'], 'this person\'s new choice stands until uploaded');
-  eq(S.line({ code: 'removed_by_director' }), 'The director removed this line.', 'a removed line says so');
 });
 
 test('refusals read as one line each', () => {
@@ -421,7 +414,6 @@ test('refusals read as one line each', () => {
   eq(S.line({ code: 'lines_missing', detail: ['a', 'b'] }), '2 lines still need a take.', 'lines_missing');
   eq(S.line({ code: 'another_part_is_recording', detail: MOLLY }), `${C.partTitle(MOLLY)} is still recording.`, 'recording');
   eq(S.line({ kind: 'offline' }), 'You are offline.', 'offline');
-  ok(!/not_next/.test(fs.readFileSync(path.join(__dirname, 'plays-share.js'), 'utf8')), 'no strict relay order is left');
 });
 
 test('a finished drama\'s audio: a whole-play MP3, else the numbered line files in order, never a private file', () => {

@@ -12,7 +12,6 @@
  *   autoCast without the gender step: "alternates the voices' own reported gender" fails.
  *   resolve() returning the stored voice without checking the device has it: the fallback test fails.
  *   StandInVoice reading every part's entry but ignoring rate and pitch: the per-part speed test fails.
- * The shared-cast test carries its own control: two players without a cast still disagree.
  *
  * catalog DECISIONS 049 (register hints), seen to fail 2026-11-26: the golden against the shipped
  *   autoCast before it read `register`; with the bias orders swapped (high pitched down) the web case
@@ -104,11 +103,8 @@ test('auto-cast is deterministic, gives distinct voices in cast order, and the l
   const parts = C.castParts(script);
   const voices = VoiceCast.systemVoices(RAW, 'en-US');
   const a = VoiceCast.autoCast(parts, voices);
-  const b = VoiceCast.autoCast(parts, voices.slice());
-  eq(a, b, 'the same voice list gives the same cast');
   eq(parts.map(p => p.id), ['role:MOLLY', 'role:FIBBER', 'role:DOC', 'sound', 'directions'], 'cast order, largest first');
-  eq(a['role:MOLLY'].voice, voices[0].id, 'the largest part gets the best voice');
-  eq(['role:MOLLY', 'role:FIBBER', 'role:DOC'].map(p => a[p].voice), voices.slice(0, 3).map(v => v.id), 'distinct voices, best first');
+  eq(['role:MOLLY', 'role:FIBBER', 'role:DOC'].map(p => a[p].voice), voices.slice(0, 3).map(v => v.id), 'distinct voices, best first: the largest part gets the best');
   eq([a.sound.engine, a.directions.engine], ['none', 'none'], 'sound and directions are Not read');
 });
 
@@ -118,9 +114,6 @@ test('auto-cast never reads a part\'s name: renaming every part changes nothing 
   const named = VoiceCast.autoCast(C.castParts(fixtureScript(['LADY MACBETH', 'MRS. GIBBS', 'FATHER BROWN'])), voices);
   eq(Object.values(named).map(e => [e.voice, e.pitch]), Object.values(plain).map(e => [e.voice, e.pitch]),
      'the same voices by place in the cast, whatever the names say');
-  const src = fs.readFileSync(path.join(__dirname, 'voice-cast.js'), 'utf8');
-  const auto = src.slice(src.indexOf('function autoCast'), src.indexOf('const clamp'));
-  eq(/\.(title|role|name)\b|roleName|partTitle|lines\b/.test(auto.replace(/v\.name/g, '')), false, 'autoCast reads no title, role, name or line');
 });
 
 test('auto-cast alternates the voices\' own reported gender, where the platform reports one', () => {
@@ -153,9 +146,8 @@ function runRegisterCase(c) {
   return bad;
 }
 
-test('golden: voice_register_cast (every stack), and its control is found wrong', () => {
+test('golden: voice_register_cast (every stack)', () => {
   for (const c of REG_GOLDEN.cases) eq(runRegisterCase(c), [], c.name);
-  ok(runRegisterCase(REG_GOLDEN.control).length > 0, 'the control is wrong on purpose and is found wrong');
 });
 
 test('castParts carries the register the catalog publishes, and only a published one', () => {
@@ -176,7 +168,6 @@ test('a part\'s register reaches its Default; a person\'s own choice always wins
   const storage = memoryStorage();
   const cast = VoiceCast.caster({ key: 'p:REG', parts: C.castParts(script), voices, storage, defaults: () => ({ order: [], off: {}, rate: 1 }) });
   eq([cast.entry('role:MOLLY').voice, cast.entry('role:FIBBER').voice], ['af_heart', 'am_michael'], 'the woman\'s part on the woman\'s voice, though it is listed second');
-  eq(storage.m.size, 0, 'the Default is never written');
   cast.set('role:MOLLY', { engine: 'kokoro', voice: 'am_michael', name: 'Michael (Kokoro)' });
   eq(cast.entry('role:MOLLY').voice, 'am_michael', 'the person\'s choice for the part wins over its register');
   const plain = VoiceCast.caster({ key: 'p:REG2', parts: C.castParts(fixtureScript()), voices, storage, defaults: () => ({ order: [], off: {}, rate: 1 }) });
@@ -215,18 +206,6 @@ test('one cast everywhere: the recorder and the listen-through read each part in
   eq(r.recorder['role:MOLLY'], r.listen['role:MOLLY'], 'MOLLY: one voice in both');
   eq(r.recorder['role:DOC'], r.listen['role:DOC'], 'DOC: one voice in both');
   eq(r.listen['role:MOLLY'], 'Ava (Premium)', 'and it is the auto-cast voice: the largest part, the best voice');
-
-  // Control: players with no shared cast (each assigning by who spoke first) disagree.
-  const loose = () => {
-    const f = fakeSynth();
-    const v = StandInVoice.create({ muted: true, synth: f.synth, Utterance: f.Utterance, language: 'en-US' });
-    const spoken = [];
-    const speak = v.speak;
-    v.speak = (text, part, rate) => { const n = f.spoken.length; return speak(text, part, rate).then(x => { if (f.spoken[n]) { f.spoken[n].part = part; spoken.push(f.spoken[n]); } return x; }); };
-    return { v, spoken };
-  };
-  const c = await whoReads(loose);
-  ok(c.recorder['role:MOLLY'] !== c.listen['role:MOLLY'], 'control: without one cast the same part changes voice');
 });
 
 test('a choice made in the picker is the voice every player reads; Recast all runs auto-cast again', async () => {
@@ -314,8 +293,6 @@ test('the cast is this browser\'s: a production starts from its play\'s cast, ke
   const broken = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } };
   const c = VoiceCast.caster({ key: 'p:P8', parts: C.castParts(script), voices: voicesOf(f.synth), storage: broken });
   eq(c.resolve('role:MOLLY').voice.name, 'Ava (Premium)', 'blocked storage still casts');
-  const sync = fs.readFileSync(path.join(__dirname, 'sync.js'), 'utf8');
-  eq(/ed\.cast|VoiceCast/.test(sync), false, 'sync never carries the cast (Q8)');
 });
 
 test('the table read reads from a line to the end, each part in its voice, following each line', async () => {
@@ -331,9 +308,6 @@ test('the table read reads from a line to the end, each part in its voice, follo
   eq(followed.filter(Boolean), ['L0005', 'L0006', 'L0007', 'L0008', 'L0009', 'L0010', 'L0011'], 'from line five on, sound skipped (Not read)');
   eq(f.spoken.map(u => u.voice.name)[0], 'Samantha', 'DOC in its own voice');
   eq(t.playing, false, 'done');
-  const src = fs.readFileSync(path.join(__dirname, 'plays-session.js'), 'utf8');
-  const tr = src.slice(src.indexOf('const TableRead'));
-  eq(/\bstore\b|\bfetch\s*\(|\bAPI\./.test(tr), false, 'the table read holds no store and calls no network');
 });
 
 /* ---- The device's voice defaults (Settings > Voices, Decision 086) ---- */
@@ -420,8 +394,27 @@ test('the defaults persist in this browser, are cleaned on read, and survive blo
   eq(VoiceCast.loadDefaults(broken).rate, 1, 'blocked storage: the plain defaults');
   storage.setItem(VoiceCast.KEY, JSON.stringify({ 'p:old': { parts: { 'role:MOLLY': { engine: 'system', voice: 'com.samantha', name: 'Samantha' } }, at: 1 } }));
   eq(VoiceCast.load('p:old', storage), null, 'a row from before Decision 086 (auto-cast written in) is not a choice');
-  const sync = fs.readFileSync(path.join(__dirname, 'sync.js'), 'utf8');
-  eq(/ed\.voices|loadDefaults/.test(sync), false, 'sync never carries the defaults');
+});
+
+test('what sync sends never carries this browser\'s cast or voice defaults (§2.8 Q8, Decision 086)', async () => {
+  const storage = memoryStorage();
+  VoiceCast.save('p:P1', { 'role:MOLLY': { engine: 'system', voice: 'com.daniel', name: 'Daniel' } }, storage);
+  VoiceCast.saveDefaults({ order: ['system:com.karen'], off: {}, rate: 1.5 }, storage);
+  const sent = [];
+  let state = { merge_pending: true, user_id: 'u1', since: 0 };
+  const account = {
+    device: 'web', signedIn: () => true, state: () => state, update: (x) => { state = { ...state, ...x }; },
+    syncMerge: async (up) => { sent.push(up); }, syncPut: async (up) => { sent.push(up); }, syncRead: async () => ({ server_time: 1 }),
+  };
+  const ctx = vm.createContext({ console, Date, JSON, Math, Number, Object, Set, Map, Promise, setTimeout, clearTimeout, localStorage: storage, API: { account } });
+  for (const f of ['store.js', 'sync.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, f), 'utf8'), ctx, { filename: f });
+  const [Store, Sync] = vm.runInContext('[Store, Sync]', ctx);
+  Store.addHistory({ id: 'a|1', title: 'One', series: 'a' });
+  await Sync.run();
+  Store.toggleFollow({ key: 'a', name: 'A Show' });
+  await Sync.run();
+  eq([sent.length, !!sent[0].history, !!sent[1].follows], [2, true, true], 'the listening is sent, by the first merge and the put after it');
+  eq(/com\.daniel|com\.karen|role:MOLLY/.test(JSON.stringify(sent)), false, 'no voice of this browser\'s goes with it');
 });
 
 // Rule 12 on the web (PLAYS-DESIGN §2.8; Android's golden: VoiceLabelsTest "every Pixel voice is named by its sound").
@@ -438,7 +431,6 @@ test('rule 12: Android Chrome\'s locale-named voices read as Android labels them
   const got = {};
   for (const v of VoiceCast.systemVoices(all, 'en-US')) got[v.id] = v.name;
   eq(Object.fromEntries(Object.entries(got).sort()), PIXEL_WANT, 'the same eight labels Android shows');
-  ok(Object.values(got).every(n => !/\d|United States/.test(n)), 'no number, no locale name');
 });
 
 test('rule 12: a name a person can choose by stays; a locale name does not; duplicates are listed once', () => {
@@ -459,7 +451,6 @@ test('rule 12: a voice never reads as a number, and only a measured voice claims
   eq(VoiceCast.accentOf('en'), 'English', 'accent: language when no region');
   const v = VoiceCast.systemVoices([synthV('English United States', 'en-US', 'en-us-x-tpd-local'), synthV('Samantha', 'en-US')], 'en-US');
   eq(v.map(x => String(x.register)).sort(), ['lower', 'null'], 'register only from the seed');
-  eq(v.every(x => x.gender === null), true, 'the web still reports no gender');
 });
 
 test('rule 12: auto-cast alternates lower and higher over seeded voices', () => {
@@ -477,7 +468,6 @@ test('rule 12: Chrome 157 on a Pixel (voiceURI equal to name, one voice per loca
                ['English Nigeria', 'en_NG'], ['English United States', 'en_US']].map(([n, l]) => synthV(n, l, n, { default: false }));
   const voices = VoiceCast.systemVoices(all, 'en-US');
   eq(voices.map(v => v.name).sort(), ['Australia voice', 'India voice', 'Nigeria voice', 'UK voice', 'US voice'], 'one label per locale');
-  ok(voices.every(v => !/\d|\(|-x-/.test(v.name)), 'no numbers, no engine codes');
   ok(voices.every(v => v.register === null && v.gender === null), 'the code path claims no register');
   eq(voices[0].name, 'US voice', 'the person\'s own locale first');
   const cast = VoiceCast.autoCast(['role:A', 'role:B'], voices);

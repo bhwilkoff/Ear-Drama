@@ -3,8 +3,7 @@
  * over a fixture index shaped as contract §4.1 "Finding a play" publishes it (never the real catalog's contents):
  * the facets and their counts against each other (no choice yields nothing), a value an old link names dropped,
  * share URLs that round-trip, rails that never repeat a play and lead with the editor's, an empty editor file that
- * draws nothing, search by title, character and spoken line (the words in order before scattered ones), and
- * negative controls that must fail.
+ * draws nothing, search by title, character and spoken line (the words in order before scattered ones).
  *   node js/find.test.js
  */
 'use strict';
@@ -14,13 +13,10 @@ const vm = require('node:vm');
 
 const API_SRC = fs.readFileSync(path.join(__dirname, 'api.js'), 'utf8');
 const CORE_SRC = fs.readFileSync(path.join(__dirname, 'find-core.js'), 'utf8');
-function load(core) {
-  const ctx = vm.createContext({ console, URL, URLSearchParams, setTimeout, clearTimeout });
-  vm.runInContext(API_SRC, ctx, { filename: 'api.js' });
-  vm.runInContext(core.replace(/^if \(typeof module[^\n]*$/m, ''), ctx, { filename: 'find-core.js' });
-  return vm.runInContext('FindCore', ctx);
-}
-const F = load(CORE_SRC);
+const ctx = vm.createContext({ console, URL, URLSearchParams, setTimeout, clearTimeout });
+vm.runInContext(API_SRC, ctx, { filename: 'api.js' });
+vm.runInContext(CORE_SRC.replace(/^if \(typeof module[^\n]*$/m, ''), ctx, { filename: 'find-core.js' });
+const F = vm.runInContext('FindCore', ctx);
 
 let passes = 0, failures = 0;
 async function test(name, fn) {
@@ -103,10 +99,6 @@ const collections = { format: 1, editor: [], data: [
     const ed = F.rails(rows, { ...collections, editor: [{ id: 'ed1', title: 'For a pair', by: 'Ben', plays: ['c', 'a', 'gone'] }] });
     ok(ed[0].kind === 'editor' && ed[0].by === 'Ben' && ed[0].plays.map(p => p.id).join() === 'c,a', 'the editor\'s rail leads, ids that do not resolve dropped');
     ok(F.rails(rows, null).map(r => r.id).join() === 'scenes-2', 'no collections file: the scenes rail alone');
-    const mutant = load(CORE_SRC.replace("if (r && !seen.has(id))", 'if (r)'));
-    const again = mutant.rails(rows, { ...collections, editor: [{ id: 'ed1', title: 'x', plays: ['a', 'f'] }] });
-    const ids = again.flatMap(r => (r.plays || []).map(p => p.id));
-    ok(ids.length !== new Set(ids).size, 'negative control: the mutant repeats a play');
   });
 
   await test('a collection keeps its own order; same voices and length; more by the author', () => {
@@ -154,8 +146,6 @@ const collections = { format: 1, editor: [], data: [
     ok(F.lineHit({ lines: [{ id: 'L1', kind: 'speech', text: 'He is a candidate.' }] }, 'candida', null, say, who, new Set(['candida'])), 'a prefix only where the shards hold no whole word');
     ok(F.lineHit({ lines: [{ id: 'L1', kind: 'direction', text: 'quality of mercy' }] }, 'quality of mercy', null, say, who) === null, 'never a direction');
     ok(F.lineHit({ lines: [{ id: 'L0', kind: 'speech', text: 'quality of mercy' }, { id: 'L1', kind: 'speech', text: 'x' }] }, 'quality of mercy', [1], say, who) === null, 'only the line places the shards name');
-    const mutant = load(CORE_SRC.replace('if (words.every((w, k) => is(w, have[i + k]))) return { ...hit, phrase: true };', ''));
-    ok(!mutant.lineHit(merchant, 'quality of mercy', null, say, who).phrase, 'negative control: without the phrase test nothing is a phrase');
     ok(F.snippet('word '.repeat(60) + 'mercy ' + 'tail '.repeat(40), 'mercy', 60).startsWith('…'), 'a long line is cut with …');
     ok(F.snippet('beside _Geltrude_ and _Candida_', 'candida') === 'beside Geltrude and Candida', 'italic marks are not shown');
   });

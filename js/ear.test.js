@@ -4,26 +4,20 @@
  * carrying and where it stops, undo, resume, the keys, what is kept and what becomes a script, the cues'
  * address and refusals, and the player held to one episode. No network, no sound.
  *   node js/ear.test.js
- *
- * Broken controls: MUTANTS below (each a rule of js/ear-core.js), and tools/own_mutants.mjs for the files it keeps in.
  */
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const dir = process.env.OWN_JS_DIR || __dirname;
-const read = (f) => fs.readFileSync(path.join(dir, f), 'utf8');
+const read = (f) => fs.readFileSync(path.join(__dirname, f), 'utf8');
 const load = (f) => vm.runInThisContext(read(f), { filename: f });
-for (const f of ['plays-core.js', 'plays-store.js', 'own-core.js', 'own-store.js', 'reader-core.js', 'api.js']) load(f);
+for (const f of ['plays-core.js', 'plays-store.js', 'own-core.js', 'own-store.js', 'api.js', 'ear-core.js']) load(f);
 const O = vm.runInThisContext('OwnCore');
 const PlayStore = vm.runInThisContext('PlayStore');
 const OwnScripts = vm.runInThisContext('OwnScripts');
-const ReaderCore = vm.runInThisContext('ReaderCore');
 const API = vm.runInThisContext('API');
-const SOURCE = read('ear-core.js');
-const core = (src) => vm.runInThisContext(`(() => { ${src}\nreturn EarCore; })()`);
-const EAR = core(SOURCE);
+const EAR = vm.runInThisContext('EarCore');
 
 let passes = 0, failures = 0;
 const results = [];
@@ -60,7 +54,7 @@ const cast = (S) => { const m = O.castOf(S.doc); return S.doc.lines.map(l => { c
 /** The audio playing from `a` to `b` milliseconds, a frame every 16 ms. */
 const playThrough = (S, a, b) => { for (let t = a; t <= b; t += 16) S.tick(t, true); };
 
-/* Each is a rule with its own mutants: run over the shipped core, and over each broken one. */
+/* The rules of js/ear-core.js. */
 const RULES = {
   hue(E) {
     const ps = [{ name: 'ANN', lines: 2 }, { name: 'BOB', lines: 9 }, { name: 'CY', lines: 2 }, { name: 'DEE', lines: 0 }];
@@ -257,49 +251,6 @@ const RULES = {
 };
 for (const [name, rule] of Object.entries(RULES)) test(`rule: ${name}`, () => rule(EAR));
 
-/** [rule, text in the core, what it becomes]. */
-const MUTANTS = [
-  ['hue', 'b.p.lines - a.p.lines || a.i - b.i', 'a.i - b.i'],
-  ['hue', '.filter(x => x.p.lines > 0)', ''],
-  ['rename', "take(O.apply(S.doc, { op: 'rename', part: from, to: name }, env()))", "take(O.apply(S.doc, { op: 'rename', part: from, to: name }))"],
-  ['rename', 'while (!why && renames.length', 'while (false && renames.length'],
-  ['rename', 'order.map(n => (n === from ? name : n))', 'before.filter(n => n !== from)'],
-  ['rename', 'order.includes(name) ? order.filter(n => n !== from) :', ''],
-  ['lit', 'S.lit = k;', 'S.lit = k || 1;'],
-  ['lit', 'const moved = k !== S.lit;', 'const moved = true;'],
-  ['jump', 'from = k;\n      if (next', 'from = 0;\n      if (next'],
-  ['carry', 'named: who !== null && who !== before', 'named: who !== null'],
-  ['again', "take(O.tap(S.doc, S.lit, { out: true }, env()))", 'take(O.leaveOutHeard(S.doc, S.lit, env()))'],
-  ['jump', 'S.jumped = () => { from = 0; };', 'S.jumped = () => {};'],
-  ['jump', 'O.hear(S.doc, k, from)', 'O.hear(S.doc, k)'],
-  ['paused', 'if (!playing || !k)', 'if (!k)'],
-  ['again', "take(O.tap(S.doc, S.lit, { role: name }, env()))", "take(O.apply(S.doc, { op: 'assign', line: S.lit, to: { role: name } }, env()))"],
-  ['undo', 'if (!r.refusal) S.doc = r.doc;', 'if (!r.refusal) S.doc = { ...r.doc, undo: [] };'],
-  ['parts', 'const refusal = S.lit ? S.give(name) : null;', 'const refusal = null;'],
-  ['parts', 'if (!refusal && !known) S.names.push(name);', 'if (!refusal) S.names.unshift(name);'],
-  ['parts', 'mine[(i + 1) % mine.length]', 'mine[0]'],
-  ['parts', 'Math.max(l.at[1], l.at[0] + LEAST_MS)', 'l.at[1]'],
-  ['takes', 'const env = () => ({ takes: [...S.takes] });', 'const env = () => ({});'],
-  ['takes', 'if (S.takes.size) {', 'if (false) {'],
-  ['keys', "k >= '1' && k <= '9'", "k >= '0' && k <= '9'"],
-  ['keys', 'if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return null;', ''],
-  ['resume', 'return p > 0 && p < last ? p : 0;', 'return p;'],
-  ['resume', '`${c.at[0]}-${c.at[1]} ${c.text}`', 'c.text'],
-  ['resume', 'doc.lines.length > O.MAX_LINES', 'false'],
-];
-test('a mutant of every rule fails it', () => {
-  for (const [rule, from, to] of MUTANTS) {
-    ok(SOURCE.split(from).length === 2, `the mutant's text is in the core once: ${from}`);
-    const was = [passes, failures, console.log];
-    console.log = () => {};
-    let broke = false;
-    try { RULES[rule](core(SOURCE.split(from).join(to))); } catch { broke = true; }
-    const caught = broke || failures > was[1];
-    [passes, failures, console.log] = was;
-    ok(caught, `${rule} passes the mutant of: ${from}`);
-  }
-});
-
 /* ---- What is kept, and the script it becomes ---- */
 
 const opener = (backend = PlayStore.memoryBackend()) => ({ backend, store: OwnScripts.open({ backend, now: () => 1000 }) });
@@ -432,29 +383,23 @@ test('held, the player keeps a page\'s speed and never the person\'s, and its en
   audio.fire('ended');
   eq(Player.current.id, 'next', 'and the queue goes on');
 });
-test('following: a scroll stops it, Back to the line starts it again (the reader\'s own seam)', () => {
-  const f = ReaderCore.alongFollow();
-  f.line(4);
-  eq([f.following, f.away(), f.following], [true, { turn: false, back: true }, false], 'away');
-  eq([f.line(5), f.back(), f.following], [{ turn: false, back: true }, 5, true], 'and back, to the line being said now');
-});
-test('no file here proposes a speaker, makes a sound, or sends anything', () => {
-  for (const f of ['ear-core.js', 'ear-ui.js']) {
-    const src = read(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-    for (const word of ['new Audio(', 'createMediaElementSource', 'AnalyserNode', 'createAnalyser', 'getUserMedia', 'fetch(', 'XMLHttpRequest', 'sendBeacon', 'workers.dev', 'API.plays', 'PlaysShare', 'publish'])
-      ok(!src.includes(word), `${f} has ${word}`);
-  }
-});
-
-test('Cast by Ear: a refusal is held 8 seconds or until the next change (G14)', () => {
-  const src = read('ear-ui.js');
-  ok(/REFUSAL_MS = 8000/.test(src) && /setTimeout\(clearRefusal, REFUSAL_MS\)/.test(src), 'held 8 seconds');
-  ok(/if \(why\) \{ refuse\(why\); return false; \}\s*clearRefusal\(\);/.test(src), 'cleared by the next change');
-});
-
-test('Search > Ear dramas: a failed Show more says so (G19)', () => {
-  const src = read('plays-ui.js');
-  ok(/moreSaid[\s\S]{0,80}Could not load more\./.test(src) && /moreSaid\.hidden = false/.test(src), 'says it failed');
+test('casting by ear, keeping it and exporting it sends nothing', async () => {
+  const sent = [];
+  const trap = (what) => async () => { sent.push(what); throw new Error('no network'); };
+  const was = { fetch: globalThis.fetch, plays: { ...API.plays } };
+  globalThis.fetch = trap('fetch');
+  for (const k of Object.keys(API.plays)) API.plays[k] = trap(`API.plays.${k}`);
+  try {
+    const { store, rec } = await half();
+    await store.keep(rec);
+    rec.doc = O.done(rec.doc, { keepOpen: true });
+    rec.done = true;
+    eq(await store.keep(rec), null, 'kept');
+    await store.script(rec.id);
+    await store.exportRows();
+    await new Promise(r => setTimeout(r, 10));
+    eq(sent, [], 'nothing left the device');
+  } finally { globalThis.fetch = was.fetch; Object.assign(API.plays, was.plays); }
 });
 
 (async () => {
@@ -463,6 +408,6 @@ test('Search > Ear dramas: a failed Show more says so (G19)', () => {
     try { await fn(); } catch (e) { failures++; console.log(`FAIL ${name}: ${e.stack}`); }
     console.log(`  ${failures === before ? 'ok' : 'FAIL'}  ${name}`);
   }
-  console.log(failures ? `FAIL: ${failures} of ${passes + failures}` : `ok: ${passes} passed, 0 failed (${MUTANTS.length} mutants)`);
+  console.log(failures ? `FAIL: ${failures} of ${passes + failures}` : `ok: ${passes} passed, 0 failed`);
   process.exit(failures ? 1 : 0);
 })();

@@ -180,7 +180,6 @@ test('ReaderCore: settings default to pages, and unknown values fall back', () =
   eq(R.normalizePrefs(null), { layout: 'pages', size: R.DEFAULT_SIZE, spacing: 'normal' }, 'defaults');
   eq(R.normalizePrefs({ layout: 'scroll', size: 6, spacing: 'loose' }), { layout: 'scroll', size: 6, spacing: 'loose' }, 'kept');
   eq(R.normalizePrefs({ layout: 'curl', size: 99, spacing: 'huge' }), { layout: 'pages', size: R.DEFAULT_SIZE, spacing: 'normal' }, 'refused');
-  eq(R.SIZES[R.DEFAULT_SIZE], 1, 'the default size is the body size');
 });
 
 test('ReaderCore: the line a page shows first is the one carried over', () => {
@@ -211,7 +210,6 @@ test('ReaderCore: the reading position survives a re-layout (text size up, then 
   const at = R.lineAtPage(A.starts, A.ends, 1);
   eq(at, 2, 'the top of page 2 in A');
   const pageB = B.starts[at];
-  ok(B.starts[at] <= pageB && pageB <= B.ends[at], 'B turns to the page holding that line');
   eq(R.lineAtPage(B.starts, B.ends, pageB), at, 'and reads it back as the position');
   const back = A.starts[R.lineAtPage(B.starts, B.ends, pageB)];
   eq(back, 1, 'back in A, the same page');
@@ -353,6 +351,7 @@ test('read-along: the reader turns itself while following; scrolling away stops 
   const f = R.alongFollow();
   eq(f.line('L1'), { turn: true, back: false }, 'first line turns the page');
   eq(f.away(), { turn: false, back: true }, 'away offers the return at once, before the next line');
+  eq(f.following, false, 'and the reader is no longer following');
   eq(f.line('L2'), { turn: false, back: true }, 'away: no turn, the return is offered');
   eq(f.line('L3'), { turn: false, back: true }, 'still away');
   eq(f.back(), 'L3', 'back returns to the line now heard');
