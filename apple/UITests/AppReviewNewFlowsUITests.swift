@@ -84,12 +84,13 @@ final class AppReviewNewFlowsUITests: DeviceTestCase {
     /// class code and PIN at the Join field. Signed out, Make a Class asks for the account: the owner confirms
     /// Apple's sheet with Face ID, or the test is skipped. The class it makes is deleted at the end.
     func testClassSeatCards() throws {
-        let app = coldLaunch()
+        // Classes is the last section on Record, under every play in the library, which no run of swipes gets past.
+        // A Form filter (a person's own control) leaves a handful of plays above it.
+        let app = coldLaunch(["APP_PLAY_PICKS": "form=religious"])
         mark("record")
         openTab(app, "Record")
         let make = any(app, "make-class")
         try require(app.textFields["join-field"], app, "Record")
-        // Classes is the last section on Record, under the plays: a long way down on a phone.
         for _ in 0..<30 where !make.isHittable { app.swipeUp(velocity: .fast) }
         try require(make, app, "Make a Class", wait: 5)
         _ = reveal(make, in: app)

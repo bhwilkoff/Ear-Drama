@@ -169,5 +169,8 @@ of the room for each of four lines, and those takes go at the next scratch launc
 until someone enters its passcode at XCTest's "enable automation" prompt. The recordings are screenshots stitched at
 about one frame every 1 to 3 seconds, as November's second clip was.
 
+The class tour starts Record with the Form filter on Religious: Classes is the last section on Record, under all the
+plays, and an unfiltered phone never reaches it. Until Classes moves up, a reviewer meets the same wall.
+
 Not covered by these three, and still wanted by 2.1: account deletion and Report and Block (`AppReviewTourUITests`,
 `AppReviewModerationUITests`).
