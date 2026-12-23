@@ -1371,7 +1371,7 @@ const PlaysCore = (() => {
     role, roleName, isSpeaking, partTitle, linePart, pieceKind, pieceText, CUE_WORDS, cueRows, spokenText, displayName, authorName, authorLine,
     WORDS_PER_MINUTE, voicesOf, minutesOf, castOf, partCountOf, VOICE_BANDS, LENGTH_BANDS, voiceBand, lengthBand, pickList, fnv1a64, todaysPlay, scenePool, todaysScene, openingOf,
     linesFor, speechLineIDs, castParts,
-    PRODUCTION_FORMAT, rangeSpan, scoped, wholeOf, rangeDrifted, dropRange, rangeTitle, sameRange, migrateProduction, productionTooNew,
+    PRODUCTION_FORMAT, now, rangeSpan, scoped, wholeOf, rangeDrifted, dropRange, rangeTitle, sameRange, migrateProduction, productionTooNew,
     newProduction, isEmptyProduction, limitHolders, secondNeedsAccount, madeHereLeads, stateOf, takeById, chosenTake, usableTake, takesFor, addTake, choose, unusedTakes, soundTakeIDs, discardUnused, deleteTake,
     fingerprint, mixFileName, stableStringify,
     Refusal, order, next, settle, take, putDown, leaveSilent, missingLines, missingSpeech, needsRetake, isComplete,

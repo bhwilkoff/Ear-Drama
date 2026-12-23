@@ -43,6 +43,9 @@ class UserStore private constructor(private val connection: SQLiteConnection, pr
     val changes: StateFlow<Int> = _changes
 
     companion object {
+        /** A play someone made (`drama:`, `mix:`) keeps its place here: it is not an episode, so it is never history or sent. */
+        private const val EPISODE = "episode_id NOT LIKE 'drama:%' AND episode_id NOT LIKE 'mix:%'"
+
         /** An episode this close to its end counts as finished. */
         const val FINISHED_WITHIN_MS = 30_000L
 
@@ -134,18 +137,19 @@ class UserStore private constructor(private val connection: SQLiteConnection, pr
 
     /** §5 `continueListening`: in progress, most recent first. */
     suspend fun inProgress(limit: Int = 20): List<Progress> = read {
-        select("WHERE finished = 0 AND position_ms > 0 AND deleted = 0 ORDER BY updated_at DESC LIMIT $limit")
+        select("WHERE finished = 0 AND position_ms > 0 AND deleted = 0 AND $EPISODE ORDER BY updated_at DESC LIMIT $limit")
     }
 
     suspend fun finished(limit: Int = 100): List<Progress> = read {
-        select("WHERE finished = 1 AND deleted = 0 ORDER BY updated_at DESC LIMIT $limit")
+        select("WHERE finished = 1 AND deleted = 0 AND $EPISODE ORDER BY updated_at DESC LIMIT $limit")
     }
 
     /** The rows to upload: those changed here since the last upload, or every row when [all] (the merge). */
     suspend fun localChanges(all: Boolean, after: Long = 0L): LocalChanges = read {
         val where = if (all) (if (after > 0) " WHERE updated_at > $after" else "") else " WHERE dirty = 1"
+        val episodes = if (where.isEmpty()) " WHERE $EPISODE" else "$where AND $EPISODE"
         val history = connection.prepare(
-            "SELECT episode_id, position_ms, duration_ms, finished, deleted, updated_at FROM progress$where",
+            "SELECT episode_id, position_ms, duration_ms, finished, deleted, updated_at FROM progress$episodes",
         ).use { stmt ->
             buildList {
                 while (stmt.step()) {
@@ -168,6 +172,16 @@ class UserStore private constructor(private val connection: SQLiteConnection, pr
         }
         val queue = readQueue()?.takeIf { if (all) after == 0L || it.updatedAt > after else it.dirty }?.let { QueueState(it.items, it.updatedAt) }
         LocalChanges(history, follows, queue)
+    }
+
+    /**
+     * Before a merge into another account (Decision 099): rows from before the sign-out are no longer owed to anyone, so a
+     * later ordinary push cannot send them.
+     */
+    suspend fun leaveBehind(upTo: Long) = read {
+        for (table in listOf("progress", "follows", "queue_state")) {
+            connection.execSQL("UPDATE $table SET dirty = 0 WHERE updated_at <= $upTo")
+        }
     }
 
     /** After an upload: rows not written again since [sent] was read are clean. */

@@ -89,9 +89,22 @@ describe("last write wins", () => {
     await new Promise((r) => setTimeout(r, 5));
     // Another device uploads late, carrying a stamp older than the last read.
     await put(s, { history: [{ episode_id: EP2, position: 7, updated_at: old + 1 }] });
-    const next = await read(s, first.server_time + 1);
+    // server_time trails the read by the overlap; step past it so only what landed after the read counts.
+    const next = await read(s, first.server_time + READ_OVERLAP_MS + 1);
     expect(next.history.map((h) => h.episode_id)).toEqual([EP2]);
     expect(next.queue).toBeNull();
+  });
+
+  // MEASURES (function): a change another device saved during a read still reaches this one
+  // IF RED (2): fix before merging; a place or a queue change is lost between devices
+  // SEEN RED: worker/src/sync.js: `Math.max(0, now - READ_OVERLAP_MS)` -> `now`
+  it("a write stamped before a read but committed after it still arrives on the next one", async () => {
+    const s = await signIn("race-1");
+    const stampedAt = Date.now() - 50;
+    const first = await read(s);
+    await put(s, { history: [{ episode_id: EP, position: 3, updated_at: stampedAt }] });
+    await env.DB.prepare("UPDATE history SET changed_at = ?1 WHERE episode_id = ?2").bind(stampedAt, EP).run();
+    expect((await read(s, first.server_time)).history.map((h) => h.episode_id)).toEqual([EP]);
   });
 
   it("one account cannot read another's rows", async () => {

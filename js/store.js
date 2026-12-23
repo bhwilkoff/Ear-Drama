@@ -76,12 +76,13 @@ const Store = (() => {
   function resumeAt(id, length) {
     const p = position(id);
     if (!p || !p.d) return 0;
-    if (length > 0 && p.t >= length * 0.95) return 0;
+    if (p.f || (length > 0 && p.t >= length * 0.95)) return 0;
     return p.t >= 10 && p.t < p.d * 0.95 ? p.t : 0;
   }
   function positions() { return read(KEYS.positions, {}); }
   function progress(id) {
     const p = position(id);
+    if (p && p.f) return 1;
     return p && p.d ? Math.min(1, p.t / p.d) : 0;
   }
 
@@ -188,7 +189,7 @@ const Store = (() => {
       const p = pos[id];
       const t = p ? Math.max(0, p.t || 0) : 0;
       const d = p && p.d ? p.d : null;
-      return { episode_id: id, position: t, duration: d, finished: !!(d && t >= d * 0.95), deleted: false,
+      return { episode_id: id, position: t, duration: d, finished: !!((p && p.f) || (d && t >= d * 0.95)), deleted: false,
                updated_at: st.at };
     });
     const followRows = pick(s.f).map(k => ({ series_id: k, following: !!s.f[k].on, updated_at: s.f[k].at }));
@@ -205,6 +206,17 @@ const Store = (() => {
     (up.history || []).forEach(r => { const st = s.h[r.episode_id]; if (st && st.at === r.updated_at) st.dirty = 0; });
     (up.follows || []).forEach(r => { const st = s.f[r.series_id]; if (st && st.at === r.updated_at) st.dirty = 0; });
     if (up.queue && s.q && s.q.at === up.queue.updated_at) s.q.dirty = 0;
+    saveStamps(s);
+  }
+
+  /**
+   * After the merge the account's queue holds this device's episodes too (Worker), at a stamp that can equal or trail
+   * this device's. Unless the queue changed here meanwhile, the next read's queue is taken whole.
+   */
+  function yieldQueue(up) {
+    const s = stamps();
+    if (!up.queue || !s.q || s.q.at !== up.queue.updated_at) return;
+    s.q = { at: 1, dirty: 0 };
     saveStamps(s);
   }
 
@@ -239,7 +251,8 @@ const Store = (() => {
         s.h[id] = { at: r.updated_at, del: 1, dirty: 0 };
         continue;
       }
-      pos[id] = { t: Math.floor(r.position || 0), d: Math.floor(r.duration || 0), at: r.updated_at };
+      // Another device's "finished" is kept and sent back as it came: Android stores a finished episode at position 0.
+      pos[id] = { t: Math.floor(r.position || 0), d: Math.floor(r.duration || 0), at: r.updated_at, ...(r.finished ? { f: 1 } : {}) };
       hist = hist.filter(x => x.id !== id);
       hist.push(old ? { ...old, at: Math.max(old.at || 0, r.updated_at) } : { id, at: r.updated_at });
       s.h[id] = { at: r.updated_at, del: 0, dirty: 0 };
@@ -385,5 +398,5 @@ const Store = (() => {
 
   return { position, positions, savePosition, resumeAt, progress, history, addHistory, clearHistory, inProgress,
            queue, enqueue, dequeue, moveInQueue, inQueue, follows, isFollowing, toggleFollow, rate, setRate, recorderMode, setRecorderMode,
-           onChange, card, syncUpload, markSynced, hasPending, applyRemote, stubs, markGone, listed, fillCards, forgetSync, clearListening, forward };
+           onChange, card, syncUpload, markSynced, yieldQueue, hasPending, applyRemote, stubs, markGone, listed, fillCards, forgetSync, clearListening, forward };
 })();

@@ -63,6 +63,7 @@ final class AccountStore {
             lastSync = defaults.object(forKey: Key.lastSync) as? Date
         } else {
             status = .signedOut
+            rememberEndedSession()
         }
         if status != .unavailable, let draw = LaunchDoors.current.accountDraw {
             status = .signedOut
@@ -129,15 +130,23 @@ final class AccountStore {
     /// Merge once after sign-in, then upload what changed here, then read what
     /// changed elsewhere since the last read. One sync at a time.
     func sync() async {
-        guard isSignedIn, !isWorking, let session = api.storedSession() else { return }
+        guard isSignedIn, !isWorking else { return }
+        // Another call (a play's) found the session over and cleared it.
+        guard let session = api.storedSession() else { return rememberEndedSession() }
         isWorking = true
         defer { isWorking = false }
         do {
             var merged = false
             if defaults.string(forKey: Key.merged) != session.userId {
-                try await upload(all: true, after: Self.mergeAfter(kept: defaults.string(forKey: Key.keptFor),
-                                                                     signedOutAt: defaults.object(forKey: Key.signedOutAt) as? Date,
-                                                                     signingIn: session.userId))
+                let after = Self.mergeAfter(kept: defaults.string(forKey: Key.keptFor),
+                                            signedOutAt: defaults.object(forKey: Key.signedOutAt) as? Date,
+                                            signingIn: session.userId)
+                if let after {
+                    history.leaveBehind(upTo: after)
+                    follows.leaveBehind(upTo: after)
+                    queue.leaveBehind(upTo: after)
+                }
+                try await upload(all: true, after: after)
                 defaults.removeObject(forKey: Key.keptFor)
                 defaults.removeObject(forKey: Key.signedOutAt)
                 defaults.set(session.userId, forKey: Key.merged)
@@ -160,6 +169,7 @@ final class AccountStore {
             defaults.set(now, forKey: Key.lastSync)
             lastError = nil
         } catch WorkerError.sessionEnded {
+            rememberEndedSession()
             forgetAccountState()
             status = .signedOut
             lastError = WorkerError.sessionEnded.message
@@ -262,6 +272,14 @@ final class AccountStore {
         guard let session = api.storedSession(), session.provider == .apple, let user = session.appleUserId else { return }
         let state = try? await ASAuthorizationAppleIDProvider().credentialState(forUserID: user)
         if state == .revoked || state == .notFound { await signOut() }
+    }
+
+    /// A session that ends by itself leaves the record a sign-out with Keep does (Decision 099), so the next account
+    /// gets no older rows. `merged` outlives only such an end: sign-out and deletion remove it.
+    private func rememberEndedSession() {
+        guard let user = defaults.string(forKey: Key.merged), defaults.string(forKey: Key.keptFor) != user else { return }
+        defaults.set(user, forKey: Key.keptFor)
+        defaults.set(Date(), forKey: Key.signedOutAt)
     }
 
     private func forgetAccountState() {

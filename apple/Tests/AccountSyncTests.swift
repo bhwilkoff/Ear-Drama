@@ -331,6 +331,31 @@ struct AccountSyncTests {
         #expect(defaults.object(forKey: "account.signedOutAt") as? Date != nil)
     }
 
+    // MEASURES (feature): one person's listening never reaches the next account
+    // IF RED (3): stop the release
+    // SEEN RED: apple/Core/Account/AccountStore.swift: `history.leaveBehind(upTo: after)` -> `_ = after`
+    @Test func whatAnotherAccountLeftBehindIsNeverSentLater() async throws {
+        let history = ListeningHistory(defaults: defaults)
+        history.record("suspense|1948-03-11", position: 612, duration: 1795, now: Date(timeIntervalSince1970: 100))
+        defaults.set("someone-else", forKey: "account.keptFor")
+        defaults.set(Date(timeIntervalSince1970: 500), forKey: "account.signedOutAt")
+        let store = makeStore(history: history)
+        await store.signIn(provider: .apple, idToken: "identity", nonce: "raw-nonce", appleUserID: "apple-user")
+        await store.sync()
+        #expect(worker.count("PUT", "/v1/sync") == 0)
+        #expect(history.pending.isEmpty)
+    }
+
+    // MEASURES (feature): an expired sign-in does not hand its history to the next account
+    // IF RED (3): stop the release
+    // SEEN RED: apple/Core/Account/AccountStore.swift: `defaults.string(forKey: Key.keptFor) != user` -> `defaults.string(forKey: Key.keptFor) == user`
+    @Test func aSessionThatEndedByItselfIsRememberedAsThatAccounts() {
+        defaults.set("u1", forKey: "account.mergedUser")
+        _ = makeStore(history: ListeningHistory(defaults: defaults))
+        #expect(defaults.string(forKey: "account.keptFor") == "u1")
+        #expect(defaults.object(forKey: "account.signedOutAt") as? Date != nil)
+    }
+
     /// The break: a merge that sends everything to whichever account signs in next.
     @Test func keptListeningGoesOnlyToTheSameAccount() {
         let at = Date(timeIntervalSince1970: 500)
