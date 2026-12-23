@@ -117,8 +117,8 @@ class CatalogQueriesTest {
 
     @Test fun `search treats FTS syntax as words`() = runBlocking {
         db.search("\"NEAR(\" OR *")
-        db.search("sorry AND")
-        Unit
+        // Typed as an operator, OR would find both recordings; as a word, no one record holds all three.
+        assertTrue(db.search("sorry OR banquo").isEmpty)
     }
 
     @Test fun `shelves apply recommendAnd and search does not`() = runBlocking {

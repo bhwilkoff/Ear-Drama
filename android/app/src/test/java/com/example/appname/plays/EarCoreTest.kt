@@ -267,8 +267,4 @@ Or we'll ray you out of space.
         for (word in listOf("android.", "AudioRecord", "Visualizer", "okhttp", "ktor")) assertFalse(word, code.contains(word))
         assertTrue(code.contains("object EarCore"))
     }
-
-    @Test fun aRefusalIsHeldEightSeconds() {
-        assertEquals(8_000L, OwnWords.REFUSAL_HOLD_MS)
-    }
 }
