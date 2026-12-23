@@ -348,7 +348,11 @@ read every frame before attaching (memory "Read audit frames myself").
 | Apple TV (lease `atv`, "Ben Bedroom") | `tools/atv_shot.sh atv <png>` (refuses a stale frame; asks the TV if it is on first, wake freely per memory "Wake any device") ; doors via `tools/tv_screenshots.sh` |
 | Mac | `tools/mac-shotset.sh` with `tools/mac_window_shot.swift`: window-id only, never full screen |
 
-### The new tours to write (none exists)
+### The new tours
+
+**2026-12-23:** joining a reading, the class with seat cards and a finished recording are written and run from
+`tools/review_tour.py` (`APP-REVIEW-RECORDING.md`, "The 1.3 tours"). The list below is the fuller plan.
+
 One XCUITest per flow, each printing `TOUR-MARK` lines the cutter uses (the pattern is `AppReviewTourUITests.swift:6-10`):
 1. **Join and the microphone check** (Record, Join field with a reading code, a take; the check sheet with a moving level).
 2. **Parts at once** (two clients: the agent's web client on the Pixel's Chrome or the iPad; Take Part, Put Down).
