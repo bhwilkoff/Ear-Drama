@@ -1,0 +1,185 @@
+{
+  "name": "Ear Drama",
+  "home": "../",
+  "icon": "icon.png",
+  "line": "Old radio drama to hear, and new ones to make.",
+  "line_source": {
+    "file": "docs/store/play/en-US/short_description.txt",
+    "says": "Old radio drama to hear, and new ones to make."
+  },
+  "theme": {
+    "display": "\"Big Shoulders\", \"Arial Narrow\", sans-serif",
+    "body": "\"Public Sans\", system-ui, sans-serif",
+    "stylesheets": [
+      "fonts.css"
+    ],
+    "light": {
+      "bg": "#FFFFFF",
+      "ink": "#131316",
+      "muted": "#5C5C66",
+      "rule": "#D8D8DD",
+      "accent": "#0B6E99"
+    },
+    "dark": {
+      "bg": "#0F0F11",
+      "ink": "#F2F2F4",
+      "muted": "#C4C4CC",
+      "rule": "#34343A",
+      "accent": "#6CC0E0"
+    },
+    "radius": "10px"
+  },
+  "links": [
+    {
+      "label": "Listen on the web",
+      "url": "https://eardrama.org/",
+      "source": {
+        "file": "CNAME",
+        "says": "eardrama.org"
+      }
+    },
+    {
+      "label": "App Store",
+      "url": "https://apps.apple.com/us/app/ear-drama/id6826401568",
+      "source": {
+        "url": "https://apps.apple.com/us/app/ear-drama/id6826401568"
+      }
+    },
+    {
+      "label": "Google Play",
+      "url": "https://play.google.com/store/apps/details?id=app.eardrama",
+      "source": {
+        "url": "https://play.google.com/store/apps/details?id=app.eardrama"
+      }
+    }
+  ],
+  "about_from": "From the store listing.",
+  "about": [
+    {
+      "heading": "Listen",
+      "items": [
+        "More than 60,000 old radio dramas from the Internet Archive.",
+        "Search by title, person, or date, and filter by genre, decade, and network.",
+        "On the Air plays a broadcast evening at the hour it aired, and says where a program does not survive.",
+        "A sleep timer that ends with the episode or fades out, and downloads for the car or a flight."
+      ],
+      "source": {
+        "file": "docs/store/play/en-US/full_description.txt",
+        "says": [
+          "More than 60,000 old radio dramas",
+          "Search by title, person or date",
+          "Filter by genre, decade and network",
+          "On the Air plays a broadcast evening at the hour it aired",
+          "A sleep timer that ends with the episode or fades out"
+        ]
+      }
+    },
+    {
+      "heading": "Make",
+      "items": [
+        "More than 1,100 stage plays in a script reader made for performers.",
+        "Record your part line by line, and hear it in the scene.",
+        "A device voice reads any part not yet recorded, so you can rehearse alone.",
+        "Friends each record their own part on their own device, and the play comes together as one ear drama.",
+        "Teachers can make a class and cast the students."
+      ],
+      "source": {
+        "file": "docs/store/play/en-US/full_description.txt",
+        "says": [
+          "More than 1,100 stage plays",
+          "Record your part line by line",
+          "a device voice reads it",
+          "each person records their own part on their own device",
+          "Teachers can make a class"
+        ]
+      }
+    }
+  ],
+  "facts": [
+    {
+      "label": "Platforms",
+      "value": "Web, iPhone, iPad, Mac, Apple TV, and Android",
+      "source": {
+        "url": "https://apps.apple.com/us/app/ear-drama/id6826401568"
+      }
+    },
+    {
+      "label": "Price",
+      "value": "Free, with no ads",
+      "source": {
+        "file": "docs/store/play/en-US/full_description.txt",
+        "says": "It is free. There are no ads."
+      }
+    },
+    {
+      "label": "Account",
+      "value": "Not needed; signing in is optional",
+      "source": {
+        "file": "docs/store/play/en-US/full_description.txt",
+        "says": "You do not need an account, and signing in is optional."
+      }
+    },
+    {
+      "label": "Maker",
+      "value": "Learning is Change, Inc.",
+      "source": {
+        "url": "https://apps.apple.com/us/app/ear-drama/id6826401568"
+      }
+    },
+    {
+      "label": "First on the App Store",
+      "value": "November 2026",
+      "source": {
+        "url": "https://apps.apple.com/us/app/ear-drama/id6826401568"
+      }
+    },
+    {
+      "label": "Removal requests",
+      "value": "eardrama.org/takedown",
+      "source": {
+        "file": "docs/store/play/en-US/full_description.txt",
+        "says": "eardrama.org/takedown"
+      },
+      "url": "https://eardrama.org/takedown/"
+    },
+    {
+      "label": "Contact",
+      "value": "support@eardrama.org",
+      "source": {
+        "file": "support/index.html",
+        "says": "support@eardrama.org"
+      },
+      "url": "mailto:support@eardrama.org"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "shots/iphone-1.jpg",
+      "alt": "Hear old radio, make new drama: the home screen and the script list"
+    },
+    {
+      "src": "shots/iphone-2.jpg",
+      "alt": "A radio episode playing beside a script ready to record"
+    },
+    {
+      "src": "shots/iphone-3.jpg",
+      "alt": "A series page for Yours Truly Johnny Dollar beside a Hamlet script"
+    },
+    {
+      "src": "shots/iphone-4.jpg",
+      "alt": "Rehearsing The Philanderer with device voices"
+    },
+    {
+      "src": "shots/iphone-5.jpg",
+      "alt": "The radio stations list, a rebuilt evening from 1942"
+    },
+    {
+      "src": "shots/iphone-6.jpg",
+      "alt": "Following a part line by line in a script"
+    },
+    {
+      "src": "shots/iphone-7.jpg",
+      "alt": "The sleep timer choices"
+    }
+  ]
+}
