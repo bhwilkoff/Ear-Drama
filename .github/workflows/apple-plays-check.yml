@@ -13,8 +13,8 @@ name: Apple plays check
 # the named M4A, the determinate Mixing bar, a made file through the one AudioPlayer, and "the recording is on {name}'s device".
 
 on:
-  push:
-    paths: ['apple/Core/Plays/MicWatch.swift', 'apple/Core/Plays/RecordingSession.swift', 'apple/Core/Plays/LiveAudio.swift', 'apple/Core/Plays/ScriptReading.swift', 'apple/Tests/ScriptReadingTests.swift',
+  pull_request:
+    paths: &apple ['apple/Core/Plays/MicWatch.swift', 'apple/Core/Plays/RecordingSession.swift', 'apple/Core/Plays/LiveAudio.swift', 'apple/Core/Plays/ScriptReading.swift', 'apple/Tests/ScriptReadingTests.swift',
             'apple/Core/Plays/PlayAudioMath.swift', 'apple/Core/Plays/ReadRecord.swift', 'apple/Core/Plays/RelayAcrossTime.swift',
             'apple/Tests/MicWatchTests.swift', 'apple/Tests/PlaysTests.swift', 'apple/Tests/ReadRecordTests.swift',
             'apple/Tests/FoldContinuityTests.swift', 'apple/Core/Plays/JoinCore.swift', 'apple/Tests/JoinCoreTests.swift',
@@ -42,18 +42,31 @@ on:
             'apple/Core/Downloads/RadioDownload.swift', 'apple/Tests/HomeSnapshotTests.swift', 'apple/Tests/RadioDownloadTests.swift',
             'apple/Core/Plays/PlayScript.swift', 'apple/Tests/VoiceCastTests.swift', 'apple/Core/Catalog/GrammarRules.swift', 'apple/Tests/HomeBrowseRulesTests.swift',
             '.github/workflows/apple-plays-check.yml']
+  push:
+    branches: [main]
+    paths: *apple
   workflow_dispatch:
 
+permissions:
+  contents: read
+  actions: read          # once per change: the pull request's run
+  pull-requests: read    # once per change: which pull request made a main commit
+
+# Main runs do not share a group: a merge that skips the Mac must not cancel a direct push's build.
 concurrency:
-  group: apple-plays-check-${{ github.ref }}
+  group: apple-plays-check-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
   cancel-in-progress: true
 
 jobs:
   runner:
     uses: bhwilkoff/UniversalAppTemplate/.github/workflows/reusable-apple-runner.yml@main
 
+  once:
+    uses: bhwilkoff/UniversalAppTemplate/.github/workflows/reusable-apple-once.yml@main
+
   test:
-    needs: runner
+    needs: [runner, once]
+    if: ${{ !cancelled() && needs.runner.result == 'success' && needs.once.outputs.build != 'false' }}
     runs-on: ${{ needs.runner.outputs.label }}
     timeout-minutes: 75
     steps:
