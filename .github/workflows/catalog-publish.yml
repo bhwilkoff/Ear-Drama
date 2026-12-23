@@ -275,6 +275,11 @@ jobs:
           PROJECTION=out/publish/ear-drama.sqlite SOURCE=out/radio-catalog.sqlite python3 tests/test_singles.py
           PROJECTION=out/publish/ear-drama.sqlite SOURCE=out/radio-catalog.sqlite python3 tests/test_p13_audit.py
           PROJECTION=out/publish/ear-drama.sqlite SOURCE=out/radio-catalog.sqlite python3 tests/test_p14_audit.py
+          # Their real-catalog blocks skip in run_all.sh, before a projection exists. Here a skip is a failure.
+          for t in arcs listen_shelves evenings; do
+            PROJECTION=out/publish/ear-drama.sqlite WEB_PROJECTION=out/web python3 tests/test_$t.py | tee ../out/$t.log
+            if grep -q 'SKIP  real' ../out/$t.log; then echo "::error::test_$t skipped its real-catalog checks"; exit 1; fi
+          done
 
       - name: Restore the measured evenings (radiologs-latest)
         id: radiologs

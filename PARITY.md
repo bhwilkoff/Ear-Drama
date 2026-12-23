@@ -28,7 +28,7 @@ recurring audit finding is parity that lands on new platforms without
 returning to the platform it started on.
 
 > **Last audit: 2026-10-28 (batch P1)**: every cell checked against the code
-> on main and the device evidence in `AUTONOMOUS_PROGRESS.md` (ticks 86 to
+> on main and the device evidence in `docs/progress/AUTONOMOUS_PROGRESS.md` (ticks 86 to
 > 98). ✅ now means seen working on a device, and the cell names the test and
 > date. iOS cells covered by the iPhone 12 tap tier (`apple/UITests`, 17/17 on
 > 2026-10-28, tick 97) read ✅; ✅ cells without device evidence (Universal
