@@ -426,7 +426,7 @@ owner's go-ahead on intent** (the standing auto-mode rule on `appstore-build.yml
    the build it carries. The tool's success message is not evidence (`APPLE-SUBMISSION-CLI.md:36`).
 
 Alternative, one dispatch each for what 3 to 8 do: `gh workflow run appstore-build.yml -f platform=ios -f submit=true
--f notes="$(cat docs/store/whats-new-1.3.txt)"` submits as soon as the build is VALID (`appstore-build.yml:196-211`),
+-f notes="$(cat docs/store/whats-new-1.3.txt)"` submits as soon as the build is VALID (`appstore-build.yml:190-201`),
 but it runs before `asc_listing.py` has set the notes, rating and attachment, so use it only for a version that already
 carries them.
 
