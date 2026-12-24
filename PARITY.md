@@ -372,7 +372,7 @@ contract is `docs/CATALOG-CONTRACT.md`.
 | `ear-drama-seed.sqlite` | first launch offline (clean only) | bundled at build time from `catalog/out/publish-clean` | iOS, macOS, tvOS, Android |
 | `/data/` (index, series, shards, days) | the web projection | GitHub Pages, deployed by `catalog-publish.yml` | web |
 | `series.network` (+ `network_source`) | one primary network per series for the label's rim (Decision 081, contract §3.3) | the projection's `series` table; the web's `index/series.json` `network` and each series page's `network` / `networkSource` (`networkSource` is not read anywhere in `apple/`; audit 2026-12-03) | web: the label's rim (Round 3 V3, from the next catalog cut); Apple, Android: the label's rim (Round 3 V4, `LabelSpec`; was ⏳ after V4 merged) |
-| `loudness-latest` | loudness measurements | Release asset, `catalog-loudness.yml` | the projection build only |
+| `loudness-latest` | loudness measurements | Release asset, frozen (Decision 067) | the projection build only |
 | Worker + D1 | accounts, sync, shared plays | 🚧 deployed: `GET /v1/health` answers `{"ok":true}` and `/v1/rooms/x` answers `bad_code` at the `js/config.js` address (D4 audit, 2026-10-30); SCRATCHPAD lists the Worker and D1 as done. Whether D1 holds its schema and whether any client has signed in is not seen | every client |
 
 ---
