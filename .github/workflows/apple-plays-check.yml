@@ -18,7 +18,9 @@ on:
   push:
     branches: [main]
     paths: *apple
-  workflow_dispatch:
+  schedule:
+    - cron: '23 9 * * 0'   # Sundays: every mutant, whatever changed
+  workflow_dispatch:       # every mutant too
 
 permissions:
   contents: read
@@ -59,10 +61,33 @@ jobs:
         if: failure()
         run: grep -E "✘|Expectation failed|recorded an issue|error:" test.log | grep -v "CoreData\|XPC\|linkd" | head -40 || true
       # Applied to the checkout only, never committed. The first is the code as it was before the audit.
+      # A mutant costs about a minute of one of five Macs, so a pull request or push runs only those whose guarded
+      # file, suite, golden, or line here changed. The weekly and manual runs, and any doubt, run them all.
       - name: Negative controls (each mutant must fail its suite)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
+          ALL=1
+          if [ -n "$BASE" ] && git fetch -q --depth=1 origin "$BASE" \
+             && git diff --name-only "$BASE" HEAD > "$RUNNER_TEMP/changed.txt" \
+             && git diff "$BASE" HEAD -- .github/workflows/apple-plays-check.yml > "$RUNNER_TEMP/workflow.diff"; then ALL=0; fi
+          ran=0; skipped=0
+          guards_changed() {   # file, sed, suite
+            [ "$ALL" = 1 ] && return 0
+            grep -qxF "$1" "$RUNNER_TEMP/changed.txt" && return 0
+            grep '^+' "$RUNNER_TEMP/workflow.diff" | grep -qF -- "$1 '$2' $3" && return 0
+            for T in $(grep -lE "(struct|class) $3([^A-Za-z0-9_]|\$)" apple/Tests/*.swift); do
+              grep -qxF "$T" "$RUNNER_TEMP/changed.txt" && return 0
+              for G in $(grep '^catalog/tests/golden/' "$RUNNER_TEMP/changed.txt"); do
+                grep -qF "$(basename "$G" .json)" "$T" && return 0
+              done
+            done
+            return 1
+          }
           run_mutant() {
             F="$1"; M="$2"; SUITE="$3"
+            if ! guards_changed "$F" "$M" "$SUITE"; then skipped=$((skipped+1)); return 0; fi
+            ran=$((ran+1))
             cp "$F" "$RUNNER_TEMP/keep.swift"
             sed -i '' "$M" "$F"
             if cmp -s "$F" "$RUNNER_TEMP/keep.swift"; then echo "::error::mutant $M did not apply"; exit 1; fi
@@ -137,3 +162,4 @@ jobs:
           # ga:G29: a voice preview passes over a blank first line; ga:G30: Not a Part names its line count.
           run_mutant apple/Core/Plays/PlayScript.swift 's#where !line.spokenText.isEmpty ##' VoicePreviewLineTests
           run_mutant apple/Core/Plays/OwnStore.swift 's#static func notAPart(lines n: Int) -> String { n > 1 ?#static func notAPart(lines n: Int) -> String { n > 99 ?#' NotAPartWordsTests
+          echo "mutants: $ran run, $skipped skipped (nothing they guard changed)"
