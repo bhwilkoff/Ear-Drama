@@ -1,0 +1,49 @@
+{
+ "_": "Ear Drama's Pulse reading (docs/PRODUCT-PULSE.md). Credentials never go in this file.",
+ "product": {
+  "name": "Ear Drama",
+  "site": "https://eardrama.org",
+  "timezone": "America/Denver",
+  "repo": "bhwilkoff/Ear-Drama",
+  "ownerLogins": [
+   "bhwilkoff"
+  ],
+  "deployWorkflow": "site-deploy.yml"
+ },
+ "apple": {
+  "appStoreId": "6826401568",
+  "platforms": [
+   "TV_OS",
+   "IOS",
+   "MAC_OS"
+  ]
+ },
+ "play": {
+  "package": "app.eardrama",
+  "stackMarker": "app.eardrama"
+ },
+ "mentions": {
+  "strict": [
+   "eardrama.org",
+   "eardrama"
+  ],
+  "loose": "ear drama",
+  "corroborate": [
+   "apple tv",
+   "tvos",
+   "roku",
+   "fire tv",
+   "android tv",
+   "app store",
+   "google play",
+   "sideload",
+   "old-time radio",
+   "radio drama"
+  ],
+  "query": "eardrama"
+ },
+ "search": {
+  "site": "sc-domain:eardrama.org",
+  "pagePattern": ""
+ }
+}
