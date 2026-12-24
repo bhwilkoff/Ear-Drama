@@ -4,6 +4,9 @@
 The publish shell is `bash -eo pipefail` and the step's folder is catalog/, where only out/ exists: a log written
 anywhere else fails every publish, and nothing before the daily run says so.
 """
+# MEASURES (function): the daily catalog publish goes through when its real-catalog checks pass, and stops otherwise
+# IF RED (3): stop the merge; the published catalog would freeze, or ship unchecked
+# SEEN RED: .github/workflows/catalog-publish.yml: `tee out/$t.log` -> `tee ../out/$t.log`
 import os
 import re
 import subprocess
@@ -35,15 +38,7 @@ def run(stub):
                               capture_output=True, text=True, timeout=60).returncode
 
 
-# MEASURES (function): the daily catalog publish goes through when its real-catalog checks pass, and stops otherwise
-# IF RED (3): stop the merge; the published catalog would freeze, or ship unchecked
-# SEEN RED: .github/workflows/catalog-publish.yml: `tee out/$t.log` -> `tee ../out/$t.log`
-def test_publish_gates():
-    assert run("echo '12/12 passed'") == 0, "passing suites must not stop the publish"
-    assert run("echo 'SKIP  real catalog: no projection'") != 0, "a skipped real-catalog check must stop it"
-    assert run("echo '11/12 passed'; exit 1") != 0, "a failing suite must stop it"
-
-
-if __name__ == "__main__":
-    test_publish_gates()
-    print("publish gates: ok")
+assert run("echo '12/12 passed'") == 0, "passing suites must not stop the publish"
+assert run("echo 'SKIP  real catalog: no projection'") != 0, "a skipped real-catalog check must stop it"
+assert run("echo '11/12 passed'; exit 1") != 0, "a failing suite must stop it"
+print("publish gates: ok")
