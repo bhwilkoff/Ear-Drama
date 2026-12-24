@@ -44,6 +44,11 @@ final class AppReviewNewFlowsUITests: DeviceTestCase {
     }
 
     /// Recording 1: a second person joins the reading from the Join field, with no account.
+    // NOT SEEN RED YET: the break below has not been run; it needs a tour build on a bench iPhone.
+    // MEASURES (feature): a second person joins a reading by typing its code in the Join field, with no account
+    // IF RED (2): fix before merging; readers could not join
+    // SEEN RED: apple/Shared/JoinField.swift: `Button("Join") { go() }` -> `Button("Join") { }`
+    // RUN: python3 tools/review_tour.py run <tour-build>/Products --test testJoinReading --env APPREVIEW_ROOM=<code from `review_tour.py host`>
     func testJoinReading() throws {
         let code = environment["APPREVIEW_ROOM"] ?? ""
         if code.isEmpty { throw XCTSkip("APPREVIEW_ROOM: the code `review_tour.py host` prints") }
@@ -105,6 +110,11 @@ final class AppReviewNewFlowsUITests: DeviceTestCase {
     /// Recording 2: a teacher makes a class, adds two names, prints the seat cards; a student takes a seat with the
     /// class code and PIN at the Join field. Signed out, Make a Class asks for the account: the owner confirms
     /// Apple's sheet with Face ID, or the test is skipped. The class it makes is deleted at the end.
+    // NOT SEEN RED YET: the break below has not been run; it needs a tour build on a bench iPhone.
+    // MEASURES (feature): a teacher makes a class, adds names, gets seat cards with each student's PIN, and is shown the class code
+    // IF RED (2): fix before merging; a class could not hand out its seats
+    // SEEN RED: apple/Shared/ReadViews.swift: `cardsPage = SeatCardsPage(className: r.class.name, code: r.class.code, cards: r.cards)` -> `cardsPage = nil`
+    // RUN: python3 tools/review_tour.py run <tour-build>/Products --test testClassSeatCards (the owner confirms Apple's sign-in sheet)
     func testClassSeatCards() throws {
         let app = coldLaunch()
         mark("record")
@@ -220,6 +230,11 @@ final class AppReviewNewFlowsUITests: DeviceTestCase {
     /// Recording 3: a four-line script typed in, recorded by two parts, then Recorded with Play, Share and Save a
     /// Copy. APP_SCRATCH keeps the script and its takes apart from the device's own; they go at the next launch.
     /// Share and Save a Copy are shown and not pressed (the share sheet names the owner's contacts).
+    // NOT SEEN RED YET: the break below has not been run; it needs a tour build on a bench iPhone.
+    // MEASURES (feature): once both parts of a typed script are recorded, it reads Recorded and leads with Play
+    // IF RED (2): fix before merging; a finished recording could not be played
+    // SEEN RED: apple/Shared/RecordedBlock.swift: `.accessibilityIdentifier("recorded-play")` -> ``
+    // RUN: python3 tools/review_tour.py run <tour-build>/Products --test testFinishedRecording
     func testFinishedRecording() throws {
         let app = coldLaunch(["APP_SCRATCH": "1"])
         mark("record")
