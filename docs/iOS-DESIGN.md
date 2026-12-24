@@ -589,7 +589,7 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   speech line holding every word of three letters or more from the `search/lines/` shards intersected at the line,
   rarest word first (`search/said/` when a library has no line shards), those lines then checked in the script, only
   the exact phrase's lines when any holds it; scripts read once and not kept, a batch within about 1.6 MB a press,
-  **More lines (N plays)** for the next; each row the play's window, "Role · author" and the line in italic, verbatim,
+  **More Lines (N plays)** for the next; each row the play's window, "Role · author" and the line in italic, verbatim,
   opening the reader at that line; *replaced* 2026-11-26: "plays (title and author, word-prefix)"), then "Aired {date}" when the query names an air date
   (`DateQuery`, contract §3.4), then episodes, then **Automatic transcript**
   (`Transcript.label`): episodes whose shown transcript says every query

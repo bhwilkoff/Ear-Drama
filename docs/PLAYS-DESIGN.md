@@ -207,6 +207,8 @@ Every platform does the same seven things, in its own idiom.
    time the store loads (which also clears those made before this rule), so
    an abandoned try never becomes a row. Try a line and Record this reuse it
    while it lasts. Deleting one removes its folder, as Delete ear drama does.
+   On the web a load leaves one under a day old on disk, unlisted: another
+   tab may be about to record its first take.
 4. **Record, in one of three modes** (owner ruling 4, 2026-10-29: *"One
    option should let you record and have the other parts play (either human
    voices or generated voices for parts that haven't been taken yet) and it
