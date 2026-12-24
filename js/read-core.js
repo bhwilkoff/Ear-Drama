@@ -139,7 +139,7 @@ const ReadCore = (() => {
   /** Whether a member may send a take of a line: a refusal code or null (any held line, in Record mode). */
   function recordRefusal(room, cast, member, lineId) {
     if (room.ended) return 'room_ended';
-    if (room.mode !== 'record') return 'not_recording';
+    if (room.mode !== 'record' && !room.recorded) return 'not_recording';
     if (!member || member.role !== 'reader') return 'readers_only';
     const i = indexOf(cast, lineId);
     if (i < 0) return 'no_such_line';
@@ -171,7 +171,7 @@ const ReadCore = (() => {
     return {
       kind: snap.kind, mode: snap.mode, cursor: snap.cursor, cursor_gen: snap.cursor_gen, generation: snap.generation,
       leader: snap.leader, claims: snap.claims || {}, seats: snap.seats || [], assignments: snap.assignments || [],
-      done: snap.done || [], locked: !!snap.locked, ended: !!snap.ended,
+      done: snap.done || [], locked: !!snap.locked, ended: !!snap.ended, recorded: !!snap.recorded,
       owner: snap.receiver && snap.kind === 'class' ? snap.receiver : undefined,
     };
   }

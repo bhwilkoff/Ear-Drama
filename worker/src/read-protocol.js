@@ -372,14 +372,15 @@ export function applyCursor(room, cast, memberId, msg, now) {
  * its line is marked done and the cursor stays where the leader put it, so
  * the line does not open a microphone again when the cursor comes back (T7c:
  * the leader's press racing a take reopened the line, two takes of one line).
- * The leader's Again reopens a done line on purpose.
+ * The leader's Again reopens a done line on purpose. A take that was waiting when
+ * the leader left Record is done the same way, and the cursor stays.
  */
 function lineDone(room, cast, members, member, msg, now) {
-  if (room.mode !== "record") return { error: "not_recording" };
+  if (room.mode !== "record" && !room.recorded) return { error: "not_recording" };
   const i = msg ? indexOf(cast, msg.line) : -1;
   if (i < 0) return { error: "no_such_line" };
   if (!holds(room, cast, member, i)) return { error: "not_your_line" };
-  if (msg.line !== room.cursor) {
+  if (msg.line !== room.cursor || room.mode !== "record") {
     if (room.done.includes(msg.line)) return { room, changed: false };
     return { room: { ...room, done: [...room.done, msg.line], generation: room.generation + 1, touched_at: now }, changed: true };
   }
@@ -520,7 +521,8 @@ export function applyMessage(world, memberId, msg, now) {
       if (!canLead(room, memberId)) return { error: "leader_only" };
       if (!MODES.includes(msg.mode)) return { error: "bad_mode" };
       if (msg.mode === room.mode) return out({});
-      return out({ room: { ...room, mode: msg.mode, generation: room.generation + 1, touched_at: now }, changed: true });
+      // `recorded`: the room has left Record, so a take may still be waiting on a reader's device (recordRefusal).
+      return out({ room: { ...room, mode: msg.mode, ...(room.mode === "record" ? { recorded: true } : {}), generation: room.generation + 1, touched_at: now }, changed: true });
     case "claim":
       return out(claimInRoom(room, cast, me, msg.part));
     case "release": {
@@ -606,14 +608,15 @@ export function receiverOf(room) {
 
 /**
  * Whether a member may send a take of a line now: a refusal string or null.
- * Only in Record mode, only a reader, and only a line they hold (an adult's
- * claimed part, a seat's assignment with its range). Any held line, not only
+ * Only in Record mode, or after it (a take still waiting on the reader's device
+ * when the leader leaves Record is still the room's), only a reader, and only a
+ * line they hold (an adult's claimed part, a seat's assignment with its range). Any held line, not only
  * the cursor's: a line passed while a device was away records later (§12.6).
  * The receiver's own device records into itself and sends nothing.
  */
 export function recordRefusal(room, cast, member, lineId) {
   if (room.ended) return "room_ended";
-  if (room.mode !== "record") return "not_recording";
+  if (room.mode !== "record" && !room.recorded) return "not_recording";
   if (!member || member.role !== "reader") return "readers_only";
   const i = indexOf(cast, lineId);
   if (i < 0) return "no_such_line";
@@ -644,6 +647,7 @@ export function joinSnapshot(room, cast, members, memberId, now) {
     leader: room.leader,
     leader_name: leaderName(room, members),
     read_open: !!room.read_open,
+    ...(room.recorded ? { recorded: true } : {}),
     waiting_for_leader: leaderGone(room, members, now).waiting,
     you: me
       ? { id: me.id, role: me.role, seat: me.seat, name: me.name || null, leads: canLead(room, me.id), owner: room.owner === me.id, receives: receiverOf(room) === me.id, parts: partsOf(room, me) }

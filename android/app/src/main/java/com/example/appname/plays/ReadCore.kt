@@ -39,6 +39,8 @@ object ReadCore {
         val ended: Boolean = false,
         val owner: String? = null,
         val ownerName: String? = null,
+        /** The room has left Record: a take may still be waiting on a reader's device. */
+        val recorded: Boolean = false,
     )
     data class PartRange(val part: String, val from: String?, val to: String?)
     data class Next(val line: String, val inLines: Int)
@@ -169,7 +171,7 @@ object ReadCore {
     /** Whether a member may send a take of a line: a refusal code or null (any held line, in Record mode). */
     fun recordRefusal(room: Room, cast: List<Pair<String, String>>, member: Member?, lineId: String): String? {
         if (room.ended) return "room_ended"
-        if (room.mode != "record") return "not_recording"
+        if (room.mode != "record" && !room.recorded) return "not_recording"
         if (member == null || member.role != "reader") return "readers_only"
         val i = indexOf(cast, lineId)
         if (i < 0) return "no_such_line"

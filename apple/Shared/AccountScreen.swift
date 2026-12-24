@@ -170,7 +170,11 @@ struct SignOutModifier: ViewModifier {
     @Binding var isPresented: Bool
     #if os(iOS) || os(macOS)
     @Environment(PlaysLibrary.self) private var plays
+    @Environment(ListeningHistory.self) private var history
+    @Environment(ListeningQueue.self) private var queue
+    @Environment(FollowedSeries.self) private var follows
     #endif
+    @Environment(AudioPlayer.self) private var player
 
     func body(content: Content) -> some View {
         #if os(iOS) || os(macOS)
@@ -178,19 +182,21 @@ struct SignOutModifier: ViewModifier {
             Button("Keep on This Device") { Task { await account.signOut(keepingListening: true) } }
             Button("Clear This Device", role: .destructive) {
                 Task {
+                    // Stopped first: a playing episode would write its place back.
+                    player.stop()
                     await account.signOut(keepingListening: false)
                     await DeviceWork.clear(plays: plays)
                 }
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            let counts = DeviceWork.counts(plays: plays)
+            let counts = DeviceWork.counts(plays: plays, listening: DeviceWork.Listening(history: history, queue: queue, follows: follows))
             if !counts.isEmpty { Text(counts.sentence) }
         }
         #else
         content.confirmationDialog("Sign Out", isPresented: $isPresented, titleVisibility: .visible) {
             Button("Keep Listening on This Device") { Task { await account.signOut(keepingListening: true) } }
-            Button("Clear Listening from This Device", role: .destructive) { Task { await account.signOut(keepingListening: false) } }
+            Button("Clear Listening from This Device", role: .destructive) { Task { player.stop(); await account.signOut(keepingListening: false) } }
             Button("Cancel", role: .cancel) {}
         }
         #endif

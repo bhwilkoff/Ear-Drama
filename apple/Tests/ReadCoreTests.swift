@@ -30,7 +30,8 @@ struct ReadCoreTests {
             claims: d["claims"] as? [String: String] ?? [:],
             seats: list("seats") { ReadCore.Seat(id: str($0["id"]) ?? "", label: str($0["label"]) ?? "") },
             assignments: list("assignments") { ReadCore.Assignment(part: str($0["part"]) ?? "", seat: str($0["seat"]) ?? "", from: str($0["from"]), to: str($0["to"])) },
-            done: d["done"] as? [String] ?? [], locked: d["locked"] as? Bool ?? false, ended: d["ended"] as? Bool ?? false)
+            done: d["done"] as? [String] ?? [], locked: d["locked"] as? Bool ?? false, ended: d["ended"] as? Bool ?? false,
+            recorded: d["recorded"] as? Bool ?? false)
     }
 
     private static func member(_ o: Any?) -> ReadCore.Member? {

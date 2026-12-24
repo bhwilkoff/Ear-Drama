@@ -91,6 +91,13 @@ async function fixture() {
     eq([Store.history().length, (await plays.backend.keys()).length], [0, 0], 'Clear this device removes the history and the ear drama');
   }
 
+  // Sign-out's Clear runs the same erase, listening included, or the reload would save the playing episode's place again.
+  const eraser = /AccountUI\.setEraser\(async \(\) => \{ (.*) \}\);/.exec(fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8'));
+  let asked = null;
+  await new Function('DeviceWork', 'deviceStores', 'Store', 'location', `return (async () => { ${eraser[1]} })()`)(
+    { eraseAll: async (x) => { asked = x; } }, async () => ({ plays: 1 }), 'the listening', { reload() {} });
+  eq(asked && asked.listening, 'the listening', 'sign-out Clear erases the listening too');
+
   console.log(failures ? `FAIL ${failures} of ${passes + failures}` : `PASS ${passes} checks`);
   process.exit(failures ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

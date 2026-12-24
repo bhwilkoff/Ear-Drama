@@ -51,6 +51,7 @@ class ReadCoreTest {
             done = o["done"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty(),
             locked = o["locked"]?.jsonPrimitive?.boolean ?: false, ended = o["ended"]?.jsonPrimitive?.boolean ?: false,
             owner = str(o["owner"]), ownerName = str(o["owner_name"]),
+            recorded = o["recorded"]?.jsonPrimitive?.boolean ?: false,
         )
     }
 

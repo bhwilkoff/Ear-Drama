@@ -50,7 +50,8 @@ enum DeviceWork {
             if draft { parts.append("the script being added") }
             if sounds > 0 { parts.append(sounds == 1 ? "1 sound" : "\(sounds) sounds") }
             if markedPlays > 0 { parts.append(markedPlays == 1 ? "marks on 1 play" : "marks on \(markedPlays) plays") }
-            return parts.joined(separator: ", ") + " leave this device."
+            let one = parts.count == 1 && (parts[0].hasPrefix("1 ") || parts[0] == "the script being added")
+            return parts.joined(separator: ", ") + (one ? " leaves this device." : " leave this device.")
         }
     }
 

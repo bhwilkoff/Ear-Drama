@@ -884,6 +884,40 @@ async function main() {
     rr.detach();
   });
 
+  // MEASURES (feature): a line still waiting on a reader's device when the leader leaves Record reaches the leader's recording, and the pickup is let go later
+  // IF RED (3): stop the release; the last line read would stay on the reader's device and never be in the recording
+  // SEEN RED: js/read-record.js: `if (expecting(s) && s.you` -> `if (recording && s.you`
+  test('Record in the room: a take waiting when the leader leaves Record still arrives, and the pickup is let go after 30 idle minutes', async () => {
+    const w = world();
+    const lead = client(w, stubWorker(P, w));
+    const store = vm.runInContext('PlayStore.open(PlayStore.memoryBackend())', lead.ctx);
+    await store.load();
+    const cast = RSCRIPT.lines.map((l) => [l.id, l.kind === 'speech' ? `role:${l.role}` : l.kind === 'direction' ? 'directions' : 'sound']);
+    let snap = { code: 'ABC123', kind: 'adult', mode: 'record', cursor: 'l4', cursor_gen: 3, done: [], members: [], you: { receives: true, leads: true } };
+    const hands = [];
+    const rr = vm.runInContext('ReadRecord', lead.ctx).make({
+      api: { read: { inbox: () => new Promise((resolve) => { hands.push(resolve); }) } }, store, script: RSCRIPT, cast, timers: w.timers_, now: w.now,
+      session: { state: () => ({ snap, key: 'k' }), onChange: () => () => {}, send: async () => {} }, engine: () => ({ end() {} }),
+    });
+    rr.onSnapshot();
+    await w.flush();
+    snap = { ...snap, mode: 'read', recorded: true };
+    rr.onSnapshot();
+    await w.flush();
+    require('node:assert').strictEqual(rr.state().receiving, true, 'the pickup is held after leaving Record');
+    hands[0]({ take: { id: 'T-LATE', lineID: 'l4', part: 'role:LUCY', frames: 480, sampleRate: 48000 }, bytes: new Uint8Array([1, 2, 3]).buffer });
+    await w.flush();
+    eq(rr.production() && rr.production().chosen.l4, 'T-LATE', 'the waiting take is in the recording:');
+    await w.advance(31 * 60 * 1000);
+    hands[hands.length - 1](null);
+    await w.flush();
+    const asked = hands.length;
+    rr.onSnapshot();
+    await w.flush();
+    eq([rr.state().receiving, hands.length], [false, asked], 'after 30 idle minutes the pickup is let go and not taken again:');
+    rr.detach();
+  });
+
   let pass = 0; let fail = 0;
   for (const t of tests) {
     // The stack, so a failure shows the line that said no (tools/testproof.py reads it to tell an assertion from a crash).

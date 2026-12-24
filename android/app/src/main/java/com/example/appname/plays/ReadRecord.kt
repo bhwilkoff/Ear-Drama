@@ -82,6 +82,7 @@ class ReadRecord(
     private val upload: (suspend (pid: String, takeId: String, bytes: ByteArray, meta: JsonObject) -> Unit)? = null,
     private val retryMs: Long = RETRY_MS,
     private val io: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.IO,
+    private val now: () -> Long = System::currentTimeMillis,
 ) {
     private val _state = MutableStateFlow(RecordState())
     val state: StateFlow<RecordState> = _state
@@ -92,6 +93,7 @@ class ReadRecord(
     private var sending = false
     private var retry: Job? = null
     private var pickupRun = 0
+    private var lingerUntil = 0L
     private val making = Mutex()
     private var stopped = false
     private var watcher: Job? = null
@@ -263,6 +265,9 @@ class ReadRecord(
         }
     }
 
+    /** Whether the room's takes may still arrive: it records, or it left Record not long ago. */
+    private fun expecting(s: ReadSnapshot) = s.mode == "record" || (s.recorded && now() < lingerUntil)
+
     private fun holdPickup() {
         if (_state.value.receiving) return
         _state.update { it.copy(receiving = true) }
@@ -272,13 +277,15 @@ class ReadRecord(
             while (!stopped && mine == pickupRun) {
                 val s = snap()
                 val key = session.memberKey
-                if (s == null || key == null || s.ended) break
+                // Only a room known to have left Record is timed out here; onSnapshot drops the pickup of any other.
+                if (s == null || key == null || s.ended || (s.recorded && !expecting(s))) break
                 try {
                     val got = wire.inbox(s.code, key)
                     wait = 0
                     // Kept even when the pickup was let go while it travelled: its sender has marked it sent and nothing
                     // serves it again (Decision 082). NonCancellable, so leaving the screen cannot stop it half written.
                     if (got != null) withContext(NonCancellable) { accept(got.take, got.bytes) }
+                    if (got != null && lingerUntil != 0L) lingerUntil = now() + LINGER_MS
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -320,7 +327,8 @@ class ReadRecord(
         if (had != null && justDid == null) trace { "justDid $had cleared cursor ${s.cursor} gen ${s.cursorGen} recording ${_state.value.recording ?: "-"}" }
         if (s.ended) { dropPickup(); return }
         val recording = s.mode == "record"
-        if (recording && s.you?.receives == true) holdPickup() else if (_state.value.receiving) dropPickup()
+        if (recording) lingerUntil = 0L else if (s.recorded && lingerUntil == 0L) lingerUntil = now() + LINGER_MS
+        if (expecting(s) && s.you?.receives == true) holdPickup() else if (_state.value.receiving) dropPickup()
         val st = _state.value
         if (st.armed && st.recording == null) {
             if (st.oneMic && s.you?.leads == true && recording) {
@@ -360,6 +368,9 @@ class ReadRecord(
 
     companion object {
         const val RETRY_MS = 5000L
+
+        /** How long the pickup is held outside Record with no arrival: the free plan's 30 idle minutes. */
+        const val LINGER_MS = 30 * 60 * 1000L
 
         /** Refusals that mean "try again later": the take stays in the outbox. */
         val LATER = setOf("nobody_receiving", "one_take_at_a_time", "offline", "error", "rate_limited", "timeout", "not_configured", "not_delivered")

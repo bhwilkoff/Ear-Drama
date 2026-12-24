@@ -2479,7 +2479,10 @@ WEB-DESIGN §4.17 to §4.19 hold the web's idiom; what the other ports need to k
 3. **The receiver** is the snapshot's `you.receives` (a class's teacher whoever leads; an adult
    room's leader). While the room records, its device holds the room's pickup (`GET
    /v1/read/{code}/takes/inbox`) and imports each take into its own local room production, the
-   newest take of a line becoming its chosen one (as on the Worker). The receiver never sends a
+   newest take of a line becoming its chosen one (as on the Worker). A line still waiting on a
+   reader's device when the leader leaves Record is still the room's (owner, 2026-12-24): the
+   snapshot then says `recorded`, the Worker accepts that take and its `line-done` (the cursor
+   stays), and the receiver holds the pickup until 30 minutes pass with no arrival. The receiver never sends a
    take: its own device records only in One microphone (item 6).
 4. **Takes** (the receiver's sheet, from the room bar): a head line of counts per reader ("Lucy
    3 of 5"; counts, never a ranking), then each speaking line in script order with its state:

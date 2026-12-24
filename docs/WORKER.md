@@ -363,7 +363,7 @@ column is needed.
 | `GET /v1/read/{code}?gen=N` | a member (`x-read-key`) | | the snapshot; a long poll: with `gen` at the room's generation the object holds the request until a change or 20 s (`LONG_POLL_MS`) and adds `held_ms`; behind, or with no `gen`, at once. A held poll is presence in memory, so it writes nothing |
 | `POST /v1/read/{code}/send` | a member | a message | the snapshot (and `reply` for a ping), or the refusal |
 | `GET /v1/read/{code}/socket` | a member, by upgrade | first message `{ type: "hello", key }` | snapshots on every change; a `poll_only` room answers `409` |
-| `PUT /v1/read/{code}/takes/{takeId}` | a reader, in Record mode, for a line they hold (T5) | the audio with its `Content-Length`; `x-take: { lineID, frames, sampleRate, ... }` | `201` with `delivered: true` once the receiving device has it; `403 not_your_line`, `readers_only`, `school_consent_required` (an under-13 class); `409 not_recording`, `receiver_records_here`, `nobody_receiving`, `one_take_at_a_time`; the take checks of `PUT .../takes/:takeId` |
+| `PUT /v1/read/{code}/takes/{takeId}` | a reader, in Record mode or after it (`recorded`: a take still waiting when the leader left), for a line they hold (T5) | the audio with its `Content-Length`; `x-take: { lineID, frames, sampleRate, ... }` | `201` with `delivered: true` once the receiving device has it; `403 not_your_line`, `readers_only`, `school_consent_required` (an under-13 class); `409 not_recording`, `receiver_records_here`, `nobody_receiving`, `one_take_at_a_time`; the take checks of `PUT .../takes/:takeId` |
 | `GET /v1/read/{code}/takes/inbox` | the receiving device (`you.receives`) | | the next take: its bytes, `x-take` its fields (`id`, `lineID`, `part`, `file`, `frames`, `sampleRate`, `capture: "room"`, `seat`, `member`); `204` after 25 s; `403 receivers_only` |
 | `POST /v1/read/pair` | a TV (no account) | | `201 { pair_code, pair_key, expires_at }`; the key once, stored as its hash; READ_CREATE_LIMITER per address |
 | `GET /v1/read/pair/{pair_code}` | the TV (`x-pair-key`) | | `{ paired: false, expires_at }` until a leader attaches it, then the room's snapshot with `member_key` (the TV joined as its screen, past a lock) and the pairing is gone; `404 no_such_pair`, `410 pair_expired` |
@@ -383,7 +383,7 @@ member's socket gets `not_a_member` and closes (4003), and a poll of theirs answ
 answers `{ left: true }`.
 
 **Record in the room** (T5, PLAYS-DESIGN §12.10). A take crosses the Worker only from a reader who
-holds the line (`recordRefusal`: Record mode, a reader, an adult's claimed part or a seat's
+holds the line (`recordRefusal`: Record mode or a room that has left it, a reader, an adult's claimed part or a seat's
 assignment with its range, any held line rather than only the cursor's) to the room's **receiver**
 (`receiverOf`: a class's teacher, whoever leads; an adult room's leader), and nothing keeps it. A
 room with a production pipes it through that production's `TakeRelay` and writes the take's row

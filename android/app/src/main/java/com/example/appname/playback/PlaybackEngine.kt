@@ -770,6 +770,11 @@ class PlaybackEngine(
 
     /** Clear this device: stops and lets go of the episode without saving its place, which would write history back. */
     fun forget() {
+        // The list the mini player draws from, or it would go on showing the last person's episode.
+        episodes = emptyList()
+        urls = emptyList()
+        offer = null
+        recovery = null
         playerOrNull?.clearMediaItems()
         playerOrNull?.stop()
         publish()

@@ -19,6 +19,9 @@ import kotlin.math.roundToLong
 data class Progress(val episodeId: String, val positionMs: Long, val durationMs: Long, val finished: Boolean)
 
 /** What sync sends: rows changed here since the last upload, or everything (the anonymous merge). */
+/** What Clear this device takes of the listening, as counts. */
+data class ListeningCounts(val history: Int = 0, val queued: Int = 0, val followed: Int = 0)
+
 data class LocalChanges(val history: List<HistoryRow>, val follows: List<FollowRow>, val queue: QueueState?) {
     val isEmpty get() = history.isEmpty() && follows.isEmpty() && queue == null
 }
@@ -36,8 +39,6 @@ data class LocalChanges(val history: List<HistoryRow>, val follows: List<FollowR
  * applied last-write-wins and leave the row clean, so applying a pull never
  * schedules the next push.
  */
-data class ListeningCounts(val history: Int = 0, val queued: Int = 0, val followed: Int = 0)
-
 class UserStore private constructor(private val connection: SQLiteConnection, private val now: () -> Long) {
 
     private val mutex = Mutex()

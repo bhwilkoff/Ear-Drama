@@ -174,4 +174,5 @@ jobs:
           run_mutant apple/Core/Plays/PlaysShare.swift 's#} catch { failure = error }#} catch { throw error }#' PlaysShareMirrorTests
           run_mutant apple/Core/Plays/RelayAcrossTime.swift 's#let found = try await self.script(pid, scriptID, revision)#_ = try await self.transport.nextTake(pid); let found = try await self.script(pid, scriptID, revision)#' RelayAcrossTimeTests
           run_mutant apple/Core/Plays/ReadRecord.swift 's#if let got { self.accept(got) }#if let got, mine == self.pickupRun { self.accept(got) }#' ReadRecordTests
+          run_mutant apple/Core/Plays/ReadRecord.swift 's#if expecting(s), s.you#if isRecordMode, s.you#' ReadRecordTests
           echo "mutants: $ran run, $skipped skipped (nothing they guard changed)"

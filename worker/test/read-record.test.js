@@ -80,12 +80,36 @@ for (const [label, opts] of [["the Durable Object", {}], ["D1 polling", { envOve
       const nobody = await sendTake(h.code, ann.member_key, mine, opts);
       expect(nobody.status).toBe(409);
       expect(await errorOf(nobody)).toBe("nobody_receiving");
-      expect((await send(h.code, h.member_key, { type: "mode", mode: "read" }, opts)).status).toBe(200);
-      const table = await sendTake(h.code, ann.member_key, mine, opts);
+      // A room that never recorded takes nothing.
+      const still = await open({}, opts);
+      const bob = await enter(still.code, { name: "Bob" }, opts);
+      expect((await send(still.code, bob.member_key, { type: "claim", part: speaking[0] }, opts)).status).toBe(200);
+      const table = await sendTake(still.code, bob.member_key, mine, opts);
       expect(table.status).toBe(409);
       expect(await errorOf(table)).toBe("not_recording");
       // The leader's own device records into itself; a stranger's key is no member.
       expect(await errorOf(await sendTake(h.code, "x".repeat(32), mine, opts))).toBe("not_a_member");
+    });
+
+    // MEASURES (feature): a line still waiting on a reader's device when the leader leaves Record is accepted by the room and reaches the leader
+    // IF RED (3): stop the release; the last line read would stay on the reader's device and never be in the recording
+    // SEEN RED: worker/src/read-protocol.js: `room.mode !== "record" && !room.recorded) return "not_recording"` -> `room.mode !== "record") return "not_recording"`
+    it("a take still waiting when the leader leaves Record is accepted, and its line is done where the cursor stands", async () => {
+      const { h, ann } = await adultRecording(opts);
+      const line = linesFor(speaking[0])[0];
+      expect((await send(h.code, h.member_key, { type: "mode", mode: "read" }, opts)).status).toBe(200);
+      const before = await (await read("GET", `/${h.code}`, { key: h.member_key, ...opts })).json();
+      expect(before.recorded).toBe(true);
+      const got = inbox(h.code, h.member_key, opts);
+      await waitForReceiver(`read:${h.code}`);
+      const sent = await sendTake(h.code, ann.member_key, line, opts);
+      expect(sent.status, await sent.clone().text()).toBe(201);
+      expect((await got).take).toMatchObject({ id: sent.takeId, lineID: line });
+      const done = await send(h.code, ann.member_key, { type: "line-done", line, base: before.cursor_gen }, opts);
+      expect(done.status, await done.clone().text()).toBe(200);
+      const after = await (await read("GET", `/${h.code}`, { key: h.member_key, ...opts })).json();
+      expect(after.done).toEqual([line]);
+      expect(after.cursor).toBe(before.cursor);
     });
 
     it("only the receiving device holds the room's pickup", async () => {

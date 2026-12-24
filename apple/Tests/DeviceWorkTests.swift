@@ -48,7 +48,7 @@ struct DeviceWorkTests {
         listening.history.record("gunsmoke|1952-01-01", position: 100, duration: 1800)
 
         let before = DeviceWork.counts(plays: plays, listening: listening, marks: marks)
-        #expect(!before.isEmpty && before.sentence == "1 episode of history leave this device.")
+        #expect(!before.isEmpty && before.sentence == "1 episode of history leaves this device.")
 
         await DeviceWork.clear(plays: plays, listening: listening, marks: marks, defaults: defaults, vault: MemorySeatVault(), spotlight: RecordingSpotlight())
         #expect(listening.history.entries.isEmpty)

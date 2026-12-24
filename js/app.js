@@ -2995,7 +2995,7 @@
     try { name = localStorage.getItem('ed.readName') || ''; } catch { /* none */ }
     return { st, ...(await DeviceWork.inventory({ plays: st.plays, own: st.own, sounds: st.sounds, name, sizes })) };
   }
-  AccountUI.setEraser(async () => { await DeviceWork.eraseAll(await deviceStores()); location.reload(); });
+  AccountUI.setEraser(async () => { await DeviceWork.eraseAll({ ...(await deviceStores()), listening: Store }); location.reload(); });
   /** Clear this device: one confirmation naming the counts, then everything goes and the page starts over. */
   async function clearDevice() {
     const { st, counts } = await deviceWork();

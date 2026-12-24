@@ -68,6 +68,7 @@ data class ReadSnapshot(
     @SerialName("server_time") val serverTime: Double = 0.0,
     /** How long a long poll waited in the room before this answer; taken out of the clock sample. */
     @SerialName("held_ms") val heldMs: Double? = null,
+    val recorded: Boolean = false,
 ) {
     @Serializable data class You(val id: String, val role: String, val seat: String? = null, val name: String? = null, val leads: Boolean = false, val owner: Boolean = false, val receives: Boolean = false)
     @Serializable data class Member(val id: String, val role: String, val seat: String? = null, val name: String? = null, val live: Boolean = true)
@@ -82,6 +83,7 @@ data class ReadSnapshot(
             kind, mode, cursor, cursorGen, generation, leader, claims,
             seats.map { ReadCore.Seat(it.id, it.label) }, assignments.map { ReadCore.Assignment(it.part, it.seat, it.from, it.to) }, done, locked, ended,
             owner = if (kind == "class") receiver else null,
+            recorded = recorded,
         )
 
     val meMember: ReadCore.Member? get() = you?.let { ReadCore.Member(it.id, it.role, it.seat, 0.0, serverTime) }
