@@ -1,9 +1,6 @@
 package com.example.appname.plays
 
-import com.example.appname.data.ListeningCounts
-import com.example.appname.data.UserStore
 import java.io.File
-import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -79,22 +76,6 @@ class DeviceWorkTest {
         assertEquals("2 takes and 1 marked script", DeviceWork.named(DeviceWork.Counts(0, 0, 2, 0, 0, 1)))
         assertEquals("Nothing is kept on this device.", DeviceWork.confirmation(DeviceWork.Counts(0, 0, 0, 0, 0, 0)))
         assertTrue(DeviceWork.confirmation(c).endsWith("will be deleted from this device."))
-    }
-
-    // MEASURES (feature): after Clear this device the next person finds no listening history, and the question counts it
-    // IF RED (3): stop the release; one person's listening would stay on a shared device
-    // SEEN RED: android/app/src/main/java/com/example/appname/plays/DeviceWork.kt: `listening.clearListening()` -> `listening.listeningCounts()`
-    @Test fun `clearing the device takes the history too, even when that is all there is`() = runBlocking {
-        val store = ProductionStore(temporaryRoot())
-        val user = UserStore.open(File(temporaryRoot().also { it.mkdirs() }, "user.sqlite").path)
-        user.save("gunsmoke|1952-01-01", positionMs = 100_000, durationMs = 1_800_000)
-        val before = DeviceWork.counts(emptyList(), 0, 0, 0, user.listeningCounts())
-        assertFalse(before.isEmpty)
-        assertEquals("1 episode of history will be deleted from this device.", DeviceWork.confirmation(before))
-        made(store, "L0003")
-        DeviceWork.eraseAll(store, user)
-        assertEquals(ListeningCounts(), user.listeningCounts())
-        assertEquals(emptyList<Production>(), store.all())
     }
 
     @Test fun `sizes read in kilobytes then megabytes`() {

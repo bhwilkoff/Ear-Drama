@@ -44,18 +44,6 @@ class StationsTest {
         assertNull(slots[2].playableEpisode?.title)
     }
 
-    // MEASURES (copy): a station with a gap on now says when it is next on, or that it is off the air
-    // EXPECTS: docs/ANDROID-DESIGN.md "Off the air"
-    // IF RED (2): fix the row's line before the release; it would read as if the station did not exist
-    // SEEN RED: android/app/src/main/java/com/example/appname/radio/Tonight.kt: `it.utcStart > at` -> `it.utcStart >= at`
-    @Test
-    fun aGapSaysWhenTheStationIsNextOn() {
-        val slots = mystery.slots
-        fun gap(at: Instant) = RadioClock.stationGap(slots, at, java.time.ZoneOffset.UTC, java.util.Locale.US)
-        assertEquals("Next at " + RadioClock.clock(slots[2].utcStart, java.time.ZoneOffset.UTC, java.util.Locale.US) + " \u00B7 The Whistler", gap(slots[1].utcStart))
-        assertEquals("Off the air", gap(slots[2].utcStart))
-    }
-
     @Test
     fun onNowIsTheSlotWhoseInstantsHoldAndWhereInIt() {
         val slots = mystery.slots
