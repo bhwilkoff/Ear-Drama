@@ -2486,7 +2486,7 @@
         });
         const alone = d.recordings.length === 1;
         fs.append(el('div', { class: 'version' }, alone ? null : input,
-          el(alone ? 'span' : 'label', alone ? {} : { for: `ver-${i}` }, el('span', { class: 'body-strong' }, label),
+          el('label', alone ? {} : { for: `ver-${i}` }, el('span', { class: 'body-strong' }, label),
             facts2 ? el('span', { class: 'caption' }, facts2) : null),
           rec.archiveId ? el('a', { class: 'caption', href: `https://archive.org/details/${encodeURIComponent(rec.archiveId)}`,
                     rel: 'noopener', target: '_blank', 'aria-label': `${label} on archive.org` },

@@ -927,6 +927,7 @@ button.rx-ctl { border-radius: 10px; cursor: pointer; }
 }
 .version input { width: 20px; height: 20px; accent-color: var(--color-secondary); }
 .version label { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; cursor: pointer; }
+.version label:not([for]) { cursor: auto; }
 .version a { min-height: var(--tap); display: inline-flex; align-items: center; color: var(--color-link); }
 .rights { padding-bottom: var(--space-6); }
 .transcript > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--tap); cursor: pointer; list-style: none; }
