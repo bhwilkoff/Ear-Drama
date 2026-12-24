@@ -14,6 +14,11 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# A newer push replaces the run of the older one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   rules:
     runs-on: ubuntu-latest
