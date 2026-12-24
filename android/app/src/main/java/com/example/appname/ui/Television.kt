@@ -26,6 +26,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.unit.dp
 import com.example.appname.BuildConfig
 import com.example.appname.ui.theme.OnAir
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.takeOrElse
 
 /**
  * Android TV and Fire TV are a runtime branch of the one app, never a fork or
@@ -55,6 +58,12 @@ val TvSafeVertical = 27.dp
 private val WIDE = 400.dp
 
 /**
+ * The one ink of the board being drawn on (design-tokens.json `onBoard`: everything ON a board takes it, buttons and the
+ * focus ring included); unspecified off a board.
+ */
+val LocalBoardInk = compositionLocalOf { Color.Unspecified }
+
+/**
  * On a TV the focused card is marked by a ring and a scale, never color alone
  * (the focus contract). A wide row is not scaled: growing it about its centre
  * pushes its edges under the rail and into the overscan. Elsewhere it changes
@@ -66,7 +75,7 @@ fun Modifier.tvFocusMark(shape: Shape? = null): Modifier {
     var focused by remember { mutableStateOf(false) }
     var wide by remember { mutableStateOf(false) }
     val widePx = with(LocalDensity.current) { WIDE.roundToPx() }
-    val ring = OnAir.colors.link
+    val ring = LocalBoardInk.current.takeOrElse { OnAir.colors.link }
     val outline = shape ?: MaterialTheme.shapes.medium
     return this
         .onSizeChanged { wide = it.width >= widePx }

@@ -138,7 +138,7 @@ struct FinishedBrowse: View {
                         .foregroundStyle(Color.brandTextMuted)
                 }
                 if finished.hasMore {
-                    Button(finished.moreFailed ? "Try Again" : "Show more") { Task { await finished.more() } }
+                    Button(finished.moreFailed ? "Try Again" : "Show More") { Task { await finished.more() } }
                         .buttonStyle(.borderless)
                         .font(TypeRamp.caption)
                         .disabled(finished.loadingMore)

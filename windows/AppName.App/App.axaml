@@ -36,6 +36,8 @@
                     <SolidColorBrush x:Key="BrandTextMutedBrush" Color="#5C5C66"/>
                     <Color x:Key="BrandBorder">#D8D8DD</Color>
                     <SolidColorBrush x:Key="BrandBorderBrush" Color="#D8D8DD"/>
+                    <Color x:Key="BrandControlBorder">#808088</Color>
+                    <SolidColorBrush x:Key="BrandControlBorderBrush" Color="#808088"/>
                     <Color x:Key="BrandSecondary">#0B6E99</Color>
                     <SolidColorBrush x:Key="BrandSecondaryBrush" Color="#0B6E99"/>
                     <Color x:Key="BrandOnSecondary">#FFFFFF</Color>
@@ -93,6 +95,8 @@
                     <SolidColorBrush x:Key="BrandTextMutedBrush" Color="#C4C4CC"/>
                     <Color x:Key="BrandBorder">#34343A</Color>
                     <SolidColorBrush x:Key="BrandBorderBrush" Color="#34343A"/>
+                    <Color x:Key="BrandControlBorder">#6E6E76</Color>
+                    <SolidColorBrush x:Key="BrandControlBorderBrush" Color="#6E6E76"/>
                     <Color x:Key="BrandSecondary">#6CC0E0</Color>
                     <SolidColorBrush x:Key="BrandSecondaryBrush" Color="#6CC0E0"/>
                     <Color x:Key="BrandOnSecondary">#06141B</Color>

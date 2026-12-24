@@ -31,7 +31,7 @@ final class AppReviewTourUITests: DeviceTestCase {
     }
 
     private func closePlayerIfOpen(_ app: XCUIApplication) {
-        let close = app.buttons["Close player"]
+        let close = app.buttons["Close Player"]
         if close.exists && close.isHittable { close.tap(); pause() }
     }
 
@@ -75,7 +75,7 @@ final class AppReviewTourUITests: DeviceTestCase {
             app.scrollUp(); pause(2)
             let rows = app.buttons.allElementsBoundByIndex.filter {
                 $0.isHittable && $0.frame.minY > 200 && $0.frame.height > 40 && $0.frame.maxY < app.frame.height - 120
-                    && !["Follow", "Following", "Share", "Back", "Play", "Add to queue", "In queue"].contains($0.label)
+                    && !["Follow", "Following", "Share", "Back", "Play", "Add to Queue", "In Queue"].contains($0.label)
                     && !$0.label.isEmpty && !$0.label.hasPrefix("Now playing")
             }
             if let episode = rows.first {
@@ -93,7 +93,7 @@ final class AppReviewTourUITests: DeviceTestCase {
             play.tap()
             mark("play")
             sleep(3)
-            if !app.buttons["Close player"].exists {
+            if !app.buttons["Close Player"].exists {
                 let mini = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Now playing'")).firstMatch
                 tap(mini, wait: 6)
             }

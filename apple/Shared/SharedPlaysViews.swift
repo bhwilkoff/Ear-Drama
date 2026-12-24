@@ -146,9 +146,9 @@ struct SharedProductionSection: View {
                 .foregroundStyle(Color.brandTextMuted)
         }
         if rec.director == me, rec.archive == nil {
-            Button("Delete for everyone", role: .destructive) { deleting = true }
+            Button("Delete for Everyone", role: .destructive) { deleting = true }
                 .confirmationDialog("Delete \(production.title) for everyone in it?", isPresented: $deleting, titleVisibility: .visible) {
-                    Button("Delete for everyone", role: .destructive) {
+                    Button("Delete for Everyone", role: .destructive) {
                         Task { if await shared.deleteForEveryone(production.id, store: plays.store) { dismiss() } }
                     }
                 } message: {

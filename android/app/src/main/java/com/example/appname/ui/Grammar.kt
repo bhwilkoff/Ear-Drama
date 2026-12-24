@@ -99,6 +99,7 @@ import com.example.appname.ui.theme.PrintGroundLight
 import com.example.appname.ui.theme.Spacing
 import com.example.appname.ui.theme.boardColor
 import com.example.appname.ui.theme.onBoardColor
+import androidx.compose.runtime.CompositionLocalProvider
 
 // One grammar for every level of content (WEB-DESIGN §6.4b, ANDROID-DESIGN R11b): each object has
 // one skeleton of fixed slots; richer data fills more slots and never adds, moves or resizes one.
@@ -696,42 +697,44 @@ fun HeadBoard(
             .padding(Spacing.S4.dp),
         verticalArrangement = Arrangement.spacedBy(Spacing.S3.dp),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S3.dp)) {
-            if (window != null) window(Modifier.size(side)) else PictureWindow(art, name, genre, Modifier.size(side))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.S1.dp)) {
-                if (genreLink != null) {
-                    Row {
-                        Text(
-                            genreLink.name.uppercase(),
-                            style = t.labelMedium.copy(letterSpacing = 1.sp, textDecoration = TextDecoration.Underline),
-                            color = on,
-                            modifier = Modifier
-                                .tvFocusMark()
-                                .clickable(role = Role.Button, onClickLabel = "Browse ${genreLink.name}", onClick = genreLink.onOpen),
-                        )
-                        if (genreLink.rest.isNotEmpty()) {
-                            Text(" \u00b7 " + genreLink.rest.uppercase(), style = t.labelMedium.copy(letterSpacing = 1.sp), color = on)
+        CompositionLocalProvider(LocalBoardInk provides on) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S3.dp)) {
+                if (window != null) window(Modifier.size(side)) else PictureWindow(art, name, genre, Modifier.size(side))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.S1.dp)) {
+                    if (genreLink != null) {
+                        Row {
+                            Text(
+                                genreLink.name.uppercase(),
+                                style = t.labelMedium.copy(letterSpacing = 1.sp, textDecoration = TextDecoration.Underline),
+                                color = on,
+                                modifier = Modifier
+                                    .tvFocusMark()
+                                    .clickable(role = Role.Button, onClickLabel = "Browse ${genreLink.name}", onClick = genreLink.onOpen),
+                            )
+                            if (genreLink.rest.isNotEmpty()) {
+                                Text(" \u00b7 " + genreLink.rest.uppercase(), style = t.labelMedium.copy(letterSpacing = 1.sp), color = on)
+                            }
                         }
+                    } else if (kicker != null) {
+                        Text(kicker.uppercase(), style = t.labelMedium.copy(letterSpacing = 1.sp), color = on)
                     }
-                } else if (kicker != null) {
-                    Text(kicker.uppercase(), style = t.labelMedium.copy(letterSpacing = 1.sp), color = on)
+                    Text(
+                        nameText(name),
+                        style = nameStyle(headNameStep(name), t, headL1 = true),
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                        color = on,
+                        modifier = if (onOpen == null) Modifier.semantics { heading() } else Modifier,
+                    )
+                    if (credits != null) Text(credits, style = t.titleMedium, color = on)
+                    EventLine(facts, color = on)
                 }
-                Text(
-                    nameText(name),
-                    style = nameStyle(headNameStep(name), t, headL1 = true),
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                    color = on,
-                    modifier = if (onOpen == null) Modifier.semantics { heading() } else Modifier,
-                )
-                if (credits != null) Text(credits, style = t.titleMedium, color = on)
-                EventLine(facts, color = on)
             }
+            // The histogram needs height to read: 40 dp on a phone, 56 from 600 dp wide.
+            val markHeight = if (side >= 128.dp) 56.dp else 40.dp
+            if (mark != null) mark(markHeight)
+            else if (first != null || last != null || !years.isNullOrEmpty()) RunStrip(first, last, on, height = markHeight, years = years)
         }
-        // The histogram needs height to read: 40 dp on a phone, 56 from 600 dp wide.
-        val markHeight = if (side >= 128.dp) 56.dp else 40.dp
-        if (mark != null) mark(markHeight)
-        else if (first != null || last != null || !years.isNullOrEmpty()) RunStrip(first, last, on, height = markHeight, years = years)
     }
 }
 

@@ -222,7 +222,7 @@ struct ListenScreen: View {
                 }
                 .gridRow()
                 if shows.count > Self.nightFirst {
-                    Button(allNight ? "Fewer shows" : "All \(shows.count.formatted()) shows that night") {
+                    Button(allNight ? "Fewer Shows" : "All \(shows.count.formatted()) Shows That Night") {
                         allNight.toggle()
                     }
                     .buttonStyle(.borderless)
@@ -621,7 +621,7 @@ struct SearchScreen: View {
 
     @ViewBuilder private func moreButton(_ count: Int) -> some View {
         if count > shown {
-            Button("Show more") { shown += BrowseScreenPage.size }
+            Button("Show More") { shown += BrowseScreenPage.size }
                 .buttonStyle(.borderless)
                 .font(TypeRamp.caption)
         }

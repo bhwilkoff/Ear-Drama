@@ -188,7 +188,11 @@ final class ProductionStore {
         let url = takesFolder(id).appending(path: file)
         try FileManager.default.createDirectory(at: takesFolder(id), withIntermediateDirectories: true)
         guard !FileManager.default.fileExists(atPath: url.path) else { return }
-        try data.write(to: url, options: .withoutOverwriting)
+        // Written beside it and moved into place: an app killed mid-write leaves no cut-off take under the final name.
+        let part = takesFolder(id).appending(path: "\(UUID().uuidString).part")
+        defer { try? FileManager.default.removeItem(at: part) }
+        try data.write(to: part)
+        try FileManager.default.moveItem(at: part, to: url)
     }
 
     /// The newest production of `scriptID` on this device with this range that is not shared (the scene card's door, §2.12).

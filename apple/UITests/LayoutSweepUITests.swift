@@ -29,7 +29,7 @@ final class LayoutSweepUITests: DeviceTestCase {
     private func withMini(_ tab: String, _ name: String, root: String? = nil, door: [String: String] = [:]) {
         stage("fixture long=\(Fixture.long)")
         let app = launch(["APP_START_ITEM": Fixture.long, "APP_AUTOPLAY": "1", "APP_DOOR_SECONDS": "900"].merging(door) { $1 })
-        let close = app.buttons["Close player"]
+        let close = app.buttons["Close Player"]
         XCTAssertTrue(wait(close, "exists == true AND hittable == true", timeout: 30, "the player sheet"), "the player opened")
         close.tap()
         wait(close, "exists == false", timeout: 10, "the sheet closed")
@@ -230,13 +230,13 @@ final class LayoutSweepUITests: DeviceTestCase {
         let ep = launch(["APP_START_ITEM": Fixture.short, "APP_DOOR_SECONDS": "300"])
         sleep(8)
         shot(ep, "actions-episode")
-        assertCentered(ep, ["Play", "Add to queue", "Download", "Share"], "episode")
-        ep.buttons["Add to queue"].tap()
-        XCTAssertTrue(ep.buttons["In queue"].waitForExistence(timeout: 5), "queued")
+        assertCentered(ep, ["Play", "Add to Queue", "Download", "Share"], "episode")
+        ep.buttons["Add to Queue"].tap()
+        XCTAssertTrue(ep.buttons["In Queue"].waitForExistence(timeout: 5), "queued")
         shot(ep, "actions-episode-queued")
-        assertCentered(ep, ["Play", "In queue", "Download", "Share"], "episode, queued")
-        ep.buttons["In queue"].tap()
-        XCTAssertTrue(ep.buttons["Add to queue"].waitForExistence(timeout: 5), "unqueued again")
+        assertCentered(ep, ["Play", "In Queue", "Download", "Share"], "episode, queued")
+        ep.buttons["In Queue"].tap()
+        XCTAssertTrue(ep.buttons["Add to Queue"].waitForExistence(timeout: 5), "unqueued again")
         ep.terminate()
         let series = launch(["APP_START_ITEM": Fixture.series, "APP_DOOR_SECONDS": "300"])
         sleep(8)

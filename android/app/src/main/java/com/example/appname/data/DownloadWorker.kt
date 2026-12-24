@@ -24,6 +24,8 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** Wi-Fi only waits for an unmetered network; turned off, any network will do. */
 fun networkTypeFor(wifiOnly: Boolean): NetworkType = if (wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED
@@ -78,6 +80,9 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
     companion object {
         /** A whole run is hundreds of jobs; archive.org gets four at a time (Decision 071). */
         private val slots = Semaphore(4)
+
+        /** One writer a partial file: a replaced job can still be finishing its last read when the new one starts. */
+        private val writers = java.util.concurrent.ConcurrentHashMap<String, Mutex>()
 
         /** A dropped connection is tried again this many times, each resuming the partial file. */
         const val MAX_ATTEMPTS = 3
@@ -141,7 +146,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
         url: String,
         into: File,
         progress: (Long, Long) -> Unit,
-    ): Int = withContext(Dispatchers.IO) {
+    ): Int = withContext(Dispatchers.IO) { writers.getOrPut(into.path) { Mutex() }.withLock {
         val have = if (into.isFile) into.length() else 0L
         val request = Request.Builder().url(url).apply { if (have > 0) header("Range", "bytes=$have-") }.build()
         client.newCall(request).execute().use { response ->
@@ -162,13 +167,19 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                         currentCoroutineContext().ensureActive()
                         val n = input.read(buffer)
                         if (n < 0) break
+                        currentCoroutineContext().ensureActive()
                         output.write(buffer, 0, n)
                         received += n
                         progress(received, expected)
                     }
                 }
             }
+            if (expected > 0 && into.length() != expected) {
+                val got = into.length()
+                into.delete()
+                throw IOException("$got bytes of $expected")
+            }
             response.code
         }
-    }
+    } }
 }

@@ -48,8 +48,8 @@ final class PlayerUITests: DeviceTestCase {
         app.buttons["Turn Off Timer"].tap(); sleep(1)
         XCTAssertEqual(app.buttons["Sleep timer"].value as? String, "Off")
 
-        let level = app.buttons["Level volume"].exists ? app.buttons["Level volume"]
-            : app.switches["Level volume"]
+        let level = app.buttons["Level Volume"].exists ? app.buttons["Level Volume"]
+            : app.switches["Level Volume"]
         level.tap(); sleep(1); level.tap(); sleep(1)
 
         // The slider's adjust lands as several seeks over seconds, so t3 can be a transient read:
@@ -57,7 +57,7 @@ final class PlayerUITests: DeviceTestCase {
         let settled = elapsed(app)
         sleep(15)
         XCTAssertGreaterThan(elapsed(app), settled, "still playing after the verbs")
-        app.buttons["Close player"].tap(); sleep(2)
+        app.buttons["Close Player"].tap(); sleep(2)
         shot(app, "08-closed-mini")
         XCTAssertEqual(app.state, .runningForeground)
     }
@@ -71,6 +71,6 @@ final class PlayerUITests: DeviceTestCase {
         XCTAssertTrue(picker.waitForExistence(timeout: 10), "the AirPlay route picker is on the player")
         XCTAssertTrue(picker.isHittable, "the route picker can be pressed")
         shot(app, "09-route-picker")
-        app.buttons["Close player"].tap(); sleep(2)
+        app.buttons["Close Player"].tap(); sleep(2)
     }
 }

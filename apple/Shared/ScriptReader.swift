@@ -807,7 +807,7 @@ private struct ReaderScreen: View {
         .focusedSceneValue(\.studio, studio)
         .onChange(of: studio?.finished ?? false) { _, done in
             guard done else { return }
-            if let studioFinished { studioFinished(); return }
+            if let studioFinished { studioFinished.action(); return }
             if let id = studio?.target.production { openWindow(id: ProductionWindow_macOS.id, value: id) }
             dismiss()
         }
@@ -1420,14 +1420,19 @@ private struct ReaderPageView: View {
         #endif
         .accessibilityChildren {
             ForEach(Array(layout.lines(onPage: page)), id: \.self) { i in
+                // Act and scene headings are headings to VoiceOver's rotor, as on the web and Android.
+                ForEach(model.structure.setAside[i] ?? []) { head in
+                    Text(verbatim: head.title).accessibilityAddTraits(.isHeader)
+                }
                 if let state = takes[i], let studio = model.studio {
                     Button("\(Self.spoken(model.script.lines[i])). \(StudioCore.spoken(state))") {
                         studio.openTakes(model.script.lines[i].id)
                     }
                 } else if model.isHidden(i) {
-                    Button("Show line") { model.peek(i) }
+                    Button("Show Line") { model.peek(i) }
                 } else {
                     Text(verbatim: Self.spoken(model.script.lines[i]))
+                        .accessibilityAddTraits(model.structure.headLines[i] != nil ? .isHeader : [])
                         .modifier(MarkActions(model: model, line: i))
                 }
                 if let role = model.script.lines[i].role, rings[ReaderLayout.RingKey(line: i, role: role)] != nil {
@@ -1493,19 +1498,22 @@ private struct ReaderLineView: View {
             ForEach(model.structure.setAside[index] ?? []) { head in
                 heading(head.title, head.level)
             }
-            if let head = model.structure.headLines[index] {
-                heading(ScriptReading.runsOf(line).map(\.text).joined(), head.level)
-            } else if line.kind == .speech, line.parts != nil {
-                speechBlocks(line)
-            } else {
-                block(line)
+            Group {
+                if let head = model.structure.headLines[index] {
+                    heading(ScriptReading.runsOf(line).map(\.text).joined(), head.level)
+                } else if line.kind == .speech, line.parts != nil {
+                    speechBlocks(line)
+                } else {
+                    block(line)
+                }
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(model.isHidden(index) ? "Show Line" : ReaderPageView.spoken(line))
+            .accessibilityAddTraits(model.isHidden(index) ? .isButton : [])
+            .accessibilityAddTraits(model.structure.headLines[index] != nil ? .isHeader : [])
         }
         .background(model.alongLine == index ? Color.brandText.opacity(0.10)
                     : model.roomMine?.contains(index) == true ? hueColor(line.role ?? "").opacity(0.10) : Color.clear)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(model.isHidden(index) ? "Show line" : ReaderPageView.spoken(line))
-        .accessibilityAddTraits(model.isHidden(index) ? .isButton : [])
     }
 
     private func heading(_ text: String, _ level: SectionLevel) -> some View {
@@ -1514,6 +1522,7 @@ private struct ReaderLineView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, size * 1.4)
             .padding(.bottom, size * 0.6)
+            .accessibilityAddTraits(.isHeader)
     }
 
     // MARK: A speech

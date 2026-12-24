@@ -63,9 +63,9 @@ struct SeatCardsSheet: View {
     private func make() {
         #if os(macOS)
         let paper = NSPrintInfo.shared.paperSize
-        let size = SeatCardsLayout.fits(paper) ? paper : SeatCardsLayout.paper(metric: Locale.current.usesMetricSystem)
+        let size = SeatCardsLayout.fits(paper) ? paper : SeatCardsLayout.paper(metric: Locale.current.measurementSystem != .us)
         #else
-        let size = SeatCardsLayout.paper(metric: Locale.current.usesMetricSystem)
+        let size = SeatCardsLayout.paper(metric: Locale.current.measurementSystem != .us)
         #endif
         guard let data = SeatCardsPDF.render(className: page.className, code: page.code, cards: page.cards, paper: size) else { return }
         pdf = data

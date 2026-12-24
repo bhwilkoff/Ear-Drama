@@ -52,7 +52,7 @@ final class SignInScreenUITests: DeviceTestCase {
         app = launch(base.merging(["APP_ACCOUNT_DRAW": "error"]) { $1 })
         openAccount(app)
         checkPair(app, "error")
-        let error = app.staticTexts["Apple could not connect. Try again."]
+        let error = app.staticTexts["Apple could not connect."]
         XCTAssertTrue(error.waitForExistence(timeout: 5), "the error line")
         let apple = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Sign in with Apple'")).firstMatch
         XCTAssertTrue(apple.isEnabled && apple.isHittable, "the buttons stay pressable above the line")

@@ -143,6 +143,7 @@ jobs:
           run_mutant apple/Core/Plays/DeviceWork.swift 's#(try? plays.store.delete(id)) != nil#(try? plays.store.productions.map(\\.id).forEach { try plays.store.delete($0) }) != nil#' DeviceWorkTests
           # H7 and H5: a PIN is four digits only, and a download asked while paused resumes the run.
           run_mutant apple/Core/Plays/SeatCards.swift 's#d.count == length \&\& d.allSatisfy#d.count >= length \&\& d.allSatisfy#' SeatCardsTests
+          run_mutant apple/Core/Downloads/DownloadStore.swift 's#guard asked.contains(r.token) else {#guard true else {#' DownloadStoreTests
           run_mutant apple/Core/Downloads/DownloadStore.swift 's#if paused { resume() }#if false { resume() }#' DownloadPlaceTests
           # H11: a Word file keeps its tabs, and a file over 5 MB is refused before it is read.
           run_mutant apple/Core/Plays/ScriptImport.swift 's#n == "w:tab" || n == "w:ptab"#n == "w:ptab"#' ScriptImportTests

@@ -530,9 +530,15 @@ final class DownloadStore {
     /// claims (a half-moved partial, a removal cut short) is deleted, because
     /// it is the one kind of leak nobody can find and clear.
     func reconnect() async {
+        // A download asked for while the system is being asked is missing from its answer: it is left alone.
+        let asked = Set(records.values.map(\.token))
         let live = await transport.liveTokens()
         var claimed: Set<String> = [Self.indexName]
         for (id, var r) in records {
+            guard asked.contains(r.token) else {
+                claimed.formUnion([r.fileName, r.fileName + ".resume"])
+                continue
+            }
             switch r.state {
             case .downloaded:
                 if fileManager.fileExists(atPath: fileURL(r.fileName).path) {

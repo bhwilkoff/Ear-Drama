@@ -130,7 +130,7 @@ struct ReadScriptControl: View {
         case let .external(link):
             VStack(alignment: .leading, spacing: Spacing.s1) {
                 SourcePageLink(url: link.url) {
-                    ActionLabel(title: "Read the script", systemImage: "doc.text")
+                    ActionLabel(title: "Read the Script", systemImage: "doc.text")
                 }
                 .pageAction()
                 .accessibilityIdentifier("read-the-script")

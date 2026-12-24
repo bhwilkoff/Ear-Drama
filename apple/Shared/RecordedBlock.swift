@@ -20,7 +20,7 @@ final class MixJob {
         phase = .mixing(0)
         do {
             let url = try await store.exportMix(id, resolveSound: sources?.resolver, loadSound: sources?.loader,
-                                                withoutMissing: without) { fraction in
+                                                withoutMissing: without) { [weak self] fraction in
                 Task { @MainActor [weak self] in
                     guard let self, self.isMixing else { return }
                     self.phase = .mixing(fraction)

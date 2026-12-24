@@ -226,7 +226,7 @@ struct PlayFinderSection: View {
                 #if os(macOS)
                 PlayGrid(rows: Array(list.prefix(shown)), width: measured)
                 if list.count > shown {
-                    Button("Show more") { shown += Self.page }.buttonStyle(.borderless).font(TypeRamp.caption)
+                    Button("Show More") { shown += Self.page }.buttonStyle(.borderless).font(TypeRamp.caption)
                 }
                 #else
                 PlayGrid(rows: list, width: measured)

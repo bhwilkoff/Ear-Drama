@@ -203,7 +203,7 @@ struct UpNextRows: View {
             .playRowLink()
             .swipeActions {
                 Button(role: .destructive) { queue.remove(episode.id) } label: {
-                    Label("Remove from queue", systemImage: "trash")
+                    Label("Remove from Queue", systemImage: "trash")
                 }
             }
             .contextMenu { QueueRowMenu(episodeID: episode.id) }

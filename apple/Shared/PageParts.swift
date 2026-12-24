@@ -344,7 +344,7 @@ struct PagedPageRows<Item: Identifiable, Row: View>: View {
         PageRows(title) {
             ForEach(items.prefix(count)) { row($0) }
             if items.count > count {
-                Button("Show more") { shown = count + page }
+                Button("Show More") { shown = count + page }
                     .buttonStyle(.borderless)
                     .font(TypeRamp.caption)
                     .pageRow()

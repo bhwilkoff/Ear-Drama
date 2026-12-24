@@ -647,11 +647,11 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   failed" or "Paused · 3 of 12", the bytes when every size is known, one
   progress bar), then **Pause** or **Resume** for the whole run (partials
   kept as the system's resume data, on disk so a relaunch keeps them),
-  **Try again** for the failed, **Cancel**, which asks "Cancel the remaining
+  **Try Again** for the failed, **Cancel**, which asks "Cancel the remaining
   downloads?"; asking for a download while paused resumes the run. Rows group
   by series, each in the order it was asked for; a row's one line is its size,
   "N percent", "Waiting", "Waiting for Wi-Fi", "Paused" or the failure's
-  cause with **Try again**, and VoiceOver reads state and size ("Downloaded,
+  cause with **Try Again**, and VoiceOver reads state and size ("Downloaded,
   41 MB", "Downloading, 40 percent", "Failed, Connection lost"). A single
   Remove (swipe or long-press) acts at once and offers **Undo** in a "Removed"
   banner (the file is deleted when it passes, at the next Remove, on leaving
@@ -1925,7 +1925,7 @@ Closed 2026-10-23: the player's numbers are named once (§5.7), haptics
 go through one mapping (§6.5), and Detail shares the https twin (§4.4). The two empty states that
 explained (Listen, Library) lost their descriptions (§1.6).
 
-**E1 rules (2026-10-30, D4 review).** The player sheet's toolbar carries Add to queue (a toggle) and Share (`ShareLink`), icon only, beside the transcript button; the identifiers `player-queue` and `player-share` are the tests' doors. Stations after the evening ends: Tonight keeps "Ended at ..." and its button reads Replay (the first playable slot, played as an episode). Account carries an Export section: "Export my data" (JSON) and "Export history (CSV)" through `ShareLink`; no upload, no sign-in needed (docs/EXPORT.md). The rights fallback computes its year from the calendar; nothing types it.
+**E1 rules (2026-10-30, D4 review).** The player sheet's toolbar carries Add to Queue (a toggle) and Share (`ShareLink`), icon only, beside the transcript button; the identifiers `player-queue` and `player-share` are the tests' doors. Stations after the evening ends: Tonight keeps "Ended at ..." and its button reads Replay (the first playable slot, played as an episode). Account carries an Export section: "Export My Data" (JSON) and "History (CSV)" through `ShareLink`; no upload, no sign-in needed (docs/EXPORT.md). The rights fallback computes its year from the calendar; nothing types it.
 
 Bring the next change back to a rule here, or bring a new rule first.
 

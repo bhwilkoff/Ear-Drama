@@ -17,7 +17,7 @@ final class DownloadUITests: DeviceTestCase {
         sleep(6)
         shot(app, "03-playing-file")
         XCTAssertEqual(app.state, .runningForeground)
-        if app.buttons["Close player"].exists { app.buttons["Close player"].tap(); sleep(2) }
+        if app.buttons["Close Player"].exists { app.buttons["Close Player"].tap(); sleep(2) }
 
         let rm = app.buttons["Remove Download"]
         XCTAssertTrue(rm.waitForExistence(timeout: 10), "Remove Download")

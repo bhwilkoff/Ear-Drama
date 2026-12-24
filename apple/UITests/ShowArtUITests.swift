@@ -26,7 +26,7 @@ final class ShowArtUITests: DeviceTestCase {
 
     func testFacesOnDetailSeriesAndNowPlaying() throws {
         let app = launch(["APP_START_ITEM": Faced.id, "APP_DOOR_SECONDS": "600"])
-        guard app.buttons["Add to queue"].waitForExistence(timeout: 30) || app.buttons["In queue"].exists else {
+        guard app.buttons["Add to Queue"].waitForExistence(timeout: 30) || app.buttons["In Queue"].exists else {
             throw XCTSkip("\(Faced.id) is not in this catalog")
         }
         let detailBoard = board(app)
@@ -54,7 +54,7 @@ final class ShowArtUITests: DeviceTestCase {
         XCTAssertTrue(control.isHittable, "Play is on screen, not pushed below by the art")
         XCTAssertTrue(playing.descendants(matching: .any)["RoutePicker"].isHittable, "the verbs row stays on screen under the art")
         if hittable(playing, "Pause").exists { hittable(playing, "Pause").tap() }
-        playing.buttons["Close player"].tap()
+        playing.buttons["Close Player"].tap()
         XCTAssertEqual(playing.state, .runningForeground)
     }
 }
