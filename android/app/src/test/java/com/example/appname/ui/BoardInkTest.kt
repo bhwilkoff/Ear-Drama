@@ -1,5 +1,8 @@
 package com.example.appname.ui
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.View
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -9,8 +12,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.unit.dp
@@ -40,16 +42,23 @@ class BoardInkTest {
     /** The strongest contrast any drawn pixel of the button has with the board. */
     private fun drawn(folded: Boolean): Float {
         val board = boardColor("drama", false)
+        lateinit var view: View
         compose.setContent {
+            view = LocalView.current
             AppTheme(darkTheme = false) {
                 CompositionLocalProvider(LocalBoardInk provides onBoardColor("drama", false)) {
                     Box(Modifier.background(board).padding(16.dp)) { FoldButton(Icons.Filled.Add, "Add to queue", folded, {}) }
                 }
             }
         }
-        val pixels = compose.onNodeWithContentDescription("Add to queue").captureToImage().toPixelMap()
+        // Drawn into a bitmap by hand: captureToImage waits for a window redraw that Robolectric never sends.
+        val bounds = compose.onNodeWithContentDescription("Add to queue").fetchSemanticsNode().boundsInRoot
+        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        compose.runOnUiThread { view.draw(Canvas(bitmap)) }
         var best = 1f
-        for (x in 0 until pixels.width) for (y in 0 until pixels.height) best = maxOf(best, contrast(pixels[x, y], board))
+        for (x in bounds.left.toInt() until bounds.right.toInt()) for (y in bounds.top.toInt() until bounds.bottom.toInt()) {
+            best = maxOf(best, contrast(Color(bitmap.getPixel(x, y)), board))
+        }
         return best
     }
 
