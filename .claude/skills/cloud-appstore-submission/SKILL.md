@@ -35,15 +35,14 @@ gh workflow run appstore-build.yml -f platform=all -f notes="What's new"   # or 
 Upload is not shipping, and finishing the job is not the owner's job. Never tell anyone to open App Store Connect and press Submit. `appstore-build.yml`, in order:
 
 1. Select a released Xcode (skips betas).
-2. **Write `Secrets.xcconfig`** from repo secrets when `XCCONFIG_SECRETS` is set; **fail if any listed secret is empty**. Otherwise a missing key resolves to the literal `$(KEY)` and every cloud build silently ships without the feature. Prints lengths, never values.
-3. Import the `.p12`s into a temp keychain (`set-key-partition-list`, or codesign hangs).
-4. Install the ASC key from the repo secrets onto the runner (a temp file there is fine). On a Mac the key lives in the login Keychain; use `tools/with_asc.sh`, never a file in `~/.appstoreconnect`.
-5. **Prune** throwaway dev certs: `asc_prune_certs.py --apply --keep 2` (`continue-on-error`).
-6. **Refuse a duplicate build number**: `asc_build_exists.py <ver> <build>` exits 1 in seconds instead of after a 30-minute archive (usual cause: dispatched beside a rejected push). Exits 0 when Apple is unreachable.
-7. **Floors have not drifted**: `test_ios_floor.py`, `test_tvos_floor.py` (Rule 7).
-8. Archive + sign + upload: `tools/submit-appstore.sh <platform>`.
-9. **Revoke this run's cert**, `if: always()`: `asc_prune_certs.py --apply --keep 0` (safe only because the concurrency group admits one run).
-10. **Submit**: with `submit=true` (the default) and non-blank `notes`, `asc_release.py ship --platform <p> --submit --notes-file <f> --wait-build-minutes 40`. Waits for THIS build to go VALID, then opens/renames the version, attaches, sets What's New, and runs the three-call reviewSubmissions flow, per platform.
+2. Import the `.p12`s into a temp keychain (`set-key-partition-list`, or codesign hangs).
+3. Install the ASC key from the repo secrets onto the runner (a temp file there is fine). On a Mac the key lives in the login Keychain; use `tools/with_asc.sh`, never a file in `~/.appstoreconnect`.
+4. **Prune** throwaway dev certs: `asc_prune_certs.py --apply --keep 2` (`continue-on-error`).
+5. **Refuse a duplicate build number**: `asc_build_exists.py <ver> <build>` exits 1 in seconds instead of after a 30-minute archive (usual cause: dispatched beside a rejected push). Exits 0 when Apple is unreachable.
+6. **Floors have not drifted**: `test_ios_floor.py`, `test_tvos_floor.py` (Rule 7).
+7. Archive + sign + upload: `tools/submit-appstore.sh <platform>`.
+8. **Revoke this run's cert**, `if: always()`: `asc_prune_certs.py --apply --keep 0` (safe only because the concurrency group admits one run).
+9. **Submit**: with `submit=true` (the default) and non-blank `notes`, `asc_release.py ship --platform <p> --submit --notes-file <f> --wait-build-minutes 40`. Waits for THIS build to go VALID, then opens/renames the version, attaches, sets What's New, and runs the three-call reviewSubmissions flow, per platform.
 
 No notes: uploads, then `::warning::` (Apple refuses review without What's New; a red X would read as a failed build). `submit=false`: upload only, with a warning; use it when a version in review must not be disturbed. Finish either with `gh workflow run appstore-submit.yml -f mode=ship -f release_notes=... -f submit=true`.
 
@@ -57,7 +56,7 @@ Cloud-managed signing fails for a team-scoped ASC API key ("Cloud signing permis
 
 ## Rule 4: The CI secret set
 
-Seven required: `APPLE_DIST_P12`, `APPLE_INSTALLER_P12` (base64 `.p12`s), `APPLE_P12_PASSWORD`, `APPLE_DIST_CERT_ID`, `ASC_KEY_P8` (base64 of the `.p8`, NOT raw PEM: raw fails `MalformedFraming`), `ASC_KEY_ID`, `ASC_ISSUER_ID`. Optional: `APPLE_TEAM_ID`, `APPLE_ORG_NAME`, plus whatever `XCCONFIG_SECRETS` names. Seed with `tools/ci_make_signing_p12.py` (mints a DEDICATED CI cert; Apple Distribution is capped at 2). Nothing lands in git.
+Seven required: `APPLE_DIST_P12`, `APPLE_INSTALLER_P12` (base64 `.p12`s), `APPLE_P12_PASSWORD`, `APPLE_DIST_CERT_ID`, `ASC_KEY_P8` (base64 of the `.p8`, NOT raw PEM: raw fails `MalformedFraming`), `ASC_KEY_ID`, `ASC_ISSUER_ID`. Optional: `APPLE_TEAM_ID`, `APPLE_ORG_NAME`. Seed with `tools/ci_make_signing_p12.py` (mints a DEDICATED CI cert; Apple Distribution is capped at 2). Nothing lands in git.
 
 ## Rule 5: The ASC API is an ES256-JWT REST API
 
