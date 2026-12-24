@@ -54,7 +54,8 @@ jobs:
       - name: Every tools/ test
         run: |
           # One path a line, with the reason it cannot run here.
-          skip=""
+          # test_asc_key: uses BSD stat; test_built_info_plist: needs a built app (apple-build.yml runs it).
+          skip="tools/test_asc_key.py tools/test_built_info_plist.py"
           failed=()
           for t in tools/test_*.py tools/test_*.mjs; do
             case " $skip " in *" $t "*) echo "SKIP $t"; continue ;; esac
