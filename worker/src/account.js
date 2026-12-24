@@ -128,7 +128,7 @@ export async function revokeApple(env, code, requestedClientId, redirectUri) {
       // a native code had none. Apple itself checks that it matches.
       body: form({
         client_id: clientId, client_secret: secret, code, grant_type: "authorization_code",
-        ...(typeof redirectUri === "string" && /^https:\/\/\S{1,200}$/.test(redirectUri) ? { redirect_uri: redirectUri } : {}),
+        ...(typeof redirectUri === "string" && /^https:\/\/\S{1,200}$/.test(redirectUri) ? {} : {}),
       }),
     });
     if (!t.ok) return false;
