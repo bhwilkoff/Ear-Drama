@@ -6,7 +6,7 @@ name: Apple build check
 
 on:
   pull_request:
-    paths: &apple ['apple/**', 'project.yml', 'AppVersion.xcconfig', 'design-radios.json', 'design-tokens.json', 'art/radios/**', '.github/workflows/apple-build.yml']
+    paths: &apple ['apple/**', 'project.yml', 'AppVersion.xcconfig', 'design-radios.json', 'art/radios/**', '.github/workflows/apple-build.yml']
   push:
     branches: [main]
     paths: *apple
