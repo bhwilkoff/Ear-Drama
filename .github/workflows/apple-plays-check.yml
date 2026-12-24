@@ -41,6 +41,7 @@ on:
             'apple/Core/Radio/HomeSnapshot.swift', 'apple/Core/Radio/LiveListening.swift', 'apple/Core/Radio/OnAir.swift', 'apple/Core/Radio/Tonight.swift',
             'apple/Core/Downloads/RadioDownload.swift', 'apple/Tests/HomeSnapshotTests.swift', 'apple/Tests/RadioDownloadTests.swift',
             'apple/Core/Plays/PlayScript.swift', 'apple/Tests/VoiceCastTests.swift', 'apple/Core/Catalog/GrammarRules.swift', 'apple/Tests/HomeBrowseRulesTests.swift', 'apple/Tests/ReadAlongTests.swift', 'apple/Tests/DesignRulesTests.swift',
+            'apple/Core/Player/ListeningHistory.swift', 'apple/Tests/ClearHistoryTests.swift',
             '.github/workflows/apple-plays-check.yml']
   push:
     branches: [main]
@@ -102,7 +103,7 @@ jobs:
             -only-testing:EarDramaTests/SpokenShowTests -only-testing:EarDramaTests/ListenEntryTests -only-testing:EarDramaTests/SpotlightRowTests \
             -only-testing:EarDramaTests/HomeSnapshotTests -only-testing:EarDramaTests/RadioDownloadTests \
             -only-testing:EarDramaTests/VoicesOfferTests -only-testing:EarDramaTests/VoicePreviewLineTests -only-testing:EarDramaTests/NotAPartWordsTests -only-testing:EarDramaTests/HomeBrowseRulesTests \
-            -only-testing:EarDramaTests/PlaysShareLineTests -only-testing:EarDramaTests/ReadAlongWordTests -only-testing:EarDramaTests/AppStoreNavigationTests \
+            -only-testing:EarDramaTests/PlaysShareLineTests -only-testing:EarDramaTests/ReadAlongWordTests -only-testing:EarDramaTests/AppStoreNavigationTests -only-testing:EarDramaTests/ClearHistoryTests \
             -test-timeouts-enabled YES -default-test-execution-time-allowance 120 CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log \
             | grep -E "error:|warning:|Test (Suite|Case|run)|✔|✘|passed|failed|TEST (SUCCEEDED|FAILED)" | tail -200
       - name: Which tests failed
@@ -187,3 +188,4 @@ jobs:
           # ga:G29: a voice preview passes over a blank first line; ga:G30: Not a Part names its line count.
           run_mutant apple/Core/Plays/PlayScript.swift 's#where !line.spokenText.isEmpty ##' VoicePreviewLineTests
           run_mutant apple/Core/Plays/OwnStore.swift 's#static func notAPart(lines n: Int) -> String { n > 1 ?#static func notAPart(lines n: Int) -> String { n > 99 ?#' NotAPartWordsTests
+          run_mutant apple/Core/Player/ListeningHistory.swift 's#for id in entries.keys {$#for id in [String]() {#' ClearHistoryTests

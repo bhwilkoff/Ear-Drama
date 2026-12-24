@@ -103,6 +103,14 @@ const Store = (() => {
     saveStamps(s);
     write(KEYS.history, []); write(KEYS.positions, {});
   }
+  /** One episode leaves the history and its saved place goes, as a removal marker that syncs. */
+  function removeHistory(id) {
+    stamp('h', id, { del: 1 });
+    write(KEYS.history, history().filter(x => x.id !== id));
+    const all = positions();
+    delete all[id];
+    write(KEYS.positions, all);
+  }
   /** continueListening (contract §5): started, not finished, most recent first. */
   function inProgress(limit = 10) {
     return listed(history()).filter(x => resumeAt(x.id) > 0).slice(0, limit);
@@ -383,7 +391,7 @@ const Store = (() => {
     saveStamps(s);
   }
 
-  return { position, positions, savePosition, resumeAt, progress, history, addHistory, clearHistory, inProgress,
+  return { position, positions, savePosition, resumeAt, progress, history, addHistory, removeHistory, clearHistory, inProgress,
            queue, enqueue, dequeue, moveInQueue, inQueue, follows, isFollowing, toggleFollow, rate, setRate, recorderMode, setRecorderMode,
            onChange, card, syncUpload, markSynced, hasPending, applyRemote, stubs, markGone, listed, fillCards, forgetSync, clearListening, forward };
 })();

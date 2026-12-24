@@ -435,7 +435,8 @@ web app follows today.
     more, the heading carries **All N**, which opens the whole list (`&list=upnext`). Up next is a
     view over the two stores, never a store of its own. **Shows you follow**: the followed shows as
     show tiles on a rail (`shelf()`). **History**: one line with its count ("42 episodes"), opening
-    `&list=history`, where the whole history is drawn with Clear history (which asks first). No
+    `&list=history`, where the whole history is drawn, each row with its own Remove, then Clear history (which asks first and says
+    whether the clearing reaches the account's other devices). No
     Downloads line: the web downloads nothing (Decision 071).
   - **Making**, in order: **Waiting on you**: each class seat this browser holds (§4.20), one line
     with the seat's name, opening Your parts. **Productions**: this browser's productions and the

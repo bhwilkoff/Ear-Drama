@@ -77,6 +77,17 @@ final class ListeningHistory {
         trimAndSave()
     }
 
+    /// Library's Clear History: every episode leaves with a removal marker, so a signed-in clearing reaches the
+    /// other devices. `clear()` is Sign Out's, which leaves none.
+    func removeAll(now: Date = Date()) {
+        for id in entries.keys {
+            removals[id] = now
+            pending.insert(id)
+        }
+        entries = [:]
+        trimAndSave()
+    }
+
     /// When this device last changed the episode: its entry's stamp, or its
     /// removal marker's.
     func stamp(for id: String) -> Date? { entries[id]?.updatedAt ?? removals[id] }

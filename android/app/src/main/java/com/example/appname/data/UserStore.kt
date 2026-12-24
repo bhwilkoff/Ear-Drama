@@ -75,7 +75,6 @@ class UserStore private constructor(private val connection: SQLiteConnection, pr
         putProgress(episodeId, if (finished) 0 else positionMs, durationMs, finished, deleted = false, at = now(), dirty = true)
     }
 
-    /** Removes an episode from this listener's history, as a marker that syncs. No Android verb calls it yet. */
     /** Sign out with Clear (Decision 099): this device's history, queue and follows; the account keeps its copy. */
     suspend fun clearListening() = write {
         connection.execSQL("DELETE FROM progress")
@@ -83,8 +82,24 @@ class UserStore private constructor(private val connection: SQLiteConnection, pr
         connection.execSQL("DELETE FROM queue_state")
     }
 
+    /** Removes an episode from this listener's history, as a marker that syncs. */
     suspend fun forget(episodeId: String) = write {
         putProgress(episodeId, 0, 0, finished = false, deleted = true, at = now(), dirty = true)
+    }
+
+    /** Undo of [forget]: the row as it was, finished or not, stamped now so it outranks the marker. */
+    suspend fun restore(p: Progress) = write {
+        putProgress(p.episodeId, p.positionMs, p.durationMs, p.finished, deleted = false, at = now(), dirty = true)
+    }
+
+    /** Library's Clear history (the web's): every played episode and saved place becomes a marker, so it syncs. */
+    suspend fun clearHistory() = write {
+        connection.prepare(
+            "UPDATE progress SET position_ms = 0, duration_ms = 0, finished = 0, deleted = 1, dirty = 1, updated_at = ? WHERE deleted = 0",
+        ).use { stmt ->
+            stmt.bindLong(1, now())
+            stmt.step()
+        }
     }
 
     /** Follow and Following on a series page (ANDROID-DESIGN §4.3); an unfollow is a marker, so it syncs. */

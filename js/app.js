@@ -3081,6 +3081,18 @@
     return { ul, total: all.length };
   }
 
+  /** History's rows, each with its own Remove. */
+  function historyList(eps) {
+    const ul = episodeList(eps, { showSeries: true });
+    [...ul.children].forEach((row, i) => {
+      const ep = eps[i];
+      row.append(el('div', { class: 'row-tools' },
+        el('button', { type: 'button', class: 'icon-btn', 'aria-label': `Remove ${epTitle(ep)} from history`,
+                       onclick: () => { Store.removeHistory(ep.id); announce('Removed from history'); update(); } }, icon('remove'))));
+    });
+    return ul;
+  }
+
   function renderListening(body) {
     const up = upNextList(UP_NEXT_ROWS);
     const follows = Store.follows();
@@ -3245,9 +3257,10 @@
       libPage(body, 'listen', 'Up next', up.total ? up.ul : stateBox('empty', { text: 'Nothing started or queued.', action: BROWSE }));
     } else if (list === 'history') {
       const h = Store.listed(Store.history());
-      libPage(body, 'listen', 'History', ...(h.length ? [episodeList(h, { showSeries: true }),
+      libPage(body, 'listen', 'History', ...(h.length ? [historyList(h),
         el('button', { type: 'button', class: 'btn btn-ghost', onclick: () => {
-          if (confirm('Clear your listening history and resume points on this device?')) { Store.clearHistory(); update(); }
+          const where = API.account.signedIn() ? 'on every device signed in to your account' : 'from this browser';
+          if (confirm(`Clear history? Every played episode and saved place is removed ${where}.`)) { Store.clearHistory(); update(); }
         } }, 'Clear history')] : [stateBox('empty', { text: 'Nothing played yet.', action: BROWSE })]));
     } else if (list === 'device') {
       libPage(body, 'make', 'On this device', stateBox('loading'));
