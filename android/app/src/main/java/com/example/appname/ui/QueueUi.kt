@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.appname.data.EpisodeRow
 import com.example.appname.data.Progress
+import com.example.appname.data.UserStore
 import com.example.appname.ui.theme.Spacing
 import kotlinx.coroutines.launch
 
@@ -41,7 +42,7 @@ import kotlinx.coroutines.launch
 
 /** A long-press menu on an episode row: add or remove, and in the queue's own list, one step up or down. */
 @Composable
-fun QueueMenu(episodeId: String, open: Boolean, onDismiss: () -> Unit, inQueueList: Boolean = false) {
+fun QueueMenu(episodeId: String, open: Boolean, onDismiss: () -> Unit, inQueueList: Boolean = false, inHistory: Boolean = false) {
     val container = LocalAppContainer.current
     val scope = rememberCoroutineScope()
     val undoBar = LocalUndoBar.current
@@ -71,6 +72,12 @@ fun QueueMenu(episodeId: String, open: Boolean, onDismiss: () -> Unit, inQueueLi
                 },
             )
         }
+        if (inHistory) {
+            DropdownMenuItem(
+                text = { Text("Remove from History") },
+                onClick = { onDismiss(); scope.launch { removeFromHistory(container.user, undoBar, episodeId) } },
+            )
+        }
         if (index < 0) {
             DropdownMenuItem(
                 text = { Text("Add to queue") },
@@ -95,6 +102,13 @@ fun QueueMenu(episodeId: String, open: Boolean, onDismiss: () -> Unit, inQueueLi
             )
         }
     }
+}
+
+/** History's Remove, with Undo (the menu's item and the row's swipe). */
+internal suspend fun removeFromHistory(user: UserStore, undoBar: UndoBar?, episodeId: String) {
+    val was = user.progress(episodeId) ?: return
+    user.forget(episodeId)
+    undoBar?.offer("Removed from history") { user.restore(was) }
 }
 
 /** Detail's toggle, the web's "Add to queue" / "In queue" (`aria-pressed`). */

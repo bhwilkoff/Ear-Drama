@@ -25,8 +25,13 @@ private final class FakeLink: ReadRoomLink {
         takes.append((takeID, audio, meta))
     }
 
+    /// When set, a pickup is answered by the test, the way a take still crossing arrives.
+    var holds = false
+    var waiting: CheckedContinuation<PickedTake?, Never>?
+
     func pickup() async throws -> PickedTake? {
         if !arrivals.isEmpty { return arrivals.removeFirst() }
+        if holds { return await withCheckedContinuation { waiting = $0 } }
         try? await Task.sleep(for: .seconds(3600))
         return nil
     }
@@ -298,6 +303,24 @@ struct ReadRecordTests {
         r.link.snapshot = try snapshot("host", mode: "read", cursor: "l2", receives: true, leads: true, generation: 2)
         r.recorder.onSnapshot()
         #expect(!r.recorder.receiving, "the pickup is held only while the room records")
+        r.recorder.detach()
+    }
+
+    // MEASURES (feature): a take still travelling to the leader's device when the leader leaves Record is in the room's recording afterwards
+    // IF RED (3): stop the release; the reader's device has marked the take sent, so the last line read would be on no leader's device
+    // SEEN RED: apple/Core/Plays/ReadRecord.swift: `if let got { self.accept(got) }` -> `if let got, mine == self.pickupRun { self.accept(got) }`
+    @Test func aTakeStillTravellingWhenTheLeaderLeavesRecordIsKept() async throws {
+        let r = try rig(snapshot("host", cursor: "l2", receives: true, leads: true))
+        r.link.holds = true
+        r.recorder.onSnapshot()
+        #expect(await until { r.link.waiting != nil })
+        r.link.snapshot = try snapshot("host", mode: "read", cursor: "l2", receives: true, leads: true, generation: 2)
+        r.recorder.onSnapshot()
+        #expect(!r.recorder.receiving, "the pickup is let go outside Record")
+        r.link.waiting?.resume(returning: PickedTake(fields: .init(id: "a1", lineID: "l2", part: "role:LUCY", frames: 4_800, sampleRate: 48_000,
+                                                                   capture: "room", seat: nil, file: "x.wav", member: "ann"), data: Data([1, 2, 3])))
+        r.link.waiting = nil
+        #expect(await until { r.recorder.production?.chosen["l2"] == "a1" }, "the take that arrived after the leader left Record is in the recording")
         r.recorder.detach()
     }
 

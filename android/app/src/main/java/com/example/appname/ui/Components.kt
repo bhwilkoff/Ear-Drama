@@ -365,6 +365,8 @@ fun EpisodeListItem(
     /** False where the list is already one date's (Now Playing's "That night on the radio"). */
     showDate: Boolean = true,
     inQueueList: Boolean = false,
+    /** Library's History: the long press also removes the row. */
+    inHistory: Boolean = false,
     /** Search's transcript match: the line as said, verbatim from the automatic transcript. */
     quote: String? = null,
 ) {
@@ -401,7 +403,7 @@ fun EpisodeListItem(
             onLongClick = { menuOpen = true },
             quote = quote,
         )
-        QueueMenu(row.id, menuOpen, { menuOpen = false }, inQueueList)
+        QueueMenu(row.id, menuOpen, { menuOpen = false }, inQueueList, inHistory)
     }
 }
 
