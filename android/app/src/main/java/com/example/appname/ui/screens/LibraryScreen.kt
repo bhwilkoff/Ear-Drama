@@ -174,7 +174,7 @@ fun LibraryScreen(
         clearing = clearingDevice,
         counts = device.counts,
         onDelete = { item -> deletingWork = null; scope.launch { container.plays.delete(item.id) } },
-        onClear = { clearingDevice = false; scope.launch { container.plays.clearDevice(); cleared += 1 } },
+        onClear = { clearingDevice = false; scope.launch { container.playback.forget(); container.plays.clearDevice(container.user); cleared += 1 } },
         onDismiss = { deletingWork = null; clearingDevice = false },
     )
     val bar = TopAppBarDefaults.enterAlwaysScrollBehavior()
@@ -183,7 +183,7 @@ fun LibraryScreen(
             val library = if (emptied) LibraryLists(emptyList(), emptyList(), emptyList(), emptyList()) else stored
             val up = remember(library) { LibraryModel.upNext(library.inProgress, library.queued) }
             val listeningEmpty = up.isEmpty() && library.following.isEmpty() && library.finished.isEmpty() && downloadRecords.isEmpty()
-            val makingEmpty = groups.isEmpty() && waiting.isEmpty() && device.counts.isEmpty && classRows.isEmpty()
+            val makingEmpty = groups.isEmpty() && waiting.isEmpty() && !device.counts.hasWork && classRows.isEmpty()
             // On a TV the D-pad starts on the first row (§9.2), or on an empty Library's Browse (§7.1a).
             val firstRow = remember { FocusRequester() }
             val tv = LocalIsTelevision.current

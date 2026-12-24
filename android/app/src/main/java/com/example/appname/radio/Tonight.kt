@@ -142,6 +142,12 @@ object RadioClock {
         return at.coerceAtLeast(0.0)
     }
 
+    /** A genre station whose slot on now has no recording: when it is next on, or that it is off the air (§4.10). */
+    fun stationGap(slots: List<RadioSlot>, at: Instant, zone: ZoneId = ZoneId.systemDefault(), locale: Locale = Locale.getDefault()): String {
+        val next = slots.firstOrNull { it.utcStart > at && it.playableEpisode != null } ?: return "Off the air"
+        return "Next at ${clock(next.utcStart, zone, locale)} \u00B7 ${next.playableEpisode?.series}"
+    }
+
     /** Why a slot holds no episode: a recording this catalog does not serve, or none that survives. */
     fun gapNote(slot: RadioSlot): String =
         if (slot.withheld || slot.episode != null) "Not in the catalog" else "Not surviving"

@@ -406,9 +406,9 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   Below the chips, a paged list
   of series (200 at a time), each one line of years and count: the sort
   and the network as dropdown chips (a `DropdownMenu`), then the decades,
-  then the genres. The sort is the web's four, "Popular" (the default,
+  then the genres. The sort is the web's four, "Most downloaded" (the default,
   filled once another is chosen), "A to Z", "Most episodes", and "Oldest
-  first" (`SeriesSort`, undated last). Sort is Popular (the default), A to Z, Most episodes, and Oldest first. Popular is the published `downloads` (contract §3.3): counted series first, most downloaded first, then every row without a count by `sortName`. A play has no count, so under Popular it sorts after every counted series; a catalog published before the field has no counts, so Popular is A to Z. Plays follow
+  first" (`SeriesSort`, undated last). Sort is Most downloaded (the default), A to Z, Most episodes, and Oldest first. Most downloaded is the published `downloads` (contract §3.3): counted series first, most downloaded first, then every row without a count by `sortName`. A play has no count, so under Popular it sorts after every counted series; a catalog published before the field has no counts, so Popular is A to Z. Plays follow
   the series under every order. The
   networks are those `series.networks` names, each with the series it
   would list ("CBS (2,781)"), most first, at most 40, after "All
@@ -605,7 +605,10 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   (`titleMedium`), what is on now (series, then title), and a trailing
   "Listen live" (the ink play button; "Listening live" outlined in ink
   while on, which pauses). Tonight's row carries "Starts at" / "Ended at"
-  outside the evening, so the evening's header no longer does. A genre
+  outside the evening, so the evening's header no longer does. Before the
+  evening Tonight's row scrolls to the schedule, with a down chevron where
+  the play mark sits. A genre station whose slot on now has no recording
+  reads "Next at 1:30 PM" and the show, or "Off the air". A genre
   station tunes in through the same `LiveRadio` with the next twelve
   hours' slots, resolved in the open catalog on tap. On a TV the first
   Listen live takes focus on entry. Then Tonight in 19xx (`RadioScreen`,
@@ -643,7 +646,7 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   are offline." with Try again when the device has no network. The
   listing's credit is one caption link, "Schedule: {paper}, via
   {source}", opened in the browser (text only on a TV).
-- **§4.11a The site pages** close Library: three `ListItem`s, "Acknowledgments",
+- **§4.11a The site pages** close Library: three `ListItem`s, "Credits",
   "Privacy", "Take-down requests", each opened in a Custom Tab
   (`SiteLinks.CREDITS`, `PRIVACY`, `TAKEDOWN`). An empty Library keeps
   them in the foot (§4.6, §7.1a). A TV shows the address as supporting text
@@ -1191,7 +1194,9 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
      `UserStore.localChanges(all, after)`; Clear removes history, queue and follows (`UserStore.clearListening`).
      **Clear this device** (the account sheet, signed in or out, never on a TV) asks, naming what goes by count ("3 ear dramas,
      1 reading, 14 takes and 2 scripts will be deleted from this device."), then removes every ear drama, reading and take
-     and the scripts, sounds, marks and notes made here (`PlaysLibrary.clearDevice`, `plays/DeviceWork.kt`).
+     the scripts, sounds, marks and notes made here, and what was listened to (history, Up next, followed shows, counted
+     in the question; on this device only, the account keeps its copy; design audit, 2026-12-24) (`PlaysLibrary.clearDevice`,
+     `plays/DeviceWork.kt`).
      **On this device** (December 2026, H7; `ui/screens/DeviceWorkUi.kt`): a disclosure row on Library's Making side, absent
      when the device holds nothing, with its total size; open, one row per ear drama or reading (title; who made it, a class
      seat's name, else "Your account" or "No account"; "{n} takes"; size) with **Delete** (asks "Delete {title}? Its takes
