@@ -2316,7 +2316,8 @@ a reading, or Rejoin while the device is still in one; (3) each play as a card: 
 (its cast sheet), the lines recorded by seat, and **Listen through** leading once every
 line is in; (4) Review; (5) Seats; (6) the class itself. A play is **made, then cast, then
 read**: making one lands on its casting board, and starting a reading never makes a
-production. The class door is on Record above the plays, signed out too, where Make a
+production. The class door is on Record above the plays (on Apple, Make a Class is a
+toolbar button, iOS-DESIGN §4.19b item 5), signed out too, where Make a
 class asks for the account with its reason. On a **shared device** a seat is headed by its
 name with **Not you**, which forgets it there, and a seat left by an earlier session asks
 who is here before it shows anything.

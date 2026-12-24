@@ -634,90 +634,103 @@ struct ClassesSection: View {
     }
 }
 
-/// Record's class door (owner 2026-11-23 direction B): each class this person teaches, a link to its page, then Make a
-/// Class, which opens the new class's page. Signed out, Make a Class asks for the account with its reason. The
-/// account-based Join a Class is retired (December 2026 audit A4): it gave no seat; a student joins at the Join field.
+/// Record's classes (owner 2026-11-23 direction B): each class this person teaches, a link to its page.
 struct ClassDoors: View {
+    @Environment(SharedPlays.self) private var shared
+
+    var body: some View {
+        Group {
+            ForEach(shared.classes?.teaching ?? []) { c in
+                PushLink(value: Route.classPage(c.id)) {
+                    ClassListRow(name: c.name, code: c.code, waitsForSchool: c.under13 && c.schoolConsent != true,
+                                 deletesOn: c.deletesOn)
+                }
+            }
+            if let refusal = shared.classRefusal {
+                Label(refusal, systemImage: "exclamationmark.triangle").foregroundStyle(Color.semanticError)
+            }
+        }
+    }
+}
+
+extension View {
+    /// Make a Class and its account sheet, hung on the page, not on the toolbar button. Make opens the new class's
+    /// page. Signed out, the button asks for the account with its reason. The account-based Join a Class is retired
+    /// (December 2026 audit A4): it gave no seat; a student joins at the Join field.
+    func makeClassSheets(making: Binding<Bool>, asking: Binding<Bool>) -> some View {
+        modifier(MakeClassSheets(making: making, asking: asking))
+    }
+}
+
+private struct MakeClassSheets: ViewModifier {
+    @Binding var making: Bool
+    @Binding var asking: Bool
     @Environment(SharedPlays.self) private var shared
     @Environment(AccountStore.self) private var account
     @Environment(CatalogStore.self) private var catalog
     @Environment(AppStore.self) private var app
-    @State private var making = false
-    @State private var asking = false
     @State private var name = ""
     @State private var under13 = false
+    @State private var refused: String?
 
-    var body: some View {
-        Group {
-            if account.isSignedIn {
-                ForEach(shared.classes?.teaching ?? []) { c in
-                    PushLink(value: Route.classPage(c.id)) {
-                        ClassListRow(name: c.name, code: c.code, waitsForSchool: c.under13 && c.schoolConsent != true,
-                                     deletesOn: c.deletesOn)
+    func body(content: Content) -> some View {
+        content
+            .task(id: account.isSignedIn) { if account.isSignedIn { await shared.loadClasses() } }
+            .sheet(isPresented: $making) {
+                NavigationStack {
+                    Form {
+                        TextField("Name", text: $name)
+                        Toggle("Under 13", isOn: $under13)
                     }
-                }
-            }
-            Button("Make a Class") {
-                guard account.isSignedIn else { asking = true; return }
-                name = ""
-                under13 = false
-                making = true
-            }
-            .accessibilityIdentifier("make-class")
-            if account.isSignedIn, let refusal = shared.classRefusal {
-                Label(refusal, systemImage: "exclamationmark.triangle").foregroundStyle(Color.semanticError)
-            }
-        }
-        .task(id: account.isSignedIn) { if account.isSignedIn { await shared.loadClasses() } }
-        .sheet(isPresented: $making) {
-            NavigationStack {
-                Form {
-                    TextField("Name", text: $name)
-                    Toggle("Under 13", isOn: $under13)
-                }
-                .navigationTitle("Make a Class")
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Make") {
-                            making = false
-                            Task { if let id = await shared.makeClass(name, under13: under13) { app.push(Route.classPage(id)) } }
+                    .navigationTitle("Make a Class")
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Make") {
+                                making = false
+                                Task {
+                                    if let id = await shared.makeClass(name, under13: under13) { app.push(Route.classPage(id)) }
+                                    else { refused = shared.classRefusal }
+                                }
+                            }
+                            .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         }
-                        .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    }
-                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { making = false } }
-                }
-            }
-            #if os(macOS)
-            .frame(minWidth: 360, minHeight: 200)
-            #endif
-        }
-        .sheet(isPresented: $asking) {
-            NavigationStack {
-                VStack(spacing: Spacing.s4) {
-                    Text("Classes need an account.")
-                        .font(TypeRamp.bodyStrong)
-                        .multilineTextAlignment(.center)
-                    if catalog.isOnline {
-                        SignInButtons()
-                    } else {
-                        Label(Connectivity.offlineLine, systemImage: "wifi.slash")
-                            .font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
+                        ToolbarItem(placement: .cancellationAction) { Button("Cancel") { making = false } }
                     }
                 }
-                .padding(Spacing.s6)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { asking = false } }
-                }
+                #if os(macOS)
+                .frame(minWidth: 360, minHeight: 200)
+                #endif
             }
-            #if os(macOS)
-            .frame(minWidth: 360, minHeight: 240)
-            #else
-            .presentationDetents([.medium])
-            #endif
-            .onChange(of: account.isSignedIn) { _, signedIn in if signedIn { asking = false } }
-            .accessibilityIdentifier("class-account")
-        }
+            .sheet(isPresented: $asking) {
+                NavigationStack {
+                    VStack(spacing: Spacing.s4) {
+                        Text("Classes need an account.")
+                            .font(TypeRamp.bodyStrong)
+                            .multilineTextAlignment(.center)
+                        if catalog.isOnline {
+                            SignInButtons()
+                        } else {
+                            Label(Connectivity.offlineLine, systemImage: "wifi.slash")
+                                .font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
+                        }
+                    }
+                    .padding(Spacing.s6)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) { Button("Cancel") { asking = false } }
+                    }
+                }
+                #if os(macOS)
+                .frame(minWidth: 360, minHeight: 240)
+                #else
+                .presentationDetents([.medium])
+                #endif
+                .onChange(of: account.isSignedIn) { _, signedIn in if signedIn { asking = false } }
+                .accessibilityIdentifier("class-account")
+            }
+            .onChange(of: making) { _, open in if open { name = ""; under13 = false } }
+            // The refusal line under the classes is below every play; a refused Make says so where it was asked.
+            .alert(refused ?? "", isPresented: Binding(get: { refused != nil }, set: { if !$0 { refused = nil } })) {}
     }
 }
 

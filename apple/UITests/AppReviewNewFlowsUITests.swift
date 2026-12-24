@@ -80,20 +80,37 @@ final class AppReviewNewFlowsUITests: DeviceTestCase {
         mark("end")
     }
 
+    /// Make a Class is on the screen as Record opens, with every play under it and no scrolling, and it answers.
+    /// Nothing is made: the sheet it opens is cancelled.
+    // MEASURES (feature): a teacher or a reviewer can make a class as Record opens, without scrolling past the plays
+    // IF RED (2): fix before merging; Make a Class would be out of reach again
+    // SEEN RED: apple/Shared/RecordScreen.swift: `.accessibilityIdentifier("make-class")` -> ``
+    // RUN: python3 tools/review_tour.py run <tour-build>/Products --test testMakeClassAtTop (a bench iPhone)
+    func testMakeClassAtTop() throws {
+        let app = coldLaunch()
+        openTab(app, "Record")
+        try require(app.textFields["join-field"], app, "Record")
+        let make = app.buttons["make-class"].firstMatch
+        try require(make, app, "Make a Class", wait: 10)
+        XCTAssertTrue(make.isHittable, "Make a Class cannot be tapped as Record opens")
+        shot(app, "record-top")
+        make.tap()
+        // Signed out the account sheet; signed in the class's name.
+        XCTAssertTrue(any(app, "class-account").waitForExistence(timeout: 8) || app.textFields["Name"].exists,
+                      "Make a Class opened nothing")
+        shot(app, "make-a-class")
+        app.buttons["Cancel"].firstMatch.tap()
+    }
+
     /// Recording 2: a teacher makes a class, adds two names, prints the seat cards; a student takes a seat with the
     /// class code and PIN at the Join field. Signed out, Make a Class asks for the account: the owner confirms
     /// Apple's sheet with Face ID, or the test is skipped. The class it makes is deleted at the end.
     func testClassSeatCards() throws {
-        // Classes is the last section on Record, under every play in the library, which no run of swipes gets past.
-        // A Form filter (a person's own control) leaves a handful of plays above it.
-        let app = coldLaunch(["APP_PLAY_PICKS": "form=religious"])
+        let app = coldLaunch()
         mark("record")
         openTab(app, "Record")
-        let make = any(app, "make-class")
-        try require(app.textFields["join-field"], app, "Record")
-        for _ in 0..<30 where !make.isHittable { app.swipeUp(velocity: .fast) }
-        try require(make, app, "Make a Class", wait: 5)
-        _ = reveal(make, in: app)
+        let make = app.buttons["make-class"].firstMatch
+        try require(make, app, "Make a Class")
         pause()
         make.tap()
         if any(app, "class-account").waitForExistence(timeout: 4) {
@@ -106,7 +123,6 @@ final class AppReviewNewFlowsUITests: DeviceTestCase {
             if !ok { throw XCTSkip("OWNER STEP: nobody confirmed Sign in with Apple on the device") }
             mark("signed-in")
             pause()
-            _ = reveal(make, in: app)
             make.tap()
         }
         let name = app.textFields["Name"]
