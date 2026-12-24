@@ -25,6 +25,8 @@ concurrency:
 jobs:
   runner:
     uses: bhwilkoff/UniversalAppTemplate/.github/workflows/reusable-apple-runner.yml@main
+    with:
+      local: true   # an unsigned compile: it may run on the owner's Mac (mac-runner)
 
   once:
     uses: bhwilkoff/UniversalAppTemplate/.github/workflows/reusable-apple-once.yml@main
