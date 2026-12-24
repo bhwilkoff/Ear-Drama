@@ -514,23 +514,31 @@ object PlaysShare {
         val add = mutableListOf<Take>()
         // Takes are on the devices that made them (Decision 082): the director's device picks up what was sent to it,
         // one at a time, from the takes inbox, never by fetching a stored file.
-        for (unused in missingHere(local, rec)) {
-            val picked = api.nextTake(rec.id) ?: break
-            val t = picked.fields
-            val file = "m-${t.id}.wav"
-            store.importTake(localId, file, picked.bytes)
-            add += Take(
-                id = t.id, lineID = t.lineID, part = PartID(t.part), file = file, created = System.currentTimeMillis() / 1000.0, frames = t.frames,
-                sampleRate = t.sampleRate,
-                capture = when (t.capture) { "aec" -> Take.Capture.Aec; "room" -> Take.Capture.Room; else -> Take.Capture.Direct },
-                heard = emptyMap(), loudness = null, peak = 0f, bleed = false,
-            )
-        }
+        // A take this device was handed stays in the play when a later pickup fails or the screen is left: its sender has marked
+        // it Sent and nothing serves it again (Decision 082). The failure is thrown once what arrived is saved.
+        var failure: Throwable? = null
+        try {
+            for (unused in missingHere(local, rec)) {
+                val picked = api.nextTake(rec.id) ?: break
+                val t = picked.fields
+                val file = "m-${t.id}.wav"
+                store.importTake(localId, file, picked.bytes)
+                add += Take(
+                    id = t.id, lineID = t.lineID, part = PartID(t.part), file = file, created = System.currentTimeMillis() / 1000.0, frames = t.frames,
+                    sampleRate = t.sampleRate,
+                    capture = when (t.capture) { "aec" -> Take.Capture.Aec; "room" -> Take.Capture.Room; else -> Take.Capture.Direct },
+                    heard = emptyMap(), loudness = null, peak = 0f, bleed = false,
+                )
+            }
+        } catch (e: Throwable) { failure = e }
         // Read again before writing: a take that arrived on the pickup while these were fetched is on the device now, and is kept (walk WT-02).
-        val latest = store.production(localId) ?: return add.size
-        val withTakes = latest.copy(takes = latest.takes + add.filter { latest.take(it.id) == null })
-        val chosen = mergedChosen(withTakes, script, rec, me)
-        store.save(withTakes.copy(chosen = chosen, listenedThrough = withTakes.listenedThrough && chosen == latest.chosen))
+        val latest = store.production(localId)
+        if (latest != null && (failure == null || add.isNotEmpty())) {
+            val withTakes = latest.copy(takes = latest.takes + add.filter { latest.take(it.id) == null })
+            val chosen = mergedChosen(withTakes, script, rec, me)
+            store.save(withTakes.copy(chosen = chosen, listenedThrough = withTakes.listenedThrough && chosen == latest.chosen))
+        }
+        failure?.let { throw it }
         return add.size
     }
 

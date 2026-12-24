@@ -90,7 +90,9 @@ class PlaysShareTest {
             uploaded += Triple(takeId, bytes, meta)
         }
         private val inbox = ArrayDeque(listOf(PickedFields("theirs", "L0002", "role:FIBBER", 4800, 48000.0, "aec")))
-        override suspend fun nextTake(pid: String): PickedTake? { val f = inbox.removeFirstOrNull() ?: return null; log("audio ${f.id}"); return PickedTake(f, byteArrayOf(1, 2, 3)) }
+        /** What an empty inbox does before it answers "none" (a pickup that fails throws here). */
+        var whenEmpty: () -> Unit = {}
+        override suspend fun nextTake(pid: String): PickedTake? { val f = inbox.removeFirstOrNull() ?: run { whenEmpty(); return null }; log("audio ${f.id}"); return PickedTake(f, byteArrayOf(1, 2, 3)) }
         override suspend fun choose(pid: String, takeId: String): SharedRecord { log("choose $takeId"); return record() }
         override suspend fun publish(pid: String): PublishAnswer { log("publish"); return PublishAnswer("pending_owner_account") }
         override suspend fun removeLine(pid: String, lineId: String, reason: String) { log("remove $lineId $reason") }
@@ -536,6 +538,31 @@ class PlaysShareTest {
         val after = store.production(local.id)!!
         assertTrue("the take that arrived on the pickup is still here", after.take("late") != null)
         assertEquals("late", after.chosen["L0005"])
+        assertEquals("theirs", after.chosen["L0002"])
+    }
+
+    // MEASURES (feature): a friend's take that reached the director's device is still in the play after the next pickup fails (the network drops, the wait runs out)
+    // IF RED (3): stop the release; a take its sender has marked Sent would be in no production, and nothing sends it again
+    // SEEN RED: android/app/src/main/java/com/example/appname/plays/PlaysShare.kt: `} catch (e: Throwable) { failure = e }` -> `} catch (e: Throwable) { throw e }`
+    @Test fun `a take that arrived is kept when the next pickup fails`() = runBlocking {
+        val store = MemoryShareStore()
+        val api = FakeApi()
+        api.whenEmpty = { throw PlaysException("", PlaysException.Kind.Offline) }
+        val local = Production.create(script)
+        store.save(local)
+        store.setShare(local.id, ShareLink("pid-1"))
+        val rec = record(
+            parts = mapOf("role:FIBBER" to SharedPart("done", "Bo", userId = "other"), "role:DOC" to SharedPart("done", "Cy", userId = "third")),
+            takes = listOf(
+                SharedTake("theirs", "L0002", "role:FIBBER", "x.wav", frames = 4_800, capture = "aec", userId = "other"),
+                SharedTake("later", "L0005", "role:DOC", "y.wav", frames = 4_800, capture = "aec", userId = "third"),
+            ),
+            chosen = mapOf("L0002" to "theirs", "L0005" to "later"),
+        )
+        val failed = runCatching { PlaysShare.bringHome(api, store, local.id, rec, script, me) }.exceptionOrNull()
+        assertTrue("the failed pickup is still told to the screen", failed is PlaysException)
+        val after = store.production(local.id)!!
+        assertTrue("the take that had arrived is in the play", after.take("theirs") != null)
         assertEquals("theirs", after.chosen["L0002"])
     }
 
