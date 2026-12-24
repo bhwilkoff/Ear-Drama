@@ -1656,7 +1656,10 @@ const API = (() => {
     const OUT_KEY = 'ed.signedOutAt';
     function leftBy(userId) {
       try {
-        localStorage.setItem(LAST_KEY, userId);
+        // A record of another account is still here only while this one's merge is owed: the device then holds two
+        // people's rows, so the record names nobody and the next sign-in, whoever it is, sends nothing older.
+        const last = localStorage.getItem(LAST_KEY);
+        localStorage.setItem(LAST_KEY, last && last !== userId ? '-' : userId);
         localStorage.setItem(OUT_KEY, String(Date.now()));
       } catch { /* a blocked store: everything merges once */ }
     }

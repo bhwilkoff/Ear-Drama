@@ -251,10 +251,10 @@ const PlayStore = (() => {
         }
         if (i >= 0) productions[i] = p; else productions.unshift(p);
         const text = C.stableStringify(p);
-        const base = seen.get(p.id);
-        seen.set(p.id, text);
         const prev = writes.get(p.id) || Promise.resolve();
         const w = prev.catch(() => {}).then(async () => {
+          // Read here and moved only after the write lands: a change whose write failed is still a change next time.
+          const base = seen.get(p.id);
           let out = text;
           if (base !== undefined) {
             const raw = await backend.get(recordPath(p.id));
@@ -268,6 +268,7 @@ const PlayStore = (() => {
             }
           }
           await backend.put(recordPath(p.id), out);
+          seen.set(p.id, text);
           // A production never outlives its script: if another tab removed it, it goes back with the record.
           if (scripts.has(p.id) && !(await backend.keys(scriptPath(p.id))).length) {
             await backend.put(scriptPath(p.id), JSON.stringify(scripts.get(p.id)));

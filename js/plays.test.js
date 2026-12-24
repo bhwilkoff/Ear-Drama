@@ -304,6 +304,25 @@ test('a second tab neither deletes a production being recorded nor drops its tak
   eq(JSON.parse(await backend.get(`${made.id}/production.json`)).takes.map(t => t.id).sort(), ['a', 'b'], 'a deleted take stays deleted');
 });
 
+// MEASURES (feature): a take whose save failed (storage full) is kept by the next save
+// IF RED (3): stop the release; a recording is lost
+// SEEN RED: js/plays-store.js: `const base = seen.get(p.id);` -> `const base = seen.get(p.id); seen.set(p.id, text);`
+test('a save that failed is not treated as saved by the one after it', async () => {
+  const script = fixtureScript();
+  const memory = PlayStore.memoryBackend();
+  let full = false;
+  const backend = { ...memory, put: (k, v) => (full ? Promise.reject(new Error('QuotaExceededError')) : memory.put(k, v)) };
+  const store = PlayStore.open(backend);
+  await store.load();
+  const made = await store.create(script);
+  const next = C.addTake(made, take('a', 'L0003', C.role('MOLLY'), 4800));
+  full = true;
+  await store.save(next).catch(() => {});
+  full = false;
+  await store.save(next);
+  eq(JSON.parse(await memory.get(`${made.id}/production.json`)).takes.map(t => t.id), ['a'], 'the take is in the record');
+});
+
 /* ---- Takes ---- */
 
 test('a re-take is chosen, and the old take stays until discarded (§8 rule 5)', async () => {

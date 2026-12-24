@@ -324,6 +324,32 @@ test('a merge that fails keeps the cut-off, so the retry still sends another acc
   eq(sent.length, 0, 'nothing from the first account reaches the second');
 });
 
+// MEASURES (feature): leaving before the first merge went through does not hand the last person's listening on
+// IF RED (3): stop the release
+// SEEN RED: js/api.js: `last && last !== userId ? '-' : userId` -> `userId`
+test('signing out while the merge is still owed sends nothing of the account before, even on signing in again', async () => {
+  const { w } = fresh();
+  await acct.signIn('google', 'id', acct.newNonce());
+  await Sync.run();
+  Store.addHistory({ id: 'old|1948', title: 'Old', url: 'https://a/o.mp3' });
+  await wait(5);
+  await Sync.signOut(true);
+  await wait(5);
+  await acct.signIn('google', 'idB', acct.newNonce());
+  const real = globalThis.fetch;
+  globalThis.fetch = async (u, i) => (String(u).includes('/merge') ? Promise.reject(new TypeError('Failed to fetch')) : real(u, i));
+  const quiet = console.error; console.error = () => {};
+  try { eq(await Sync.run(), false, 'run failed'); } finally { console.error = quiet; }
+  globalThis.fetch = real;
+  await Sync.signOut(true);
+  await wait(5);
+  const before = w.calls.length;
+  await acct.signIn('google', 'idB', acct.newNonce());
+  await Sync.run();
+  const sent = w.calls.slice(before).filter(x => x.path.startsWith('/v1/sync') && x.body).flatMap(x => x.body.history || []);
+  eq(sent.length, 0, 'nothing from the first account reaches the second');
+});
+
 // MEASURES (feature): an expired sign-in does not hand its history to the next account
 // IF RED (3): stop the release
 // SEEN RED: js/api.js: `if (notice && signedIn()) leftBy(state().user_id);` -> ``

@@ -225,8 +225,7 @@ final class AccountStore {
         forgetAccountState()
         AgeGate.forget(account: user, defaults)
         if keep, let user {
-            defaults.set(user, forKey: Key.keptFor)
-            defaults.set(Date(), forKey: Key.signedOutAt)
+            rememberLeaving(user)
         } else {
             clearListening()
         }
@@ -278,7 +277,14 @@ final class AccountStore {
     /// gets no older rows. `merged` outlives only such an end: sign-out and deletion remove it.
     private func rememberEndedSession() {
         guard let user = defaults.string(forKey: Key.merged), defaults.string(forKey: Key.keptFor) != user else { return }
-        defaults.set(user, forKey: Key.keptFor)
+        rememberLeaving(user)
+    }
+
+    /// A record of another account is still here only while this one's merge is owed (a merge removes it): the device
+    /// then holds two people's rows, so the record names nobody and the next sign-in sends nothing older.
+    private func rememberLeaving(_ user: String) {
+        let kept = defaults.string(forKey: Key.keptFor)
+        defaults.set(kept == nil || kept == user ? user : "", forKey: Key.keptFor)
         defaults.set(Date(), forKey: Key.signedOutAt)
     }
 

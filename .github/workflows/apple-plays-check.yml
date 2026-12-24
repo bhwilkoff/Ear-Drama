@@ -161,6 +161,7 @@ jobs:
           run_mutant apple/Core/Account/AccountStore.swift 's#guard let kept, kept != signingIn else { return nil }#guard kept != nil else { return nil }#' AccountSyncTests
           run_mutant apple/Core/Account/AccountStore.swift 's#history.leaveBehind(upTo: after)#_ = after#' AccountSyncTests
           run_mutant apple/Core/Account/AccountStore.swift 's#defaults.string(forKey: Key.keptFor) != user#defaults.string(forKey: Key.keptFor) == user#' AccountSyncTests
+          run_mutant apple/Core/Account/AccountStore.swift 's#kept == nil || kept == user ? user : ""#user#' AccountSyncTests
           run_mutant apple/Core/Account/AccountStore.swift 's#AgeGate.forget(account: user, defaults)#_ = user#' AccountSyncTests
           run_mutant apple/Core/Plays/DeviceWork.swift 's#try? plays.own.setDraft(nil)#_ = 0#' DeviceWorkTests
           run_mutant apple/Core/Plays/DeviceWork.swift 's#for item in DeviceInventory.items(plays.store) { delete(item.id, plays: plays, spotlight: spotlight) }#_ = 0#' DeviceWorkTests

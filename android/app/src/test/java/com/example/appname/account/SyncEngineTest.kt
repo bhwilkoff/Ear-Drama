@@ -74,6 +74,7 @@ class SyncEngineTest {
         val editor = mockk<android.content.SharedPreferences.Editor>(relaxed = true)
         every { editor.putString(any(), any()) } answers { kept[firstArg()] = secondArg<String>(); editor }
         every { editor.putLong(any(), any()) } answers { kept[firstArg()] = secondArg<Long>(); editor }
+        every { editor.remove(any()) } answers { kept.remove(firstArg<String>()); editor }
         return SignOutMemory(
             mockk {
                 every { edit() } returns editor
@@ -99,6 +100,42 @@ class SyncEngineTest {
         assertTrue(sync.sync())
         assertTrue(sync.sync())
         assertEquals("nothing of the first student's goes up", 0, fake.count("PUT", "/v1/sync"))
+    }
+
+    // MEASURES (feature): leaving before the first merge went through does not hand the last person's listening on
+    // IF RED (3): stop the release
+    // SEEN RED: android/app/src/main/java/com/example/appname/account/SyncEngine.kt: `if (last == null || last == userId) userId else ""` -> `userId`
+    @Test fun `signing out while the merge is owed sends nothing older later`() = runBlocking {
+        val memory = memory()
+        user.save("sus|1943-01-07", 600_000, 1_800_000)
+        clock += 1_000
+        memory.remember("student-a", clock)
+        clock += 1_000
+        fun signedIn() = SyncEngine(
+            WorkerApi(fake.client, fake.config, MemorySessionStore(fake.account(mergePending = true))) { clock },
+            user, "android", memory = memory,
+        ) { clock }
+        val first = signedIn()
+        fake.failNext["/v1/sync/merge"] = 503
+        assertFalse(first.sync())
+        clock += 1_000
+        first.signedOut("user-1", keep = true)
+        assertTrue(signedIn().sync())
+        val sent = WorkerJson.decodeFromString<SyncUpload>(fake.last("POST", "/v1/sync/merge").body!!)
+        assertTrue("nothing of the first student's goes up", sent.history.isNullOrEmpty())
+    }
+
+    // MEASURES (feature): a person who signed in, synced, and signed out gets their own offline listening back up
+    // IF RED (2): fix before merging
+    // SEEN RED: android/app/src/main/java/com/example/appname/account/SyncEngine.kt: `memory?.forget()` -> `Unit`
+    @Test fun `a merge that went through forgets the account before it`() = runBlocking {
+        val memory = memory()
+        memory.remember("student-a", clock)
+        val api = WorkerApi(fake.client, fake.config, MemorySessionStore(fake.account(mergePending = true))) { clock }
+        val sync = SyncEngine(api, user, "android", memory = memory) { clock }
+        assertTrue(sync.sync())
+        sync.signedOut("user-1", keep = true)
+        assertEquals("the same account gets everything", 0L, memory.mergeAfter("user-1"))
     }
 
     // MEASURES (feature): an expired sign-in does not hand its history to the next account
