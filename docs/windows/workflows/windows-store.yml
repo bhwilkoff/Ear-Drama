@@ -139,7 +139,7 @@ jobs:
 
       - name: Install the Microsoft Store CLI
         if: ${{ inputs.submit }}
-        uses: microsoft/microsoft-store-apppublisher@v1.2
+        uses: microsoft/microsoft-store-apppublisher@271384ce0e6e03162184c55b05392e8f4044aa78 # v1.2
 
       - name: Configure msstore
         if: ${{ inputs.submit }}
