@@ -33,6 +33,7 @@ import org.junit.Test
  * keeping the id; Edit a copy keeping the shared mark; a long copy title past its cap; Publish offered for an own script;
  * consent asked for one; a removal held with the account gone; an unreadable x-take answered as "no take".
  */
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class OwnShareTest {
     private val text = "ANNA: Who is there? Déjà vu.\nBEN: Only me.\n\nSomebody knocks.\n\nANNA: Come in.\nSOUND: DOOR CLOSES\nBEN: Thank you.\n"
 
@@ -149,6 +150,28 @@ class OwnShareTest {
 
     private suspend fun refused(code: String, name: String, block: suspend () -> Any?) {
         try { block(); fail("$name: resolved") } catch (e: PlaysException) { assertEquals(name, code, e.code) }
+    }
+
+    // ---- A class reading of an own script ----
+
+    // MEASURES (feature): a take of a class reading of the teacher's own script arrives on a device the script was not written on, and is kept there
+    // IF RED (3): stop the release; a teacher on a second device would never receive the takes of their own script
+    // SEEN RED: android/app/src/main/java/com/example/appname/plays/RelayAcrossTime.kt: `ScriptWho(pid = pid)` -> `ScriptWho()`
+    @Test fun `a class take of an own script is kept on a second device, its script read from the Worker`() = kotlinx.coroutines.test.runTest {
+        val w = Worker()
+        val s = shared(w, Device())
+        var asked = 0
+        val takes = object : PlaysTransport by w {
+            override suspend fun nextTake(pid: String): PickedTake? {
+                if (asked++ > 0) throw PlaysException("not_found")
+                return PickedTake(PickedFields("T-9", "L0000", PartID.role("ANNA").raw, 4_800, 48_000.0, "direct"), ByteArray(4_844) { 1 })
+            }
+        }
+        val second = ProductionStore(temporaryRoot())
+        val inbox = ClassInbox(second, takes, backgroundScope, ClassInbox.scripts(resolver(w)), pause = {})
+        inbox.hold(s.rec.id, s.rec.scriptID, s.rec.scriptRevision)
+        testScheduler.runCurrent()
+        assertNotNull("the take is on this device", second.findShared(s.rec.id)?.take("T-9"))
     }
 
     // ---- Sharing ----

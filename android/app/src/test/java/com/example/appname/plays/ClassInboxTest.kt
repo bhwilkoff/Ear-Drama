@@ -33,10 +33,10 @@ class ClassInboxTest {
 
     // MEASURES (feature): a student's take stays on the student's device, still to send, when the teacher's device has no script to keep it under
     // IF RED (3): stop the release; a class's takes would read Sent on every seat and be on no teacher's device
-    // SEEN RED: android/app/src/main/java/com/example/appname/plays/RelayAcrossTime.kt: `if (store.findShared(pid) == null) PlaysShare.localFor(store, pid, script(scriptId, revision))` -> `if (store.findShared(pid) == null) PlaysShare.localFor(store, pid, transport.nextTake(pid).let { script(scriptId, revision) })`
+    // SEEN RED: android/app/src/main/java/com/example/appname/plays/RelayAcrossTime.kt: `if (store.findShared(pid) == null) PlaysShare.localFor(store, pid, script(pid, scriptId, revision))` -> `if (store.findShared(pid) == null) PlaysShare.localFor(store, pid, transport.nextTake(pid).let { script(pid, scriptId, revision) })`
     @Test fun aTakeIsNotAskedForWhileThisDeviceHasNoScriptToKeepItUnder() = runTest {
         val wire = OneTake(unused())
-        val inbox = ClassInbox(ProductionStore(temporaryRoot()), wire, backgroundScope, { _, _ -> null }, pause = {})
+        val inbox = ClassInbox(ProductionStore(temporaryRoot()), wire, backgroundScope, { _, _, _ -> null }, pause = {})
         inbox.hold("pid-1", "gut-0", "r1")
         runCurrent()
         assertEquals("pickups asked by a device that cannot keep a take", 0, wire.asked)
@@ -45,12 +45,12 @@ class ClassInboxTest {
 
     // MEASURES (feature): a take that passes through while the script is slow to load is on the teacher's device afterwards, in that play's production
     // IF RED (3): stop the release; a network blip on the teacher's device would lose the take a seat had just sent
-    // SEEN RED: android/app/src/main/java/com/example/appname/plays/RelayAcrossTime.kt: `if (store.findShared(pid) == null) PlaysShare.localFor(store, pid, script(scriptId, revision))` -> `if (store.findShared(pid) == null) PlaysShare.localFor(store, pid, transport.nextTake(pid).let { script(scriptId, revision) })`
+    // SEEN RED: android/app/src/main/java/com/example/appname/plays/RelayAcrossTime.kt: `if (store.findShared(pid) == null) PlaysShare.localFor(store, pid, script(pid, scriptId, revision))` -> `if (store.findShared(pid) == null) PlaysShare.localFor(store, pid, transport.nextTake(pid).let { script(pid, scriptId, revision) })`
     @Test fun aTakeIsKeptWhenTheScriptLoadsOnTheSecondTry() = runTest {
         val wire = OneTake(unused())
         val store = ProductionStore(temporaryRoot())
         var loads = 0
-        val inbox = ClassInbox(store, wire, backgroundScope, { _, _ -> if (++loads == 1) throw IOException("no network") else fixtureScript() }, pause = {})
+        val inbox = ClassInbox(store, wire, backgroundScope, { _, _, _ -> if (++loads == 1) throw IOException("no network") else fixtureScript() }, pause = {})
         inbox.hold("pid-1", "gut-0", "r1")
         runCurrent()
         val home = store.findShared("pid-1")

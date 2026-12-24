@@ -753,7 +753,7 @@ fun ClassPageScreen(id: String, onBack: () -> Unit, onCasting: (String, String) 
     // takes recorded at home pass through; the progress list moves on every arrival.
     val inbox = remember(id) {
         com.example.appname.plays.ClassInbox(container.plays.store, com.example.appname.plays.PlaysApi(container.accounts.worker), scope,
-            { sid, rev -> container.plays.script(sid, rev) }, onArrival = { scope.launch { try { progress = wire.progress(id); loadReviews() } catch (e: CancellationException) { throw e } catch (_: Exception) {} } })
+            com.example.appname.plays.ClassInbox.scripts(container.scripts), onArrival = { scope.launch { try { progress = wire.progress(id); loadReviews() } catch (e: CancellationException) { throw e } catch (_: Exception) {} } })
     }
     DisposableEffect(inbox) { onDispose { inbox.release() } }
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle

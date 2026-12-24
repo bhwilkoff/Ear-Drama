@@ -570,7 +570,8 @@ class ClassInbox(
     private val store: ShareStore,
     private val transport: PlaysTransport,
     private val scope: CoroutineScope,
-    private val script: suspend (String, String) -> PlayScript?,
+    /** By class production, script id and revision. */
+    private val script: suspend (String, String, String) -> PlayScript?,
     private val onArrival: () -> Unit = {},
     private val now: () -> Long = { System.currentTimeMillis() },
     private val idleMs: Long = PickupLoop.IDLE_MS,
@@ -594,11 +595,11 @@ class ClassInbox(
             inbox = {
                 // The production that keeps the take is on this device before one is asked for (December 2026 audit W03): a take
                 // handed to a pickup is marked Sent where it was made and nothing serves it again (Decision 082).
-                if (store.findShared(pid) == null) PlaysShare.localFor(store, pid, script(scriptId, revision))
+                if (store.findShared(pid) == null) PlaysShare.localFor(store, pid, script(pid, scriptId, revision))
                 val picked = transport.nextTake(pid)
                 if (picked != null) { accept(picked, pid); true } else false
             },
-            stopOn = { e -> RelayCore.codeOf(e) in setOf("director_only", "not_found", "pass_through_unavailable", "unauthorized", "not_configured", "revision_mismatch") },
+            stopOn = { e -> RelayCore.codeOf(e) in setOf("director_only", "not_found", "pass_through_unavailable", "unauthorized", "not_configured", "revision_mismatch", "script_damaged") },
             onIdle = { letGo() },
             idleMs = idleMs, pause = pause,
         )
@@ -636,4 +637,10 @@ class ClassInbox(
     }
 
     @Synchronized fun release() { loops.values.forEach { it.stop() }; loops.clear(); known.clear() }
+
+    companion object {
+        /** How the class page reads a play's script: a teacher's own may be only the Worker's, on a device it was not written on. */
+        fun scripts(resolver: OwnShare.Resolver): suspend (String, String, String) -> PlayScript? =
+            { pid, id, revision -> resolver.scriptOf(id, revision, ScriptWho(pid = pid)) }
+    }
 }

@@ -167,6 +167,7 @@ jobs:
             git checkout -- "$f"
           }
           theme=app/src/main/java/com/example/appname/ui/theme/Theme.kt
+          control app/src/main/java/com/example/appname/plays/RelayAcrossTime.kt 's/ScriptWho(pid = pid)/ScriptWho()/' OwnShareTest
           control "$theme" '/surfaceContainerLow = BrandSurfaceLight,/d' ThemeSlotsTest
           control "$theme" 's/^    primary = BrandSecondaryLight,/    primary = BrandRecordLight,/' ThemeSlotsTest
           control app/src/main/java/com/example/appname/playback/PlaybackEngine.kt 's/    p.playWhenReady = play$/    p.playWhenReady = true/' RecoveryReloadTest
