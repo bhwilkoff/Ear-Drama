@@ -90,7 +90,7 @@ fun FoldButton(
     contentColor: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Unspecified,
 ) {
     // On a board the label, icon, and edge all take the board's ink: the theme's own colors vanish into it.
-    val ink = contentColor.takeOrElse { LocalBoardInk.current }
+    val ink = contentColor
     val edge = if (ink.isSpecified) BorderStroke(1.dp, ink.copy(alpha = if (enabled) 1f else 0.38f)) else ButtonDefaults.outlinedButtonBorder(enabled)
     if (folded) {
         OutlinedIconButton(
