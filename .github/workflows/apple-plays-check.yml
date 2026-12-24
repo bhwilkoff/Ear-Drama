@@ -43,7 +43,9 @@ jobs:
     needs: [runner, once]
     if: ${{ !cancelled() && needs.runner.result == 'success' && needs.once.outputs.build != 'false' }}
     runs-on: ${{ needs.runner.outputs.label }}
-    timeout-minutes: 75
+    # Building every mutant takes about 80 minutes (53 of 56 were done at 75, December 24, 2026), so the runs
+    # that do get longer.
+    timeout-minutes: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 150 || 75 }}
     steps:
       - uses: actions/checkout@v5
       - uses: bhwilkoff/UniversalAppTemplate/.github/actions/select-xcode@main
@@ -61,8 +63,10 @@ jobs:
         if: failure()
         run: grep -E "✘|Expectation failed|recorded an issue|error:" test.log | grep -v "CoreData\|XPC\|linkd" | head -40 || true
       # Applied to the checkout only, never committed. The first is the code as it was before the audit.
-      # A mutant costs about a minute of one of five Macs, so a pull request or push runs only those whose guarded
-      # file, suite, golden, or line here changed. The weekly and manual runs, and any doubt, run them all.
+      # A mutant costs about a minute of one of five Macs, so a pull request or push runs only those whose suite,
+      # golden, or line here changed. Every other mutant is still applied to its file, which needs no build, so a
+      # guarded line that moved or was reworded fails here. Whether the suite still catches it is asked by the weekly
+      # and manual runs, which run them all, as does any doubt. tools/test_plays_mutants.py holds these rules.
       - name: Negative controls (each mutant must fail its suite)
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -72,25 +76,28 @@ jobs:
              && git diff --name-only "$BASE" HEAD > "$RUNNER_TEMP/changed.txt" \
              && git diff "$BASE" HEAD -- .github/workflows/apple-plays-check.yml > "$RUNNER_TEMP/workflow.diff"; then ALL=0; fi
           ran=0; skipped=0
-          guards_changed() {   # file, sed, suite
+          must_run() {   # file, sed, suite
             [ "$ALL" = 1 ] && return 0
-            grep -qxF "$1" "$RUNNER_TEMP/changed.txt" && return 0
             grep '^+' "$RUNNER_TEMP/workflow.diff" | grep -qF -- "$1 '$2' $3" && return 0
+            found=0
             for T in $(grep -lE "(struct|class) $3([^A-Za-z0-9_]|\$)" apple/Tests/*.swift); do
+              found=1
               grep -qxF "$T" "$RUNNER_TEMP/changed.txt" && return 0
               for G in $(grep '^catalog/tests/golden/' "$RUNNER_TEMP/changed.txt"); do
                 grep -qF "$(basename "$G" .json)" "$T" && return 0
               done
             done
-            return 1
+            [ "$found" = 0 ]   # a suite with no file here is a doubt
           }
           run_mutant() {
             F="$1"; M="$2"; SUITE="$3"
-            if ! guards_changed "$F" "$M" "$SUITE"; then skipped=$((skipped+1)); return 0; fi
+            if ! sed "$M" "$F" > "$RUNNER_TEMP/mutated.swift" || cmp -s "$F" "$RUNNER_TEMP/mutated.swift"; then
+              echo "::error::mutant $M did not apply to $F"; exit 1
+            fi
+            if ! must_run "$F" "$M" "$SUITE"; then skipped=$((skipped+1)); return 0; fi
             ran=$((ran+1))
             cp "$F" "$RUNNER_TEMP/keep.swift"
-            sed -i '' "$M" "$F"
-            if cmp -s "$F" "$RUNNER_TEMP/keep.swift"; then echo "::error::mutant $M did not apply"; exit 1; fi
+            cp "$RUNNER_TEMP/mutated.swift" "$F"
             xcodebuild test -project EarDrama.xcodeproj -scheme EarDrama -destination 'platform=macOS' \
               -only-testing:EarDramaTests/$SUITE -test-timeouts-enabled YES -default-test-execution-time-allowance 120 CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/mutant.log" 2>&1 || true
             cp "$RUNNER_TEMP/keep.swift" "$F"
@@ -173,4 +180,4 @@ jobs:
           run_mutant apple/Core/Plays/PlaysShare.swift 's#} catch { failure = error }#} catch { throw error }#' PlaysShareMirrorTests
           run_mutant apple/Core/Plays/RelayAcrossTime.swift 's#let found = try await self.script(pid, scriptID, revision)#_ = try await self.transport.nextTake(pid); let found = try await self.script(pid, scriptID, revision)#' RelayAcrossTimeTests
           run_mutant apple/Core/Plays/ReadRecord.swift 's#if let got { self.accept(got) }#if let got, mine == self.pickupRun { self.accept(got) }#' ReadRecordTests
-          echo "mutants: $ran run, $skipped skipped (nothing they guard changed)"
+          echo "mutants: $ran run, $skipped applied but not run (no suite, golden, or line of theirs changed)"
