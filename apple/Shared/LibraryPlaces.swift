@@ -227,11 +227,13 @@ struct UpNextRows: View {
     }
 }
 
-/// Every finished episode, newest first, each removable.
+/// Every finished episode, newest first, each removable; Clear History at the foot asks first.
 struct HistoryScreen: View {
     @Environment(CatalogStore.self) private var catalog
     @Environment(ListeningHistory.self) private var history
+    @Environment(AccountStore.self) private var account
     @State private var played: [EpisodeRow]?
+    @State private var confirmingClear = false
 
     var body: some View {
         Group {
@@ -247,8 +249,19 @@ struct HistoryScreen: View {
                         .swipeActions { remove(episode.id) }
                         .contextMenu { remove(episode.id) }
                     }
+                    Section {
+                        Button("Clear History", role: .destructive) { confirmingClear = true }
+                            .accessibilityIdentifier("history-clear")
+                    }
                 }
                 .pageMargins()
+                .alert("Clear history?", isPresented: $confirmingClear) {
+                    Button("Clear History", role: .destructive) { history.removeAll() }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text(account.isSignedIn ? "Every played episode and saved place is removed on every device signed in to your account."
+                                            : "Every played episode and saved place is removed from this device.")
+                }
             } else {
                 List { SkeletonRows() }.pageMargins()
             }

@@ -112,7 +112,10 @@ private final class StubWorker: PlaysTransport {
     func upload(_ pid: String, takeID: String, audio: Data, contentType: String, meta: TakeMeta) async throws {
         uploaded.append(takeID)
     }
+    /// The pickup fails once this many takes have been handed over (the network drops, the wait runs out).
+    var inboxFailsAfter: Int?
     func nextTake(_ pid: String) async throws -> PickedTake? {
+        if let inboxFailsAfter, audioFetched.count >= inboxFailsAfter { throw PlaysRefusal(kind: .unreachable) }
         guard let id = rec.chosen.values.sorted().first(where: { !audioFetched.contains($0) }), let t = rec.takes.first(where: { $0.id == id }) else { return nil }
         audioFetched.append(id)
         return PickedTake(fields: .init(id: t.id, lineID: t.lineID, part: t.part, frames: t.frames, sampleRate: t.sampleRate, capture: t.capture, seat: nil),
@@ -395,6 +398,28 @@ struct PlaysShareMirrorTests {
         // My own choice stands on my part; the Worker's on everyone else's.
         #expect(after.chosen == ["L1": "t-mine", "L2": "t-fib"])
         #expect(PlaysShare.inStep(after, script, rec, me))
+    }
+
+    // MEASURES (feature): a friend's take that reached the director's device is still in the play after the next pickup fails (the network drops, the wait runs out)
+    // IF RED (3): stop the release; a take its sender has marked Sent would be in no production, and nothing sends it again
+    // SEEN RED: apple/Core/Plays/PlaysShare.swift: `} catch { failure = error }` -> `} catch { throw error }`
+    @Test func aTakeThatArrivedIsKeptWhenTheNextPickupFails() async throws {
+        let script = shareScript()
+        let store = temporaryStore()
+        let local = try sharedProduction(store, script, [])
+        var rec = mollyIsMine(takes: [serverTake("t-fib", line: "L2", part: fibber, user: "user-bo"),
+                                      serverTake("t-later", line: "L5", part: fibber, user: "user-bo")])
+        rec.chosen = ["L2": "t-fib", "L5": "t-later"]
+        let api = StubWorker(rec)
+        api.inboxFailsAfter = 1
+
+        await #expect(throws: PlaysRefusal.self, "the failed pickup is still told to the screen") {
+            _ = try await PlaysShare.bringHome(api: api, store: store, localID: local.id, rec: rec, script: script, me: me)
+        }
+        #expect(api.audioFetched == ["t-fib"])
+        let after = try #require(store.production(local.id))
+        #expect(after.take("t-fib")?.file == "m-t-fib.wav", "the take that had arrived is in the play")
+        #expect(after.chosen["L2"] == "t-fib")
     }
 }
 

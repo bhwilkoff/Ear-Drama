@@ -321,24 +321,31 @@ enum PlaysShare {
         var add: [Take] = []
         // Takes are on the devices that made them (Decision 082): the director's device picks up what was sent
         // to it, one at a time, from the takes inbox, never by fetching a stored file.
-        for _ in missingHere(start, rec) {
-            guard let picked = try await api.nextTake(rec.id) else { break }
-            let t = picked.fields
-            let file = importedFile(t.id, picked.data)
-            try store.importTake(localID, file: file, data: picked.data)
-            add.append(Take(id: t.id, lineID: t.lineID, part: PartID(rawValue: t.part), file: file,
-                            created: Date(), frames: t.frames,
-                            sampleRate: t.sampleRate, capture: Take.Capture(rawValue: t.capture ?? "") ?? .direct,
-                            heard: [:], loudness: nil, peak: 0, bleed: false))
-        }
+        // A take this device was handed stays in the play when a later pickup fails or the screen is left: its sender has marked
+        // it Sent and nothing serves it again (Decision 082). The failure is thrown once what arrived is saved.
+        var failure: (any Error)?
+        do {
+            for _ in missingHere(start, rec) {
+                guard let picked = try await api.nextTake(rec.id) else { break }
+                let t = picked.fields
+                let file = importedFile(t.id, picked.data)
+                try store.importTake(localID, file: file, data: picked.data)
+                add.append(Take(id: t.id, lineID: t.lineID, part: PartID(rawValue: t.part), file: file,
+                                created: Date(), frames: t.frames,
+                                sampleRate: t.sampleRate, capture: Take.Capture(rawValue: t.capture ?? "") ?? .direct,
+                                heard: [:], loudness: nil, peak: 0, bleed: false))
+            }
+        } catch { failure = error }
         // Read again before writing: a take that arrived on the pickup while these were fetched is on the device now, and is kept (walk WT-02).
-        guard var n = store.production(localID) else { return 0 }
-        n.takes.append(contentsOf: add.filter { t in !n.takes.contains { $0.id == t.id } })
-        var chosen = mergedChosen(n, script, rec, me)
-        for t in add where chosen[t.lineID] == nil { chosen[t.lineID] = t.id }
-        if chosen != n.chosen { n.listenedThrough = false }
-        n.chosen = chosen
-        try store.save(n)
+        if var n = store.production(localID), failure == nil || !add.isEmpty {
+            n.takes.append(contentsOf: add.filter { t in !n.takes.contains { $0.id == t.id } })
+            var chosen = mergedChosen(n, script, rec, me)
+            for t in add where chosen[t.lineID] == nil { chosen[t.lineID] = t.id }
+            if chosen != n.chosen { n.listenedThrough = false }
+            n.chosen = chosen
+            try store.save(n)
+        }
+        if let failure { throw failure }
         return add.count
     }
 

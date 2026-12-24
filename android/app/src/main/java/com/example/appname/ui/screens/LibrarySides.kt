@@ -1,5 +1,19 @@
 package com.example.appname.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import com.example.appname.ui.LocalUndoBar
+import com.example.appname.ui.removeFromHistory
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import androidx.core.content.edit
 import android.content.Context
 import androidx.compose.foundation.clickable
@@ -182,6 +196,25 @@ fun LibraryListScreen(kind: String, onBack: () -> Unit, onOpenEpisode: (String) 
             emptyList<LibraryModel.Up>() to db.episodes(container.user.finished().map { it.episodeId }).distinctBy { it.id }
         }
     }
+    var clearing by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    if (clearing) {
+        val account by container.accounts.account.collectAsState()
+        AlertDialog(
+            onDismissRequest = { clearing = false },
+            title = { Text("Clear history?") },
+            text = {
+                Text(
+                    if (account == null) "Every played episode and saved place is removed from this device."
+                    else "Every played episode and saved place is removed on every device signed in to your account.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { clearing = false; scope.launch { container.user.clearHistory() } }) { Text("Clear history") }
+            },
+            dismissButton = { TextButton(onClick = { clearing = false }) { Text("Cancel") } },
+        )
+    }
     Scaffold(topBar = { BackBar(onBack, if (upKind) "Up next" else "History") }) { padding ->
         LoadableContent(data, Modifier.padding(padding)) { (up, finished) ->
             if (up.isEmpty() && finished.isEmpty()) {
@@ -191,10 +224,54 @@ fun LibraryListScreen(kind: String, onBack: () -> Unit, onOpenEpisode: (String) 
             LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
                 items(up, key = { "u:" + it.row.id }) { u -> UpNextRow(u, onOpenEpisode) }
                 items(finished, key = { "f:" + it.id }) { row ->
-                    EpisodeListItem(row, showSeries = true, onOpen = { onOpenEpisode(row.id) }, onPlay = { container.playback.play(row) })
+                    HistoryRow(row, scope, onOpenEpisode) { container.playback.play(it) }
+                }
+                if (finished.isNotEmpty()) {
+                    item(key = "clear") {
+                        TextButton(onClick = { clearing = true }, modifier = Modifier.padding(horizontal = Spacing.S4.dp).tvFocusMark()) {
+                            Text("Clear history")
+                        }
+                    }
                 }
             }
         }
+    }
+}
+
+/** One finished episode: swipe away or long-press to remove it from History, with Undo. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun HistoryRow(row: EpisodeRow, scope: CoroutineScope, onOpen: (String) -> Unit, onPlay: (EpisodeRow) -> Unit) {
+    val container = LocalAppContainer.current
+    val undoBar = LocalUndoBar.current
+    val state = rememberSwipeToDismissBoxState()
+    LaunchedEffect(state.currentValue) {
+        if (state.currentValue == SwipeToDismissBoxValue.EndToStart) {
+            scope.launch { removeFromHistory(container.user, undoBar, row.id) }
+            // The list keeps a row's swipe state by its key, so an Undo must not bring it back already swiped away.
+            state.snapTo(SwipeToDismissBoxValue.Settled)
+        }
+    }
+    SwipeToDismissBox(
+        state = state,
+        enableDismissFromStartToEnd = false,
+        backgroundContent = {
+            Box(
+                Modifier.fillMaxSize().background(MaterialTheme.colorScheme.errorContainer).padding(horizontal = Spacing.S4.dp),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                Icon(Icons.Filled.Delete, contentDescription = "Remove from History")
+            }
+        },
+    ) {
+        EpisodeListItem(
+            row,
+            showSeries = true,
+            onOpen = { onOpen(row.id) },
+            onPlay = { onPlay(row) },
+            inHistory = true,
+            modifier = Modifier.background(MaterialTheme.colorScheme.surface),
+        )
     }
 }
 

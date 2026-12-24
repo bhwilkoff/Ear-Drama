@@ -135,7 +135,8 @@ jobs:
           run_mutant apple/Core/Account/AccountStore.swift 's#^            clearListening()$#            _ = 0#' AccountSyncTests
           run_mutant apple/Core/Account/AccountStore.swift 's#guard let kept, kept != signingIn else { return nil }#guard kept != nil else { return nil }#' AccountSyncTests
           run_mutant apple/Core/Account/AccountStore.swift 's#history.leaveBehind(upTo: after)#_ = after#' AccountSyncTests
-          run_mutant apple/Core/Account/AccountStore.swift 's#defaults.string(forKey: Key.keptFor) != user#defaults.string(forKey: Key.keptFor) == user#' AccountSyncTests
+          run_mutant apple/Core/Account/AccountStore.swift 's#defaults.string(forKey: Key.user) ?? defaults.string(forKey: Key.merged)#defaults.string(forKey: Key.user)#' AccountSyncTests
+          run_mutant apple/Core/Account/AccountStore.swift 's#defaults.string(forKey: Key.user) ?? defaults.string(forKey: Key.merged)#defaults.string(forKey: Key.merged)#' AccountSyncTests
           run_mutant apple/Core/Account/AccountStore.swift 's#kept == nil || kept == user ? user : ""#user#' AccountSyncTests
           run_mutant apple/Core/Account/AccountStore.swift 's#AgeGate.forget(account: user, defaults)#_ = user#' AccountSyncTests
           run_mutant apple/Core/Plays/DeviceWork.swift 's#try? plays.own.setDraft(nil)#_ = 0#' DeviceWorkTests
@@ -166,4 +167,10 @@ jobs:
           # ga:G29: a voice preview passes over a blank first line; ga:G30: Not a Part names its line count.
           run_mutant apple/Core/Plays/PlayScript.swift 's#where !line.spokenText.isEmpty ##' VoicePreviewLineTests
           run_mutant apple/Core/Plays/OwnStore.swift 's#static func notAPart(lines n: Int) -> String { n > 1 ?#static func notAPart(lines n: Int) -> String { n > 99 ?#' NotAPartWordsTests
+          run_mutant apple/Core/Player/ListeningHistory.swift 's#for id in entries.keys {$#for id in [String]() {#' ClearHistoryTests
+          # A take handed to a pickup is served once (Decision 082): kept when the next ask fails, asked for only once
+          # there is a script to keep it under, and kept when the room's pickup was let go while it travelled.
+          run_mutant apple/Core/Plays/PlaysShare.swift 's#} catch { failure = error }#} catch { throw error }#' PlaysShareMirrorTests
+          run_mutant apple/Core/Plays/RelayAcrossTime.swift 's#let found = try await self.script(pid, scriptID, revision)#_ = try await self.transport.nextTake(pid); let found = try await self.script(pid, scriptID, revision)#' RelayAcrossTimeTests
+          run_mutant apple/Core/Plays/ReadRecord.swift 's#if let got { self.accept(got) }#if let got, mine == self.pickupRun { self.accept(got) }#' ReadRecordTests
           echo "mutants: $ran run, $skipped skipped (nothing they guard changed)"

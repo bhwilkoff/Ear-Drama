@@ -498,14 +498,14 @@ struct PlaySearchSections: View {
                         if s.reading {
                             ProgressView().frame(maxWidth: .infinity).pageRow()
                         } else if s.left > 0 {
-                            Button("More lines (\(FindText.plays(s.left)))") { Task { await s.more(plays: plays) } }
+                            Button("More Lines (\(FindText.plays(s.left)))") { Task { await s.more(plays: plays) } }
                                 .accessibilityIdentifier("more-lines")
                                 .pageRow()
                         }
                     }
                 } else if s.left > 0, !s.reading {
                     PageSection {
-                        Button("More lines (\(FindText.plays(s.left)))") { Task { await s.more(plays: plays) } }.gridRow(.words)
+                        Button("More Lines (\(FindText.plays(s.left)))") { Task { await s.more(plays: plays) } }.gridRow(.words)
                     }
                 }
                 if !s.foundAny, !s.reading, offersAdd {

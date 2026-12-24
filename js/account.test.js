@@ -302,6 +302,28 @@ test("after the merge the account's queue is taken, even when this device's stam
   eq(Store.queue().map(x => x.id).join(), 'a|1,b|1,c|1', 'the account queue survives a newer device queue');
 });
 
+// MEASURES (feature): on a shared device, the next person sees their own queue, and never saves over it with the last person's
+// IF RED (3): stop the release; a queue is lost and another person's shown
+// SEEN RED: js/store.js: `(up.queue ? s.q.at !== up.queue.updated_at : s.q.dirty)` -> `!up.queue || s.q.at !== up.queue.updated_at`
+test("a queue another account left behind gives way to the queue of the account signing in", async () => {
+  const { w } = fresh();
+  await acct.signIn('google', 'id', acct.newNonce());
+  await Sync.run();
+  Store.enqueue({ id: 'a|1', title: 'A', url: 'https://a/a.mp3' });
+  await Sync.run();
+  await wait(5);
+  await Sync.signOut(true);
+  await wait(5);
+  // The next person's own queue, last changed on another device before this one's.
+  w.rows.queue = { items: ['b|1'], updated_at: Date.now() - 60000, changed_at: w.serverTime };
+  await acct.signIn('google', 'idB', acct.newNonce());
+  await Sync.run();
+  eq(Store.queue().map(x => x.id).join(), 'b|1', "the account's own queue is shown");
+  Store.enqueue({ id: 'c|1', title: 'C', url: 'https://a/c.mp3' });
+  await Sync.run();
+  eq(w.rows.queue.items.join(), 'b|1,c|1', "the account keeps its queue, without the last person's");
+});
+
 // MEASURES (feature): one person's listening never reaches the next account on a shared device
 // IF RED (3): stop the release
 // SEEN RED: js/sync.js: `await acct.syncMerge(up);` -> `keep(LAST_KEY, null); keep(OUT_KEY, null); await acct.syncMerge(up);`

@@ -40,11 +40,13 @@ final class AccountStore {
         static let lastSync = "account.lastSync"
         /// The user id whose anonymous merge has been sent for this sign-in.
         static let merged = "account.mergedUser"
+        /// Whose sign-in this is, kept beside the Keychain so an end found later still knows whose listening is here.
+        static let user = "account.user"
         /// Sign-out with Keep: the account the kept listening was last synced to, and when it signed out. Not forgotten
         /// with the session: the next sign-in reads them (Decision 099).
         static let keptFor = "account.keptFor"
         static let signedOutAt = "account.signedOutAt"
-        static let all = [since, lastSync, merged]
+        static let all = [since, lastSync, merged, user]
     }
 
     init(api: APIClient = .shared, history: ListeningHistory, follows: FollowedSeries, queue: ListeningQueue,
@@ -61,6 +63,7 @@ final class AccountStore {
         } else if let s = api.storedSession() {
             status = .signedIn(s.provider ?? .apple)
             lastSync = defaults.object(forKey: Key.lastSync) as? Date
+            defaults.set(s.userId, forKey: Key.user)
         } else {
             status = .signedOut
             rememberEndedSession()
@@ -84,10 +87,11 @@ final class AccountStore {
         isWorking = true
         SignInDiag.mark("worker call start")
         do {
-            _ = try await api.signIn(provider: provider, idToken: idToken, nonce: nonce, device: device,
+            let session = try await api.signIn(provider: provider, idToken: idToken, nonce: nonce, device: device,
                                      appleUserID: appleUserID)
             SignInDiag.mark("worker call ok")
             forgetAccountState()
+            defaults.set(session.userId, forKey: Key.user)
             status = .signedIn(provider)
             isWorking = false
             await sync()
@@ -132,7 +136,7 @@ final class AccountStore {
     func sync() async {
         guard isSignedIn, !isWorking else { return }
         // Another call (a play's) found the session over and cleared it.
-        guard let session = api.storedSession() else { return rememberEndedSession() }
+        guard let session = api.storedSession() else { return sessionEnded() }
         isWorking = true
         defer { isWorking = false }
         do {
@@ -169,10 +173,7 @@ final class AccountStore {
             defaults.set(now, forKey: Key.lastSync)
             lastError = nil
         } catch WorkerError.sessionEnded {
-            rememberEndedSession()
-            forgetAccountState()
-            status = .signedOut
-            lastError = WorkerError.sessionEnded.message
+            sessionEnded()
         } catch {
             report(error, otherwise: "That did not finish.")
         }
@@ -274,10 +275,18 @@ final class AccountStore {
     }
 
     /// A session that ends by itself leaves the record a sign-out with Keep does (Decision 099), so the next account
-    /// gets no older rows. `merged` outlives only such an end: sign-out and deletion remove it.
+    /// gets no older rows, whether or not this one's merge went through. Once: the account's own keys then go, as they
+    /// do at a sign-out, so a later launch does not move the cut-off. (`merged` alone: a build before `user`.)
     private func rememberEndedSession() {
-        guard let user = defaults.string(forKey: Key.merged), defaults.string(forKey: Key.keptFor) != user else { return }
+        guard let user = defaults.string(forKey: Key.user) ?? defaults.string(forKey: Key.merged) else { return }
         rememberLeaving(user)
+        forgetAccountState()
+    }
+
+    private func sessionEnded() {
+        rememberEndedSession()
+        status = .signedOut
+        lastError = WorkerError.sessionEnded.message
     }
 
     /// A record of another account is still here only while this one's merge is owed (a merge removes it): the device

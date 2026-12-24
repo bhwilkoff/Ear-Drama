@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Run the publish's real-catalog loop (.github/workflows/catalog-publish.yml) as the runner would, with a stub python3.
 
-The publish shell is `bash -eo pipefail` and the step's folder is catalog/, where only out/ exists: a log written
+The loop also has to be able to pass: a suite in it whose real-catalog block needs more than the projections skips on
+every runner, and would stop every publish. The publish shell is `bash -eo pipefail` and the step's folder is catalog/, where only out/ exists: a log written
 anywhere else fails every publish, and nothing before the daily run says so.
 """
 # MEASURES (function): the daily catalog publish goes through when its real-catalog checks pass, and stops otherwise
 # IF RED (3): stop the merge; the published catalog would freeze, or ship unchecked
-# SEEN RED: .github/workflows/catalog-publish.yml: `tee out/$t.log` -> `tee ../out/$t.log`
+# SEEN RED: .github/workflows/catalog-publish.yml: `for t in arcs listen_shelves; do` -> `for t in arcs listen_shelves evenings; do`
 import os
 import re
 import subprocess
@@ -38,7 +39,20 @@ def run(stub):
                               capture_output=True, text=True, timeout=60).returncode
 
 
+
+def skips_when_named(suite):
+    """Whether the real suite still skips its real-catalog block when the publish names the projections it built."""
+    with tempfile.TemporaryDirectory() as tmp:
+        env = {**os.environ, "PROJECTION": f"{tmp}/none.sqlite", "WEB_PROJECTION": f"{tmp}/none", "EARDRAMA_CACHE": tmp}
+        said = subprocess.run([sys.executable, f"tests/test_{suite}.py"], cwd=WORKFLOW.parents[2] / "catalog", env=env,
+                              capture_output=True, text=True, timeout=120).stdout
+        assert "passed" in said, f"test_{suite} did not run to its end"
+        return "SKIP  real" in said
+
+
 try:
+    for suite in re.search(r"for t in ([^;]+);", loop()).group(1).split():
+        assert not skips_when_named(suite), f"test_{suite} skips on every runner, so no publish could pass"
     assert run("echo '12/12 passed'") == 0, "passing suites must not stop the publish"
     assert run("echo 'SKIP  real catalog: no projection'") != 0, "a skipped real-catalog check must stop it"
     assert run("echo '11/12 passed'; exit 1") != 0, "a failing suite must stop it"

@@ -75,7 +75,8 @@ final class PlaysLibrary {
     /// app is in front are kept on this device whichever page is open (PLAYS-DESIGN §12.11).
     var classInbox: ClassInbox {
         if let inbox { return inbox }
-        let box = ClassInbox(store: store, script: { [weak self] pid, id, rev in await self?.resolved(id: id, revision: rev, who: .member(pid: pid)).script })
+        // Throwing, so the pickup can tell a script that will not load (it stops) from one that did not load this time (it waits and asks again).
+        let box = ClassInbox(store: store, script: { [weak self] pid, id, rev in try await self?.resolve(id: id, revision: rev, who: .member(pid: pid)) })
         inbox = box
         return box
     }

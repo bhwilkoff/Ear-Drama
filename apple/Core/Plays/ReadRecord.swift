@@ -63,6 +63,7 @@ final class ReadRoomRecorder {
     @ObservationIgnored private var stopped = false
     @ObservationIgnored private var retryTask: Task<Void, Never>?
     @ObservationIgnored private var pickupTask: Task<Void, Never>?
+    @ObservationIgnored private var pickupRun = 0
 
     init(link: any ReadRoomLink, store: ProductionStore, script: PlayScript, publishing: (any RoomPublishing)? = nil,
          retry: Duration = .seconds(5), makeSession: @escaping (Production, PartID) -> RecordingSession) {
@@ -310,27 +311,33 @@ final class ReadRoomRecorder {
     private func holdPickup() {
         guard pickupTask == nil else { return }
         receiving = true
+        pickupRun += 1
+        let mine = pickupRun
         pickupTask = Task { [weak self] in
             var wait = 0
-            while !Task.isCancelled {
-                guard let self, !self.stopped, self.link.snapshot != nil, self.link.ended == nil else { break }
+            while true {
+                guard let self, mine == self.pickupRun, !self.stopped, self.link.snapshot != nil, self.link.ended == nil else { break }
                 do {
                     let got = try await self.link.pickup()
                     wait = 0
-                    if let got, !Task.isCancelled { self.accept(got) }
+                    // Kept even when the pickup was let go while it travelled: its sender has marked it sent and nothing
+                    // serves it again (Decision 082).
+                    if let got { self.accept(got) }
                 } catch let f as ReadFailure {
                     if ["receivers_only", "not_a_member", "room_ended", "no_such_room"].contains(f.code) { break }
                     wait = min(30, wait == 0 ? 2 : wait * 2)
                     try? await Task.sleep(for: .seconds(wait))
                 } catch { break }
             }
-            self?.receiving = false
-            self?.pickupTask = nil
+            guard let self, mine == self.pickupRun else { return }
+            self.receiving = false
+            self.pickupTask = nil
         }
     }
 
+    // The request in flight is left to end by itself: cancelling it can lose a take the Worker has already handed over.
     private func dropPickup() {
-        pickupTask?.cancel()
+        pickupRun += 1
         pickupTask = nil
         receiving = false
     }
