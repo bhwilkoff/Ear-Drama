@@ -2,11 +2,11 @@ name: Apple build check
 
 # Compiles the iOS, macOS and tvOS app on a cloud runner for a pull request (and a direct push to main), so agents verify Swift changes
 # here instead of on the owner's Mac (owner 2026-11-29: "Are we using the Mac to make the builds!?").
-# No signing, no upload: the store build stays appstore-build-x27.yml (dispatch-only).
+# No signing, no upload: the store build stays appstore-build.yml (dispatch-only).
 
 on:
   pull_request:
-    paths: &apple ['apple/**', 'project.yml', 'AppVersion.xcconfig', 'design-radios.json', 'design-tokens.json', 'art/radios/**', '.github/workflows/apple-build.yml']
+    paths: &apple ['apple/**', 'project.yml', 'AppVersion.xcconfig', 'design-radios.json', 'art/radios/**', '.github/workflows/apple-build.yml']
   push:
     branches: [main]
     paths: *apple
@@ -25,6 +25,8 @@ concurrency:
 jobs:
   runner:
     uses: bhwilkoff/UniversalAppTemplate/.github/workflows/reusable-apple-runner.yml@main
+    with:
+      local: true   # an unsigned compile: it may run on the owner's Mac (mac-runner)
 
   once:
     uses: bhwilkoff/UniversalAppTemplate/.github/workflows/reusable-apple-once.yml@main

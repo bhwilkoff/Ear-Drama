@@ -1,0 +1,404 @@
+{
+ "stores": [
+  {
+   "store": "App Store",
+   "platform": "Apple TV",
+   "state": "READY_FOR_SALE",
+   "version": "1.3.12",
+   "live": "1.3.12",
+   "route": "App Store Connect API"
+  },
+  {
+   "store": "App Store",
+   "platform": "iPhone & iPad",
+   "state": "READY_FOR_SALE",
+   "version": "1.3.12",
+   "live": "1.3.12",
+   "route": "App Store Connect API"
+  },
+  {
+   "store": "App Store",
+   "platform": "Mac",
+   "state": "IN_REVIEW",
+   "version": "1.3.12",
+   "live": "1.2.9",
+   "inFlight": {
+    "version": "1.3.12",
+    "state": "IN_REVIEW"
+   },
+   "route": "App Store Connect API"
+  },
+  {
+   "store": "Google Play",
+   "platform": "Production",
+   "state": "COMPLETED",
+   "version": "41 (1.3.13)",
+   "live": "41 (1.3.13)",
+   "build": "41",
+   "route": "Play Developer API"
+  },
+  {
+   "store": "Google Play",
+   "platform": "Internal",
+   "state": "COMPLETED",
+   "version": "1.3.13",
+   "live": "1.3.13",
+   "build": "41",
+   "route": "Play Developer API"
+  }
+ ],
+ "ratings": [
+  {
+   "store": "App Store",
+   "average": 5,
+   "count": 1,
+   "version": "1.3.12",
+   "releasedAt": "2026-12-22T19:46:25Z",
+   "url": "https://apps.apple.com/us/app/ear-drama/id6826401568?uo=4"
+  }
+ ],
+ "reviews": [],
+ "mentions": [],
+ "distribution": {},
+ "social": {},
+ "health": {
+  "applePerf": {
+   "metrics": [],
+   "regressions": [],
+   "improving": []
+  },
+  "playVitals": {},
+  "playVitalsNote": "crashRate: too few users for Play to publish a rate; userPerceivedCrashRate: too few users for Play to publish a rate; anrRate: too few users for Play to publish a rate; userPerceivedAnrRate: too few users for Play to publish a rate",
+  "playCrashes": [],
+  "playLiveBuild": 41,
+  "playUsers": {
+   "daily": [],
+   "byDimension": {},
+   "window": "2026-11-27..2026-12-24"
+  },
+  "issues": [
+   {
+    "number": 62,
+    "title": "CI: a run is failing",
+    "author": "github-actions[bot]",
+    "url": "https://github.com/bhwilkoff/Ear-Drama/issues/62",
+    "updated": "2026-12-24T21:15:29Z",
+    "labels": [],
+    "external": false
+   }
+  ],
+  "workflows": [
+   {
+    "severity": "SILENT",
+    "workflow": "Android radio check 6m, no yield line — cannot tell what it did"
+   },
+   {
+    "severity": "SILENT",
+    "workflow": "Android read frames 6m, no yield line — cannot tell what it did"
+   },
+   {
+    "severity": "SILENT",
+    "workflow": "Apple build check 0m, no yield line — cannot tell what it did"
+   },
+   {
+    "severity": "SILENT",
+    "workflow": "Apple design rules 0m, no yield line — cannot tell what it did"
+   },
+   {
+    "severity": "SILENT",
+    "workflow": "Apple plays check 38m, no yield line — cannot tell what it did"
+   },
+   {
+    "severity": "SILENT",
+    "workflow": "Apple tour build 5m, no yield line — cannot tell what it did"
+   },
+   {
+    "severity": "SILENT",
+    "workflow": "Bundle audit 8m, nothing reported — cannot tell what it did"
+   },
+   {
+    "severity": "SILENT",
+    "workflow": "Design Tokens 0m, no yield line — cannot tell what it did"
+   },
+   {
+    "severity": "SILENT",
+    "workflow": "Press page 1m, no yield line — cannot tell what it did"
+   },
+   {
+    "severity": "SILENT",
+    "workflow": "Secrets check 2m, nothing reported — cannot tell what it did"
+   },
+   {
+    "severity": "SILENT",
+    "workflow": "Takedown check 1m, no yield line — cannot tell what it did"
+   },
+   {
+    "severity": "SILENT",
+    "workflow": "Tests 3m, no yield line — cannot tell what it did"
+   },
+   {
+    "severity": "SILENT",
+    "workflow": "Worker Tests 1m, no yield line — cannot tell what it did"
+   }
+  ]
+ },
+ "github": {
+  "stars": 0,
+  "forks": 1,
+  "watchers": 0,
+  "openIssues": 8,
+  "views14d": null,
+  "uniques14d": null,
+  "clones14d": null,
+  "url": "https://github.com/bhwilkoff/Ear-Drama"
+ },
+ "asks": [],
+ "loves": [],
+ "sources": {
+  "apple_stores": {
+   "ok": true,
+   "note": "3 Apple platform(s)",
+   "at": "2026-12-24T21:24:48+00:00"
+  },
+  "apple_reviews": {
+   "ok": true,
+   "note": "0 review(s)",
+   "at": "2026-12-24T21:24:49+00:00"
+  },
+  "apple_rating": {
+   "ok": true,
+   "note": "5 from 1",
+   "at": "2026-12-24T21:24:49+00:00"
+  },
+  "apple_performance": {
+   "ok": true,
+   "note": "Apple has not aggregated enough device data yet",
+   "at": "2026-12-24T21:24:49+00:00"
+  },
+  "apple_downloads": {
+   "ok": false,
+   "note": "set ASC_VENDOR_NUMBER (App Store Connect -> Payments and Financial Reports) to read downloads",
+   "at": "2026-12-24T21:24:49+00:00"
+  },
+  "play_stores": {
+   "ok": true,
+   "note": "2 track(s)",
+   "at": "2026-12-24T21:24:50+00:00"
+  },
+  "play_reviews": {
+   "ok": true,
+   "note": "0 review(s) in Play's 7-day window",
+   "at": "2026-12-24T21:24:51+00:00"
+  },
+  "play_vitals": {
+   "ok": true,
+   "note": "crashRate: too few users for Play to publish a rate; userPerceivedCrashRate: too few users for Play to publish a rate; anrRate: too few users for Play to publish a rate; userPerceivedAnrRate: too few users for Play to publish a rate",
+   "at": "2026-12-24T21:24:52+00:00"
+  },
+  "play_crashes": {
+   "ok": true,
+   "note": "0 cluster(s), 0 still on build 41",
+   "at": "2026-12-24T21:24:53+00:00"
+  },
+  "play_users": {
+   "ok": true,
+   "note": "every query was accepted and returned nothing — Play withholds per-user figures below a minimum audience",
+   "at": "2026-12-24T21:24:57+00:00"
+  },
+  "play_reports": {
+   "ok": false,
+   "note": "set PLAY_REPORTS_BUCKET (Play Console -> Download reports -> Statistics -> Copy Cloud Storage URI; NOT the developer id in the URL)",
+   "at": "2026-12-24T21:24:57+00:00"
+  },
+  "play_daily_exports": {
+   "ok": false,
+   "note": "set PLAY_REPORTS_BUCKET (Play Console -> Download reports -> Statistics -> Copy Cloud Storage URI; NOT the developer id in the URL)",
+   "at": "2026-12-24T21:24:57+00:00"
+  },
+  "play_rating": {
+   "ok": false,
+   "note": "the Play listing carries no rating yet (Play prints none below a minimum audience)",
+   "at": "2026-12-24T21:24:57+00:00"
+  },
+  "play_acquisition": {
+   "ok": false,
+   "note": "set PLAY_REPORTS_BUCKET (Play Console -> Download reports -> Statistics -> Copy Cloud Storage URI; NOT the developer id in the URL)",
+   "at": "2026-12-24T21:24:57+00:00"
+  },
+  "amazon_vitals": {
+   "ok": false,
+   "off": true,
+   "note": "not configured: set amazon.package (the Fire TV package; often the same as play.package) in ops/pulse.config.json",
+   "at": "2026-12-24T21:24:57+00:00"
+  },
+  "amazon_installs": {
+   "ok": false,
+   "off": true,
+   "note": "not configured: set amazon.package (the Fire TV package; often the same as play.package) in ops/pulse.config.json",
+   "at": "2026-12-24T21:24:57+00:00"
+  },
+  "amazon_live": {
+   "ok": false,
+   "off": true,
+   "note": "not configured: set amazon.package (the Fire TV package; often the same as play.package) in ops/pulse.config.json",
+   "at": "2026-12-24T21:24:57+00:00"
+  },
+  "roku_engagement": {
+   "ok": false,
+   "off": true,
+   "note": "not configured: set web.ingestOrigin in ops/pulse.config.json",
+   "at": "2026-12-24T21:24:57+00:00"
+  },
+  "manual_stores": {
+   "ok": true,
+   "note": "0 declared store(s), 0 version(s) read rather than declared",
+   "at": "2026-12-24T21:24:57+00:00"
+  },
+  "social_program": {
+   "ok": false,
+   "off": true,
+   "note": "not configured: no posting ledger at social/posted.json",
+   "at": "2026-12-24T21:24:57+00:00"
+  },
+  "social_reach": {
+   "ok": false,
+   "off": true,
+   "note": "not configured: no social.profiles and no social credentials",
+   "at": "2026-12-24T21:24:57+00:00"
+  },
+  "social_replies": {
+   "ok": false,
+   "off": true,
+   "note": "not configured: no social.profiles.bluesky and no BLUESKY_HANDLE/BLUESKY_APP_PASSWORD",
+   "at": "2026-12-24T21:24:57+00:00"
+  },
+  "social_liveness": {
+   "ok": false,
+   "off": true,
+   "note": "not configured: no posting ledger at social/posted.json",
+   "at": "2026-12-24T21:24:57+00:00"
+  },
+  "youtube_channel": {
+   "ok": false,
+   "off": true,
+   "note": "not configured: no social.profiles.youtube and no YOUTUBE_* credentials",
+   "at": "2026-12-24T21:24:57+00:00"
+  },
+  "mentions_reddit": {
+   "ok": false,
+   "note": "HTTP Error 404: Not Found",
+   "at": "2026-12-24T21:24:57+00:00"
+  },
+  "mentions_hn": {
+   "ok": true,
+   "note": "0 kept of 578",
+   "at": "2026-12-24T21:24:57+00:00"
+  },
+  "mentions_lemmy": {
+   "ok": true,
+   "note": "0 kept",
+   "at": "2026-12-24T21:24:59+00:00"
+  },
+  "mentions_news": {
+   "ok": true,
+   "note": "0 kept",
+   "at": "2026-12-24T21:24:59+00:00"
+  },
+  "mentions_bluesky": {
+   "ok": false,
+   "off": true,
+   "note": "not configured: no social.profiles.bluesky and no BLUESKY_HANDLE/BLUESKY_APP_PASSWORD",
+   "at": "2026-12-24T21:24:59+00:00"
+  },
+  "mentions_mastodon": {
+   "ok": false,
+   "off": true,
+   "note": "not configured: no social.profiles.mastodon and no MASTODON_INSTANCE/MASTODON_ACCESS_TOKEN",
+   "at": "2026-12-24T21:24:59+00:00"
+  },
+  "github": {
+   "ok": true,
+   "note": "0 star(s), 1 open issue(s), 0 from outside",
+   "at": "2026-12-24T21:25:01+00:00"
+  },
+  "workflows": {
+   "ok": true,
+   "note": "13 finding(s), 0 urgent, across 22 workflow(s)",
+   "at": "2026-12-24T21:25:42+00:00"
+  },
+  "web_usage": {
+   "ok": false,
+   "off": true,
+   "note": "not configured: set web.counterOrigin in ops/pulse.config.json",
+   "at": "2026-12-24T21:25:42+00:00"
+  },
+  "counter_tallies": {
+   "ok": false,
+   "off": true,
+   "note": "not configured: set web.counterOrigin in ops/pulse.config.json",
+   "at": "2026-12-24T21:25:42+00:00"
+  },
+  "cloud_api_usage": {
+   "ok": false,
+   "off": true,
+   "note": "not configured: set cloudUsage.project and cloudUsage.service in ops/pulse.config.json",
+   "at": "2026-12-24T21:25:42+00:00"
+  },
+  "search_console": {
+   "ok": false,
+   "note": "HTTP Error 403: Forbidden",
+   "at": "2026-12-24T21:25:43+00:00"
+  },
+  "search_index": {
+   "ok": false,
+   "off": true,
+   "note": "not configured: set search.pagePattern in ops/pulse.config.json",
+   "at": "2026-12-24T21:25:43+00:00"
+  },
+  "distribution": {
+   "ok": true,
+   "note": "none yet",
+   "at": "2026-12-24T21:25:43+00:00"
+  },
+  "asks": {
+   "ok": true,
+   "note": "0 request(s), 0 bit(s) of praise",
+   "at": "2026-12-24T21:25:43+00:00"
+  }
+ },
+ "stale": {},
+ "history": [
+  {
+   "date": "2026-12-24",
+   "appleRating": 5,
+   "appleRatings": 1,
+   "playRating": null,
+   "playRatings": null,
+   "reviews": 0,
+   "mentions": 0,
+   "posts": null,
+   "likes": null,
+   "followers": null,
+   "stars": 0,
+   "views14d": null,
+   "pagesIndexed": null,
+   "searchClicks28d": null,
+   "urgent": 0
+  }
+ ],
+ "generatedAt": "2026-12-24T21:25:43+00:00",
+ "app": {
+  "name": "Ear Drama",
+  "site": "https://eardrama.org",
+  "timezone": "America/Denver",
+  "repo": "bhwilkoff/Ear-Drama",
+  "repoUrl": "https://github.com/bhwilkoff/Ear-Drama",
+  "appleAppId": "6826401568",
+  "playPackage": "app.eardrama",
+  "profiles": {},
+  "tallies": []
+ },
+ "repoVersion": "1.3.17",
+ "repoBuild": "288",
+ "_": "Written by tools/pulse_collect.py. `history` is the series and is append-only per day; everything else is the latest reading. A source that could not answer says so in `sources` (`off` = not configured) — never assume a zero."
+}
