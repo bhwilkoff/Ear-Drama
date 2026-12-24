@@ -126,6 +126,8 @@ jobs:
       # out alongside a push that was rejected, and CI checked out a tree without the version bump.
       - name: Refuse to rebuild an already-uploaded build number
         working-directory: tools
+        env:
+          PLATFORM: ${{ inputs.platform }}
         run: |
           BUILD=$(grep -oE 'CURRENT_PROJECT_VERSION = [0-9]+' ../AppVersion.xcconfig | grep -oE '[0-9]+')
           VER=$(grep -oE 'MARKETING_VERSION = [0-9.]+' ../AppVersion.xcconfig | grep -oE '[0-9.]+')
@@ -135,7 +137,7 @@ jobs:
             APP_BUNDLE="$(python3 -c 'import app_config; print(app_config.APPLE_BUNDLE_ID)')"
           fi
           export APP_BUNDLE
-          python3 asc_build_exists.py "$VER" "$BUILD"
+          python3 asc_build_exists.py "$VER" "$BUILD" "$PLATFORM"
 
       # The .xcodeproj is generated output (gitignored), so a fresh checkout has none. project.yml
       # is the source of truth; every step below reads the project this creates.
