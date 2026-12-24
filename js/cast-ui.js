@@ -12,6 +12,7 @@ const CastUI = (() => {
   const V = VoiceCast;
 
   const ICON = {
+    wave: 'M3 10h2v4H3zm4-3h2v10H7zm4-4h2v18h-2zm4 4h2v10h-2zm4 3h2v4h-2z',
     play: 'M8 5v14l11-7z',
     stop: 'M7 7h10v10H7z',
     warn: 'M1 21h22L12 2zm12-3h-2v-2h2zm0-4h-2v-4h2z',
@@ -155,7 +156,7 @@ const CastUI = (() => {
     const dlList = el('ul', { class: 'vc-list', role: 'radiogroup', 'aria-label': `Downloaded voices for ${title}`, hidden: true });
     function paintDownloaded(kv) {
       dlHead.hidden = dlList.hidden = !kv.length;
-      dlList.replaceChildren(...kv.map(v => row(v.id, v.name, v.lang, v)));
+      dlList.replaceChildren(...kv.map(v => row(v.id, v.name, V.englishOf(v.lang), v)));
     }
 
     function paint() {
@@ -170,7 +171,7 @@ const CastUI = (() => {
       stopHearing();
       top.replaceChildren(row('default', 'Default', d.r.isDefault ? (d.r.read ? d.r.voice.name : 'Not read') : defaultName(), null),
         ...(speaking ? [] : [row('none', 'Not read', null, null)]));
-      list.replaceChildren(...voices.filter(v => v.engine !== 'kokoro').map(v => row(v.id, v.name, v.lang, v)));
+      list.replaceChildren(...voices.filter(v => v.engine !== 'kokoro' && (!v.offByDefault || v.id === current)).map(v => row(v.id, v.name, V.englishOf(v.lang), v)));
       paintDownloaded(voices.filter(v => v.engine === 'kokoro'));
       for (const i of [top, dlList, list].flatMap(u => [...u.querySelectorAll('input')])) i.checked = i.value === current;
       speed.paint(reading() && voices.length > 0);
@@ -197,7 +198,7 @@ const CastUI = (() => {
    * The reader's Voices: every part with its chip, then Recast all. A part someone else holds in a
    * shared production shows that person's name instead of a chip (`setNames({ partId: name })`).
    */
-  function list({ script, cast, voice, onChange = () => {} }) {
+  function list({ script, cast, voice, mine = null, onChange = () => {} }) {
     let chips = [];
     let names = {};
     const ul = el('ul', { class: 'vc-cast-list' });
@@ -205,11 +206,13 @@ const CastUI = (() => {
       chips = [];
       ul.replaceChildren(...C.castParts(script).map(p => {
         let end;
-        if (names[p.id]) end = el('span', { class: 'vc-cast-who body', 'data-part': p.id }, names[p.id]);
+        const own = mine && mine.part === p.id;
+        if (own) end = el('span', { class: 'vc-cast-who body', 'data-part': p.id }, mine.name || 'Me');
+        else if (names[p.id]) end = el('span', { class: 'vc-cast-who body', 'data-part': p.id }, names[p.id]);
         else { end = chip({ script, cast, voice, part: p.id, onChange }); chips.push(end); }
         return el('li', { class: 'vc-cast-row', dataset: { part: p.id } },
           el('span', { class: 'vc-cast-part' }, el('span', { class: 'body-strong' }, p.title),
-            el('span', { class: 'caption tabular' }, `${p.lineCount === 1 ? '1 line' : `${p.lineCount.toLocaleString('en-US')} lines`}`)), end);
+            own ? null : el('span', { class: 'caption tabular' }, `${p.lineCount === 1 ? '1 line' : `${p.lineCount.toLocaleString('en-US')} lines`}`)), end);
       }));
     }
     draw();

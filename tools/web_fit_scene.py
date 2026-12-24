@@ -114,7 +114,7 @@ def main():
                     bad.append('the cast sheet scrolls sideways')
                 shot('sheet', w, dark)
                 ev(f"(() => {{ const b = {DOC}.querySelector('button.btn-primary[aria-label^=\"Take part\"], button[aria-label^=\"Take part\"]'); if (b) b.click(); }})()")
-                if not wait(r'Start recording'):
+                if not wait(r'Check microphone|Start recording'):
                     bad.append('Take part did not land in the studio')
                 lines = ev(f"JSON.stringify([...{DOC}.querySelectorAll('.rd-line[data-line]')].map(n => n.dataset.line))")
                 ids = json.loads(lines or '[]')

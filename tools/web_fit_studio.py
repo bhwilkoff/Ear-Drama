@@ -252,6 +252,10 @@ def main():
             ev("document.activeElement && document.activeElement.blur(); true")
             studio_at = ev('location.search')
             if w in (375, 1440): shot('gate')
+            # Before the check the press records nothing, and no control claims to (PLAYS-DESIGN 2.16 rule 5).
+            if ev("[...document.querySelectorAll('button')].some(b => b.getClientRects().length && /Start recording/.test(b.textContent + ' ' + (b.getAttribute('aria-label') || '')))"):
+                bad('a control is named Start recording before the microphone was checked')
+            if ev("document.querySelector('.st-go').textContent") != 'Check microphone': bad('the first control does not say Check microphone')
             # The microphone refused.
             if ev("!!document.getElementById('st-headphones') || !!document.querySelector('.mc')"): bad('the check or the old headphones gate is drawn before Start recording is pressed')
             ev("window.__checks = 0; new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && (n.matches('.mc') || n.querySelector('.mc'))) window.__checks += 1; }).observe(document.body, { childList: true, subtree: true }); window.__denyMic = true; true")

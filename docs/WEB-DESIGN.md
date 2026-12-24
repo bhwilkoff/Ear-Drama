@@ -105,6 +105,11 @@ web app follows today.
 
 ## §4 Surfaces
 
+- **Controls, everywhere on the web** (design audit, 2026-12-24). A hover style is drawn only under
+  `@media (hover: hover)`, so a tap leaves none behind; a ghost button on a colored card (On the air, Today's
+  scene) tints the card's own ink, and its words keep 4.5:1. Every button, tab, chip and row link shows a
+  pressed state, one tint of its own ink. There is one disclosure mark, the chevron (Filters, Library's rows,
+  Recording, Cast and credits, Automatic transcript). Gate: `tools/web_fit_design.py`.
 - **§4.1 Navigation: four sections, Record among them** (Decisions 075 and 092,
   owner 2026-11-14: *"It is entirely unclear what the app is or how to use
   it easily ... Right now, it just shows as a database of old content"* and
@@ -120,7 +125,8 @@ web app follows today.
   both keep their URLs (§3.1) and light the Home tab. The phone's four
   reach the car's four (Continue, Stations, Browse, Downloads), which keep their own names (R17). Depth is at most two from a section: section, series,
   episode; Record, play, cast sheet; Home, Stations; a season or a Library
-  section is a segmented scope, never a push.
+  section is a segmented scope, never a push. A show, episode, or person page lights the tab it was opened
+  from, and Search for a direct link (design audit, 2026-12-24).
   - *Replaced* (2026-11-28, Decision 092; owner: *"Can we combine the search and browse
     functionalities? ... I don't know that we need two different surfaces/pages at all."*):
     "Five destinations, **Home, Browse, Record, Search, Library** ... Home is what is on now
@@ -320,11 +326,13 @@ web app follows today.
   plays moved to Record (§4.15, Decision 075); a play is still found by
   Search. Its filters are visible controls in one row under the field and the scope bar (Shows | Voices | Ear dramas), as Archive Watch's
   chips (its iOS-DESIGN §4.2a): Genre, Decade, Network, "Has a script",
-  and Sort. A series is in every decade it was on the air, first date through last (no last date: the first's
+  and Sort. The field stays on all three scopes; on Ear dramas it narrows the
+  loaded ear dramas by title and author, "No matches for ..." answers a miss, and with none finished yet
+  the one way on is Record a play. A series is in every decade it was on the air, first date through last (no last date: the first's
   decade alone), as Apple and Android count it; the decade by genre field counts the same way (`API.decadesOf`).
   *Replaced* (2026-11-28): the web counted a series only in the decade of its first date, so 284 runs that
-  crossed a decade (Gunsmoke, 1949 to 1961) were missing from later decades here and present in the apps. Sort is Popular (the default), A to Z, Most episodes, and
-  Oldest first. Popular is the published `downloads` (contract §3.3):
+  crossed a decade (Gunsmoke, 1949 to 1961) were missing from later decades here and present in the apps. Sort is Most downloaded (the default), A to Z, Most episodes, and
+  Oldest first. Most downloaded is the published `downloads` (contract §3.3):
   counted series first, most downloaded first, then every row without a
   count by `sortName`; its heading "Most downloaded first" is true now that
   every row is a series; a catalog published before the field has no
@@ -353,7 +361,10 @@ web app follows today.
   Detail row's `script` names a script in this browser's castable file,
   never on a TV. With no such script and a `transcript`, **Cast this episode** (the screen is titled **Cast by ear**,
   one name with Apple's; December 2026 audit I027) opens `?cast={episode id}` (§4.22),
-  once that page is sure to open. Every part draws only from
+  once that page is sure to open. The door's words are **Cast by ear**, with the voices mark, so it cannot be
+  read as sending to a TV. A missing episode, show, or person has the heading "Not found" and a Search link; a
+  missing ear drama offers Record a play, and a broken invitation Enter a code. A single recording is drawn
+  without a choice. Every part draws only from
   data, and a part with no data is absent, never a placeholder:
   - No title: the episode's number names it ("No. 90"), else "Untitled";
     an id never reaches the screen.
@@ -459,9 +470,10 @@ web app follows today.
     standing.
   - **The foot** (both sides): an `h2` "Account and preferences", then one group of rows, in this
     order: **Account** (§4.11), **Voices** (a `<details>` whose summary is "Voices" and its state,
-    "Kokoro · 1.0×" or "Device · 1.0×"; opening it mounts the full Voices controls in place, §4.11a),
-    **Listen together** (§4.12), **Export my data** (with History as CSV), and **About Ear Drama** (a
-    `<details>` holding the site pages: Acknowledgments, Privacy, For schools, Security, Take-down requests,
+    "Better voices · 1.0×" or "Device · 1.0×"; opening it mounts the full Voices controls in place, §4.11a),
+    **Listen together** (§4.12), **Export my data** (opens to Everything and History (CSV)), **Clear this device**
+    (its own row, a trash mark, the error color), and **About Ear Drama** (a
+    `<details>` holding the site pages: Credits, Privacy, For schools, Security, Take-down requests,
     Delete an account). Library therefore draws no site footer of its own (§4.8).
   - **Wide** (from 1024 px): two columns, the side on the left and the foot on the right.
   - `tools/web_fit_library.py` shoots a new person and a heavy person, both sides, light and dark, at
@@ -478,8 +490,9 @@ web app follows today.
   each genre station `stations.json` publishes, one row each: the station's
   name (the genre's name from data), what is on now (series, then title), and
   "Listen live" ("Listening live" while on; pressing it pauses). Outside the
-  evening Tonight's row says "Starts at" or "Ended at"; a withheld slot says
-  "Not in the catalog" and offers no Listen live. A genre station joins its
+  evening Tonight's row says "Starts at" or "Ended at"; before the evening the row
+  itself leads down to tonight's schedule. A genre station whose slot on now is withheld says when it is next on
+  ("Next at 1:30 PM" and the show), or "Off the air", and offers no Listen live. A genre station joins its
   slot on now where the clock stands and plays each later slot at its own
   time, under the evening's live rules (R14), for at most twelve hours from
   tuning in; its episodes are fetched only on tune-in. With no stations file,
@@ -588,7 +601,7 @@ web app follows today.
     (`localService`; never an online voice) best first: names carrying
     Premium, then Enhanced, Natural or Neural, then the person's own
     language, the default, the name (`VoiceCast.systemVoices`). Each row is a radio (the
-    voice's name, its language code beside it as a caption) and a Hear
+    voice's name, its accent in words beside it as a caption, "US English"; novelty voices are left out) and a Hear
     button that reads **this part's first line** in that voice, live and
     unrecorded (`StandInVoice.speakAs`). Choosing is kept at once; there is
     no Save. A voice the browser names only by its
@@ -872,7 +885,9 @@ web app follows today.
      asks **Keep on this device** or **Clear this device** (`.account-sheet` with `#signout-h`; Clear also runs the
      erase below); Library's foot carries **Clear this device**, which asks once, naming the counts ("1 ear drama,
      3 takes, 2 scripts"), and then removes every ear drama, reading, own script (and its draft), own sound, mark,
-     note, seat and voice choice. **My work on this device** (H7; `js/device-work.js`): Library > Making shows one
+     note, seat and voice choice, and what was listened to: the history and saved places, Up next, and the
+     followed shows, which the question counts too ("12 episodes of history, 1 ear drama, 1 take"). Signed in,
+     only this device's copy goes, as at sign-out (design audit, 2026-12-24). **My work on this device** (H7; `js/device-work.js`): Library > Making shows one
      line **On this device** (the counts; absent when nothing is kept) that opens `?view=library&side=make&list=device`:
      each ear drama, reading, script and sound kept in this browser with who made it (the performers its parts
      name, else the reading name, else "You"), its takes and its size, a **Delete** per row (asks first) and
@@ -902,7 +917,8 @@ web app follows today.
   4. **A first studio session** starts in Step: `Store.recorderMode()` returns `step` until a mode was chosen.
   5. **The microphone check** (`js/mic-check.js`): under the meter, while the way-on buttons wait for sound
      and no silence refusal stands, the caption "Say a few words." (`.mc-wait`).
-  6. **Start recording** (`.st-gate > .st-go`) is the full width of the dock and one tap target high
+  6. **The first control** (`.st-gate > .st-go`) reads **Check microphone** (primary, not red) until the check has
+     run in this page load, then **Start recording** (red). It is the full width of the dock and one tap target high
      (it was a 160 px tall block, flex-basis read as height in the column).
   7. **Invite**: the first Invite stores the link (`madeInvites`), draws the sheet again so the link field,
      Share link and "Works for N days." stand, and only then calls `shareTarget`; a `copied` answer writes
@@ -1866,7 +1882,7 @@ web app follows today.
 
 - **§4.8 Site pages live in a quiet footer**, at the end of every view's
   scroll except Home's (Decision 075), Library's, whose About Ear Drama row holds the same pages (Decision 087), and the working screens
-  (the reader and studio, a read room, a class, a play, an own script, an invitation; December 2026 audit WK-20), and on each site page: Acknowledgments, Privacy, Take-down requests,
+  (the reader and studio, a read room, a class, a play, an own script, an invitation; December 2026 audit WK-20), and on each site page: Credits, Privacy, Take-down requests,
   Delete an account (§4.11).
   They are never featured in the main UI (AGENTS.md "side doors").
 
@@ -1888,7 +1904,8 @@ web app follows today.
   dialog and navigate to it. (*Replaced* 2026-11-23: Voices drawn in full as
   the last section of Library, about 80% of the page in a browser with fifty
   system voices.) The controls, in this order:
-  1. **Kokoro voices** (PLAYS-DESIGN §2.8 rules 10 and 11): **Download (… MB)**,
+  1. **Better voices** (PLAYS-DESIGN §2.8 rules 10 and 11; the engine's name is on Credits only; the
+     first-use sheet, headed Better voices, draws no row label): **Download (… MB)**,
      the size summed from the manifest before anything else loads, an ink
      primary button; never started for the person. While downloading: a
      `<progress>` bar, "116 MB of 340 MB", and Cancel (the parts already
@@ -1896,7 +1913,7 @@ web app follows today.
      while the self-test runs. Once here: **Delete (… MB)** and the attribution
      under it. A failed download: "The download failed." and Try again. Where the
      browser has no WebGPU adapter, or the self-test refused it, one refusal
-     line, "This browser can't run Kokoro voices." (with Try again and Delete
+     line, "This browser can't run Better voices." (with Try again and Delete
      after a refusal); offline, the button is disabled with "Offline".
   2. **Speed**: the − value + stepper of the picker (§4.10), the speed every
      part on its Default reads at.

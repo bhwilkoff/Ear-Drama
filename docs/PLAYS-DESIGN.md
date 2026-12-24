@@ -1098,7 +1098,9 @@ are, §2.14 what Recorded is and §2.15 what each thing is called; this section 
 
    A part card states its line count once: "40 lines", never "40 lines" twice (WK-19).
 5. **The first take is one guided path**, with no word a newcomer has to learn first:
-   1. **Start recording**, the red control, the full width of the dock at a phone's width (WK-17).
+   1. **Start recording**, the red control, the full width of the dock at a phone's width (WK-17). On the web,
+      where the first press in a page load only checks the microphone, it reads **Check microphone** and is
+      drawn as the primary button until that check has run.
    2. **The microphone check** (§4.3): the input's name, the meter, and the way on (the web's two answers; Apple
       and Android's Start recording) shown at once. While they wait for sound they carry one line under the
       meter, **"Say a few words."** (a refusal: why the buttons are off, WK-07); after three seconds with nothing
