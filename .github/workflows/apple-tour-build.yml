@@ -1,0 +1,38 @@
+name: Apple tour build
+
+# Builds the UI tests for a real iPhone or iPad, unsigned, so the App Review tours can be run from a Mac that does not
+# build (tools/review_tour.py signs and runs them). Dispatch only: it takes a Mac only when a recording is wanted.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  runner:
+    uses: bhwilkoff/UniversalAppTemplate/.github/workflows/reusable-apple-runner.yml@main
+
+  build:
+    needs: runner
+    runs-on: ${{ needs.runner.outputs.label }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: bhwilkoff/UniversalAppTemplate/.github/actions/select-xcode@main
+      - name: Generate the project
+        run: |
+          command -v xcodegen >/dev/null || brew install xcodegen
+          xcodegen generate
+      - name: Build for testing
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project EarDrama.xcodeproj -scheme EarDramaUITests \
+            -destination "generic/platform=iOS" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO 2>&1 \
+            | tee build.log | grep -E "error:|warning:|BUILD (SUCCEEDED|FAILED)" | tail -60
+          tar -czf tour-build.tgz -C dd/Build Products
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tour-build
+          path: tour-build.tgz
+          retention-days: 7
