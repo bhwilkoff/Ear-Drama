@@ -79,6 +79,60 @@ private func seatRig(_ lineIDs: [String], flagged: [String] = [], assignments: [
     return (store, p.id, hub, vault)
 }
 
+/// A Worker with one seat's take waiting to pass through; once it has gone the production is `not_found`, which ends a pickup.
+private nonisolated final class OneTakeInbox: PlaysTransport, @unchecked Sendable {
+    private let lock = NSLock()
+    private var waiting: [PickedTake]
+    private var asks = 0
+    init(_ take: PickedTake) { waiting = [take] }
+    var asked: Int { lock.withLock { asks } }
+    var left: Int { lock.withLock { waiting.count } }
+
+    func nextTake(_ pid: String) async throws -> PickedTake? {
+        let next = lock.withLock { () -> PickedTake? in
+            asks += 1
+            return waiting.isEmpty ? nil : waiting.removeFirst()
+        }
+        guard let next else { throw PlaysRefusal.code("not_found", status: 404) }
+        return next
+    }
+
+    func consent() async throws -> PlaysConsent { throw PlaysRefusal.code("unused") }
+    func create(scriptID: String, revision: String, cast: [PlaysShare.CastLine], range: ProductionRange?, heading: String?, displayName: String?) async throws -> SharedRecord { throw PlaysRefusal.code("unused") }
+    func list() async throws -> [RemoteProduction] { [] }
+    func get(_ pid: String) async throws -> SharedRecord { throw PlaysRefusal.code("unused") }
+    func invite(_ pid: String) async throws -> MadeInvite { throw PlaysRefusal.code("unused") }
+    func viewInvite(_ token: String) async throws -> InviteView { throw PlaysRefusal.code("unused") }
+    func joinByInvite(_ token: String, part: PartID, displayName: String?) async throws -> SharedRecord { throw PlaysRefusal.code("unused") }
+    func claim(_ pid: String, part: PartID) async throws -> SharedRecord { throw PlaysRefusal.code("unused") }
+    func partAction(_ pid: String, part: PartID, action: String) async throws -> SharedRecord { throw PlaysRefusal.code("unused") }
+    func agree(_ pid: String, version: String) async throws {}
+    func upload(_ pid: String, takeID: String, audio: Data, contentType: String, meta: TakeMeta) async throws {}
+    func choose(_ pid: String, takeID: String) async throws -> SharedRecord { throw PlaysRefusal.code("unused") }
+    func publish(_ pid: String) async throws -> PublishJob { throw PlaysRefusal.code("unused") }
+    func removeLine(_ pid: String, lineID: String, reason: String) async throws {}
+    func report(_ pid: String, takeID: String?, userID: String?, reason: ReportReason, note: String?) async throws {}
+    func block(_ userID: String) async throws {}
+    func classes() async throws -> PlayClasses { throw PlaysRefusal.code("unused") }
+    func createClass(name: String, under13: Bool) async throws -> PlayClass { throw PlaysRefusal.code("unused") }
+    func joinClass(code: String, displayName: String?) async throws -> PlayClass { throw PlaysRefusal.code("unused") }
+    func deleteProduction(_ pid: String) async throws {}
+}
+
+/// Counts the asks for a script, from whichever thread asks.
+private nonisolated final class Tries: @unchecked Sendable {
+    private let lock = NSLock()
+    private var n = 0
+    func next() -> Int { lock.withLock { () -> Int in n += 1; return n } }
+}
+
+/// LUCY's take of l2 as a pickup hands it over: a WAV's first bytes, so it is kept as one.
+@MainActor
+private func passingTake() -> PickedTake {
+    PickedTake(fields: .init(id: "T-9", lineID: "l2", part: "role:LUCY", frames: 4_800, sampleRate: 48_000, capture: "direct", seat: "s1", file: nil, member: nil),
+               data: Data("RIFF".utf8) + Data(repeating: 0, count: 4_840))
+}
+
 @MainActor
 struct RelayAcrossTimeTests {
     @Test func theWordsAreOneFactPerState() {
@@ -195,5 +249,41 @@ struct RelayAcrossTimeTests {
         #expect(PlaysShare.waitingOn(rec).isEmpty)
         let json = #"{"id":"p","scriptID":"gut-1","scriptRevision":"r1","title":"T","parts":{},"credits":[{"name":"Ann","lines":2,"consented":false}]}"#
         #expect((try? JSONDecoder().decode(SharedRecord.self, from: Data(json.utf8)))?.credits.first?.name == "Ann")
+    }
+
+    // The teacher's pickup (PLAYS-DESIGN §12.5: "the teacher's device keeps every take it receives"). A take handed to a pickup
+    // is marked Sent on the device that made it and nothing serves it again (Decision 082).
+
+    // MEASURES (feature): a student's take stays on the student's device, still to send, when the teacher's device has no script to keep it under
+    // IF RED (3): stop the release; a class's takes would read Sent on every seat and be on no teacher's device
+    // SEEN RED: apple/Core/Plays/RelayAcrossTime.swift: `let found = try await self.script(pid, scriptID, revision)` -> `_ = try await self.transport.nextTake(pid); let found = try await self.script(pid, scriptID, revision)`
+    @Test func aTakeIsNotAskedForWhileThisDeviceHasNoScriptToKeepItUnder() async {
+        let wire = OneTakeInbox(passingTake())
+        let store = ProductionStore(root: FileManager.default.temporaryDirectory.appending(path: "relay-tests-\(UUID().uuidString)"))
+        let box = ClassInbox(store: store, transport: wire, script: { _, _, _ in nil }, sleep: { _ in })
+        box.hold("pid-1", scriptID: "gut-1", revision: "r1")
+        await box.finished("pid-1")
+        #expect(wire.asked == 0, "pickups asked by a device that cannot keep a take: \(wire.asked)")
+        #expect(wire.left == 1, "the take is still the sender's to send")
+    }
+
+    // MEASURES (feature): a take that passes through while the script is slow to load is on the teacher's device afterwards, in that play's production
+    // IF RED (3): stop the release; a network blip on the teacher's device would lose the take a seat had just sent
+    // SEEN RED: apple/Core/Plays/RelayAcrossTime.swift: `let found = try await self.script(pid, scriptID, revision)` -> `_ = try await self.transport.nextTake(pid); let found = try await self.script(pid, scriptID, revision)`
+    @Test func aTakeIsKeptWhenTheScriptLoadsOnTheSecondTry() async throws {
+        let wire = OneTakeInbox(passingTake())
+        let store = ProductionStore(root: FileManager.default.temporaryDirectory.appending(path: "relay-tests-\(UUID().uuidString)"))
+        let script = play()
+        let tries = Tries()
+        let box = ClassInbox(store: store, transport: wire, script: { _, _, _ in
+            if tries.next() == 1 { throw URLError(.notConnectedToInternet) }
+            return script
+        }, sleep: { _ in })
+        box.hold("pid-1", scriptID: "gut-1", revision: "r1")
+        await box.finished("pid-1")
+        let home = try #require(store.findShared("pid-1"), "the class play has a production on this device")
+        let take = try #require(home.take("T-9"), "the take is in it")
+        #expect(try store.readTake(home.id, file: take.file).count == 4_844, "its audio is on this device")
+        #expect(box.arrived == 1)
     }
 }
