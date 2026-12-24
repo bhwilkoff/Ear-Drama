@@ -1,5 +1,8 @@
 package com.example.appname.plays
 
+import com.example.appname.data.ListeningCounts
+import com.example.appname.data.UserStore
+
 import java.util.Locale
 
 /**
@@ -11,8 +14,14 @@ object DeviceWork {
 
     data class Item(val id: String, val title: String, val kind: Kind, val maker: String, val takes: Int, val bytes: Long, val created: Double = 0.0)
 
-    data class Counts(val earDramas: Int, val readings: Int, val takes: Int, val scripts: Int, val sounds: Int, val marked: Int) {
-        val isEmpty: Boolean get() = earDramas + readings + takes + scripts + sounds + marked == 0
+    data class Counts(
+        val earDramas: Int, val readings: Int, val takes: Int, val scripts: Int, val sounds: Int, val marked: Int,
+        /** What was listened to here (design audit, 2026-12-24): episodes of history, episodes in Up next, followed shows. */
+        val history: Int = 0, val queued: Int = 0, val followed: Int = 0,
+    ) {
+        /** Made here; what was listened to is not work, and has no rows under "On this device". */
+        val hasWork: Boolean get() = earDramas + readings + takes + scripts + sounds + marked > 0
+        val isEmpty: Boolean get() = !hasWork && history + queued + followed == 0
     }
 
     /** A production that holds work: a take or a placed sound, or a reading's room (even before its first take). */
@@ -37,13 +46,16 @@ object DeviceWork {
         )
     }
 
-    fun counts(items: List<Item>, scripts: Int, sounds: Int, marked: Int): Counts = Counts(
+    fun counts(items: List<Item>, scripts: Int, sounds: Int, marked: Int, listening: ListeningCounts = ListeningCounts()): Counts = Counts(
         earDramas = items.count { it.kind == Kind.EarDrama },
         readings = items.count { it.kind == Kind.Reading },
         takes = items.sumOf { it.takes },
         scripts = scripts,
         sounds = sounds,
         marked = marked,
+        history = listening.history,
+        queued = listening.queued,
+        followed = listening.followed,
     )
 
     private fun noun(n: Int, one: String, many: String) = "$n ${if (n == 1) one else many}"
@@ -51,6 +63,9 @@ object DeviceWork {
     /** The confirmation's list, naming only what is there: "3 ear dramas, 1 reading, 14 takes and 2 scripts". */
     fun named(c: Counts): String {
         val parts = listOfNotNull(
+            noun(c.history, "episode of history", "episodes of history").takeIf { c.history > 0 },
+            noun(c.queued, "episode in Up next", "episodes in Up next").takeIf { c.queued > 0 },
+            noun(c.followed, "followed show", "followed shows").takeIf { c.followed > 0 },
             noun(c.earDramas, "ear drama", "ear dramas").takeIf { c.earDramas > 0 },
             noun(c.readings, "reading", "readings").takeIf { c.readings > 0 },
             noun(c.takes, "take", "takes").takeIf { c.takes > 0 },
@@ -87,6 +102,12 @@ object DeviceWork {
 
     /** Only this production goes; every other folder is left as it was. */
     fun eraseOne(store: ProductionStore, id: String) = store.delete(id)
+
+    /** Clear this device: what was listened to leaves this device with the ear dramas; the account keeps its copy. */
+    suspend fun eraseAll(store: ProductionStore, listening: UserStore) {
+        listening.clearListening()
+        eraseAll(store)
+    }
 
     /** Every production on the device, readings included, and any folder a newer app's record left. */
     fun eraseAll(store: ProductionStore) {

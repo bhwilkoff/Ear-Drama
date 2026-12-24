@@ -1,5 +1,7 @@
 package com.example.appname.ui.screens
 
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -207,8 +209,11 @@ private fun Evening(
 
     val entries = RadioClock.entries(slots) { evening.detail(it) == null }
     var openRuns by remember { mutableStateOf(setOf<String>()) }
-    LazyColumn(modifier.fillMaxSize()) {
-        stationRows(evening, stations, now, liveButton)
+    val list = rememberLazyListState()
+    val scroll = rememberCoroutineScope()
+    LazyColumn(modifier.fillMaxSize(), state = list) {
+        // Tonight's row and the stations come first, so the schedule's heading is the item after them.
+        stationRows(evening, stations, now, liveButton) { scroll.launch { list.animateScrollToItem(stations.size + 1) } }
         item(key = "header") {
             Column(Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp)) {
                 Text(
@@ -320,7 +325,7 @@ private fun stationActions(evening: RadioEvening?, stations: List<Station>, now:
  * listen, for the TV's focus on entry. A station's episodes are resolved only
  * when someone tunes in.
  */
-private fun LazyListScope.stationRows(evening: RadioEvening?, stations: List<Station>, now: Instant, first: FocusRequester) {
+private fun LazyListScope.stationRows(evening: RadioEvening?, stations: List<Station>, now: Instant, first: FocusRequester, toSchedule: (() -> Unit)? = null) {
     val actions = stationActions(evening, stations, now)
     val firstAction = actions.indexOfFirst { it }
     var row = 0
@@ -345,6 +350,7 @@ private fun LazyListScope.stationRows(evening: RadioEvening?, stations: List<Sta
                 isLive = liveDay == evening.day,
                 canListen = actions[index],
                 startOver = onAir.phase == RadioClock.Phase.After,
+                toSchedule = toSchedule.takeIf { onAir.phase == RadioClock.Phase.Before },
                 modifier = if (index == firstAction) Modifier.focusRequester(first) else Modifier,
                 onListen = {
                     if (onAir.phase == RadioClock.Phase.After) {
@@ -371,7 +377,7 @@ private fun LazyListScope.stationRows(evening: RadioEvening?, stations: List<Sta
                 name = station.name,
                 genre = station.genre,
                 slot = on?.slot,
-                note = on?.slot?.takeIf { it.playableEpisode == null }?.let { RadioClock.gapNote(it) },
+                note = if (on?.slot?.playableEpisode == null) RadioClock.stationGap(station.slots, now) else null,
                 isLive = liveStation == station.genre,
                 canListen = actions[index],
                 modifier = if (index == firstAction) Modifier.focusRequester(first) else Modifier,
@@ -408,6 +414,7 @@ private fun StationRow(
     onStop: () -> Unit,
     startOver: Boolean = false,
     download: (@Composable () -> Unit)? = null,
+    toSchedule: (() -> Unit)? = null,
 ) {
     val episode = slot?.playableEpisode
     GrammarRow(
@@ -417,10 +424,10 @@ private fun StationRow(
             if (episode != null) SeriesKeyWindow(episode.id.substringBefore('|'), episode.series, m)
             else PictureWindow(null, name, genre, m)
         },
-        onOpen = { if (isLive) onStop() else onListen() },
-        opens = isLive || canListen,
-        openLabel = if (isLive) "Stop" else if (startOver) "Replay" else "Listen live",
-        description = if (isLive) "Listening live to $name" else if (startOver) "Replay $name from the start" else if (canListen) "Listen live to $name" else null,
+        onOpen = { if (isLive) onStop() else toSchedule?.invoke() ?: onListen() },
+        opens = isLive || canListen || toSchedule != null,
+        openLabel = if (isLive) "Stop" else if (toSchedule != null) "Show schedule" else if (startOver) "Replay" else "Listen live",
+        description = if (isLive) "Listening live to $name" else if (toSchedule != null) "$name schedule" else if (startOver) "Replay $name from the start" else if (canListen) "Listen live to $name" else null,
         sub = listOf(episode?.series, episode?.title, note),
         trailing = trailingWith(download, when {
             isLive -> {
@@ -435,6 +442,9 @@ private fun StationRow(
                         }
                     }
                 }
+            }
+            toSchedule != null -> {
+                { Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface) }
             }
             canListen && startOver -> {
                 { Text("Replay", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface) }

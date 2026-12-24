@@ -768,6 +768,14 @@ class PlaybackEngine(
         onTransport(TransportEvent.Stopped)
     }
 
+    /** Clear this device: stops and lets go of the episode without saving its place, which would write history back. */
+    fun forget() {
+        playerOrNull?.clearMediaItems()
+        playerOrNull?.stop()
+        publish()
+        onTransport(TransportEvent.Stopped)
+    }
+
     /** Pauses, as the person's own pause does (Listening live's button). */
     fun pause() {
         playerOrNull?.pause()
