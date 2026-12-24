@@ -563,9 +563,10 @@ def main():
             ev("document.querySelectorAll('#export-row').forEach(r => { let d = r.closest('details'); while (d) { d.open = true; d = d.parentElement.closest('details'); } }); true")
             settle()
             shot('library-foot')
+            ev("document.querySelectorAll('#export-row details').forEach(d => { d.open = true; }); true")
             # Export my data and History (CSV) work, say Preparing while they do, and the CSV needs no sounds (G04).
             ev("window.__saved = []; DataExport.save = (n, t, x) => window.__saved.push([n, t, x.length]); true")
-            for label, kind in (('Export my data', 'application/json'), ('History (CSV)', 'text/csv')):
+            for label, kind in (('Everything', 'application/json'), ('History (CSV)', 'text/csv')):
                 press(label, "document.getElementById('export-row')")
                 if not wait("window.__saved.some(x => x[1] === " + json.dumps(kind) + ")", f'{label} writing its file', 10): break
                 if ev("!!document.querySelector('#export-row [aria-busy]') || !!document.querySelector('#export-row .refusal:not([hidden])')"): bad(f'{label}: the button is still busy or a failure is shown')
