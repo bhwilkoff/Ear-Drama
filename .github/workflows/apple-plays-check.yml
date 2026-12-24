@@ -43,9 +43,9 @@ jobs:
     needs: [runner, once]
     if: ${{ !cancelled() && needs.runner.result == 'success' && needs.once.outputs.build != 'false' }}
     runs-on: ${{ needs.runner.outputs.label }}
-    # Every mutant is about two hours (36 of 56 done at 75 minutes, December 24, 2026), so the runs that build
-    # them all get longer.
-    timeout-minutes: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 180 || 75 }}
+    # Building every mutant takes about 80 minutes (53 of 56 were done at 75, December 24, 2026), so the runs
+    # that do get longer.
+    timeout-minutes: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 150 || 75 }}
     steps:
       - uses: actions/checkout@v5
       - uses: bhwilkoff/UniversalAppTemplate/.github/actions/select-xcode@main
