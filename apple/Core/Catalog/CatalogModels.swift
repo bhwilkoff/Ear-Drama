@@ -133,7 +133,7 @@ nonisolated enum SeriesSort: String, CaseIterable, Hashable, Sendable {
     case popular, name, episodes, firstAired
     var title: String {
         switch self {
-        case .popular: "Popular"
+        case .popular: "Most downloaded"
         case .name: "A to Z"
         case .episodes: "Most episodes"
         case .firstAired: "Oldest first"

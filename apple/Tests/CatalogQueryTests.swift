@@ -476,7 +476,7 @@ struct CatalogQueryTests {
         #expect(db.seriesBrowse(sort: .episodes).first?.key == "suspense")
         let old = try catalog(dropColumn: true)
         #expect(old.seriesBrowse(sort: .popular).map(\.key) == old.seriesBrowse(sort: .name).map(\.key))
-        #expect(SeriesSort.allCases.map(\.title) == ["Popular", "A to Z", "Most episodes", "Oldest first"])
+        #expect(SeriesSort.allCases.map(\.title) == ["Most downloaded", "A to Z", "Most episodes", "Oldest first"])
     }
 
     @Test func browseFiltersByGenreNetworkAndDecade() throws {

@@ -240,8 +240,8 @@ The only shapes; a new one needs a new rule.
   `.plain` (§6.1), so focus draws its own mark. The Genre and Sort pickers and the standalone decade button are gone.
   - *Replaced* (2026-11-28, Decision 092): Browse as its own sidebar entry beside Search.
 - **§4.2 (Browse, the field empty)** (was Series) is Shows, Voices, Ear dramas and Plays (§4.2a) at natural width, then one line: the
-  count, then Filters (above; Sort inside it: Popular by default, A to Z, Most episodes, Oldest first;
-  Popular as `docs/iOS-DESIGN.md` §4.2), By decade and the singles switch; then the tiles. The tab
+  count, then Filters (above; Sort inside it: Most downloaded by default, A to Z, Most episodes, Oldest first;
+  Most downloaded as `docs/iOS-DESIGN.md` §4.2), By decade and the singles switch; then the tiles. The tab
   bar names the section, so the screen draws no title, as every tvOS tab. In A to Z a letter starts
   the list at that letter and the row marks which: scroll on the TV follows focus, so a `scrollTo`
   is undone at once, and a letter's tiles may not be drawn to take focus.
@@ -294,7 +294,7 @@ The only shapes; a new one needs a new rule.
   exist on tvOS, and the TV's Google path is a phone hand-off (a code on
   screen, approved on the phone) that waits on its own rule.
 - **§4.9a The site pages** are three plain rows under Library's Account
-  row: "Acknowledgments", "Privacy", "Take-down requests", each with its
+  row: "Credits", "Privacy", "Take-down requests", each with its
   address (`eardrama.org/credits`) as the value. A TV has no browser, so
   the address is the whole control; the rows are not links.
 - **§4.7 The transcript reader** (`TranscriptScreen_tvOS`) is full

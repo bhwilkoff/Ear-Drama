@@ -140,6 +140,7 @@ jobs:
           run_mutant apple/Core/Account/AccountStore.swift 's#kept == nil || kept == user ? user : ""#user#' AccountSyncTests
           run_mutant apple/Core/Account/AccountStore.swift 's#AgeGate.forget(account: user, defaults)#_ = user#' AccountSyncTests
           run_mutant apple/Core/Plays/DeviceWork.swift 's#try? plays.own.setDraft(nil)#_ = 0#' DeviceWorkTests
+          run_mutant apple/Core/Plays/DeviceWork.swift 's#listening?.clear()#_ = 0#' DeviceWorkTests
           run_mutant apple/Core/Plays/DeviceWork.swift 's#for item in DeviceInventory.items(plays.store) { delete(item.id, plays: plays, spotlight: spotlight) }#_ = 0#' DeviceWorkTests
           run_mutant apple/Core/Plays/DeviceWork.swift 's#(try? plays.store.delete(id)) != nil#(try? plays.store.productions.map(\\.id).forEach { try plays.store.delete($0) }) != nil#' DeviceWorkTests
           # H7 and H5: a PIN is four digits only, and a download asked while paused resumes the run.

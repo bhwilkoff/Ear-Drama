@@ -54,7 +54,7 @@ struct FilterPanelTests {
 
     @Test func sortOffersEveryOrderAndMarksTheCurrent() {
         let sort = choices(.sort, SearchFilters(sort: .name))
-        #expect(sort.map(\.name) == ["Popular", "A to Z", "Most episodes", "Oldest first"])
+        #expect(sort.map(\.name) == ["Most downloaded", "A to Z", "Most episodes", "Oldest first"])
         #expect(sort.filter(\.selected).map(\.name) == ["A to Z"])
         #expect(sort.allSatisfy { $0.count == nil })
     }
