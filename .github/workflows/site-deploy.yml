@@ -45,6 +45,10 @@ on:
       - 'worker/src/plays-relay.js'
       - 'catalog/tools/build_share_pages.py'
       - '.github/workflows/site-deploy.yml'
+  # A Pulse reading is committed with [skip ci], so its push starts nothing.
+  workflow_run:
+    workflows: ["Pulse"]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
