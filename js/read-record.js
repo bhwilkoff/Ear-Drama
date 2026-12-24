@@ -30,6 +30,7 @@ const ReadRecord = (() => {
     };
     let rec = null;
     let retryTimer = null;
+    let making = null;
     let pickupRun = 0;
     let stopped = false;
     const changed = () => { try { onChange(st); } catch (e) { console.error(e); } };
@@ -38,7 +39,13 @@ const ReadRecord = (() => {
     const partOf = (line) => { const l = cast.find((x) => x[0] === line); return l ? l[1] : null; };
 
     /** The local production for this room, made on the first take or arrival; its outbox is persisted with it. */
-    async function production() {
+    function production() {
+      // One at a time: two takes arriving together must not make two productions for one room.
+      if (!making) making = findOrMake().finally(() => { making = null; });
+      return making;
+    }
+
+    async function findOrMake() {
       const s = snap();
       if (st.localId) { const p = store.production(st.localId); if (p) return p; }
       const found = store.productions.find((p) => p.room === s.code);
