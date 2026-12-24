@@ -84,7 +84,6 @@ That is the whole release. Nobody opens App Store Connect to press Submit.
 | Step | What it does, and why |
 |---|---|
 | Select a released Xcode | Picks the newest GA Xcode on the runner, skipping betas (ITMS-90111). |
-| Write `Secrets.xcconfig` | Only when `XCCONFIG_SECRETS` is set. Writes the app's build-time keys from repo secrets and **fails if any listed secret is empty**. Without this a missing key is silent: the setting resolves to the literal `$(KEY)`, the app reads that as absent, and every cloud build ships without the feature. It prints each key's length, never its value. |
 | Import signing certs | The Distribution and Mac Installer `.p12`s go into a temporary keychain, with `set-key-partition-list` so codesign does not hang on a prompt. |
 | Install the API key | Writes the `.p8` and `tools/asc-credentials.env` on the runner only, for the tools that follow. A Mac holds neither; it reads the login Keychain (`tools/with_asc.sh`). |
 | Prune throwaway certs | `asc_prune_certs.py --apply --keep 2`, catching what a force-killed earlier run left. `continue-on-error`: a pruning hiccup must never block a build. |
@@ -110,7 +109,6 @@ The inputs and settings:
 | `notes` | What's New. Required to submit. |
 | repo variable `APP_BUNDLE` | The app record's bundle id (else `APPLE_BUNDLE_ID` in `tools/app_config.py`) |
 | repo variable `APP_STORE_PLATFORMS` | What `all` means to `asc_release.py`, for example `ios,mac` (else all three) |
-| workflow env `XCCONFIG_SECRETS` | Space-separated `SECRET_NAME` or `XCCONFIG_KEY=SECRET_NAME` entries. Empty means no build-time secrets. |
 
 Inputs reach every script as **environment**, never pasted into the shell line. A What's New with
 a double quote in it would otherwise close the shell string, and free text pasted into a shell
@@ -151,7 +149,8 @@ keychain, and `ASC_DIST_CERT_ID` tells `submit-appstore.sh` to use that cert dir
 | `ASC_ISSUER_ID` | the API **Issuer ID** (a UUID) |
 
 Optional: `APPLE_TEAM_ID` and `APPLE_ORG_NAME` (or hardcode them in `submit-appstore.sh`'s PER-APP
-CONFIG block), plus whatever `XCCONFIG_SECRETS` names.
+CONFIG block). An app that needs a build-time key adds its own step and names each secret
+there; never pass `toJSON(secrets)`, which GitHub can hold as possibly malicious.
 
 `ASC_KEY_P8` is **base64**, not raw PEM. Passed through raw it fails with `Unable to load PEM file
 ... MalformedFraming`.
