@@ -190,7 +190,9 @@ const ReadRecord = (() => {
           try {
             const got = await api.read.inbox(s.code, key);
             wait = 0;
-            if (got && mine === pickupRun) await accept(got.take, got.bytes);
+            // A take that arrived is kept even when the pickup was let go while it travelled (the leader left Record, the
+            // room ended, the page was left): its sender has marked it sent and nothing serves it again (Decision 082).
+            if (got) await accept(got.take, got.bytes);
           } catch (err) {
             if (['receivers_only', 'not_a_member', 'room_ended', 'no_such_room'].includes(codeOf(err)) || err.status === 503) break;
             wait = Math.min(30000, wait ? wait * 2 : 2000);

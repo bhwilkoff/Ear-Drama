@@ -820,9 +820,39 @@ async function main() {
     L.rr.detach(); A.rr.detach();
   });
 
+  // MEASURES (feature): a take still travelling to the leader's device when the leader leaves Record is in the room's recording afterwards
+  // IF RED (3): stop the release; the reader's device has marked the take sent, so the last line read would be on no leader's device
+  // SEEN RED: js/read-record.js: `if (got) await accept(got.take, got.bytes);` -> `if (got && mine === pickupRun) await accept(got.take, got.bytes);`
+  test('Record in the room: a take that was travelling when the leader left Record is kept on the receiving device', async () => {
+    const w = world();
+    const lead = client(w, stubWorker(P, w));
+    const store = vm.runInContext('PlayStore.open(PlayStore.memoryBackend())', lead.ctx);
+    await store.load();
+    const cast = RSCRIPT.lines.map((l) => [l.id, l.kind === 'speech' ? `role:${l.role}` : l.kind === 'direction' ? 'directions' : 'sound']);
+    let snap = { code: 'ABC123', kind: 'adult', mode: 'record', cursor: 'l4', cursor_gen: 3, done: ['l2'], members: [], you: { receives: true, leads: true } };
+    // A pickup the test answers by hand: the take's bytes are still crossing when the leader presses.
+    let hand = null;
+    const rr = vm.runInContext('ReadRecord', lead.ctx).make({
+      api: { read: { inbox: () => new Promise((resolve) => { hand = resolve; }) } }, store, script: RSCRIPT, cast, timers: w.timers_,
+      session: { state: () => ({ snap, key: 'k' }), onChange: () => () => {}, send: async () => {} }, engine: () => ({ end() {} }),
+    });
+    rr.onSnapshot();
+    await w.flush();
+    ok(hand && rr.state().receiving, 'in Record, the receiving device holds the pickup');
+    snap = { ...snap, mode: 'read' };
+    rr.onSnapshot();
+    hand({ take: { id: 'T-LAST', lineID: 'l4', part: 'role:LUCY', frames: 480, sampleRate: 48000 }, bytes: new Uint8Array([1, 2, 3]).buffer });
+    await w.flush();
+    const kept = rr.production();
+    eq(kept && kept.chosen.l4, 'T-LAST', 'the take that arrived after the leader left Record is in the recording:');
+    ok(await store.readTake(kept.id, 'r-T-LAST.wav'), 'and its audio is on this device');
+    rr.detach();
+  });
+
   let pass = 0; let fail = 0;
   for (const t of tests) {
-    try { await t.fn(); console.log(`  ok    ${t.name}`); pass++; } catch (e) { console.log(`  FAIL  ${t.name}\n    ${e.message}`); fail++; }
+    // The stack, so a failure shows the line that said no (tools/testproof.py reads it to tell an assertion from a crash).
+    try { await t.fn(); console.log(`  ok    ${t.name}`); pass++; } catch (e) { console.log(`  FAIL  ${t.name}\n    ${e.stack || e.message}`); fail++; }
   }
   console.log(`${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
