@@ -51,6 +51,13 @@ class WorkerApi(
 
     companion object {
         const val REFRESH_MARGIN_MS = 5 * 60 * 1000L
+
+        /**
+         * How long a take pickup may sit silent. The Worker holds one for 25 s before it answers "none"
+         * (worker/src/take-relay.js PICKUP_WAIT_MS), and OkHttp gives up on a silent connection after 10 s
+         * unless the request asks for longer. The web and Apple wait 40 s too.
+         */
+        const val PICKUP_IDLE_MS = 40_000L
     }
 
     /** `POST /v1/auth/{apple|google}` with the provider's identity token and the raw nonce it was asked with. */
@@ -162,8 +169,8 @@ class WorkerApi(
     suspend fun callText(method: HttpMethod, path: String, body: String? = null): String = authed(method, path, body)
 
     /** The takes inbox long poll (docs/WORKER.md): signed in, the bytes with the `x-take` header, or null on a 204. */
-    suspend fun callInbox(path: String, header: String = "x-take"): Pair<ByteArray, String?>? {
-        val r = authedResponse(HttpMethod.Get, path)
+    suspend fun callInbox(path: String, header: String = "x-take", idleMs: Long? = null): Pair<ByteArray, String?>? {
+        val r = authedResponse(HttpMethod.Get, path, idleMs = idleMs)
         if (r.status.value == 204) return null
         return r.bodyAsBytes() to r.headers[header]
     }
@@ -181,9 +188,9 @@ class WorkerApi(
      * A read room's take route, no account: sends [raw] bytes (a take) or reads the answer as bytes with its `x-take` header
      * (the receiver's pickup); null on a 204. [headers] carries the member key.
      */
-    suspend fun anonBytes(method: HttpMethod, path: String, raw: ByteArray? = null, headers: Map<String, String> = emptyMap(), header: String = "x-take"): Pair<ByteArray, String?>? {
+    suspend fun anonBytes(method: HttpMethod, path: String, raw: ByteArray? = null, headers: Map<String, String> = emptyMap(), header: String = "x-take", idleMs: Long? = null): Pair<ByteArray, String?>? {
         if (!config.workerReady) throw WorkerException(503, "not_configured")
-        val r = send(method, path, null, null, raw, headers)
+        val r = send(method, path, null, null, raw, headers, idleMs = idleMs)
         if (r.status.value == 204) return null
         ok(r)
         return r.bodyAsBytes() to r.headers[header]
@@ -222,11 +229,12 @@ class WorkerApi(
         body: String? = null,
         raw: ByteArray? = null,
         headers: Map<String, String> = emptyMap(),
+        idleMs: Long? = null,
     ): HttpResponse {
         val token = freshAccessToken()
-        var response = send(method, path, body, token, raw, headers)
+        var response = send(method, path, body, token, raw, headers, idleMs = idleMs)
         if (response.status.value == 401) {
-            response = send(method, path, body, freshAccessToken(failed = token), raw, headers)
+            response = send(method, path, body, freshAccessToken(failed = token), raw, headers, idleMs = idleMs)
         }
         return ok(response)
     }
@@ -239,11 +247,14 @@ class WorkerApi(
         raw: ByteArray? = null,
         headers: Map<String, String> = emptyMap(),
         timeoutMs: Long? = null,
+        idleMs: Long? = null,
     ): HttpResponse {
         if (!config.workerReady) throw SignedOutException()
         return http.request(config.baseUrl.trimEnd('/') + path) {
             this.method = method
             timeoutMs?.let { ms -> timeout { requestTimeoutMillis = ms; socketTimeoutMillis = ms } }
+            // A pickup: only the silence is timed, since the take's own bytes may take longer than any one wait.
+            idleMs?.let { ms -> timeout { socketTimeoutMillis = ms } }
             token?.let { header(HttpHeaders.Authorization, "Bearer $it") }
             headers.forEach { (name, value) -> if (!name.equals(HttpHeaders.ContentType, true)) header(name, value) }
             if (raw != null) {

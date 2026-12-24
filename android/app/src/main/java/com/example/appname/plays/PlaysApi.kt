@@ -94,7 +94,7 @@ class PlaysApi(private val worker: WorkerApi) : PlaysTransport, ScriptWire {
     }
 
     override suspend fun nextTake(pid: String): PickedTake? = guarded {
-        val (bytes, header) = worker.callInbox("${at(pid)}/takes/inbox") ?: return@guarded null
+        val (bytes, header) = worker.callInbox("${at(pid)}/takes/inbox", idleMs = WorkerApi.PICKUP_IDLE_MS) ?: return@guarded null
         val fields = header?.let { runCatching { ShareJson.decodeFromString(PickedFields.serializer(), it) }.getOrNull() } ?: throw PlaysException("", PlaysException.Kind.Offline)
         PickedTake(fields, bytes)
     }
