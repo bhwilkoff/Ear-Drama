@@ -4,6 +4,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -88,7 +91,8 @@ class ReadRecord(
     private var justDid: String? = null
     private var sending = false
     private var retry: Job? = null
-    private var pickup: Job? = null
+    private var pickupRun = 0
+    private val making = Mutex()
     private var stopped = false
     private var watcher: Job? = null
 
@@ -106,7 +110,10 @@ class ReadRecord(
     }
 
     /** The local production for this room, made on the first take or arrival; its outbox is persisted with it. */
-    suspend fun production(): Production {
+    suspend fun production(): Production = making.withLock { findOrMake() }
+
+    // One at a time: two takes arriving together must not make two productions for one room.
+    private suspend fun findOrMake(): Production {
         val s = snap() ?: error("not in a room")
         _state.value.localId?.let { id -> store.production(id)?.let { return it } }
         store.all().firstOrNull { it.room == s.code }?.let { found ->
@@ -259,16 +266,19 @@ class ReadRecord(
     private fun holdPickup() {
         if (_state.value.receiving) return
         _state.update { it.copy(receiving = true) }
-        pickup = scope.launch {
+        val mine = ++pickupRun
+        scope.launch {
             var wait = 0L
-            while (!stopped) {
+            while (!stopped && mine == pickupRun) {
                 val s = snap()
                 val key = session.memberKey
                 if (s == null || key == null || s.ended) break
                 try {
                     val got = wire.inbox(s.code, key)
                     wait = 0
-                    if (got != null) accept(got.take, got.bytes)
+                    // Kept even when the pickup was let go while it travelled: its sender has marked it sent and nothing
+                    // serves it again (Decision 082). NonCancellable, so leaving the screen cannot stop it half written.
+                    if (got != null) withContext(NonCancellable) { accept(got.take, got.bytes) }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -277,13 +287,13 @@ class ReadRecord(
                     delay(wait)
                 }
             }
-            _state.update { it.copy(receiving = false) }
+            if (mine == pickupRun) _state.update { it.copy(receiving = false) }
         }
     }
 
+    // The request in flight is left to end by itself: cancelling it can lose a take the Worker has already handed over.
     private fun dropPickup() {
-        pickup?.cancel()
-        pickup = null
+        pickupRun += 1
         _state.update { it.copy(receiving = false) }
     }
 

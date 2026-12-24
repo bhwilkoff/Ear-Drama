@@ -391,6 +391,22 @@ class ReadRoomTest {
         r.record.detach()
     }
 
+    // MEASURES (feature): a take still travelling to the leader's device when the leader leaves Record is in the room's recording afterwards
+    // IF RED (3): stop the release; the reader's device has marked the take sent, so the last line read would be on no leader's device
+    // SEEN RED: android/app/src/main/java/com/example/appname/plays/ReadRecord.kt: `if (got != null) withContext` -> `if (got != null && mine == pickupRun) withContext`
+    @Test fun `a take still travelling when the leader leaves Record is kept`() = runTest {
+        val seats = listOf(ReadSnapshot.Seat("s1", "Lucy"))
+        val r = rig(snap("L0003", youId = "host", receives = true, leads = true, kind = "class", seats = seats))
+        settle()
+        r.link.push(snap("L0003", mode = "read", youId = "host", receives = true, leads = true, kind = "class", seats = seats, gen = 2))
+        settle()
+        assertFalse("the pickup is let go outside Record", r.record.state.value.receiving)
+        r.wire.inboxQueue.send(ReadTakeIn(ReadTakeFields("A1", "L0003", "role:MOLLY", "a.wav", 4_800, 48_000.0, "room", seat = "s1", member = "m1"), ByteArray(64) { 1 }))
+        settle()
+        assertEquals("A1", r.record.current()?.chosen?.get("L0003"))
+        r.record.detach()
+    }
+
     // ---- Publish under my name ----
 
     private class FakeClass(val plan: MutableList<String>) : ReadClassWire {
