@@ -700,6 +700,21 @@ def fragment(title, numbered):
     return len(w) == 1 and not numbered and len(re.sub(r"\W", "", w[0])) <= 4
 
 
+QUOTED_ECHO = re.compile(r"^(.{2,60}?)\s+['\u2018\"\u201c](.+?)['\u2019\"\u201d]\s*[-\u2013]\s*([A-Z][a-z]{2,8})\.? (\d{1,2}),? (\d{4})$")
+
+
+def quoted_echo(title, series_name, air_date):
+    """"Lux Radio Theater 'Mr. Deeds Goes to Town' - Feb 1, 1936" in Lux Radio Theater, broadcast 1936-02-01, is the
+    quoted words: the page already names the series and the date. A date that is not the air date is a fact and stays."""
+    m = QUOTED_ECHO.match((title or "").strip())
+    if not m or name_tokens(m.group(1)) != name_tokens(series_name or ""):
+        return title
+    month = next((i for i, n in enumerate(MONTHS, 1) if n.startswith(m.group(3))), None)
+    if not month or air_date != f"{m.group(5)}-{month:02d}-{int(m.group(4)):02d}":
+        return title
+    return m.group(2).strip()
+
+
 def decide_episode(shown, series_name, air_date, num, tags=(), run=None):
     """(title to show, source, fields, withheld reason): source is 'source' (the cleaned title) or 'composed'.
     A title that only repeats its series' name ("Louella Parsons" in Louella Parsons) is composed from the date or
@@ -707,6 +722,7 @@ def decide_episode(shown, series_name, air_date, num, tags=(), run=None):
     the file name's slots ("Fred Allen - 391025"), inside the series' run (first, last) when one is known, composes
     the title when the record has no air date; when the slots leave a fragment, the title is composed, else the
     slots stay."""
+    shown = quoted_echo(shown, series_name, air_date)
     pre = _pre_slots(shown or "")
     left, slot_num, _y, slot_date = file_slots(pre, series_name)
     if slot_date and run and run[0] and run[1] and not _in_run([slot_date], run):

@@ -452,5 +452,13 @@ for n, own, want in (("AFRS-040", True, "series_name_is_an_identifier"), ("Parlo
     got = DT.series_withheld(n, "x", own)
     check(f"label number {n} (own={own})", got, want)
 
+# MEASURES (copy): an episode's title does not repeat its show's name and date above the page that already says both
+# IF RED (2): fix before the next publish
+# SEEN RED: catalog/tools/display_text.py: `shown = quoted_echo(shown, series_name, air_date)` -> `shown = shown`
+LUX = "Lux Radio Theater 'Mr. Deeds Goes to Town' - Feb 1, 1936"
+check("show name, quoted title and the air date: the title alone", DT.decide_episode(LUX, "Lux Radio Theater", "1936-02-01", None)[0], "Mr. Deeds Goes to Town")
+check("control: a date that is not the air date stays", DT.quoted_echo(LUX, "Lux Radio Theater", "1937-02-01"), LUX)
+check("control: another show's name stays", DT.quoted_echo(LUX, "Suspense", "1936-02-01"), LUX)
+
 print(f"{ran - failed}/{ran} passed")
 sys.exit(1 if failed else 0)

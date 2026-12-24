@@ -174,11 +174,9 @@ run_apple() {
     [ $brc != 0 ] && rc=1
   done
   if [ "$tests" = 1 ]; then
-    local suites; suites="$(grep -o -- '-only-testing:EarDramaTests/[A-Za-z0-9_]*' .github/workflows/apple-plays-check.yml | sort -u | head -80 | tr '\n' ' ')"
-    echo "-- xcodebuild test, macOS host, the suites apple-plays-check.yml runs (no simulator)"
+    echo "-- xcodebuild test, macOS host, every unit test, as apple-plays-check.yml does (no simulator)"
     local t0=$SECONDS
-    # shellcheck disable=SC2086
-    xcodebuild test -project EarDrama.xcodeproj -scheme EarDrama -destination 'platform=macOS' -derivedDataPath "$dd" $suites \
+    xcodebuild test -project EarDrama.xcodeproj -scheme EarDrama -destination 'platform=macOS' -derivedDataPath "$dd" \
       -test-timeouts-enabled YES -default-test-execution-time-allowance 120 CODE_SIGNING_ALLOWED=NO > "$SCRATCH/test.log" 2>&1
     local trc=$?
     grep -E "error:|✘|TEST (SUCCEEDED|FAILED)" "$SCRATCH/test.log" | grep -v -E "CoreData|XPC|linkd|Connection" | sort -u | tail -30

@@ -1785,6 +1785,7 @@ const API = (() => {
       if (opts.appleAuthorizationCode) {
         body.apple_authorization_code = opts.appleAuthorizationCode;
         if (opts.appleClientId) body.apple_client_id = opts.appleClientId;
+        if (opts.appleRedirectURI) body.apple_redirect_uri = opts.appleRedirectURI;
       }
       const r = await call('DELETE', '/v1/account', body);
       await ended(null);
