@@ -16,6 +16,7 @@ nonisolated final class FakeWorker: @unchecked Sendable {
     private var counter = 0
     private var _log: [Logged] = []
     var rejectEveryAccessToken = false
+    var mergeFails = false
     var refreshDelay: TimeInterval = 0
     var serverTime: Int64 = 1_761_200_000_000
     var down: [String: Any] = ["history": [], "follows": [], "queue": NSNull()]
@@ -58,6 +59,8 @@ nonisolated final class FakeWorker: @unchecked Sendable {
                     var d = down
                     d["server_time"] = serverTime
                     return (200, d, 0)
+                case ("POST", "/v1/sync/merge") where mergeFails:
+                    return (503, ["error": "forced"], 0)
                 case ("PUT", "/v1/sync"), ("POST", "/v1/sync/merge"):
                     return (200, ["server_time": serverTime, "applied": ["history": 0, "follows": 0, "queue": false]], 0)
                 case ("DELETE", "/v1/account"):
@@ -327,6 +330,49 @@ struct AccountSyncTests {
         let store = makeStore(history: history)
         await store.signOut(keepingListening: true)
         #expect(history.entry(for: "suspense|1948-03-11") != nil)
+        #expect(defaults.string(forKey: "account.keptFor") == "u1")
+        #expect(defaults.object(forKey: "account.signedOutAt") as? Date != nil)
+    }
+
+    // MEASURES (feature): one person's listening never reaches the next account
+    // IF RED (3): stop the release
+    // SEEN RED: apple/Core/Account/AccountStore.swift: `history.leaveBehind(upTo: after)` -> `_ = after`
+    @Test func whatAnotherAccountLeftBehindIsNeverSentLater() async throws {
+        let history = ListeningHistory(defaults: defaults)
+        history.record("suspense|1948-03-11", position: 612, duration: 1795, now: Date(timeIntervalSince1970: 100))
+        defaults.set("someone-else", forKey: "account.keptFor")
+        defaults.set(Date(timeIntervalSince1970: 500), forKey: "account.signedOutAt")
+        let store = makeStore(history: history)
+        await store.signIn(provider: .apple, idToken: "identity", nonce: "raw-nonce", appleUserID: "apple-user")
+        await store.sync()
+        #expect(worker.count("PUT", "/v1/sync") == 0)
+        #expect(history.pending.isEmpty)
+    }
+
+    // MEASURES (feature): leaving before the first merge went through does not hand the last person's listening on
+    // IF RED (3): stop the release
+    // SEEN RED: apple/Core/Account/AccountStore.swift: `kept == nil || kept == user ? user : ""` -> `user`
+    @Test func signingOutWhileTheMergeIsOwedSendsNothingOlderLater() async throws {
+        let history = ListeningHistory(defaults: defaults)
+        history.record("suspense|1948-03-11", position: 612, duration: 1795, now: Date(timeIntervalSince1970: 100))
+        defaults.set("someone-else", forKey: "account.keptFor")
+        defaults.set(Date(timeIntervalSince1970: 500), forKey: "account.signedOutAt")
+        let store = makeStore(history: history)
+        worker.mergeFails = true
+        await store.signIn(provider: .apple, idToken: "identity", nonce: "raw-nonce", appleUserID: "apple-user")
+        await store.signOut()
+        worker.mergeFails = false
+        await store.signIn(provider: .apple, idToken: "identity", nonce: "raw-nonce", appleUserID: "apple-user")
+        let sent = worker.log.filter { $0.path.hasPrefix("/v1/sync") }.flatMap { $0.body["history"] as? [Any] ?? [] }
+        #expect(sent.isEmpty)
+    }
+
+    // MEASURES (feature): an expired sign-in does not hand its history to the next account
+    // IF RED (3): stop the release
+    // SEEN RED: apple/Core/Account/AccountStore.swift: `defaults.string(forKey: Key.keptFor) != user` -> `defaults.string(forKey: Key.keptFor) == user`
+    @Test func aSessionThatEndedByItselfIsRememberedAsThatAccounts() {
+        defaults.set("u1", forKey: "account.mergedUser")
+        _ = makeStore(history: ListeningHistory(defaults: defaults))
         #expect(defaults.string(forKey: "account.keptFor") == "u1")
         #expect(defaults.object(forKey: "account.signedOutAt") as? Date != nil)
     }

@@ -108,6 +108,42 @@ const PlayStore = (() => {
     };
   }
 
+  /** How long a production with no take is left alone before a load clears it: another tab may be recording it. */
+  const ABANDONED_AFTER_S = 24 * 60 * 60;
+
+  /**
+   * This tab's change (`base` to `ours`) laid onto the stored record another tab wrote meanwhile (`theirs`): a field,
+   * part or chosen take moves only where this tab moved it, and takes are added and removed one by one.
+   */
+  function mergeRecords(base, ours, theirs) {
+    const same = (a, b) => C.stableStringify(a ?? null) === C.stableStringify(b ?? null);
+    const threeWay = (b = {}, o = {}, t = {}) => {
+      const out = { ...t };
+      for (const k of new Set([...Object.keys(b), ...Object.keys(o)])) {
+        if (same(o[k], b[k])) continue;
+        if (o[k] === undefined) delete out[k]; else out[k] = o[k];
+      }
+      return out;
+    };
+    const list = (b = [], o = [], t = []) => {
+      const key = (x) => (x && x.id) || C.stableStringify(x);
+      const was = new Map(b.map(x => [key(x), x]));
+      const mine = new Map(o.map(x => [key(x), x]));
+      const out = t.filter(x => mine.has(key(x)) || !was.has(key(x)))
+        .map(x => (mine.has(key(x)) && !same(mine.get(key(x)), was.get(key(x))) ? mine.get(key(x)) : x));
+      const have = new Set(out.map(key));
+      return out.concat(o.filter(x => !was.has(key(x)) && !have.has(key(x))));
+    };
+    const out = threeWay(base, ours, theirs);
+    out.takes = list(base.takes, ours.takes, theirs.takes);
+    out.roomTone = list(base.roomTone, ours.roomTone, theirs.roomTone);
+    out.parts = threeWay(base.parts, ours.parts, theirs.parts);
+    out.chosen = threeWay(base.chosen, ours.chosen, theirs.chosen);
+    const kept = new Set(out.takes.map(t => t.id));
+    for (const [line, id] of Object.entries(out.chosen)) if (!kept.has(id)) delete out.chosen[line];
+    return out;
+  }
+
   const bufferOf = (bytes) => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
   const short = () => C.uuid().replace(/-/g, '').slice(0, 8);
 
@@ -116,6 +152,8 @@ const PlayStore = (() => {
     let loaded = null;
     const scripts = new Map();
     const writes = new Map();
+    /** Each record's text as this tab last read or saved it: what its next save is a change to. */
+    const seen = new Map();
     const pendingTakes = new Map();
 
     const folder = (id) => `${id}/`;
@@ -144,13 +182,16 @@ const PlayStore = (() => {
             }));
             // A newer app's record is kept on disk, never listed or rewritten here; an older one is read as the current format.
             productions = records.filter(r => r && !C.productionTooNew(r)).map(C.migrateProduction).sort((a, b) => b.created - a.created);
+            for (const p of productions) seen.set(p.id, C.stableStringify(p));
             await Promise.all(productions.map(async p => {
               const raw = await backend.get(sharePath(p.id)).catch(() => null);
               if (raw) { try { shares.set(p.id, JSON.parse(raw)); } catch { /* unreadable: not shared */ } }
             }));
             // An abandoned try never becomes a row (Decision 079, PLAYS-DESIGN §2.3 rule 3a).
+            // A young one may be open in another tab, about to take its first line: unlisted, and kept on disk.
             for (const p of productions.filter(x => C.isEmptyProduction(x) && !shares.has(x.id) && !pendingTakes.has(x.id))) {
-              await store.delete(p.id).catch(() => {});
+              if (C.now() - p.created > ABANDONED_AFTER_S) await store.delete(p.id).catch(() => {});
+              else productions = productions.filter(x => x.id !== p.id);
             }
             // A part is done by its takes alone (PLAYS-DESIGN §2.13 rule 2): an older record is settled as it is read.
             for (const p of productions.filter(x => !shares.has(x.id))) {
@@ -211,7 +252,28 @@ const PlayStore = (() => {
         if (i >= 0) productions[i] = p; else productions.unshift(p);
         const text = C.stableStringify(p);
         const prev = writes.get(p.id) || Promise.resolve();
-        const w = prev.catch(() => {}).then(() => backend.put(recordPath(p.id), text));
+        const w = prev.catch(() => {}).then(async () => {
+          // Read here and moved only after the write lands: a change whose write failed is still a change next time.
+          const base = seen.get(p.id);
+          let out = text;
+          if (base !== undefined) {
+            const raw = await backend.get(recordPath(p.id));
+            const theirs = raw === null ? null : C.migrateProduction(JSON.parse(raw));
+            if (theirs && C.productionTooNew(theirs)) return;
+            if (theirs && C.stableStringify(theirs) !== base) {
+              let merged = mergeRecords(JSON.parse(base), JSON.parse(text), theirs);
+              const script = scripts.get(p.id);
+              if (!shares.has(p.id) && script && !C.rangeDrifted(merged, script)) merged = C.settle(merged, script);
+              out = C.stableStringify(merged);
+            }
+          }
+          await backend.put(recordPath(p.id), out);
+          seen.set(p.id, text);
+          // A production never outlives its script: if another tab removed it, it goes back with the record.
+          if (scripts.has(p.id) && !(await backend.keys(scriptPath(p.id))).length) {
+            await backend.put(scriptPath(p.id), JSON.stringify(scripts.get(p.id)));
+          }
+        });
         writes.set(p.id, w);
         return w;
       },
@@ -265,6 +327,8 @@ const PlayStore = (() => {
         await store.settled(id);
         const left = store.production(id);
         if (!left || held() || !C.isEmptyProduction(left) || store.share(id) || store.pendingTakes(id)) return false;
+        const raw = await backend.get(recordPath(id));
+        if (raw !== null && !C.isEmptyProduction(JSON.parse(raw))) return false;
         await store.delete(id);
         return true;
       },
@@ -276,6 +340,7 @@ const PlayStore = (() => {
         scripts.delete(id);
         shares.delete(id);
         writes.delete(id);
+        seen.delete(id);
       },
 
       /** The lines of `scriptID` with a take in any production, read from what is kept (another tab may have recorded). */
@@ -308,6 +373,7 @@ const PlayStore = (() => {
           if (ids(was) !== ids(script)) { next.listenedThrough = false; delete next.mixedFrom; }
           await backend.putAll([[scriptPath(p.id), JSON.stringify(script)], [recordPath(p.id), C.stableStringify(next)]]);
           scripts.delete(p.id);
+          seen.set(p.id, C.stableStringify(next));
           productions = productions.map(x => (x.id === p.id ? next : x));
         }
       },

@@ -84,7 +84,7 @@ method is `405 method_not_allowed`, a body past a route's cap `413 too_large`, a
 | `POST /v1/auth/refresh` | none | `{ refresh_token }` | a new session; the old refresh token is spent (and honored once more for 30 s, below) |
 | `POST /v1/auth/signout` | bearer | | `204`; this sign-in's tokens stop working |
 | `GET /v1/account` | bearer | | `{ user_id, created_at, providers, counts: { history, follows }, last_sync_at }` |
-| `DELETE /v1/account` | bearer | `{ apple_authorization_code?, apple_client_id? }` | `{ deleted: true, apple_token_revoked: true \| false \| null }` |
+| `DELETE /v1/account` | bearer | `{ apple_authorization_code?, apple_client_id?, apple_redirect_uri? }` | `{ deleted: true, apple_token_revoked: true \| false \| null }` |
 | `GET /v1/sync?since=<server_time>` | bearer | | `{ server_time, history: [...], follows: [...], queue }` |
 | `PUT /v1/sync` | bearer | upload (below) | `{ server_time, applied: { history, follows, queue } }` |
 | `POST /v1/sync/merge` | bearer | upload | the same; see [the anonymous merge](#the-anonymous-merge) |
@@ -180,7 +180,8 @@ Sign in with Apple also asks that the app revoke the person's Apple tokens.
 The Worker never keeps an Apple token, so the Apple client asks Apple for a
 fresh authorization code just before deleting and sends it as
 `apple_authorization_code` (with `apple_client_id` when it is the Services ID
-rather than the bundle id). The Worker trades the code for a token and
+rather than the bundle id, and with `apple_redirect_uri`, the one the web
+or Android authorization used). The Worker trades the code for a token and
 revokes it. The rows are deleted whether or not Apple answers;
 `apple_token_revoked` says what happened (`null` when the Apple key is not
 configured, or for a Google account).
@@ -1018,7 +1019,7 @@ fills them):
 | `GOOGLE_AUDIENCES` | comma-separated Google OAuth client ids: web, iOS, and the web id Android requests |
 | `ALLOWED_ORIGINS` | browser origins; `http://localhost` and `http://127.0.0.1` on any port are always allowed |
 | `APPLE_TEAM_ID`, `APPLE_KEY_ID` | only for Apple token revocation |
-| `SCHOOL_CONSENT_POLICY` | `privacy-2026-11-21` (set in `wrangler.toml`, owner 2026-12-21): the version of the privacy policy that covers school consent for students under 13. Change it when the policy changes. |
+| `SCHOOL_CONSENT_POLICY` | `privacy-2026-12-17` (set in `wrangler.toml`, owner 2026-12-21): the version printed at the top of `privacy/`, which a school's approval for students under 13 is recorded against. `tools/test_consent_policy.py` fails when the two differ; change both together, then deploy. |
 
 Bindings: `DB` (D1); `READ_ROOMS` (the `ReadRoom` Durable Object, migration tag
 `v1-read-rooms`, `new_sqlite_classes`; without it read rooms run on D1 polling);
@@ -1271,7 +1272,7 @@ Each of these is the owner's, in this order. The repository cannot show which ar
     approve the CC0 consent words and give them a new `CONSENT_VERSION`; replace
     the seed deny list in `plays-names.js` with a vetted one; decide how
     reports reach you and how fast they are answered (guideline 1.2); set
-    `SCHOOL_CONSENT_POLICY` to the published policy's version (`privacy-2026-11-21`,
+    `SCHOOL_CONSENT_POLICY` to the published policy's version (`privacy-2026-12-17`,
     printed at the top of `privacy/`) in `wrangler.toml` `[vars]`; (the school-request
     route needs no key: `operator.yml`, "A school asks"); and
     put the Ear Drama archive.org keys in with

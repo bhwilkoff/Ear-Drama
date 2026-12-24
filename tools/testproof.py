@@ -355,7 +355,9 @@ def without_card(test):
 def changed_tests(repo, base):
     """[(path, source, test, the test it was at base or None)] for every test whose body is new here."""
     names = repo.changed(base, gone=True)
-    now = {p: tests_in(p, repo.read(p) or "") for p in names if PurePosixPath(p).suffix in LANGS}
+    sources = {p: repo.read(p) for p in names if PurePosixPath(p).suffix in LANGS}
+    # A deleted file holds no tests; read as empty, a whole-file one would look new.
+    now = {p: tests_in(p, s) if s is not None else [] for p, s in sources.items()}
     was = {}
     for p in now:
         src = repo.read(p, base) or ""

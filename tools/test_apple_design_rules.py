@@ -71,6 +71,13 @@ def empty_states_through_one_view(files):
     return not [p for p, t in files.items() if not p.endswith("Shared/EmptyState.swift") and rx.search(t)]
 
 
+def make_a_class_is_at_the_top(files):
+    """iOS-DESIGN §4.19b item 5 (owner, December 2026): Make a Class is a toolbar item on Record, never a row under
+    the plays, which run past a thousand."""
+    toolbar = re.search(r"\n        \.toolbar \{\n(.*?)\n        \}\n", files["apple/Shared/RecordScreen.swift"], re.S)
+    return bool(toolbar) and '"make-class"' in toolbar.group(1)
+
+
 def red_means_recording(files):
     """Decision 064, owner 2026-10-29: "Red means recording." The record red is
     set only where recording happens, and the recording controls take it."""
@@ -125,6 +132,9 @@ def main():
          {**home_rows, "apple/Shared/HomeRows.swift": home_rows["apple/Shared/HomeRows.swift"].replace(
              "                    }\n                }\n            }\n        }\n    }\n}\n#endif",
              "                    }\n                }\n            }\n        }\n        .task { await finished.load() }\n    }\n}\n#endif", 1)}),
+        ("Make a Class is at the top of Record", make_a_class_is_at_the_top, swift,
+         {**swift, "apple/Shared/RecordScreen.swift":
+          swift["apple/Shared/RecordScreen.swift"].replace('.accessibilityIdentifier("make-class")', "", 1)}),
         ("empty states go through EmptyState", empty_states_through_one_view, swift,
          {**swift, "x.swift": 'ContentUnavailableView("Nothing here", systemImage: "tray")'}),
         ("red means recording", red_means_recording, swift,

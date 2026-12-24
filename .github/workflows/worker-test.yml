@@ -9,6 +9,8 @@ on:
   pull_request:
     paths:
       - 'worker/**'
+      - 'privacy/index.html'
+      - 'tools/test_consent_policy.py'
       - 'catalog/plays/castable-scripts.json'
       - 'js/own-core.js'
       - 'catalog/tests/golden/own_script_ops.json'
@@ -18,6 +20,8 @@ on:
     branches: [main]
     paths:
       - 'worker/**'
+      - 'privacy/index.html'
+      - 'tools/test_consent_policy.py'
       - 'catalog/plays/castable-scripts.json'
       - 'js/own-core.js'
       - 'catalog/tests/golden/own_script_ops.json'
@@ -41,6 +45,8 @@ jobs:
         working-directory: worker
     steps:
       - uses: actions/checkout@v7
+      - name: A school's approval names the published privacy policy
+        run: python3 ../tools/test_consent_policy.py --self-test && python3 ../tools/test_consent_policy.py
       - uses: actions/setup-node@v7
         with:
           node-version: '22'

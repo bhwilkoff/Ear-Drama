@@ -13,6 +13,9 @@ struct RecordScreen: View {
     @State private var find = FindCore.State(picks: LaunchDoors.current.playPicks)
     @State private var query = LaunchDoors.current.playQuery ?? ""
     @State private var playSearch = PlaySearchModel()
+    @State private var makingClass = false
+    @State private var askingAccount = false
+    @Environment(AccountStore.self) private var account
     private var searching: Bool { query.trimmingCharacters(in: .whitespaces).count >= 2 }
 
     var body: some View {
@@ -69,12 +72,22 @@ struct RecordScreen: View {
                 }
             }
             #endif
+            // At the top, never under the plays: the grid runs to over a thousand tiles (owner, December 2026).
+            if account.status != .unavailable {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Make a Class") {
+                        if account.isSignedIn { makingClass = true } else { askingAccount = true }
+                    }
+                    .accessibilityIdentifier("make-class")
+                }
+            }
             ToolbarItem(placement: .primaryAction) {
                 Button { app.push(PlayRoute.addScript) } label: { Label("Add a Script", systemImage: "plus") }
                     .help("Add a Script")
                     .accessibilityIdentifier("add-script")
             }
         }
+        .makeClassSheets(making: $makingClass, asking: $askingAccount)
         // A text file dropped on Record opens the page that reads it.
         .dropDestination(for: URL.self) { urls, _ in
             guard let url = urls.first, url.isFileURL else { return false }
@@ -103,13 +116,14 @@ extension RecordScreen {
     }
 }
 
-/// Record's class door: the classes this person teaches and Make a Class. Signed out it stands too, and Make a Class
-/// asks for the account there (a student joins by the class code at the Join field, with no account).
+/// The classes this person teaches. Absent when there are none: Make a Class is in the toolbar, and a student joins by
+/// the class code at the Join field, with no account.
 struct ClassDoorsSection: View {
     @Environment(AccountStore.self) private var account
+    @Environment(SharedPlays.self) private var shared
 
     var body: some View {
-        if account.status != .unavailable {
+        if account.isSignedIn, shared.classes?.teaching.isEmpty == false || shared.classRefusal != nil {
             PageRows("Classes") { ClassDoors().pageRow() }
         }
     }

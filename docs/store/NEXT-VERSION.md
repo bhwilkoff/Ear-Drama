@@ -153,7 +153,7 @@ Ear Drama is a free, ad-free place to listen to old-time radio and radio drama f
 2. HOW TO REACH EVERYTHING
 Signed out, no account: Home, Search, Library, Downloads, Record (a play, Read, your part, the microphone check, takes on this device), the Join field, and Read Together (Record, any play, Read Together: you lead a room, others join at eardrama.org/read/CODE).
 Signed in: Library, Account. Sign in with Apple is offered first, with Google beneath it (4.8). Use your own Apple ID. There is no demo account and none is needed.
-Class and seat cards (teacher, signed in): Record, Classes, Make a Class, then in Library (Making) open it, paste first names under Seats, Add Names, Print Seat Cards (one PIN per name). A student, signed out, types the class code and PIN in the Join field, or opens eardrama.org/parts on any browser: no account.
+Class and seat cards (teacher, signed in): Record, Make a Class (top of the screen), then in Library (Making) open it, paste first names under Seats, Add Names, Print Seat Cards (one PIN per name). A student, signed out, types the class code and PIN in the Join field, or opens eardrama.org/parts on any browser: no account.
 Recorded: when every line has a take, the play shows Recorded with Play, Share and Save a Copy. Publish asks for CC0 consent first.
 
 3. EXTERNAL SERVICES
@@ -218,7 +218,7 @@ Apple TV shows what others made but lets no one post, record or message. Reports
 | Others join a room at eardrama.org/read/CODE | `apple/Core/Store/DeepLink.swift:29-32`; `.well-known/apple-app-site-association:11` |
 | Sign in with Apple first, Google beneath it | `apple/Shared/AccountScreen.swift:66` (`SignInWithAppleButton`), `:176-186` (Google only `if account.isGoogleAvailable`, 44 pt, below); Apple's button also keeps `requestedScopes = []`, no name or email (`:67-69`) |
 | No demo account, none needed | `tools/asc_listing.py:123` (`demoAccountRequired=False`). A reviewer uses their own Apple ID, as 1.2 said (`APP-REVIEW-NOTES-1.2.md`, item 2). The owner gives no password |
-| Class path: Record, Classes, Make a Class; Library (Making); Seats; Add Names; Print Seat Cards | `apple/Shared/RecordScreen.swift:47-48,105-111`; `apple/Shared/SharedPlaysViews.swift:556-653`; `apple/Shared/ListScreens.swift:1592`; `apple/Shared/ReadViews.swift:327-343,405-412` (line numbers shift with every Apple merge; re-grep before pasting) |
+| Class path: Record, Make a Class (toolbar); Library (Making); Seats; Add Names; Print Seat Cards | `apple/Shared/RecordScreen.swift:47-48,105-111`; `apple/Shared/SharedPlaysViews.swift:556-653`; `apple/Shared/ListScreens.swift:1592`; `apple/Shared/ReadViews.swift:327-343,405-412` (line numbers shift with every Apple merge; re-grep before pasting) |
 | A student, signed out, types code and PIN in Join, or opens eardrama.org/parts | `apple/Shared/SeatPinStep.swift:7`; `apple/Core/Store/DeepLink.swift:32` (`parts#class=`); Worker `worker/src/plays-seats.js:466` (`POST /v1/plays/seat/join`, no account). **Not run on a device with two clients** |
 | Recorded, Play, Share, Save a Copy; Publish asks CC0 first | section 1; consent `apple/Shared/SharedPlaysViews.swift:637-681` (as read 2026-11-29; **re-grep**) |
 | 5.2.3: Download only for documented rights | `apple/Core/Downloads/DownloadStore.swift:98-104` (`rights == "clean"`); committed e7cd5e40 on 2026-12-01 and 1.2.9 was resubmitted that day (BACKLOG-LOOP 7a953329); reply text `docs/store/APP-REVIEW-5.2.3-REPLY.md`, evidence `APP-REVIEW-5.2.3-EVIDENCE.html` |
@@ -348,7 +348,11 @@ read every frame before attaching (memory "Read audit frames myself").
 | Apple TV (lease `atv`, "Ben Bedroom") | `tools/atv_shot.sh atv <png>` (refuses a stale frame; asks the TV if it is on first, wake freely per memory "Wake any device") ; doors via `tools/tv_screenshots.sh` |
 | Mac | `tools/mac-shotset.sh` with `tools/mac_window_shot.swift`: window-id only, never full screen |
 
-### The new tours to write (none exists)
+### The new tours
+
+**2026-12-23:** joining a reading, the class with seat cards and a finished recording are written and run from
+`tools/review_tour.py` (`APP-REVIEW-RECORDING.md`, "The 1.3 tours"). The list below is the fuller plan.
+
 One XCUITest per flow, each printing `TOUR-MARK` lines the cutter uses (the pattern is `AppReviewTourUITests.swift:6-10`):
 1. **Join and the microphone check** (Record, Join field with a reading code, a take; the check sheet with a moving level).
 2. **Parts at once** (two clients: the agent's web client on the Pixel's Chrome or the iPad; Take Part, Put Down).

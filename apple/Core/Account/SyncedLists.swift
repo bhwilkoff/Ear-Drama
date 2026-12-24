@@ -95,6 +95,12 @@ final class FollowedSeries {
         }
     }
 
+    /// Decision 099, as `ListeningHistory.leaveBehind`.
+    func leaveBehind(upTo date: Date) {
+        pending = pending.filter { (states[$0]?.updatedAt ?? .distantPast) > date }
+        save()
+    }
+
     func apply(_ rows: [FollowRow]) {
         for row in rows {
             let at = Date(millis: row.updatedAt)
@@ -219,6 +225,13 @@ final class ListeningQueue {
         guard let updatedAt, all ? !items.isEmpty : dirty else { return nil }
         if let after, updatedAt <= after { return nil }
         return QueueState(items: items, updatedAt: updatedAt.millis)
+    }
+
+    /// Decision 099, as `ListeningHistory.leaveBehind`.
+    func leaveBehind(upTo date: Date) {
+        guard let updatedAt, updatedAt <= date else { return }
+        dirty = false
+        save()
     }
 
     /// `afterMerge`: the account's queue now holds this device's items after

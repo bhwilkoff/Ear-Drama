@@ -14,38 +14,13 @@ name: Apple plays check
 
 on:
   pull_request:
-    paths: &apple ['apple/Core/Plays/MicWatch.swift', 'apple/Core/Plays/RecordingSession.swift', 'apple/Core/Plays/LiveAudio.swift', 'apple/Core/Plays/ScriptReading.swift', 'apple/Tests/ScriptReadingTests.swift',
-            'apple/Core/Plays/PlayAudioMath.swift', 'apple/Core/Plays/ReadRecord.swift', 'apple/Core/Plays/RelayAcrossTime.swift',
-            'apple/Tests/MicWatchTests.swift', 'apple/Tests/PlaysTests.swift', 'apple/Tests/ReadRecordTests.swift',
-            'apple/Tests/FoldContinuityTests.swift', 'apple/Core/Plays/JoinCore.swift', 'apple/Tests/JoinCoreTests.swift',
-            'apple/Tests/DeepLinkTests.swift', 'apple/Core/Plays/Relay.swift', 'apple/Core/Plays/Production.swift',
-            'apple/Core/Plays/PlayFiles.swift', 'apple/Core/Plays/StudioCore.swift', 'apple/Core/Plays/PlaysShare.swift',
-            'apple/Core/Plays/FinishedDramas.swift', 'apple/Tests/PartStatesTests.swift', 'apple/Tests/PlaysShareTests.swift',
-            'apple/Tests/FinishedDramasTests.swift', 'catalog/tests/golden/part_states.json',
-            'apple/Core/Plays/MicCheck.swift', 'apple/Tests/MicCheckTests.swift', 'apple/Shared/MicCheckView.swift',
-            'catalog/tests/golden/room_floor.json',
-            'apple/Core/Plays/MixFile.swift', 'apple/Core/Plays/ProductionProgress.swift', 'apple/Core/Plays/ProductionMix.swift', 'apple/Core/Plays/MixRenderer.swift',
-            'apple/Core/Player/AudioPlayer.swift', 'apple/Core/Store/SiteLinks.swift', 'apple/Shared/PlaysScreens.swift',
-            'apple/Shared/RecordedBlock.swift', 'apple/Tests/RecordedTests.swift', 'catalog/tests/golden/mix_file_name.json',
-            'apple/Core/Account/AccountStore.swift', 'apple/Core/Account/SyncedLists.swift', 'apple/Core/Plays/AgeGate.swift',
-            'apple/Core/Plays/DeviceWork.swift', 'apple/Core/Plays/DeviceInventory.swift', 'apple/Shared/LibraryPlaces.swift', 'apple/Shared/ScriptReader.swift', 'apple/Shared/TodaysScene.swift', 'apple/Shared/ClassPrivacyViews.swift',
-            'apple/Shared/ClearDeviceViews.swift', 'apple/Tests/AgeGateTests.swift', 'apple/Tests/AccountSyncTests.swift',
-            'apple/Tests/DeviceWorkTests.swift', 'apple/Tests/PlayBrowseTests.swift',
-            'apple/Core/Plays/SeatCards.swift', 'apple/Core/Plays/ReadClass.swift', 'apple/Core/Downloads/DownloadRun.swift', 'apple/Core/Downloads/BackgroundDownloadTransport.swift',
-            'apple/Tests/SeatCardsTests.swift', 'apple/Tests/DownloadPlaceTests.swift', 'apple/Shared/SeatPinStep.swift', 'apple/Shared/SeatCardsViews.swift',
-            'apple/Shared/Downloads.swift', 'apple/Shared/ReadViews.swift', 'apple/Shared/RelayViews.swift', 'apple/Shared/JoinField.swift',
-            'apple/Core/Plays/PlayLead.swift', 'apple/Core/Plays/ReadScreenView.swift', 'apple/Core/Plays/ReadCore.swift', 'apple/Core/Plays/PlaysLibrary.swift', 'apple/Tests/PlayLeadTests.swift', 'apple/Tests/ListenFixesTests.swift', 'apple/Core/Downloads/DownloadStore.swift', 'apple/Core/Downloads/DownloadSpace.swift', 'apple/Core/Account/DataExport.swift', 'apple/Core/Account/AccountSyncText.swift', 'apple/Tests/CarSceneManifestTests.swift', 'project.yml', 'apple/Core/Player/PlayRefusal.swift', 'apple/Core/Player/SleepTimer.swift', 'apple/Core/Catalog/SearchFilters.swift', 'apple/Core/Store/AppStore.swift', 'apple/Tests/RecorderModeMemoryTests.swift', 'apple/Core/Listen/ListenEntry.swift', 'apple/Core/Listen/SpotlightIndex.swift', 'apple/Tests/ListenEntryTests.swift',
-            'apple/Core/Catalog/FilterPanel.swift', 'apple/Core/Player/ResumeCard.swift', 'apple/Tests/FilterPanelTests.swift', 'apple/Tests/ResumeCardTests.swift', 'apple/Core/TopShelf/TopShelfSnapshot.swift', 'apple/Tests/TopShelfTests.swift',
-            'apple/Core/Plays/ScriptImport.swift', 'apple/Core/Plays/OwnStore.swift', 'apple/Tests/ScriptImportTests.swift', 'apple/Tests/ScriptImportFixtures.swift',
-            'apple/Core/Networking/APIClient.swift', 'apple/Core/Plays/OpenPlays.swift', 'apple/Core/Plays/SharedPlays.swift', 'apple/Tests/OpenPlaysTests.swift',
-            'apple/Core/Radio/HomeSnapshot.swift', 'apple/Core/Radio/LiveListening.swift', 'apple/Core/Radio/OnAir.swift', 'apple/Core/Radio/Tonight.swift',
-            'apple/Core/Downloads/RadioDownload.swift', 'apple/Tests/HomeSnapshotTests.swift', 'apple/Tests/RadioDownloadTests.swift',
-            'apple/Core/Plays/PlayScript.swift', 'apple/Tests/VoiceCastTests.swift', 'apple/Core/Catalog/GrammarRules.swift', 'apple/Tests/HomeBrowseRulesTests.swift', 'apple/Tests/ReadAlongTests.swift', 'apple/Tests/DesignRulesTests.swift',
-            '.github/workflows/apple-plays-check.yml']
+    paths: &apple ['apple/**', 'project.yml', 'catalog/tests/golden/**', '.github/workflows/apple-plays-check.yml']
   push:
     branches: [main]
     paths: *apple
-  workflow_dispatch:
+  schedule:
+    - cron: '23 9 * * 0'   # Sundays: every mutant, whatever changed
+  workflow_dispatch:       # every mutant too
 
 permissions:
   contents: read
@@ -76,43 +51,43 @@ jobs:
         run: |
           command -v xcodegen >/dev/null || brew install xcodegen
           xcodegen generate
-      - name: Recording tests (macOS)
+      - name: Every Apple unit test (macOS)
         run: |
           set -o pipefail
           xcodebuild test -project EarDrama.xcodeproj -scheme EarDrama -destination 'platform=macOS' \
-            -only-testing:EarDramaTests/SilentTakeTests -only-testing:EarDramaTests/MicrophoneLossTests -only-testing:EarDramaTests/CaptureFormatTests -only-testing:EarDramaTests/MixFileTypeTests -only-testing:EarDramaTests/ReaderSpreadTests \
-            -only-testing:EarDramaTests/SeatStudioTests -only-testing:EarDramaTests/ScreenAwakeTests \
-            -only-testing:EarDramaTests/RecordingModeTests -only-testing:EarDramaTests/StandInNeverStoredTests \
-            -only-testing:EarDramaTests/FlaggedTakeTests -only-testing:EarDramaTests/StudioTests \
-            -only-testing:EarDramaTests/FoldContinuityTests -only-testing:EarDramaTests/ReadRecordTests \
-            -only-testing:EarDramaTests/RelayAcrossTimeTests -only-testing:EarDramaTests/JoinCoreTests \
-            -only-testing:EarDramaTests/DeepLinkTests -only-testing:EarDramaTests/PartStatesTests \
-            -only-testing:EarDramaTests/RelayTests -only-testing:EarDramaTests/PlaysSharePendingTests \
-            -only-testing:EarDramaTests/PlaysShareMirrorTests -only-testing:EarDramaTests/FinishedDramasTests \
-            -only-testing:EarDramaTests/ProductionRangeTests -only-testing:EarDramaTests/SoundPartTests \
-            -only-testing:EarDramaTests/RoomFloorTests -only-testing:EarDramaTests/MicCheckTests \
-            -only-testing:EarDramaTests/MixFileNameTests -only-testing:EarDramaTests/RecordedTests \
-            -only-testing:EarDramaTests/FirstTakeTests -only-testing:EarDramaTests/AgeGateTests \
-            -only-testing:EarDramaTests/AccountSyncTests -only-testing:EarDramaTests/DeviceWorkTests \
-            -only-testing:EarDramaTests/PlayLeadTests -only-testing:EarDramaTests/RecorderModeMemoryTests \
-            -only-testing:EarDramaTests/ListenFixesTests -only-testing:EarDramaTests/DownloadAndExportFixesTests -only-testing:EarDramaTests/CarSceneManifestTests \
-            -only-testing:EarDramaTests/SeatCardsTests -only-testing:EarDramaTests/DownloadPlaceTests -only-testing:EarDramaTests/DownloadStoreTests \
-            -only-testing:EarDramaTests/ScriptImportTests -only-testing:EarDramaTests/WalkTogetherTests -only-testing:EarDramaTests/OpenPlaysTests \
-            -only-testing:EarDramaTests/FilterPanelTests -only-testing:EarDramaTests/ResumeCardTests -only-testing:EarDramaTests/TopShelfTests \
-            -only-testing:EarDramaTests/SpokenShowTests -only-testing:EarDramaTests/ListenEntryTests -only-testing:EarDramaTests/SpotlightRowTests \
-            -only-testing:EarDramaTests/HomeSnapshotTests -only-testing:EarDramaTests/RadioDownloadTests \
-            -only-testing:EarDramaTests/VoicesOfferTests -only-testing:EarDramaTests/VoicePreviewLineTests -only-testing:EarDramaTests/NotAPartWordsTests -only-testing:EarDramaTests/HomeBrowseRulesTests \
-            -only-testing:EarDramaTests/PlaysShareLineTests -only-testing:EarDramaTests/ReadAlongWordTests -only-testing:EarDramaTests/AppStoreNavigationTests \
             -test-timeouts-enabled YES -default-test-execution-time-allowance 120 CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log \
             | grep -E "error:|warning:|Test (Suite|Case|run)|✔|✘|passed|failed|TEST (SUCCEEDED|FAILED)" | tail -200
       - name: Which tests failed
         if: failure()
         run: grep -E "✘|Expectation failed|recorded an issue|error:" test.log | grep -v "CoreData\|XPC\|linkd" | head -40 || true
       # Applied to the checkout only, never committed. The first is the code as it was before the audit.
+      # A mutant costs about a minute of one of five Macs, so a pull request or push runs only those whose guarded
+      # file, suite, golden, or line here changed. The weekly and manual runs, and any doubt, run them all.
       - name: Negative controls (each mutant must fail its suite)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
+          ALL=1
+          if [ -n "$BASE" ] && git fetch -q --depth=1 origin "$BASE" \
+             && git diff --name-only "$BASE" HEAD > "$RUNNER_TEMP/changed.txt" \
+             && git diff "$BASE" HEAD -- .github/workflows/apple-plays-check.yml > "$RUNNER_TEMP/workflow.diff"; then ALL=0; fi
+          ran=0; skipped=0
+          guards_changed() {   # file, sed, suite
+            [ "$ALL" = 1 ] && return 0
+            grep -qxF "$1" "$RUNNER_TEMP/changed.txt" && return 0
+            grep '^+' "$RUNNER_TEMP/workflow.diff" | grep -qF -- "$1 '$2' $3" && return 0
+            for T in $(grep -lE "(struct|class) $3([^A-Za-z0-9_]|\$)" apple/Tests/*.swift); do
+              grep -qxF "$T" "$RUNNER_TEMP/changed.txt" && return 0
+              for G in $(grep '^catalog/tests/golden/' "$RUNNER_TEMP/changed.txt"); do
+                grep -qF "$(basename "$G" .json)" "$T" && return 0
+              done
+            done
+            return 1
+          }
           run_mutant() {
             F="$1"; M="$2"; SUITE="$3"
+            if ! guards_changed "$F" "$M" "$SUITE"; then skipped=$((skipped+1)); return 0; fi
+            ran=$((ran+1))
             cp "$F" "$RUNNER_TEMP/keep.swift"
             sed -i '' "$M" "$F"
             if cmp -s "$F" "$RUNNER_TEMP/keep.swift"; then echo "::error::mutant $M did not apply"; exit 1; fi
@@ -159,6 +134,9 @@ jobs:
           run_mutant apple/Core/Plays/AgeGate.swift 's#return defaults.object(forKey: key(for: account)) as? Bool#return defaults.object(forKey: key) as? Bool#' AgeGateTests
           run_mutant apple/Core/Account/AccountStore.swift 's#^            clearListening()$#            _ = 0#' AccountSyncTests
           run_mutant apple/Core/Account/AccountStore.swift 's#guard let kept, kept != signingIn else { return nil }#guard kept != nil else { return nil }#' AccountSyncTests
+          run_mutant apple/Core/Account/AccountStore.swift 's#history.leaveBehind(upTo: after)#_ = after#' AccountSyncTests
+          run_mutant apple/Core/Account/AccountStore.swift 's#defaults.string(forKey: Key.keptFor) != user#defaults.string(forKey: Key.keptFor) == user#' AccountSyncTests
+          run_mutant apple/Core/Account/AccountStore.swift 's#kept == nil || kept == user ? user : ""#user#' AccountSyncTests
           run_mutant apple/Core/Account/AccountStore.swift 's#AgeGate.forget(account: user, defaults)#_ = user#' AccountSyncTests
           run_mutant apple/Core/Plays/DeviceWork.swift 's#try? plays.own.setDraft(nil)#_ = 0#' DeviceWorkTests
           run_mutant apple/Core/Plays/DeviceWork.swift 's#for item in DeviceInventory.items(plays.store) { delete(item.id, plays: plays, spotlight: spotlight) }#_ = 0#' DeviceWorkTests
@@ -188,3 +166,4 @@ jobs:
           # ga:G29: a voice preview passes over a blank first line; ga:G30: Not a Part names its line count.
           run_mutant apple/Core/Plays/PlayScript.swift 's#where !line.spokenText.isEmpty ##' VoicePreviewLineTests
           run_mutant apple/Core/Plays/OwnStore.swift 's#static func notAPart(lines n: Int) -> String { n > 1 ?#static func notAPart(lines n: Int) -> String { n > 99 ?#' NotAPartWordsTests
+          echo "mutants: $ran run, $skipped skipped (nothing they guard changed)"

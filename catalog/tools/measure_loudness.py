@@ -15,7 +15,7 @@ is new. The client computes gain = target - I, clamped so TP + gain <= -1 dBTP
 The sample is chosen by a stable hash of the episode id within strata of decade,
 rights, and series, so a re-run measures the same episodes.
 
-`--batch N` is the whole-catalog mode (.github/workflows/catalog-loudness.yml):
+`--batch N` is the whole-catalog mode (its scheduled run ended with Decision 067):
 the next N default copies not yet measured, in the order of a stable hash of
 the episode id, so every batch spreads across series and decades. A copy
 measured at its current URL is never measured again; a permanent error waits

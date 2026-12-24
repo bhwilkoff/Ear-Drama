@@ -269,6 +269,22 @@ describe("account deletion (App Store 5.1.1(v))", () => {
     for (const [t, n] of Object.entries(await rowsFor(s.user_id))) expect(n, t).toBe(0);
   });
 
+  // MEASURES (function): deleting an account made with Sign in with Apple on the web or Android revokes Apple's token
+  // IF RED (3): stop the release; App Store review requires the revocation
+  // SEEN RED: worker/src/account.js: `{ redirect_uri: redirectUri } : {}` -> `{} : {}`
+  it("a web or Android code is exchanged with the redirect_uri it was authorized with", async () => {
+    const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+    const der = new Uint8Array(await crypto.subtle.exportKey("pkcs8", pair.privateKey));
+    const pem = `-----BEGIN PRIVATE KEY-----\n${btoa(String.fromCharCode(...der))}\n-----END PRIVATE KEY-----`;
+    const s = await signIn("del-apple-web");
+    await call("DELETE", "/v1/account", {
+      token: s.access_token,
+      body: { apple_authorization_code: "code-web", apple_redirect_uri: "https://eardrama.org/" },
+      envOverride: { APPLE_TEAM_ID: "TEAMID1234", APPLE_KEY_ID: "KEYID12345", APPLE_PRIVATE_KEY: pem },
+    });
+    expect(appleCalls[0][1]).toMatchObject({ code: "code-web", redirect_uri: "https://eardrama.org/" });
+  });
+
   it("a failed Apple revocation still deletes every row", async () => {
     const s = await signIn("del-apple-fail");
     const r = await call("DELETE", "/v1/account", {

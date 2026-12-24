@@ -141,3 +141,36 @@ XCUITest reports the app's frame in portrait (669 x 951) while the window is lan
 `app.scrollUp()` (apple/UITests/UITestScrolling.swift), which swipes the largest scroll
 container. The recorded take reached Account through the DEBUG door
 `APP_START_TAB=account`, made before the cause was found.
+
+## The 1.3 tours (2026-12-23)
+
+Three tours cover the flows 1.3 adds: `apple/UITests/AppReviewNewFlowsUITests.swift`, recorded by
+`tools/review_tour.py`. Recordings go in `build/store-video/` (gitignored), one file per flow. Muted; the Mac does
+not build and opens no window to watch the device.
+
+| Flow | Test | Who it needs | File |
+|---|---|---|---|
+| Joining a reading from the Join field, no account | `testJoinReading` with `review_tour.py host` | nobody | `join-reading-1.3.mp4` |
+| A class, names, seat cards, a student joining by PIN, then Delete class | `testClassSeatCards` | the owner, once, at Apple's sign-in sheet (skipped if the device stays signed out) | `class-seat-cards-1.3.mp4` |
+| A four-line script recorded by two parts: Recorded, Play | `testFinishedRecording` | nobody | `finished-recording-1.3.mp4` |
+
+1. Build the tests in the cloud: `gh workflow run apple-tour-build.yml`, then
+   `gh run download <run> -n tour-build -D <dir>` and `tar -xzf <dir>/tour-build.tgz -C <dir>`.
+2. Sign on this Mac: `python3 tools/review_tour.py sign <dir>/Products` (the app's development profile, and the
+   team's wildcard one for the test runner).
+3. Lease the device (`tools/devlease.py`; the tool takes it too), then for the join recording start
+   `python3 tools/review_tour.py host`, read the `TOUR-ROOM` code it prints, and run
+   `python3 tools/review_tour.py run <dir>/Products --device iphone --test testJoinReading --env APPREVIEW_ROOM=<code> --out build/store-video/join-reading-1.3.mp4`.
+4. The other two: the same `run` with their test names and no `host`.
+5. Read every frame before anything is attached. The class tour's sign-in frames can show the Apple ID.
+
+`testFinishedRecording` uses `APP_SCRATCH`, so the device's own scripts are untouched; it records about three seconds
+of the room for each of four lines, and those takes go at the next scratch launch. The bench iPad cannot run these
+until someone enters its passcode at XCTest's "enable automation" prompt. The recordings are screenshots stitched at
+about one frame every 1 to 3 seconds, as November's second clip was.
+
+The class tour taps **Make a Class** in Record's toolbar, on an unfiltered Record. `testMakeClassAtTop` checks only
+that the button is there as Record opens and that it answers; it makes nothing and needs nobody.
+
+Not covered by these three, and still wanted by 2.1: account deletion and Report and Block (`AppReviewTourUITests`,
+`AppReviewModerationUITests`).

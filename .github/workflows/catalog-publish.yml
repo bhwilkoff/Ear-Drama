@@ -3,7 +3,7 @@
 #   build    NO lock. Restore the research database and harvest caches from the
 #            newest dated catalog Release, rebuild (build_db, enrich_db), run
 #            every catalog suite, restore the loudness cache (loudness-latest,
-#            written by catalog-loudness.yml; missing = columns left NULL),
+#            frozen since Decision 067; missing = columns left NULL),
 #            restore the transcript cache (transcripts-latest, written by
 #            catalog-transcripts.yml; missing = none searchable or shown),
 #            fetch the live projection (catalog-latest), build the served
@@ -145,7 +145,8 @@ jobs:
 
       - name: Restore the loudness measurements (loudness-latest)
         run: |
-          # catalog-loudness.yml writes it. No Release or no cache asset means
+          # Frozen on purpose: Decision 067 levels volume on the device, nothing measures
+          # any more, and these columns keep what was measured. No Release or cache asset means
           # no loudness columns are filled this publish, not a failure; a cache
           # that exists and cannot be fetched is an error (never swallow a restore).
           if out=$(gh release view loudness-latest -R "$REPO" --json assets --jq '[.assets[].name] | join(" ")' 2>&1); then
@@ -275,6 +276,11 @@ jobs:
           PROJECTION=out/publish/ear-drama.sqlite SOURCE=out/radio-catalog.sqlite python3 tests/test_singles.py
           PROJECTION=out/publish/ear-drama.sqlite SOURCE=out/radio-catalog.sqlite python3 tests/test_p13_audit.py
           PROJECTION=out/publish/ear-drama.sqlite SOURCE=out/radio-catalog.sqlite python3 tests/test_p14_audit.py
+          # Their real-catalog blocks skip in run_all.sh, before a projection exists. Here a skip is a failure.
+          for t in arcs listen_shelves evenings; do
+            PROJECTION=out/publish/ear-drama.sqlite WEB_PROJECTION=out/web python3 tests/test_$t.py | tee out/$t.log
+            if grep -q 'SKIP  real' out/$t.log; then echo "::error::test_$t skipped its real-catalog checks"; exit 1; fi
+          done
 
       - name: Restore the measured evenings (radiologs-latest)
         id: radiologs

@@ -284,6 +284,7 @@ const AccountUI = (() => {
       try {
         const a = await appleAuthorize(acct.newNonce());
         opts.appleAuthorizationCode = a.code;
+        opts.appleRedirectURI = cfg.apple.redirectURI;
         opts.appleClientId = cfg.apple.servicesId;
       } catch (e) { console.error('apple code for revocation', e); }
     }

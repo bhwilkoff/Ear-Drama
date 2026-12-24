@@ -6,7 +6,7 @@ Ear Drama is a free, ad-free place to listen to old-time radio and radio drama f
 2. HOW TO REACH EVERYTHING
 Signed out, no account: Home, Search, Library, Downloads, Record (a play, Read, your part, the microphone check, takes on this device), the Join field, and Read Together (Record, any play, Read Together: you lead a room, others join at eardrama.org/read/CODE).
 Signed in: Library, Account. Sign in with Apple is offered first, with Google beneath it (4.8). Use your own Apple ID. There is no demo account and none is needed.
-Class and seat cards (teacher, signed in): Record, Classes, Make a Class, then in Library (Making) open it, paste first names under Seats, Add Names, Print Seat Cards (one PIN per name). A student, signed out, types the class code and PIN in the Join field, or opens eardrama.org/parts on any browser: no account.
+Class and seat cards (teacher, signed in): Record, Make a Class (top of the screen), then in Library (Making) open it, paste first names under Seats, Add Names, Print Seat Cards (one PIN per name). A student, signed out, types the class code and PIN in the Join field, or opens eardrama.org/parts on any browser: no account.
 Recorded: when every line has a take, the play shows Recorded with Play, Share and Save a Copy. Publish asks for CC0 consent first.
 
 3. EXTERNAL SERVICES

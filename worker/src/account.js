@@ -82,7 +82,7 @@ export async function handleDelete(auth, request, env) {
 
   let appleRevoked = null;
   if (typeof body.apple_authorization_code === "string" && body.apple_authorization_code) {
-    appleRevoked = await revokeApple(env, body.apple_authorization_code, body.apple_client_id);
+    appleRevoked = await revokeApple(env, body.apple_authorization_code, body.apple_client_id, body.apple_redirect_uri);
   }
 
   await deleteAccount(env, userId);
@@ -107,7 +107,7 @@ export async function deleteAccount(env, userId) {
  * (developer.apple.com/documentation/sign_in_with_apple/revoke_tokens).
  * Returns true, false (tried and failed), or null when not configured.
  */
-export async function revokeApple(env, code, requestedClientId) {
+export async function revokeApple(env, code, requestedClientId, redirectUri) {
   if (!env.APPLE_TEAM_ID || !env.APPLE_KEY_ID || !env.APPLE_PRIVATE_KEY) return null;
   const allowed = audiences(env, "apple").filter((a) => !a.startsWith("REPLACE_WITH"));
   const clientId = typeof requestedClientId === "string" && allowed.includes(requestedClientId) ? requestedClientId : allowed[0];
@@ -124,7 +124,12 @@ export async function revokeApple(env, code, requestedClientId) {
     const t = await fetch("https://appleid.apple.com/auth/token", {
       method: "POST",
       headers,
-      body: form({ client_id: clientId, client_secret: secret, code, grant_type: "authorization_code" }),
+      // Apple refuses the exchange (invalid_grant) without the redirect_uri the web or Android authorization used;
+      // a native code had none. Apple itself checks that it matches.
+      body: form({
+        client_id: clientId, client_secret: secret, code, grant_type: "authorization_code",
+        ...(typeof redirectUri === "string" && /^https:\/\/\S{1,200}$/.test(redirectUri) ? { redirect_uri: redirectUri } : {}),
+      }),
     });
     if (!t.ok) return false;
     const tok = await t.json();

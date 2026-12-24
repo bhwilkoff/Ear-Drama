@@ -10,6 +10,7 @@ name: Web fit
 
 on:
   push:
+    branches: [main]
     paths:
       - 'js/**'
       - 'css/**'

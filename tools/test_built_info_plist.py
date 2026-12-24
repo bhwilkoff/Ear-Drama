@@ -30,7 +30,9 @@ REQUIRED = {
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "apple" / "Resources" / "PrivacyInfo.xcprivacy"
 COLLECTED = {"Name", "UserID", "AudioData", "OtherUserContent", "ProductInteraction"}
-ACCESSED = {"UserDefaults": ["CA92.1"], "FileTimestamp": ["C617.1"], "DiskSpace": ["E174.1"]}
+# Disk space has two reasons because the app does two things with it: Downloads draws the device's free space
+# (85F4.1, shown to the person: StorageBar in apple/Shared/Downloads.swift) and a download is refused when it will not fit (E174.1).
+ACCESSED = {"UserDefaults": ["CA92.1"], "FileTimestamp": ["C617.1"], "DiskSpace": ["85F4.1", "E174.1"]}
 
 
 def read(app, name, required=True):
