@@ -43,7 +43,7 @@ Mechanics:
 - After any Apple screen edit run `python3 tools/test_apple_design_rules.py` (its negative controls match
   source text; b377a936 broke one and CI caught it at 54150de1).
 - Store cadence: after a verified Apple or Android merge, bump, then dispatch
-  `appstore-build-x27.yml` (platform=all, submit=false) and `play-release.yml` (track=internal).
+  `appstore-build.yml` (platform=all, submit=false) and `play-release.yml` (track=internal).
 
 ## Batches (in order)
 

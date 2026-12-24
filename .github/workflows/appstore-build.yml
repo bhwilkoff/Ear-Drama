@@ -72,6 +72,8 @@ jobs:
           python-version: '3.11'
       - run: pip install --quiet PyJWT cryptography requests
 
+      # Ear Drama has no build-time app secrets. A step that reads every secret at once
+      # (toJSON(secrets)) gets a run held as possibly malicious; name each secret instead.
       - name: Import signing certs into a temporary keychain
         env:
           P12PW: ${{ secrets.APPLE_P12_PASSWORD }}

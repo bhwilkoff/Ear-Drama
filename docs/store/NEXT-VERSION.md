@@ -387,9 +387,9 @@ owner's go-ahead on intent** (the standing auto-mode rule on `appstore-build.yml
    (`docs/APPLE-SUBMISSION-CLI.md:69-82`): stop and read why first.
 3. **Build and upload, no submit.** `submit` defaults to true in the build workflow, so say false:
    ```
-   gh workflow run appstore-build-x27.yml -f platform=all -f submit=false
+   gh workflow run appstore-build.yml -f platform=all -f submit=false
    ```
-   then watch `gh run list --workflow appstore-build-x27.yml` until success. A build is VALID after Apple's processing
+   then watch `gh run list --workflow appstore-build.yml` until success. A build is VALID after Apple's processing
    (10 to 30 minutes, `APPLE-SUBMISSION-CLI.md:71-76`). Dispatch is the only way a build reaches Apple
    (memory "App Store build is dispatch-only").
 4. **Open each version and attach the build, no submit**, one platform at a time because the notes differ:
@@ -425,8 +425,8 @@ owner's go-ahead on intent** (the standing auto-mode rule on `appstore-build.yml
 9. **Read it back**: `tools/with_asc.sh python3 tools/asc_release.py status` shows each platform `WAITING_FOR_REVIEW` with
    the build it carries. The tool's success message is not evidence (`APPLE-SUBMISSION-CLI.md:36`).
 
-Alternative, one dispatch each for what 3 to 8 do: `gh workflow run appstore-build-x27.yml -f platform=ios -f submit=true
--f notes="$(cat docs/store/whats-new-1.3.txt)"` submits as soon as the build is VALID (`appstore-build-x27.yml:196-211`),
+Alternative, one dispatch each for what 3 to 8 do: `gh workflow run appstore-build.yml -f platform=ios -f submit=true
+-f notes="$(cat docs/store/whats-new-1.3.txt)"` submits as soon as the build is VALID (`appstore-build.yml:190-201`),
 but it runs before `asc_listing.py` has set the notes, rating and attachment, so use it only for a version that already
 carries them.
 
@@ -441,7 +441,7 @@ carries them.
   `docs/WORKER.md:1177`), then one test deletion must answer `apple_token_revoked: true`.
 - **OWNER: the tvOS description**: remove "downloads" from it (owner's words) and approve the privacy page's
   GitHub phrase (`privacy/index.html:120`).
-- **OWNER: the go-ahead to dispatch** `appstore-build-x27.yml` and the submit workflow. Nobody presses Submit in Connect.
+- **OWNER: the go-ahead to dispatch** `appstore-build.yml` and the submit workflow. Nobody presses Submit in Connect.
 - **OWNER (or the agent after approval): the support page sentence** that a class made on 1.3 needs students on 1.3.
 - **OWNER: ask Siri once** on a real iPhone ("Resume Ear Drama") and find a show in Spotlight, because the What's New claims both and nothing has driven them.
 - **OWNER: the 120 sounds** need one hand listen before the line "each is free to use" is final.
