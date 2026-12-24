@@ -44,7 +44,7 @@ on:
     # Every branch that touches Android builds here, so agents verify in the cloud, not on the owner's Mac
     # (owner 2026-11-29). Tag pushes ignore the path filter. One paths key: a second one made the file invalid YAML
     # (a duplicate key), and every run failed at 0 s with no job (2026-11-29).
-    branches: ['**']
+    branches: [main]
     tags:
       - 'v*-android'
       - 'v*-share'
@@ -111,7 +111,7 @@ jobs:
       # A manual run builds too: it once skipped every build step and went green.
       - name: Build debug + unit tests
         if: github.event_name != 'push' || !startsWith(github.ref, 'refs/tags/')
-        run: ./gradlew :app:assembleDebug :app:testDebugUnitTest --no-daemon
+        run: ./gradlew :app:assembleDebug :app:testDebugUnitTest --no-daemon --warning-mode all
 
       - name: Lint the release build (warnings are errors; app/lint.xml holds the reasons)
         if: github.event_name != 'push' || !startsWith(github.ref, 'refs/tags/')

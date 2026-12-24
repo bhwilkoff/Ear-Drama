@@ -99,8 +99,8 @@ class WorkerApi(
      * the person can try again. An Apple account sends a fresh authorization
      * code so the Worker can revoke the Apple token (DECISIONS 063).
      */
-    suspend fun deleteAccount(appleAuthorizationCode: String? = null, appleClientId: String? = null) {
-        authed(HttpMethod.Delete, "/v1/account", WorkerJson.encodeToString(DeleteBody(appleAuthorizationCode, appleClientId)))
+    suspend fun deleteAccount(appleAuthorizationCode: String? = null, appleClientId: String? = null, appleRedirectUri: String? = null) {
+        authed(HttpMethod.Delete, "/v1/account", WorkerJson.encodeToString(DeleteBody(appleAuthorizationCode, appleClientId, appleRedirectUri)))
         clear()
     }
 

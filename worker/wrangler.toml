@@ -22,8 +22,9 @@ PLAY_LIBRARY_URL = "https://eardrama.org/data/plays/library"
 # The private key itself is a secret (APPLE_PRIVATE_KEY).
 APPLE_TEAM_ID = "L2G756LY8N"
 # The published privacy policy that covers a school's approval for students under 13
-# (owner, 2026-11-21 words; turned on 2026-12-21). Change it when the policy changes.
-SCHOOL_CONSENT_POLICY = "privacy-2026-11-21"
+# (owner, 2026-11-21 words; turned on 2026-12-21). It is the version printed at the top of
+# privacy/index.html (tools/test_consent_policy.py): change both together, then deploy.
+SCHOOL_CONSENT_POLICY = "privacy-2026-12-17"
 APPLE_KEY_ID = "Z9B464X965"
 
 [[d1_databases]]
