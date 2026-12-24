@@ -1730,7 +1730,7 @@ Bring the next change back to a rule here, or bring a new rule first.
      teacher's own finished scripts first, no rails, Join or Today's scene) and lands on that production's casting: the cast comes before
      the reading, and starting a reading never makes a second production. A class leader's room bar has **Casting**. A taken seat is
      refused with the Worker's sentence ("Someone is already in on another device."); only the teacher releases it (no Move here).
-     Removing a seat asks first. Takes that pass through are kept on this device by `ClassInbox`. The teacher's own scripts stand after the plays in the finder; a class production of one is made with its
+     Removing a seat asks first. Takes that pass through are kept on this device by `ClassInbox`, which asks for one only once this device has that play's production to keep it in (December 2026 audit W03). The teacher's own scripts stand after the plays in the finder; a class production of one is made with its
      title, the text goes after it, a text owed shows "The script was not sent." with Try again beside that production, a removed
      one "This script was removed."; a seat fetches the text with its seat key and sends none; **Export class** adds each kept
      script's lines from this device (what did not load is named). A class script is never published ("This script can't be

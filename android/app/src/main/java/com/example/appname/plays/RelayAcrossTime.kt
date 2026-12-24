@@ -587,15 +587,18 @@ class ClassInbox(
 
     @Synchronized fun hold(pid: String, scriptId: String, revision: String) {
         known[pid] = scriptId to revision
-        if (loops.containsKey(pid) || _idle.value) return
+        // A pickup that a refusal ended is begun again when the page asks, so a script that has since loaded receives.
+        if (loops[pid]?.stopped == false || _idle.value) return
         val loop = PickupLoop(
             scope, shown, now,
             inbox = {
+                // The production that keeps the take is on this device before one is asked for (December 2026 audit W03): a take
+                // handed to a pickup is marked Sent where it was made and nothing serves it again (Decision 082).
+                if (store.findShared(pid) == null) PlaysShare.localFor(store, pid, script(scriptId, revision))
                 val picked = transport.nextTake(pid)
-                val s = if (picked != null) script(scriptId, revision) else null
-                if (picked != null && s != null) { accept(picked, pid, s); true } else false
+                if (picked != null) { accept(picked, pid); true } else false
             },
-            stopOn = { e -> RelayCore.codeOf(e) in setOf("director_only", "not_found", "pass_through_unavailable", "unauthorized", "not_configured") },
+            stopOn = { e -> RelayCore.codeOf(e) in setOf("director_only", "not_found", "pass_through_unavailable", "unauthorized", "not_configured", "revision_mismatch") },
             onIdle = { letGo() },
             idleMs = idleMs, pause = pause,
         )
@@ -619,8 +622,8 @@ class ClassInbox(
         _idle.value = true
     }
 
-    private fun accept(picked: PickedTake, pid: String, script: PlayScript) {
-        val local = PlaysShare.localFor(store, pid, script)
+    private fun accept(picked: PickedTake, pid: String) {
+        val local = PlaysShare.localFor(store, pid, null)
         val t = picked.fields
         if (local.take(t.id) != null) return
         val file = "m-${t.id}.wav"
