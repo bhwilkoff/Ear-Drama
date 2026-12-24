@@ -104,7 +104,6 @@ The runbooks are `docs/CLOUD-SUBMISSION.md` (build, sign, upload) and
 | Tool | What it does |
 |---|---|
 | `pulse_collect.py` | Reads every channel the app has into `ops/pulse.json` (see `docs/PRODUCT-PULSE.md`). |
-| `pulse_make_fixture.py` | Writes the synthetic reading `pulse/?fixture` draws. |
 | `pulse_play_bucket_probe.py` | Lists what is really in the Play reports bucket, and when each file was written. Run it before calling a Play export broken. |
 | `audit_workflow_health.py` | Finds workflows that are broken while reporting success. Never fails itself. |
 | `report_workflow_health.py` | Carries the auditor's findings to one GitHub issue that closes itself when they clear. |
@@ -124,7 +123,7 @@ fail.
 | Test | Holds |
 |---|---|
 | `test_workflow_health.py`, `test_workflow_health_gate.py` | The auditor never goes blind to a failure, and never cries wolf. |
-| `test_pulse_collect.py`, `test_pulse_charts.mjs`, `test_pulse_render.mjs` | Pulse never draws a zero it did not read, and its charts mean what they show. |
+| `test_pulse_collect.py` | Pulse never draws a zero it did not read. |
 | `test_home_screen_probe.py` | The Apple TV home-screen check says "I cannot tell" when it cannot. |
 | `test_gtv_scenario.py`, `test_roku_run.py` | The Google TV and Roku runners parse what devices really return. |
 | `test_web.sh` | Every web test in one command, plus a syntax check of every script and a brace count of every stylesheet. |
