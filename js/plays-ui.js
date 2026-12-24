@@ -1181,7 +1181,7 @@ const PlaysUI = (() => {
       onTake: async (got) => {
         // A take a stopped pickup's poll was still carrying is kept too: every redraw starts a new pickup, and the sender
         // has marked the take Sent (walk WT-02; RelayCore.receive hands it over for exactly this).
-        const fresh = await S.receivedTake({ store, localId: local.id, read: () => API.plays.get(pid), take: got.take, bytes: got.bytes, script, me });
+        const fresh = await S.receivedTake({ store, localId: local.id, read: () => API.plays.get(pid), known: rec, take: got.take, bytes: got.bytes, script, me });
         if (mine === pickupRun || sharedShown === local.id) rerender(fresh);
         return true;
       },

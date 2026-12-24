@@ -290,6 +290,25 @@ test('a take handed over before the Worker wrote it still comes home (walk WT-02
   eq(s2.production(l2.id).chosen.L0002, 'T-RACE', 'kept after the last read');
 });
 
+// MEASURES (feature): a take that reached the director's browser is kept when the record cannot be read just then (the network dropped for a few seconds)
+// IF RED (3): stop the release; the take's sender has marked it Sent and nothing sends it again
+// SEEN RED: js/plays-share.js: `else if (rec || known) rec = { ...(rec || known),` -> `else if (rec) rec = { ...rec,`
+test('a take that arrived while the record could not be read is kept, from the record the screen already had', async () => {
+  const { script, store, local } = await sharedLocal();
+  const take = { id: 'T-BLIP', lineID: 'L0002', part: FIBBER, file: 'T-BLIP.wav', frames: 480, sampleRate: 48000, capture: 'direct' };
+  const known = record({ takes: [], chosen: {} });
+  const quiet = console.error;
+  console.error = () => {};
+  const rec = await S.receivedTake({ store, localId: local.id, read: async () => { throw Object.assign(new Error('offline'), { kind: 'offline' }); },
+                                     known, take, bytes: new Uint8Array([1, 2, 3]).buffer, script, me: ME, tries: 3, sleep: async () => {} }).catch(() => null);
+  console.error = quiet;
+  // Thrown, so a failure names this test (tools/testproof.py reads the name beside the failure).
+  const assert = require('node:assert');
+  assert.strictEqual(store.production(local.id).chosen.L0002, 'T-BLIP', 'the take is chosen here');
+  assert.ok(await store.readTake(local.id, 'm-T-BLIP.wav').catch(() => null), 'its audio is a file here');
+  assert.strictEqual(rec && rec.chosen.L0002, 'T-BLIP', 'the screen is redrawn with the take');
+});
+
 test('invite tokens: both link shapes, and nothing else', () => {
   const tok = 'A'.repeat(20) + '_-' + 'b'.repeat(21);
   eq(S.inviteLink(tok, 'https://eardrama.org/'), `https://eardrama.org/invite#${tok}`, 'the link shape');
