@@ -38,7 +38,11 @@ def run(stub):
                               capture_output=True, text=True, timeout=60).returncode
 
 
-assert run("echo '12/12 passed'") == 0, "passing suites must not stop the publish"
-assert run("echo 'SKIP  real catalog: no projection'") != 0, "a skipped real-catalog check must stop it"
-assert run("echo '11/12 passed'; exit 1") != 0, "a failing suite must stop it"
+try:
+    assert run("echo '12/12 passed'") == 0, "passing suites must not stop the publish"
+    assert run("echo 'SKIP  real catalog: no projection'") != 0, "a skipped real-catalog check must stop it"
+    assert run("echo '11/12 passed'; exit 1") != 0, "a failing suite must stop it"
+except AssertionError as said:
+    print(f"FAIL: {said}")
+    raise
 print("publish gates: ok")
