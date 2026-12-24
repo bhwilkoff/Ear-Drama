@@ -563,7 +563,7 @@ final class ClassInbox {
     private(set) var idle = false
     @ObservationIgnored let store: ProductionStore
     @ObservationIgnored let transport: any PlaysTransport
-    @ObservationIgnored let script: (String, String, String) async -> PlayScript?
+    @ObservationIgnored let script: (String, String, String) async throws -> PlayScript?
     @ObservationIgnored private var loops: [String: PickupLoop] = [:]
     @ObservationIgnored private var known: [String: (scriptID: String, revision: String)] = [:]
     @ObservationIgnored private var shown = true
@@ -572,7 +572,7 @@ final class ClassInbox {
     @ObservationIgnored private let idleMs: Int
     @ObservationIgnored var onArrival: (() -> Void)?
 
-    init(store: ProductionStore, transport: any PlaysTransport = WorkerPlays(api: .shared), script: @escaping (String, String, String) async -> PlayScript?,
+    init(store: ProductionStore, transport: any PlaysTransport = WorkerPlays(api: .shared), script: @escaping (String, String, String) async throws -> PlayScript?,
          clock: @escaping @Sendable () -> Int = PickupLoop.wallClock, sleep: @escaping @Sendable (Int) async -> Void = { try? await Task.sleep(for: .milliseconds($0)) },
          idleMs: Int = PickupLoop.idleMs) {
         self.store = store; self.transport = transport; self.script = script
@@ -581,16 +581,28 @@ final class ClassInbox {
 
     var holding: Set<String> { Set(loops.keys) }
 
+    /// Returns when `pid`'s pickup has ended (a test's way to wait).
+    func finished(_ pid: String) async { await loops[pid]?.finished() }
+
     func hold(_ pid: String, scriptID: String, revision: String) {
         known[pid] = (scriptID, revision)
-        guard loops[pid] == nil, !idle else { return }
+        // A pickup that a refusal ended is begun again when the page asks, so a script that has since loaded receives.
+        if let held = loops[pid], !held.stopped { return }
+        guard !idle else { return }
         let loop = PickupLoop(active: shown, now: clock, sleep: sleep, idleMs: idleMs,
             inbox: { [weak self] in
-                guard let self, let picked = try await self.transport.nextTake(pid), let s = await self.script(pid, scriptID, revision) else { return false }
-                try self.accept(picked, pid: pid, script: s)
+                guard let self else { return false }
+                // The production that keeps the take is on this device before one is asked for (December 2026 audit W03): a take
+                // handed to a pickup is marked Sent where it was made and nothing serves it again (Decision 082).
+                if self.store.findShared(pid) == nil {
+                    let found = try await self.script(pid, scriptID, revision)
+                    _ = try PlaysShare.localFor(store: self.store, pid: pid, script: found)
+                }
+                guard let picked = try await self.transport.nextTake(pid) else { return false }
+                try self.accept(picked, pid: pid)
                 return true
             },
-            stopOn: { ["director_only", "not_found", "pass_through_unavailable", "unauthorized", "not_configured"].contains(RelayCore.code(of: $0)) },
+            stopOn: { ["director_only", "not_found", "pass_through_unavailable", "unauthorized", "not_configured", "revision_mismatch", "script_damaged"].contains(RelayCore.code(of: $0)) },
             onIdle: { [weak self] in self?.letGo() })
         loops[pid] = loop
         loop.start()
@@ -614,8 +626,8 @@ final class ClassInbox {
         idle = true
     }
 
-    private func accept(_ picked: PickedTake, pid: String, script: PlayScript) throws {
-        let local = try PlaysShare.localFor(store: store, pid: pid, script: script)
+    private func accept(_ picked: PickedTake, pid: String) throws {
+        let local = try PlaysShare.localFor(store: store, pid: pid, script: nil)
         let t = picked.fields
         guard local.take(t.id) == nil else { return }
         let file = PlaysShare.importedFile(t.id, picked.data)

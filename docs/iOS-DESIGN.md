@@ -1376,7 +1376,8 @@ device. Audit frames: `build/qa/duo-audit/` (local).
      Listen Through once every line is in, **Cast**; then **Choose a Play**, which makes the class production and
      opens its casting, so the cast comes before the reading), Review, Seats (Remove asks first), Class. The
      pickups for the teacher's classes are held by `PlaysLibrary.classInbox`, not by the page, so takes that arrive
-     while the app is in front are kept on this device. The casting board says "{n} seats have no lines." when Fill
+     while the app is in front are kept on this device; a pickup asks for a take only once this device has that play's
+     production to keep it in (December 2026 audit W03). The casting board says "{n} seats have no lines." when Fill
      Evenly (or the teacher) leaves seats with none; the teacher decides (PLAYS-DESIGN §12.4).
   6c. **Smaller guards (P06).** Deleting a sound of your own, and Delete Downloaded Voices, ask first; the last Use switch
      in Library Voices is disabled (with none on, every voice casts); the sound board's glyph buttons are 44 pt and
