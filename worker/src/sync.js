@@ -25,6 +25,8 @@ import { cleanDevice } from "./auth.js";
 const MAX_ROWS = 500;
 const MAX_QUEUE = 500;
 const MAX_POSITION_S = 7 * 86400;
+/** A write is stamped before it commits, so a read's server_time is this far back: what was in flight comes next time. */
+export const READ_OVERLAP_MS = 10_000;
 
 /** The catalog's ids (`{seriesKey}|{YYYY-MM-DD}` and the like): printable, bounded. */
 export function cleanId(v) {
@@ -204,7 +206,7 @@ export async function handleRead(auth, url, env) {
   ]);
   const q = await readQueue(env, userId);
   return json({
-    server_time: now,
+    server_time: Math.max(0, now - READ_OVERLAP_MS),
     history: h.results.map((r) => ({ ...r, finished: !!r.finished, deleted: !!r.deleted })),
     follows: f.results.map((r) => ({ ...r, following: !!r.following })),
     queue: q && q.changed_at >= since ? { items: q.items, updated_at: q.updated_at, device: q.device } : null,

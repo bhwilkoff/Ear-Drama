@@ -106,6 +106,13 @@ final class ListeningHistory {
 
     func saveSyncState() { trimAndSave() }
 
+    /// Before a merge into another account (Decision 099): changes from before the sign-out are no longer owed to
+    /// anyone, so a later ordinary upload cannot send them.
+    func leaveBehind(upTo date: Date) {
+        pending = pending.filter { (stamp(for: $0) ?? .distantPast) > date }
+        trimAndSave()
+    }
+
     /// Forwarding (`IDForwarding`): `old`'s row becomes `new`'s when it is the
     /// newer, with its stamp and pending state; `old` is then gone. Not saved
     /// here; the caller saves once.

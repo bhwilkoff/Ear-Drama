@@ -25,8 +25,7 @@ const Sync = (() => {
   let applying = false;
   let toCard = null;
 
-  const LAST_KEY = 'ed.lastAccount';
-  const OUT_KEY = 'ed.signedOutAt';
+  const { LAST_KEY, OUT_KEY } = acct;
   const read = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
   const keep = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* a blocked store: everything merges once */ } };
 
@@ -44,9 +43,11 @@ const Sync = (() => {
         const last = read(LAST_KEY);
         const since = last && last !== acct.state().user_id ? Number(read(OUT_KEY)) || 0 : 0;
         const up = Store.syncUpload({ all: true, device: acct.device, since });
-        keep(LAST_KEY, null); keep(OUT_KEY, null);
         await acct.syncMerge(up);
+        // Only now: a merge that failed is retried with the same cut-off.
+        keep(LAST_KEY, null); keep(OUT_KEY, null);
         Store.markSynced(up);
+        Store.yieldQueue(up);
         acct.update({ merge_pending: false, since: 0 });
       }
       for (let i = 0; i < 4 && Store.hasPending(); i++) {
@@ -130,7 +131,7 @@ const Sync = (() => {
     if (typeof AgeGate !== 'undefined') AgeGate.forget(id);
     if (keepListening) {
       Store.forgetSync();
-      if (id) { keep(LAST_KEY, id); keep(OUT_KEY, String(Date.now())); }
+      if (id) acct.leftBy(id);
     } else {
       Store.clearListening();
       keep(LAST_KEY, null); keep(OUT_KEY, null);

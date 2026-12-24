@@ -1,5 +1,8 @@
 # Windows app scaffold: Avalonia + FluentAvalonia + .NET 10
 
+**Unused.** Windows is not in Ear Drama's 1.0 set (`PARITY.md`). This folder is the template's unrenamed
+scaffold: no workflow builds or tests it.
+
 The optional 6th platform, developed **entirely from a Mac (or any OS) with $0 of
 Windows hardware**. `windows-latest` on a public GitHub repo IS the Windows machine
 (DECISIONS.md 029); `Avalonia.Headless` + Skia renders the real UI to PNGs

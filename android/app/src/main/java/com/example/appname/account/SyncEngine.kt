@@ -38,6 +38,11 @@ class SyncEngine(
     private val _running = MutableStateFlow(false)
     val running: StateFlow<Boolean> = _running
 
+    init {
+        // A session the server ended leaves the same record a sign-out does, so the next account gets no older rows.
+        worker.onSessionEnded = { userId -> memory?.remember(userId, now()) }
+    }
+
     private companion object {
         /** The Worker's per-upload limit for each part. */
         const val MAX_ROWS = 500
@@ -49,9 +54,12 @@ class SyncEngine(
         _running.value = true
         try {
             if (start.mergePending) {
-                val everything = user.localChanges(all = true, after = memory?.mergeAfter(start.userId) ?: 0L)
+                val after = memory?.mergeAfter(start.userId) ?: 0L
+                if (after > 0) user.leaveBehind(after)
+                val everything = user.localChanges(all = true, after = after)
                 send(everything, worker::merge)
                 worker.update(start.userId) { it.copy(mergePending = false, cursor = 0) }
+                memory?.forget()
             } else {
                 val changed = user.localChanges(all = false)
                 if (!changed.isEmpty) send(changed, worker::upload)
@@ -116,7 +124,16 @@ class SyncEngine(
  * student's listening never lands in the next student's account.
  */
 class SignOutMemory(private val prefs: android.content.SharedPreferences) {
-    fun remember(userId: String, at: Long) = prefs.edit { putString("account", userId); putLong("at", at) }
+    /**
+     * A record of another account is still here only while this one's merge is owed (a merge forgets it): the device then
+     * holds two people's rows, so the record names nobody and the next sign-in sends nothing older.
+     */
+    fun remember(userId: String, at: Long) {
+        val last = prefs.getString("account", null)
+        prefs.edit { putString("account", if (last == null || last == userId) userId else ""); putLong("at", at) }
+    }
+
+    fun forget() = prefs.edit { remove("account"); remove("at") }
 
     /** The cut-off for the merge into [userId]: 0 sends everything. */
     fun mergeAfter(userId: String): Long {

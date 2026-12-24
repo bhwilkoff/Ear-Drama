@@ -137,8 +137,8 @@ function fresh(config = { worker: BASE, apple: { servicesId: 'org.eardrama.web',
 
 const tests = [];
 function test(name, fn) { tests.push({ name, fn }); }
-function assert(cond, msg) { if (!cond) throw new Error(msg || 'assertion failed'); }
-function eq(a, b, msg) { if (a !== b) throw new Error(`${msg || ''}: expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`); }
+function assert(cond, msg) { if (!cond) throw new Error(`AssertionError: ${msg || 'assertion failed'}`); }
+function eq(a, b, msg) { if (a !== b) throw new Error(`AssertionError: ${msg || ''}: expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`); }
 
 /* ---- Tests ---- */
 
@@ -281,6 +281,110 @@ test('sign out with Clear: history, queue and follows are empty and nothing is m
   eq(Store.history().length + Store.queue().length + Store.follows().length, 0, 'the device is empty');
   eq(Store.hasPending(), false, 'no removal marker is waiting');
   eq(w.calls.slice(before).filter(x => x.path.startsWith('/v1/sync')).length, 0, 'nothing was sent for the clearing');
+});
+
+// MEASURES (feature): the queue on the account is still there after signing in on a device with its own queue
+// IF RED (3): stop the release; queued episodes are lost
+// SEEN RED: js/sync.js: `Store.yieldQueue(up);` -> ``
+test("after the merge the account's queue is taken, even when this device's stamp is the one the Worker kept", async () => {
+  const { w } = fresh();
+  const real = globalThis.fetch;
+  // As the Worker merges (worker/src/sync.js): the account's items, then this device's, at the newer stamp.
+  globalThis.fetch = async (u, i = {}) => {
+    if (!String(u).includes('/merge')) return real(u, i);
+    const r = await real(u, i);
+    w.rows.queue = { items: ['a|1', 'b|1', 'c|1'], updated_at: JSON.parse(i.body).queue.updated_at, changed_at: w.serverTime };
+    return r;
+  };
+  Store.enqueue({ id: 'c|1', title: 'C', url: 'https://a/c.mp3' });
+  await acct.signIn('google', 'id', acct.newNonce());
+  await Sync.run();
+  eq(Store.queue().map(x => x.id).join(), 'a|1,b|1,c|1', 'the account queue survives a newer device queue');
+});
+
+// MEASURES (feature): one person's listening never reaches the next account on a shared device
+// IF RED (3): stop the release
+// SEEN RED: js/sync.js: `await acct.syncMerge(up);` -> `keep(LAST_KEY, null); keep(OUT_KEY, null); await acct.syncMerge(up);`
+test('a merge that fails keeps the cut-off, so the retry still sends another account nothing older (Decision 099)', async () => {
+  const { w } = fresh();
+  await acct.signIn('google', 'id', acct.newNonce());
+  await Sync.run();
+  Store.addHistory({ id: 'old|1948', title: 'Old', url: 'https://a/o.mp3' });
+  await wait(5);
+  await Sync.signOut(true);
+  await wait(5);
+  await acct.signIn('google', 'idB', acct.newNonce());
+  const real = globalThis.fetch;
+  globalThis.fetch = async (u, i) => (String(u).includes('/merge') ? Promise.reject(new TypeError('Failed to fetch')) : real(u, i));
+  const quiet = console.error; console.error = () => {};
+  try { eq(await Sync.run(), false, 'run failed'); } finally { console.error = quiet; }
+  globalThis.fetch = real;
+  eq(await Sync.run(), true, 'retry');
+  const sent = w.calls.filter(x => x.path.startsWith('/v1/sync') && x.body).flatMap(x => x.body.history || []);
+  eq(sent.length, 0, 'nothing from the first account reaches the second');
+});
+
+// MEASURES (feature): leaving before the first merge went through does not hand the last person's listening on
+// IF RED (3): stop the release
+// SEEN RED: js/api.js: `last && last !== userId ? '-' : userId` -> `userId`
+test('signing out while the merge is still owed sends nothing of the account before, even on signing in again', async () => {
+  const { w } = fresh();
+  await acct.signIn('google', 'id', acct.newNonce());
+  await Sync.run();
+  Store.addHistory({ id: 'old|1948', title: 'Old', url: 'https://a/o.mp3' });
+  await wait(5);
+  await Sync.signOut(true);
+  await wait(5);
+  await acct.signIn('google', 'idB', acct.newNonce());
+  const real = globalThis.fetch;
+  globalThis.fetch = async (u, i) => (String(u).includes('/merge') ? Promise.reject(new TypeError('Failed to fetch')) : real(u, i));
+  const quiet = console.error; console.error = () => {};
+  try { eq(await Sync.run(), false, 'run failed'); } finally { console.error = quiet; }
+  globalThis.fetch = real;
+  await Sync.signOut(true);
+  await wait(5);
+  const before = w.calls.length;
+  await acct.signIn('google', 'idB', acct.newNonce());
+  await Sync.run();
+  const sent = w.calls.slice(before).filter(x => x.path.startsWith('/v1/sync') && x.body).flatMap(x => x.body.history || []);
+  eq(sent.length, 0, 'nothing from the first account reaches the second');
+});
+
+// MEASURES (feature): an expired sign-in does not hand its history to the next account
+// IF RED (3): stop the release
+// SEEN RED: js/api.js: `if (notice && signedIn()) leftBy(state().user_id);` -> ``
+test('a session that ends by itself is remembered, so the next account gets no older rows', async () => {
+  const { w, advance } = fresh();
+  await acct.signIn('google', 'id', acct.newNonce());
+  await Sync.run();
+  Store.addHistory({ id: 'old|1948', title: 'Old', url: 'https://a/o.mp3' });
+  await wait(5);
+  for (const v of w.refreshTokens.values()) v.spent = true;
+  advance(HOUR + MIN);
+  const quiet = console.error; console.error = () => {};
+  try { await Sync.run(); } finally { console.error = quiet; }
+  eq(acct.signedIn(), false, 'control: the session ended');
+  await wait(5);
+  const before = w.calls.length;
+  await acct.signIn('google', 'idB', acct.newNonce());
+  await Sync.run();
+  const sent = w.calls.slice(before).filter(x => x.path.startsWith('/v1/sync') && x.body).flatMap(x => x.body.history || []);
+  eq(sent.length, 0, "the first account's listening stays behind");
+});
+
+// MEASURES (feature): an episode finished on a phone shows as played in the browser and stays played
+// IF RED (2): fix before merging
+// SEEN RED: js/store.js: `if (p && p.f) return 1;` -> ``
+test('a finished flag from another device is shown and goes back unchanged', () => {
+  fresh();
+  const at = Date.now();
+  Store.applyRemote({ history: [{ episode_id: 'e1', position: 0, duration: 1800, finished: true, deleted: false, updated_at: at }] });
+  eq(Store.progress('e1'), 1, 'shown as played');
+  eq(Store.resumeAt('e1'), 0, 'starts over');
+  const row = Store.syncUpload({ all: true }).history.find(r => r.episode_id === 'e1');
+  eq(row.finished, true, 'not un-finished for the other devices');
+  Store.savePosition('e1', 30, 1800);
+  eq(Store.progress('e1') < 1, true, 'control: playing it again is a new listen');
 });
 
 test('a failed merge stays owed, and the error is recorded', async () => {

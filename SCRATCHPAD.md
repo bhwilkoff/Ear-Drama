@@ -25,8 +25,8 @@
      take that never ends on silence, a cue line you cannot hear, or Listen
      Through out of order. Eleven stage plays ship; no radio play parses clean yet.
 - **Closed, checked 2026-12-17**: item 3, play the listening apps locally (1.0.13): the owner has since
-  played shipping builds and sent feedback on them (2026-11-26 play-through, 2026-11-28 radios, BACKLOG-LOOP.md), and the apps are at
-  1.2.x. Item 15, send the Generic Radio Workshop request: sent, and Larry Groebe answered 2026-11-24 (BACKLOG-LOOP.md, Round 4).
+  played shipping builds and sent feedback on them (2026-11-26 play-through, 2026-11-28 radios, docs/progress/BACKLOG-LOOP.md), and the apps are at
+  1.2.x. Item 15, send the Generic Radio Workshop request: sent, and Larry Groebe answered 2026-11-24 (docs/progress/BACKLOG-LOOP.md, Round 4).
 - **THE LOOP (owner, 2026-12-19, said three times; do not make them say it again).** The loop's job is the
   HUGE UPDATES of 1.3, the documented features, designs and significant fixes of the December audit
   (`docs/DESIGN-AUDIT-2026-12.md`, `docs/audit/2026-12/`, the redesign proposals R1 to R7 in each list), and
@@ -50,7 +50,7 @@
   | H12 Sound in a play: a licensed sound library pack | LIVE 2026-12-20 (1.2.63): 120 sounds uploaded to archive.org item eardrama-sounds-1, all 122 files read back by sha256, one manifest URL line per client; hand-listen of all 120 still owed |
 - **Owner calls still waiting**: minSdk 29 vs Fire OS 7, Android backup, the Apple Watch stub; Play's closed-test
   gate (look in the Console: Dashboard, 'Test your app'); the Play and App Store declarations (owner-only).
-- **Catalog now**: published 2026-11-03 from the daily schedule; 6,794 series served, 1,708 with five
+- **Catalog now**: publishes daily (last seen 2026-12-23). Counts as of 2026-11-03: 6,794 series served, 1,708 with five
   or more episodes. Research database and caches: `catalog/README.md`.
 - **Open infrastructure**: `workflow-health.yml` and `retry-infra-failures.yml` run on schedule and
   are green. `www.eardrama.org` answers (301) and the apex serves.
@@ -58,7 +58,7 @@
   idle receiver holds no pickup. The Worker is deployed (2026-11-24 10:33, version 4167b816, from 3056b6c9; 496 tests; migration 0011 applied): a room survives refused storage and the hourly sweep erases a room whose alarm was lost. The one room left from 2026-11-23 was erased 2026-11-24; its code is in `read_room_objects` until the sweep finds nothing. Not
   yet mirrored: the receiver and sender rules in Apple `ClassInbox`/`RelayHub` and Android
   `RelayAcrossTime.kt` (PARITY, Relay across time).
-- **Owner steps**: "Owner: only you" in `DESIGN-LOOP.md`, and the "Needs Ben" table in `LOOP-PLAN.md`.
+- **Owner steps**: "Owner: only you" in `docs/progress/DESIGN-LOOP.md`, and the "Needs Ben" table in `docs/progress/LOOP-PLAN.md`.
   Outreach and trademark are off for now (Decision 060).
 
 ---
@@ -66,7 +66,7 @@
 ## Milestones
 
 The 1.0 milestones (M0 to M10), their play gates, and the owner's open items
-live in `LOOP-PLAN.md`; the tick log is `AUTONOMOUS_PROGRESS.md`. Ready-to-play
+live in `docs/progress/LOOP-PLAN.md`; the tick log is `docs/progress/AUTONOMOUS_PROGRESS.md`. Ready-to-play
 notes go at the top of this file's Current State.
 
 ---

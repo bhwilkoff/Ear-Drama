@@ -124,6 +124,7 @@ internal data class RefreshBody(@SerialName("refresh_token") val refreshToken: S
 internal data class DeleteBody(
     @SerialName("apple_authorization_code") val appleAuthorizationCode: String? = null,
     @SerialName("apple_client_id") val appleClientId: String? = null,
+    @SerialName("apple_redirect_uri") val appleRedirectUri: String? = null,
 )
 
 @Serializable
