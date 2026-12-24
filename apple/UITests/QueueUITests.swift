@@ -14,12 +14,12 @@ final class QueueUITests: DeviceTestCase {
     /// Opens Detail for `id` and leaves the episode in the queue, starting clean.
     private func enqueue(_ id: String) {
         let app = launch(["APP_START_ITEM": id, "APP_DOOR_SECONDS": "300"])
-        let inQueue = app.buttons["In queue"]
-        let add = app.buttons["Add to queue"]
+        let inQueue = app.buttons["In Queue"]
+        let add = app.buttons["Add to Queue"]
         XCTAssertTrue(add.waitForExistence(timeout: 30) || inQueue.exists, "queue verb on Detail")
         if inQueue.exists { inQueue.tap(); XCTAssertTrue(add.waitForExistence(timeout: 5)) }
         add.tap()
-        XCTAssertTrue(app.buttons["In queue"].waitForExistence(timeout: 5), "added")
+        XCTAssertTrue(app.buttons["In Queue"].waitForExistence(timeout: 5), "added")
         shot(app, "queued-\(id.prefix(8))")
         app.terminate()
     }
@@ -39,7 +39,7 @@ final class QueueUITests: DeviceTestCase {
         // Reorder: Move down on the head puts it below the second item.
         let before = first.frame.minY
         first.press(forDuration: 1.2)
-        let down = app.buttons["Move down"]
+        let down = app.buttons["Move Down"]
         XCTAssertTrue(down.waitForExistence(timeout: 3), "Move down verb")
         down.tap(); sleep(1)
         XCTAssertGreaterThan(row(app, Fixture.longTitle).frame.minY, before, "row moved down")
@@ -49,7 +49,7 @@ final class QueueUITests: DeviceTestCase {
         // and a Listening side with nothing at all says "Nothing played yet" with Browse.
         for title in [Fixture.longTitle, Fixture.shortTitle] {
             row(app, title).swipeLeft()
-            let remove = app.buttons["Remove from queue"]
+            let remove = app.buttons["Remove from Queue"]
             XCTAssertTrue(remove.waitForExistence(timeout: 3), "swipe action on \(title)")
             remove.tap(); sleep(1)
         }

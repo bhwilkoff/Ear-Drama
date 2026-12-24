@@ -360,7 +360,7 @@ struct ClassPageScreen: View {
         List {
             if let failure { Label(failure, systemImage: "exclamationmark.triangle").foregroundStyle(Color.semanticError) }
             if plays.classInbox.idle {
-                Section { Button("Keep receiving takes") { plays.classInbox.keepReceiving() } }
+                Section { Button("Keep Receiving Takes") { plays.classInbox.keepReceiving() } }
             }
             if detail?.under13 == true, detail?.schoolConsent != true {
                 Section("School approval") {

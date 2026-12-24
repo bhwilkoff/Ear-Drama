@@ -131,7 +131,7 @@ struct DownloadsScreen: View {
         Group {
             if groups.isEmpty, downloads.pendingRemoval == nil {
                 EmptyState(DownloadWords.empty, systemImage: "arrow.down.circle",
-                           action: .init(title: "Find episodes") { app.openSearch() })
+                           action: .init(title: "Find Episodes") { app.openSearch() })
             } else {
                 List {
                     storageSection
@@ -227,7 +227,7 @@ struct DownloadsScreen: View {
                         .accessibilityIdentifier("downloads-pause")
                 }
                 if run.failed > 0 {
-                    Button("Try again") { downloads.retryFailed() }
+                    Button("Try Again") { downloads.retryFailed() }
                         .accessibilityIdentifier("downloads-retry")
                 }
                 if run.active > 0 {
@@ -392,7 +392,7 @@ struct DownloadRowLabel: View {
             .accessibilityLabel("\(record.title), \(state.spoken)")
             if isFailure(state) {
                 Spacer(minLength: 0)
-                Button("Try again") { downloads.retry(record.episodeID) }
+                Button("Try Again") { downloads.retry(record.episodeID) }
                     .font(TypeRamp.caption)
                     .buttonStyle(.borderless)
                     .frame(minHeight: Hit.minimum)

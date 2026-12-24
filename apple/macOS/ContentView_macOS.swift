@@ -180,7 +180,7 @@ struct TransportBar_macOS: View {
                             NextStoryButton()
                             PlayerQueueButton(episodeID: item.episode.id)
                             PlayerShareLink(episode: item.episode)
-                            Button("On the air") { peopleOpen.toggle() }
+                            Button("On the Air") { peopleOpen.toggle() }
                             if let url = item.episode.transcriptURL {
                                 Button(Transcript.label) {
                                     openWindow(id: TranscriptRef.windowID,
@@ -351,9 +351,9 @@ struct PlaybackCommands_macOS: Commands {
                 .disabled(player.nextStory == nil || player.isFollowing)
             // Acts on the episode now playing, as the other commands do.
             if let item = player.item, queue.contains(item.episode.id) {
-                Button("Remove from queue") { queue.remove(item.episode.id) }
+                Button("Remove from Queue") { queue.remove(item.episode.id) }
             } else {
-                Button("Add to queue") {
+                Button("Add to Queue") {
                     guard let item = player.item else { return }
                     queue.add(item.episode.id)
                 }

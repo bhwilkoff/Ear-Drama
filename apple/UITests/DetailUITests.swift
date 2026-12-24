@@ -9,7 +9,7 @@ final class DetailUITests: DeviceTestCase {
 
     private func open(_ id: String) throws -> XCUIApplication {
         let app = launch(["APP_START_ITEM": id, "APP_DOOR_SECONDS": "300"])
-        guard app.buttons["Add to queue"].waitForExistence(timeout: 30) || app.buttons["In queue"].exists else {
+        guard app.buttons["Add to Queue"].waitForExistence(timeout: 30) || app.buttons["In Queue"].exists else {
             throw XCTSkip("\(id) is not in this catalog")
         }
         return app

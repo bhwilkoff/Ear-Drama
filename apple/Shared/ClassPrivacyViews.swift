@@ -70,15 +70,15 @@ struct ClassSectionRows: View {
         HStack {
             DatePicker("End date", selection: $pick, in: ClassDay.range(), displayedComponents: .date).labelsHidden()
             Spacer()
-            Button("Change date") { change(ClassDay.string(pick)) }
+            Button("Change Date") { change(ClassDay.string(pick)) }
                 .disabled(busy || ClassDay.string(pick) == endsOn)
         }
         .onAppear { if let endsOn, let d = ClassDay.date(endsOn) { pick = max(d, ClassDay.range().lowerBound) } }
-        Button("Export class", action: export).disabled(busy)
-        Button("Delete class", role: .destructive) { confirming = true }
+        Button("Export Class", action: export).disabled(busy)
+        Button("Delete Class", role: .destructive) { confirming = true }
             .disabled(busy)
             .confirmationDialog("Delete \(name)?", isPresented: $confirming, titleVisibility: .visible) {
-                Button("Delete class", role: .destructive, action: delete)
+                Button("Delete Class", role: .destructive, action: delete)
             } message: {
                 Text("Its names, casting and notes are deleted. Published plays stay.")
             }

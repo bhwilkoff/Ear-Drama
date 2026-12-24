@@ -80,17 +80,17 @@ struct LevelToggle: View {
             Label(player.isLeveling ? "Level: On" : "Level: Off", systemImage: "dial.medium")
                 .lineLimit(1)
         }
-        .accessibilityLabel("Level volume")
+        .accessibilityLabel("Level Volume")
         .accessibilityValue(player.isLeveling ? "On" : "Off")
         .accessibilityAddTraits(player.isLeveling ? .isSelected : [])
-        .help("Level volume")
+        .help("Level Volume")
         #else
         Toggle(isOn: $player.isLeveling) {
-            Label("Level volume", systemImage: "dial.medium")
+            Label("Level Volume", systemImage: "dial.medium")
         }
         .toggleStyle(.button)
-        .accessibilityLabel("Level volume")
-        .help("Level volume")
+        .accessibilityLabel("Level Volume")
+        .help("Level Volume")
         #endif
     }
 }
@@ -105,10 +105,10 @@ struct NextStoryButton: View {
             Button {
                 player.playNextStory()
             } label: {
-                Label("Next story", systemImage: "forward.end")
+                Label("Next Story", systemImage: "forward.end")
             }
-            .accessibilityLabel("Next story: \(story.displayTitle)")
-            .help("Next story: \(story.displayTitle)")
+            .accessibilityLabel("Next Story: \(story.displayTitle)")
+            .help("Next Story: \(story.displayTitle)")
         }
     }
 }

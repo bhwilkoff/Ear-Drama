@@ -208,7 +208,7 @@ struct PlayerSheet_iOS: View {
             Button {
                 dismiss()
             } label: {
-                Label("Close player", systemImage: "chevron.down")
+                Label("Close Player", systemImage: "chevron.down")
             }
         }
         if let item = player.item {
@@ -216,7 +216,7 @@ struct PlayerSheet_iOS: View {
                 if panes {
                     PlayerQueueButton(episodeID: item.episode.id)
                 } else {
-                    Button { queueOpen = true } label: { Label("Up next", systemImage: "list.bullet") }
+                    Button { queueOpen = true } label: { Label("Up Next", systemImage: "list.bullet") }
                         .accessibilityIdentifier("player-queue")
                 }
                 PlayerShareLink(episode: item.episode)

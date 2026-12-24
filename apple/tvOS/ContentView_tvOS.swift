@@ -219,7 +219,7 @@ private struct ListenScreen_tvOS: View {
                         if !voices.isEmpty {
                             TVShelf(title: "Most heard voices") {
                                 ForEach(voices) { VoiceLink(row: $0) }
-                                Button("All voices") { app.openBrowseVoices() }
+                                Button("All Voices") { app.openBrowseVoices() }
                             }
                         }
                         nightShelf(skipping: rows.above)
@@ -725,7 +725,7 @@ private struct SearchScreen_tvOS: View {
             filterControls
             if !field.genres.isEmpty {
                 Button { fieldOpen.toggle() } label: {
-                    Label("By decade", systemImage: fieldOpen ? "chevron.up" : "chevron.down")
+                    Label("By Decade", systemImage: fieldOpen ? "chevron.up" : "chevron.down")
                 }
             }
             if singles || !lesser.isEmpty {
@@ -768,7 +768,7 @@ private struct SearchScreen_tvOS: View {
                 TileLink(value: Route.series(row.key), series: row, width: width)
             }
             if listed.count > shown {
-                Button("Show more") { shown += BrowseScreenPage.size }
+                Button("Show More") { shown += BrowseScreenPage.size }
             }
         }
     }

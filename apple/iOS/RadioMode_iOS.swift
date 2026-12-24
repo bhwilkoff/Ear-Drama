@@ -87,7 +87,7 @@ struct RadioMode_iOS: View {
     private var topStrip: some View {
         HStack {
             Button(action: close) {
-                Label("Close player", systemImage: "chevron.down")
+                Label("Close Player", systemImage: "chevron.down")
                     .labelStyle(.iconOnly)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())

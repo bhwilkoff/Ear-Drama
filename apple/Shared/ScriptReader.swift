@@ -1429,7 +1429,7 @@ private struct ReaderPageView: View {
                         studio.openTakes(model.script.lines[i].id)
                     }
                 } else if model.isHidden(i) {
-                    Button("Show line") { model.peek(i) }
+                    Button("Show Line") { model.peek(i) }
                 } else {
                     Text(verbatim: Self.spoken(model.script.lines[i]))
                         .accessibilityAddTraits(model.structure.headLines[i] != nil ? .isHeader : [])
@@ -1508,7 +1508,7 @@ private struct ReaderLineView: View {
                 }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(model.isHidden(index) ? "Show line" : ReaderPageView.spoken(line))
+            .accessibilityLabel(model.isHidden(index) ? "Show Line" : ReaderPageView.spoken(line))
             .accessibilityAddTraits(model.isHidden(index) ? .isButton : [])
             .accessibilityAddTraits(model.structure.headLines[index] != nil ? .isHeader : [])
         }
