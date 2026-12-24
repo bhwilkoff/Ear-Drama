@@ -211,11 +211,12 @@ const Store = (() => {
 
   /**
    * After the merge the account's queue holds this device's episodes too (Worker), at a stamp that can equal or trail
-   * this device's. Unless the queue changed here meanwhile, the next read's queue is taken whole.
+   * this device's; a queue another account left behind was not sent, and gives way as well (Decision 099). Unless the
+   * queue changed here meanwhile, the next read's queue is taken whole.
    */
   function yieldQueue(up) {
     const s = stamps();
-    if (!up.queue || !s.q || s.q.at !== up.queue.updated_at) return;
+    if (!s.q || (up.queue ? s.q.at !== up.queue.updated_at : s.q.dirty)) return;
     s.q = { at: 1, dirty: 0 };
     saveStamps(s);
   }

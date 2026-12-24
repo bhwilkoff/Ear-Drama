@@ -369,12 +369,36 @@ struct AccountSyncTests {
 
     // MEASURES (feature): an expired sign-in does not hand its history to the next account
     // IF RED (3): stop the release
-    // SEEN RED: apple/Core/Account/AccountStore.swift: `defaults.string(forKey: Key.keptFor) != user` -> `defaults.string(forKey: Key.keptFor) == user`
+    // SEEN RED: apple/Core/Account/AccountStore.swift: `defaults.string(forKey: Key.user) ?? defaults.string(forKey: Key.merged)` -> `defaults.string(forKey: Key.user)`
     @Test func aSessionThatEndedByItselfIsRememberedAsThatAccounts() {
         defaults.set("u1", forKey: "account.mergedUser")
         _ = makeStore(history: ListeningHistory(defaults: defaults))
         #expect(defaults.string(forKey: "account.keptFor") == "u1")
-        #expect(defaults.object(forKey: "account.signedOutAt") as? Date != nil)
+        let left = defaults.object(forKey: "account.signedOutAt") as? Date
+        #expect(left != nil)
+        _ = makeStore(history: ListeningHistory(defaults: defaults))
+        #expect(defaults.object(forKey: "account.signedOutAt") as? Date == left, "a later launch leaves the cut-off alone")
+    }
+
+    // MEASURES (feature): a sign-in that expires before its first merge does not hand its listening to the account before it
+    // IF RED (3): stop the release
+    // SEEN RED: apple/Core/Account/AccountStore.swift: `defaults.string(forKey: Key.user) ?? defaults.string(forKey: Key.merged)` -> `defaults.string(forKey: Key.merged)`
+    @Test func aSessionThatEndsWhileTheMergeIsOwedNamesNobody() async {
+        defaults.set("someone-else", forKey: "account.keptFor")
+        defaults.set(Date(timeIntervalSince1970: 500), forKey: "account.signedOutAt")
+        let store = makeStore(history: ListeningHistory(defaults: defaults))
+        worker.mergeFails = true
+        await store.signIn(provider: .apple, idToken: "identity", nonce: "raw-nonce", appleUserID: "apple-user")
+        #expect(store.isSignedIn)
+        // Another call found the session over and cleared it.
+        vault.clear()
+        await store.sync()
+        #expect(!store.isSignedIn)
+        #expect(defaults.string(forKey: "account.keptFor") == "")
+        let cutOff = AccountStore.mergeAfter(kept: defaults.string(forKey: "account.keptFor"),
+                                             signedOutAt: defaults.object(forKey: "account.signedOutAt") as? Date,
+                                             signingIn: "someone-else")
+        #expect((cutOff ?? .distantPast) > Date(timeIntervalSince1970: 500))
     }
 
     /// The break: a merge that sends everything to whichever account signs in next.

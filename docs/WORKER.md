@@ -131,8 +131,9 @@ items per upload; anything malformed refuses the whole upload with `400`.
 - **The queue wins or loses whole**, by its own `updated_at`.
 - **Read with `since` = the last answer's `server_time`.** `since` compares
   the server's write time, not `updated_at`, so a late upload carrying an old
-  stamp still reaches every device. A row may come twice; applying it twice
-  changes nothing.
+  stamp still reaches every device. That `server_time` is 10 s behind the
+  read, so a write in flight during it comes with the next one. A row may
+  come twice; applying it twice changes nothing.
 - **The nonce**: send the raw nonce. Apple's native flow puts its SHA-256 in
   the token; the web flow puts it raw; both are accepted. Clients should
   always send one: a sign-in without a nonce is refused (all five clients
