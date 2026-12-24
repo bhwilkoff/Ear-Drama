@@ -114,7 +114,7 @@ struct FinishedBrowse: View {
                 }
             case .ready:
                 if finished.plays.isEmpty {
-                    EmptyState("No ear dramas yet", systemImage: "waveform")
+                    EmptyState("No finished ear dramas yet.", systemImage: "waveform")
                 }
             }
             let shown = finished.plays.filter { SearchNarrowing.nameMatches($0.title, matching) }

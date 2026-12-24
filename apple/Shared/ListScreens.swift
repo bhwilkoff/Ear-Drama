@@ -322,7 +322,7 @@ struct SearchScreen: View {
     }
     private var heading: String {
         switch sort {
-        case .popular: "Popular"
+        case .popular: "Most downloaded"
         case .name: "A to Z"
         case .episodes: "Most episodes"
         case .firstAired: "Oldest first"

@@ -33,6 +33,27 @@ struct DeviceWorkTests {
         #expect(defaults.object(forKey: VoiceDefaultsStore.key) == nil && defaults.object(forKey: CastStorage.defaultsKey) == nil)
     }
 
+    // MEASURES (feature): after Clear This Device the next person finds no listening history, and the question counts it
+    // IF RED (3): stop the release; one person's listening would stay on a shared device
+    // SEEN RED: apple/Core/Plays/DeviceWork.swift: `listening?.clear()` -> `_ = 0`
+    /// The break: Clear leaves the history behind, or stays dimmed when history is all there is.
+    @Test func clearTakesTheHistoryToo() async throws {
+        let base = root()
+        defer { try? FileManager.default.removeItem(at: base) }
+        let plays = PlaysLibrary(store: ProductionStore(root: base))
+        let marks = MarkStore(root: base.appending(path: "Marks", directoryHint: .isDirectory))
+        let defaults = try #require(UserDefaults(suiteName: "device-work-\(UUID().uuidString)"))
+        let listening = DeviceWork.Listening(history: ListeningHistory(defaults: defaults), queue: ListeningQueue(defaults: defaults),
+                                             follows: FollowedSeries(defaults: defaults))
+        listening.history.record("gunsmoke|1952-01-01", position: 100, duration: 1800)
+
+        let before = DeviceWork.counts(plays: plays, listening: listening, marks: marks)
+        #expect(!before.isEmpty && before.sentence == "1 episode of history leave this device.")
+
+        await DeviceWork.clear(plays: plays, listening: listening, marks: marks, defaults: defaults, vault: MemorySeatVault(), spotlight: RecordingSpotlight())
+        #expect(listening.history.entries.isEmpty)
+    }
+
     private func script(_ id: String) -> PlayScript {
         let say = ScriptLine(id: "L1", kind: .speech, role: "MOLLY", parts: [.say("Come in.")])
         return PlayScript(id: id, revision: "r1", kind: "radio", title: "Door \(id)", authors: [],
