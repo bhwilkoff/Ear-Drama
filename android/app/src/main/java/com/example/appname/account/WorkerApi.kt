@@ -43,6 +43,9 @@ class WorkerApi(
     /** The signed-in account, or null. Every change is written through to [store] first. */
     val account: StateFlow<StoredAccount?> = _account
 
+    /** Called with the account whose sign-in the server ended, before it is forgotten here. */
+    var onSessionEnded: ((String) -> Unit)? = null
+
     private val refreshLock = Mutex()
     private val writeLock = Any()
 
@@ -134,6 +137,7 @@ class WorkerApi(
             val response = send(HttpMethod.Post, "/v1/auth/refresh", WorkerJson.encodeToString(RefreshBody(latest.refreshToken)))
             if (response.status.value == 401) {
                 // Spent, expired, or ended elsewhere: this sign-in is over.
+                onSessionEnded?.invoke(latest.userId)
                 clear()
                 throw SignedOutException()
             }

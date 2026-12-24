@@ -38,9 +38,9 @@ function answered(headphones = true) {
 }
 
 
-let passes = 0, failures = 0;
+let passes = 0, failures = 0, current = '';
 const results = [];
-function ok(cond, name) { if (cond) passes++; else { failures++; console.log(`FAIL ${name}`); } }
+function ok(cond, name) { if (cond) passes++; else { failures++; console.log(`FAIL ${current}: AssertionError: ${name}`); } }
 function eq(a, b, name) {
   const pass = JSON.stringify(a) === JSON.stringify(b);
   ok(pass, pass ? name : `${name}: got ${JSON.stringify(a)}, want ${JSON.stringify(b)}`);
@@ -264,7 +264,7 @@ test('the store deletes a local production with no take when it loads; shared an
   const backend = PlayStore.memoryBackend();
   const store = PlayStore.open(backend);
   await store.load();
-  const empty = await store.create(script);
+  const empty = await store.create(script, { created: C.now() - 2 * 24 * 60 * 60 });
   const shared = await store.create(script);
   await store.setShare(shared.id, { pid: 'pid-x' });
   const taken = await store.create(script);
@@ -274,6 +274,53 @@ test('the store deletes a local production with no take when it loads; shared an
   await next.load();
   eq(next.productions.map(p => p.id).sort(), [shared.id, taken.id].sort(), 'the empty one is gone on the next load');
   eq(await backend.keys(`${empty.id}/`), [], 'with its folder');
+});
+
+// MEASURES (feature): a recording in progress and its takes survive a second open tab
+// IF RED (3): stop the release; a recording is lost
+// SEEN RED: js/plays-store.js: `if (C.now() - p.created > ABANDONED_AFTER_S) await` -> `if (true) await`
+test('a second tab neither deletes a production being recorded nor drops its takes', async () => {
+  const script = fixtureScript();
+  const backend = PlayStore.memoryBackend();
+  const first = PlayStore.open(backend);
+  await first.load();
+  const made = await first.create(script);
+  const second = PlayStore.open(backend);
+  await second.load();
+  eq((await backend.keys(`${made.id}/`)).length, 2, 'the record and its script are still there');
+  eq(second.productions.length, 0, 'and it is not listed before its first take');
+
+  await first.save(C.addTake(made, take('a', 'L0003', C.role('MOLLY'), 4800)));
+  const third = PlayStore.open(backend);
+  await third.load();
+  await third.save(C.addTake(third.production(made.id), take('b', 'L0005', C.role('DOC'), 4800)));
+  // The first tab has not seen take b; its next save must keep it.
+  await first.save(C.addTake(first.production(made.id), take('c', 'L0003', C.role('MOLLY'), 4800)));
+  await first.save(C.choose(first.production(made.id), 'a'));
+  const stored = JSON.parse(await backend.get(`${made.id}/production.json`));
+  eq(stored.takes.map(t => t.id).sort(), ['a', 'b', 'c'], 'every tab\'s takes are in the record');
+  eq([stored.chosen.L0003, stored.chosen.L0005], ['a', 'b'], 'each choice stands');
+  await first.deleteTake(made.id, 'c');
+  eq(JSON.parse(await backend.get(`${made.id}/production.json`)).takes.map(t => t.id).sort(), ['a', 'b'], 'a deleted take stays deleted');
+});
+
+// MEASURES (feature): a take whose save failed (storage full) is kept by the next save
+// IF RED (3): stop the release; a recording is lost
+// SEEN RED: js/plays-store.js: `const base = seen.get(p.id);` -> `const base = seen.get(p.id); seen.set(p.id, text);`
+test('a save that failed is not treated as saved by the one after it', async () => {
+  const script = fixtureScript();
+  const memory = PlayStore.memoryBackend();
+  let full = false;
+  const backend = { ...memory, put: (k, v) => (full ? Promise.reject(new Error('QuotaExceededError')) : memory.put(k, v)) };
+  const store = PlayStore.open(backend);
+  await store.load();
+  const made = await store.create(script);
+  const next = C.addTake(made, take('a', 'L0003', C.role('MOLLY'), 4800));
+  full = true;
+  await store.save(next).catch(() => {});
+  full = false;
+  await store.save(next);
+  eq(JSON.parse(await memory.get(`${made.id}/production.json`)).takes.map(t => t.id), ['a'], 'the take is in the record');
 });
 
 /* ---- Takes ---- */
@@ -1612,6 +1659,7 @@ test('the way on stays disabled until the meter has moved, and silence says so; 
 (async () => {
   for (const [name, fn] of results) {
     const before = failures;
+    current = name;
     try { await fn(); } catch (e) { failures++; console.log(`FAIL ${name}: threw ${e && e.stack}`); }
     if (failures === before) console.log(`  ok  ${name}`);
   }

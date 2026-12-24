@@ -743,7 +743,7 @@ const API = (() => {
   function resumeCard(history, positions) {
     for (const ep of history || []) {
       const p = ep && positions && positions[ep.id];
-      if (!p || !(p.t >= RESUME_STARTED)) continue;
+      if (!p || p.f || !(p.t >= RESUME_STARTED)) continue;
       const length = p.d > 0 ? p.d : ep.length > 0 ? ep.length : 0;
       if (length && p.t >= length - RESUME_SLACK) continue;
       return { episode: ep, left: length ? length - p.t : null };
@@ -1651,8 +1651,23 @@ const API = (() => {
       return { refresh_expires_at: s.refresh_expires_at, ...extra };
     }
 
+    /* The account this device's listening was last synced to, and when it left (Decision 099; js/sync.js reads them). */
+    const LAST_KEY = 'ed.lastAccount';
+    const OUT_KEY = 'ed.signedOutAt';
+    function leftBy(userId) {
+      try {
+        // A record of another account is still here only while this one's merge is owed: the device then holds two
+        // people's rows, so the record names nobody and the next sign-in, whoever it is, sends nothing older.
+        const last = localStorage.getItem(LAST_KEY);
+        localStorage.setItem(LAST_KEY, last && last !== userId ? '-' : userId);
+        localStorage.setItem(OUT_KEY, String(Date.now()));
+      } catch { /* a blocked store: everything merges once */ }
+    }
+
     /** The session ended at the Worker (signed out elsewhere, deleted, replayed): forget it here. */
     async function ended(notice) {
+      // A session that ends by itself leaves the same record a sign-out does, so the next account gets no older rows.
+      if (notice && signedIn()) leftBy(state().user_id);
       access = null;
       await theVault().clear();
       writeState(notice ? { ended: notice } : null);
@@ -1793,7 +1808,7 @@ const API = (() => {
     }
 
     return {
-      available, state, signedIn, update, newNonce, signIn, signOut, deleteAccount, device: DEVICE, call, open, anon, base,
+      available, state, signedIn, update, leftBy, LAST_KEY, OUT_KEY, newNonce, signIn, signOut, deleteAccount, device: DEVICE, call, open, anon, base,
       /** The Worker's URL is real (not a placeholder): signed-in features may be offered. */
       reachable: () => !!base(),
       onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
