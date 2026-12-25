@@ -3,7 +3,6 @@
 
 import Foundation
 import Testing
-@testable import EarDrama
 
 private struct Golden: Decodable {
     struct Fact: Decodable {
