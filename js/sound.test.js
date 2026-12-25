@@ -551,6 +551,43 @@ test('the live listen ducks each cue as the export does: music placed Under sits
   same(S.liveDuckDb(p.sound.slots[0].sounds[0], 'music', p.sound.lanes), mixed.duck, 'live equals the export');
 });
 
+// MEASURES (function): in the live listen, a sound's Start offset delays it as it does in the ear drama, fades included
+// IF RED (2): hold the merge; a knock set half a second late would sound at once while the person sets it by ear
+// SEEN RED: js/sound-studio.js: `startMs: x.startMs || 0, ` -> ``
+test('the live listen starts each cue after its Start offset, never before now', async () => {
+  const starts = [], ramps = [];
+  const param = () => ({ value: 1, setValueAtTime(v, t) { ramps.push(['set', v, t]); }, linearRampToValueAtTime(v, t) { ramps.push(['ramp', v, t]); }, cancelScheduledValues() {} });
+  const before = [globalThis.AudioContext, globalThis.ReaderCore];
+  globalThis.ReaderCore = { SPREAD_MIN: 1 };
+  globalThis.AudioContext = class {
+    constructor() { this.currentTime = 10; this.destination = {}; }
+    resume() { return Promise.resolve(); }
+    createBuffer(c, n) { const d = new Float32Array(n); return { getChannelData: () => d }; }
+    createGain() { return { gain: param(), connect() {} }; }
+    createBufferSource() { return { connect() {}, start(when) { starts.push(when); }, stop() {} }; }
+  };
+  try {
+    vm.runInThisContext(fs.readFileSync(path.join(JS, 'sound-studio.js'), 'utf8'), { filename: 'sound-studio.js' });
+    const Studio = vm.runInThisContext('SoundStudio');
+    const s = radioScript();
+    const store = PlayStore.open(PlayStore.memoryBackend());
+    await store.load();
+    let p = await store.create(s);
+    const own = await Studio.soundsFor(store).saveOwn({ name: 'Knock', samples: new Float32Array(48000).fill(0.3), sampleRate: 48000, from: 'recorded' });
+    const e = S.ensure(p, S.slotsOf(s, p)[0]); p = e.production;
+    const added = S.addSound(p, s, e.id, { own: own.id, name: 'Knock' });
+    const play = Studio.liveCues(store, added.production, s)([]);
+    const hear = async (over) => {
+      const x = { ...added.production.sound.slots[0].sounds[0], fadeInMs: 200, ...over };
+      starts.length = 0; ramps.length = 0;
+      ok(await play.start({ sound: x }), 'the cue plays');
+      return [starts, ramps.map(r => [r[0], r[2]])];
+    };
+    eq(await hear({ startMs: 500 }), [[10.5], [['set', 10.5], ['ramp', 10.7]]], 'half a second late, fade-in from there');
+    eq((await hear({ startMs: -500 }))[0], [10], 'a negative Start starts now');
+  } finally { [globalThis.AudioContext, globalThis.ReaderCore] = before; }
+});
+
 // MEASURES (feature): a search or category on the sound board shows the one quoted recipe that answers it, with author, book, year, and pages, and none otherwise
 // IF RED (2): hold the merge; a person would see the wrong recipe, a stray one, or none
 // SEEN RED: js/sound-core.js: `const asked = q.length ? q : wordsOf(categoryTitle);` -> `const asked = q.concat(wordsOf(categoryTitle));`
