@@ -1,19 +1,22 @@
 # Reads Play's bundle-level requirements from the real release bundle (tools/bundle_audit.py): 16 KB ELF alignment,
 # ABIs, no AD_ID, the permission list, size. The bundle is built here with a throwaway keystore made on the runner,
-# never the upload key, so any branch can run it. It proves the artifact's contents, not its signature or what Play
+# never the upload key, so any pull request can run it. It proves the artifact's contents, not its signature or what Play
 # does with it after upload. A run is green only if the audit found native libraries and every check passed.
 name: Bundle audit
 
 on:
-  push:
-    branches: ['**']
-    paths:
+  # Not on every branch: unfinished work runs its checks where it is written (docs/BEFORE-YOU-PUSH.md).
+  pull_request:
+    paths: &paths
       - 'android/**'
       - 'assets/**'
       - 'AppVersion.xcconfig'
       - 'tools/bundle_audit.py'
       - 'tools/test_bundle_audit.py'
       - '.github/workflows/bundle-audit.yml'
+  push:
+    branches: [main]
+    paths: *paths
   workflow_dispatch:
 
 concurrency:

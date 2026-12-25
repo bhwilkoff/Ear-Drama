@@ -1,0 +1,113 @@
+{
+  "pip": [
+    "pyyaml",
+    "pillow"
+  ],
+  "checks": [
+    {
+      "name": "No secrets",
+      "workflow": "secrets-check.yml",
+      "run": "python3 tools/test_no_secrets.py"
+    },
+    {
+      "name": "Press page",
+      "workflow": "press.yml",
+      "run": "python3 tools/test_press_page.py"
+    },
+    {
+      "name": "Web tests",
+      "workflow": "tests.yml",
+      "needs": [
+        "node"
+      ],
+      "run": "bash tools/test_web.sh && for t in js_null_children us_english radio_parity part_states_parity make_words radio_honesty; do python3 tools/test_$t.py || exit 1; done"
+    },
+    {
+      "name": "Catalog tests",
+      "workflow": "tests.yml",
+      "run": "bash catalog/tests/run_all.sh"
+    },
+    {
+      "name": "Every tools test",
+      "workflow": "tests.yml",
+      "needs": [
+        "node",
+        "python:yaml",
+        "python:PIL"
+      ],
+      "minutes": 15,
+      "run": "bash tools/run_tools_tests.sh"
+    },
+    {
+      "name": "Design tokens",
+      "workflow": "design-tokens.yml",
+      "needs": [
+        "node"
+      ],
+      "run": "node tools/test_design_tokens.mjs"
+    },
+    {
+      "name": "Worker tests",
+      "workflow": "worker-test.yml",
+      "needs": [
+        "npm"
+      ],
+      "minutes": 10,
+      "run": "python3 tools/test_consent_policy.py --self-test && python3 tools/test_consent_policy.py && cd worker && npm ci --no-audit --no-fund --silent && npm test"
+    },
+    {
+      "name": "Bundle audit rules",
+      "workflow": "bundle-audit.yml",
+      "run": "python3 tools/test_bundle_audit.py"
+    },
+    {
+      "name": "Apple design rules",
+      "workflow": "apple-design-rules.yml",
+      "run": "python3 tools/test_apple_design_rules.py && python3 tools/test_built_info_plist.py --source && python3 tools/test_no_model_in_bundle.py"
+    },
+    {
+      "name": "Android compiles",
+      "workflow": "android-build.yml",
+      "needs": [
+        "java",
+        "android-sdk"
+      ],
+      "heavy": true,
+      "minutes": 30,
+      "run": "python3 tools/test_version_contract.py && python3 tools/set_app_identity.py --check && cd android && ./gradlew :app:compileDebugKotlin :app:compileDebugUnitTestKotlin --no-daemon --max-workers=3 --quiet"
+    },
+    {
+      "name": "Android tests",
+      "workflow": "android-build.yml",
+      "needs": [
+        "java",
+        "android-sdk"
+      ],
+      "heavy": true,
+      "minutes": 30,
+      "run": "cd android && ./gradlew :app:testDebugUnitTest --no-daemon --max-workers=3 --quiet"
+    },
+    {
+      "name": "iPhone, Mac, and Apple TV compile",
+      "workflow": "apple-build.yml",
+      "needs": [
+        "mac",
+        "xcodebuild",
+        "xcodegen"
+      ],
+      "heavy": true,
+      "minutes": 40,
+      "run": "bash tools/apple_compiles.sh"
+    }
+  ],
+  "github_only": {
+    "android-build.yml": "Lint, the planted mistakes, and the app's size take 20 minutes more here. The compile and tests run here.",
+    "android-radio-check.yml": "It draws the radio frames and plants mistakes. The same tests run here in the Android check.",
+    "android-read-frames.yml": "It draws the reading frames. The same tests run here in the Android check.",
+    "bundle-audit.yml": "It builds the release bundle with a throwaway key. Its own rules are tested here.",
+    "apple-plays-check.yml": "It runs a test host that takes the screen, and 56 planted mistakes. The code compiles here first.",
+    "apple-radio-check.yml": "It runs a test host that takes the screen. The code compiles here first.",
+    "web-fit.yml": "All its gates take over an hour. Run the ones you touched: python3 tools/web_fit_all.py --only home,class --widths 375.",
+    "site-deploy.yml": "It publishes the site after a merge. The web tests it repeats run here."
+  }
+}
