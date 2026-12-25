@@ -352,6 +352,14 @@ macOS-DESIGN §4.7, ANDROID-DESIGN §4.17; tvOS-DESIGN §4.13 is a read-along pa
      speaker's emphasis and is drawn as said.
    - **A stage direction**: an indented, quieter italic paragraph, its enclosing brackets not
      drawn; a part it names in capitals drawn in that part's hue, upright.
+   - **A distance or radio cue** (BIBLE C1: distance is acted, not dialed): a `mic` piece, or a
+     direction inside a speech, whose whole text (case, brackets and periods folded, a hyphen as a
+     space) is one of: off, off mike, off mic, off stage, within, coming in, fading on,
+     approaching, going off, fading, fading off, filter, on phone, telephone. It is drawn as that
+     parenthesis with the platform's microphone glyph, muted, before it; the script's words are
+     not changed and nothing is stored. Any other direction, "(Without looking up.)" or "off"
+     inside a longer one included, is drawn as before. The page never says what to do; the studio
+     does (§2.9 rule 6a). Golden cases: `catalog/tests/golden/mic_acts.json`.
    - **The sound lane**: a sound piece, or an aside beginning "sound of", "noise of" or "music",
      is its own row inside the speech: a speaker glyph and the cue in L5 capitals on a quiet
      block; the words continue after it without repeating the name.
@@ -413,7 +421,10 @@ Q8, Q12 (answered (a) each). Each platform's design doc says the idiom (WEB-DESI
    one is used again at its next pitch. A part without one is cast as before. A person's own
    choice always wins; a register is never written into a cast and never shown: people read any
    part. When voices run out the list starts again at the next pitch (1.0, 0.86, 1.14, 0.93,
-   1.07), so two parts on one voice can be told apart. "Recast all" returns every part to its
+   1.07), so two parts on one voice can be told apart. **Two parts, two voices** (BIBLE C2): once
+   every voice a part could take is in use, it takes the one whose parts speak in the fewest of its
+   scenes (the reader's sections), ties by the order above, so a voice is not doubled inside a scene
+   while another choice exists. A register still comes first. "Recast all" returns every part to its
    Default. Golden-tested on every stack (`catalog/tests/golden/voice_register_cast.json`): the
    same voice list and registers give the same cast, and renaming every part changes nothing.
 5. **Every choice is overridable**: a part's voice, speed and pitch, at any time, from the
@@ -622,6 +633,12 @@ three modes) is unchanged in what the engine does; this section is where it happ
    (2026-11-15, F2) is the panel's Listen from here, one tap from the page on every width:
    a play icon that becomes Stop while it plays, disabled while a cue, the microphone or a run is
    on; any record press stops it first.
+6a. **The act for a distance cue** (BIBLE C1): when the current line, mine, holds one of §2.7's
+   distance cues, the status row also says what to do, in ink: "Step back." (off, off mike, off
+   mic, off stage, within), "Come in as you speak." (coming in, fading on, approaching), or "Move
+   off as you speak." (going off, fading, fading off). Filter, on phone, and telephone say
+   nothing. The row shows it while waiting, during the cue, and while recording; the first such
+   cue in the line wins. It appears nowhere else.
 7. **Wide: the script on one side, the studio on the other.** When the reader has 860 pt (px,
    dp) or more, the studio's panel stands beside the script: the current line's take list, the
    cast with each part's voice (§2.8's chips and picker), or, for a part another member holds in a shared production, that person's chosen name in place of the chip, **Listen through from
@@ -1019,6 +1036,21 @@ The owner, 2026-12-18, chose *"Recorded state + share-sized file"*. Audit: M10; 
    that way is never recorded as current.
 10. **A class.** The finished block is the teacher's device's (the receiver holds the takes, §12.5), for a class
     of any age; an under-13 class has Share and Save a copy and never Publish (§12.10 item 5).
+
+11. **The file carries its credits** (bible B6, C15; 2026-12-25). `creditsOf(production, script)`, one function
+    per platform, reads data only: the production's title; the script's authors ("Attributed to" when the record
+    says so); the parts that have a usable human take in the mix, in the order each first speaks in the
+    recorded range, stage directions included; then **Sound**, whoever performed a sound cue or a sound board
+    sound. A part heard in a device voice is not listed, and neither is a pack or own-file sound. The tags:
+    **title** the production's title; **artist** the performers' names, once each, in that order, else the
+    author's ("Attributed to {name}" when attributed); **comment** "By {author}" (or "Attributed to {author}"),
+    then "{part}: {name}" for each named part, then "Sound: {name}", joined by "; ". A field with nothing to say
+    is left out. M4A carries them as `moov/udta/meta/ilst` atoms (`©nam`, `©ART`, `©cmt`), keeping whatever else the
+    encoder wrote there (Apple's gapless count, `iTunSMPB`), Ogg as Vorbis
+    comments (`TITLE`, `ARTIST`, `COMMENT`); WAV carries none. **A class's file carries the title and author
+    only** (§12.12): a production from a class room, a seat's, or the Worker's class production names no
+    seat, and a room production whose kind was not kept counts as a class's. Cases:
+    `catalog/tests/golden/credits.json`.
 
 ### §2.15 The words (Decisions 098 and 100; binding on every platform)
 
@@ -1889,6 +1921,10 @@ The owner's answers in §9 hold on the server, word for word:
   `licenseurl`, `mediatype` audio. A job is `queued`, then `uploading`, then
   `published` (with the item's URL) or `failed` (with the reason); the record's
   `archive` carries `status`, `url`, and `reason`.
+- **The order of credits on a finished ear drama's page** (bible B6, 2026-12-25): the author first
+  ("Author", or "Attributed to"), from the script's record; then the parts in the order they first speak
+  (the listing's order); **Sound** last. The archive.org item's `credits` field keeps the cast sheet's order.
+  Director is not listed (an open owner question).
 - **Replace or remove a published take** (P12, owner 2026-10-29). A performer
   uploads a new take for a line of theirs on the item, at the current
   consent, and the Worker overwrites that line's file; or removes it, and the
@@ -2306,9 +2342,17 @@ is locked); a seat it already holds keeps working.
 A **class production** is visible to the class's seats without an invite and to nobody
 else. The **casting board** lists parts largest first with facts from the script (lines,
 words, scenes, the longest speech) and totals per seat; **Fill evenly** is a deterministic
-proposal the teacher accepts, edits or ignores; a large part can be **split by scene**, a
+proposal the teacher accepts, edits or ignores (a split part reads "Split · Ann, Bo", and each
+scene range is named by the play's own heading, "Opening" before the first: never a line id, and
+never a count of the part's own scenes); a large part can be **split by scene**, a
 seat can **double** small parts; when names outnumber parts the board says how many have no lines before Save and offers **Share lines**, which cuts parts into runs of lines by the script's own numbers. The app never suggests who should read what and never
-labels a reader's level. Parts the teacher assigns record at once, as every part now does
+labels a reader's level. **Two parts, one person** (BIBLE C2; every cast sheet and the casting
+board): a part whose holder already has another that speaks in one of its scenes says "Both speak
+in Act II, Scene 1." (the first such scene, then ", and 2 more" if there are others), in muted
+caption text beside the second part in cast order. A fact only: nothing is blocked or suggested. It
+is silent on a script with one scene and for a holder of every speaking part; a seat's share of a
+split part counts only its own lines. On one device, a name typed at Take part is its holder
+(golden `catalog/tests/golden/shared_scenes.json`). Parts the teacher assigns record at once, as every part now does
 (Decision 098; *replaced* 2026-12-18: "elsewhere the one-part relay (C7) stays"). A seat
 holds what it was cast and has no Take part, Put down or Leave silent: the casting board
 is where a part changes hands, and its takes stay when it does (E17). A seat's part reads

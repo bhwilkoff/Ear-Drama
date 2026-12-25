@@ -216,6 +216,7 @@ const VoiceCast = (() => {
     const uses = voices.map(() => 0);
     const pitched = voices.map(() => []);
     const kinds = voices.map(kindOf);
+    const heard = voices.map(() => new Set());
     let last = null;
     const least = (idx) => idx.reduce((m, i) => (uses[i] < uses[m] ? i : m), idx[0]);
     for (const part of parts) {
@@ -224,14 +225,23 @@ const VoiceCast = (() => {
       if (!voices.length) continue;
       const want = part && (part.register === 'high' || part.register === 'low') ? part.register : null;
       const all = voices.map((_, i) => i);
+      const scenes = [...((part && part.scenes) || [])];
+      // Once every voice a part could take is in use: the voice whose parts share the fewest scenes with it (BIBLE C2).
+      const clear = (idx) => {
+        if (idx.some(i => !uses[i])) return idx;
+        const n = idx.map(i => scenes.filter(s => heard[i].has(s)).length);
+        const low = Math.min(...n);
+        return idx.filter((_, j) => n[j] === low);
+      };
       let k;
       if (want) {
         const mine = all.filter(i => kinds[i] === want);
         const none = all.filter(i => kinds[i] === null);
-        k = least(mine.length ? mine : none.length ? none : all);
+        k = least(clear(mine.length ? mine : none.length ? none : all));
       } else {
-        const min = Math.min(...uses);
-        const pool = all.filter(i => uses[i] === min);
+        const free = clear(all);
+        const min = Math.min(...free.map(i => uses[i]));
+        const pool = free.filter(i => uses[i] === min);
         k = pool[0];
         if (last) { const j = pool.find(i => kinds[i] && kinds[i] !== last); if (j !== undefined) k = j; }
       }
@@ -239,6 +249,7 @@ const VoiceCast = (() => {
       const pitch = order.find(p => !pitched[k].includes(p)) ?? PITCHES[pitched[k].length % PITCHES.length];
       pitched[k].push(pitch);
       uses[k] += 1;
+      scenes.forEach(s => heard[k].add(s));
       if (kinds[k]) last = kinds[k];
       out[id] = entryOf(voices[k], pitch, rate);
     }

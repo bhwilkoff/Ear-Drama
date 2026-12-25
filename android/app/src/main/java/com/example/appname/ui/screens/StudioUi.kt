@@ -114,6 +114,7 @@ import com.example.appname.plays.Relay
 import com.example.appname.plays.StandInAudio
 import com.example.appname.plays.StandInVoice
 import com.example.appname.plays.StudioController
+import com.example.appname.plays.ScriptReading
 import com.example.appname.plays.StudioCore
 import com.example.appname.plays.KokoroStandIn
 import com.example.appname.plays.SystemStandInVoice
@@ -541,6 +542,11 @@ private fun StudioStatus(model: StudioModel, phase: Phase, mode: Mode, running: 
     }
     LaunchedEffect(phase) { if (!listening) model.announcing = false }
     val notice by session.notice.collectAsState()
+    // What my current line's distance cue asks (PLAYS-DESIGN §2.9 rule 6a), in ink.
+    val act = model.script.lines.firstOrNull { it.id == current }?.let(ScriptReading::lineAct)
+    val actText: @Composable () -> Unit = {
+        if (act != null) Text(act, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+    }
     Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S3.dp)) {
         when {
             phase is Phase.Failed -> Text(phase.message, style = MaterialTheme.typography.bodySmall, color = AppSemantics.colors.error)
@@ -555,6 +561,7 @@ private fun StudioStatus(model: StudioModel, phase: Phase, mode: Mode, running: 
                     modifier = Modifier.semantics { contentDescription = "Recording ${clock(seconds)}" },
                 )
                 LevelMeter(levels.toList(), record, Modifier.weight(1f))
+                actText()
             }
             phase is Phase.Cue -> {
                 val line = model.script.lines.firstOrNull { it.id == phase.lineID }
@@ -564,6 +571,7 @@ private fun StudioStatus(model: StudioModel, phase: Phase, mode: Mode, running: 
                     color = hue ?: MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 if (phase.deviceVoice) Text("Device voice", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                actText()
             }
             else -> {
                 val place = model.studio.place
@@ -583,6 +591,7 @@ private fun StudioStatus(model: StudioModel, phase: Phase, mode: Mode, running: 
                 } else {
                     Text("Line ${place.first} of ${place.second}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                actText()
                 val state = current?.let { model.studio.lineState(it) }
                 // Run through's round control runs on from here; a line gone back to is re-taken alone.
                 if (mode == Mode.Run && !running && current != null && state != null && state.state != StudioCore.LineState.Kind.None) {

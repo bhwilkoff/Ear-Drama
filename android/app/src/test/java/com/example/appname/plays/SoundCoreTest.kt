@@ -371,4 +371,38 @@ class SoundCoreTest {
         assertEquals(1, SoundCore.cuesUsing(listOf(a, b), "gate"))
         assertEquals(0, SoundCore.cuesUsing(listOf(base), "owl"))
     }
+
+    // Make it yourself (bible B7). NOT YET SEEN RED: this machine could not run the break; the line below is the one to make.
+    // MEASURES (feature): a search or category on the sound board shows the one quoted recipe that answers it, with author, book, year, and pages, and none otherwise
+    // IF RED (2): hold the merge; a person would see the wrong recipe, a stray one, or none
+    // SEEN RED: android/app/src/main/java/com/example/appname/plays/SoundCore.kt: `wordsOf(query).ifEmpty { wordsOf(categoryTitle) }` -> `wordsOf(query) + wordsOf(categoryTitle)`
+    @Test fun aSearchOrACategoryAsksForOnePassage() {
+        val w = CraftWords.decode(File("../../catalog/plays/craft-words.json").readText())
+        fun id(q: String, c: String? = null) = SoundCore.passageFor(w, q, c)?.id
+        assertEquals("hooves", id("horse"))
+        assertEquals("hooves", id("Horses"))
+        assertNull(id("zebra"))
+        assertNull(id("zebra", "Footsteps"))
+        assertEquals("footsteps", id("", "Footsteps"))
+        assertEquals("fire", id("", "Fire and shots"))
+        assertEquals("snow", id("snow steps"))
+        assertNull(id(""))
+        assertNull(id("", "Doors"))
+        assertEquals(
+            "John S. Carlile, Production and Direction of Radio Programs, 1939, pp. 316–317",
+            SoundCore.citation(w.passages.first { it.id == "hooves" }, w),
+        )
+    }
+
+    // MEASURES (feature): a cue the sounds cannot answer but a recipe can opens the search on that word, so the recipe shows without typing
+    // IF RED (2): hold the merge; a "horses galloping" cue would open on the whole library with no recipe
+    // SEEN RED: android/app/src/main/java/com/example/appname/plays/SoundCore.kt: `?.let { return it }` -> ``
+    @Test fun `a cue a recipe answers seeds the search`() {
+        val w = CraftWords.decode(File("../../catalog/plays/craft-words.json").readText())
+        val cues = SoundCore.readManifest(manifest(row("thunder-close"))).cues
+        assertEquals("horse", SoundCore.seedQuery("Horses galloping", cues, w))
+        assertEquals("thunder", SoundCore.seedQuery("Horses in the thunder", cues, w))
+        assertEquals("", SoundCore.seedQuery("All bow low", cues, w))
+        assertEquals("", SoundCore.seedQuery("Horses galloping", emptyList(), w))
+    }
 }

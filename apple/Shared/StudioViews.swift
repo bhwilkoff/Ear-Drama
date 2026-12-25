@@ -509,6 +509,14 @@ private struct StudioStatus: View {
     let model: StudioModel
     var compact: Bool
 
+    /// What my current line's distance cue asks (PLAYS-DESIGN §2.9 rule 6a), in ink.
+    @ViewBuilder private var act: some View {
+        if let line = model.script.lines.first(where: { $0.id == model.studio.current }), let words = ScriptReading.lineAct(line) {
+            Text(verbatim: words).font(TypeRamp.bodyStrong).foregroundStyle(Color.brandText)
+                .fixedSize().accessibilityIdentifier("studio-act")
+        }
+    }
+
     var body: some View {
         let session = model.session
         Group {
@@ -525,6 +533,7 @@ private struct StudioStatus: View {
                         Text("Recording")
                     }
                     StudioMeter(levels: session.levels)
+                    act
                 }
                 .font(TypeRamp.bodyStrong)
                 .foregroundStyle(StudioPalette.record)
@@ -538,6 +547,7 @@ private struct StudioStatus: View {
                         .font(TypeRamp.bodyStrong)
                         .foregroundStyle(line.flatMap { Color.genre(model.script.partHue($0.part)) } ?? Color.brandText)
                     if deviceVoice { Text("Device voice").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted) }
+                    act
                     Spacer(minLength: 0)
                 }
                 .accessibilityElement(children: .combine)
@@ -556,6 +566,7 @@ private struct StudioStatus: View {
                             .font(TypeRamp.tabular).foregroundStyle(Color.brandTextMuted)
                             .accessibilityIdentifier("studio-place")
                     }
+                    act
                     Spacer(minLength: 0)
                     if session.mode == .run, session.run == nil, let state, state.state != .none, let line = model.studio.current {
                         Button { model.again(line) } label: {

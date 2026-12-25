@@ -88,7 +88,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
   looping bed. The Android `calm-prelude` case pins today's behavior and changes. The mix golden does not.
 - **Platforms:** all that record. **Owner ruling:** no.
 
-**B2. Add a script reads the cues people write. Confirmed defect. S.** *State: built 2026-12-25, not yet integrated*
+**B2. Add a script reads the cues people write. Confirmed defect. S.** *State: built, 1.3.19*
 - **A person notices:** pasting a radio script with `FX: DOOR OPENS` or `GRAMS: THEME UP` gives sound
   cues. Today it gives two characters named FX and GRAMS.
 - **Craft:** C12, [writing §1.2](../bible/04-writing-directing.md#12-radio-script-layout-then-and-now).
@@ -104,7 +104,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
   and one cue.
 - **Platforms:** all that record. **Owner ruling:** no.
 
-**B3. Two wrong facts. Confirmed defects. S.** *State: built 2026-12-25, not yet integrated*
+**B3. Two wrong facts. Confirmed defects. S.** *State: built, 1.3.19*
 - **A person notices:** on Android the episode's date reads "Tuesday, May 25, 1943," as it does on the web
   and Apple. The support page stops telling Android users something out of date.
 - **Craft:** C16. A weekday turns a date into a night.
@@ -139,7 +139,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
   take gives too quiet, a normal one and a quiet sound cue give nothing.
 - **Platforms:** all that record, and the class seat. **Owner ruling:** no.
 
-**B5. Distance is something you do. M. After B2.** *State: built, 1.3.19*
+**B5. Distance is something you do. M. After B2.** *State: built, 1.3.20*
 - **A person notices:** "(off)" and "(within)" in a speech look like a performance cue, not a stray word.
   On my own line the studio adds what to do: "Step back."
 - **Craft:** C1, [voice §1.1](../bible/02-voice.md#11-one-microphone-many-actors).
@@ -159,7 +159,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
   above, "(Without looking up.)" giving nothing, and "off" inside a longer direction giving nothing.
 - **Platforms:** all that record. **Owner ruling:** no. The mix effect is question 1.
 
-**B6. Credits, on the page and in the file. M.** *State: built, 1.3.19*
+**B6. Credits, on the page and in the file. M.** *State: built, 1.3.20*
 - **A person notices:** a finished ear drama lists its author, its parts in the order they first speak,
   and who made the sound. A copy sent to a friend shows the title and names in any music player.
 - **Craft:** C15, [writing §1.5](../bible/04-writing-directing.md#15-roles-and-credits).
@@ -181,7 +181,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
   listed only with consent.
 - **Platforms:** all that record. TVs show the longer credits. **Owner ruling:** no.
 
-**B7. Make it yourself. M.** *State: open*
+**B7. Make it yourself. M.** *State: built, not yet released*
 - **A person notices:** searching the sound board for "horse" finds no hoofbeats, and shows how a 1939
   sound man made them with coconut shells, with the book and year, beside the Record button.
 - **Craft:** C6, [sound §1.3](../bible/03-sound.md#13-how-each-classic-effect-was-made). It teaches the
@@ -202,7 +202,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
   quoting a renewed book fails. Each client: "horse" returns the hooves passage, "zebra" returns none.
 - **Platforms:** all that record. **Owner ruling:** no.
 
-**B8. The words in this script. M. After B7.** *State: open*
+**B8. The words in this script. M. After B7.** *State: building*
 - **A person notices:** Contents gains **Words**, listing only the stage and radio words this script uses,
   each with a meaning from 1913 or 1946. Selecting "exeunt" offers **Meaning**.
 - **Craft:** C13, [writing §1.3](../bible/04-writing-directing.md#13-stage-script-words-a-play-reader-meets).
@@ -220,7 +220,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
   character saying "exit" does not, and a script with none gives an empty list.
 - **Platforms:** all with the reader (web, iPhone, iPad, Mac, Android). **Owner ruling:** no.
 
-**B9. Two parts, two voices. M.** *State: open*
+**B9. Two parts, two voices. M.** *State: built, not yet released*
 - **A person notices:** holding a second part that speaks in a scene with the first shows "Both speak in
   Act II, Scene 1." Device voices stop doubling up inside a scene when another choice exists.
 - **Craft:** C2, [voice §1.7](../bible/02-voice.md#17-character-voices-doubling-narrating-accents).
@@ -236,7 +236,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
   two scenes give no shared voice inside a scene where that is possible. Existing cases stay the same.
 - **Platforms:** all that record. **Owner ruling:** no.
 
-**B10. Establish the place. M.** *State: open*
+**B10. Establish the place. M.** *State: building*
 - **A person notices:** a bed can play alone for two, three, or four seconds before the first line, so
   the storm is heard before anyone speaks.
 - **Craft:** C7, [sound §1.5](../bible/03-sound.md#15-ambience-walla-spot-effects-and-layering).
@@ -255,7 +255,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
 - **Platforms:** all that record. **Owner ruling:** not for Establish. The duck's depth is question 2; do
   not change it here.
 
-**B11. Broadcast facts, in the data. M. Pipeline only.** *State: open*
+**B11. Broadcast facts, in the data. M. Pipeline only.** *State: built, not yet released*
 - **A person notices:** nothing until B12.
 - **Craft:** C16, [history §3.1](../bible/01-history.md#31-derived-from-data-no-writing-needed).
 - **Build:** for each episode, `air_time` ("20:00", Eastern), `air_minutes`, and `sustaining`, only when
@@ -311,7 +311,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
   that a chip followed by typing sends both.
 - **Platforms:** all that record. **Owner ruling:** no.
 
-**B14. Hide names. S.** *State: open*
+**B14. Hide names. S.** *State: built, not yet released*
 - **A person notices:** a **Hide names** switch on the sound board. Rows read "Sound 1," "Sound 2"; play
   one, say what it is, then show its name. A class can do it from one screen.
 - **Craft:** C11, [sound §1.7](../bible/03-sound.md#17-how-a-listener-reads-a-sound).
@@ -378,7 +378,11 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
 
 ## Ticks
 
-- 2026-12-25 8:55 AM: B1 to B4 built by three Sonnet builders, integrating as 1.3.19. Found on the way and fixed: live listen ducked music less than the export; a compiler warning. Found and queued as F2 (before B5): Android live listen never stops a looping Under sound; Apple exports unbedded ambience in the music lane; Apple and Android live listen skip loudness normalization.
+- 2026-12-25 8:40 AM: B1 to B4 built by three Sonnet builders, integrating as 1.3.19. Found on the way and fixed: live listen ducked music less than the export; a compiler warning. Found and queued as F2 (before B5): Android live listen never stops a looping Under sound; Apple exports unbedded ambience in the music lane; Apple and Android live listen skip loudness normalization.
+
+- 2026-12-25 10:40 AM: 1.3.19 (B1 to B4) in pull request #75; its layout gate caught a stale expected example and a date the calendar lacks (1939-02-29), both fixed. 1.3.20 (live-listen fixes, B5, B6) assembled. Seen while building B6, not fixed: published credits keep cast-sheet order, not speaking order; sound-board performances are not uploaded, so published credits omit those performers; no bundled castable script has a sound cue.
+
+- 2026-12-25 11:35 AM: B7, B9, and B11 on bible/batch-3; local checks pass for B7 and B9. Before B12 shows an hour: confirm `program_runs` times are Eastern (B11 took that from BIBLE and did not verify it). Seen by B11: sponsors carry into later runs in `program_runs`; "C. I. A." as a sponsor on Hello Americans; a Big Town title shows raw upload notes.
 
 ## Questions for the owner
 Every batch above can be built without these answers.

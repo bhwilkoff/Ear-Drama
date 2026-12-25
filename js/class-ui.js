@@ -640,7 +640,14 @@ const ClassUI = (() => {
           ondragstart: (e) => { e.dataTransfer.setData('text/plain', s.id); e.dataTransfer.effectAllowed = 'move'; } },
           h.el('span', { class: 'body-strong' }, s.label), h.el('span', { class: 'caption tabular' }, `${lines(t.lines)} · ${words(t.words)}`));
       }));
+      // A seat holding two parts, by the lines each of its assignments covers (BIBLE C2).
+      const holds = ordered.flatMap((p) => seats.map((s) => {
+        const mineLines = assignments.filter((a) => a.part === p.id && a.seat === s.id).flatMap((a) => R.covered(cast, a));
+        return mineLines.length ? { part: p.id, holder: s.id, lines: mineLines } : null;
+      }).filter(Boolean));
+      const doubled = C.doubledFacts(script, holds);
       rows.replaceChildren(...ordered.map((p) => {
+        const both = (doubled.find((d) => d.part === p.id) || {}).line;
         const mine = assignments.filter((a) => a.part === p.id);
         const splitUp = mine.length > 1 || (mine.length === 1 && (mine[0].from || mine[0].to));
         const sel = h.el('select', { class: 'field-input cb-sel', 'aria-label': `Seat for ${p.title}` },
@@ -657,7 +664,8 @@ const ClassUI = (() => {
           ondrop: (e) => { e.preventDefault(); e.currentTarget.classList.remove('cb-over'); const sid = e.dataTransfer.getData('text/plain'); if (seats.some((s) => s.id === sid)) assignWhole(p.id, sid); } },
           h.el('div', { class: 'cb-part-main' },
             h.el('span', { class: 'body-strong cb-name', dataset: { hue: C.partHue(script, p.id) || 'none' } }, p.title),
-            h.el('span', { class: 'caption tabular' }, factLine)),
+            h.el('span', { class: 'caption tabular' }, factLine),
+            both ? h.el('span', { class: 'caption cb-both' }, both) : null),
           h.el('div', { class: 'cb-part-acts' }, sel, splitBtn));
       }));
       paintOne(save);

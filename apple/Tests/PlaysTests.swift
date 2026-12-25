@@ -616,7 +616,8 @@ private final class FakeSpeaker: ListenSpeaker {
 
 private final class FakeTakePlayer: ListenTakePlayer {
     private(set) var played: [URL] = []
-    func play(_ url: URL) async { played.append(url) }
+    private(set) var gains: [Float] = []
+    func play(_ url: URL, gain: Float) async { played.append(url); gains.append(gain) }
     func stop() {}
 }
 
@@ -680,6 +681,24 @@ struct ListenPlanTests {
         stopping.onSpeak = { stopped.stop() }
         await stopped.run(Relay.listenPlan(recorded, script)) { store.takeURL(recorded, $0) }
         #expect(stopping.spoken.count == 1, "Stop ends the listen-through")
+
+        // MEASURES (function): a quiet take is heard in the live listen at the level it has in the exported ear drama
+        // SEEN RED: apple/Core/Plays/LiveListen.swift: `gain: MixTimeline.gain(loudness: take.loudness, peak: take.peak)` -> `gain: 1`
+        var quiet = recorded
+        quiet.takes = [Take(id: "t3", lineID: "L0003", part: .role("MOLLY"), file: file, created: .now, frames: 4_800,
+                            sampleRate: 48_000, capture: .direct, heard: [:], loudness: -26, peak: 0.2, bleed: false)]
+        let loud = FakeTakePlayer()
+        let second = LiveListenThrough(speaker: FakeSpeaker(), player: loud)
+        await second.run(Relay.listenPlan(quiet, script)) { store.takeURL(quiet, $0) }
+        #expect(loud.gains == [MixTimeline.gain(loudness: -26, peak: 0.2)])
+        #expect(loud.gains.first.map { $0 > 3 && $0 < 3.3 } == true, "ten decibels up, to -16 LUFS")
+
+        // AVAudioPlayer's volume stops at 1: the boost has to be in the samples it is given.
+        let url = store.takeURL(recorded, recorded.take("t3")!)
+        let data = try #require(SystemTakePlayer.scaled(url, by: 3))
+        let was = try TakeAudio.read(url).samples.map(abs).max() ?? 0
+        let now = data.dropFirst(44).withUnsafeBytes { $0.bindMemory(to: Int16.self).map { abs(Float($0) / 32_767) }.max() } ?? 0
+        #expect(abs(now - min(1, was * 3)) < 0.01)
     }
 }
 

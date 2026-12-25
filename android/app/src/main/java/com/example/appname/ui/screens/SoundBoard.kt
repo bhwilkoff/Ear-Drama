@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Switch
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -45,6 +47,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -52,8 +55,10 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.appname.plays.CraftWords
 import com.example.appname.plays.OwnSounds
 import com.example.appname.plays.SoundCore
 import com.example.appname.plays.SoundCue
@@ -107,6 +112,7 @@ data class BoardModel(
     val hearing: Boolean = false,
     val canHear: Boolean = true,
     val ownDenied: Boolean = false,
+    val craft: CraftWords? = null,
 )
 
 class BoardActions(
@@ -140,14 +146,34 @@ private fun secondsWords(ms: Double) = if (ms == 0.0) "0 s" else String.format(j
 fun SoundBoard(model: BoardModel, act: BoardActions, modifier: Modifier = Modifier) {
     val pack = model.pack
     val absent = pack is PackUi.Absent
-    val mineOn = model.category == MINE || absent
-    val hasQuery = model.query.isNotBlank()
-    val results = remember(pack, model.query, model.category) {
-        if (pack is PackUi.Ready && !mineOn) SoundCore.search(pack.cues, model.query, model.category) else emptyList()
+    // Hide names (bible B14): a view state of this board, off each time it opens, never stored or scored.
+    var hide by remember { mutableStateOf(false) }
+    var shown by remember { mutableStateOf(setOf<String>()) }
+    val mineOn = !hide && (model.category == MINE || absent)
+    val hasQuery = !hide && model.query.isNotBlank()
+    val results = remember(pack, model.query, model.category, hide) {
+        when {
+            pack !is PackUi.Ready || mineOn -> emptyList()
+            // Hidden, the library is the whole pack in its order: a search or a chip would name what it holds.
+            hide -> pack.categories.flatMap { cat -> pack.cues.filter { it.category == cat.id } }
+            else -> SoundCore.search(pack.cues, model.query, model.category)
+        }
     }
-    val mine = remember(model.mine, model.query, mineOn) {
-        if (mineOn || hasQuery) SoundCore.searchMine(model.mine, model.query) { it.name } else emptyList()
+    val mine = remember(model.mine, model.query, mineOn, hide) {
+        when {
+            hide -> model.mine
+            mineOn || hasQuery -> SoundCore.searchMine(model.mine, model.query) { it.name }
+            else -> emptyList()
+        }
     }
+    val numbers = remember(pack, model.mine) {
+        val ready = pack as? PackUi.Ready
+        SoundCore.hiddenOrder(ready?.cues.orEmpty(), ready?.categories.orEmpty(), model.mine.map { it.id })
+    }
+    fun masked(key: String) = hide && key !in shown
+    // Make it yourself (bible B7): at most one quoted passage, only where the search or the category asks for it.
+    val title = (pack as? PackUi.Ready)?.categories?.firstOrNull { it.id == model.category }?.title
+    val how = remember(model.craft, model.query, title, hide) { if (hide) null else SoundCore.passageFor(model.craft, model.query, title) }
     LazyColumn(modifier.fillMaxWidth().heightIn(max = 720.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = Spacing.S6.dp)) {
         item(key = "slot") {
             Column(Modifier.padding(horizontal = Spacing.S4.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S1.dp)) {
@@ -163,13 +189,23 @@ fun SoundBoard(model: BoardModel, act: BoardActions, modifier: Modifier = Modifi
                 }
             }
         }
-        if (model.inCue.isNotEmpty()) {
+        if (model.inCue.isNotEmpty() && !hide) {
             item(key = "in-h") { BoardHeader("In this cue") }
             items(model.inCue, key = { "in-${it.id}" }) { row -> InCue(row, row.id == model.auditioning, act) }
             model.selected?.let { x -> item(key = "controls") { Controls(x, model, act) } }
         }
         item(key = "find-h") { BoardHeader(if (absent) "Your sounds" else "Sounds") }
-        if (!absent) item(key = "search") {
+        item(key = "hide") {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = Spacing.S4.dp)
+                    .toggleable(value = hide, role = Role.Switch) { hide = it; shown = emptySet() },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Hide names", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                Switch(checked = hide, onCheckedChange = null)
+            }
+        }
+        if (!absent && !hide) item(key = "search") {
             OutlinedTextField(
                 value = model.query, onValueChange = act.onQuery, singleLine = true,
                 label = { Text("Search sounds") },
@@ -177,7 +213,7 @@ fun SoundBoard(model: BoardModel, act: BoardActions, modifier: Modifier = Modifi
                 modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.S4.dp),
             )
         }
-        if (!absent) item(key = "chips") {
+        if (!absent && !hide) item(key = "chips") {
             FlowRow(Modifier.fillMaxWidth().padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp), horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
                 val cats = (pack as? PackUi.Ready)?.categories.orEmpty()
                 cats.forEach { c ->
@@ -196,16 +232,30 @@ fun SoundBoard(model: BoardModel, act: BoardActions, modifier: Modifier = Modifi
             }
             is PackUi.Ready -> {
                 val cat = pack.categories.firstOrNull { it.id == model.category }
-                if (cat != null && cat.id !in pack.here) item(key = "download") { CategoryHead(cat, pack, act) }
+                val heads = if (hide) pack.categories else listOfNotNull(cat)
+                heads.filter { it.id !in pack.here }.forEach { c -> item(key = "download-${c.id}") { CategoryHead(c, pack, act, hide) } }
                 items(results, key = { "r-${it.id}" }) { cue ->
                     val here = cue.category in pack.here
-                    PackResult(cue, here, cue.id in model.inCueIds, cue.id == model.auditioning, act)
+                    val key = "p:${cue.id}"
+                    val face = SoundCore.rowFace(cue.title, SoundCore.cueLine(cue), cue.ms, numbers[key] ?: 0, masked(key))
+                    if (masked(key)) HiddenRow(face, here, cue.id == model.auditioning, { act.onAudition(key) }) { shown = shown + key }
+                    else PackResult(cue, here, cue.id in model.inCueIds, cue.id == model.auditioning, act)
                 }
             }
             PackUi.Absent -> Unit
         }
-        if (mineOn) {
+        if (hide) {
+            items(mine, key = { "h-${it.id}" }) { s ->
+                val key = "o:${s.id}"
+                if (masked(key)) {
+                    HiddenRow(SoundCore.rowFace(s.name, "", s.seconds * 1000, numbers[key] ?: 0, true), true, s.id == model.auditioning, { act.onAudition(key) }) { shown = shown + key }
+                } else {
+                    MineRow(s, s.id in model.inCueIds, s.id == model.auditioning, act)
+                }
+            }
+        } else if (mineOn) {
             items(mine, key = { "m-${it.id}" }) { s -> MineRow(s, s.id in model.inCueIds, s.id == model.auditioning, act) }
+            if (how != null) item(key = "craft") { CraftPassage(how, model.craft!!, Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp)) }
             item(key = "mine-empty") {
                 if (mine.isEmpty() && !hasQuery) Text("No sounds of your own yet.", Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp), style = MaterialTheme.typography.bodyMedium)
             }
@@ -234,12 +284,28 @@ fun SoundBoard(model: BoardModel, act: BoardActions, modifier: Modifier = Modifi
             item(key = "none") {
                 Column(Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
                     Text("No sound called “${model.query.trim()}”.", style = MaterialTheme.typography.bodyMedium)
-                    OutlinedButton(onClick = act.onRecordIt, colors = wayColors()) { Text("Perform it") }
+                    if (how != null) CraftPassage(how, model.craft!!)
+                    OutlinedButton(onClick = act.onRecordIt, colors = wayColors()) { Text("Record it") }
                 }
             }
-        } else if (hasQuery) {
-            items(mine, key = { "q-${it.id}" }) { s -> MineRow(s, s.id in model.inCueIds, s.id == model.auditioning, act) }
+        } else {
+            if (hasQuery) items(mine, key = { "q-${it.id}" }) { s -> MineRow(s, s.id in model.inCueIds, s.id == model.auditioning, act) }
+            if (how != null) item(key = "craft") { CraftPassage(how, model.craft!!, Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp)) }
         }
+    }
+}
+
+/** The quoted words, then their source, which opens the page they are printed on. */
+@Composable
+private fun CraftPassage(p: CraftWords.Passage, craft: CraftWords, modifier: Modifier = Modifier) {
+    val uri = LocalUriHandler.current
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S1.dp)) {
+        Text(p.text, style = MaterialTheme.typography.bodyMedium)
+        Text(
+            SoundCore.citation(p, craft),
+            Modifier.clickable(role = Role.Button) { uri.openUri(p.image) }.heightIn(min = 48.dp),
+            style = MaterialTheme.typography.bodySmall, textDecoration = TextDecoration.Underline, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -349,12 +415,26 @@ private fun Fade(label: String, ms: Double, pick: (Int) -> Unit) {
     }
 }
 
+/** A row with its name hidden: audition, "Sound 2", its length, and Show name where Add stands. */
 @Composable
-private fun CategoryHead(cat: SoundCore.Category, pack: PackUi.Ready, act: BoardActions) {
+private fun HiddenRow(face: SoundCore.Face, here: Boolean, playing: Boolean, onPlay: () -> Unit, onShow: () -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(horizontal = Spacing.S2.dp), verticalAlignment = Alignment.CenterVertically) {
+        PlayDot(playing, face.name, here, onPlay)
+        Column(Modifier.weight(1f)) {
+            Text(face.name, style = MaterialTheme.typography.titleMedium, color = if (here) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(face.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        TextButton(onClick = onShow, modifier = Modifier.semantics { contentDescription = "Show the name of ${face.name}" }) { Text("Show name") }
+    }
+}
+
+@Composable
+private fun CategoryHead(cat: SoundCore.Category, pack: PackUi.Ready, act: BoardActions, hidden: Boolean = false) {
     Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.S4.dp), verticalAlignment = Alignment.CenterVertically) {
         val size = SoundCore.megabytes(cat.bytes)
+        val label = if (hidden) size else "${cat.title} · $size"
         Text(
-            if (pack.offline) "${cat.title} · $size · Offline" else "${cat.title} · $size",
+            if (pack.offline) "$label · Offline" else label,
             Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
         )
         when {

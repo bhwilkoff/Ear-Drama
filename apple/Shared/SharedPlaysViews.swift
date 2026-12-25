@@ -402,8 +402,16 @@ struct SharedPartRow: View {
                 }
             }
             if mine { fact }
+            if let both { Text(verbatim: both).font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted) }
         }
         .disabled(shared.busy.contains(production.id))
+    }
+
+    /// A scene this part of mine shares with another of mine (BIBLE C2).
+    private var both: String? {
+        let me = shared.userID
+        let holds = script.castParts.filter { PlaysShare.isMine(rec, $0.id, me) }.map { ScriptReading.Holding(part: $0.id, holder: me ?? "") }
+        return ScriptReading.doubledFacts(script, holds).first { $0.part == part.id }?.line
     }
 
     /// Under my card: what has not reached the director yet, or that nothing can.

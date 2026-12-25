@@ -345,6 +345,14 @@ const ReadCore = (() => {
 
   /* ---- The casting board (PLAYS-DESIGN §12.4) ---- */
 
+  /** The line ids of the part an assignment covers: all of them, or the run from `from` to `to`. */
+  function covered(cast, a) {
+    const at = (id) => cast.findIndex(([x]) => x === id);
+    const lo = a.from ? at(a.from) : 0;
+    const hi = a.to ? at(a.to) : cast.length - 1;
+    return cast.filter(([, part], i) => part === a.part && i >= lo && i <= hi).map(([id]) => id);
+  }
+
   /**
    * Facts from the script per part: lines, words, scenes it speaks in, its longest speech in words.
    * `words[i]` is line i's word count; `starts` are the scene heading indexes.
@@ -469,7 +477,7 @@ const ReadCore = (() => {
     normalizeCode, codeFromBytes, clockOffset, canLead, partsOf, whoReads, nextMine, leaderGone, liveMembers,
     NAME_MAX, cleanName, receiverOf, recordRefusal, leaderName, readerName, shouldRecord, settleJustDid, takeRows,
     canRemove, removable, roomOf, newer, castOf, mineIndexes, step, sceneStart, nextLine, waitingFor, refusal,
-    partFacts, seatTotals, fillEvenly, seatsWithoutLines, shareLines, sceneRanges, toWire, cleanPin, cardPages,
+    partFacts, seatTotals, covered, fillEvenly, seatsWithoutLines, shareLines, sceneRanges, toWire, cleanPin, cardPages,
   };
 })();
 if (typeof module !== 'undefined') module.exports = ReadCore;

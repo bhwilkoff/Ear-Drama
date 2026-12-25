@@ -181,4 +181,34 @@ struct ReadCoreTests {
         #expect(out == ReadCore.fillEvenly(parts: facts, seats: seats, assignments: made, cast: cast, words: words))
         #expect(ReadCore.sceneRanges(cast: cast, part: "P1", starts: [0, 2]).count == 2)
     }
+
+    // MEASURES (copy): the casting board names a split scene by the play's own heading and a split part by its readers, never a line id
+    // EXPECTS: docs/PLAYS-DESIGN.md "scene range is named by the play's own heading"
+    // IF RED (2): hold the merge; a teacher would read "L0012" or a wrong scene number
+    // SEEN RED: apple/Core/Plays/ReadClass.swift: `?? "Opening"` -> `?? ""`
+    @Test func theCastingBoardNamesScenesByThePlaysHeadings() throws {
+        let facts = ReadCastingFacts(twoSceneScript())
+        let mine = ReadCore.sceneRanges(cast: facts.cast, part: PartID.role("FIBBER").rawValue, starts: facts.starts)
+        #expect(mine.count == 1)
+        #expect(facts.place(mine[0].scene) == "SCENE II.")
+        #expect(facts.place(-1) == "Opening")
+        #expect(ReadCastingFacts.splitLine(["Ann", "Bo"]) == "Split · Ann, Bo")
+    }
+}
+
+/// MOLLY speaks in Scene I and II, FIBBER only in Scene II.
+private func twoSceneScript() -> PlayScript {
+    let lines = [
+        ScriptLine(id: "L0001", kind: .direction, source: "SCENE I."),
+        ScriptLine(id: "L0002", kind: .speech, role: "MOLLY", parts: [.say("Hello.")]),
+        ScriptLine(id: "L0003", kind: .direction, source: "SCENE II."),
+        ScriptLine(id: "L0004", kind: .speech, role: "FIBBER", parts: [.say("Molly?")]),
+        ScriptLine(id: "L0005", kind: .speech, role: "MOLLY", parts: [.say("Here.")]),
+    ]
+    let roles = ["MOLLY", "FIBBER"].map { name in
+        PlayScript.Role(name: name, lines: lines.filter { $0.role == name }.count, words: 2)
+    }
+    return PlayScript(id: "gut-1", revision: "r1", kind: "stage", title: "Two Scenes", authors: [],
+                      source: .init(name: "Fixture", url: "https://example.org"),
+                      rights: .init(bucket: "script_source_cleared", evidence: []), roles: roles, lines: lines)
 }

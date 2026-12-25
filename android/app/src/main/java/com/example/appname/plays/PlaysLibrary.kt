@@ -3,6 +3,7 @@ package com.example.appname.plays
 import com.example.appname.data.UserStore
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.MediaDataSource
 import android.media.MediaPlayer
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -218,6 +219,17 @@ private class ProgressSink(private val inner: MixSink, private val total: Long, 
     override fun abandon() = inner.abandon()
 }
 
+private class BytesSource(private val bytes: ByteArray) : MediaDataSource() {
+    override fun readAt(position: Long, buffer: ByteArray, offset: Int, size: Int): Int {
+        if (position >= bytes.size) return -1
+        val n = minOf(size, bytes.size - position.toInt())
+        bytes.copyInto(buffer, offset, position.toInt(), position.toInt() + n)
+        return n
+    }
+    override fun getSize(): Long = bytes.size.toLong()
+    override fun close() {}
+}
+
 /** Plays a rendered mix on this device; a seek forward means the listen was not all the way through. */
 class MixPlayback {
     private var player: MediaPlayer? = null
@@ -240,7 +252,8 @@ class MixPlayback {
     val positionMs: Int get() = player?.currentPosition ?: 0
     val isLoaded: Boolean get() = player != null
 
-    fun load(file: File) {
+    /** [gain] is linear. MediaPlayer's volume stops at 1 and a quiet take needs more, so it is applied to the samples in memory. */
+    fun load(file: File, gain: Float = 1f) {
         stop()
         skipped = false
         player = MediaPlayer().apply {
@@ -248,7 +261,8 @@ class MixPlayback {
                 AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build(),
             )
-            setDataSource(file.path)
+            val scaled = if (gain == 1f) null else runCatching { TakeAudio.scaled(file, gain) }.getOrNull()
+            if (scaled == null) setDataSource(file.path) else setDataSource(BytesSource(scaled))
             if (muted) setVolume(0f, 0f)
             setOnCompletionListener { onEnded?.invoke() }
             prepare()

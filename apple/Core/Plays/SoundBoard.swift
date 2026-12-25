@@ -451,8 +451,9 @@ nonisolated enum SoundBoard {
         return out
     }
 
-    /// The search field's first words (§3.2 item 3): the first word of the cue that is a tag in the pack, else empty.
-    static func seedQuery(_ text: String, cues: [PackCue]) -> String {
+    /// The search field's first words (§3.2 item 3): the first word of the cue that is a tag in the pack; with
+    /// none, the first word a quoted passage answers (bible B7), so its recipe shows unasked; else empty.
+    static func seedQuery(_ text: String, cues: [PackCue], craft: CraftWords? = nil) -> String {
         let tags = Set(cues.flatMap(\.tags))
         for w in words(text) {
             if tags.contains(w) { return w }
@@ -460,6 +461,12 @@ nonisolated enum SoundBoard {
             if one.hasSuffix("es") { one.removeLast(2) } else if one.hasSuffix("s") { one.removeLast() }
             if one != w && tags.contains(one) { return one }
             if w.hasSuffix("s"), tags.contains(String(w.dropLast())) { return String(w.dropLast()) }
+        }
+        guard !cues.isEmpty, let craft else { return "" }
+        for w in words(text) {
+            for p in craft.passages where craft.book(p.book) != nil {
+                if let m = p.matches.first(where: { w == $0 || w == $0 + "s" || w == $0 + "es" }) { return m }
+            }
         }
         return ""
     }
@@ -504,6 +511,45 @@ nonisolated enum SoundBoard {
             return s
         }.filter { $0.silent || !$0.sounds.isEmpty }
         return n
+    }
+
+    // MARK: Make it yourself (bible B7)
+
+    /// The passage a search or a category asks for, else nil: with words typed, the first passage one of them
+    /// names; with none, the first whose word is in the category's title. File order breaks a tie.
+    static func passage(_ words: CraftWords?, query: String, categoryTitle: String? = nil) -> CraftWords.Passage? {
+        let typed = self.words(query)
+        let asked = typed.isEmpty ? self.words(categoryTitle ?? "") : typed
+        return words?.passages.first { p in
+            p.matches.contains { m in asked.contains { $0 == m || $0 == m + "s" || $0 == m + "es" } }
+                && words?.book(p.book) != nil
+        }
+    }
+
+    /// "John S. Carlile, Production and Direction of Radio Programs, 1939, p. 316".
+    static func citation(_ p: CraftWords.Passage, _ words: CraftWords) -> String {
+        guard let b = words.book(p.book) else { return "" }
+        let pages = p.page.contains("\u{2013}") || p.page.contains("-") ? "pp." : "p."
+        return "\(b.author), \(b.title), \(b.year), \(pages) \(p.page)"
+    }
+
+    // MARK: Hide names (bible B14): a listening game on the board
+
+    /// What a row says: its title and line, or with the name hidden its number and length only, to VoiceOver too.
+    struct RowFace: Equatable, Sendable {
+        let name: String
+        let detail: String
+        var play: String { "Play \(name)" }
+    }
+
+    static func rowFace(_ title: String, detail: String, ms: Double, number: Int, hidden: Bool) -> RowFace {
+        hidden ? RowFace(name: "Sound \(number)", detail: clock(ms)) : RowFace(name: title, detail: detail)
+    }
+
+    /// Every library sound's number while names are hidden: the pack's by category, then Mine; "p:{cue}" / "o:{own}".
+    static func hiddenOrder(_ cues: [PackCue], categories: [Category], own: [String]) -> [String: Int] {
+        let keys = categories.flatMap { cat in cues.filter { $0.category == cat.id }.map { "p:" + $0.id } } + own.map { "o:" + $0 }
+        return Dictionary(keys.enumerated().map { ($1, $0 + 1) }, uniquingKeysWith: { a, _ in a })
     }
 
     // MARK: The live listen (§4.4: close, not sample-exact)
@@ -558,7 +604,8 @@ nonisolated enum SoundBoard {
                 sound.duckDb = liveDuckDb(x, isMusic: isMusic(x.src), lanes: readable.lanes)
                 let cue = LiveCue(slot: slot, sound: sound)
                 if i < 0 { out[plan.count - 1].after.append(cue); continue }
-                if !exact && (x.at == "after" || x.at == "under") { out[i].before.append(cue); continue }
+                // Before the next line it plays once: a loop would be waited on forever.
+                if !exact && (x.at == "after" || x.at == "under") { sound.loop = false; out[i].before.append(LiveCue(slot: slot, sound: sound)); continue }
                 switch x.at {
                 case "before": out[i].before.append(cue)
                 case "after": out[i].after.append(cue)
@@ -586,4 +633,32 @@ nonisolated enum SoundBoard {
         let to = min(plan.count - 1, exact ? i + 1 : i)
         return from...max(from, to)
     }
+}
+
+/// The quoted craft passages the board shows (`catalog/plays/craft-words.json`, bundled; bible B7).
+nonisolated struct CraftWords: Decodable, Sendable {
+    struct Book: Decodable, Sendable {
+        let key: String
+        let author: String
+        let title: String
+        let year: Int
+    }
+    struct Passage: Decodable, Sendable, Identifiable {
+        let id: String
+        let book: String
+        let page: String
+        let image: String
+        let text: String
+        let matches: [String]
+    }
+    let books: [Book]
+    let passages: [Passage]
+
+    func book(_ key: String) -> Book? { books.first { $0.key == key } }
+
+    static let bundled: CraftWords? = {
+        guard let url = Bundle.main.url(forResource: "craft-words", withExtension: "json"),
+              let data = try? Data(contentsOf: url) else { return nil }
+        return try? JSONDecoder().decode(CraftWords.self, from: data)
+    }()
 }

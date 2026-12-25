@@ -400,20 +400,64 @@ object SoundCore {
     /** "0:06 · OpenGameArt · CC0", or "0:38 loop · ..." (§3.2 item 5). */
     fun cueLine(cue: PackCue): String = "${clock(cue.ms)}${if (cue.loop) " loop" else ""} · ${cue.source.name} · ${licenseLabel(cue)}"
 
+    // Make it yourself (bible B7)
+
+    /**
+     * The passage a search or a category asks for, else null: with words typed, the first passage one of them names; with
+     * none, the first whose word is in the category's title. File order breaks a tie.
+     */
+    fun passageFor(craft: CraftWords?, query: String, categoryTitle: String? = null): CraftWords.Passage? {
+        val asked = wordsOf(query).ifEmpty { wordsOf(categoryTitle) }
+        return craft?.passages?.firstOrNull { p ->
+            craft.book(p.book) != null && p.matches.any { m -> asked.any { it == m || it == "${m}s" || it == "${m}es" } }
+        }
+    }
+
+    /** "John S. Carlile, Production and Direction of Radio Programs, 1939, p. 316". */
+    fun citation(p: CraftWords.Passage, craft: CraftWords): String {
+        val b = craft.book(p.book) ?: return ""
+        val pages = if (p.page.contains('–') || p.page.contains('-')) "pp." else "p."
+        return "${b.author}, ${b.title}, ${b.year}, $pages ${p.page}"
+    }
+
+    // Hide names (bible B14): a listening game on the board
+
+    /** What a row says: its title and line, or with the name hidden its number and length only, to TalkBack too. */
+    data class Face(val name: String, val detail: String) {
+        val play: String get() = "Play $name"
+    }
+
+    fun rowFace(title: String, detail: String, ms: Double, number: Int, hidden: Boolean): Face =
+        if (hidden) Face("Sound $number", clock(ms)) else Face(title, detail)
+
+    /** Every library sound's number while names are hidden: the pack's by category, then Mine; "p:{cue}" / "o:{own}". */
+    fun hiddenOrder(cues: List<PackCue>, categories: List<Category>, own: List<String>): Map<String, Int> =
+        (categories.flatMap { cat -> cues.filter { it.category == cat.id }.map { "p:${it.id}" } } + own.map { "o:$it" })
+            .withIndex().associate { (i, key) -> key to i + 1 }
+
     fun megabytes(bytes: Long): String = String.format(Locale.US, "%.1f MB", bytes / 1_048_576.0)
 
     private fun fold(s: String?): String = Normalizer.normalize(s.orEmpty(), Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "").lowercase(Locale.US)
 
     private fun wordsOf(s: String?): List<String> = Regex("[a-z0-9]+").findAll(fold(s)).map { it.value }.toList()
 
-    /** The search field's first words (§3.2 item 3): the first word of the cue that is a tag in the pack, else empty. */
-    fun seedQuery(text: String, cues: List<PackCue>): String {
+    /**
+     * The search field's first words (§3.2 item 3): the first word of the cue that is a tag in the pack; with none, the
+     * first word a quoted passage answers (bible B7), so its recipe shows unasked; else empty.
+     */
+    fun seedQuery(text: String, cues: List<PackCue>, craft: CraftWords? = null): String {
         val tags = cues.flatMap { it.tags }.toSet()
         for (w in wordsOf(text)) {
             if (w in tags) return w
             val one = w.replace(Regex("(?:es|s)$"), "")
             if (one != w && one in tags) return one
             if (w.endsWith("s") && w.dropLast(1) in tags) return w.dropLast(1)
+        }
+        if (cues.isEmpty() || craft == null) return ""
+        for (w in wordsOf(text)) {
+            for (p in craft.passages.filter { craft.book(it.book) != null }) {
+                p.matches.firstOrNull { w == it || w == "${it}s" || w == "${it}es" }?.let { return it }
+            }
         }
         return ""
     }
@@ -525,12 +569,14 @@ object SoundCore {
                 if (x.at !in PLACEMENTS) continue
                 val cue = LiveCue(slot, x.copy(duckDb = liveDuckDb(x, isMusic(x.src), readable.lanes)))
                 if (i < 0) { out[plan.size - 1].after += cue; continue }
-                if (!exact && (x.at == "after" || x.at == "under")) { out[i].before += cue; continue }
+                // Before the next line it plays once: a loop would be waited on forever.
+                if (!exact && (x.at == "after" || x.at == "under")) { out[i].before += cue.copy(sound = cue.sound.copy(loop = false)); continue }
                 when (x.at) {
                     "before" -> out[i].before += cue
                     "after" -> out[i].after += cue
                     else -> out[i].under += cue
                 }
+                if (x.at == "under" && x.loop) out[i].stop += x.id
                 if (x.at == "bed") out[maxOf(i, lastFor(x.until ?: slot.line))].stop += x.id
             }
         }

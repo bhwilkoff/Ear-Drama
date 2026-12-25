@@ -640,7 +640,7 @@ struct ClassPageScreen: View {
         guard let (local, take) = localTake(item) else { return }
         let url = plays.store.takeURL(local, take)
         heard.stop()
-        Task { await heard.play(url) }
+        Task { await heard.play(url, gain: 1) }
     }
 
     private func decide(_ item: ClassReviewItem, _ state: String, _ note: String?) {
@@ -781,8 +781,9 @@ struct CastingBoardScreen: View {
                     }
                 }
                 Section("Parts") {
+                    let doubled = doubledFacts(facts)
                     ForEach(facts.facts) { f in
-                        part(f, facts: facts)
+                        part(f, facts: facts, both: doubled.first { $0.part.rawValue == f.part }?.line)
                     }
                 }
             }
@@ -805,7 +806,7 @@ struct CastingBoardScreen: View {
     }
 
     @ViewBuilder
-    private func part(_ f: ReadCore.PartFacts, facts: ReadCastingFacts) -> some View {
+    private func part(_ f: ReadCore.PartFacts, facts: ReadCastingFacts, both: String?) -> some View {
         let whole = assignments.first { $0.part == f.part && $0.from == nil && $0.to == nil }
         let ranges = ReadCore.sceneRanges(cast: facts.cast, part: f.part, starts: facts.starts)
         VStack(alignment: .leading, spacing: Spacing.s2) {
@@ -813,6 +814,7 @@ struct CastingBoardScreen: View {
                 VStack(alignment: .leading) {
                     Text(verbatim: PartID(rawValue: f.part).title).font(TypeRamp.bodyStrong)
                     Text("\(Self.n(f.lines, "line")), \(Self.n(f.words, "word")), \(Self.n(f.scenes, "scene")), longest \(f.longest)").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
+                    if let both { Text(verbatim: both).font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted) }
                 }
                 Spacer()
                 Picker("Seat", selection: Binding(get: { whole?.seat ?? "" }, set: { assignWhole(f.part, seat: $0) })) {
@@ -824,15 +826,16 @@ struct CastingBoardScreen: View {
             if ranges.count > 1 && whole == nil {
                 Menu("Split by Scene") {
                     ForEach(Array(ranges.enumerated()), id: \.offset) { _, r in
-                        Menu("Scene from \(r.from)") {
+                        Menu("\(facts.place(r.scene)) · \(Self.n(r.lines, "line"))") {
                             ForEach(seats) { s in
                                 Button(s.label) { assignRange(f.part, r, seat: s.id) }
                             }
                         }
                     }
                 }
-                ForEach(assignments.filter { $0.part == f.part }, id: \.from) { a in
-                    Text("\(label(a.seat)): \(a.from ?? "start") to \(a.to ?? "end")").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
+                let held = assignments.filter { $0.part == f.part }
+                if !held.isEmpty {
+                    Text(verbatim: ReadCastingFacts.splitLine(held.map { label($0.seat) })).font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
                 }
             }
         }
@@ -841,6 +844,19 @@ struct CastingBoardScreen: View {
             assignWhole(f.part, seat: seat)
             return true
         }
+    }
+
+    /// A seat holding two parts, by the lines each of its assignments covers (BIBLE C2).
+    private func doubledFacts(_ facts: ReadCastingFacts) -> [ScriptReading.DoubledFact] {
+        guard let script else { return [] }
+        let holds = script.castParts.flatMap { p in
+            seats.compactMap { s -> ScriptReading.Holding? in
+                let lines = assignments.filter { $0.part == p.id.rawValue && $0.seat == s.id }
+                    .flatMap { ReadCore.covered(cast: facts.cast, $0) }
+                return lines.isEmpty ? nil : ScriptReading.Holding(part: p.id, holder: s.id, lines: lines)
+            }
+        }
+        return ScriptReading.doubledFacts(script, holds)
     }
 
     private static func n(_ count: Int, _ noun: String) -> String { count == 1 ? "1 \(noun)" : "\(count) \(noun)s" }

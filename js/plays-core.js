@@ -47,6 +47,27 @@ const PlaysCore = (() => {
     return SOUND;
   }
 
+  /**
+   * What a distance or radio cue asks of the person reading it (PLAYS-DESIGN §2.7, §2.9 rule 6a): null when the
+   * piece is not one, { act: null } for a cue drawn with no act. Display only; the script is never changed.
+   */
+  const MIC_ACTS = new Map();
+  for (const [act, words] of [['Step back.', 'off,off mike,off mic,off stage,within'], ['Come in as you speak.', 'coming in,fading on,approaching'],
+    ['Move off as you speak.', 'going off,fading,fading off'], [null, 'filter,on phone,telephone']]) {
+    for (const w of words.split(',')) MIC_ACTS.set(w, act);
+  }
+  function micAct(piece) {
+    const k = piece && Object.keys(piece)[0];
+    if (k !== 'mic' && k !== 'direction') return null;
+    const words = String(piece[k]).toLowerCase().replace(/[()[\]_.,;:!?]/g, '').replace(/-/g, ' ').trim().replace(/\s+/g, ' ');
+    return MIC_ACTS.has(words) ? { act: MIC_ACTS.get(words) } : null;
+  }
+  /** The first act a speech asks for, or null. */
+  const lineAct = (line) => {
+    for (const p of (line && line.kind === 'speech' && line.parts) || []) { const m = micAct(p); if (m && m.act) return m.act; }
+    return null;
+  };
+
   /** A printed piece of a speech: { say } | { direction } | { mic } | { sound }. */
   function pieceKind(piece) {
     const k = Object.keys(piece)[0];
@@ -433,6 +454,49 @@ const PlaysCore = (() => {
     return JSON.stringify(value);
   }
 
+  /* ---- Credits (PLAYS-DESIGN §2.14 rule 11, §11.5) ---- */
+
+  /** A class's production, whose file names no seat: a class room's or one of unknown kind, a seat's, the Worker's class record. */
+  const classPlay = (p, link = null, record = null) => !!((p.room && p.roomKind !== 'adult') || (link && link.seat) || (record && record.class_id));
+
+  /** The script's authors for a credit: the line, and whether the record only attributes it. */
+  function authorCredit(script) {
+    return { author: authorLine(script), attributed: !!(script.attributed || (script.authors || []).some(a => a && a.attributed)) };
+  }
+
+  /** A finished play's credits from data alone, and the file's tags. A part with no usable human take is not listed. */
+  function creditsOf(p, script, { classOnly = false } = {}) {
+    const cut = scoped(p, script);
+    const { author, attributed } = authorCredit(cut);
+    const nameOf = (part) => (stateOf(p, part).performer || '').trim();
+    const spoken = [], recorded = new Set(), makers = new Set();
+    for (const line of classOnly ? [] : cut.lines) {
+      const part = linePart(line);
+      const heard = !!usableTake(p, line.id);
+      if (part === SOUND) { if (heard) makers.add(nameOf(SOUND)); continue; }
+      if (!spoken.includes(part)) spoken.push(part);
+      if (heard) recorded.add(part);
+    }
+    const ids = new Set(classOnly ? [] : cut.lines.map(l => l.id));
+    for (const slot of (p.sound && Array.isArray(p.sound.slots) ? p.sound.slots : [])) {
+      if (slot.silent || !ids.has(slot.line)) continue;
+      for (const s of slot.sounds || []) {
+        const t = s.src && s.src.take ? takeById(p, s.src.take) : null;
+        if (t) makers.add(nameOf(t.part));
+      }
+    }
+    const parts = spoken.filter(id => recorded.has(id)).map(id => ({ part: id, name: nameOf(id) }));
+    const sound = [...makers].filter(Boolean);
+    const by = author && attributed ? `Attributed to ${author}` : author;
+    const names = [...new Set([...parts.map(x => x.name), ...sound].filter(Boolean))];
+    const comment = [by && (attributed ? by : `By ${by}`), ...parts.filter(x => x.name).map(x => `${partTitle(x.part)}: ${x.name}`),
+      sound.length ? `Sound: ${sound.join(', ')}` : ''].filter(Boolean).join('; ');
+    return { title: p.title, author, attributed, parts, sound, artist: names.join(', ') || by, comment };
+  }
+
+  /** A published drama's credits in the page's order: as listed (order of first speech), Sound last. */
+  const pageCredits = (credits) => [...(credits || []).filter(c => c.part !== SOUND), ...(credits || []).filter(c => c.part === SOUND)];
+
   /* ---- The relay (PLAYS-DESIGN §2.13, Decision 098) ----
      Parts in any order, the largest open part suggested first (`next`), never forced (C7).
      Any number of parts are held at once; a part is done by `settle` alone, when its last
@@ -684,6 +748,84 @@ const PlaysCore = (() => {
     });
     sectionCache.set(script, kept);
     return kept;
+  }
+
+  /* ---- Two parts, two voices (BIBLE C2; PLAYS-DESIGN §2.8 rule 4, §12.4) ---- */
+
+  const SCENE_NUMBER = new RegExp(`(?:SC(?:ENE|ENA|OENA)\\.?\\s+(${SEC_NUM})\\b|(${SEC_ORD})\\s+SCENE\\b)`, 'i');
+  const printedNumber = (n) => (/^([IVXLC]+|\d+)$/i.test(n) ? n.toUpperCase() : n[0].toUpperCase() + n.slice(1).toLowerCase());
+
+  /** The scene a section names, from its own printed numbers: "Act II, Scene 1", "Scene 2", "the Prologue". -1: before the first. */
+  function sceneName(script, unit) {
+    const secs = sectionsOf(script);
+    const s = secs[unit];
+    if (!s) return 'the opening';
+    if (s.level === 'part') {
+      const word = /PROLOGUE|EPILOGUE|INDUCTION/i.exec(s.title)[0].toLowerCase();
+      return `the ${word[0].toUpperCase()}${word.slice(1)}`;
+    }
+    let act = null;
+    for (let k = unit; k >= 0 && secs[k].level !== 'part'; k--) {
+      if (secs[k].level === 'act') { act = secs[k].act; break; }
+    }
+    const m = SCENE_NUMBER.exec(s.title);
+    return [act && `Act ${printedNumber(act)}`, m && `Scene ${printedNumber(m[1] || m[2])}`].filter(Boolean).join(', ') || s.title;
+  }
+
+  const unitCache = new WeakMap();
+  /** Which section each speech line falls in (-1 before the first), and the scenes each speaking part speaks in. */
+  function sceneUse(script) {
+    if (unitCache.has(script)) return unitCache.get(script);
+    const secs = sectionsOf(script);
+    const byLine = new Map(), byPart = new Map(), all = new Set();
+    let u = -1;
+    (script.lines || []).forEach((l, i) => {
+      while (u + 1 < secs.length && secs[u + 1].index <= i) u += 1;
+      if (l.kind !== 'speech') return;
+      byLine.set(l.id, u);
+      all.add(u);
+      const p = linePart(l);
+      if (!isSpeaking(p)) return;
+      if (!byPart.has(p)) byPart.set(p, new Set());
+      byPart.get(p).add(u);
+    });
+    const use = { byLine, byPart, all };
+    unitCache.set(script, use);
+    return use;
+  }
+  const partScenes = (script) => sceneUse(script).byPart;
+
+  /** The scenes both speak in, in reading order. Each of `a`, `b` is a part id, or `{ part, lines }` for the lines held. */
+  function sharedScenes(script, a, b) {
+    const use = sceneUse(script);
+    const unitsOf = (x) => (typeof x === 'string' ? use.byPart.get(x)
+      : x.lines ? new Set(x.lines.map((id) => use.byLine.get(id)).filter((u) => u !== undefined))
+        : use.byPart.get(x.part)) || new Set();
+    const other = unitsOf(b);
+    return [...unitsOf(a)].filter((u) => other.has(u)).sort((x, y) => x - y);
+  }
+
+  /**
+   * The fact beside a second part that shares a scene with one its holder already has. `holds` in cast order:
+   * `{ part, holder, lines? }`. Silent on a one-scene script and for a holder with every speaking part.
+   */
+  function doubledFacts(script, holds) {
+    if (sceneUse(script).all.size < 2) return [];
+    const speaking = castParts(script).map((p) => p.id).filter(isSpeaking);
+    const held = holds.filter((h) => isSpeaking(h.part));
+    const out = [];
+    held.forEach((h, i) => {
+      if (speaking.every((p) => held.some((x) => x.holder === h.holder && x.part === p))) return;
+      for (const o of held.slice(0, i)) {
+        if (o.holder !== h.holder || o.part === h.part) continue;
+        const both = sharedScenes(script, o, h);
+        if (!both.length) continue;
+        const more = both.length > 1 ? `, and ${both.length - 1} more` : '';
+        out.push({ part: h.part, holder: h.holder, line: `Both speak in ${sceneName(script, both[0])}${more}.` });
+        break;
+      }
+    });
+    return out;
   }
 
   /** The contents: acts (and prologues, epilogues) with their scenes; a scene before any act, or after an epilogue, stands alone. */
@@ -1395,14 +1537,14 @@ const PlaysCore = (() => {
     BLEED_LOUD_FRACTION, MIN_THRESHOLD, roomFloor, ROOM_FLOOR_FRAMES, now, uuid, clone,
     role, roleName, isSpeaking, partTitle, linePart, pieceKind, pieceText, CUE_WORDS, cueRows, spokenText, displayName, authorName, authorLine,
     WORDS_PER_MINUTE, voicesOf, minutesOf, castOf, partCountOf, VOICE_BANDS, LENGTH_BANDS, voiceBand, lengthBand, pickList, fnv1a64, todaysPlay, scenePool, todaysScene, openingOf,
-    linesFor, speechLineIDs, castParts,
+    linesFor, speechLineIDs, castParts, partScenes, sharedScenes, sceneName, doubledFacts,
     PRODUCTION_FORMAT, now, rangeSpan, scoped, wholeOf, rangeDrifted, dropRange, rangeTitle, sameRange, migrateProduction, productionTooNew,
     newProduction, isEmptyProduction, limitHolders, secondNeedsAccount, madeHereLeads, stateOf, takeById, chosenTake, usableTake, takesFor, addTake, choose, unusedTakes, soundTakeIDs, discardUnused, deleteTake,
-    fingerprint, mixFileName, stableStringify,
+    fingerprint, mixFileName, stableStringify, classPlay, authorCredit, creditsOf, pageCredits,
     Refusal, order, next, settle, take, putDown, leaveSilent, missingLines, missingSpeech, needsRetake, isComplete,
     cueLines, sectionLevel, sectionTitle, actKey, sectionsOf, contentsOf, placeOf, lineText, fold, searchScript,
     lineIndexesOf, nextLineOf, openSpeakingParts, refusalText, listenPlan, runPlan, discardRun, PART_HUES, partHue, MODES, lengthLine, authorFacts, lifeYears,
-    MixFailure, gain, buildTimeline, renderMix,
+    MixFailure, gain, buildTimeline, renderMix, micAct, lineAct,
     SOUND_VERSION, SOUND_DEFAULTS, hasSound, readSound, msFrames, duckEnvelope, duckGains, renderSound, mixScalar,
     integratedLoudness, clippedRuns, takeFault, isTakeFault, samplePeak, rms, thresholdFor, LineEndDetector, lineWindow, CueMeter, TAKE_MAX_SECONDS, DEAD_INPUT_RMS, lineOverrunSeconds, micRefusal,
     wavHeader, pcmBytes, encodeWav, decodeWav,

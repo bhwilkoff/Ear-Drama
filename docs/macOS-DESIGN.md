@@ -358,11 +358,15 @@ only here:
     status and transport at its head, since a Mac window has no dock. **Add a
     Sound Here** is in the page's context menu (with a selection: a double-click
     or a drag first) and in the **Recording** menu for the current slot's line.
+    The one quoted passage (iOS-DESIGN §4.15 "Make it yourself") is in the
+    inspector too.
     The Recording menu for Sound: Record This Cue (Space), Next Cue (J),
     Previous Cue (K), Add a Sound Here, Hear It in Place (L), Show / Hide Sounds
     (S, the inspector) and ⌥⌘I; disabled, never hidden. Bring a File is the
     system's open panel (`.fileImporter`). Own sounds live in the app
     container's `Application Support/Sounds/mine/` and are in no sync.
+  - **Distance and radio cues** (PLAYS-DESIGN §2.7, §2.9 rule 6a): as iOS-DESIGN §4.15, the `mic`
+    symbol before the parenthesis and the act in ink in the studio's status row.
   - **The page is the Ear Drama page** (PLAYS-DESIGN §2.7 rule 10; iOS-DESIGN
     §4.15 for the shared TextKit set-up). Most Mac windows give a page of 30 em
     or more, so the speaker's name sits in the right-aligned gutter; a narrow

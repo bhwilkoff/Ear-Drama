@@ -69,6 +69,18 @@ object TakeAudio {
         sink.finish()
     }
 
+    /** A take times [gain], as a 16-bit mono WAV in memory, for a player whose volume stops at 1. */
+    fun scaled(file: File, gain: Float): ByteArray {
+        val (samples, rate) = read(file)
+        val buf = ByteBuffer.allocate(44 + samples.size * 2).order(ByteOrder.LITTLE_ENDIAN)
+        buf.put("RIFF".toByteArray()).putInt(36 + samples.size * 2).put("WAVE".toByteArray())
+        buf.put("fmt ".toByteArray()).putInt(16).putShort(1).putShort(1).putInt(rate.roundToInt())
+            .putInt(rate.roundToInt() * 2).putShort(2).putShort(16)
+        buf.put("data".toByteArray()).putInt(samples.size * 2)
+        for (s in samples) buf.putShort(((s * gain).coerceIn(-1f, 1f) * 32_767f).toInt().toShort())
+        return buf.array()
+    }
+
     /** A WAV file (16- or 24-bit PCM, or 32-bit float, mono) as float samples at its own rate. */
     fun read(file: File): Pair<FloatArray, Double> {
         val bytes = file.readBytes()

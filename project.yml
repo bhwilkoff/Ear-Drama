@@ -76,6 +76,9 @@ targets:
       # catalog/tools/build_castable_scripts.py; Android bundles the same file.
       - path: catalog/plays/castable-scripts.json
         buildPhase: resources
+      # The quoted craft passages the sound board shows (bible B7); Android bundles the same file.
+      - path: catalog/plays/craft-words.json
+        buildPhase: resources
         # The TV records nothing, but its read-along panel (tvOS-DESIGN 4.13) reads the script of a finished drama.
       # The period radios (Decision 093, RADIOS-DESIGN §2): the one data file and its tiles, shipped as-is.
       - path: design-radios.json

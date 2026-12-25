@@ -52,6 +52,7 @@ class LocalSite:
         if r.returncode != 0:
             raise RuntimeError("castable rows: " + (r.stdout + r.stderr)[-400:])
         shutil.copy(REPO / "catalog/plays/castable-scripts.json", self.work / "data" / "plays" / "castable-scripts.json")
+        shutil.copy(REPO / "catalog/plays/craft-words.json", self.work / "data" / "plays" / "craft-words.json")
         hits = self.hits
         work = str(self.work)
 

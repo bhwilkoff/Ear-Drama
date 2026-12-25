@@ -74,6 +74,41 @@ struct ScriptReadingTests {
         }
     }
 
+    // EXPECTS: docs/PLAYS-DESIGN.md "A distance or radio cue"
+    // MEASURES (design): a distance or radio cue is marked as one on the page, only those, with the act the studio says
+    // IF RED (2): hold the merge; a stray word would read as a performance cue, or the studio would ask for the wrong act
+    // SEEN RED: apple/Core/Plays/ScriptReading.swift: `return MicAct(act: act)` -> `return MicAct(act: nil)`
+    @Test func distanceAndRadioCuesMatchTheGoldenCasesEveryStackRuns() throws {
+        let data = try Data(contentsOf: root.appendingPathComponent("catalog/tests/golden/mic_acts.json"))
+        struct Golden: Decodable {
+            struct Act: Decodable { let act: String? }
+            struct Case: Decodable { let piece: [String: String]; let expect: Act? }
+            let cases: [Case]
+        }
+        let golden = try JSONDecoder().decode(Golden.self, from: data)
+        #expect(golden.cases.count > 30)
+        for c in golden.cases {
+            let (key, text) = c.piece.first!
+            let piece: LinePart = key == "mic" ? .mic(text) : key == "say" ? .say(text) : key == "sound" ? .sound(text) : .direction(text)
+            #expect(ScriptReading.micAct(piece) == c.expect.map { ScriptReading.MicAct(act: $0.act) }, "\(c.piece)")
+        }
+        let line = ScriptLine(id: "L0001", kind: .speech, role: "A",
+                              parts: [.direction("laughing"), .mic("FILTER"), .direction("off"), .mic("fading")])
+        #expect(ScriptReading.lineAct(line) == "Step back.", "the first act in the line")
+        #expect(ScriptReading.lineAct(block("L0002", "off")) == nil, "a stage direction of its own is not one")
+        // The page keeps room for the glyph before a cue and no other direction, and the script's words are not changed.
+        let s = script(lines: [ScriptLine(id: "L0001", kind: .speech, role: "A", parts: [.mic("OFF"), .say("Only me.")]),
+                               ScriptLine(id: "L0002", kind: .speech, role: "A", parts: [.direction("laughing"), .say("Well.")])])
+        let layout = try ReaderLayout.build(s, structure: ScriptStructure(s),
+                                            style: ReaderStyle(base: 17, scale: 1, leading: 1.4), pageSize: CGSize(width: 320, height: 600))
+        var marked: [Int] = []
+        layout.string.enumerateAttribute(.edMic, in: NSRange(location: 0, length: layout.string.length)) { v, r, _ in
+            if v != nil { marked.append(layout.string.attribute(.edLine, at: r.location, effectiveRange: nil) as? Int ?? -1) }
+        }
+        #expect(marked == [0])
+        #expect(layout.string.string.contains("(OFF)"))
+    }
+
     @Test func anActHeadingThatRepeatsTheActIsItsSceneAndAnEpilogueStandsAlone() {
         let s = script(lines: [
             speech("L0001", say: "Before anything."),
@@ -451,5 +486,32 @@ struct ReaderSpreadTests {
         #expect(ReaderMath.studioPlace(width: 1024, compactHeight: false, hasStudio: true) == .pane)
         #expect(ReaderMath.studioPlace(width: 844, compactHeight: true, hasStudio: false) == .none)
         #expect(ReaderMath.sideDockWidth < 844 / 2, "the page keeps more than half the width")
+    }
+}
+
+/// The fact beside a second part that shares a scene (BIBLE C2): catalog/tests/golden/shared_scenes.json, every stack.
+struct SharedScenesTests {
+    // MEASURES (feature): a person holding two parts is told the scene both speak in, and nothing where they never meet or the play is one scene
+    // IF RED (2): fix before merging; the cast sheet would name a wrong scene or warn where no scene is shared
+    // SEEN RED: apple/Core/Plays/ScriptReading.swift: `guard sceneUse(script).all.count > 1 else { return [] }` -> `guard sceneUse(script).all.count > 0 else { return [] }`
+    @Test func theGoldenOfEveryStack() throws {
+        let data = try Data(contentsOf: root.appendingPathComponent("catalog/tests/golden/shared_scenes.json"))
+        let golden = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let raw = try #require(golden["scripts"] as? [String: Any])
+        var scripts: [String: PlayScript] = [:]
+        for (name, value) in raw {
+            scripts[name] = try JSONDecoder().decode(PlayScript.self, from: JSONSerialization.data(withJSONObject: value))
+        }
+        let cases = golden["cases"] as? [[String: Any]] ?? []
+        #expect(cases.count >= 10, "the golden file is found")
+        for c in cases {
+            let holds = (c["holds"] as? [[String: Any]] ?? []).map {
+                ScriptReading.Holding(part: PartID(rawValue: $0["part"] as? String ?? ""), holder: $0["holder"] as? String ?? "",
+                                      lines: $0["lines"] as? [String])
+            }
+            let script = try #require(scripts[c["script"] as? String ?? ""])
+            let got = Dictionary(ScriptReading.doubledFacts(script, holds).map { ($0.part.rawValue, $0.line) }, uniquingKeysWith: { a, _ in a })
+            #expect(got == (c["facts"] as? [String: String] ?? [:]), "\(c["name"] ?? "")")
+        }
     }
 }

@@ -1709,6 +1709,7 @@ body.reading #main-content { overflow: hidden; }
 .rd[data-gutter="true"] .rd-dir, .rd[data-gutter="true"] .rd-line.rd-cue { margin-left: 9.5em; }
 .rd-dname { color: var(--hue); font-style: normal; font-weight: var(--type-body-strong-weight); }
 /* The sound lane (radio): a cue is its own row, a block in capitals (L5) behind a speaker glyph. */
+.rd-mic-mark svg { display: inline-block; width: 0.9em; height: 0.9em; margin-right: 0.2em; vertical-align: -0.1em; fill: var(--color-text-muted); }
 .rd-sfx { margin: 0.35em 0; }
 .rd-line.rd-cue { margin-left: 1.5em; }
 .rd-sfx-text { font-size: 0.8125em; font-style: normal; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-text);
@@ -2621,6 +2622,10 @@ span.sb-row-t { cursor: default; }
 .sb-ring-p { width: 16px; height: 16px; border-radius: 50%; background: conic-gradient(var(--color-text) calc(var(--p) * 1%), var(--color-border) 0); }
 .sb-state { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); margin: var(--space-2) 0; }
 .sb-state > p, p.sb-state { margin: 0; }
+/* Make it yourself (bible B7): the quoted words and their source, on the board's own surface. */
+.sb-craft { margin: var(--space-3) 0; }
+.sb-craft blockquote { margin: 0; }
+.sb-craft figcaption { margin-top: var(--space-1); }
 .sb-mine-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-2); }
 .sb-mine-acts .btn { gap: 6px; }
 .sb-skel .sb-row { gap: var(--space-3); }

@@ -1156,6 +1156,9 @@ web app follows today.
        of", "noise of" or "music") is a row of its own (`.rd-sfx`): the
        speaker glyph (inline SVG, R-ICON-1) and the cue in caption capitals
        on a surface-alt block.
+     - A distance or radio cue (PLAYS-DESIGN §2.7, "(off)", "(within)", "(filter)") keeps its
+       parenthesis and gets the microphone glyph, muted, before it (`.rd-mic-mark`, inline SVG). The
+       studio's act (§2.9 rule 6a) is one `.st-act` in `.st-status`, ink, body strong.
      - The front (`.rd-front`) opens the flow: the title (page title), the
        authors, "Parts" and every speaking part in its hue, largest first.
      - Act and scene headings (`PlaysCore.sectionsOf`): an act (or a
@@ -1413,8 +1416,8 @@ web app follows today.
        lane's or the cue's own, Off included), a Bed's **Until** (a tap on a
        line of the page; the sheet steps aside while it waits), and **Hear it
        in place**); **Search** (`<input type="search">`, opened holding the
-       first word of the cue that is a tag in the pack, else empty; titles and
-       tags); one row of single-select category chips, the pack's own then
+       first word of the cue that is a tag in the pack, else the first word a
+       Make it yourself passage answers, else empty; titles and tags); one row of single-select category chips, the pack's own then
        **Mine**; the results (56 px rows: audition, title, "0:06 · OpenGameArt
        · CC0", **Add** / **In cue**; a tap on the title opens its record:
        source, license, evidence, date checked). A category not downloaded
@@ -1432,6 +1435,21 @@ web app follows today.
        play-once takes the cue's own placement (§3.3), with no loop and no
        fades, and is still ducked by the music lane. Picking Bed by hand works
        as before, loop included; sounds already placed do not change.
+     - **Make it yourself** (2026-12-25, craft bible C6, B7). *At most one quoted passage, only where the search or category asks for it, always with author, book, and year.*
+       It comes from `catalog/plays/craft-words.json` (CATALOG-CONTRACT §4.2):
+       under the results, or in the empty state above Record it. With words
+       typed, they decide; with none, the chosen category's title. No match,
+       nothing. The citation (with the page) is a link that opens the page it
+       is printed on. No heading, no box, no other words.
+     - **Hide names** (2026-12-25, craft bible C11, B14). *A switch that turns the library into a listening game: play a sound, say what it is, then show its name.*
+       Off each time the board opens; never stored or scored. On: the search
+       field, the category chips and their names, **In this cue**, the quoted
+       passage and the Mine tools step aside; every sound of the pack and then
+       of Mine is listed in the pack's order as "Sound 1", "Sound 2" with only
+       its length, and its accessible names say the number ("Play Sound 2").
+       **Show name** stands where Add stood and reveals that one row (its
+       title, source line, and Add); the others stay hidden. A category not
+       downloaded heads its rows with its size and **Download**.
      - **Mine** (own sounds, B32 §3.4): this device only, never synced,
        uploaded, shared or published; the production stores the id. **Record a
        sound** (up to 30 s, the microphone check without its headphones question: nothing plays) and **Bring a

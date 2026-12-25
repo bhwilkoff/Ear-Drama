@@ -132,6 +132,8 @@ nonisolated struct PlayScript: Codable, Identifiable, Sendable {
         let died: Int?
         /// How the record names the author for reading ("George Melville Baker"); the filed name is turned when absent.
         var display: String? = nil
+        /// The record only attributes the play to this name, so a credit says "Attributed to".
+        var attributed: Bool? = nil
     }
     struct Source: Codable, Hashable, Sendable {
         let name: String
@@ -197,6 +199,8 @@ nonisolated struct PlayScript: Codable, Identifiable, Sendable {
         if let display = author.display?.trimmingCharacters(in: .whitespaces), !display.isEmpty { return display }
         return author.name.map(displayName)
     }
+
+    var isAttributed: Bool { authors.contains { $0.attributed == true } }
 
     var authorLine: String {
         authors.compactMap(Self.authorName).joined(separator: ", ")

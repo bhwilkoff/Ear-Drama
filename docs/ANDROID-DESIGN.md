@@ -935,6 +935,9 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   - **I'm playing**: the part's lines carry a start rule and tint in its
     hue; Hide my lines draws its words as rounded bars in the hue (still
     measured, so pages stay put); a tap peeks one.
+  - **Distance and radio cues** (PLAYS-DESIGN §2.7): `Icons.Filled.Mic`, muted, before the
+    parenthesis, drawn over two figure spaces so no word or mark offset moves. The studio's act
+    (§2.9 rule 6a) is title medium in `onSurface` in the status row.
   - **The Ear Drama page** (PLAYS-DESIGN §2.7 rule 10, binding; frames in
     `docs/research/design/R2-play-typography.md`). `PlayPage.layoutOf`, `isVerse` and `cueTail` (`plays/PlayPage.kt`) carry
     the web's fixtures as tests; blocks are measured with `TextMeasurer`
@@ -1053,6 +1056,20 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
       Keys: J / K slots, Space records, S the board. A slot is never filled
       for the person: it opens empty and **Leave silent** marks it done. **Done with
       this part** is the top bar's action while the part records. The part never blocks completeness.
+    - **Make it yourself** (2026-12-25, craft bible C6, B7; web sibling
+      WEB-DESIGN §4.16 item 14a). *At most one quoted passage, only where the search or category asks for it, always with author, book, and year.*
+      `SoundCore.passageFor` over the bundled `craft-words.json`: under the
+      results, or in the no-match and Mine states above the record button;
+      the typed words decide, else the category chip. `bodyMedium`, then the
+      citation in `bodySmall`, underlined, opening the page image. No heading,
+      no card. Android TV has no board.
+    - **Hide names** (2026-12-25, craft bible C11, B14; web sibling WEB-DESIGN
+      §4.16 item 14a). A `Switch` row above the library, off each time the board
+      opens, never stored or scored. On: search, the chips and category names,
+      In this cue, the quoted passage and Mine's buttons step aside; every
+      sound reads "Sound 1", "Sound 2" with only its length, TalkBack included
+      ("Play Sound 2"), and **Show name** stands where Add stood and reveals
+      that one row. Android TV has no board.
     - **The board** is a `ModalBottomSheet` below 840 dp and the screen's
       end pane from it: the slot ("CUE 13 OF 34 · URIAH" in `labelMedium`
       caps, then its words), **Done**, **Leave silent**; **In this cue**
@@ -1064,7 +1081,9 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
       included), a Bed's **Until** picked by tapping a line behind the sheet,
       which steps to its partial detent while it waits); **Search**
       (`OutlinedTextField` with `ImeAction.Search`, seeded with the first
-      word of the cue that is a tag in the pack, else empty); one
+      word of the cue that is a tag in the pack, else the first word a
+      "Make it yourself" passage answers, else empty; the no-match button is
+      **Record it**, as on every platform); one
       `FlowRow` of single-select `FilterChip`s (the pack's categories, then
       **Mine**); 72 dp results (audition, title, "0:06 · OpenGameArt · CC0",
       **Add** or **In cue**). A category not downloaded heads its rows with

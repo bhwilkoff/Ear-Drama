@@ -139,6 +139,70 @@ function checkOgg(label) {
   eq(r.pages[r.pages.length - 1].granule, 312 + length, `${label}: the last granule is the pre-skip plus the length`);
 }
 
+/* ---- tags (PLAYS-DESIGN 2.14 rule 11) ---- */
+/** ilst's entries as { name: text }, read with this file's own box walk. */
+function readTags(b) {
+  const at = path4(b, ['moov', 'udta', 'meta']);
+  const ilst = children(b, at.at + 12, at.at + at.size).find((c) => c.type === 'ilst');
+  const out = {};
+  for (const c of children(b, ilst.at + 8, ilst.at + ilst.size)) {
+    const data = c.type === '----' ? null : children(b, c.at + 8, c.at + c.size)[0];
+    out[c.type] = data ? new TextDecoder().decode(b.subarray(data.at + 16, data.at + data.size)) : '';
+  }
+  return out;
+}
+/** The writer's file with mdat moved ahead of moov, its chunk offsets moved back by hand, as Apple and Android lay one out. */
+function moovLast(b) {
+  const [ftyp, moov, mdat] = children(b, 0, b.length);
+  const m = b.slice(moov.at, moov.at + moov.size);
+  let start = 0, end = m.length, hit;
+  for (const n of ['moov', 'trak', 'mdia', 'minf', 'stbl', 'stco']) { hit = children(m, start, end).find((c) => c.type === n); start = hit.at + 8; end = hit.at + hit.size; }
+  const v = new DataView(m.buffer);
+  for (let i = 0; i < v.getUint32(hit.at + 12); i++) v.setUint32(hit.at + 16 + 4 * i, v.getUint32(hit.at + 16 + 4 * i) - moov.size);
+  return Uint8Array.from([...b.subarray(ftyp.at, ftyp.size), ...b.subarray(mdat.at, mdat.at + mdat.size), ...m]);
+}
+const TAGS = { title: 'Adelphi, Scene II', artist: 'Ada, Ben', comment: 'By Gëorge; DEMEA: Ada; Sound: Cy' };
+/** The reader's order check (moov first) does not apply to the other layout; every other complaint does. */
+const sound = (r) => r.bad.filter((m) => m !== 'top ftyp,mdat,moov');
+function checkTags(label, plain) {
+  const bytes = E.tagMp4(plain, TAGS);
+  eq(readTags(bytes), { '\u00a9nam': TAGS.title, '\u00a9ART': TAGS.artist, '\u00a9cmt': TAGS.comment }, `${label}: title, names and comment read back`);
+  const r = readMp4(bytes, aacPackets);
+  eq(sound(r), [], `${label}: every chunk offset still lands on its audio frame`);
+  const twice = E.tagMp4(bytes, { title: 'Again' });
+  eq(readTags(twice), { '\u00a9nam': 'Again' }, `${label}: tagging again replaces the tags and drops empty ones`);
+  eq(sound(readMp4(twice, aacPackets)), [], `${label}: and the audio still reads`);
+}
+/** The file with another tag already in it, as Apple's writer leaves its gapless count: tagging must keep it. */
+function withFreeform(tagged) {
+  const [ftyp, moov, mdat] = children(tagged, 0, tagged.length);
+  const extra = Uint8Array.from([0, 0, 0, 12, 0x2d, 0x2d, 0x2d, 0x2d, 9, 9, 9, 9]);
+  const at = path4(tagged, ['moov', 'udta', 'meta']);
+  const ilst = children(tagged, at.at + 12, at.at + at.size).find((c) => c.type === 'ilst');
+  const out = Uint8Array.from([...tagged.subarray(0, ilst.at + ilst.size), ...extra, ...tagged.subarray(ilst.at + ilst.size)]);
+  const v = new DataView(out.buffer);
+  for (const b of [moov, path4(tagged, ['moov', 'udta']), at, ilst]) v.setUint32(b.at, b.size + extra.length);
+  const stco = path4(out, ['moov', 'trak', 'mdia', 'minf', 'stbl', 'stco']);
+  for (let i = 0; i < v.getUint32(stco.at + 12); i++) v.setUint32(stco.at + 16 + 4 * i, v.getUint32(stco.at + 16 + 4 * i) + extra.length);
+  return out;
+}
+const plain = E.mp4(aacPackets.map((data) => ({ data })), { sampleRate: 48000, skip: 2112, length: 101 * 1024 - 3000 });
+eq(sound(readMp4(moovLast(plain), aacPackets)), [], 'the moved layout is itself sound');
+checkTags('tags, moov first', plain);
+{
+  const marked = withFreeform(E.tagMp4(plain, { title: 'Old' }));
+  eq(sound(readMp4(marked, aacPackets)), [], 'the marked file is sound');
+  const again = E.tagMp4(marked, TAGS);
+  eq(Object.keys(readTags(again)).sort(), ['----', '\u00a9ART', '\u00a9cmt', '\u00a9nam'], 'a tag the writer does not set is kept');
+  eq(sound(readMp4(again, aacPackets)), [], 'and the audio still reads');
+}
+checkTags('tags, mdat first', moovLast(plain));
+{
+  const r = readOgg(E.ogg(opusPackets.map((data) => ({ data })), { title: TAGS.title, artist: TAGS.artist, comment: TAGS.comment }));
+  const text = new TextDecoder().decode(r.packets[1]);
+  ok(r.bad.length === 0 && text.includes(`TITLE=${TAGS.title}`) && text.includes(`ARTIST=${TAGS.artist}`) && text.includes(`COMMENT=${TAGS.comment}`), 'ogg: title, names and comment in OpusTags');
+}
+
 checkMp4('mp4');
 checkOgg('ogg');
 eq([...E.aacConfig(48000, 1)], [0x11, 0x88], 'AudioSpecificConfig for AAC-LC, 48 kHz, mono');

@@ -822,7 +822,7 @@ async function main() {
 
   // MEASURES (feature): a take still travelling to the leader's device when the leader leaves Record is in the room's recording afterwards
   // IF RED (3): stop the release; the reader's device has marked the take sent, so the last line read would be on no leader's device
-  // SEEN RED: js/read-record.js: `if (got) await accept(got.take, got.bytes);` -> `if (got && mine === pickupRun) await accept(got.take, got.bytes);`
+  // SEEN RED: js/read-record.js: `await accept(got.take, got.bytes);` -> `if (mine === pickupRun) await accept(got.take, got.bytes);`
   test('Record in the room: a take that was travelling when the leader left Record is kept on the receiving device', async () => {
     const w = world();
     const lead = client(w, stubWorker(P, w));

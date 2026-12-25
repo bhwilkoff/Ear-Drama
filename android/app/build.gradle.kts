@@ -59,12 +59,12 @@ abstract class CopyCastableScripts : DefaultTask() {
         val dir = outDir.get().asFile
         dir.deleteRecursively()
         dir.mkdirs()
-        scripts.files.firstOrNull { it.isFile }?.copyTo(File(dir, "castable-scripts.json"), overwrite = true)
+        scripts.files.filter { it.isFile }.forEach { it.copyTo(File(dir, it.name), overwrite = true) }
     }
 }
 
 val copyCastableScripts = tasks.register<CopyCastableScripts>("copyCastableScripts") {
-    scripts.from(listOf(rootProject.file("../catalog/plays/castable-scripts.json")).filter { it.isFile })
+    scripts.from(listOf("castable-scripts.json", "craft-words.json").map { rootProject.file("../catalog/plays/$it") }.filter { it.isFile })
 }
 
 // The period radios (docs/RADIOS-DESIGN.md §2.8): `design-radios.json` and the tiles in `art/radios/`, bundled as

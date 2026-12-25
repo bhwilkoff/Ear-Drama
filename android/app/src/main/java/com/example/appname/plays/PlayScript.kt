@@ -177,7 +177,8 @@ data class PlayScript(
     /** Added by a person or cast by ear: never published, shared or read together from here. */
     val isOwn: Boolean get() = kind == "own"
 
-    @Serializable data class Author(val name: String? = null, val display: String? = null, val born: Int? = null, val died: Int? = null) {
+    /** [attributed]: the record only attributes the play to this name, so a credit says "Attributed to". */
+    @Serializable data class Author(val name: String? = null, val display: String? = null, val born: Int? = null, val died: Int? = null, val attributed: Boolean = false) {
         /** The record's own display name, else the filed name read forward. */
         val shown: String? get() = display?.trim()?.takeIf { it.isNotEmpty() } ?: name?.let(::displayName)
     }
@@ -187,6 +188,8 @@ data class PlayScript(
     /** [register]: "high" or "low", the register of the part's stand-in voice where the play's own print settles it
      *  (catalog DECISIONS 049). Auto-cast reads it; nothing on screen shows it. */
     @Serializable data class Role(val name: String, val lines: Int, val words: Int, val register: String? = null)
+
+    val isAttributed: Boolean get() = authors.any { it.attributed }
 
     override val authorLine: String get() = authors.mapNotNull { it.shown }.joinToString(", ")
 

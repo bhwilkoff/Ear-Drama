@@ -8,6 +8,7 @@
  * Nothing is heard: the audio, the cache and the network are fakes.   node js/sound.test.js
  */
 'use strict';
+const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -464,6 +465,26 @@ test('the live listen plays a slot\'s sounds at its line: Before waits, After fo
   eq([lt.plan[r.from].lineID, lt.plan[r.to].lineID], ['L0002', 'L0004'], 'Hear it in place: the line before to the line after');
 });
 
+// MEASURES (function): a sound set to loop under a line is silent once that line is over, in the live listen as in the ear drama
+// IF RED (2): hold the merge; rain would go on over the rest of the listen, or on a phone the listen would never end
+// SEEN RED: js/sound-core.js: `if (x.at === 'under' && x.loop) out[i].stop.push(x.id);` -> ``
+test('a looping Under sound stops with its line, and one on a skipped line plays once', () => {
+  const script = radioScript();
+  let p = C.newProduction(script);
+  for (const l of script.lines) if (l.kind === 'speech') p = C.addTake(p, TAKE(`t-${l.id}`, l.id));
+  const e = S.ensure(p, S.slotsOf(script, p)[1]);
+  const rain = S.addSound(e.production, script, e.id, { own: 'rain' });
+  p = S.updateSound(rain.production, e.id, rain.id, { at: 'under', loop: true });
+  const plan = C.listenPlan(p, script);
+  const cues = S.listenCues(script, p, plan);
+  eq(cues[3].under.map(c => c.sound.id), [rain.id], 'it starts with line 4');
+  eq(cues[3].stop, [rain.id], 'and stops after line 4');
+  const gap = S.addSlot(p, 'L0006');
+  const horse = S.addSound(gap.production, script, gap.id, { own: 'hooves' });
+  const q = S.updateSound(horse.production, gap.id, horse.id, { at: 'under', loop: true });
+  eq(S.listenCues(script, q, C.listenPlan(q, script))[5].before.map(c => c.sound.loop), [false], 'before the next line it does not loop');
+});
+
 // MEASURES (function): in the live listen, music placed Under drops under a voice as far as it does in the exported ear drama
 // IF RED (2): hold the merge; what a person hears while setting levels would not be what they export
 // SEEN RED: js/sound-core.js: `sound.at === 'bed' || kind === 'music' ?` -> `sound.at === 'bed' ?`
@@ -482,6 +503,37 @@ test('the live listen ducks each cue as the export does: music placed Under sits
   const info = () => ({ frames: 4800, kind: 'music', loudness: -20, peak: 0.5 });
   const mixed = C.buildTimeline(script, p, { resolveSound: info }).sounds[0];
   same(S.liveDuckDb(p.sound.slots[0].sounds[0], 'music', p.sound.lanes), mixed.duck, 'live equals the export');
+});
+
+// MEASURES (feature): a search or category on the sound board shows the one quoted recipe that answers it, with author, book, year, and pages, and none otherwise
+// IF RED (2): hold the merge; a person would see the wrong recipe, a stray one, or none
+// SEEN RED: js/sound-core.js: `const asked = q.length ? q : wordsOf(categoryTitle);` -> `const asked = q.concat(wordsOf(categoryTitle));`
+test('make it yourself: "horse" asks for the hooves passage, "zebra" for none, a category by its title (bible B7)', () => {
+  const craft = S.readCraft(JSON.parse(fs.readFileSync(path.join(ROOT, 'catalog', 'plays', 'craft-words.json'), 'utf8')));
+  const id = (q, cat) => (S.passageFor(craft, q, cat) || {}).id || null;
+  assert.equal(id('horse'), 'hooves', 'horse');
+  assert.equal(id('Horses'), 'hooves', 'a plural, whatever its case');
+  assert.equal(id('zebra'), null, 'nothing answers zebra');
+  assert.equal(id('zebra', 'Footsteps'), null, 'typed words decide, not the chip behind them');
+  assert.equal(id('', 'Footsteps'), 'footsteps', 'the category');
+  assert.equal(id('', 'Fire and shots'), 'fire', 'a word of the category title');
+  assert.equal(id('snow steps'), 'snow', 'one passage, the first in the file');
+  assert.equal(id(''), null, 'no search and no category shows nothing');
+  assert.equal(id('', 'Doors'), null, 'a category none answers');
+  assert.equal(S.citation(craft.find(p => p.id === 'hooves')), 'John S. Carlile, Production and Direction of Radio Programs, 1939, pp. 316–317', 'author, book, year, pages');
+  assert.equal(S.citation(craft.find(p => p.id === 'attics')), 'Earle McGill, Radio Directing, 1940, p. 311', 'one page');
+});
+
+// MEASURES (feature): a cue the sounds cannot answer but a recipe can opens the search on that word, so the recipe shows without typing
+// IF RED (2): hold the merge; a "horses galloping" cue would open on the whole library with no recipe
+// SEEN RED: js/sound-core.js: `if (m) return m;` -> ``
+test('make it yourself: "horses galloping" opens the search on horse; a pack tag still wins', () => {
+  const craft = S.readCraft(JSON.parse(fs.readFileSync(path.join(ROOT, 'catalog', 'plays', 'craft-words.json'), 'utf8')));
+  const cues = S.readManifest(FIXTURE).cues;
+  assert.equal(S.seedQuery('Horses galloping', cues, craft), 'horse');
+  assert.equal(S.seedQuery('Horses in the thunder', cues, craft), 'thunder', 'a tag anywhere in the cue comes first');
+  assert.equal(S.seedQuery('All bow low', cues, craft), '', 'nothing answers');
+  assert.equal(S.seedQuery('Horses galloping', [], craft), '', 'no pack yet: nothing seeded');
 });
 
 (async () => {

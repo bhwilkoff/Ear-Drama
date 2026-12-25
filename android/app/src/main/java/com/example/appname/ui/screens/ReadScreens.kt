@@ -1087,7 +1087,14 @@ fun CastingBoardContent(
                     ListItem(headlineContent = { Text(s.label) }, supportingContent = { Text("${n(t.lines, "line")}, ${n(t.words, "word")}") })
                 }
                 SectionHeader("Parts")
-                facts.facts.forEach { f -> PartRow(f, facts, seats, assignments, onWhole, onRange) }
+                // A seat holding two parts, by the lines each of its assignments covers (BIBLE C2).
+                val doubled = ScriptReading.doubledFacts(facts.script, facts.script.castParts.flatMap { p ->
+                    seats.mapNotNull { s ->
+                        val lines = assignments.filter { it.part == p.id.raw && it.seat == s.id }.flatMap { ReadCore.covered(facts.cast, it) }
+                        if (lines.isEmpty()) null else ScriptReading.Holding(p.id, s.id, lines)
+                    }
+                })
+                facts.facts.forEach { f -> PartRow(f, facts, seats, assignments, onWhole, onRange, doubled.firstOrNull { it.part.raw == f.part }?.line) }
             }
         }
     }
@@ -1096,7 +1103,7 @@ fun CastingBoardContent(
 @Composable
 private fun PartRow(
     f: ReadCore.PartFacts, facts: ReadClass.Facts, seats: List<ReadCore.Seat>, assignments: List<ReadCore.Assignment>,
-    onWhole: (String, String) -> Unit, onRange: (String, ReadCore.SceneRange, String) -> Unit,
+    onWhole: (String, String) -> Unit, onRange: (String, ReadCore.SceneRange, String) -> Unit, both: String? = null,
 ) {
     val whole = assignments.firstOrNull { it.part == f.part && it.from == null && it.to == null }
     val ranges = ReadCore.sceneRanges(facts.cast, f.part, facts.starts)
@@ -1105,7 +1112,12 @@ private fun PartRow(
     Column(Modifier.fillMaxWidth()) {
         ListItem(
             headlineContent = { Text(com.example.appname.plays.PartID(f.part).title, style = MaterialTheme.typography.titleMedium) },
-            supportingContent = { Text("${n(f.lines, "line")}, ${n(f.words, "word")}, ${n(f.scenes, "scene")}, longest ${n(f.longest, "word")}") },
+            supportingContent = {
+                Column {
+                    Text("${n(f.lines, "line")}, ${n(f.words, "word")}, ${n(f.scenes, "scene")}, longest ${n(f.longest, "word")}")
+                    both?.let { Text(it) }
+                }
+            },
             trailingContent = {
                 Box {
                     OutlinedButton(onClick = { open = true }) { Text(seats.firstOrNull { it.id == whole?.seat }?.label ?: "None") }
@@ -1117,10 +1129,10 @@ private fun PartRow(
             },
         )
         if (ranges.size > 1 && whole == null) {
-            ranges.forEachIndexed { index, r ->
+            ranges.forEach { r ->
                 val a = assignments.firstOrNull { it.part == f.part && it.from == r.from }
                 Row(Modifier.padding(start = Spacing.S4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Scene ${index + 1}: ${n(r.lines, "line")}", style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
+                    Text("${facts.place(r.scene)} · ${n(r.lines, "line")}", style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
                     Box {
                         TextButton(onClick = { split = r }) { Text(seats.firstOrNull { it.id == a?.seat }?.label ?: "Pick") }
                         DropdownMenu(split == r, { split = null }) {

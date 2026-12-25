@@ -133,6 +133,13 @@ nonisolated enum ReadCore {
         return room.claims.filter { $0.value == member.id }.map(\.key).sorted().map { PartRange(part: $0, from: nil, to: nil) }
     }
 
+    /// The line ids of the part an assignment covers: all of them, or the run from `from` to `to`.
+    static func covered(cast: [(String, String)], _ a: Assignment) -> [String] {
+        let lo = a.from == nil ? 0 : (indexOf(cast, a.from!) ?? -1)
+        let hi = a.to == nil ? cast.count - 1 : (indexOf(cast, a.to!) ?? -1)
+        return cast.indices.filter { $0 >= lo && $0 <= hi && cast[$0].1 == a.part }.map { cast[$0].0 }
+    }
+
     static func assignmentFor(_ room: Room, _ cast: [(String, String)], _ i: Int) -> Assignment? {
         let part = cast[i].1
         for a in room.assignments where a.part == part {

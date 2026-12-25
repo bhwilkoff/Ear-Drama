@@ -132,7 +132,7 @@ const SoundStudio = (() => {
     const prod = () => store.production(id);
     const ss = {
       cur: null, sel: null, wide: false, detached: false, listen: null, picking: null, q: null, cat: undefined,
-      open: null, rec: null, clock: null, take: null, t0: 0, mineRetry: false, menu: null, sig: '', audition: null, err: '',
+      open: null, hide: false, shown: new Set(), rec: null, clock: null, take: null, t0: 0, mineRetry: false, menu: null, sig: '', audition: null, err: '',
     };
     let session = null;
     let sessionReady = false;
@@ -243,6 +243,8 @@ const SoundStudio = (() => {
     const sheet = api.sheet('Sounds', panel);
     sheet.classList.add('st-sheet', 'sb-sheet');
     api.root.append(sheet);
+    // Names come back when the board closes, so it opens with them shown (bible B14).
+    sheet.addEventListener('close', () => { if (ss.hide) { showNames(); paint(); } });
     api.dock.hidden = false;
     api.dock.replaceChildren(dock);
     api.footer.insertBefore(transport, api.hideBtn);
@@ -448,6 +450,13 @@ const SoundStudio = (() => {
 
     /* ---- The board ---- */
 
+    /* Hide names (bible B14): a view state, off each time the board opens, never stored or scored. */
+    function showNames() { ss.hide = false; ss.shown = new Set(); }
+    const hideBtn = el('button', { type: 'button', class: 'btn btn-way sb-hide', 'aria-pressed': 'false', onclick: () => { const on = !ss.hide; showNames(); ss.hide = on; paint(); } }, 'Hide names');
+    const masked = (key) => !!ss.hide && !ss.shown.has(key);
+    const show = (key) => { ss.shown.add(key); paintResults(); };
+    const numberOf = (key) => S.hiddenOrder(sounds.pack.status === 'ready' ? sounds.pack.manifest.cues : [], packCats(), sounds.mineNow()).get(key);
+
     function openBoard() {
       if (ss.wide) { panel.scrollIntoView({ block: 'nearest' }); return; }
       if (!sheet.open) sheet.showModal();
@@ -579,7 +588,7 @@ const SoundStudio = (() => {
 
     function catHeader(cat) {
       const cs = sounds.categoryState(cat.id);
-      const head = el('div', { class: 'sb-cat' }, el('span', { class: 'st-h' }, `${cat.title} · ${S.megabytes(cat.bytes)}`));
+      const head = el('div', { class: 'sb-cat' }, el('span', { class: 'st-h' }, ss.hide ? S.megabytes(cat.bytes) : `${cat.title} · ${S.megabytes(cat.bytes)}`));
       const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
       if (cs.state === 'here') head.append(el('span', { class: 'caption sb-here' }, icon('check', 'i-inline'), 'Downloaded'));
       else if (cs.state === 'loading') head.append(el('span', { class: 'caption tabular sb-loading', role: 'status' }, el('span', { class: 'sb-ring-p', style: `--p: ${Math.round(cs.done * 100)}` }), `${Math.round(cs.done * 100)}%`));
@@ -596,9 +605,13 @@ const SoundStudio = (() => {
       const key = `c:${cue.id}`;
       const playing = ss.audition && ss.audition.key === key;
       const has = inCue({ pack: true, cue: cue.id });
+      const hidden = masked(key);
+      const face = S.rowFace(cue.title, S.cueLine(cue), cue.ms, numberOf(key), hidden);
+      const dot = el('button', { type: 'button', class: 'pl-play-dot', 'aria-label': playing ? 'Stop' : face.play, disabled: !here, onclick: () => audition({ pack: sounds.pack.manifest.pack, cue: cue.id }, key) },
+        icon(here ? (playing ? 'stop' : 'play') : 'down'));
+      if (hidden) return hiddenRow(here, dot, face, key);
       const row = el('li', { class: `sb-row${here ? '' : ' sb-dim'}` },
-        el('button', { type: 'button', class: 'pl-play-dot', 'aria-label': playing ? 'Stop' : `Play ${cue.title}`, disabled: !here, onclick: () => audition({ pack: sounds.pack.manifest.pack, cue: cue.id }, key) },
-          icon(here ? (playing ? 'stop' : 'play') : 'down')),
+        dot,
         el('button', { type: 'button', class: 'sb-row-t', 'aria-expanded': ss.open === cue.id ? 'true' : 'false', onclick: () => { ss.open = ss.open === cue.id ? null : cue.id; paintResults(); } },
           el('span', { class: 'body-strong' }, cue.title), el('span', { class: 'caption st-muted tabular' }, S.cueLine(cue))),
         has ? el('span', { class: 'btn sb-add on' }, icon('check', 'i-inline'), 'In cue')
@@ -610,13 +623,24 @@ const SoundStudio = (() => {
         el('span', {}, 'License: ', cue.license.url ? link(cue.license.url, cue.license.id) : cue.license.id, ' · ', link(cue.license.evidence, 'Evidence'), ` · checked ${cue.license.checked}`))];
     }
 
+    function hiddenRow(here, dot, face, key) {
+      return el('li', { class: `sb-row${here ? '' : ' sb-dim'}` }, dot,
+        el('span', { class: 'sb-row-t' }, el('span', { class: 'body-strong' }, face.name), el('span', { class: 'caption st-muted tabular' }, face.detail)),
+        el('button', { type: 'button', class: 'btn sb-add', 'aria-label': `Show the name of ${face.name}`, onclick: () => show(key) }, 'Show name'));
+    }
+
     function mineRow(row) {
       const key = `o:${row.id}`;
       const playing = ss.audition && ss.audition.key === key;
       const has = inCue({ own: row.id });
+      const ms = (row.frames / row.sampleRate) * 1000;
+      const hidden = masked(key);
+      const face = S.rowFace(row.name, `${S.clock(ms)} · Mine`, ms, numberOf(key), hidden);
+      const dot = el('button', { type: 'button', class: 'pl-play-dot', 'aria-label': playing ? 'Stop' : face.play, onclick: () => audition({ own: row.id }, key) }, icon(playing ? 'stop' : 'play'));
+      if (hidden) return hiddenRow(true, dot, face, key);
       return el('li', { class: 'sb-row' },
-        el('button', { type: 'button', class: 'pl-play-dot', 'aria-label': playing ? 'Stop' : `Play ${row.name}`, onclick: () => audition({ own: row.id }, key) }, icon(playing ? 'stop' : 'play')),
-        el('span', { class: 'sb-row-t' }, el('span', { class: 'body-strong' }, row.name), el('span', { class: 'caption st-muted tabular' }, `${S.clock((row.frames / row.sampleRate) * 1000)} · Mine`)),
+        dot,
+        el('span', { class: 'sb-row-t' }, el('span', { class: 'body-strong' }, face.name), el('span', { class: 'caption st-muted tabular' }, face.detail)),
         has ? el('span', { class: 'btn sb-add on' }, icon('check', 'i-inline'), 'In cue')
           : el('button', { type: 'button', class: 'btn sb-add', disabled: !current(), onclick: () => add({ own: row.id, name: row.name }, { kind: 'effect' }) }, icon('plus', 'i-inline'), 'Add'),
         el('button', { type: 'button', class: 'icon-btn sb-del', 'aria-label': `Delete ${row.name}`, title: `Delete ${row.name}`, onclick: async () => {
@@ -726,6 +750,16 @@ const SoundStudio = (() => {
         [0, 1, 2].map(() => el('li', { class: 'sb-row' }, el('span', { class: 'sb-skel-dot' }), el('span', { class: 'sb-skel-t' }, el('i'), el('i')))));
     }
 
+    /* Make it yourself (bible B7): at most one quoted passage, only where the search or category asks. */
+    let craft = [];
+    API.craftWords().then((j) => { craft = S.readCraft(j); if (!craft.length) return; if (ss.typed) paintResults(); else { ss.q = null; paint(); } });
+    function passage(q) {
+      const cat = packCats().find(c => c.id === ss.cat);
+      const p = S.passageFor(craft, q, cat ? cat.title : null);
+      return p ? el('figure', { class: 'sb-craft' }, el('blockquote', { class: 'body' }, p.text),
+        el('figcaption', { class: 'caption' }, el('a', { href: p.image, target: '_blank', rel: 'noopener' }, S.citation(p)))) : null;
+    }
+
     function paintResults() {
       if (ss.detached) return;
       const q = (ss.q ?? search.value).trim();
@@ -737,6 +771,18 @@ const SoundStudio = (() => {
         out.push(el('div', { class: 'sb-state' }, el('p', { class: 'body' }, 'The sounds are not downloaded yet.'),
           el('button', { type: 'button', class: 'btn', onclick: () => { sounds.pack.status = 'none'; sounds.loadPack(); } }, 'Try again')));
       }
+      if (ss.hide) {
+        if (pk.status === 'loading') out.push(skeleton());
+        if (pk.status === 'ready') {
+          for (const cat of pk.manifest.categories) {
+            const rows = pk.manifest.cues.filter(c => c.category === cat.id);
+            if (rows.length) out.push(catHeader(cat), el('ul', { class: 'sb-list-rows' }, rows.flatMap(cueRow)));
+          }
+        }
+        if (mine.length) out.push(el('ul', { class: 'sb-list-rows' }, mine.map(mineRow)));
+        results.replaceChildren(...out);
+        return;
+      }
       if (ss.cat !== 'mine' && pk.status === 'loading') out.push(skeleton());
       if (ss.cat !== 'mine' && pk.status === 'ready') {
         const hits = S.search(pk.manifest.cues, q, ss.cat || null);
@@ -747,10 +793,11 @@ const SoundStudio = (() => {
         }
         const own = q ? S.searchMine(mine, q) : [];
         if (own.length && !ss.cat) out.push(el('div', { class: 'sb-cat' }, el('span', { class: 'st-h' }, 'Mine')), el('ul', { class: 'sb-list-rows' }, own.map(mineRow)));
+        const how = passage(q);
         if (!hits.length && !own.length && q) {
-          out.push(el('div', { class: 'sb-state' }, el('p', { class: 'body' }, `No sound called “${q}”.`),
+          out.push(el('div', { class: 'sb-state' }, el('p', { class: 'body' }, `No sound called “${q}”.`), ...[how].filter(Boolean),
             el('button', { type: 'button', class: 'btn btn-again', onclick: () => { ss.cat = 'mine'; ss.catChosen = true; paintChips(); recordOwn(q); } }, icon('mic', 'i-inline'), 'Record it')));
-        }
+        } else if (how) out.push(how);
       }
       if (ss.cat === 'mine') {
         const rows = q ? S.searchMine(mine, q) : mine;
@@ -758,6 +805,8 @@ const SoundStudio = (() => {
         else if (q && mine.length) out.push(el('p', { class: 'body sb-state' }, `No sound called “${q}”.`));
         else out.push(el('p', { class: 'body sb-state' }, 'No sounds of your own yet.'));
         if (ss.mineErr) out.push(el('p', { class: 'caption refusal', role: 'alert' }, ss.mineErr));
+        const how = passage(q);
+        if (how) out.push(how);
         out.push(mineTools());
       }
       results.replaceChildren(...out);
@@ -769,10 +818,11 @@ const SoundStudio = (() => {
       const keepScroll = (ss.wide ? api.side : sheet).scrollTop;
       if (ss.q === null) {
         const cues = sounds.pack.status === 'ready' ? sounds.pack.manifest.cues : [];
-        ss.q = slot ? S.seedQuery(slot.text, cues) : '';
+        ss.q = slot ? S.seedQuery(slot.text, cues, craft) : '';
         search.value = ss.q;
       }
       if (ss.cat === undefined) ss.cat = sounds.pack.status === 'none' || sounds.pack.status === 'error' ? 'mine' : null;
+      hideBtn.setAttribute('aria-pressed', String(!!ss.hide));
       paintChips();
       paintResults();
       const prodNow = prod();
@@ -780,8 +830,8 @@ const SoundStudio = (() => {
       panel.replaceChildren(...[
         el('div', { class: 'st-head' }, el('span', { class: 'st-part sb-part' }, 'Sound'), el('span', { class: 'caption tabular st-muted' }, `${num.format(m.chosen + m.added)} of ${num.format(slots().length)}`)),
         slot ? slotHead(slot) : addSoundBtn(),
-        slot ? cueSection(slot) : null,
-        el('section', { class: 'st-sec sb-find' }, search, chipsRow, results),
+        slot && !ss.hide ? cueSection(slot) : null,
+        el('section', { class: 'st-sec sb-find' }, hideBtn, ...(ss.hide ? [] : [search, chipsRow]), results),
         el('section', { class: 'st-sec st-acts' },
           el('button', { type: 'button', class: 'btn', disabled: busy(), onclick: () => done() }, 'Done')),
       ].filter(Boolean));

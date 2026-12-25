@@ -1393,6 +1393,14 @@ const API = (() => {
     return Array.isArray(d.scripts) ? d.scripts : [];
   }
 
+  /** The quoted craft passages (bible B7), shipped beside the castable plays; none when the file is not there. */
+  async function craftWords(get = getJSON) {
+    try { return await get('plays/craft-words.json', 30000); } catch (e) {
+      if (e.kind !== 'missing') console.warn('craft words:', e.message);
+      return null;
+    }
+  }
+
   /**
    * The play library (contract §4.1, Decision 075): the published index's rows, every
    * rights-cleared play that parses clean, read without fetching a script. When the library is not
@@ -2095,7 +2103,7 @@ const API = (() => {
     forwarding, forwardingOf,
     searchSeries, searchEpisodeNumbers, searchDocs, rightsLine,
     personPage, lifeYears, personGroups, searchPeople, voices,
-    sounds, transcript, transcriptCues, cuesURL, transcriptLines, transcriptLabel, transcriptSnippet, saidWords, searchSaidNumbers,
+    craftWords, sounds, transcript, transcriptCues, cuesURL, transcriptLines, transcriptLabel, transcriptSnippet, saidWords, searchSaidNumbers,
     dateQuery, dateLabel, searchAired,
     localDate, tonight, tonightFile, onAir, stations, onNow, ahead, castableScripts, radios, radioArt, playLibrary, playIndex, playCollections, playCharacters, playSaid, playLines, playScriptOnce, playScript, playWindowPicture, account,
   };

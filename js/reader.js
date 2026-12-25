@@ -101,7 +101,8 @@ const Reader = (() => {
     });
   }
 
-  function rowNode(row, namesRx, hues) {
+  /* `cued`: the pieces of a speech that are distance or radio cues (PLAYS-DESIGN §2.7). */
+  function rowNode(row, namesRx, hues, cued) {
     // A cue row inside a speech names its piece, the Sound part's slot (B32 §3.1).
     const n = el('span', { class: `rd-row${row.cue ? ' rd-sfx' : ''}${row.indent ? ' rd-half' : ''}`,
                            ...(row.cue && row.runs.length && typeof row.runs[0].piece === 'number' ? { dataset: { piece: String(row.runs[0].piece) } } : {}) });
@@ -117,6 +118,7 @@ const Reader = (() => {
       const open = (!i || row.runs[i - 1].piece !== r.piece) && !/^\s*[(\[]/.test(whole);
       const close = (i === row.runs.length - 1 || row.runs[i + 1].piece !== r.piece) && !/[)\]][.,;:!?]*\s*$/.test(whole);
       const cls = `rd-aside${r.kind === 'plain' ? ' rd-roman' : ''}${open ? ' rd-open' : ''}${close ? ' rd-close' : ''}`;
+      if (cued && cued.has(r.piece) && (!i || row.runs[i - 1].piece !== r.piece)) n.append(el('span', { class: 'rd-mic-mark' }, svg('mic')));
       directionRuns(n, r, cls, namesRx, hues);
     });
     return n;
@@ -127,13 +129,14 @@ const Reader = (() => {
     const lay = R.layoutOf(line, roles, { emphasis: !!script && script.kind !== 'own' });
     const head = heads.get(line.id);
     if (line.kind === 'speech') {
+      const cued = new Set((line.parts || []).flatMap((p, i) => (C.micAct(p) ? [i] : [])));
       const node = el('div', { class: 'rd-line rd-speech', id: line.id, dataset: { line: line.id, part, hue: hues.get(part) || 'none' } });
       for (const sp of lay.speeches) {
         const p = `role:${sp.role}`;
         const name = sp.name
           ? el('span', { class: 'rd-name', dataset: { at: String(sp.name.at) } }, sp.name.text)
           : el('span', { class: 'rd-name' }, sp.role);
-        const body = el('p', { class: `rd-body${lay.verse ? ' rd-verse' : ''}` }, ...sp.rows.map(rw => rowNode(rw, namesRx, hues)));
+        const body = el('p', { class: `rd-body${lay.verse ? ' rd-verse' : ''}` }, ...sp.rows.map(rw => rowNode(rw, namesRx, hues, cued)));
         node.append(el('div', { class: 'rd-sp', dataset: { part: p, hue: hues.get(p) || 'none' } }, el('p', { class: 'rd-who' }, name), body));
       }
       return node;

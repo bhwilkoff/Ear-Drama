@@ -1548,8 +1548,8 @@ private struct ReaderLineView: View {
                 if row.cue {
                     cue(row)
                 } else {
-                    Text(attributed(row, hidden: hidden, color: color, cueFrom: r == sp.rows.count - 1 ? cueFrom : nil,
-                                    word: model.alongLine == index ? model.alongWord : nil))
+                    marked(attributed(row, hidden: hidden, color: color, cueFrom: r == sp.rows.count - 1 ? cueFrom : nil,
+                                      word: model.alongLine == index ? model.alongWord : nil, cued: ScriptReading.micPieces(line)))
                         .lineSpacing(size * (model.prefs.lineHeight - 1.2))
                         .padding(.leading, layout.verse && row.indent ? size * 2.5 : 0)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1617,8 +1617,23 @@ private struct ReaderLineView: View {
         .padding(.vertical, size * 0.15)
     }
 
+    /// Stands in the string where a distance cue's microphone glyph goes (private use: no script prints it).
+    private static let micMark = "\u{F8F0}"
+
+    /// The words with each mark drawn as the glyph (an attributed string holds no image).
+    private func marked(_ string: AttributedString) -> Text {
+        var out = Text(verbatim: "")
+        var from = string.startIndex
+        let glyph = Text(Image(systemName: "mic")).font(.system(size: size * 0.75)).foregroundStyle(Color.brandTextMuted)
+        while let mark = string[from...].range(of: Self.micMark) {
+            out = Text("\(out)\(Text(AttributedString(string[from..<mark.lowerBound])))\(glyph) ")
+            from = mark.upperBound
+        }
+        return Text("\(out)\(Text(AttributedString(string[from...])))")
+    }
+
     private func attributed(_ row: PageRow, hidden: Bool, color: Color, cueFrom: (at: Int, color: Color)?,
-                            word: ReadAlong.Word? = nil) -> AttributedString {
+                            word: ReadAlong.Word? = nil, cued: Set<Int> = []) -> AttributedString {
         var out = AttributedString()
         func add(_ text: String, _ font: Font, _ ink: Color, hide: Bool = false, underline: Color? = nil, heard: Bool = false) {
             guard !text.isEmpty else { return }
@@ -1664,6 +1679,7 @@ private struct ReaderLineView: View {
             let open = (n == 0 || row.runs[n - 1].piece != r.piece) && whole.range(of: "^\\s*[(\\[]", options: .regularExpression) == nil
             let close = (n == row.runs.count - 1 || row.runs[n + 1].piece != r.piece)
                 && whole.range(of: "[)\\]][.,;:!?]*\\s*$", options: .regularExpression) == nil
+            if cued.contains(r.piece), n == 0 || row.runs[n - 1].piece != r.piece { add(Self.micMark, serif, Color.brandTextMuted) }
             if open { add("(", serif, Color.brandTextMuted) }
             direction(r.text, italic: r.kind != .plain, names: names, add: { add($0, $1, $2, hide: $3, underline: $4) })
             if close { add(")", serif, Color.brandTextMuted) }

@@ -275,13 +275,18 @@ nonisolated struct SoundSources: Sendable {
         self.pack = { cues[$0] }
     }
 
+    init(own: @escaping @Sendable (String) -> (info: OwnSound, url: URL)?, pack: @escaping @Sendable (String) -> (cue: SoundBoard.PackCue, url: URL)?) {
+        self.own = own
+        self.pack = pack
+    }
+
     /// Whether the mix treats the source as music, as `info` tells it.
     func isMusic(_ src: SoundSource) -> Bool {
         if case let .pack(_, id) = src, let p = pack(id) { return Self.mixKind(p.cue.kind) == "music" }
         return false
     }
 
-    private static func mixKind(_ packKind: String) -> String { packKind == "effect" ? "effect" : "music" }
+    private static func mixKind(_ packKind: String) -> String { packKind == "music" ? "music" : "effect" }
 
     func url(_ src: SoundSource) -> URL? {
         switch src {

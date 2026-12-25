@@ -133,6 +133,9 @@ object OpenPlaysView {
     fun newestFirst(plays: List<FinishedPlay>): List<FinishedPlay> =
         plays.sortedWith(compareByDescending<FinishedPlay> { it.publishedAt }.thenByDescending { it.id })
 
+    /** A published drama's credits in the page's order: as listed (order of first speech), Sound last (§11.5). */
+    fun pageCredits(credits: List<FinishedCredit>): List<FinishedCredit> = credits.sortedBy { it.part == PartID.SOUND.raw }
+
     /** The performers' chosen names, once each, in script order. A removed account's empty name is never shown or replaced. */
     fun names(play: FinishedPlay): List<String> =
         play.credits.map { it.name.trim() }.filter { it.isNotEmpty() }.distinct()

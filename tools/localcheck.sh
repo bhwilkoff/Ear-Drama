@@ -102,7 +102,7 @@ apple_platforms() { # from the changed files; shared code builds all three
       apple/macOS/*|apple/Tests/*) mac=1;;
       apple/tvOS/*|apple/TopShelf/*) tv=1;;
       apple/watchOS/*) ;;
-      apple/*|project.yml|AppVersion.xcconfig|design-radios.json|design-tokens.json|art/radios/*|catalog/plays/castable-scripts.json) ios=1; mac=1; tv=1;;
+      apple/*|project.yml|AppVersion.xcconfig|design-radios.json|design-tokens.json|art/radios/*|catalog/plays/castable-scripts.json|catalog/plays/craft-words.json) ios=1; mac=1; tv=1;;
     esac
   done <<< "$files"
   local out=""; [ $ios = 1 ] && out="$out ios"; [ $mac = 1 ] && out="$out macos"; [ $tv = 1 ] && out="$out tvos"; echo $out

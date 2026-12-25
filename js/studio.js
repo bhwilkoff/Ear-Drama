@@ -283,6 +283,12 @@ const Studio = (() => {
       return `Take ${st.chosen} of ${num.format(st.takes)}`;
     }
 
+    /* What my current line's distance cue asks (§2.9 rule 6a), in ink. */
+    const actNode = () => {
+      const act = C.lineAct(script.lines.find(l => l.id === core.current));
+      return act ? el('span', { class: 'body-strong st-act' }, act) : null;
+    };
+
     function status() {
       const ph = s.phase;
       const row = el('div', { class: 'st-status', role: 'status' });
@@ -293,14 +299,14 @@ const Studio = (() => {
         : el('span', { class: 'caption refusal', role: 'alert' }, failed));
       if (ph.kind === 'listening') {
         row.classList.add('st-on');
-        row.append(el('span', { class: 'st-rec tabular' }, el('span', { class: 'dot' }), clock(Math.floor((Date.now() - ss.t0) / 1000))), meter());
+        row.append(el('span', { class: 'st-rec tabular' }, el('span', { class: 'dot' }), clock(Math.floor((Date.now() - ss.t0) / 1000))), meter(), actNode() || '');
         return row;
       }
       if (ph.kind === 'cue') {
         const line = script.lines.find(l => l.id === ph.lineID);
         const lp = line ? C.linePart(line) : null;
         row.append(el('span', { class: 'st-who', dataset: { hue: C.partHue(script, lp) || 'none' } }, line ? (line.role || C.partTitle(lp)) : ''),
-          el('span', { class: 'caption st-muted' }, ph.deviceVoice ? 'Device voice' : 'Take'));
+          el('span', { class: 'caption st-muted' }, ph.deviceVoice ? 'Device voice' : 'Take'), actNode() || '');
         return row;
       }
       if (ph.kind === 'runReview') {
@@ -312,6 +318,7 @@ const Studio = (() => {
       const i = core.mine.indexOf(core.current);
       row.append(el('span', { class: 'tabular' }, core.whole() ? `${num.format(core.kept())} of ${num.format(core.mine.length)}`
         : `Line ${num.format(i + 1)} of ${num.format(core.mine.length)}`));
+      row.append(actNode() || '');
       // Run through's round control runs on from here; a line gone back to is re-taken alone (§2.9 rule 5).
       if (s.mode === 'run' && !s.run && core.lineState(core.current).state !== 'none') {
         row.append(el('button', { type: 'button', class: 'btn btn-again st-again-line', dataset: { act: 'again-line' }, disabled: s.isBusy(),

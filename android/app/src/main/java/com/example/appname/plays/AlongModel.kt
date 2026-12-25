@@ -117,7 +117,7 @@ class AlongModel(
                     val e = plan[i]
                     _state.value = State(e.lineID, null, playing = true, device = e is Relay.ListenEntry.Voice, part = e.part)
                     when (e) {
-                        is Relay.ListenEntry.TakeEntry -> playTake(File(takesFolder, e.take.file))
+                        is Relay.ListenEntry.TakeEntry -> playTake(File(takesFolder, e.take.file), MixTimeline.gain(e.take.loudness, e.take.peak))
                         is Relay.ListenEntry.Voice -> say(e)
                     }
                     i++
@@ -150,14 +150,14 @@ class AlongModel(
         }
     }
 
-    private suspend fun playTake(file: File) {
+    private suspend fun playTake(file: File, gain: Float) {
         val player = MixPlayback().also { it.muted = muted; it.speed = speed.toFloat() }
         playback = player
         try {
             withContext(Dispatchers.Main.immediate) {
                 suspendCancellableCoroutine<Unit> { done ->
                     player.onEnded = { if (done.isActive) done.resume(Unit) }
-                    runCatching { player.load(file); player.toggle() }.onFailure { if (done.isActive) done.resume(Unit) }
+                    runCatching { player.load(file, gain); player.toggle() }.onFailure { if (done.isActive) done.resume(Unit) }
                     done.invokeOnCancellation { player.stop() }
                 }
             }

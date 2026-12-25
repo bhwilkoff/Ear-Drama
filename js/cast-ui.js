@@ -246,7 +246,8 @@ const CastUI = (() => {
     return V.caster({
       key: production ? V.productionKey(production) : V.scriptKey(script.id),
       seed: production ? V.scriptKey(script.id) : null,
-      parts: C.castParts(script),
+      // Each part's scenes, so auto-cast keeps two voices apart inside one (§2.8 rule 4).
+      parts: C.castParts(script).map((p) => ({ ...p, scenes: C.partScenes(script).get(p.id) })),
       // Every voice on this device; the defaults (Library > Voices) order the Default pool, downloaded first.
       voices: () => { const h = hifi(); return [...(h && spoken ? h.voices() : []), ...StandInVoice.voices()]; },
     });

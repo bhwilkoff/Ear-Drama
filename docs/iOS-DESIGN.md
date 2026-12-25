@@ -872,6 +872,9 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   - The line is addressable by id (an `id` per line view, `ScrollViewReader`)
     and each printed run keeps its offset into `lineText`, for marks (S5),
     the read-along's `follow(line)`, and the studio dock (S3).
+  - **Distance and radio cues** (PLAYS-DESIGN §2.7): the `mic` SF Symbol, muted, before the
+    parenthesis, on both the Core Text page (drawn over two figure spaces, so no word or mark offset
+    moves) and Scroll. The studio's act (§2.9 rule 6a) is body strong in ink in the status row.
   - **The Ear Drama page** (PLAYS-DESIGN §2.7 rule 10, binding; frames in
     `docs/research/design/R2-play-typography.md`). Port `ReaderCore.layoutOf`,
     `isVerse` and `cueTail` to `PlayScript` in Core with the web's fixtures as
@@ -1015,7 +1018,7 @@ device. Audit frames: `build/qa/duo-audit/` (local).
       Line, Under Voices the lane's, Off, or −3 to −18 dB), a Bed's **Until** (a
       tap on a line of the page; the sheet drops to medium while it waits), and
       **Hear It in Place**); `.searchable` (opened holding the cue's first word
-      that is a tag in the pack); one row of category chips (single select);
+      that is a tag in the pack, else the first a "Make it yourself" passage answers); one row of category chips (single select);
       the results (audition, title, "0:06 · OpenGameArt · CC0", Add / In Cue;
       the title opens its record: source page, license, evidence, date
       checked); a category not downloaded heads its rows with "Weather · 1.3 MB"
@@ -1043,6 +1046,20 @@ device. Audit frames: `build/qa/duo-audit/` (local).
       before the mix and the export: "2 sounds are on another device: Owl at
       night, Gate creak." with **Export Without Them** and Cancel; a mix without
       them is never recorded as current.
+    - **Make it yourself** (2026-12-25, craft bible C6, B7; web sibling
+      WEB-DESIGN §4.16 item 14a). *At most one quoted passage, only where the search or category asks for it, always with author, book, and year.*
+      `SoundBoard.passage` over the bundled `craft-words.json`: under the
+      results, or in the no-match and empty states above Record It; the typed
+      words decide, else the category. Body text, then the citation as a
+      `Link` to the page image. No heading, no box. The Mac inspector is the
+      same view; the TV has no board.
+    - **Hide Names** (2026-12-25, craft bible C11, B14; web sibling WEB-DESIGN
+      §4.16 item 14a). A `Toggle` above the library, off each time the board
+      opens, never stored or scored. On: search, the chips and category names,
+      In This Cue, the quoted passage and Mine's buttons step aside; every
+      sound reads "Sound 1", "Sound 2" with only its length, VoiceOver
+      included ("Play Sound 2"), and **Show Name** stands where Add stood and
+      reveals that one row. The TV has no board.
     - **States** (B32 §7): the manifest loading, three skeleton rows; no match,
       "No sound called “zeppelin”." with **Record It**; Mine empty, "No sounds of
       your own yet."; unreachable, "The sounds could not be reached." with Try

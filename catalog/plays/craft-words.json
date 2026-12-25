@@ -1,0 +1,90 @@
+{
+  "format": 1,
+  "checked": "2026-12-25",
+  "books": [
+    {
+      "key": "carlile-1939",
+      "author": "John S. Carlile",
+      "title": "Production and Direction of Radio Programs",
+      "year": 1939,
+      "publisher": "Prentice-Hall",
+      "evidence": {
+        "registration": "A130081",
+        "registered": "1939-06-07",
+        "renewal_search": {
+          "source": "NYPL cce-renewals, https://github.com/NYPL/cce-renewals",
+          "volumes": [1966, 1967, 1968, 1969],
+          "searched": "registration number, author, and title",
+          "found": null,
+          "control": "R443718 (Abbot) found in the 1968 volume",
+          "date": "2026-12-25"
+        },
+        "notice": "Copyright, 1939, by Prentice-Hall, Inc.",
+        "scan": "https://archive.org/details/productiondirect00carlrich"
+      }
+    },
+    {
+      "key": "mcgill-1940",
+      "author": "Earle McGill",
+      "title": "Radio Directing",
+      "year": 1940,
+      "publisher": "McGraw-Hill",
+      "evidence": {
+        "registration": "A141030",
+        "registered": "1940-05-01",
+        "renewal_search": {
+          "source": "NYPL cce-renewals, https://github.com/NYPL/cce-renewals",
+          "volumes": [1966, 1967, 1968, 1969],
+          "searched": "registration number, author, and title",
+          "found": null,
+          "control": "R443718 (Abbot) found in the 1968 volume",
+          "date": "2026-12-25"
+        },
+        "notice": "Copyright, 1940, by the McGraw-Hill Book Company, Inc.",
+        "scan": "https://archive.org/details/radiodirecting00mcgirich"
+      }
+    }
+  ],
+  "passages": [
+    {
+      "id": "snow",
+      "book": "carlile-1939",
+      "page": "316",
+      "image": "https://archive.org/details/productiondirect00carlrich/page/n341/mode/1up",
+      "text": "Steps in snow are produced by covering a box of cornstarch with tape and rhythmically kneading this close to the microphone.",
+      "matches": ["snow", "snowy"]
+    },
+    {
+      "id": "hooves",
+      "book": "carlile-1939",
+      "page": "316–317",
+      "image": "https://archive.org/details/productiondirect00carlrich/page/n341/mode/1up",
+      "text": "One of the best methods of getting good horse effects is by using halves of coconut shells equipped with finger straps in a small tray filled with dirt or sand.",
+      "matches": ["horse", "hoof", "hooves", "hoofbeat", "gallop", "trot"]
+    },
+    {
+      "id": "footsteps",
+      "book": "carlile-1939",
+      "page": "316",
+      "image": "https://archive.org/details/productiondirect00carlrich/page/n341/mode/1up",
+      "text": "Shoes with leather heels should always be used for footsteps effects.",
+      "matches": ["footstep", "footsteps", "step", "walk", "walking", "shoe"]
+    },
+    {
+      "id": "fire",
+      "book": "carlile-1939",
+      "page": "315",
+      "image": "https://archive.org/details/productiondirect00carlrich/page/n340/mode/1up",
+      "text": "Cellophane is one of the old stand-bys for fire effects known. I do not believe that it is as convincing as crunching the heavy end of a small bundle of uncut broom corn.",
+      "matches": ["fire", "flame", "campfire", "fireplace"]
+    },
+    {
+      "id": "attics",
+      "book": "mcgill-1940",
+      "page": "311",
+      "image": "https://archive.org/details/radiodirecting00mcgirich/page/n330/mode/1up",
+      "text": "Where school budgets are limited, students can be encouraged to build their own sound effects and also to ransack their attics and cellars for discarded properties that may be contributed to the cause and ultimately rebuilt into workable effects.",
+      "matches": ["attic", "cellar", "homemade", "junk"]
+    }
+  ]
+}
