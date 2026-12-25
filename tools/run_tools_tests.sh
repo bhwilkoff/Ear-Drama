@@ -3,8 +3,10 @@
 #   bash tools/run_tools_tests.sh
 set -u
 cd "$(dirname "$0")/.." || exit 1
-# test_asc_key: uses BSD stat; test_built_info_plist: needs a built app (apple-build.yml runs it).
-skip="tools/test_asc_key.py tools/test_built_info_plist.py"
+# test_built_info_plist needs a built app; apple-design-rules.yml runs the part that does not.
+# test_asc_key uses the Mac's stat.
+skip="tools/test_built_info_plist.py"
+[ "$(uname)" = Darwin ] || skip="$skip tools/test_asc_key.py"
 limit=""; command -v timeout >/dev/null && limit="timeout 300"
 failed=(); n=0
 for t in tools/test_*.py tools/test_*.mjs; do

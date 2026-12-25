@@ -6,14 +6,16 @@ cd "$(dirname "$0")/.." || exit 1
 command -v xcodegen >/dev/null || brew install xcodegen
 xcodegen generate || exit 1
 set -o pipefail
-log=$(mktemp)
-trap 'rm -f "$log"' EXIT
+# A fresh build folder: Xcode does not repeat a warning for a file it does not compile again.
+work=$(mktemp -d)
+log=$work/log
+trap 'rm -rf "$work"' EXIT
 failed=""
 warned=""
 [ $# -gt 0 ] || set -- iOS macOS tvOS
 for platform in "$@"; do
   echo "== $platform"
-  xcodebuild build -project EarDrama.xcodeproj -scheme EarDrama -destination "generic/platform=$platform" \
+  xcodebuild build -project EarDrama.xcodeproj -scheme EarDrama -destination "generic/platform=$platform" -derivedDataPath "$work/build" \
     CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$log" | grep -E "error:|warning:|BUILD (SUCCEEDED|FAILED)" | tail -60 \
     || failed="$failed $platform"
   # A warning in this app's own Swift is a defect: all of them, not only the last lines shown above.

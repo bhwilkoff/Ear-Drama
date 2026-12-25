@@ -102,8 +102,8 @@
   ],
   "github_only": {
     "android-build.yml": "Lint, the planted mistakes, and the app's size take 20 minutes more here. The compile and tests run here.",
-    "android-radio-check.yml": "It draws the radio frames and plants mistakes. The same tests run here in the Android check.",
-    "android-read-frames.yml": "It draws the reading frames. The same tests run here in the Android check.",
+    "android-radio-check.yml": "The tests that draw the radio, and the planted mistakes, run there. The other Android tests run here.",
+    "android-read-frames.yml": "The tests that draw the reading screens run there. The other Android tests run here.",
     "bundle-audit.yml": "It builds the release bundle with a throwaway key. Its own rules are tested here.",
     "apple-plays-check.yml": "It runs a test host that takes the screen, and 56 planted mistakes. The code compiles here first.",
     "apple-radio-check.yml": "It runs a test host that takes the screen. The code compiles here first.",
