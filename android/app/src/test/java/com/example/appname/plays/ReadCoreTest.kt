@@ -188,4 +188,16 @@ class ReadCoreTest {
         assertEquals(out, ReadCore.fillEvenly(facts, seats, made, cast, words))
         assertEquals(2, ReadCore.sceneRanges(cast, "P1", listOf(0, 2)).size)
     }
+
+    // MEASURES (copy): the casting board names a split scene by the play's own heading, never a count of the part's own scenes
+    // EXPECTS: docs/PLAYS-DESIGN.md "scene range is named by the play's own heading"
+    // IF RED (2): hold the merge; a teacher would read "Scene 1" for a part that first speaks in Scene II
+    // SEEN RED: android/app/src/main/java/com/example/appname/plays/ReadClass.kt: `?: "Opening"` -> `?: ""`
+    @Test fun `the casting board names scenes by the play's headings`() {
+        val facts = ReadClass.Facts(twoSceneScript())
+        val mine = ReadCore.sceneRanges(facts.cast, PartID.role("FIBBER").raw, facts.starts)
+        assertEquals(1, mine.size)
+        assertEquals("SCENE II.", facts.place(mine[0].scene))
+        assertEquals("Opening", facts.place(-1))
+    }
 }

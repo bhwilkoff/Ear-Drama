@@ -243,7 +243,7 @@ fun SoundBoard(model: BoardModel, act: BoardActions, modifier: Modifier = Modifi
                 Column(Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
                     Text("No sound called “${model.query.trim()}”.", style = MaterialTheme.typography.bodyMedium)
                     if (how != null) CraftPassage(how, model.craft!!)
-                    OutlinedButton(onClick = act.onRecordIt, colors = wayColors()) { Text("Perform it") }
+                    OutlinedButton(onClick = act.onRecordIt, colors = wayColors()) { Text("Record it") }
                 }
             }
         } else {

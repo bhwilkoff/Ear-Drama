@@ -270,11 +270,21 @@ nonisolated struct ReadCastingFacts: Sendable {
     let words: [Int]
     let starts: [Int]
     let facts: [ReadCore.PartFacts]
+    /// Scene heading index to its printed title.
+    let places: [Int: String]
 
     init(_ script: PlayScript) {
         cast = script.lines.map { ($0.id, $0.part.rawValue) }
         words = script.lines.map { $0.spokenText.split(whereSeparator: { $0.isWhitespace }).count }
-        starts = ScriptReading.sectionsOf(script).filter { $0.level != .part }.map(\.index)
+        let sections = ScriptReading.sectionsOf(script)
+        starts = sections.filter { $0.level != .part }.map(\.index)
+        places = Dictionary(sections.map { ($0.index, $0.title) }, uniquingKeysWith: { _, last in last })
         facts = ReadCore.partFacts(cast: cast, words: words, starts: starts).sorted { $0.words > $1.words }
     }
+
+    /// What a scene range is called, as the web's casting board names it. Never a line id (AGENTS: raw data never shows).
+    func place(_ scene: Int) -> String { places[scene].flatMap { $0.isEmpty ? nil : $0 } ?? "Opening" }
+
+    /// A part split between seats: "Split · Ann, Bo".
+    static func splitLine(_ labels: [String]) -> String { "Split · " + labels.joined(separator: ", ") }
 }

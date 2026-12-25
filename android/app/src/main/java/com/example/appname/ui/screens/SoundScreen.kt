@@ -249,7 +249,7 @@ private fun SoundStudio(productionId: String, script: PlayScript, onBack: () -> 
 
     // Opening the board seeds the search with a word from the cue itself, which is search and never authorship (§3.2 item 3).
     LaunchedEffect(board, current?.key, pack) {
-        if (board) query = SoundCore.seedQuery(current?.text.orEmpty(), pack?.cues.orEmpty())
+        if (board) query = SoundCore.seedQuery(current?.text.orEmpty(), pack?.cues.orEmpty(), craft)
     }
 
     // Audition (the raw file) never overlaps a recording.

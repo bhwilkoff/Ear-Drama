@@ -1416,8 +1416,8 @@ web app follows today.
        lane's or the cue's own, Off included), a Bed's **Until** (a tap on a
        line of the page; the sheet steps aside while it waits), and **Hear it
        in place**); **Search** (`<input type="search">`, opened holding the
-       first word of the cue that is a tag in the pack, else empty; titles and
-       tags); one row of single-select category chips, the pack's own then
+       first word of the cue that is a tag in the pack, else the first word a
+       Make it yourself passage answers, else empty; titles and tags); one row of single-select category chips, the pack's own then
        **Mine**; the results (56 px rows: audition, title, "0:06 · OpenGameArt
        · CC0", **Add** / **In cue**; a tap on the title opens its record:
        source, license, evidence, date checked). A category not downloaded

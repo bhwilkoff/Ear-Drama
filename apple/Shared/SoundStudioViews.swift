@@ -99,7 +99,7 @@ final class SoundStudio {
         return Set(slots.compactMap { index[$0.line] })
     }
 
-    var seedQuery: String { SoundBoard.seedQuery(current?.text ?? "", cues: pack.cues) }
+    var seedQuery: String { SoundBoard.seedQuery(current?.text ?? "", cues: pack.cues, craft: CraftWords.bundled) }
 
     private func apply(_ p: Production) {
         model.store.update(p)

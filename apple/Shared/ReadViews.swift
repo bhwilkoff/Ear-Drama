@@ -826,15 +826,16 @@ struct CastingBoardScreen: View {
             if ranges.count > 1 && whole == nil {
                 Menu("Split by Scene") {
                     ForEach(Array(ranges.enumerated()), id: \.offset) { _, r in
-                        Menu("Scene from \(r.from)") {
+                        Menu("\(facts.place(r.scene)) · \(Self.n(r.lines, "line"))") {
                             ForEach(seats) { s in
                                 Button(s.label) { assignRange(f.part, r, seat: s.id) }
                             }
                         }
                     }
                 }
-                ForEach(assignments.filter { $0.part == f.part }, id: \.from) { a in
-                    Text("\(label(a.seat)): \(a.from ?? "start") to \(a.to ?? "end")").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
+                let held = assignments.filter { $0.part == f.part }
+                if !held.isEmpty {
+                    Text(verbatim: ReadCastingFacts.splitLine(held.map { label($0.seat) })).font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
                 }
             }
         }

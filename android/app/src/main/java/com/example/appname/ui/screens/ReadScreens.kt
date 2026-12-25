@@ -1129,10 +1129,10 @@ private fun PartRow(
             },
         )
         if (ranges.size > 1 && whole == null) {
-            ranges.forEachIndexed { index, r ->
+            ranges.forEach { r ->
                 val a = assignments.firstOrNull { it.part == f.part && it.from == r.from }
                 Row(Modifier.padding(start = Spacing.S4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Scene ${index + 1}: ${n(r.lines, "line")}", style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
+                    Text("${facts.place(r.scene)} · ${n(r.lines, "line")}", style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
                     Box {
                         TextButton(onClick = { split = r }) { Text(seats.firstOrNull { it.id == a?.seat }?.label ?: "Pick") }
                         DropdownMenu(split == r, { split = null }) {

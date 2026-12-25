@@ -451,8 +451,9 @@ nonisolated enum SoundBoard {
         return out
     }
 
-    /// The search field's first words (§3.2 item 3): the first word of the cue that is a tag in the pack, else empty.
-    static func seedQuery(_ text: String, cues: [PackCue]) -> String {
+    /// The search field's first words (§3.2 item 3): the first word of the cue that is a tag in the pack; with
+    /// none, the first word a quoted passage answers (bible B7), so its recipe shows unasked; else empty.
+    static func seedQuery(_ text: String, cues: [PackCue], craft: CraftWords? = nil) -> String {
         let tags = Set(cues.flatMap(\.tags))
         for w in words(text) {
             if tags.contains(w) { return w }
@@ -460,6 +461,12 @@ nonisolated enum SoundBoard {
             if one.hasSuffix("es") { one.removeLast(2) } else if one.hasSuffix("s") { one.removeLast() }
             if one != w && tags.contains(one) { return one }
             if w.hasSuffix("s"), tags.contains(String(w.dropLast())) { return String(w.dropLast()) }
+        }
+        guard !cues.isEmpty, let craft else { return "" }
+        for w in words(text) {
+            for p in craft.passages where craft.book(p.book) != nil {
+                if let m = p.matches.first(where: { w == $0 || w == $0 + "s" || w == $0 + "es" }) { return m }
+            }
         }
         return ""
     }

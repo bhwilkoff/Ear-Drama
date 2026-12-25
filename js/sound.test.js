@@ -524,6 +524,18 @@ test('make it yourself: "horse" asks for the hooves passage, "zebra" for none, a
   assert.equal(S.citation(craft.find(p => p.id === 'attics')), 'Earle McGill, Radio Directing, 1940, p. 311', 'one page');
 });
 
+// MEASURES (feature): a cue the sounds cannot answer but a recipe can opens the search on that word, so the recipe shows without typing
+// IF RED (2): hold the merge; a "horses galloping" cue would open on the whole library with no recipe
+// SEEN RED: js/sound-core.js: `if (m) return m;` -> ``
+test('make it yourself: "horses galloping" opens the search on horse; a pack tag still wins', () => {
+  const craft = S.readCraft(JSON.parse(fs.readFileSync(path.join(ROOT, 'catalog', 'plays', 'craft-words.json'), 'utf8')));
+  const cues = S.readManifest(FIXTURE).cues;
+  assert.equal(S.seedQuery('Horses galloping', cues, craft), 'horse');
+  assert.equal(S.seedQuery('Horses in the thunder', cues, craft), 'thunder', 'a tag anywhere in the cue comes first');
+  assert.equal(S.seedQuery('All bow low', cues, craft), '', 'nothing answers');
+  assert.equal(S.seedQuery('Horses galloping', [], craft), '', 'no pack yet: nothing seeded');
+});
+
 (async () => {
   for (const [name, fn] of results) {
     try { await fn(); } catch (e) { failures++; console.log(`FAIL ${name}: ${e.stack || e}`); }

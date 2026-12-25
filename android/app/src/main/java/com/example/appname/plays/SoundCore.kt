@@ -426,14 +426,23 @@ object SoundCore {
 
     private fun wordsOf(s: String?): List<String> = Regex("[a-z0-9]+").findAll(fold(s)).map { it.value }.toList()
 
-    /** The search field's first words (§3.2 item 3): the first word of the cue that is a tag in the pack, else empty. */
-    fun seedQuery(text: String, cues: List<PackCue>): String {
+    /**
+     * The search field's first words (§3.2 item 3): the first word of the cue that is a tag in the pack; with none, the
+     * first word a quoted passage answers (bible B7), so its recipe shows unasked; else empty.
+     */
+    fun seedQuery(text: String, cues: List<PackCue>, craft: CraftWords? = null): String {
         val tags = cues.flatMap { it.tags }.toSet()
         for (w in wordsOf(text)) {
             if (w in tags) return w
             val one = w.replace(Regex("(?:es|s)$"), "")
             if (one != w && one in tags) return one
             if (w.endsWith("s") && w.dropLast(1) in tags) return w.dropLast(1)
+        }
+        if (cues.isEmpty() || craft == null) return ""
+        for (w in wordsOf(text)) {
+            for (p in craft.passages.filter { craft.book(it.book) != null }) {
+                p.matches.firstOrNull { w == it || w == "${it}s" || w == "${it}es" }?.let { return it }
+            }
         }
         return ""
     }

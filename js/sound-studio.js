@@ -728,7 +728,7 @@ const SoundStudio = (() => {
 
     /* Make it yourself (bible B7): at most one quoted passage, only where the search or category asks. */
     let craft = [];
-    API.craftWords().then((j) => { craft = S.readCraft(j); if (craft.length) paintResults(); });
+    API.craftWords().then((j) => { craft = S.readCraft(j); if (!craft.length) return; if (ss.typed) paintResults(); else { ss.q = null; paint(); } });
     function passage(q) {
       const cat = packCats().find(c => c.id === ss.cat);
       const p = S.passageFor(craft, q, cat ? cat.title : null);
@@ -782,7 +782,7 @@ const SoundStudio = (() => {
       const keepScroll = (ss.wide ? api.side : sheet).scrollTop;
       if (ss.q === null) {
         const cues = sounds.pack.status === 'ready' ? sounds.pack.manifest.cues : [];
-        ss.q = slot ? S.seedQuery(slot.text, cues) : '';
+        ss.q = slot ? S.seedQuery(slot.text, cues, craft) : '';
         search.value = ss.q;
       }
       if (ss.cat === undefined) ss.cat = sounds.pack.status === 'none' || sounds.pack.status === 'error' ? 'mine' : null;

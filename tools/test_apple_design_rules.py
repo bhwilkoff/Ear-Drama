@@ -71,6 +71,11 @@ def empty_states_through_one_view(files):
     return not [p for p, t in files.items() if not p.endswith("Shared/EmptyState.swift") and rx.search(t)]
 
 
+def casting_shows_no_line_ids(files):
+    """AGENTS, raw data never shows: no view prints a casting range's ends, which are line ids."""
+    return not [p for p, t in files.items() if re.search(r"\\\(\w+\.(?:from|to)\b(?!\s*[=!]=)", t)]
+
+
 def make_a_class_is_at_the_top(files):
     """iOS-DESIGN §4.19b item 5 (owner, December 2026): Make a Class is a toolbar item on Record, never a row under
     the plays, which run past a thousand."""
@@ -132,6 +137,8 @@ def main():
          {**home_rows, "apple/Shared/HomeRows.swift": home_rows["apple/Shared/HomeRows.swift"].replace(
              "                    }\n                }\n            }\n        }\n    }\n}\n#endif",
              "                    }\n                }\n            }\n        }\n        .task { await finished.load() }\n    }\n}\n#endif", 1)}),
+        ("the casting board prints no line id", casting_shows_no_line_ids, home_rows,
+         {**home_rows, "x.swift": 'Text("\\(a.from ?? "start") to \\(a.to ?? "end")")'}),
         ("Make a Class is at the top of Record", make_a_class_is_at_the_top, swift,
          {**swift, "apple/Shared/RecordScreen.swift":
           swift["apple/Shared/RecordScreen.swift"].replace('.accessibilityIdentifier("make-class")', "", 1)}),

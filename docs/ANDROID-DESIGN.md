@@ -1074,7 +1074,9 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
       included), a Bed's **Until** picked by tapping a line behind the sheet,
       which steps to its partial detent while it waits); **Search**
       (`OutlinedTextField` with `ImeAction.Search`, seeded with the first
-      word of the cue that is a tag in the pack, else empty); one
+      word of the cue that is a tag in the pack, else the first word a
+      "Make it yourself" passage answers, else empty; the no-match button is
+      **Record it**, as on every platform); one
       `FlowRow` of single-select `FilterChip`s (the pack's categories, then
       **Mine**); 72 dp results (audition, title, "0:06 · OpenGameArt · CC0",
       **Add** or **In cue**). A category not downloaded heads its rows with

@@ -324,6 +324,22 @@ private var fixtureManifest: Data {
         let hooves = try #require(w.passages.first { $0.id == "hooves" })
         #expect(SoundBoard.citation(hooves, w) == "John S. Carlile, Production and Direction of Radio Programs, 1939, pp. 316\u{2013}317")
     }
+
+    // MEASURES (feature): a cue the sounds cannot answer but a recipe can opens the search on that word, so the recipe shows without typing
+    // IF RED (2): hold the merge; a "horses galloping" cue would open on the whole library with no recipe
+    // SEEN RED: apple/Core/Plays/SoundBoard.swift: `return m }` -> `_ = m }`
+    @Test func aCueARecipeAnswersSeedsTheSearch() throws {
+        let w = try words()
+        let json = """
+        {"format":1,"pack":"f","categories":[{"id":"weather","title":"Weather","bytes":1}],"cues":[{"id":"t","title":"Thunder","category":"weather","tags":["thunder"],"ms":1000,"loop":false,"file":"t.ogg","sha256":"\(String(repeating: "a", count: 64))","source":{"name":"Fixture","page":"https://example.org/t"},"license":{"id":"CC0-1.0","evidence":"https://example.org/l","checked":"2026-01-01"}}]}
+        """
+        let cues = try SoundBoard.readManifest(Data(json.utf8)).cues
+        #expect(!cues.isEmpty)
+        #expect(SoundBoard.seedQuery("Horses galloping", cues: cues, craft: w) == "horse")
+        #expect(SoundBoard.seedQuery("Horses in the thunder", cues: cues, craft: w) == "thunder")
+        #expect(SoundBoard.seedQuery("All bow low", cues: cues, craft: w) == "")
+        #expect(SoundBoard.seedQuery("Horses galloping", cues: [], craft: w) == "")
+    }
 }
 
 // MARK: - The live listen

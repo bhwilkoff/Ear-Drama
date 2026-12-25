@@ -1018,7 +1018,7 @@ device. Audit frames: `build/qa/duo-audit/` (local).
       Line, Under Voices the lane's, Off, or −3 to −18 dB), a Bed's **Until** (a
       tap on a line of the page; the sheet drops to medium while it waits), and
       **Hear It in Place**); `.searchable` (opened holding the cue's first word
-      that is a tag in the pack); one row of category chips (single select);
+      that is a tag in the pack, else the first a "Make it yourself" passage answers); one row of category chips (single select);
       the results (audition, title, "0:06 · OpenGameArt · CC0", Add / In Cue;
       the title opens its record: source page, license, evidence, date
       checked); a category not downloaded heads its rows with "Weather · 1.3 MB"

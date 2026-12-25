@@ -37,6 +37,23 @@ fun fixtureScript(): PlayScript {
     )
 }
 
+/** MOLLY speaks in Scene I and II, FIBBER only in Scene II. */
+fun twoSceneScript(): PlayScript {
+    val lines = listOf(
+        line("L0001", null, ScriptLine.Kind.Direction, "SCENE I."),
+        line("L0002", "MOLLY", text = "Hello."),
+        line("L0003", null, ScriptLine.Kind.Direction, "SCENE II."),
+        line("L0004", "FIBBER", text = "Molly?"),
+        line("L0005", "MOLLY", text = "Here."),
+    )
+    val roles = listOf("MOLLY", "FIBBER").map { name -> PlayScript.Role(name, lines.count { it.role == name }, 2) }
+    return PlayScript(
+        id = "gut-1", revision = "r1", kind = "stage", title = "Two Scenes",
+        source = PlayScript.Source("Fixture", "https://example.org"),
+        rights = PlayScript.Rights("script_source_cleared"), roles = roles, lines = lines,
+    )
+}
+
 fun temporaryRoot(): File = Files.createTempDirectory("plays-tests").toFile()
 
 fun tone(hz: List<Double>, seconds: Double, amplitude: Float = 0.3f, rate: Double = 48_000.0): FloatArray =

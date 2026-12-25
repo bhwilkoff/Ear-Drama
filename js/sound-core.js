@@ -296,14 +296,24 @@ const SoundCore = (() => {
   const fold = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const wordsOf = (s) => fold(s).match(/[a-z0-9]+/g) || [];
 
-  /** The search field's first words (§3.2 item 3): the first word of the cue that is a tag in the pack, else empty. */
-  function seedQuery(text, cues) {
+  /**
+   * The search field's first words (§3.2 item 3): the first word of the cue that is a tag in the pack; with
+   * none, the first word a quoted passage answers (bible B7), so its recipe shows unasked; else empty.
+   */
+  function seedQuery(text, cues, passages = []) {
     const tags = new Set(cues.flatMap(c => c.tags));
     for (const w of wordsOf(text)) {
       if (tags.has(w)) return w;
       const one = w.replace(/(?:es|s)$/, '');
       if (one !== w && tags.has(one)) return one;
       if (w.endsWith('s') && tags.has(w.slice(0, -1))) return w.slice(0, -1);
+    }
+    if (!cues.length) return '';
+    for (const w of wordsOf(text)) {
+      for (const p of passages) {
+        const m = p.matches.find(x => sameWord(w, x));
+        if (m) return m;
+      }
     }
     return '';
   }

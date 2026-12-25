@@ -2342,7 +2342,9 @@ is locked); a seat it already holds keeps working.
 A **class production** is visible to the class's seats without an invite and to nobody
 else. The **casting board** lists parts largest first with facts from the script (lines,
 words, scenes, the longest speech) and totals per seat; **Fill evenly** is a deterministic
-proposal the teacher accepts, edits or ignores; a large part can be **split by scene**, a
+proposal the teacher accepts, edits or ignores (a split part reads "Split · Ann, Bo", and each
+scene range is named by the play's own heading, "Opening" before the first: never a line id, and
+never a count of the part's own scenes); a large part can be **split by scene**, a
 seat can **double** small parts; when names outnumber parts the board says how many have no lines before Save and offers **Share lines**, which cuts parts into runs of lines by the script's own numbers. The app never suggests who should read what and never
 labels a reader's level. **Two parts, one person** (BIBLE C2; every cast sheet and the casting
 board): a part whose holder already has another that speaks in one of its scenes says "Both speak
