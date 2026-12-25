@@ -464,6 +464,19 @@ test('the string a voice is given is exactly what the mapper maps (over real scr
   ok(n > 1000, `lines checked (${n})`);
 });
 
+// EXPECTS: docs/PLAYS-DESIGN.md "A distance or radio cue"
+// MEASURES (design): a distance or radio cue ("(off)", "OFF", "filter") is marked as one, and only those, with the act the studio will say
+// IF RED (2): hold the merge; a stray word would read as a performance cue, or the studio would tell the reader to step back for nothing
+// SEEN RED: js/plays-core.js: `if (k !== 'mic' && k !== 'direction') return null;` -> `if (k !== 'mic') return null;`
+test('distance and radio cues: the golden cases every stack runs', () => {
+  const g = JSON.parse(fs.readFileSync(path.join(ROOT, 'catalog', 'tests', 'golden', 'mic_acts.json'), 'utf8'));
+  ok(g.cases.length > 30, 'the golden file has its cases');
+  for (const c of g.cases) eq(C.micAct(c.piece), c.expect, JSON.stringify(c.piece));
+  eq(C.lineAct({ kind: 'speech', parts: [{ direction: 'laughing' }, { mic: 'FILTER' }, { direction: 'off' }, { mic: 'fading' }] }), 'Step back.', 'the first act in the line');
+  eq(C.lineAct({ kind: 'speech', parts: [{ say: 'off' }] }), null, 'said words are never a cue');
+  eq(C.lineAct({ kind: 'direction', source: 'off' }), null, 'a stage direction of its own is not one');
+});
+
 (async () => {
   for (const [name, fn] of later) {
     try { await fn(); passes += 1; console.log(`  ok    ${name}`); } catch (e) { failures += 1; console.log(`  FAIL  ${name}\n        ${e.message}`); }

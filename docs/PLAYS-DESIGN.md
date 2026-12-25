@@ -352,6 +352,14 @@ macOS-DESIGN §4.7, ANDROID-DESIGN §4.17; tvOS-DESIGN §4.13 is a read-along pa
      speaker's emphasis and is drawn as said.
    - **A stage direction**: an indented, quieter italic paragraph, its enclosing brackets not
      drawn; a part it names in capitals drawn in that part's hue, upright.
+   - **A distance or radio cue** (BIBLE C1: distance is acted, not dialed): a `mic` piece, or a
+     direction inside a speech, whose whole text (case, brackets and periods folded, a hyphen as a
+     space) is one of: off, off mike, off mic, off stage, within, coming in, fading on,
+     approaching, going off, fading, fading off, filter, on phone, telephone. It is drawn as that
+     parenthesis with the platform's microphone glyph, muted, before it; the script's words are
+     not changed and nothing is stored. Any other direction, "(Without looking up.)" or "off"
+     inside a longer one included, is drawn as before. The page never says what to do; the studio
+     does (§2.9 rule 6a). Golden cases: `catalog/tests/golden/mic_acts.json`.
    - **The sound lane**: a sound piece, or an aside beginning "sound of", "noise of" or "music",
      is its own row inside the speech: a speaker glyph and the cue in L5 capitals on a quiet
      block; the words continue after it without repeating the name.
@@ -622,6 +630,12 @@ three modes) is unchanged in what the engine does; this section is where it happ
    (2026-11-15, F2) is the panel's Listen from here, one tap from the page on every width:
    a play icon that becomes Stop while it plays, disabled while a cue, the microphone or a run is
    on; any record press stops it first.
+6a. **The act for a distance cue** (BIBLE C1): when the current line, mine, holds one of §2.7's
+   distance cues, the status row also says what to do, in ink: "Step back." (off, off mike, off
+   mic, off stage, within), "Come in as you speak." (coming in, fading on, approaching), or "Move
+   off as you speak." (going off, fading, fading off). Filter, on phone, and telephone say
+   nothing. The row shows it while waiting, during the cue, and while recording; the first such
+   cue in the line wins. It appears nowhere else.
 7. **Wide: the script on one side, the studio on the other.** When the reader has 860 pt (px,
    dp) or more, the studio's panel stands beside the script: the current line's take list, the
    cast with each part's voice (§2.8's chips and picker), or, for a part another member holds in a shared production, that person's chosen name in place of the chip, **Listen through from

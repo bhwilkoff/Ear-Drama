@@ -2,6 +2,7 @@ package com.example.appname.plays
 
 import java.text.Normalizer
 import java.util.Collections
+import java.util.Locale
 import java.util.WeakHashMap
 import kotlinx.serialization.Serializable
 
@@ -313,6 +314,33 @@ object ScriptReading {
 
     private val NO_SPACE_BEFORE = Regex("^[.,;:!?)\\]\\u2019\\u201D\\u2026\\u2014-]")
     private val NO_SPACE_AFTER = Regex("[(\\[\\u201C\\u2018\\u2014-]$")
+
+    /** What a distance or radio cue asks of the person reading it (PLAYS-DESIGN §2.7, §2.9 rule 6a). */
+    data class MicAct(val act: String?)
+
+    private val MIC_ACTS: Map<String, String?> = buildMap {
+        fun all(act: String?, words: String) = words.split(",").forEach { put(it, act) }
+        all("Step back.", "off,off mike,off mic,off stage,within")
+        all("Come in as you speak.", "coming in,fading on,approaching")
+        all("Move off as you speak.", "going off,fading,fading off")
+        all(null, "filter,on phone,telephone")
+    }
+
+    /** Null when the piece is not such a cue; a null act is a cue drawn with nothing to do. Display only. */
+    fun micAct(piece: LinePart): MicAct? {
+        if (piece !is LinePart.Mic && piece !is LinePart.Direction) return null
+        val words = piece.text.lowercase(Locale.US).replace(Regex("[()\\[\\]_.,;:!?]"), "").replace('-', ' ')
+            .split(Regex("[\\s\\u00A0]+")).filter { it.isNotEmpty() }.joinToString(" ")
+        return if (MIC_ACTS.containsKey(words)) MicAct(MIC_ACTS[words]) else null
+    }
+
+    /** The first act a speech asks for, or null. */
+    fun lineAct(line: ScriptLine): String? =
+        if (line.kind != ScriptLine.Kind.Speech) null else line.parts.orEmpty().firstNotNullOfOrNull { micAct(it)?.act }
+
+    /** The pieces of a speech that are distance or radio cues, by index. */
+    fun micPieces(line: ScriptLine): Set<Int> =
+        if (line.kind != ScriptLine.Kind.Speech) emptySet() else line.parts.orEmpty().indices.filter { micAct(line.parts!![it]) != null }.toSet()
 
     /** Whether a space is drawn between two printed pieces: not before closing punctuation, not after an opening one. */
     fun spaceBetween(before: String, after: String): Boolean = !NO_SPACE_BEFORE.containsMatchIn(after) && !NO_SPACE_AFTER.containsMatchIn(before)

@@ -872,6 +872,9 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   - The line is addressable by id (an `id` per line view, `ScrollViewReader`)
     and each printed run keeps its offset into `lineText`, for marks (S5),
     the read-along's `follow(line)`, and the studio dock (S3).
+  - **Distance and radio cues** (PLAYS-DESIGN §2.7): the `mic` SF Symbol, muted, before the
+    parenthesis, on both the Core Text page (drawn over two figure spaces, so no word or mark offset
+    moves) and Scroll. The studio's act (§2.9 rule 6a) is body strong in ink in the status row.
   - **The Ear Drama page** (PLAYS-DESIGN §2.7 rule 10, binding; frames in
     `docs/research/design/R2-play-typography.md`). Port `ReaderCore.layoutOf`,
     `isVerse` and `cueTail` to `PlayScript` in Core with the web's fixtures as

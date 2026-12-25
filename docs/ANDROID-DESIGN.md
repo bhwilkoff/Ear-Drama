@@ -935,6 +935,9 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   - **I'm playing**: the part's lines carry a start rule and tint in its
     hue; Hide my lines draws its words as rounded bars in the hue (still
     measured, so pages stay put); a tap peeks one.
+  - **Distance and radio cues** (PLAYS-DESIGN §2.7): `Icons.Filled.Mic`, muted, before the
+    parenthesis, drawn over two figure spaces so no word or mark offset moves. The studio's act
+    (§2.9 rule 6a) is title medium in `onSurface` in the status row.
   - **The Ear Drama page** (PLAYS-DESIGN §2.7 rule 10, binding; frames in
     `docs/research/design/R2-play-typography.md`). `PlayPage.layoutOf`, `isVerse` and `cueTail` (`plays/PlayPage.kt`) carry
     the web's fixtures as tests; blocks are measured with `TextMeasurer`

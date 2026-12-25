@@ -74,6 +74,41 @@ struct ScriptReadingTests {
         }
     }
 
+    // EXPECTS: docs/PLAYS-DESIGN.md "A distance or radio cue"
+    // MEASURES (design): a distance or radio cue is marked as one on the page, only those, with the act the studio says
+    // IF RED (2): hold the merge; a stray word would read as a performance cue, or the studio would ask for the wrong act
+    // SEEN RED: apple/Core/Plays/ScriptReading.swift: `case .say, .sound: return nil` -> `case .say, .sound, .direction: return nil`
+    @Test func distanceAndRadioCuesMatchTheGoldenCasesEveryStackRuns() throws {
+        let data = try Data(contentsOf: root.appendingPathComponent("catalog/tests/golden/mic_acts.json"))
+        struct Golden: Decodable {
+            struct Act: Decodable { let act: String? }
+            struct Case: Decodable { let piece: [String: String]; let expect: Act? }
+            let cases: [Case]
+        }
+        let golden = try JSONDecoder().decode(Golden.self, from: data)
+        #expect(golden.cases.count > 30)
+        for c in golden.cases {
+            let (key, text) = c.piece.first!
+            let piece: LinePart = key == "mic" ? .mic(text) : key == "say" ? .say(text) : key == "sound" ? .sound(text) : .direction(text)
+            #expect(ScriptReading.micAct(piece) == c.expect.map { ScriptReading.MicAct(act: $0.act) }, "\(c.piece)")
+        }
+        let line = ScriptLine(id: "L0001", kind: .speech, role: "A",
+                              parts: [.direction("laughing"), .mic("FILTER"), .direction("off"), .mic("fading")])
+        #expect(ScriptReading.lineAct(line) == "Step back.", "the first act in the line")
+        #expect(ScriptReading.lineAct(block("L0002", "off")) == nil, "a stage direction of its own is not one")
+        // The page keeps room for the glyph before a cue and no other direction, and the script's words are not changed.
+        let s = script(lines: [ScriptLine(id: "L0001", kind: .speech, role: "A", parts: [.mic("OFF"), .say("Only me.")]),
+                               ScriptLine(id: "L0002", kind: .speech, role: "A", parts: [.direction("laughing"), .say("Well.")])])
+        let layout = try ReaderLayout.build(s, structure: ScriptStructure(s),
+                                            style: ReaderStyle(base: 17, scale: 1, leading: 1.4), pageSize: CGSize(width: 320, height: 600))
+        var marked: [Int] = []
+        layout.string.enumerateAttribute(.edMic, in: NSRange(location: 0, length: layout.string.length)) { v, r, _ in
+            if v != nil { marked.append(layout.string.attribute(.edLine, at: r.location, effectiveRange: nil) as? Int ?? -1) }
+        }
+        #expect(marked == [0])
+        #expect(layout.string.string.contains("(OFF)"))
+    }
+
     @Test func anActHeadingThatRepeatsTheActIsItsSceneAndAnEpilogueStandsAlone() {
         let s = script(lines: [
             speech("L0001", say: "Before anything."),

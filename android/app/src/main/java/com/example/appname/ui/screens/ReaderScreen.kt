@@ -358,6 +358,8 @@ private class Blk(
     val inserts: List<MarkInsert> = emptyList(),
     /** A heading set before its line: it draws none of the line's words (B29). */
     val lead: Boolean = false,
+    /** Where [text] leaves room for the microphone glyph before a distance or radio cue (PLAYS-DESIGN §2.7). */
+    val mics: List<Int> = emptyList(),
 ) {
     /** The line's words that block range [bs, be) covers, or null when it covers none (a name, a printed bracket, a glyph). */
     fun lineRange(bs: Int, be: Int): IntRange? {
@@ -641,6 +643,8 @@ private fun buildBlocks(
                         val said = ArrayList<IntRange>()
                         val offsets = ArrayList<Int>()
                         val mapper = mapperFor(line)
+                        val cued = ScriptReading.micPieces(line)
+                        val mics = ArrayList<Int>()
                         var tail: IntRange? = null
                         var hasTail = false
                         val text = buildAnnotatedString {
@@ -666,6 +670,10 @@ private fun buildBlocks(
                                         val whole = rw.runs.filter { it.piece == run.piece && !it.said }.joinToString("") { it.text }
                                         val opens = (n == 0 || rw.runs[n - 1].piece != run.piece) && !ASIDE_OPEN.containsMatchIn(whole)
                                         val closes = (n == rw.runs.size - 1 || rw.runs[n + 1].piece != run.piece) && !ASIDE_CLOSE.containsMatchIn(whole)
+                                        if (run.piece in cued && (n == 0 || rw.runs[n - 1].piece != run.piece)) {
+                                            mics += length
+                                            append("\u2007\u2007")
+                                        }
                                         if (opens) append('(')
                                         mapper.run(this, run.text, run.at) { piece -> direction(piece, italic = run.kind != ScriptReading.RunKind.Plain) }
                                         if (closes) append(')')
@@ -677,7 +685,7 @@ private fun buildBlocks(
                             Blk(
                                 i, text, said, style(), gap, Kind.Text, role = sp.role, hue = hue, xOffEm = base, speech = speechCount,
                                 speechStart = first, name = if (first && beside) nameStyled else null, rowOffsets = if (layout.verse) offsets else emptyList(),
-                                map = mapper.segs, inserts = mapper.inserts,
+                                map = mapper.segs, inserts = mapper.inserts, mics = mics,
                             ),
                         )
                         if (hasTail) lastTail = out.size - 1 to tail
@@ -809,6 +817,7 @@ private class Ink(
     val dark: Boolean,
     val note: androidx.compose.ui.graphics.painter.Painter,
     val wave: androidx.compose.ui.graphics.painter.Painter,
+    val mic: androidx.compose.ui.graphics.painter.Painter,
 )
 
 /** How the studio outlines the current line (§2.9 rule 2): ink, dashed record red while its cue plays, solid while the microphone is open. */
@@ -1247,6 +1256,14 @@ private fun DrawScope.drawSlice(
             }
         }
         drawText(layout, topLeft = Offset(x0, shift))
+        for (at in blk.mics) {
+            if (at + 1 >= layout.layoutInput.text.length) continue
+            val box = layout.getBoundingBox(at)
+            val g = ink.bodyPx * 0.75f
+            translate(x0 + box.left, shift + (box.top + box.bottom) / 2 - g / 2) {
+                with(ink.mic) { draw(Size(g, g), colorFilter = ColorFilter.tint(ink.muted)) }
+            }
+        }
         if (wordRange != null) {
             for (bx in boxesOf(layout, wordRange, from)) {
                 drawRect(
@@ -1543,15 +1560,16 @@ private fun PageView(
 private fun rememberInk(pal: Palette, flow: ReaderFlow): Ink {
     val density = LocalDensity.current
     val glyph = rememberVectorPainter(Icons.AutoMirrored.Filled.VolumeUp)
+    val mic = rememberVectorPainter(Icons.Filled.Mic)
     val warn = rememberVectorPainter(Icons.Filled.Warning)
     val measurer = rememberTextMeasurer()
     val note = rememberVectorPainter(Icons.AutoMirrored.Filled.StickyNote2)
     val wave = rememberVectorPainter(Icons.Filled.GraphicEq)
     val dark = OnAir.colors.dark
-    return remember(pal, flow, glyph, warn, measurer, note, wave, dark) {
+    return remember(pal, flow, glyph, mic, warn, measurer, note, wave, dark) {
         Ink(
             pal.accent, pal.block, pal.muted, with(density) { 3.dp.toPx() }, flow.bodyPx * LINE_GAP_EM / 3, with(density) { RuleInset.toPx() },
-            flow.bodyPx, glyph, warn, measurer, with(density) { 44.dp.toPx() }, pal.text, dark, note, wave,
+            flow.bodyPx, glyph, warn, measurer, with(density) { 44.dp.toPx() }, pal.text, dark, note, wave, mic,
         )
     }
 }

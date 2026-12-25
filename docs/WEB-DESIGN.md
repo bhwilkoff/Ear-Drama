@@ -1156,6 +1156,9 @@ web app follows today.
        of", "noise of" or "music") is a row of its own (`.rd-sfx`): the
        speaker glyph (inline SVG, R-ICON-1) and the cue in caption capitals
        on a surface-alt block.
+     - A distance or radio cue (PLAYS-DESIGN §2.7, "(off)", "(within)", "(filter)") keeps its
+       parenthesis and gets the microphone glyph, muted, before it (`.rd-mic-mark`, inline SVG). The
+       studio's act (§2.9 rule 6a) is one `.st-act` in `.st-status`, ink, body strong.
      - The front (`.rd-front`) opens the flow: the title (page title), the
        authors, "Parts" and every speaking part in its hue, largest first.
      - Act and scene headings (`PlaysCore.sectionsOf`): an act (or a

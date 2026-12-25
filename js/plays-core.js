@@ -47,6 +47,27 @@ const PlaysCore = (() => {
     return SOUND;
   }
 
+  /**
+   * What a distance or radio cue asks of the person reading it (PLAYS-DESIGN §2.7, §2.9 rule 6a): null when the
+   * piece is not one, { act: null } for a cue drawn with no act. Display only; the script is never changed.
+   */
+  const MIC_ACTS = new Map();
+  for (const [act, words] of [['Step back.', 'off,off mike,off mic,off stage,within'], ['Come in as you speak.', 'coming in,fading on,approaching'],
+    ['Move off as you speak.', 'going off,fading,fading off'], [null, 'filter,on phone,telephone']]) {
+    for (const w of words.split(',')) MIC_ACTS.set(w, act);
+  }
+  function micAct(piece) {
+    const k = piece && Object.keys(piece)[0];
+    if (k !== 'mic' && k !== 'direction') return null;
+    const words = String(piece[k]).toLowerCase().replace(/[()[\]_.,;:!?]/g, '').replace(/-/g, ' ').trim().replace(/\s+/g, ' ');
+    return MIC_ACTS.has(words) ? { act: MIC_ACTS.get(words) } : null;
+  }
+  /** The first act a speech asks for, or null. */
+  const lineAct = (line) => {
+    for (const p of (line && line.kind === 'speech' && line.parts) || []) { const m = micAct(p); if (m && m.act) return m.act; }
+    return null;
+  };
+
   /** A printed piece of a speech: { say } | { direction } | { mic } | { sound }. */
   function pieceKind(piece) {
     const k = Object.keys(piece)[0];
@@ -1402,7 +1423,7 @@ const PlaysCore = (() => {
     Refusal, order, next, settle, take, putDown, leaveSilent, missingLines, missingSpeech, needsRetake, isComplete,
     cueLines, sectionLevel, sectionTitle, actKey, sectionsOf, contentsOf, placeOf, lineText, fold, searchScript,
     lineIndexesOf, nextLineOf, openSpeakingParts, refusalText, listenPlan, runPlan, discardRun, PART_HUES, partHue, MODES, lengthLine, authorFacts, lifeYears,
-    MixFailure, gain, buildTimeline, renderMix,
+    MixFailure, gain, buildTimeline, renderMix, micAct, lineAct,
     SOUND_VERSION, SOUND_DEFAULTS, hasSound, readSound, msFrames, duckEnvelope, duckGains, renderSound, mixScalar,
     integratedLoudness, clippedRuns, takeFault, isTakeFault, samplePeak, rms, thresholdFor, LineEndDetector, lineWindow, CueMeter, TAKE_MAX_SECONDS, DEAD_INPUT_RMS, lineOverrunSeconds, micRefusal,
     wavHeader, pcmBytes, encodeWav, decodeWav,

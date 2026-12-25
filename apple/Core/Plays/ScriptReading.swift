@@ -356,6 +356,50 @@ nonisolated enum ScriptReading {
     private static let noSpaceBefore = Set(".,;:!?)]\u{2019}\u{201D}\u{2026}\u{2014}-")
     private static let noSpaceAfter = Set("([\u{201C}\u{2018}\u{2014}-")
 
+    // MARK: Distance and radio cues
+
+    /// What a distance or radio cue asks of the person reading it (PLAYS-DESIGN §2.7, §2.9 rule 6a).
+    struct MicAct: Equatable, Sendable { let act: String? }
+
+    private static let micActs: [String: String?] = {
+        var out: [String: String?] = [:]
+        let table: [(String?, [String])] = [
+            ("Step back.", ["off", "off mike", "off mic", "off stage", "within"]),
+            ("Come in as you speak.", ["coming in", "fading on", "approaching"]),
+            ("Move off as you speak.", ["going off", "fading", "fading off"]),
+            (nil, ["filter", "on phone", "telephone"]),
+        ]
+        for (act, words) in table { for w in words { out.updateValue(act, forKey: w) } }
+        return out
+    }()
+
+    /// Nil when the piece is not such a cue; a `nil` act is a cue drawn with nothing to do. Display only.
+    static func micAct(_ piece: LinePart) -> MicAct? {
+        let text: String
+        switch piece {
+        case let .mic(t), let .direction(t): text = t
+        case .say, .sound: return nil
+        }
+        let words = text.lowercased()
+            .filter { !"()[]_.,;:!?".contains($0) }
+            .replacingOccurrences(of: "-", with: " ")
+            .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        guard let act = micActs[words] else { return nil }
+        return MicAct(act: act)
+    }
+
+    /// The first act a speech asks for, or nil.
+    static func lineAct(_ line: ScriptLine) -> String? {
+        guard line.kind == .speech else { return nil }
+        return (line.parts ?? []).lazy.compactMap { micAct($0)?.act }.first
+    }
+
+    /// The pieces of a speech that are distance or radio cues, by index.
+    static func micPieces(_ line: ScriptLine) -> Set<Int> {
+        guard line.kind == .speech else { return [] }
+        return Set((line.parts ?? []).enumerated().filter { micAct($0.element) != nil }.map(\.offset))
+    }
+
     /// Whether a space is drawn between two printed pieces: not before closing punctuation, not after an opening one.
     static func spaceBetween(_ before: String, _ after: String) -> Bool {
         if let f = after.first, noSpaceBefore.contains(f) { return false }

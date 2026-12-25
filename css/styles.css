@@ -1709,6 +1709,7 @@ body.reading #main-content { overflow: hidden; }
 .rd[data-gutter="true"] .rd-dir, .rd[data-gutter="true"] .rd-line.rd-cue { margin-left: 9.5em; }
 .rd-dname { color: var(--hue); font-style: normal; font-weight: var(--type-body-strong-weight); }
 /* The sound lane (radio): a cue is its own row, a block in capitals (L5) behind a speaker glyph. */
+.rd-mic-mark svg { display: inline-block; width: 0.9em; height: 0.9em; margin-right: 0.2em; vertical-align: -0.1em; fill: var(--color-text-muted); }
 .rd-sfx { margin: 0.35em 0; }
 .rd-line.rd-cue { margin-left: 1.5em; }
 .rd-sfx-text { font-size: 0.8125em; font-style: normal; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-text);

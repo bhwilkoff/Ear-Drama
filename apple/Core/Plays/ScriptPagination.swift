@@ -32,6 +32,8 @@ nonisolated extension NSAttributedString.Key {
     static let edBlock = NSAttributedString.Key("ed.block")
     /// The speaker glyph's placeholder (drawn as an SF Symbol, not as text).
     static let edGlyph = NSAttributedString.Key("ed.glyph")
+    /// The room before a distance or radio cue, where its microphone glyph is drawn.
+    static let edMic = NSAttributedString.Key("ed.mic")
     /// The role whose speech comes in on this run (the cue), and its hue; underlined when that part is being played.
     static let edCueRole = NSAttributedString.Key("ed.cue.role")
     static let edCueHue = NSAttributedString.Key("ed.cue.hue")
@@ -387,8 +389,8 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
         var lastSaid: (loc: Int, text: String)?
         var previousSpeech: (role: String, tail: NSRange?)?
 
-        /// One row's words, cue pieces and asides, as printed runs in order.
-        func appendRow(_ row: PageRow) {
+        /// One row's words, cue pieces and asides, as printed runs in order; `cued` names the distance cues.
+        func appendRow(_ row: PageRow, cued: Set<Int>) {
             var previous: PageRun?
             for (k, r) in row.runs.enumerated() {
                 if let p = previous, p.piece != r.piece, ScriptReading.spaceBetween(p.text, r.text) {
@@ -406,6 +408,9 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
                 let whole = row.runs.filter { $0.piece == r.piece && !$0.said }.map(\.text).joined()
                 let open = (k == 0 || row.runs[k - 1].piece != r.piece) && !matches(asideOpen, whole)
                 let close = (k == row.runs.count - 1 || row.runs[k + 1].piece != r.piece) && !matches(asideClose, whole)
+                if cued.contains(r.piece), k == 0 || row.runs[k - 1].piece != r.piece {
+                    append("\u{2007}\u{2007}", font: ReaderFonts.serif(size), ink: .aside, at: -1, extra: [.edMic: true])
+                }
                 if open { append("(", font: ReaderFonts.serif(size), ink: .aside, at: -1) }
                 appendDirection(r.text, at: r.at, italic: r.kind != .plain, ink: .aside)
                 if close { append(")", font: ReaderFonts.serif(size), ink: .aside, at: -1) }
@@ -505,7 +510,7 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
                             firstIndent = max(0, gutterW - nameWidth)
                             tabs = [col]
                         }
-                        appendRow(row)
+                        appendRow(row, cued: ScriptReading.micPieces(line))
                         endPara(s, style: paragraph(after: after, first: firstIndent, head: headIndent, tabs: tabs),
                             group: group, speechStart: speechStart, role: sp.role, hue: hue)
                     }
@@ -1038,6 +1043,7 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
         drawWord(page: page, in: cg, theme: theme, marks: marks, hue: hueColor)
 
         var glyph: CGImage?
+        var micGlyph: CGImage?
         for (i, line) in lines.enumerated() {
             let origin = origins[i]
             let (asc, desc, _) = info[i]
@@ -1066,6 +1072,14 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
                 let runLine = (attrs[NSAttributedString.Key.edLine] as? Int) ?? 0
                 let role = attrs[NSAttributedString.Key.edRole] as? String
                 let rr = CTRunGetStringRange(run)
+                if attrs[NSAttributedString.Key.edMic] != nil {
+                    if micGlyph == nil { micGlyph = ReaderGlyph.symbol("mic", size: style.size * 0.75, color: theme.muted) }
+                    if let g = micGlyph {
+                        let h = style.size * 0.75
+                        let w = h * CGFloat(g.width) / CGFloat(g.height)
+                        cg.draw(g, in: CGRect(x: origin.x + CTLineGetOffsetForStringIndex(line, rr.location, nil), y: origin.y - 1, width: w, height: h))
+                    }
+                }
                 if attrs[NSAttributedString.Key.edGlyph] != nil {
                     if glyph == nil { glyph = ReaderGlyph.speaker(size: style.size * 0.8125, color: theme.muted) }
                     if let g = glyph {
