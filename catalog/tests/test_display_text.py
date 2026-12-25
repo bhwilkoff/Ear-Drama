@@ -14,6 +14,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
 import display_text as DT
+import broadcast as BR
 import text_defects as TD
 
 ran = failed = 0
@@ -459,6 +460,23 @@ LUX = "Lux Radio Theater 'Mr. Deeds Goes to Town' - Feb 1, 1936"
 check("show name, quoted title and the air date: the title alone", DT.decide_episode(LUX, "Lux Radio Theater", "1936-02-01", None)[0], "Mr. Deeds Goes to Town")
 check("control: a date that is not the air date stays", DT.quoted_echo(LUX, "Lux Radio Theater", "1937-02-01"), LUX)
 check("control: another show's name stays", DT.quoted_echo(LUX, "Suspense", "1936-02-01"), LUX)
+
+# MEASURES (copy): an uploader's note about a log, a date doubt or a reel is not part of the title a listener reads
+# IF RED (2): fix before the next publish
+BIG = "Bobby is sent away when his mother is jailed) (REHEARSAL) (RGI's log claims last show of season"
+shown = lambda t: DT.decide_episode(t, "Big Town", "1939-06-30", None)[0]
+check("a log note, its rehearsal label and the stray bracket go", shown(BIG), "Bobby is sent away when his mother is jailed")
+check("the rehearsal fact is still read from the source's title", BR.recording_kind(BIG), "rehearsal")
+check("who prepared a log goes", shown("The Highwayman (This Log was originally prepared by Ann Lee)"), "The Highwayman")
+check("a log named after a dash goes", shown("Welcome Home - (from Goldin's log)"), "Welcome Home")
+check("a list's repeat-title bookkeeping goes, square brackets too", DT.strip_log_notes("Alibi Ike [repeat title of 44-02-19 #08]"), "Alibi Ike")
+check("a date doubt goes", DT.strip_log_notes("A Study in Wax (Question Date)"), "A Study in Wax")
+check("an upload's update mark goes mid-title", DT.strip_log_notes("#027 (Update New) A Bit of Logic"), "#027 A Bit of Logic")
+check("a reel code and the copy number go", DT.strip_log_notes("Hired Wife (JD Reel 1540) 2"), "Hired Wife")
+check("a reel code keeps the bracket before it", DT.strip_log_notes("Gun Maker (FD) BB REEL 0185b TRACK 4)"), "Gun Maker (FD)")
+for kept in ("The Lodger (audition)", "Dead Man (REHEARSAL)", "Sally Plans a Date (damaged disc late start)",
+             "Frankenstein (Repeat of 1931-08-03)", "Log of the Black Parrot", "The Confession (aka Goldin Rule)"):
+    check(f"control: {kept} stays", DT.strip_log_notes(kept), kept)
 
 print(f"{ran - failed}/{ran} passed")
 sys.exit(1 if failed else 0)

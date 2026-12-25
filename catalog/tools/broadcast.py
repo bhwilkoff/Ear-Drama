@@ -60,7 +60,7 @@ def load(db):
         name = NW.canonical_network(net)
         run = (start, end if end and FULL_DATE.match(end) else None, tuple(weekdays(day)), clock(time), name,
                NW.NON_US_NAMES.get(name) is None and country == "USA",
-               length if isinstance(length, int) and 0 < length <= 180 else None, (sponsor or "").strip() or None)
+               length if isinstance(length, int) and 0 < length <= 180 else None, SP.corrected(key, (sponsor or "").strip()) or None)
         out.setdefault(key, set()).add(run)
     keys = ("start", "end", "days", "time", "network", "us", "minutes", "sponsor")
     return {k: [dict(zip(keys, r)) for r in sorted(v, key=lambda r: tuple("" if x is None else str(x) for x in r))]

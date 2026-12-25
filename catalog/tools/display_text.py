@@ -169,6 +169,37 @@ def strip_archive_code(title):
     return ARCHIVE_CODE.sub("", title or "").strip()
 
 
+# A bracketed note about the uploader's research or source, not about the program: whose log says what, a doubt about
+# a date, a reel or tape, a list's bookkeeping, a re-upload. A bracket the upload never closed runs to the end. What a
+# listener needs before pressing play (skips, a damaged disc, "incomplete") and a repeat of a dated broadcast are not here.
+_LOG_NOTE_BODY = (
+    r"[^()\[\]]*\b(?:RGI|Goldin)(?:'?s)?\s+log\b[^()\[\]]*"
+    r"|(?:this\s+)?log\s+(?:was\s+)?origin[^()\[\]]*"
+    r"|(?:question|approx(?:imate)?|script)\s+date|date\s+added\s+to\s+force[^()\[\]]*|[^()\[\]]*\bbad\s+date\b[\s!]*"
+    r"|sometimes\s+misdated[^()\[\]]*|listed\s+in\s+(?:the\s+)?(?:NY|New\s+York)\s+Times[^()\[\]]*"
+    r"|according\s+to\s+script|no\s+script\s+#\d+\s+produced|possible\s+re-?used\s+script|repeat\s+title\s+of[^()\[\]]*"
+    r"|unmarked\s+tape|shellac\s+disc|78\s?rpm|need|maybe\s+better|raw\s+dub|broadcast\s+master|upgrade"
+    r"|updated?(?:\s+new)?(?:\s*-\s*pr\s+snd[^()\[\]]*)?|fixed\s+skips[^()\[\]]*|corrected\s+for\s+microphone\s+problem")
+LOG_NOTE = re.compile(r"(?:\s+-)?\s*[(\[]\s*(?:" + _LOG_NOTE_BODY + r")\s*(?:[)\]]|$)", re.I)
+# "(BB REEL SH10 TRACK 4)", "(JD Reel 1540) 2" (the last number is the copy's), and the same with a wrong opening bracket
+REEL_NOTE = re.compile(r"(?:\s*[(\[]|\s+\))?\s*\b(?:BB|JD)\s+REEL\s+[\w.]+(?:\s+TRACK\s+[\d-]+)?[)\]](?:\s+\d$)?", re.I)
+KIND_LABEL = re.compile(r"\s*[(\[]\s*(?:audition|rehearsal)\s*[)\]]", re.I)
+
+
+def strip_log_notes(title):
+    """The title without an uploader's source notes (LOG_NOTE, REEL_NOTE). An audition or rehearsal label beside such
+    a note goes with it (broadcast.recording_kind keeps the fact, read from the source's title); a label standing alone
+    stays. A closing bracket left without its opening one at the end goes too."""
+    t = title or ""
+    left = REEL_NOTE.sub("", LOG_NOTE.sub("", t))
+    if left == t:
+        return t
+    left = re.sub(r"\s{2,}", " ", KIND_LABEL.sub("", left)).strip(" -\u2013")
+    if left.endswith(")") and left.count(")") > left.count("("):
+        left = left[:-1].rstrip()
+    return left
+
+
 def drop_impossible_date(title):
     """A date no calendar holds ("1946-05-38", "1949-09-00") is a file name's code, not a date: it goes with
     the short code before it, or an "aka" tail, and the words of the title stay."""
@@ -736,7 +767,7 @@ def decide_episode(shown, series_name, air_date, num, tags=(), run=None):
         if got and w and not air_date:
             got = (got[0], [f if f != "episodes.air_date" else "episodes.title (date code)" for f in got[1]])
         return got
-    clean = lambda t: spell_iso_dates(strip_archive_code(strip_uploader_note(t)), air_date)
+    clean = lambda t: spell_iso_dates(strip_archive_code(strip_uploader_note(strip_log_notes(t))), air_date)
     shown = clean(episode_text(shown, series_name, tags))
     warn = WARNING_ONLY.match(shown or "") if left != pre else None
     if warn:   # "Fred Allen - 360115 1st half": the warning is all the slots left, so it rides on the composed title

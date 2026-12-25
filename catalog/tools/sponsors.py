@@ -10,6 +10,13 @@ import re
 
 NOT_SPONSORS = {"sustained", "multi", "syndicated", "unknown", "none"}
 SEP = " / "
+# A source's garbled sponsor, set right for one series from its own record: OTRRpedia files Hello Americans (1942) under
+# "C. I. A.", and the series' about text names the Office of the Coordinator of Inter-American Affairs.
+CORRECTED = {("helloamericans", "C. I. A."): "Office of the Coordinator of Inter-American Affairs"}
+
+
+def corrected(series_key, name):
+    return CORRECTED.get((series_key, name), name)
 
 
 def load(db):
@@ -19,7 +26,7 @@ def load(db):
     runs = {}
     for key, name, start, end in db.execute("SELECT series_key, sponsor, start, end FROM sponsors "
                                             "WHERE start IS NOT NULL AND start != ''"):
-        runs.setdefault(key, []).append((start, end or None, (name or "").strip()))
+        runs.setdefault(key, []).append((start, end or None, corrected(key, (name or "").strip())))
     out = {}
     for key, rs in runs.items():
         starts = sorted({r[0] for r in rs})

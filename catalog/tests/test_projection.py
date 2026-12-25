@@ -225,6 +225,15 @@ check("sponsor_for: a title naming another sponsor of the series shows none",
       (SP.sponsor_for(jb, "j", "1934-10-14", "First show for Jell-O - part 1"), SP.sponsor_for(jb, "j", "1934-10-14", "Grocery Store Owner")),
       (None, "General Tire"))
 check("control: a title naming the run's own sponsor keeps it", SP.sponsor_for(jb, "j", "1934-06-01", "The General Tire Hour"), "General Tire")
+# MEASURES (truth): a garbled sponsor the series' own record sets right is never shown; another series keeps its own
+# IF RED (2): fix before the next publish
+_sp = sqlite3.connect(":memory:")
+_sp.executescript("""CREATE TABLE sponsors (series_key, sponsor, start, end);
+INSERT INTO sponsors VALUES ('helloamericans', 'C. I. A.', '1942-11-15', '1943-01-31'), ('other', 'C. I. A.', '1942-11-15', '1943-01-31');""")
+_got = SP.load(_sp)
+check("sponsor: the garbled name is set right for its series",
+      SP.sponsor_for(_got, "helloamericans", "1942-12-06"), "Office of the Coordinator of Inter-American Affairs")
+check("control: the same letters on another series stay", SP.sponsor_for(_got, "other", "1942-12-06"), "C. I. A.")
 check("grade: a picture spanning 0.02-0.42 is stretched to the cap and centered",
       tuple(round(v, 3) for v in AP.grade_levels(0.02, 0.42)), (1.6, 0.148))
 check("grade: a range of 0.1-0.9 stretches by 0.92 / 0.8 and puts the black point at 0.04",
