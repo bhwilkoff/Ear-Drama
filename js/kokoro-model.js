@@ -126,7 +126,7 @@ const KokoroModel = (() => {
             const reader = r.body.getReader();
             const chunks = [];
             for (;;) {
-              if (signal && signal.aborted) { try { await reader.cancel(); } catch { /* already closed */ } throw new DOMException('cancelled', 'AbortError'); }
+              if (signal && signal.aborted) { try { await reader.cancel(); } catch { /* already closed */ } throw new DOMException('canceled', 'AbortError'); }
               const { value, done: end } = await reader.read();
               if (end) break;
               chunks.push(value);
