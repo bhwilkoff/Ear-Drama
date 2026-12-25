@@ -213,11 +213,9 @@ def main():
                     bad(f'a gap in a station reads: {lines[:120]}')
                 shot('stations-gap')
 
-            href = None
             # The tab an episode was opened from stays lit.
             lit = "(document.querySelector('[data-nav].active') || {}).dataset && document.querySelector('[data-nav].active').dataset.nav"
             if go('view=home', "document.querySelector('#listen-body a[href^=\"?item=\"]')", 'an episode on Home'):
-                href = ev("document.querySelector('#listen-body a[href^=\"?item=\"]').getAttribute('href')")
                 ev("document.querySelector('#listen-body a[href^=\"?item=\"]').click()")
                 time.sleep(0.3)
                 if ev(lit) != 'home':
@@ -226,7 +224,8 @@ def main():
                 time.sleep(0.3)
                 if ev(lit) != 'home':
                     bad(f'back on Home lights {ev(lit)}')
-            if href and go(href[1:], "document.querySelector('#view-episode:not([hidden]) .booklet > summary')", 'a direct episode link'):
+            # A named episode the fixture holds: Home's first link changes with the day, and may be one it does not.
+            if go('item=suspense%7C1949-06-09', "document.querySelector('#view-episode:not([hidden]) .booklet > summary')", 'a direct episode link'):
                 if ev(lit) != 'search':
                     bad(f'a direct episode link lights {ev(lit)}')
                 if ev("[...document.querySelectorAll('#view-episode .booklet > summary')].some(s => getComputedStyle(s, '::after').borderRightStyle !== 'solid')"):
