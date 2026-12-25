@@ -60,6 +60,7 @@ import com.example.appname.ui.HeadBoard
 import com.example.appname.ui.Loadable
 import com.example.appname.ui.LoadableContent
 import com.example.appname.ui.LocalAppContainer
+import com.example.appname.ui.NightSchedule
 import com.example.appname.ui.Meta
 import com.example.appname.ui.OnTheAir
 import com.example.appname.ui.PictureCredit
@@ -110,6 +111,7 @@ fun EpisodeScreen(
     onOpenProduction: (String) -> Unit,
     onOpenPerson: (String) -> Unit,
     onCastByEar: (String) -> Unit = {},
+    onOpenEpisode: (String) -> Unit = {},
 ) {
     val container = LocalAppContainer.current
     val playRows = rememberCastableRows()
@@ -117,6 +119,10 @@ fun EpisodeScreen(
         db.episodeDetail(id)?.let { it to container.user.progress(it.episode.id) }
     }
     val shownSeries = (detail as? Loadable.Ready)?.value?.first?.episode?.seriesKey
+    val shownEpisode = (detail as? Loadable.Ready)?.value?.first?.episode
+    val night by rememberCatalogQuery(shownEpisode?.id, shownEpisode?.airDate) { db ->
+        shownEpisode?.let { db.sameDay(it.airDate, it.id) }.orEmpty()
+    }
     val seriesState by rememberCatalogQuery(shownSeries) { db -> shownSeries?.let { db.series(it) } }
     Scaffold(
         topBar = {
@@ -161,6 +167,12 @@ fun EpisodeScreen(
                             @Composable { StartEarDramaButton(script, onOpenProduction) }
                         } ?: if (byEar) ({ CastByEarButton { onCastByEar(row.id) } }) else null,
                     )
+                    val same = (night as? Loadable.Ready)?.value.orEmpty()
+                    if (same.isNotEmpty()) {
+                        item(key = "night") {
+                            NightSchedule(same, current = row.id, onOpen = onOpenEpisode, onPlay = { container.playback.play(it) })
+                        }
+                    }
                     if (d.recordings.size > 1) {
                         item(key = "versions-h") {
                             ListItem(

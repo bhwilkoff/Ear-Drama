@@ -350,13 +350,16 @@ fun EpisodeListItem(
     onPlay: () -> Unit,
     modifier: Modifier = Modifier,
     supporting: String? = null,
-    /** False where the list is already one date's (Now Playing's "That night on the radio"). */
-    showDate: Boolean = true,
     inQueueList: Boolean = false,
     /** Library's History: the long press also removes the row. */
     inHistory: Boolean = false,
     /** Search's transcript match: the line as said, verbatim from the automatic transcript. */
     quote: String? = null,
+    /** A schedule's row (§3.3b): the show's name leads, over its own sub line, behind [lead] (the hour). */
+    headline: String? = null,
+    subLine: List<Any?>? = null,
+    lead: (@Composable (Modifier) -> Unit)? = null,
+    spoken: String? = null,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val title = episodeTitle(row)
@@ -371,21 +374,21 @@ fun EpisodeListItem(
     val date = formatAirDate(row.airDate)
     Box {
         GrammarRow(
-            title = title,
-            visual = { m ->
+            title = headline ?: title,
+            visual = lead ?: { m ->
                 if (showSeries || undatedBare(row.airDate, row.num)) PictureWindow(row.seriesWindowArt, row.seriesName, row.seriesGenre, m, label = row.labelItem())
                 else DateBlock(row.airDate, row.num, row.seriesGenre, m)
             },
             onOpen = onOpen,
             modifier = modifier,
-            sub = if (showSeries) listOf(row.seriesName, if (showDate) date ?: "Undated" else null, supporting) else listOf(supporting),
+            sub = subLine ?: if (showSeries) listOf(row.seriesName, date ?: "Undated", supporting) else listOf(supporting),
             length = length,
             played = played,
             downloaded = downloaded,
             onPlay = onPlay,
             playDescription = "Play $title",
-            description = listOfNotNull(
-                title, row.seriesName.takeIf { showSeries }, (date ?: "Undated").takeIf { showDate }, supporting, length,
+            description = spoken ?: listOfNotNull(
+                title, row.seriesName.takeIf { showSeries }, date ?: "Undated", supporting, length,
                 "Played".takeIf { played }, "Downloaded".takeIf { downloaded },
             ).joinToString(", "),
             onLongClick = { menuOpen = true },

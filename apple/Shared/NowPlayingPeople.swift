@@ -1,9 +1,9 @@
 import SwiftUI
 
 // Now Playing's two sections under the controls (direction D, D3-9): "On the air", the episode's
-// credited performers as round faces, and "That night on the radio", the other surviving
-// broadcasts of the same air date (contract §3.3b, `CatalogDatabase.sameDay`). Each draws only
-// when it has something: no credits, or an undated episode, leaves nothing and no heading.
+// credited performers as round faces, and "That night on the radio", the evening's schedule
+// (contract §3.3b, `NightSchedule`). Each draws only when it has something: no credits, an undated
+// episode, or a night of one leaves nothing and no heading.
 
 struct NowPlayingPeople: View {
     let episode: EpisodeRow
@@ -15,6 +15,7 @@ struct NowPlayingPeople: View {
     @Environment(AppStore.self) private var store
     @State private var onAir: [Credit] = []
     @State private var night: [EpisodeRow] = []
+    @State private var own = ""
     @State private var show: SeriesRow?
 
     var body: some View {
@@ -31,22 +32,13 @@ struct NowPlayingPeople: View {
             }
             if !night.isEmpty {
                 #if os(tvOS)
-                TVShelf(title: "That night on the radio", lazy: true) {
-                    ForEach(night) { row in
-                        Button { open(.episode(row.id)) } label: {
-                            TVWideCard(art: row.seriesWindowArt, name: row.seriesName, genre: row.seriesGenre, top: row.network,
-                                       title: row.seriesName, sub: row.displayTitle, foot: row.durationText)
-                        }
-                        .buttonStyle(.card)
-                    }
-                }
-                .accessibilityIdentifier("now-playing-that-night")
+                NightSchedule(rows: night, current: own, open: open)
+                    .id(own)
                 #else
                 VStack(alignment: .leading, spacing: Spacing.s2) {
                     SectionHead(title: "That night on the radio") { EmptyView() }
-                    ForEach(night) { row in
-                        nightRow(row)
-                    }
+                    NightSchedule(rows: night, current: own, open: open)
+                        .id(own)
                 }
                 .accessibilityIdentifier("now-playing-that-night")
                 #endif
@@ -59,11 +51,12 @@ struct NowPlayingPeople: View {
             show = nil
             let id = episode.id
             let detail = await catalog.episodeDetail(id)
-            let same = await catalog.sameDay(episode.airDate, excluding: id)
+            let same = await catalog.sameDay(episode.airDate, including: id)
             let series = await catalog.series([episode.seriesKey]).first
             guard id == episode.id else { return }
             onAir = detail.map { Grammar.onAirOf($0.credits) } ?? []
             night = same
+            own = detail?.episode.id ?? id
             show = series
         }
     }
@@ -96,18 +89,5 @@ struct NowPlayingPeople: View {
         .accessibilityLabel("Show: \(episode.seriesName)")
         .accessibilityIdentifier("now-playing-show")
         #endif
-    }
-
-    /// The row the lists use: the show's window, the title, the show and its network (the date is
-    /// the section's own), the length, and Play.
-    private func nightRow(_ row: EpisodeRow) -> some View {
-        GrammarRow(
-            visual: .window(row.seriesWindowArt, name: row.seriesName, genre: row.seriesGenre),
-            title: row.displayTitle,
-            sub: [row.seriesName, row.network],
-            length: row.durationText,
-            playLabel: "Play \(row.displayTitle)",
-            onPlay: { PlayEpisodeAction(catalog: catalog, player: player, store: store)(row.id) },
-            onOpen: { open(.episode(row.id)) })
     }
 }

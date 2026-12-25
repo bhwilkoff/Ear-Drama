@@ -515,6 +515,13 @@
     if (!genre && key) b.dataset.series = key;
     return b;
   }
+  /** The hour where the date block stands, for a schedule: "8:30" large over "PM ET". */
+  function hourBlock(hour, key) {
+    const [big, ...small] = hour.split(' ');
+    const b = el('span', { class: 'g-date', 'aria-hidden': 'true', dataset: { genre: '', series: key } },
+      el('span', { class: 'g-date-big', dataset: { len: String(big.length) } }, big), el('span', { class: 'g-date-small' }, small.join(' ')));
+    return b;
+  }
   /** The episode a window was drawn for (its date and number), or null for the show. */
   const windowEp = (n) => (n.dataset.epDate || n.dataset.epNum ? { date: n.dataset.epDate || null, num: n.dataset.epNum ?? null } : null);
   /** Fills windows and date blocks that know only their series key, from the series index. */
@@ -571,6 +578,64 @@
   /** Progress widths are set from data-p so the stylesheet keeps no inline styles. */
   function paintProgress(root) {
     root.querySelectorAll('.ep-progress > span[data-p]').forEach(s => { s.style.width = `${s.dataset.p}%`; });
+  }
+
+  /** One line of that night's schedule (§6.4f): the hour, the show, the episode and its network. The
+      episode the page is about is marked in its place and is not a link to itself. */
+  function nightRow(ep, here) {
+    const hour = API.hourET(ep.airTime);
+    const name = ep.title && !API.uploadTagged(ep.title) ? API.titleDates(ep.title) : null;
+    const len = fmtLength(ep.length);
+    const label = [hour, ep.seriesName, name, ep.network, len].filter(Boolean).join(', ');
+    const sub = eventLine([name, ep.network]);
+    const words = [hour ? hourBlock(hour, ep.series) : pictureWindow({ key: ep.series, name: ep.seriesName }, 48, false, ep),
+      el('span', { class: 'g-text' }, el('span', { class: 'ep-title body-strong' }, ep.seriesName),
+        sub ? el('span', { class: 'ep-sub' }, sub) : null)];
+    if (here) {
+      return el('li', { class: 'ep-row g-row night-here', 'aria-current': 'true' },
+        el('div', { class: 'ep-link g-link' }, el('span', { class: 'sr-only' }, `This episode: ${label}`), ...words),
+        len ? el('span', { class: 'g-len tabular', 'aria-hidden': 'true' }, len) : null);
+    }
+    return el('li', { class: 'ep-row g-row' },
+      el('a', { class: 'ep-link g-link', href: `?item=${encodeURIComponent(ep.id)}`, 'aria-label': label }, ...words),
+      len ? el('span', { class: 'g-len tabular', 'aria-hidden': 'true' }, len) : null,
+      ep.url ? el('button', {
+        type: 'button', class: 'icon-btn g-play', 'aria-label': `Play ${name || ep.seriesName}`,
+        onclick: () => Player.load({ ...ep, title: epTitle(ep) }),
+      }, icon('play')) : null);
+  }
+  /** "That night on the radio" (contract §3.3b) into `box`, which stays hidden when there is no
+      schedule: 12 rows, then "All of that night". `live` says the box still shows this episode. */
+  async function paintNight(box, date, id, headingId, live) {
+    const all = await API.sameDay(date, id);
+    if (!all.length || !live()) return;
+    // The length and Play come from each episode's shard; a row the shard cannot fill still shows and opens.
+    const read = async (part) => {
+      const found = await API.episodesByIds(part.map(r => r.id)).catch(() => []);
+      const got = new Map(found.map(e => [e.id, e]));
+      return part.map(r => ({ ...r, ...got.get(r.id), airTime: r.airTime }));
+    };
+    const first = API.nightWindow(all, id);
+    const ul = el('ul', { class: 'ep-list night-list' });
+    const fill = (rows) => { ul.replaceChildren(...rows.map(r => nightRow(r, r.id === id))); paintGrammar(); };
+    const shown = await read(first.shown);
+    if (!live()) return;
+    const more = first.more ? el('button', { type: 'button', class: 'btn btn-ghost night-all' }, 'All of that night') : null;
+    if (more) {
+      more.addEventListener('click', async () => {
+        more.disabled = true;
+        const rows = await read(all);
+        if (!live()) return;
+        const added = rows.findIndex((r, i) => (i < first.from || i >= first.from + first.shown.length) && r.id !== id);
+        fill(rows);
+        more.remove();
+        ul.children[added]?.querySelector('a')?.focus();
+      });
+    }
+    box.replaceChildren(el('h2', { class: 'section-header', id: headingId }, 'That night on the radio'), ul, ...(more ? [more] : []));
+    fill(shown);
+    box.setAttribute('aria-labelledby', headingId);
+    box.hidden = false;
   }
 
   function shelf(title, items, idBase) {
@@ -2499,6 +2564,11 @@
                     rel: 'noopener', target: '_blank', 'aria-label': `${label} on archive.org` },
           'View on archive.org') : null));
       });
+      // Its evening, in the order it aired (§6.4f), above the file copies.
+      const night = el('section', { class: 'block', hidden: true });
+      body.append(night);
+      paintNight(night, d.date, d.id, 'ep-night-h', () => night.isConnected).catch(() => {});
+
       if (heard) body.append(el('details', { class: 'booklet recordings' },
         el('summary', {}, recWord, el('span', { class: 'caption' }, String(d.recordings.length))), fs));
       if (rightsLine) body.append(el('p', { class: 'caption rights' }, rightsLine));
@@ -3497,15 +3567,7 @@
       air.append(...airSection(cast, (s && s.genre) || '', 'np-air-h'));
       air.hidden = false;
     }).catch(() => {});
-    API.sameDay(cur.date, cur.id).then((rows) => {
-      if (!rows.length || !live()) return;
-      const ul = el('ul', { class: 'ep-list' });
-      rows.forEach(e => ul.append(episodeRow(e, { showSeries: true, dated: false, note: e.network })));
-      paintProgress(ul);
-      night.append(el('h2', { class: 'section-header', id: 'np-night-h' }, 'That night on the radio'), ul);
-      night.setAttribute('aria-labelledby', 'np-night-h');
-      night.hidden = false;
-    }).catch(() => {});
+    paintNight(night, cur.date, cur.id, 'np-night-h', live).catch(() => {});
   }
   /** The mini player's window: the show's own picture through the grammar's window fill. */
   function paintMiniWindow(cur) {

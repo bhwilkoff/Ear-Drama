@@ -165,8 +165,8 @@ final class CatalogStore {
         await run { $0.episodes(ids: ids) } ?? []
     }
 
-    func sameDay(_ date: String?, excluding id: String) async -> [EpisodeRow] {
-        await run { $0.sameDay(date: date, excluding: id) } ?? []
+    func sameDay(_ date: String?, including id: String) async -> [EpisodeRow] {
+        await run { $0.sameDay(date: date, including: id) } ?? []
     }
 
     /// Every credited person whose name the words begin (I033): Voices' search is not the most heard alone.

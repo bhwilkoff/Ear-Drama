@@ -15,6 +15,7 @@ line (a license that needs credit sets `credit`, contract section 3.3a): the
 card would show the picture without it.
 """
 import argparse
+import datetime
 import html
 import json
 import os
@@ -43,6 +44,25 @@ def years(first, last):
     if a and b and a != b:
         return f"{a}–{b}"
     return a or b or None
+
+
+def long_date(date):
+    """A full YYYY-MM-DD as "Sunday, November 7, 1948"; a partial or impossible date stays as it is."""
+    try:
+        d = datetime.date.fromisoformat(date) if len(date or "") == 10 else None
+    except ValueError:
+        d = None
+    return f"{d:%A}, {d:%B} {d.day}, {d.year}" if d else date
+
+
+def hour_et(t):
+    """The published "20:00" (always Eastern, contract section 3.1a) as "8:00 PM ET", else None."""
+    try:
+        h, m = (t or "").split(":")
+        h, mins = int(h), int(m)
+    except ValueError:
+        return None
+    return f"{h % 12 or 12}:{m} {'AM' if h < 12 else 'PM'} ET" if 0 <= h < 24 and 0 <= mins < 60 and len(m) == 2 else None
 
 
 def free_image(art):
@@ -148,7 +168,10 @@ def build(web, site, origin):
             title = name or (f"{s['name']}, {date}" if date else s["name"])
             star = d[di["star"]] if len(d) > di["star"] else None
             art = next((c[4] for c in d[di["credits"]] if star and c[3] == star), None) or s["art"]
-            desc = ", ".join(b for b in [s["name"], date, net, years(s["first"], s["last"])] if b)
+            field = lambda k: d[di[k]] if k in di and len(d) > di[k] else None
+            backer = field("sponsor") or ("Sustaining" if field("sustaining") else None)
+            aired = hour_et(field("airTime")) if len(date or "") == 10 else None
+            desc = ", ".join(b for b in [s["name"], long_date(date), aired, net, backer, years(s["first"], s["last"])] if b)
             write(site, "episode", eid, page(
                 f"{title} | Ear Drama", desc, url("episode", eid), free_image(art), f"/?item={q(eid)}",
                 f'<p><a href="/?item={q(eid)}">{html.escape(title)} on Ear Drama</a></p>'))

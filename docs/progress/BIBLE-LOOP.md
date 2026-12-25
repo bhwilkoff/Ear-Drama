@@ -470,7 +470,7 @@ quoted above hold here too. Batches are ranked by what a person would notice.
   a gap keeps the last line; a seek back moves it; a second version gives none.
 - **Platforms:** web, iPhone, iPad, Mac, Android phone, Apple TV, Android TV, web TV. **Owner ruling:** no.
 
-**B20. The night, in order. M.** *State: planned*
+**B20. The night, in order. M.** *State: built 2026-12-25 (not yet seen on a device)*
 - **A person notices:** an episode shows its evening as a schedule: "7:00 PM Newly Discovered Casebook of
   Sherlock Holmes," "8:30 PM Fred Allen," this episode marked in its place. A shared link reads "Sunday,
   November 7, 1948, 8:30 PM ET, NBC."

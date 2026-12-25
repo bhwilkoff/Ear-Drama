@@ -947,6 +947,7 @@ private struct EpisodeScreen_tvOS: View {
     @Environment(AppStore.self) private var store
     @State private var detail: EpisodeDetail??
     @State private var show: SeriesRow?
+    @State private var night: [EpisodeRow] = []
     @State private var creditsOpen = false
     @State private var transcriptOpen = false
     @State private var shareOpen = false
@@ -967,6 +968,8 @@ private struct EpisodeScreen_tvOS: View {
             let loaded = await catalog.episodeDetail(id)
             if let loaded { show = await catalog.series([loaded.episode.seriesKey]).first }
             detail = .some(loaded)
+            night = []
+            if let loaded { night = await catalog.sameDay(loaded.episode.airDate, including: loaded.episode.id) }
         }
     }
 
@@ -1067,6 +1070,10 @@ private struct EpisodeScreen_tvOS: View {
                         }
                     }
                     .focusSection()
+                }
+
+                if !night.isEmpty {
+                    NightSchedule(rows: night, current: episode.id)
                 }
 
                 if detail.recordings.count > 1 {
