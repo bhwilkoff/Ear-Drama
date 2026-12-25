@@ -423,7 +423,7 @@ quoted above hold here too. Batches are ranked by what a person would notice.
 
 ### The batches, in order
 
-**B18. A finished ear drama keeps its sound. Confirmed defect. L.** *State: planned*
+**B18. A finished ear drama keeps its sound. Confirmed defect. L.** *State: built 2026-12-25, waiting on the Worker's migration and deploy; not played on a device*
 - **A person notices:** a published ear drama plays with the storm, the door, and the music its maker
   placed. Today it is voices only, one line file after another, on every platform. The publish sheet says
   "Your own sounds stay on this device. The published play leaves them out," as if the others go. None do.

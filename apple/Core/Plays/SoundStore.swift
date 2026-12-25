@@ -1,3 +1,7 @@
+import CryptoKit
+import Foundation
+import Observation
+
 #if os(iOS) || os(macOS)
 import AVFoundation
 import CryptoKit
@@ -184,6 +188,7 @@ final class OwnSoundStore {
         return d
     }
 }
+#endif
 
 /// The sound pack (B32 §5.2), a source that may be absent: `manifestURL` is nil until the owner rules on its archive.org
 /// item, and then the board's library shows nothing (WEB-DESIGN §4.16 item 14a, the same rule). Configured, the
@@ -209,8 +214,17 @@ final class SoundPackStore {
          fetch: @escaping @Sendable (URL) async throws -> Data = { try await APIClient.shared.soundPackData($0) }) {
         self.manifestURL = manifestURL
         self.fetch = fetch
-        self.root = root ?? (LaunchDoors.scratchRoot ?? URL.applicationSupportDirectory).appending(path: "Sounds", directoryHint: .isDirectory)
+        self.root = root ?? (LaunchDoors.scratchRoot ?? SoundPackStore.home).appending(path: "Sounds", directoryHint: .isDirectory)
         state = manifestURL == nil ? .absent : .loading
+    }
+
+    /// The Apple TV keeps nothing in Application Support: the pack is a cache there.
+    private static var home: URL {
+        #if os(tvOS)
+        URL.cachesDirectory
+        #else
+        URL.applicationSupportDirectory
+        #endif
     }
 
     var cues: [SoundBoard.PackCue] { manifest?.cues ?? [] }
@@ -261,6 +275,7 @@ final class SoundPackStore {
     }
 }
 
+#if os(iOS) || os(macOS)
 /// What the mix and the live listen read for a pack or own sound (Decision 091's resolver): its length and kind for the
 /// timeline, its samples at the take rate for the renderer, its file for the live listen. A sound this device lacks
 /// resolves to nil, so the timeline names it (`missingSounds`), never drops it.

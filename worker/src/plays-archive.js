@@ -35,6 +35,7 @@ import { SOUND } from "./plays-relay.js";
 import { MAX_TAKE_BYTES, takeStream } from "./plays-audio.js";
 import { json, problem } from "./http.js";
 import { isPublishable, madeFrom } from "./plays-castable.js";
+import { cueLineId } from "./plays-sound.js";
 
 export const IA_S3 = "https://s3.us.archive.org";
 export const IA_METADATA = "https://archive.org/metadata";
@@ -203,7 +204,9 @@ async function creditsFor(env, p, cast) {
     byPart.set(r.part, names);
   }
   const out = [];
+  // Speaking order, Sound last. A performed cue makes a Sound part even where the script's cast has none.
   const spoken = [...new Set(cast.map(([, part]) => part))];
+  if (byPart.has(SOUND) && !spoken.includes(SOUND)) spoken.push(SOUND);
   for (const id of [...spoken.filter((x) => x !== SOUND), ...spoken.filter((x) => x === SOUND)]) {
     if (!byPart.has(id)) continue;
     const names = [...byPart.get(id)];
@@ -245,6 +248,15 @@ async function seedFiles(env, job, p, now) {
         "take_id = excluded.take_id, name = excluded.name, updated_at = excluded.updated_at",
     ).bind(p.id, t.line_id, seq.get(t.line_id) || 0, t.part, t.id, fileName(seq.get(t.line_id) || 0, t.part, extOf(t.content_type)), now),
   );
+  // Performed cues go up as files like any take, under names sound.json gives them (§11.5a).
+  for (const c of job.sound ? JSON.parse(job.sound).performed : []) {
+    stmts.push(
+      env.DB.prepare(
+        "INSERT INTO play_archive_files (production_id, line_id, seq, part, take_id, name, state, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'pending', ?7) " +
+          "ON CONFLICT (production_id, line_id) DO UPDATE SET state = CASE WHEN play_archive_files.state = 'sent' THEN 'sent' ELSE 'pending' END, updated_at = excluded.updated_at",
+      ).bind(p.id, cueLineId(c.take), seq.get(c.line) || 0, SOUND, c.take, c.file, now),
+    );
+  }
   for (let i = 0; i < stmts.length; i += 100) await env.DB.batch(stmts.slice(i, i + 100));
   return null;
 }
@@ -348,6 +360,22 @@ async function runJob(env, pid, now, budget) {
     if (!left.removals) await refuseScript();
     return;
   }
+  // sound.json follows the last line onto the published item.
+  if (job.status === "published" && job.sound && !job.sound_sent) {
+    if (budget.left <= 0) return;
+    budget.left--;
+    const bytes = new TextEncoder().encode(job.sound);
+    const r = await ask(env, s3Url(identifier, "sound.json"), {
+      method: "PUT",
+      body: bytes,
+      headers: { ...auth(env), "content-type": "application/json", "x-archive-queue-derive": "0", "x-archive-keep-old-version": "0" },
+    });
+    if (!r.ok && r.transient) return transient(r, null, { sound_sent: 1 });
+    await setJob(env, pid, { sound_sent: 1, reason: r.ok ? null : r.reason }, now);
+    job.sound_sent = 1;
+    progressed = true;
+  }
+
   const credits = await creditsFor(env, p, p.cast);
   const creditText = JSON.stringify(credits);
   if (initial) {
@@ -385,6 +413,7 @@ const CRON_WORK =
   "OR (status IN ('uploading', 'published') AND EXISTS (SELECT 1 FROM play_archive_files f WHERE f.production_id = j.production_id AND f.state = 'remove')) " +
   "OR (status = 'uploading' AND NOT EXISTS (SELECT 1 FROM play_archive_files f WHERE f.production_id = j.production_id AND f.state IN ('pending', 'remove'))) " +
   "OR (status = 'published' AND credits IS NULL) " +
+  "OR (status = 'published' AND sound IS NOT NULL AND sound_sent = 0) " +
   "OR (COALESCE(reason, '') <> 'reported_take' AND EXISTS (SELECT 1 FROM play_archive_files f JOIN play_reports r ON r.production_id = f.production_id " +
   "AND r.take_id = f.take_id AND r.status = 'open' WHERE f.production_id = j.production_id AND f.state = 'pending'))) " +
   "ORDER BY updated_at LIMIT 5";

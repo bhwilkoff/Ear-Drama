@@ -65,6 +65,9 @@ Cloudflare, Apple, or Google is the owner's.
 | `worker/migrations/0015_seat_cards.sql` | a class's way in (`access`), its wrong-PIN counts, and each seat's salted PIN hash (H7) |
 | `worker/migrations/0016_session_spent.sql` | `sessions.spent_at`: when a refresh token was rotated, for the 30-second retry grace (WK-09) |
 | `worker/migrations/0017_join_guesses_and_seen_at.sql` | `join_guesses` (WK-12's miss counts) and a backfill of a NULL `users.seen_at` (WK-14) |
+| `worker/migrations/0018_published_sound.sql` | `play_takes.cue` (a performed cue's slot) and `play_archive_jobs.sound`, `sound_sent` (PLAYS-DESIGN §11.5a) |
+| `worker/src/plays-sound.js` | reads and rebuilds a publish's sound block; refuses own sounds and non-pack cues |
+| `worker/src/sound-pack.json` | the pack's cue ids, held equal to `catalog/editorial/sound_sources.json` by `tools/test_sound_pack.py` |
 | `worker/src/join-guard.js` | the code-guess lockout: misses counted per address and kind of code, `429 join_locked` at 30 in ten minutes |
 | `worker/test/*.test.js` | the suite (vitest inside workerd, a throwaway local D1) |
 
@@ -677,7 +680,23 @@ uploading, reporting and blocking need an account.
 |---|---|
 | `GET /open/invite` with header `x-invite: <token>` | the play: `{ id, scriptID, scriptRevision, title, source, parts: [{ id, lineCount, status, performer? }], members: [{ name, director }], takes: [{ id, lineID, part, frames, sampleRate }], chosen, next, archive, expires_at, server_time }`; `Cache-Control: no-store` (the parts change with every claim, and one address serves every invite, its token a header) |
 | `GET /finished?limit=&cursor=` | `{ productions: [{ id, script_id, script_revision, title, source, credits: [{ part, name }], archive_url, published_at }], next_cursor }`; `limit` 1 to 50 (default 20); `Cache-Control: public, max-age=300, s-maxage=300` |
-| `GET /finished/:pid` | one of the above, `404` if it is not (or no longer) finished |
+| `GET /finished/:pid` | one of the above, `404` if it is not (or no longer) finished; when the drama has sound also `sound: { v, lanes, slots }`, `cues: [row]`, `lines: [{ line_id, file, frames, sample_rate, loudness, peak }]`, `performed: [{ take, file, frames, sample_rate, loudness, peak }]`, each `file` at `archive.org/download/<identifier>/<file>` |
+
+### Published sound (PLAYS-DESIGN §11.5a)
+
+- `POST /productions/:pid/publish` also takes `{ sound, cues }` (at most 256 KiB, 1000 slots,
+  12 sounds a slot). Refusals, nothing written: `422 own_sound`, `422 not_a_pack_cue`,
+  `422 sound_take_missing`, `422 bad_sound`, plus the consent and report refusals over the
+  performed cues' takes. No body publishes voices only, as before.
+- `PUT /productions/:pid/takes/:takeId` with `part: "sound"` and `cue: <slot id>` in `x-take` is a
+  performed cue: the director only (`403 director_only`), never relayed to a pickup, never
+  choosable. `PUT /productions/:pid/archive/files/cue:<takeId>` sends its file.
+- The cron writes `sound.json` to the item once it is published (`sound_sent`).
+- **Order:** apply migration 0018 (`npx wrangler d1 migrations apply eardrama --remote`) before
+  deploying this Worker. The columns are additive, so the Worker in service keeps working.
+  Clients may ship before or after: a client on the old Worker gets its cue upload refused
+  (`line_is_another_part`, `no_such_line`, or `director_only`), leaves that cue out, and plays
+  dramas as before; an old client on the new Worker publishes voices only.
 
 - **The token rides a header**, never the path or query, so no access log holds
   it (the link carries it in the fragment for the same reason). Unknown or

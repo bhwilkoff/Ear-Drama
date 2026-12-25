@@ -362,6 +362,13 @@ nonisolated extension PlayScript {
         return out
     }
 
+    /// The script with every speech line outside `ids` read as a direction, which asks for no take (§11.5a).
+    func keepingSpeech(_ ids: Set<String>) -> PlayScript {
+        var out = self
+        out.lines = lines.map { $0.kind == .speech && !ids.contains($0.id) ? ScriptLine(id: $0.id, kind: .direction, source: $0.source) : $0 }
+        return out
+    }
+
     /// The script a production records: cut to its range, else whole.
     func scoped(for production: Production) -> PlayScript { scoped(to: production.range) }
 

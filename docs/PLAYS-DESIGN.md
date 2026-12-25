@@ -2000,6 +2000,44 @@ The owner's answers in §9 hold on the server, word for word:
   production with others in it passes to the member who joined first, with
   their takes, and one nobody else is in goes with its last member.
 
+### §11.5a A finished ear drama keeps its sound (bible B18, 2026-12-25; binding on every platform that publishes or plays one)
+
+**What is published.** Publish sends, with the request, the production's
+`sound` block (§4.4) and one manifest row for each library cue it uses. The
+block goes without silent slots, without slots on lines outside a scene's
+range, and without any sound the person recorded or brought: **an own sound
+never leaves the device**, not its audio, not its name. The Worker rebuilds
+the block field by field, refuses an own sound (`own_sound`) and any cue that
+is not in the pack with its title, source, license, and evidence
+(`not_a_pack_cue`), and writes it to the item as `sound.json`
+(`{ v, block, cues, performed }`).
+
+**A performed cue** (a take of the Sound part) is sent by the director's
+device before Publish, as any take is, with `part: "sound"` and `cue` (its
+slot). It is never a line's voice, never chosen by the server, and waits for
+its performer's consent like every take. It goes to the item as a numbered
+file, `NNNN-sound-xxxxxxxx.wav`, and the credits name Sound. A Worker without
+this rule refuses the upload; the drama then publishes without that cue.
+
+**Who sends the files.** The publishing director's device sends each line's
+chosen take and each performed cue (`archive/files`) while the job waits for
+them: on Publish, and again each time the production is opened until the item
+is published. Nothing else holds the audio (Decision 082).
+
+**What a listener gets.** `GET /v1/plays/finished/:id` carries `sound`,
+`cues`, `lines` (file, frames, rate, loudness, peak), and `performed`. A player
+whose script is at `script_revision` builds the timeline with its own
+`buildTimeline` from the item's files and plays that mix, so gaps, Before,
+After, beds, Establish, and the duck match the maker's. A line taken back off
+the item is silent and the rest plays. A cue that cannot be fetched is named on
+the page ("Not heard: Door.") and the voices play on. While the mix is made the
+Play control says Preparing where it stands; a mix that cannot be made says so in
+one line, or "You are offline." when the device is. A drama with no `sound`,
+or a script at another revision, plays its files in order, as before.
+
+The sound block stays on the device that made it, so a drama carries the
+sounds on its director's board.
+
 ### §11.6 Open owner items
 
 | # | Question | What the Worker does until it is answered |
@@ -2115,7 +2153,8 @@ first (AGENTS.md hard rules). Words on screen are these, on every platform.
    and an optional note) and **Block** (asks first: "You will no longer hear
    their takes."). Another member's line in read-along has **Report** on its
    take. A report hides that take from the reporter at once.
-9. **Publish** (the director, once complete): queues only. Its refusals are
+9. **Publish** (the director, once complete): queues, then the director's
+   device sends the files and the sound (§11.5a). Its refusals are
    one line each. Asks rule 6's consent first. Once the record carries a job
    it says only what the job is (P15, 2026-10-29), from `archive.status`:
    `queued` "Queued for archive.org" and `uploading` "Uploading to

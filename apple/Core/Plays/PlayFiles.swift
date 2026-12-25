@@ -1,4 +1,3 @@
-#if os(iOS) || os(macOS)
 import AVFoundation
 import Foundation
 
@@ -64,6 +63,8 @@ nonisolated enum TakeAudio {
         return buffer
     }
 }
+
+#if os(iOS) || os(macOS)
 
 /// Productions on the device (§6): `Application Support/Plays/<production>/`
 /// holds `script.json` (the script as cast), `production.json`, `takes/`,

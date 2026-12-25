@@ -104,6 +104,48 @@ class MixSoundTest {
         assertEquals("$name: sounds left out", w.getValue("left").jsonArray.map { it.jsonPrimitive.content }, t.left)
     }
 
+    /** The Worker's single finished read of the golden production. */
+    private fun drama(): FinishedPlay {
+        val chosen = golden.getValue("chosen").jsonObject.mapValues { it.value.jsonPrimitive.content }
+        fun file(t: JsonObject) = DramaTakeFile(
+            lineId = str(t, "lineID"), file = "${str(t, "id")}.wav", frames = t.getValue("frames").jsonPrimitive.int,
+            sampleRate = rate, loudness = num(t, "loudness"), peak = num(t, "peak"),
+        )
+        return FinishedPlay(
+            id = "d1", title = "Golden Sound", archiveUrl = "https://archive.org/details/eardrama-d1", scriptRevision = script.revision, sound = block,
+            lines = takeRows.filter { chosen[str(it, "lineID")] == str(it, "id") }.map(::file),
+            performed = takeRows.filter { str(it, "id") == "k-door" }.map { file(it).copy(lineId = null, take = "k-door") },
+        )
+    }
+
+    // MEASURES (function): a published drama with sound places every line and cue where the maker's mix had them
+    // IF RED (2): fix before merging; a listener would hear a different drama from the one that was made
+    // SEEN RED: android/app/src/main/java/com/example/appname/plays/PublishedSound.kt: `takes = takes, chosen = chosen, sound = sound` -> `takes = takes, chosen = chosen, sound = null`
+    @Test fun `a listener builds the maker's mix`() {
+        val (cut, made) = PublishedSound.production(script, drama())!!
+        val t = MixTimeline.build(cut, made, resolveSound = resolver(), withoutMissing = true)
+        val maker = MixTimeline.build(script, production(block), resolveSound = resolver())
+        assertEquals(maker.totalFrames, t.totalFrames)
+        assertEquals(maker.placements.map { listOf(it.lineID, it.start, it.frames, it.gain) }, t.placements.map { listOf(it.lineID, it.start, it.frames, it.gain) })
+        assertEquals(maker.sounds.map { listOf(it.soundID, it.start, it.frames, it.gain, it.duck) }, t.sounds.map { listOf(it.soundID, it.start, it.frames, it.gain, it.duck) })
+    }
+
+    // MEASURES (function): a sound the person recorded or brought never goes with a publish, not its audio, not its name
+    // IF RED (3): stop the release; a person's own recording would leave their device
+    // SEEN RED: android/app/src/main/java/com/example/appname/plays/PublishedSound.kt: `x.src.own != null -> false` -> `x.src.own != null -> true`
+    @Test fun `an own sound never leaves the device`() {
+        val mine = SoundBlock(slots = listOf(SoundSlot("S1", "L0001", sounds = listOf(
+            SoundCue("A", SoundSource(own = "MINE-1"), "before"),
+            SoundCue("C", SoundSource(take = "K1"), "after"),
+            SoundCue("D", SoundSource(take = "not-sent"), "after"),
+        ))))
+        val body = PublishedSound.body(mine, setOf("L0001"), emptyMap(), setOf("K1"))!!
+        val wire = body.toString()
+        assertFalse(wire.contains("MINE-1") || wire.contains("\"A\"") || wire.contains("not-sent"))
+        assertTrue(wire.contains("\"K1\""))
+        assertTrue("the Worker reads the block's version", wire.contains("\"v\":1"))
+    }
+
     // MEASURES (function): a bed set to Establish is heard alone for those seconds; the line waits, the bed does not move
     // IF RED (2): hold the merge; the place would sit under the first word, or the export would differ from the web's
     // SEEN RED: android/app/src/main/java/com/example/appname/plays/MixTimeline.kt: `val start = nominal() + waiting` -> `val start = nominal()`

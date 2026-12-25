@@ -155,13 +155,32 @@ class SharedSheet(
 
     suspend fun consent(): com.example.appname.plays.Consent? = sharing.consent()
 
-    fun publish(consent: com.example.appname.plays.Consent) = run { sharing.publish(id, script, consent) }
+    fun publish(consent: com.example.appname.plays.Consent) = run {
+        sharing.publish(id, script, consent)
+        send()
+    }
+
+    /** The director's device sends the item's files while the job waits for them (§11.5a). */
+    fun send() {
+        scope.launch {
+            try {
+                sharing.sendFiles(id, script)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                error = PlaysShare.line(e)
+            }
+        }
+    }
 
     fun agree(consent: com.example.appname.plays.Consent) = run { sharing.agree(id, consent) }
 
     fun block(userId: String) = run { sharing.block(id, userId) }
 
-    fun publishAgain() = run { sharing.publishAgain(id, script) }
+    fun publishAgain() = run {
+        sharing.publishAgain(id, script)
+        send()
+    }
 
     fun removeLine(lineId: String, reason: String) = run { sharing.removeLine(id, lineId, reason) }
 
@@ -380,7 +399,11 @@ fun LazyListScope.sharedCastRows(
         item(key = "never-publishes") { Text(why, Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp), style = MaterialTheme.typography.labelMedium) }
     }
     PlaysShare.archiveLine(rec)?.let { line ->
-        item(key = "archive") { ArchiveRow(line, PlaysShare.canPublishAgain(rec, me), sheet) }
+        item(key = "archive") {
+            // The files go from the director's device: again on each visit until the item is published (§11.5a).
+            LaunchedEffect(rec.archive?.status) { sheet.send() }
+            ArchiveRow(line, PlaysShare.canPublishAgain(rec, me), sheet)
+        }
     }
     val changes = PlaysShare.changeableLines(rec, sheet.script, me)
     if (changes.isNotEmpty()) {

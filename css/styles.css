@@ -601,6 +601,7 @@ a.g-field-cell:hover { background: var(--color-surface-alt); }
 .g-window.g-shaped > .g-under { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(100%, calc(100% / var(--a))); border-radius: 0; }
 .g-head-hero .g-head-art > .g-window.g-round { width: calc(100% - 2 * var(--space-4)); margin: var(--space-4) auto 0; border-radius: 50%; }
 #drama-body > .actions { margin-bottom: var(--space-4); }
+#drama-body > [role="status"] { margin: 0 0 var(--space-4); }
 .g-strip.has-mark rect { opacity: 0.45; }
 .g-strip.has-mark rect.on { opacity: 1; }
 @media (min-width: 600px) {

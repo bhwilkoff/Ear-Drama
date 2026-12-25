@@ -588,12 +588,13 @@ fun DramaScreen(id: String, onBack: () -> Unit, onReadAlong: (FinishedPlay, List
             return@produceState
         }
         val cached = (container.finished.state.value as? FinishedList.State.Ready)?.plays?.firstOrNull { it.id == id }
-        value = if (cached != null) Result.success(cached) else try {
+        // The single read carries the sound (§11.5a); the listed row stands in when it cannot be had.
+        value = try {
             Result.success(container.openPlays.finished(id))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Result.failure(e)
+            cached?.let { Result.success(it) } ?: Result.failure(e)
         }
     }
     Scaffold(topBar = { BackBar(onBack) }) { padding ->
@@ -638,12 +639,41 @@ fun DramaScreen(id: String, onBack: () -> Unit, onReadAlong: (FinishedPlay, List
                         value = null
                     }
                 }
-                val heard = if (rehearsal) rehearsed else ReadAlong.fileLine(plan.orEmpty(), plan.orEmpty().indexOfFirst { dramaRowId(play.id, it.seq) == now.episode?.id }.takeIf { now.isPlaying } ?: -1)
+                // A drama with sound is mixed here from its files and cues, then plays as one recording (§11.5a).
+                val sounded = remember(play, script) { script?.takeIf { com.example.appname.plays.PublishedSound.production(it, play) != null } }
+                var mix by remember(play.id) { mutableStateOf<com.example.appname.plays.PlaysLibrary.DramaMix?>(null) }
+                var mixing by remember(play.id) { mutableStateOf(false) }
+                var note by remember(play.id) { mutableStateOf<String?>(null) }
+                val scope = androidx.compose.runtime.rememberCoroutineScope()
+                val online = com.example.appname.ui.LocalOnline.current
+                val mixHeard = mix?.takeIf { now.isPlaying && now.episode?.id == "drama:${play.id}" }?.starts?.lastOrNull { it.first <= now.positionMs }?.second
+                val heard = if (rehearsal) rehearsed else mixHeard
+                    ?: ReadAlong.fileLine(plan.orEmpty(), plan.orEmpty().indexOfFirst { dramaRowId(play.id, it.seq) == now.episode?.id }.takeIf { now.isPlaying } ?: -1)
                 DramaContent(
-                    play, padding, audio,
+                    play, padding, if (sounded != null) DramaAudio.Ready("") else audio,
                     onPlay = { url ->
-                        container.playback.playFile(dramaRow(play, "drama:${play.id}"), url)
+                        if (sounded == null) {
+                            container.playback.playFile(dramaRow(play, "drama:${play.id}"), url)
+                        } else if (!mixing) {
+                            mixing = true
+                            note = "Preparing"
+                            scope.launch {
+                                try {
+                                    val made = mix?.takeIf { it.file.isFile } ?: container.plays.dramaMix(play, sounded)
+                                    mix = made
+                                    note = made.missing.takeIf { it.isNotEmpty() }?.let { "Not heard: ${it.joinToString(", ")}." }
+                                    container.playback.playFile(dramaRow(play, "drama:${play.id}"), android.net.Uri.fromFile(made.file).toString())
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    note = if (online) "This ear drama could not be played." else OFFLINE_LINE
+                                } finally {
+                                    mixing = false
+                                }
+                            }
+                        }
                     },
+                    note = note,
                     onPlayLines = { files ->
                         container.playback.playFiles(files.map { dramaRow(play, dramaRowId(play.id, it.seq)) }, files.map { it.url })
                         container.playback.setSpeed(com.example.appname.plays.AlongModel.savedSpeed(dramaPrefs).toFloat())
@@ -668,6 +698,7 @@ fun DramaContent(
     onReadAlong: (() -> Unit)? = null,
     panel: (@Composable () -> Unit)? = null,
     script: com.example.appname.plays.PlayScript? = null,
+    note: String? = null,
 ) {
     val uri = LocalUriHandler.current
     val named = OpenPlaysView.pageCredits(play.credits).filter { it.name.isNotBlank() }
@@ -704,7 +735,7 @@ fun DramaContent(
                                 else -> Unit
                             }
                         },
-                        enabled = audio is DramaAudio.Ready || audio is DramaAudio.Lines,
+                        enabled = note != "Preparing" && (audio is DramaAudio.Ready || audio is DramaAudio.Lines),
                         colors = playButtonColors(),
                     ) {
                         Icon(Icons.Filled.PlayArrow, contentDescription = null)
@@ -723,6 +754,7 @@ fun DramaContent(
         if (panel != null) item(key = "panel") { Box(Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S3.dp)) { panel() } }
         item(key = "audio-line") {
             Column(Modifier.padding(horizontal = Spacing.S4.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S1.dp)) {
+                note?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                 if (audio is DramaAudio.Deriving) Text("The audio is still being prepared.", style = MaterialTheme.typography.bodyMedium)
                 if (audio is DramaAudio.Failed) Text("The audio could not be found.", style = MaterialTheme.typography.bodyMedium)
                 TextButton(onClick = { uri.openUri(play.archiveUrl) }) { Text("View on archive.org") }

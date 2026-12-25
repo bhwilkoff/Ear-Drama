@@ -1744,6 +1744,29 @@ test('the way on stays disabled until the meter has moved, and silence says so; 
   ok(k.levels.some(v => v > 0.1), 'the level moved');
 });
 
+/* ---- A finished ear drama keeps its sound (PLAYS-DESIGN §11.5a, bible B18): the listener's timeline is the maker's ---- */
+
+// MEASURES (function): a published drama with sound places every line and cue where the maker's mix had them
+// IF RED (2): fix before merging; a listener would hear a different drama from the one that was made
+// SEEN RED: js/plays-core.js: `takes, chosen, sound: drama.sound` -> `takes, chosen, sound: null`
+test('a published drama with sound builds the maker\'s mix from the item\'s files (§11.5a)', () => {
+  const g = SOUND_GOLDEN;
+  const file = (t) => ({ file: `${t.id}.wav`, frames: t.frames, sample_rate: g.sampleRate, loudness: t.loudness, peak: t.peak });
+  const drama = {
+    id: 'd1', sound: g.sound,
+    lines: g.takes.filter(t => g.chosen[t.lineID] === t.id).map(t => ({ line_id: t.lineID, ...file(t) })),
+    performed: g.takes.filter(t => t.id === 'k-door').map(t => ({ take: t.id, ...file(t) })),
+  };
+  const made = C.dramaProduction(g.script, drama);
+  const t = C.buildTimeline(made.script, made.p, { resolveSound: goldenResolver(), withoutMissing: true });
+  const maker = C.buildTimeline(g.script, goldenProduction(g.sound), { resolveSound: goldenResolver() });
+  sameShape(t, { ...maker, placements: maker.placements.map(x => ({ ...x, takeID: `l-${x.lineID}` })) }, 'listener');
+  // A line taken back off the item: the rest still plays, and nothing is asked of the listener.
+  const gone = C.dramaProduction(g.script, { ...drama, lines: drama.lines.filter(x => x.line_id !== 'L0004') });
+  const left = C.buildTimeline(gone.script, gone.p, { resolveSound: goldenResolver(), withoutMissing: true });
+  eq(left.placements.map(x => x.lineID), ['L0001', 'L0002', 'L0005'], 'the removed line is silent');
+});
+
 (async () => {
   for (const [name, fn] of results) {
     const before = failures;

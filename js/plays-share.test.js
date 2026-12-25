@@ -30,7 +30,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-for (const f of ['plays-core.js', 'plays-store.js', 'plays-share.js']) {
+for (const f of ['plays-core.js', 'sound-core.js', 'plays-store.js', 'plays-share.js']) {
   vm.runInThisContext(fs.readFileSync(path.join(__dirname, f), 'utf8'), { filename: f });
 }
 const C = vm.runInThisContext('PlaysCore');
@@ -39,7 +39,8 @@ const S = vm.runInThisContext('PlaysShare');
 
 let passes = 0, failures = 0;
 const results = [];
-function ok(cond, name) { if (cond) passes++; else { failures++; console.log(`FAIL ${name}`); } }
+let current = ''; // a failing line names its test, so tools/testproof.py can tell whose it is
+function ok(cond, name) { if (cond) passes++; else { failures++; console.log(`FAIL ${current}: AssertionError: ${name}`); } }
 function eq(a, b, name) {
   const pass = JSON.stringify(a) === JSON.stringify(b);
   ok(pass, pass ? name : `${name}: got ${JSON.stringify(a)}, want ${JSON.stringify(b)}`);
@@ -427,6 +428,54 @@ test('a replacement take is sent and the Worker\'s old choice does not overwrite
   eq(merged['L0003'], store.production(local.id).chosen['L0003'], 'this person\'s new choice stands until uploaded');
 });
 
+// MEASURES (function): a sound the person recorded or brought never goes with a publish, and a performed cue goes up first
+// IF RED (3): stop the release; a person's own recording would leave their device
+// SEEN RED: js/plays-share.js: `const sounds = [];` -> `const sounds = (store.production(local.id).sound.slots[0].sounds || []).filter(x => x.src.own);`
+test('publishing sends the sound without own sounds, and sends a performed cue first (§11.5a)', async () => {
+  const { script, store, local } = await sharedLocal();
+  const file = await store.writeTake({ samples: new Float32Array(480), sampleRate: 48000 }, local, 'L0003');
+  const p = { ...local, takes: [...local.takes, { id: 'K1', lineID: 'L0003', part: 'sound', cue: 'S1', file, created: 1, frames: 480,
+    sampleRate: 48000, capture: 'room', heard: {}, peak: 0.1, bleed: false }] };
+  p.sound = { v: 1, lanes: {}, slots: [{ id: 'S1', line: 'L0003', piece: null, added: true, silent: false, sounds: [
+    { id: 'A', src: { own: 'MINE-1', name: 'My clock' }, at: 'before' },
+    { id: 'B', src: { pack: 'eardrama-sounds-1', cue: 'doors-door-open' }, at: 'before' },
+    { id: 'C', src: { take: 'K1' }, at: 'after' }] }] };
+  await store.save(p);
+  const calls = [];
+  const api = { agree: async () => {}, publish: async (pid, body) => { calls.push(['publish', body]); },
+    upload: async (pid, id, bytes, meta) => { calls.push(['upload', id, meta.part, meta.cue]); } };
+  const args = { api, store, local: store.production(p.id), pid: 'pid-1', script, rec: record(), packCue: async (id) => ({ id, title: 'Door' }),
+    consent: { version: 'v', text: 'w', publishes: true } };
+  await S.publishPlay(args);
+  eq(calls.map(c => c[0]), ['upload', 'publish'], 'the cue goes up before the job is queued');
+  eq(calls[0].slice(1), ['K1', 'sound', 'S1'], 'as a take of the Sound part on its slot');
+  eq(calls[1][1].sound.slots[0].sounds.map(x => x.id), ['B', 'C'], 'the own sound stays on the device');
+  ok(!JSON.stringify(calls[1][1]).includes('MINE-1') && !JSON.stringify(calls[1][1]).includes('My clock'), 'not even its name');
+  eq(calls[1][1].cues.map(c => c.id), ['doors-door-open'], 'with each pack cue\'s row');
+  // A Worker from before published sound refuses the cue: the play goes out without it.
+  calls.length = 0;
+  api.upload = async () => { throw Object.assign(new Error('old'), { code: 'line_is_another_part' }); };
+  await S.publishPlay(args);
+  eq(calls[0][1].sound.slots[0].sounds.map(x => x.id), ['B'], 'the refused cue is left out');
+});
+
+// MEASURES (function): a published drama gets every line and performed cue, so it does not stay "Uploading to archive.org"
+// IF RED (2): fix before merging; a performed cue would be missing from the published drama
+// SEEN RED: js/plays-share.js: `if (t.cue) todo.push(` -> `if (!t) todo.push(`
+test('the publishing device sends every chosen line and performed cue, waiting while the item is laid out (§11.5a)', async () => {
+  const { script, store, local } = await sharedLocal();
+  const p = { ...local, takes: [...local.takes, { ...local.takes[0], id: 'K1', cue: 'S1', part: 'sound' }] };
+  await store.save(p);
+  const sent = [];
+  let waits = 0;
+  const api = { sendFile: async (pid, name) => {
+    if (!waits) { waits += 1; throw Object.assign(new Error('wait'), { code: 'not_ready' }); }
+    sent.push(name);
+  } };
+  eq(await S.sendFiles({ api, store, localId: p.id, script, pid: 'pid-1', sleep: async () => {} }), null, 'done');
+  eq(sent, ['L0003', 'L0006', 'cue:K1'], 'lines in script order, then the cue');
+});
+
 test('refusals read as one line each', () => {
   eq(S.line({ code: 'not_open' }), 'This part is taken.', 'not_open');
   eq(S.line({ code: 'invite_not_found' }), 'This invite does not work.', 'invite_not_found');
@@ -451,6 +500,7 @@ test('a finished drama\'s audio: a whole-play MP3, else the numbered line files 
 
 (async () => {
   for (const [name, fn] of results) {
+    current = name;
     try { await fn(); } catch (e) { failures++; console.log(`FAIL ${name}: ${e.stack || e}`); }
   }
   console.log(`${passes} passed, ${failures} failed`);

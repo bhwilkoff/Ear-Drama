@@ -128,6 +128,11 @@ def main():
     spec = json.load(open(B.SOURCES))
     for p in source_problems(spec):
         check(False, p)
+    # The Worker publishes only these cues with an ear drama (PLAYS-DESIGN §11.5a): its list is the pack's.
+    with open(os.path.join(ROOT, "worker", "src", "sound-pack.json")) as f:
+        worker = json.load(f)
+    check(worker["pack"] == spec["pack"] and worker["cues"] == sorted(B.cue_id_of(r) for r in spec["sources"]),
+          "worker/src/sound-pack.json is not the pack's cue ids (catalog/editorial/sound_sources.json)")
     check(60 <= len(spec["sources"]) <= 120, f"{len(spec['sources'])} source rows, not 60 to 120")
 
     m = json.load(open(path))

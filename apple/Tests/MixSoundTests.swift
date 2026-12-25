@@ -317,3 +317,70 @@ struct MixSoundRecordTests {
         #expect(rows[1]["sound"] == nil, "a production with no sound has no sound key")
     }
 }
+
+// MARK: - A finished ear drama keeps its sound (PLAYS-DESIGN §11.5a, bible B18)
+
+struct PublishedSoundTests {
+    /// The Worker's single finished read of the golden production, decoded as the app decodes it.
+    private func drama(without gone: String? = nil) throws -> FinishedPlay {
+        let g = SoundGolden.self
+        let chosen = g.json["chosen"] as? [String: String] ?? [:]
+        func file(_ t: [String: Any]) -> [String: Any] {
+            ["file": "\(t["id"] as? String ?? "").wav", "frames": g.int(t["frames"]), "sample_rate": g.rate,
+             "loudness": g.num(t["loudness"]), "peak": g.num(t["peak"])]
+        }
+        var lines: [[String: Any]] = []
+        var performed: [[String: Any]] = []
+        for t in g.takeRows {
+            let id = t["id"] as? String ?? "", line = t["lineID"] as? String ?? ""
+            if chosen[line] == id, line != gone { lines.append(file(t).merging(["line_id": line]) { a, _ in a }) }
+            if id == "k-door" { performed.append(file(t).merging(["take": id]) { a, _ in a }) }
+        }
+        let body: [String: Any] = ["id": "d1", "script_id": "golden-sound", "title": "Golden Sound", "credits": [] as [Any],
+                                   "archive_url": "https://archive.org/details/eardrama-d1", "published_at": 1, "script_revision": "r1",
+                                   "sound": g.json["sound"] ?? [:], "cues": [] as [Any], "lines": lines, "performed": performed]
+        return try JSONDecoder().decode(FinishedPlay.self, from: g.data(body))
+    }
+
+    // MEASURES (function): a published drama with sound places every line and cue where the maker's mix had them
+    // IF RED (2): fix before merging; a listener would hear a different drama from the one that was made
+    // SEEN RED: apple/Core/Plays/PublishedSound.swift: `p.sound = sound` -> `p.sound = nil`
+    @Test func aListenerBuildsTheMakersMix() throws {
+        let g = SoundGolden.self
+        let (script, production) = try #require(PublishedSound.production(script: try g.script, drama: try drama()))
+        let t = try MixTimeline.build(script: script, production: production, resolveSound: g.resolver(), withoutMissing: true)
+        let maker = try MixTimeline.build(script: try g.script, production: try g.production(try g.sound), resolveSound: g.resolver())
+        #expect(t.totalFrames == maker.totalFrames)
+        #expect(t.placements.map { [$0.lineID, "\($0.start)", "\($0.frames)"] } == maker.placements.map { [$0.lineID, "\($0.start)", "\($0.frames)"] })
+        #expect(t.sounds.map { [$0.soundID, "\($0.start)", "\($0.frames)", "\($0.gain)", "\($0.duck)"] }
+            == maker.sounds.map { [$0.soundID, "\($0.start)", "\($0.frames)", "\($0.gain)", "\($0.duck)"] })
+    }
+
+    // MEASURES (function): a line its performer took back is not heard, and the rest of the drama still plays
+    // IF RED (2): fix before merging; one take-back would stop the whole drama from playing
+    // SEEN RED: apple/Core/Plays/PublishedSound.swift: `let cut = script.keepingSpeech(Set(byLine.keys))` -> `let cut = script`
+    @Test func aLineTakenOffTheItemIsSilentAndTheRestPlays() throws {
+        let g = SoundGolden.self
+        let (script, production) = try #require(PublishedSound.production(script: try g.script, drama: try drama(without: "L0004")))
+        let t = try MixTimeline.build(script: script, production: production, resolveSound: g.resolver(), withoutMissing: true)
+        #expect(t.placements.map(\.lineID) == ["L0001", "L0002", "L0005"])
+    }
+
+    // MEASURES (function): a sound the person recorded or brought never goes with a publish, not its audio, not its name
+    // IF RED (3): stop the release; a person's own recording would leave their device
+    // SEEN RED: apple/Core/Plays/PublishedSound.swift: `case .own: return false` -> `case .own: return true`
+    @Test func anOwnSoundNeverLeavesTheDevice() throws {
+        let block = SoundBlock(slots: [SoundSlot(id: "S1", line: "L0001", sounds: [
+            SoundCue(id: "A", src: .own("MINE-1", name: "My clock"), at: "before"),
+            SoundCue(id: "B", src: .pack(pack: "eardrama-sounds-1", cue: "doors-door-open"), at: "before"),
+            SoundCue(id: "C", src: .take("K1"), at: "after"),
+            SoundCue(id: "D", src: .take("not-sent"), at: "after"),
+        ])])
+        let row = PublishedSound.Cue(id: "doors-door-open", title: "Door")
+        let body = try #require(PublishedSound.cut(block, lines: ["L0001"], rows: [row.id: row], sent: ["K1"]))
+        #expect(body.sound.slots[0].sounds.map(\.id) == ["B", "C"])
+        #expect(body.cues == [row])
+        let wire = String(decoding: try JSONEncoder().encode(body), as: UTF8.self)
+        #expect(!wire.contains("MINE-1") && !wire.contains("My clock"))
+    }
+}
