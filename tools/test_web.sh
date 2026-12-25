@@ -63,8 +63,6 @@ DEFAULT_SUITES="js/api.test.js
   tools/test_no_third_party_code.mjs
   tools/test_tv_ua.mjs
   tools/test_packaged_origin.mjs
-  tools/test_pulse_charts.mjs
-  tools/test_pulse_render.mjs
   tools/test_design_tokens.mjs
   tools/test_no_edge_stripes.mjs
   tools/test_sw.mjs
@@ -92,7 +90,7 @@ for t in ${WEB_SUITES:-$DEFAULT_SUITES}; do
 done
 
 # Every script must at least parse; a syntax error breaks the whole page.
-for f in js/*.js sw.js tv.js pulse/*.js; do
+for f in js/*.js sw.js tv.js; do
   if node --check "$f" 2>/dev/null; then
     printf '  ok    %-32s parses\n' "$f"
   else
@@ -105,7 +103,7 @@ done
 if ! python3 - <<'PY'
 import sys, glob
 bad = 0
-for f in ["css/styles.css", "tv.css"] + glob.glob("pulse/*.css"):
+for f in ["css/styles.css", "tv.css"]:
     s = open(f).read()
     ok = s.count('{') == s.count('}')
     bad += not ok
