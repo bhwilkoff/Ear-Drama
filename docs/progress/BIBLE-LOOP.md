@@ -380,6 +380,8 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
 
 - 2026-12-25 8:55 AM: B1 to B4 built by three Sonnet builders, integrating as 1.3.19. Found on the way and fixed: live listen ducked music less than the export; a compiler warning. Found and queued as F2 (before B5): Android live listen never stops a looping Under sound; Apple exports unbedded ambience in the music lane; Apple and Android live listen skip loudness normalization.
 
+- 2026-12-25 10:40 AM: 1.3.19 (B1 to B4) in pull request #75; its layout gate caught a stale expected example and a date the calendar lacks (1939-02-29), both fixed. 1.3.20 (live-listen fixes, B5, B6) assembled. Seen while building B6, not fixed: published credits keep cast-sheet order, not speaking order; sound-board performances are not uploaded, so published credits omit those performers; no bundled castable script has a sound cue.
+
 ## Questions for the owner
 Every batch above can be built without these answers.
 
