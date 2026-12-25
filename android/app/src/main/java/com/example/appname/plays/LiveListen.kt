@@ -20,7 +20,7 @@ class LiveListen(
     private val takesFolder: File,
     private val speaker: LineSpeaker,
     /** The take-playing seam; the app's is a MediaPlayer, the tests' a fake. */
-    private val takePlayer: (suspend (File) -> Unit)? = null,
+    private val takePlayer: (suspend (File, Float) -> Unit)? = null,
 ) {
     private var playback: MixPlayback? = null
 
@@ -55,7 +55,7 @@ class LiveListen(
                 _current.value = entry
                 running.forEach { it.duck(true) }
                 when (entry) {
-                    is Relay.ListenEntry.TakeEntry -> playTake(File(takesFolder, entry.take.file))
+                    is Relay.ListenEntry.TakeEntry -> playTake(File(takesFolder, entry.take.file), MixTimeline.gain(entry.take.loudness, entry.take.peak))
                     is Relay.ListenEntry.Voice -> speaker.speak(entry.text, entry.part)
                 }
                 running.forEach { it.duck(false) }
@@ -75,15 +75,16 @@ class LiveListen(
 
     private var cuePlayer: ListenCuePlayer? = null
 
-    private suspend fun playTake(file: File) {
-        takePlayer?.let { it(file); return }
+    /** [gain] is linear, the one the export gives the take ([MixTimeline.gain]). */
+    private suspend fun playTake(file: File, gain: Float) {
+        takePlayer?.let { it(file, gain); return }
         val player = MixPlayback().also { it.muted = muted; it.speed = speed.toFloat() }
         playback = player
         try {
             withContext(Dispatchers.Main.immediate) {
                 suspendCancellableCoroutine { done ->
                     player.onEnded = { if (done.isActive) done.resume(Unit) }
-                    runCatching { player.load(file); player.toggle() }.onFailure { if (done.isActive) done.resume(Unit) }
+                    runCatching { player.load(file, gain); player.toggle() }.onFailure { if (done.isActive) done.resume(Unit) }
                     done.invokeOnCancellation { player.stop() }
                 }
             }

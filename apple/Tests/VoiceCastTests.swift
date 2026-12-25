@@ -339,7 +339,7 @@ private final class FakeSpeaker: ListenSpeaker {
 }
 
 private final class FakeTakes: ListenTakePlayer {
-    func play(_ url: URL) async {}
+    func play(_ url: URL, gain: Float) async {}
     func stop() {}
 }
 

@@ -3,6 +3,7 @@ package com.example.appname.plays
 import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -93,8 +94,51 @@ class SoundListenTest {
         assertEquals("the cue's own choice wins, Off included", 0.0, live(off, true)!!, 0.0)
     }
 
+    // MEASURES (function): a sound set to loop under a line is silent once that line is over, and the listen ends
+    // IF RED (2): hold the merge; Listen live would never finish, the loop going on until the person leaves
+    // SEEN RED: android/app/src/main/java/com/example/appname/plays/SoundCore.kt: `if (x.at == "under" && x.loop) out[i].stop += x.id` -> ``
+    @Test fun `a looping Under sound stops with its line, the listen ends, and one on a skipped line plays once`() = runBlocking {
+        val script = radio()
+        val (base, _) = production()
+        val slot = SoundCore.addSlot(base, "L0001")
+        val added = SoundCore.addSound(slot.first, script, slot.second, pack("fire"))
+        val p = SoundCore.updateSound(added.first, slot.second, added.second!!, SoundCore.Patch(at = "under", loop = true))
+        val plan = Relay.listenPlan(p, script)
+        val cues = SoundCore.listenCues(script, p, plan) { false }
+        assertEquals(listOf(added.second), cues[0].stop)
+        val f = Fakes()
+        withTimeout(2_000) { f.listen().run(plan, ListenCues(cues, { File("cue.wav") }, f.cues)) }
+        assertTrue("the fire stops before the second line", f.log.indexOf("stop fire") in 0 until f.log.indexOf("start thunder"))
+
+        val gap = SoundCore.addSlot(base, "L0006")
+        val horse = SoundCore.addSound(gap.first, script, gap.second, pack("hooves"))
+        val q = SoundCore.updateSound(horse.first, gap.second, horse.second!!, SoundCore.Patch(at = "under", loop = true))
+        assertEquals("before the next line it plays once", listOf(false), SoundCore.listenCues(script, q, plan) { false }[5].before.map { it.sound.loop })
+    }
+
+    // MEASURES (function): a quiet take is heard in the live listen at the level it has in the exported ear drama
+    // IF RED (2): hold the merge; quiet readers would be drowned while listening and fine in the export
+    // SEEN RED: android/app/src/main/java/com/example/appname/plays/LiveListen.kt: `MixTimeline.gain(entry.take.loudness, entry.take.peak))` -> `1f)`
+    @Test fun `a live listen plays each take at the gain the export gives it, boosting the samples`() = runBlocking {
+        val script = radio()
+        val (p, _) = production()
+        val quiet = p.copy(takes = p.takes.map { it.copy(loudness = -26.0, peak = 0.2f) })
+        val f = Fakes()
+        f.listen().run(Relay.listenPlan(quiet, script))
+        assertEquals(List(6) { MixTimeline.gain(-26.0, 0.2f) }, f.gains)
+        assertTrue("ten decibels up, to -16 LUFS", f.gains.first() > 3f && f.gains.first() < 3.3f)
+
+        val file = File.createTempFile("take", ".wav").apply { deleteOnExit() }
+        WavSink(file, 48_000).apply { write(floatArrayOf(0.1f, -0.2f), 2); finish() }
+        val boosted = File.createTempFile("boosted", ".wav").apply { deleteOnExit(); writeBytes(TakeAudio.scaled(file, 3f)) }
+        val samples = TakeAudio.read(boosted).first
+        assertEquals(0.3f, samples[0], 0.01f)
+        assertEquals(-0.6f, samples[1], 0.01f)
+    }
+
     private class Fakes {
         val log = ArrayList<String>()
+        val gains = ArrayList<Float>()
 
         val speaker = object : LineSpeaker {
             override fun reads(part: PartID) = true
@@ -120,7 +164,7 @@ class SoundListenTest {
             override fun stopAll() { log += "stopAll" }
         }
 
-        fun listen() = LiveListen(File("takes"), speaker, takePlayer = { log += "take" })
+        fun listen() = LiveListen(File("takes"), speaker, takePlayer = { _, gain -> log += "take"; gains += gain })
     }
 
     @Test fun `a listen with cues starts each at its entry, ducks a bed under the line, and stops it at its Until`() = runBlocking {

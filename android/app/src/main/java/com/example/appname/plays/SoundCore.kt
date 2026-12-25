@@ -525,12 +525,14 @@ object SoundCore {
                 if (x.at !in PLACEMENTS) continue
                 val cue = LiveCue(slot, x.copy(duckDb = liveDuckDb(x, isMusic(x.src), readable.lanes)))
                 if (i < 0) { out[plan.size - 1].after += cue; continue }
-                if (!exact && (x.at == "after" || x.at == "under")) { out[i].before += cue; continue }
+                // Before the next line it plays once: a loop would be waited on forever.
+                if (!exact && (x.at == "after" || x.at == "under")) { out[i].before += cue.copy(sound = cue.sound.copy(loop = false)); continue }
                 when (x.at) {
                     "before" -> out[i].before += cue
                     "after" -> out[i].after += cue
                     else -> out[i].under += cue
                 }
+                if (x.at == "under" && x.loop) out[i].stop += x.id
                 if (x.at == "bed") out[maxOf(i, lastFor(x.until ?: slot.line))].stop += x.id
             }
         }

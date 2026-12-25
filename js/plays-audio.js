@@ -136,7 +136,8 @@ const LiveAudio = (() => {
       stopMeter() { const m = meter; meter = null; return m ? m.fraction() : 0; },
 
       /** Plays an earlier performer's take (WAV bytes) into the headphones and waits for its end. */
-      playTake(bytes) {
+      /* `gain` is linear: a listen-through gives the export's own (PlaysCore.gain). */
+      playTake(bytes, gain = 1) {
         const { samples, sampleRate } = C.decodeWav(bytes);
         if (!ctx || !samples.length) return Promise.resolve();
         const buffer = ctx.createBuffer(1, samples.length, sampleRate);
@@ -144,7 +145,7 @@ const LiveAudio = (() => {
         const src = ctx.createBufferSource();
         src.buffer = buffer;
         const g = ctx.createGain();
-        g.gain.value = muted ? 0 : 1;
+        g.gain.value = muted ? 0 : gain;
         src.connect(g);
         g.connect(ctx.destination);
         return new Promise((resolve) => {

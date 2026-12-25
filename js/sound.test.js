@@ -464,6 +464,26 @@ test('the live listen plays a slot\'s sounds at its line: Before waits, After fo
   eq([lt.plan[r.from].lineID, lt.plan[r.to].lineID], ['L0002', 'L0004'], 'Hear it in place: the line before to the line after');
 });
 
+// MEASURES (function): a sound set to loop under a line is silent once that line is over, in the live listen as in the ear drama
+// IF RED (2): hold the merge; rain would go on over the rest of the listen, or on a phone the listen would never end
+// SEEN RED: js/sound-core.js: `if (x.at === 'under' && x.loop) out[i].stop.push(x.id);` -> ``
+test('a looping Under sound stops with its line, and one on a skipped line plays once', () => {
+  const script = radioScript();
+  let p = C.newProduction(script);
+  for (const l of script.lines) if (l.kind === 'speech') p = C.addTake(p, TAKE(`t-${l.id}`, l.id));
+  const e = S.ensure(p, S.slotsOf(script, p)[1]);
+  const rain = S.addSound(e.production, script, e.id, { own: 'rain' });
+  p = S.updateSound(rain.production, e.id, rain.id, { at: 'under', loop: true });
+  const plan = C.listenPlan(p, script);
+  const cues = S.listenCues(script, p, plan);
+  eq(cues[3].under.map(c => c.sound.id), [rain.id], 'it starts with line 4');
+  eq(cues[3].stop, [rain.id], 'and stops after line 4');
+  const gap = S.addSlot(p, 'L0006');
+  const horse = S.addSound(gap.production, script, gap.id, { own: 'hooves' });
+  const q = S.updateSound(horse.production, gap.id, horse.id, { at: 'under', loop: true });
+  eq(S.listenCues(script, q, C.listenPlan(q, script))[5].before.map(c => c.sound.loop), [false], 'before the next line it does not loop');
+});
+
 // MEASURES (function): in the live listen, music placed Under drops under a voice as far as it does in the exported ear drama
 // IF RED (2): hold the merge; what a person hears while setting levels would not be what they export
 // SEEN RED: js/sound-core.js: `sound.at === 'bed' || kind === 'music' ?` -> `sound.at === 'bed' ?`

@@ -362,5 +362,31 @@ private var fixtureManifest: Data {
         let cues = SoundBoard.listenCues(s, p, plan: plan, isMusic: { _ in false })
         #expect(cues[3].under.map(\.sound.id) == [rain.id!], "it starts with line 4")
         #expect(cues[3].stop == [rain.id!], "and stops after line 4, as the export ends it")
+        let gap = SoundBoard.addSlot(p, line: "L0006")
+        let horse = SoundBoard.addSound(gap.production, s, slotID: gap.id, src: .pack(pack: "x", cue: "hooves"))
+        let q = SoundBoard.updateSound(horse.production, slotID: gap.id, soundID: horse.id!, .init(at: "under", loop: true))
+        #expect(SoundBoard.listenCues(s, q, plan: plan, isMusic: { _ in false })[5].before.map(\.sound.loop) == [false],
+                "before the next line it plays once, so the listen is not left waiting on a loop")
+    }
+
+    // MEASURES (function): weather or a crowd placed After a line is mixed with the effects, as on the web and Android
+    // IF RED (2): hold the merge; the exported ear drama would level it as music and duck it twice as far as elsewhere
+    // SEEN RED: apple/Core/Plays/SoundStore.swift: `packKind == "music" ? "music" : "effect"` -> `packKind == "effect" ? "effect" : "music"`
+    @Test func ambienceThatIsNotABedIsExportedInTheEffectsLane() throws {
+        let s = radioScript()
+        var p = Production(script: s)
+        for l in s.lines where l.kind == .speech { p.add(take("t-\(l.id)", l.id, seconds: 0.5)) }
+        let e = SoundBoard.ensure(p, SoundBoard.slots(s, p)[0])
+        let added = SoundBoard.addSound(e.production, s, slotID: e.id, src: .pack(pack: "x", cue: "rain"), kind: "ambience")
+        p = SoundBoard.updateSound(added.production, slotID: e.id, soundID: added.id!, .init(at: "after"))
+        let lanes = try ["ambience", "music"].map { kind in
+            let cue = SoundBoard.PackCue(id: "rain", title: "Rain", category: "weather", tags: [], kind: kind, ms: 500, loop: false,
+                                         file: "rain.m4a", bytes: 1, sha256: "", lufs: -20, peak: 0.5,
+                                         source: .init(name: "s", page: "p", file: nil, maker: nil),
+                                         license: .init(id: "CC0-1.0", url: nil, evidence: "e", checked: "2026-12-25"))
+            let sources = SoundSources(own: { _ in nil }, pack: { _ in (cue, URL(filePath: "/rain.m4a")) })
+            return try MixTimeline.build(script: s, production: p, resolveSound: sources.resolver).sounds.map(\.lane)
+        }
+        #expect(lanes == [["effects"], ["music"]])
     }
 }

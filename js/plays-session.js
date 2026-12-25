@@ -561,7 +561,7 @@ const ListenThrough = (() => {
           }
           onChange(s);
           for (const h of running) h.duck(true);
-          if (entry.source === 'take') await audio.playTake(await store.readTake(production.id, entry.take.file));
+          if (entry.source === 'take') await audio.playTake(await store.readTake(production.id, entry.take.file), C.gain(entry.take.loudness, entry.take.peak || 0));
           else await voice.speak(entry.text, entry.part, s.rate);
           if (my !== run) return;
           for (const h of running) h.duck(false);

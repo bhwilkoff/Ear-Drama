@@ -875,6 +875,20 @@ async function listenWithSyntheticBuffers() {
   return { synthetic: synthetic.length, writes, network, production: store.production(p.id) };
 }
 
+// MEASURES (function): a quiet take is heard in the live listen at the level it has in the exported ear drama
+// IF RED (2): hold the merge; quiet readers would be drowned while listening and fine in the export
+// SEEN RED: js/plays-session.js: `, C.gain(entry.take.loudness, entry.take.peak || 0)` -> ``
+test('a live listen plays each take at the gain the export gives it', async () => {
+  const { script, store, p } = await halfRecorded();
+  const quiet = { ...p, takes: p.takes.map(t => ({ ...t, loudness: -26, peak: 0.2 })) };
+  const gains = [];
+  const audio = { async startPlayback() {}, async playTake(_, gain) { gains.push(gain); }, stopPlayback() {}, stop() {} };
+  const voice = { async speak() {}, cancel() {} };
+  await ListenThrough.create({ production: quiet, script, store, audio, voice }).play();
+  eq(gains, [C.gain(-26, 0.2)], 'ten decibels up, to -16 LUFS');
+  ok(gains[0] > 3 && gains[0] < 3.3, String(gains[0]));
+});
+
 test('guard: no synthetic buffer from a live listen-through reaches a take, the mix, an export, or an upload', async () => {
   const run = await listenWithSyntheticBuffers();
   ok(run.synthetic > 0, 'the device voice read the open lines and handed back buffers');

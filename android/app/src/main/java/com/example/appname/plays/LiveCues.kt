@@ -54,7 +54,7 @@ class SystemCuePlayer(private val muted: Boolean = false) : ListenCuePlayer {
                 prepare()
             }
         }.getOrNull() ?: return null
-        val handle = SystemCueHandle(player, x.id, bed, level, duckDb, x.fadeInMs, x.fadeOutMs, maxOf(0.0, x.startMs))
+        val handle = SystemCueHandle(player, x.id, bed || x.loop, level, duckDb, x.fadeInMs, x.fadeOutMs, maxOf(0.0, x.startMs))
         playing.removeAll { !it.alive }
         playing += handle
         return handle

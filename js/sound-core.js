@@ -369,8 +369,10 @@ const SoundCore = (() => {
       for (const x of slot.sounds) {
         if (!PLACEMENTS.includes(x.at)) continue;
         if (i < 0) { const j = plan.length - 1; out[j].after.push({ slot, sound: x }); continue; }
-        if (!exact && (x.at === 'after' || x.at === 'under')) { out[i].before.push({ slot, sound: x }); continue; }
+        // Before the next line it plays once: a loop would be waited on forever.
+        if (!exact && (x.at === 'after' || x.at === 'under')) { out[i].before.push({ slot, sound: { ...x, loop: false } }); continue; }
         out[i][x.at === 'bed' ? 'under' : x.at].push({ slot, sound: x });
+        if (x.at === 'under' && x.loop) out[i].stop.push(x.id);
         if (x.at === 'bed') {
           const j = Math.max(i, lastFor(x.until || slot.line));
           out[j].stop.push(x.id);

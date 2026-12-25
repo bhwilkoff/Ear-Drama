@@ -558,7 +558,8 @@ nonisolated enum SoundBoard {
                 sound.duckDb = liveDuckDb(x, isMusic: isMusic(x.src), lanes: readable.lanes)
                 let cue = LiveCue(slot: slot, sound: sound)
                 if i < 0 { out[plan.count - 1].after.append(cue); continue }
-                if !exact && (x.at == "after" || x.at == "under") { out[i].before.append(cue); continue }
+                // Before the next line it plays once: a loop would be waited on forever.
+                if !exact && (x.at == "after" || x.at == "under") { sound.loop = false; out[i].before.append(LiveCue(slot: slot, sound: sound)); continue }
                 switch x.at {
                 case "before": out[i].before.append(cue)
                 case "after": out[i].after.append(cue)
