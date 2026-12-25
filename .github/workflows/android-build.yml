@@ -2,6 +2,10 @@
 # project). PR runs build + tests; tag push runs release bundle +
 # Play Store upload.
 #
+# Agents build Android on the owner's Mac before a push only while
+# `mac-runner` is on; while it is off, this run is where a Kotlin error
+# is found (owner 2026-12-25: "Only when runner is on").
+#
 # Every build also keeps the APK it made, downloadable from the run's
 # page for 30 days, and a tag ending in -share (v1.2.0-share) publishes
 # it on the repository's Releases page, where anyone can install it
