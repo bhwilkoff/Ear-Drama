@@ -165,6 +165,10 @@ Audition plays through the session's output only while nothing records; a press 
 | **After** | after the anchor line ends, at the gap, plus Start | Yes: the next line waits for it | Yes |
 | **Bed** | at the slot's point (line start, or after it if the cue piece follows the words), loops until the end of the Until line plus its fade-out | No | Yes, by the music lane's depth |
 
+**What a new sound starts as (2026-12-25).** *A cue that is made to play once is placed to play once; only a sound its source marks as a loop starts as a bed.*
+Ambience and looping music start as a Bed; play-once music takes the table's Before, Under or After, like an effect,
+and keeps the music lane's duck wherever it sits.
+
 A line's sounds play in the order chosen. A Start below zero (up to −2 s) overlaps the previous line for Before and
 After, which is how a door slams on a last word.
 

@@ -563,7 +563,7 @@ const SoundStudio = (() => {
       if (!sid) return;
       const anchor = C.usableTake(prod(), current().line);
       let newID = null;
-      apply(p => { const r = S.addSound(p, script, sid, src, { kind: meta.kind, take: anchor }); newID = r.id; return r.production; });
+      apply(p => { const r = S.addSound(p, script, sid, src, { kind: meta.kind, loop: meta.loop, take: anchor }); newID = r.id; return r.production; });
       if (newID) { ss.sel = newID; paint(); }
     }
 

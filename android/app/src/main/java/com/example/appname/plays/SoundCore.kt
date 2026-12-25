@@ -142,10 +142,10 @@ object SoundCore {
      * Adds a sound to a slot as the person chose it. [kind] is what the source says of itself (effect, ambience, music), [take]
      * the anchor line's chosen take when there is one (an Under start is its share of the take's length).
      */
-    fun addSound(p: Production, script: PlayScript, slotID: String, src: SoundSource, kind: String = "effect", take: Take? = null): Pair<Production, String?> {
+    fun addSound(p: Production, script: PlayScript, slotID: String, src: SoundSource, kind: String = "effect", take: Take? = null, loop: Boolean = false): Pair<Production, String?> {
         val slot = recordSlots(p).firstOrNull { it.id == slotID } ?: return p to null
         val id = newId()
-        val bed = kind == "music" || kind == "ambience"
+        val bed = kind == "ambience" || (kind == "music" && loop)
         val def = defaultPlacement(script, slot)
         val at = if (bed && def.at != "under") "bed" else def.at
         val startMs = if (at == "under" && take != null) {

@@ -1330,6 +1330,10 @@ after; −6 dB effects, −12 dB music, a cue's own value or Off) times its fade
 peak sits at −1 dBFS. A play with no sound keeps its timeline byte for byte. One function per language, golden
 `catalog/tests/golden/mix_sound.json`.
 
+**What a new sound starts as (2026-12-25, craft bible C9; binding on every stack).** *A cue that is made to play once is placed to play once; only a sound its source marks as a loop starts as a bed.* Ambience, and music
+marked `loop`, start as a Bed; music marked play-once takes the cue's own placement (B32 §3.3) with no loop or
+fades, stays in the music lane, and can still be made a Bed by hand. Sounds already placed do not change.
+
 > §4.4 to §4.6 say what the code did when each was written. Where they speak of the headphones gate, room tone
 > at every entry, echo-cancelled capture with a cue, or a WAV-only web export, Decisions 097 and 100 (§4.3,
 > §2.14) are the rule and `docs/audit/2026-12/BUILD-LEDGER.md` lists the change; each is rewritten when its

@@ -133,10 +133,10 @@ nonisolated enum SoundBoard {
     /// Adds a sound to a slot as the person chose it. `kind` is what the source says of itself; `take` the anchor line's
     /// chosen take when there is one (an Under start is its share of the take's length).
     static func addSound(_ p: Production, _ script: PlayScript, slotID: String, src: SoundSource, kind: String = "effect",
-                         take: Take? = nil) -> (production: Production, id: String?) {
+                         loop: Bool = false, take: Take? = nil) -> (production: Production, id: String?) {
         guard let slot = recordSlots(p).first(where: { $0.id == slotID }) else { return (p, nil) }
         let id = UUID().uuidString
-        let bed = kind == "music" || kind == "ambience"
+        let bed = kind == "ambience" || (kind == "music" && loop)
         let def = defaultPlacement(script, line: slot.line, piece: slot.piece, added: slot.added)
         let at = bed && def.at != "under" ? "bed" : def.at
         var startMs = 0.0

@@ -184,6 +184,12 @@ test('a sound added to a slot takes the placement the cue implies (§3.3)', () =
   p = S.addSound(p, s, e.id, { pack: 'x', cue: 'rain-steady' }, { kind: 'ambience' }).production;
   x = p.sound.slots[1].sounds[0];
   eq([x.at, x.until, x.fadeInMs, x.fadeOutMs, x.loop], ['bed', 'L0004', 1500, 2000, true], 'a loop at a cue before the words: a Bed with its fades');
+  const once = S.addSound(p, s, e.id, { pack: 'x', cue: 'piano' }, { kind: 'music', loop: false }).production.sound.slots[1].sounds[1];
+  eq([once.at, once.loop, once.fadeInMs, once.fadeOutMs, 'until' in once], ['before', false, 0, 0, false], 'music made to play once is placed to play once');
+  const tune = S.addSound(p, s, e.id, { pack: 'x', cue: 'vamp' }, { kind: 'music', loop: true }).production.sound.slots[1].sounds[1];
+  eq([tune.at, tune.loop], ['bed', true], 'music marked as a loop is still a Bed');
+  const after = S.addSound(p, s, p.sound.slots[0].id, { pack: 'x', cue: 'piano' }, { kind: 'music' }).production.sound.slots[0].sounds[1];
+  eq([after.at, after.loop, after.fadeInMs], ['after', false, 0], 'after the words: After, once, no fade');
   const mid = { id: 'm', kind: 'speech', role: 'U', parts: [{ say: 'one two three' }, { sound: 'bang' }, { say: 'four' }] };
   eq(S.defaultPlacement({ lines: [mid] }, { line: 'm', piece: 1 }), { at: 'under', share: 0.75 }, 'inside the words: Under at the share said before it');
   ok(p.listenedThrough === false, 'a change unfinishes the play');

@@ -140,6 +140,13 @@ private var fixtureManifest: Data {
         p = SoundBoard.addSound(p, s, slotID: e.id, src: .pack(pack: "x", cue: "rain"), kind: "ambience").production
         let b = p.sound!.slots[1].sounds[0]
         #expect(b.at == "bed" && b.until == "L0004" && b.fadeInMs == 1500 && b.fadeOutMs == 2000 && b.loop, "a loop before the words: a Bed")
+        let piano = SoundSource.pack(pack: "x", cue: "piano")
+        let once = SoundBoard.addSound(p, s, slotID: e.id, src: piano, kind: "music", loop: false).production.sound!.slots[1].sounds[1]
+        #expect(once.at == "before" && !once.loop && once.fadeInMs == 0 && once.fadeOutMs == 0 && once.until == nil, "music made to play once is placed to play once")
+        let tune = SoundBoard.addSound(p, s, slotID: e.id, src: piano, kind: "music", loop: true).production.sound!.slots[1].sounds[1]
+        #expect(tune.at == "bed" && tune.loop, "music marked as a loop is still a Bed")
+        let after = SoundBoard.addSound(p, s, slotID: p.sound!.slots[0].id, src: piano, kind: "music").production.sound!.slots[0].sounds[1]
+        #expect(after.at == "after" && !after.loop && after.fadeInMs == 0, "after the words: After, once, no fade")
         let mid = script("m", [say("m", "U", .say("one two three"), .sound("bang"), .say("four"))])
         let d = SoundBoard.defaultPlacement(mid, line: "m", piece: 1, added: false)
         #expect(d.at == "under" && d.share == 0.75, "inside the words: Under at the share said before it")
