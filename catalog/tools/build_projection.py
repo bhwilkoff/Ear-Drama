@@ -128,6 +128,18 @@ CREATE INDEX arc_parts_arc ON arc_parts (arc_id, part);
 """
 
 
+def real_date(air_date):
+    """A full date that names no day (1939-02-29) is no date (CATALOG-CONTRACT: a full day or NULL):
+    a source that contradicts the calendar is not shown, and nothing is guessed in its place."""
+    if not air_date or len(air_date) != 10:
+        return air_date
+    try:
+        datetime.date.fromisoformat(air_date)
+    except ValueError:
+        return None
+    return air_date
+
+
 def season(air_date):
     """The broadcast season, '1949-50': a network season ran from the fall to the
     next summer, so September onward opens a season and January to August closes
@@ -501,6 +513,7 @@ def build(src, dst, clean_only=False, loudness=None, transcripts=None, scripts=N
             "no_recommend, network, network_source FROM episodes"):
         if eid not in served:
             continue
+        air = real_date(air)
         recs = recs_by_ep.get(eid) or []
         if not recs:
             continue

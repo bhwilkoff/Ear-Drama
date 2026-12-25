@@ -76,7 +76,7 @@ many copies survive.
 |---|---|---|
 | `id` | TEXT PK | stable episode id; dated episodes are `{seriesKey}|{YYYY-MM-DD}` |
 | `series_key` | TEXT | → `series.key` |
-| `air_date` | TEXT | `YYYY-MM-DD`, or NULL when no witness dates it |
+| `air_date` | TEXT | `YYYY-MM-DD`, or NULL when no witness dates it or the day named is not on the calendar (1939-02-29) |
 | `date_source` | TEXT | which witness dated it (filename, OTRR log, Goldin, ID3 album tag) |
 | `season` | TEXT | broadcast season, `1949-50`, computed in the pipeline (Decision 058); NULL when undated |
 | `run_id` | TEXT | the dated run it belongs to, with that run's kind (R2) |

@@ -230,7 +230,7 @@ def main():
             ev("(async () => { const dt = new DataTransfer(); dt.items.add(new File([new Uint8Array([37,80,68,70,45,0])], 'x.pdf')); document.querySelector('.os').dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true })); })()")
             wait("document.querySelector('#os-err').textContent === 'Copy the text from the PDF and paste it.'", 'the sentence a PDF gets')
             if w in (375, 1440): shot('add-pdf')
-            if ev("document.querySelector('#os-text').placeholder") != 'ANNA: Who is there.\n(A knock.)\nBEN: Only me.': bad('the empty Script field shows no sample')
+            if ev("document.querySelector('#os-text').placeholder") != 'ANNA: Who is there.\nSOUND: A KNOCK.\nBEN: (OFF) Only me.': bad('the empty Script field shows no sample')
             if 'docx' not in ev("document.querySelector('#os-file').accept") or 'rtf' not in ev("document.querySelector('#os-file').accept"): bad('the file door does not take Word and RTF files')
             # A Word file through the real file input: its paragraphs land in the Script field as if pasted, and the parts are proposed.
             cdp.call('DOM.enable')

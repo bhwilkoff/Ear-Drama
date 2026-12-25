@@ -360,7 +360,7 @@ const API = (() => {
     if (!mo) return m[1];
     if (mo > 12 || mo < 1) return iso;
     if (!day) return `${MON_ABBR[mo - 1]} ${m[1]}`;
-    if (new Date(Date.UTC(+m[1], mo - 1, day)).getUTCMonth() !== mo - 1) return iso;
+    if (new Date(Date.UTC(+m[1], mo - 1, day)).getUTCMonth() !== mo - 1) return `${MON_ABBR[mo - 1]} ${m[1]}`;
     return `${MON_ABBR[mo - 1]} ${day}, ${m[1]}`;
   }
 
