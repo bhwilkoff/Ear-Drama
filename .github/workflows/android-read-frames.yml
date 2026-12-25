@@ -7,8 +7,9 @@ name: Android read frames
 # the reader's to fix; add them back here when they draw.
 
 on:
-  push:
-    paths: ['android/app/src/main/java/com/example/appname/ui/ShareCard.kt',
+  # Not on every branch: unfinished work runs its checks where it is written (docs/BEFORE-YOU-PUSH.md).
+  pull_request:
+    paths: &paths ['android/app/src/main/java/com/example/appname/ui/ShareCard.kt',
             'android/app/src/main/java/com/example/appname/ui/screens/JoinScreens.kt',
             'android/app/src/main/java/com/example/appname/ui/screens/ReadScreens.kt',
             'android/app/src/main/java/com/example/appname/ui/screens/ReaderRoom.kt',
@@ -16,6 +17,9 @@ on:
             'android/app/src/test/java/com/example/appname/ui/JoinRenderTest.kt',
             'android/app/src/test/java/com/example/appname/ui/ReadRenderTest.kt',
             '.github/workflows/android-read-frames.yml']
+  push:
+    branches: [main]
+    paths: *paths
   workflow_dispatch:
 
 concurrency:

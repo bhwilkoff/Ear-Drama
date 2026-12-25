@@ -29,40 +29,37 @@ name: Android Build
 # (GitHub Actions workflow syntax docs).
 on:
   pull_request:
-    paths:
+    paths: &paths
       - 'android/**'
       - 'assets/**'
+      - 'design-radios.json'
+      - 'design-tokens.json'
+      - 'catalog/plays/castable-scripts.json'
+      - 'catalog/tests/golden/**'
+      - 'art/radios/**'
+      - 'apple/Resources/RadioArt/**'
+      - 'worker/src/plays.js'
+      - 'worker/src/plays-own.js'
+      - 'worker/src/room-protocol.js'
+      - 'worker/test/read-golden.json'
+      - 'js/read-ui.js'
+      - 'js/qr.test.ref.json'
+      - 'tools/fixtures/sounds/sounds.json'
+      - 'docs/research/design/b32-proto/data.js'
       - 'AppVersion.xcconfig'
       - 'tools/test_version_contract.py'
       - 'tools/set_app_identity.py'
       - 'tools/test_no_model_in_bundle.py'
       - 'tools/bundle_report.py'
-      - 'catalog/tests/golden/part_states.json'
-      - 'catalog/tests/golden/room_floor.json'
       - '.github/workflows/android-build.yml'
   push:
-    # Every branch that touches Android builds here, so agents verify in the cloud, not on the owner's Mac
-    # (owner 2026-11-29). Tag pushes ignore the path filter. One paths key: a second one made the file invalid YAML
+    # Tag pushes ignore the path filter. One paths key: a second one made the file invalid YAML
     # (a duplicate key), and every run failed at 0 s with no job (2026-11-29).
     branches: [main]
     tags:
       - 'v*-android'
       - 'v*-share'
-    paths:
-      - 'android/**'
-      - 'assets/**'
-      - 'design-radios.json'
-      - 'design-tokens.json'
-      - 'catalog/tests/golden/part_states.json'
-      - 'catalog/tests/golden/room_floor.json'
-      - 'art/radios/**'
-      - 'apple/Resources/RadioArt/**'
-      - 'AppVersion.xcconfig'
-      - 'tools/test_version_contract.py'
-      - 'tools/set_app_identity.py'
-      - 'tools/test_no_model_in_bundle.py'
-      - 'tools/bundle_report.py'
-      - '.github/workflows/android-build.yml'
+    paths: *paths
   workflow_dispatch:
 
 concurrency:

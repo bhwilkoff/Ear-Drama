@@ -6,14 +6,18 @@ name: Android radio check
 # render tests, plants mutants that RadioChromeTest must fail on, and uploads the frames (each set stacked from its sprites, radio mode's stage shown and faded) to read.
 
 on:
-  push:
-    paths: ['android/app/src/main/java/com/example/appname/data/Radio*', 'android/app/src/main/java/com/example/appname/ui/Radio*',
+  # Not on every branch: unfinished work runs its checks where it is written (docs/BEFORE-YOU-PUSH.md).
+  pull_request:
+    paths: &paths ['android/app/src/main/java/com/example/appname/data/Radio*', 'android/app/src/main/java/com/example/appname/ui/Radio*',
             'android/app/src/main/java/com/example/appname/ui/screens/RadioModeScreen.kt', 'android/app/src/main/java/com/example/appname/ui/screens/Player.kt',
             'android/app/src/test/java/com/example/appname/data/Radio*', 'android/app/src/test/java/com/example/appname/ui/Radio*',
             'android/app/build.gradle.kts', 'android/app/src/main/res/font/**', 'apple/Resources/RadioArt/**', 'design-radios.json', 'art/radios/**',
             'catalog/tests/golden/radio_dial.json', 'catalog/tests/golden/radio_spec.json',
             'js/radio-mode.js', 'apple/Core/Radios/RadioChrome.swift',
             '.github/workflows/android-radio-check.yml']
+  push:
+    branches: [main]
+    paths: *paths
   workflow_dispatch:
 
 concurrency:
