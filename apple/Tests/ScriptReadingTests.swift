@@ -77,7 +77,7 @@ struct ScriptReadingTests {
     // EXPECTS: docs/PLAYS-DESIGN.md "A distance or radio cue"
     // MEASURES (design): a distance or radio cue is marked as one on the page, only those, with the act the studio says
     // IF RED (2): hold the merge; a stray word would read as a performance cue, or the studio would ask for the wrong act
-    // SEEN RED: apple/Core/Plays/ScriptReading.swift: `case .say, .sound: return nil` -> `case .say, .sound, .direction: return nil`
+    // SEEN RED: apple/Core/Plays/ScriptReading.swift: `return MicAct(act: act)` -> `return MicAct(act: nil)`
     @Test func distanceAndRadioCuesMatchTheGoldenCasesEveryStackRuns() throws {
         let data = try Data(contentsOf: root.appendingPathComponent("catalog/tests/golden/mic_acts.json"))
         struct Golden: Decodable {
