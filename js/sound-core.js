@@ -336,6 +336,26 @@ const SoundCore = (() => {
     return n;
   }
 
+  /* ---- Make it yourself (bible B7): the quoted passages of catalog/plays/craft-words.json ---- */
+
+  /** The file's passages joined to their books; a row whose book is missing is never shown. */
+  function readCraft(json) {
+    const books = new Map(((json && json.books) || []).map(b => [b.key, b]));
+    return ((json && json.passages) || []).filter(p => books.has(p.book)).map(p => ({ ...p, book: books.get(p.book) }));
+  }
+  const sameWord = (word, m) => word === m || word === `${m}s` || word === `${m}es`;
+  /**
+   * The one passage a search or a category asks for, else null: with words typed, the first passage one of
+   * them names; with none, the first whose word is in the category's title. File order breaks a tie.
+   */
+  function passageFor(passages, query, categoryTitle = null) {
+    const q = wordsOf(query);
+    const asked = q.length ? q : wordsOf(categoryTitle);
+    return passages.find(p => p.matches.some(m => asked.some(w => sameWord(w, m)))) || null;
+  }
+  /** "John S. Carlile, Production and Direction of Radio Programs, 1939, p. 316". */
+  const citation = (p) => `${p.book.author}, ${p.book.title}, ${p.book.year}, ${/[–-]/.test(p.page) ? 'pp.' : 'p.'} ${p.page}`;
+
   /* ---- The live listen (§4.4: close, not sample-exact) ---- */
 
   /**
@@ -396,7 +416,7 @@ const SoundCore = (() => {
     PLACEMENTS, PLACEMENT_LABEL, FADES_MS, START_STEP_MS, LICENSES, REFUSED_HOSTS, OWN_RECORD_MAX_S, OWN_FILE_MAX_S, OWN_FILE_MAX_BYTES,
     slotsOf, ensure, addSlot, setSilent, defaultPlacement, addSound, updateSound, removeSound, prune, addPerformed,
     summary, partLine, directionsLine, placementWords, placeLine, clock,
-    readManifest, licenseLabel, cueLine, megabytes, seedQuery, search, searchMine, sources, withoutOwn,
+    readManifest, licenseLabel, cueLine, megabytes, seedQuery, search, searchMine, readCraft, passageFor, citation, sources, withoutOwn,
     listenCues, liveDuckDb, inPlace,
   };
 })();

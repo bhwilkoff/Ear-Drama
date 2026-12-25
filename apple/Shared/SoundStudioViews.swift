@@ -649,8 +649,25 @@ struct SoundBoardView: View {
                         if !pack.categoryHere(c.id) { CategoryHeader(pack: pack, category: c) }
                         ForEach(found.filter { $0.category == c.id }) { cue in PackRow(sound: sound, cue: cue) }
                     }
+                    if !found.isEmpty { craftPassage }
                 }
             }
+        }
+    }
+
+    /// Make it yourself (bible B7): at most one quoted passage, only where the search or the category asks for it.
+    @ViewBuilder private var craftPassage: some View {
+        let title = sound.pack.manifest?.categories.first { $0.id == sound.category }?.title
+        if let words = CraftWords.bundled, let p = SoundBoard.passage(words, query: sound.query, categoryTitle: title) {
+            VStack(alignment: .leading, spacing: Spacing.s1) {
+                Text(verbatim: p.text).font(TypeRamp.body).foregroundStyle(Color.brandText)
+                if let url = URL(string: p.image) {
+                    Link(destination: url) {
+                        Text(verbatim: SoundBoard.citation(p, words)).font(TypeRamp.caption).multilineTextAlignment(.leading)
+                    }
+                }
+            }
+            .accessibilityIdentifier("sound-craft")
         }
     }
 
@@ -663,6 +680,7 @@ struct SoundBoardView: View {
     private var noMatch: some View {
         VStack(alignment: .leading, spacing: Spacing.s2) {
             Text(verbatim: "No sound called \u{201C}\(sound.query)\u{201D}.").font(TypeRamp.body)
+            craftPassage
             Button { sound.toggleOwnRecording(name: sound.query) } label: { Label("Record It", systemImage: "mic") }
                 .disabled(sound.recordingOwn || model.session.isBusy)
         }
@@ -683,6 +701,8 @@ struct SoundBoardView: View {
             ForEach(shown, id: \.self) { id in
                 if let s = own.sound(id) { OwnSoundRow(sound: sound, own: s) }
             }
+            // With no library on the board, the passage stands here (noMatch carries its own).
+            if sound.pack.state != .ready, !(shown.isEmpty && !own.sounds.isEmpty) { craftPassage }
             Button { sound.toggleOwnRecording() } label: {
                 if sound.recordingOwn, let since = sound.ownStarted {
                     TimelineView(.periodic(from: since, by: 1)) { context in

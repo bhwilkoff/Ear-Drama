@@ -400,6 +400,26 @@ object SoundCore {
     /** "0:06 · OpenGameArt · CC0", or "0:38 loop · ..." (§3.2 item 5). */
     fun cueLine(cue: PackCue): String = "${clock(cue.ms)}${if (cue.loop) " loop" else ""} · ${cue.source.name} · ${licenseLabel(cue)}"
 
+    // Make it yourself (bible B7)
+
+    /**
+     * The passage a search or a category asks for, else null: with words typed, the first passage one of them names; with
+     * none, the first whose word is in the category's title. File order breaks a tie.
+     */
+    fun passageFor(craft: CraftWords?, query: String, categoryTitle: String? = null): CraftWords.Passage? {
+        val asked = wordsOf(query).ifEmpty { wordsOf(categoryTitle) }
+        return craft?.passages?.firstOrNull { p ->
+            craft.book(p.book) != null && p.matches.any { m -> asked.any { it == m || it == "${m}s" || it == "${m}es" } }
+        }
+    }
+
+    /** "John S. Carlile, Production and Direction of Radio Programs, 1939, p. 316". */
+    fun citation(p: CraftWords.Passage, craft: CraftWords): String {
+        val b = craft.book(p.book) ?: return ""
+        val pages = if (p.page.contains('–') || p.page.contains('-')) "pp." else "p."
+        return "${b.author}, ${b.title}, ${b.year}, $pages ${p.page}"
+    }
+
     fun megabytes(bytes: Long): String = String.format(Locale.US, "%.1f MB", bytes / 1_048_576.0)
 
     private fun fold(s: String?): String = Normalizer.normalize(s.orEmpty(), Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "").lowercase(Locale.US)

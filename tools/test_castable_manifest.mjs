@@ -126,7 +126,7 @@ for (const [what, plays, says] of [
   for (const f of ['index.html', '404.html', 'CNAME', 'manifest.json', 'css/styles.css', 'js/app.js', '.nojekyll',
     '.well-known/apple-app-site-association', '.well-known/assetlinks.json', '.well-known/security.txt',
     'privacy/index.html', 'support/index.html', 'schools/index.html', 'security/index.html',
-    'catalog/plays/castable-scripts.json', 'tools/stamp_shell_version.mjs']) put(f, f.endsWith('.mjs') ? '' : 'x');
+    'catalog/plays/castable-scripts.json', 'catalog/plays/craft-words.json', 'tools/stamp_shell_version.mjs']) put(f, f.endsWith('.mjs') ? '' : 'x');
   for (const f of ['manifest.json', 'index/series.json', 'kokoro/manifest.json']) put(`web/${f}`);
   fs.copyFileSync(path.join(ROOT, 'tools', 'assemble_site.sh'), path.join(site, 'tools', 'assemble_site.sh'));
   fs.symlinkSync(path.join(ROOT, 'worker'), path.join(site, 'worker'));

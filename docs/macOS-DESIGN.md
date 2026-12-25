@@ -358,6 +358,8 @@ only here:
     status and transport at its head, since a Mac window has no dock. **Add a
     Sound Here** is in the page's context menu (with a selection: a double-click
     or a drag first) and in the **Recording** menu for the current slot's line.
+    The one quoted passage (iOS-DESIGN §4.15 "Make it yourself") is in the
+    inspector too.
     The Recording menu for Sound: Record This Cue (Space), Next Cue (J),
     Previous Cue (K), Add a Sound Here, Hear It in Place (L), Show / Hide Sounds
     (S, the inspector) and ⌥⌘I; disabled, never hidden. Bring a File is the

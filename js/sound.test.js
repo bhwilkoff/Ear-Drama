@@ -8,6 +8,7 @@
  * Nothing is heard: the audio, the cache and the network are fakes.   node js/sound.test.js
  */
 'use strict';
+const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -502,6 +503,25 @@ test('the live listen ducks each cue as the export does: music placed Under sits
   const info = () => ({ frames: 4800, kind: 'music', loudness: -20, peak: 0.5 });
   const mixed = C.buildTimeline(script, p, { resolveSound: info }).sounds[0];
   same(S.liveDuckDb(p.sound.slots[0].sounds[0], 'music', p.sound.lanes), mixed.duck, 'live equals the export');
+});
+
+// MEASURES (feature): a search or category on the sound board shows the one quoted recipe that answers it, with author, book, year, and pages, and none otherwise
+// IF RED (2): hold the merge; a person would see the wrong recipe, a stray one, or none
+// SEEN RED: js/sound-core.js: `const asked = q.length ? q : wordsOf(categoryTitle);` -> `const asked = q.concat(wordsOf(categoryTitle));`
+test('make it yourself: "horse" asks for the hooves passage, "zebra" for none, a category by its title (bible B7)', () => {
+  const craft = S.readCraft(JSON.parse(fs.readFileSync(path.join(ROOT, 'catalog', 'plays', 'craft-words.json'), 'utf8')));
+  const id = (q, cat) => (S.passageFor(craft, q, cat) || {}).id || null;
+  assert.equal(id('horse'), 'hooves', 'horse');
+  assert.equal(id('Horses'), 'hooves', 'a plural, whatever its case');
+  assert.equal(id('zebra'), null, 'nothing answers zebra');
+  assert.equal(id('zebra', 'Footsteps'), null, 'typed words decide, not the chip behind them');
+  assert.equal(id('', 'Footsteps'), 'footsteps', 'the category');
+  assert.equal(id('', 'Fire and shots'), 'fire', 'a word of the category title');
+  assert.equal(id('snow steps'), 'snow', 'one passage, the first in the file');
+  assert.equal(id(''), null, 'no search and no category shows nothing');
+  assert.equal(id('', 'Doors'), null, 'a category none answers');
+  assert.equal(S.citation(craft.find(p => p.id === 'hooves')), 'John S. Carlile, Production and Direction of Radio Programs, 1939, pp. 316–317', 'author, book, year, pages');
+  assert.equal(S.citation(craft.find(p => p.id === 'attics')), 'Earle McGill, Radio Directing, 1940, p. 311', 'one page');
 });
 
 (async () => {

@@ -181,7 +181,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
   listed only with consent.
 - **Platforms:** all that record. TVs show the longer credits. **Owner ruling:** no.
 
-**B7. Make it yourself. M.** *State: open*
+**B7. Make it yourself. M.** *State: built*
 - **A person notices:** searching the sound board for "horse" finds no hoofbeats, and shows how a 1939
   sound man made them with coconut shells, with the book and year, beside the Record button.
 - **Craft:** C6, [sound §1.3](../bible/03-sound.md#13-how-each-classic-effect-was-made). It teaches the

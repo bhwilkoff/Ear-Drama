@@ -1036,6 +1036,16 @@ downloads the newest asset, checks size and sha256 against the Release, unpacks 
 `catalog/tools/check_play_library.py` (shape, cross-file consistency, at least 100 plays). Any failure
 stops the site build; the deploy never ships an empty or partial shelf.
 
+### 4.2 Craft words (bible B7)
+
+`catalog/plays/craft-words.json`, edited by hand, bundled by Apple and Android and served at
+`<site>/data/plays/`. `{format: 1, checked, books, passages}`. A book: `key`, `author`, `title`, `year`,
+`publisher`, `evidence` (`registration`, `registered`, `renewal_search` with `volumes`, `date` and
+`found`, which is null, and the `scan`). A passage: `id`, `book`, `page`, `image` (the page on
+archive.org), `text` (the printed words, exactly), `matches` (the search words it answers). File order
+breaks a tie. A book enters only under PLAYS-DESIGN §3's test, and a passage only after its words are
+compared with the page image. Clients show at most one. Test: `catalog/tests/test_craft_words.py`.
+
 ## 5. Query verbs
 
 Every client reproduces these natively; each says which filter clauses it applies.

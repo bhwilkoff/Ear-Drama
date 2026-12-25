@@ -295,7 +295,8 @@ R443718). Chapter 02 quotes Abbot and should be checked. Radio-Craft 1939: statu
 > convincing as crunching the heavy end of a small bundle of uncut broom corn." Carlile, about p. 315
 
 > "Where school budgets are limited, students can be encouraged to build their own sound effects and
-> also to ransack their attics and cellars for discarded properties." McGill, p. 311
+> also to ransack their attics and cellars for discarded properties that may be contributed to the
+> cause and ultimately rebuilt into workable effects." McGill, p. 311
 
 **A story for a class** (Carlile, about pp. 216–217, on finding a rifle volley): "All through the
 night we worked on this one effect." It ends with curtain rods brought down on cardboard boxes:

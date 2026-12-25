@@ -506,6 +506,26 @@ nonisolated enum SoundBoard {
         return n
     }
 
+    // MARK: Make it yourself (bible B7)
+
+    /// The passage a search or a category asks for, else nil: with words typed, the first passage one of them
+    /// names; with none, the first whose word is in the category's title. File order breaks a tie.
+    static func passage(_ words: CraftWords?, query: String, categoryTitle: String? = nil) -> CraftWords.Passage? {
+        let typed = self.words(query)
+        let asked = typed.isEmpty ? self.words(categoryTitle ?? "") : typed
+        return words?.passages.first { p in
+            p.matches.contains { m in asked.contains { $0 == m || $0 == m + "s" || $0 == m + "es" } }
+                && words?.book(p.book) != nil
+        }
+    }
+
+    /// "John S. Carlile, Production and Direction of Radio Programs, 1939, p. 316".
+    static func citation(_ p: CraftWords.Passage, _ words: CraftWords) -> String {
+        guard let b = words.book(p.book) else { return "" }
+        let pages = p.page.contains("\u{2013}") || p.page.contains("-") ? "pp." : "p."
+        return "\(b.author), \(b.title), \(b.year), \(pages) \(p.page)"
+    }
+
     // MARK: The live listen (§4.4: close, not sample-exact)
 
     struct LiveCue: Equatable, Sendable {
@@ -587,4 +607,32 @@ nonisolated enum SoundBoard {
         let to = min(plan.count - 1, exact ? i + 1 : i)
         return from...max(from, to)
     }
+}
+
+/// The quoted craft passages the board shows (`catalog/plays/craft-words.json`, bundled; bible B7).
+nonisolated struct CraftWords: Decodable, Sendable {
+    struct Book: Decodable, Sendable {
+        let key: String
+        let author: String
+        let title: String
+        let year: Int
+    }
+    struct Passage: Decodable, Sendable, Identifiable {
+        let id: String
+        let book: String
+        let page: String
+        let image: String
+        let text: String
+        let matches: [String]
+    }
+    let books: [Book]
+    let passages: [Passage]
+
+    func book(_ key: String) -> Book? { books.first { $0.key == key } }
+
+    static let bundled: CraftWords? = {
+        guard let url = Bundle.main.url(forResource: "craft-words", withExtension: "json"),
+              let data = try? Data(contentsOf: url) else { return nil }
+        return try? JSONDecoder().decode(CraftWords.self, from: data)
+    }()
 }

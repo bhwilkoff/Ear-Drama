@@ -296,6 +296,36 @@ private var fixtureManifest: Data {
     }
 }
 
+// MARK: - Make it yourself (bible B7)
+
+@Suite struct CraftWordsTests {
+    private func words() throws -> CraftWords {
+        var dir = URL(fileURLWithPath: #filePath).resolvingSymlinksInPath().deletingLastPathComponent()
+        while !FileManager.default.fileExists(atPath: dir.appendingPathComponent("catalog/plays").path) { dir = dir.deletingLastPathComponent() }
+        return try JSONDecoder().decode(CraftWords.self, from: Data(contentsOf: dir.appendingPathComponent("catalog/plays/craft-words.json")))
+    }
+
+    // NOT YET SEEN RED, or run at all: this machine could not build Apple; the line below is the break to make.
+    // MEASURES (feature): a search or category on the sound board shows the one quoted recipe that answers it, with author, book, year, and pages, and none otherwise
+    // IF RED (2): hold the merge; a person would see the wrong recipe, a stray one, or none
+    // SEEN RED: apple/Core/Plays/SoundBoard.swift: `typed.isEmpty ? self.words(categoryTitle ?? "") : typed` -> `typed + self.words(categoryTitle ?? "")`
+    @Test func aSearchOrACategoryAsksForOnePassage() throws {
+        let w = try words()
+        func id(_ q: String, _ c: String? = nil) -> String? { SoundBoard.passage(w, query: q, categoryTitle: c)?.id }
+        #expect(id("horse") == "hooves")
+        #expect(id("Horses") == "hooves")
+        #expect(id("zebra") == nil)
+        #expect(id("zebra", "Footsteps") == nil, "typed words decide, not the chip behind them")
+        #expect(id("", "Footsteps") == "footsteps")
+        #expect(id("", "Fire and shots") == "fire")
+        #expect(id("snow steps") == "snow")
+        #expect(id("") == nil)
+        #expect(id("", "Doors") == nil)
+        let hooves = try #require(w.passages.first { $0.id == "hooves" })
+        #expect(SoundBoard.citation(hooves, w) == "John S. Carlile, Production and Direction of Radio Programs, 1939, pp. 316\u{2013}317")
+    }
+}
+
 // MARK: - The live listen
 
 @Suite struct SoundListenTests {

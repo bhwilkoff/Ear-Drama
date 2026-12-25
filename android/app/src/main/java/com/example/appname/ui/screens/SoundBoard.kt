@@ -45,6 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -52,8 +53,10 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.appname.plays.CraftWords
 import com.example.appname.plays.OwnSounds
 import com.example.appname.plays.SoundCore
 import com.example.appname.plays.SoundCue
@@ -107,6 +110,7 @@ data class BoardModel(
     val hearing: Boolean = false,
     val canHear: Boolean = true,
     val ownDenied: Boolean = false,
+    val craft: CraftWords? = null,
 )
 
 class BoardActions(
@@ -148,6 +152,9 @@ fun SoundBoard(model: BoardModel, act: BoardActions, modifier: Modifier = Modifi
     val mine = remember(model.mine, model.query, mineOn) {
         if (mineOn || hasQuery) SoundCore.searchMine(model.mine, model.query) { it.name } else emptyList()
     }
+    // Make it yourself (bible B7): at most one quoted passage, only where the search or the category asks for it.
+    val title = (pack as? PackUi.Ready)?.categories?.firstOrNull { it.id == model.category }?.title
+    val how = remember(model.craft, model.query, title) { SoundCore.passageFor(model.craft, model.query, title) }
     LazyColumn(modifier.fillMaxWidth().heightIn(max = 720.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = Spacing.S6.dp)) {
         item(key = "slot") {
             Column(Modifier.padding(horizontal = Spacing.S4.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S1.dp)) {
@@ -206,6 +213,7 @@ fun SoundBoard(model: BoardModel, act: BoardActions, modifier: Modifier = Modifi
         }
         if (mineOn) {
             items(mine, key = { "m-${it.id}" }) { s -> MineRow(s, s.id in model.inCueIds, s.id == model.auditioning, act) }
+            if (how != null) item(key = "craft") { CraftPassage(how, model.craft!!, Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp)) }
             item(key = "mine-empty") {
                 if (mine.isEmpty() && !hasQuery) Text("No sounds of your own yet.", Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp), style = MaterialTheme.typography.bodyMedium)
             }
@@ -234,12 +242,28 @@ fun SoundBoard(model: BoardModel, act: BoardActions, modifier: Modifier = Modifi
             item(key = "none") {
                 Column(Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
                     Text("No sound called “${model.query.trim()}”.", style = MaterialTheme.typography.bodyMedium)
+                    if (how != null) CraftPassage(how, model.craft!!)
                     OutlinedButton(onClick = act.onRecordIt, colors = wayColors()) { Text("Perform it") }
                 }
             }
-        } else if (hasQuery) {
-            items(mine, key = { "q-${it.id}" }) { s -> MineRow(s, s.id in model.inCueIds, s.id == model.auditioning, act) }
+        } else {
+            if (hasQuery) items(mine, key = { "q-${it.id}" }) { s -> MineRow(s, s.id in model.inCueIds, s.id == model.auditioning, act) }
+            if (how != null) item(key = "craft") { CraftPassage(how, model.craft!!, Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp)) }
         }
+    }
+}
+
+/** The quoted words, then their source, which opens the page they are printed on. */
+@Composable
+private fun CraftPassage(p: CraftWords.Passage, craft: CraftWords, modifier: Modifier = Modifier) {
+    val uri = LocalUriHandler.current
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S1.dp)) {
+        Text(p.text, style = MaterialTheme.typography.bodyMedium)
+        Text(
+            SoundCore.citation(p, craft),
+            Modifier.clickable(role = Role.Button) { uri.openUri(p.image) }.heightIn(min = 48.dp),
+            style = MaterialTheme.typography.bodySmall, textDecoration = TextDecoration.Underline, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

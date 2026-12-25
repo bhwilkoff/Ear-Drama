@@ -91,6 +91,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.example.appname.BuildConfig
 import com.example.appname.navigation.StudioDoor
+import com.example.appname.plays.CraftWords
 import com.example.appname.plays.AudioInterruption
 import com.example.appname.plays.DeviceLiveAudio
 import com.example.appname.plays.LinePart
@@ -195,6 +196,7 @@ private fun SoundStudio(productionId: String, script: PlayScript, onBack: () -> 
     var board by rememberSaveable { mutableStateOf(false) }
     var selId by remember { mutableStateOf<String?>(null) }
     var picking by remember { mutableStateOf(false) }
+    val craft = remember { runCatching { CraftWords.decode(context.assets.open(CraftWords.ASSET).use { it.readBytes().decodeToString() }) }.getOrNull() }
     var query by remember { mutableStateOf("") }
     var category by remember { mutableStateOf<String?>(null) }
     var auditioning by remember { mutableStateOf<String?>(null) }
@@ -489,7 +491,7 @@ private fun SoundStudio(productionId: String, script: PlayScript, onBack: () -> 
                 ?: if (musicLane) MixSound.Defaults.MUSIC_DUCK_DB else MixSound.Defaults.EFFECTS_DUCK_DB,
             query = query, category = category, pack = packUi, inCueIds = inIds, mine = mine,
             recordingOwn = recordingOwn, ownSeconds = ownSeconds, ownError = ownError, ownDenied = ownDenied, auditioning = auditioning, picking = picking,
-            hearing = hearing != null, canHear = voices != null && !session.isBusy,
+            hearing = hearing != null, canHear = voices != null && !session.isBusy, craft = craft,
         )
     }
 

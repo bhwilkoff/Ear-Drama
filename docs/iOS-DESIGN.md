@@ -1046,6 +1046,13 @@ device. Audit frames: `build/qa/duo-audit/` (local).
       before the mix and the export: "2 sounds are on another device: Owl at
       night, Gate creak." with **Export Without Them** and Cancel; a mix without
       them is never recorded as current.
+    - **Make it yourself** (2026-12-25, craft bible C6, B7; web sibling
+      WEB-DESIGN §4.16 item 14a). *At most one quoted passage, only where the search or category asks for it, always with author, book, and year.*
+      `SoundBoard.passage` over the bundled `craft-words.json`: under the
+      results, or in the no-match and empty states above Record It; the typed
+      words decide, else the category. Body text, then the citation as a
+      `Link` to the page image. No heading, no box. The Mac inspector is the
+      same view; the TV has no board.
     - **States** (B32 §7): the manifest loading, three skeleton rows; no match,
       "No sound called “zeppelin”." with **Record It**; Mine empty, "No sounds of
       your own yet."; unreachable, "The sounds could not be reached." with Try

@@ -1056,6 +1056,13 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
       Keys: J / K slots, Space records, S the board. A slot is never filled
       for the person: it opens empty and **Leave silent** marks it done. **Done with
       this part** is the top bar's action while the part records. The part never blocks completeness.
+    - **Make it yourself** (2026-12-25, craft bible C6, B7; web sibling
+      WEB-DESIGN §4.16 item 14a). *At most one quoted passage, only where the search or category asks for it, always with author, book, and year.*
+      `SoundCore.passageFor` over the bundled `craft-words.json`: under the
+      results, or in the no-match and Mine states above the record button;
+      the typed words decide, else the category chip. `bodyMedium`, then the
+      citation in `bodySmall`, underlined, opening the page image. No heading,
+      no card. Android TV has no board.
     - **The board** is a `ModalBottomSheet` below 840 dp and the screen's
       end pane from it: the slot ("CUE 13 OF 34 · URIAH" in `labelMedium`
       caps, then its words), **Done**, **Leave silent**; **In this cue**

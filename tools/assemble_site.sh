@@ -15,7 +15,7 @@ rsync -a --exclude='/.git' --exclude='/.github' --exclude='/.claude' --exclude='
   --exclude='/worker' --exclude='/build' --exclude='/EarDrama.xcodeproj' --exclude='node_modules' --exclude='/built' --exclude='/live' --exclude='/vendor' --exclude="/$(basename "$out")" ./ "$out/"
 cp -R "$web" "$out/data"
 mkdir -p "$out/data/plays"
-cp catalog/plays/castable-scripts.json "$out/data/plays/"
+cp catalog/plays/castable-scripts.json catalog/plays/craft-words.json "$out/data/plays/"
 # The full play library (Decision 075): index.json + scripts/<id>.json. A run that built one uses it;
 # every other run downloads the newest dated asset of the `plays-library` Release
 # (tools/refresh_play_library.sh uploads it). Either way it must pass the shape check, or the build stops:

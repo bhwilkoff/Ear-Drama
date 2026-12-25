@@ -38,6 +38,7 @@ on:
       - 'cast/**'
       - 'pulse/**'
       - 'catalog/plays/castable-scripts.json'
+      - 'catalog/plays/craft-words.json'
       - '.well-known/**'
       - 'tools/assemble_site.sh'
       - 'worker/tools/castable-manifest.mjs'

@@ -726,6 +726,16 @@ const SoundStudio = (() => {
         [0, 1, 2].map(() => el('li', { class: 'sb-row' }, el('span', { class: 'sb-skel-dot' }), el('span', { class: 'sb-skel-t' }, el('i'), el('i')))));
     }
 
+    /* Make it yourself (bible B7): at most one quoted passage, only where the search or category asks. */
+    let craft = [];
+    API.craftWords().then((j) => { craft = S.readCraft(j); if (craft.length) paintResults(); });
+    function passage(q) {
+      const cat = packCats().find(c => c.id === ss.cat);
+      const p = S.passageFor(craft, q, cat ? cat.title : null);
+      return p ? el('figure', { class: 'sb-craft' }, el('blockquote', { class: 'body' }, p.text),
+        el('figcaption', { class: 'caption' }, el('a', { href: p.image, target: '_blank', rel: 'noopener' }, S.citation(p)))) : null;
+    }
+
     function paintResults() {
       if (ss.detached) return;
       const q = (ss.q ?? search.value).trim();
@@ -747,10 +757,11 @@ const SoundStudio = (() => {
         }
         const own = q ? S.searchMine(mine, q) : [];
         if (own.length && !ss.cat) out.push(el('div', { class: 'sb-cat' }, el('span', { class: 'st-h' }, 'Mine')), el('ul', { class: 'sb-list-rows' }, own.map(mineRow)));
+        const how = passage(q);
         if (!hits.length && !own.length && q) {
-          out.push(el('div', { class: 'sb-state' }, el('p', { class: 'body' }, `No sound called “${q}”.`),
+          out.push(el('div', { class: 'sb-state' }, el('p', { class: 'body' }, `No sound called “${q}”.`), ...[how].filter(Boolean),
             el('button', { type: 'button', class: 'btn btn-again', onclick: () => { ss.cat = 'mine'; ss.catChosen = true; paintChips(); recordOwn(q); } }, icon('mic', 'i-inline'), 'Record it')));
-        }
+        } else if (how) out.push(how);
       }
       if (ss.cat === 'mine') {
         const rows = q ? S.searchMine(mine, q) : mine;
@@ -758,6 +769,8 @@ const SoundStudio = (() => {
         else if (q && mine.length) out.push(el('p', { class: 'body sb-state' }, `No sound called “${q}”.`));
         else out.push(el('p', { class: 'body sb-state' }, 'No sounds of your own yet.'));
         if (ss.mineErr) out.push(el('p', { class: 'caption refusal', role: 'alert' }, ss.mineErr));
+        const how = passage(q);
+        if (how) out.push(how);
         out.push(mineTools());
       }
       results.replaceChildren(...out);

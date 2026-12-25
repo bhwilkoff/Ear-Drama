@@ -39,6 +39,7 @@ on:
       - 'design-radios.json'
       - 'design-tokens.json'
       - 'catalog/plays/castable-scripts.json'
+      - 'catalog/plays/craft-words.json'
       - 'catalog/tests/golden/**'
       - 'art/radios/**'
       - 'apple/Resources/RadioArt/**'

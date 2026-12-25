@@ -1435,6 +1435,12 @@ web app follows today.
        play-once takes the cue's own placement (§3.3), with no loop and no
        fades, and is still ducked by the music lane. Picking Bed by hand works
        as before, loop included; sounds already placed do not change.
+     - **Make it yourself** (2026-12-25, craft bible C6, B7). *At most one quoted passage, only where the search or category asks for it, always with author, book, and year.*
+       It comes from `catalog/plays/craft-words.json` (CATALOG-CONTRACT §4.2):
+       under the results, or in the empty state above Record it. With words
+       typed, they decide; with none, the chosen category's title. No match,
+       nothing. The citation (with the page) is a link that opens the page it
+       is printed on. No heading, no box, no other words.
      - **Mine** (own sounds, B32 §3.4): this device only, never synced,
        uploaded, shared or published; the production stores the id. **Record a
        sound** (up to 30 s, the microphone check without its headphones question: nothing plays) and **Bring a

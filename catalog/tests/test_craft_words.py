@@ -1,0 +1,77 @@
+"""The quoted craft passages the apps show (bible B7; PLAYS-DESIGN §3's rights test, applied to books).
+
+A passage may ship only from a book published in 1930 or earlier, or registered with a dated renewal
+search that found nothing, and only with a page image a person can open to compare the words. The words
+themselves were compared with that image by eye when the row was added; no test can do that.
+"""
+import copy
+import json
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PATH = os.path.join(HERE, "..", "plays", "craft-words.json")
+
+
+def faults(doc):
+    out = []
+    books = {b.get("key"): b for b in doc.get("books", [])}
+    for key, b in books.items():
+        if not (b.get("author") and b.get("title") and isinstance(b.get("year"), int)):
+            out.append(f"{key}: author, title and year are needed")
+            continue
+        if b["year"] <= 1930:
+            continue
+        ev = b.get("evidence") or {}
+        search = ev.get("renewal_search") or {}
+        if not ev.get("registration"):
+            out.append(f"{key}: published {b['year']} with no registration")
+        if not (search.get("volumes") and re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(search.get("date", "")))):
+            out.append(f"{key}: no dated renewal search")
+        # A missing renewal row alone never clears a book: the search says what it found, and that must be nothing.
+        if "found" not in search or search["found"] is not None:
+            out.append(f"{key}: renewed, or the search does not say what it found")
+    seen = set()
+    for p in doc.get("passages", []):
+        pid = p.get("id")
+        if not pid or pid in seen:
+            out.append(f"{pid}: a passage needs its own id")
+        seen.add(pid)
+        if p.get("book") not in books:
+            out.append(f"{pid}: names no book")
+        if not re.match(r"https://archive\.org/.+/page/n\d+", str(p.get("image", ""))):
+            out.append(f"{pid}: no page image")
+        if not (p.get("page") and str(p.get("text", "")).strip() and p.get("matches")):
+            out.append(f"{pid}: page, text and matches are needed")
+    if not doc.get("passages"):
+        out.append("no passages")
+    return out
+
+
+def main():
+    real = json.load(open(PATH, encoding="utf-8"))
+    bad = faults(real)
+    renewed = copy.deepcopy(real)
+    renewed["books"].append({"key": "abbot", "author": "Waldo Abbot", "title": "Handbook of Broadcasting", "year": 1941,
+                             "evidence": {"registration": "A0", "renewal_search": {"volumes": [1968], "date": "2026-12-25", "found": "R443718"}}})
+    renewed["passages"].append({"id": "abbot-1", "book": "abbot", "page": "1", "text": "x", "matches": ["x"],
+                                "image": "https://archive.org/details/x/page/n1"})
+    if not any("renewed" in f for f in faults(renewed)):
+        bad.append("the renewed-book fixture was let through")
+    unsearched = copy.deepcopy(real)
+    unsearched["books"][0]["evidence"]["renewal_search"].pop("date")
+    if not faults(unsearched):
+        bad.append("a book with no dated search was let through")
+    unscanned = copy.deepcopy(real)
+    unscanned["passages"][0]["image"] = ""
+    if not faults(unscanned):
+        bad.append("a passage with no page image was let through")
+    for f in bad:
+        print("FAIL", f)
+    print(f"craft words: {len(real['passages'])} passages, {len(real['books'])} books, {len(bad)} failures")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
