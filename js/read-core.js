@@ -123,6 +123,8 @@ const ReadCore = (() => {
 
   /* ---- T5: names, the receiver, Record in the room (the protocol's own, golden-checked) ---- */
 
+  /** The review route's limit on a note (worker/src/plays.js). */
+  const NOTE_MAX = 500;
   const NAME_MAX = 40;
   /** An adult's name on join: trimmed, at most 40, no control characters; null for none, false refused. */
   function cleanName(room, raw) {
@@ -207,6 +209,25 @@ const ReadCore = (() => {
     let at = 0;
     for (const s of starts) if (s <= i && s >= at) at = s;
     return cast[at] ? cast[at][0] : null;
+  }
+
+  /**
+   * A table read's time against the play's (PLAYS-DESIGN §12.3): "12:40 of about 30 min", from the
+   * room's own `read_at`. Null before the first line has turned. No color and no "over".
+   */
+  function tableTime(readAt, serverNow, minutes) {
+    if (!readAt) return null;
+    const s = Math.max(0, Math.floor((serverNow - readAt) / 1000));
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} of about ${minutes} min`;
+  }
+
+  /** The one-tap notes beside a typed note (PLAYS-DESIGN §12.4; BIBLE C4). */
+  const NOTE_WORDS = ['Slower', 'Faster', 'Louder', 'Softer', 'Closer', 'Farther', 'Once more'];
+  /** A chip's word put at the end of the note; a note with no room for it is left as it is. */
+  function addNote(note, word) {
+    const had = note.replace(/\s+$/, '');
+    const out = !had ? word : `${had}${/[.!?,;:]$/.test(had) ? ' ' : '. '}${word}`;
+    return out.length > NOTE_MAX ? note : out;
   }
 
   /**
@@ -475,7 +496,7 @@ const ReadCore = (() => {
   return {
     PROTOCOL_VERSION, CODE_ALPHABET, CODE_LENGTH, MAX_MEMBERS, MEMBER_GONE_MS, LEADER_GONE_MS, POLL_MS, MODES, SLOW_MS,
     normalizeCode, codeFromBytes, clockOffset, canLead, partsOf, whoReads, nextMine, leaderGone, liveMembers,
-    NAME_MAX, cleanName, receiverOf, recordRefusal, leaderName, readerName, shouldRecord, settleJustDid, takeRows,
+    NAME_MAX, NOTE_MAX, NOTE_WORDS, addNote, tableTime, cleanName, receiverOf, recordRefusal, leaderName, readerName, shouldRecord, settleJustDid, takeRows,
     canRemove, removable, roomOf, newer, castOf, mineIndexes, step, sceneStart, nextLine, waitingFor, refusal,
     partFacts, seatTotals, covered, fillEvenly, seatsWithoutLines, shareLines, sceneRanges, toWire, cleanPin, cardPages,
   };

@@ -168,6 +168,26 @@ struct ReadCoreTests {
         #expect(ReadCore.nextLine(nil) == nil)
     }
 
+    // MEASURES (feature): a table read's time against the play's, and a tapped note joined to typed words (§12.3, §12.4)
+    // IF RED (2): hold the merge; the room would show a wrong time, or a teacher's note would lose a word
+    // SEEN RED: apple/Core/Plays/ReadCore.swift: `".!?,;:".contains($0)` -> `"".contains($0)`
+    @Test func tableReadTimeAndOneTapNotes() throws {
+        #expect(ReadCore.tableTime(readAt: nil, serverNow: 9000, minutes: 30) == nil)
+        #expect(ReadCore.tableTime(readAt: 1000, serverNow: 761_000, minutes: 30) == "12:40 of about 30 min")
+        #expect(ReadCore.tableTime(readAt: 1000, serverNow: 3_601_000, minutes: 30) == "60:00 of about 30 min")
+        #expect(ReadCore.addNote("", "Slower") == "Slower")
+        #expect(ReadCore.addNote("Slower", "Closer") == "Slower. Closer")
+        #expect(ReadCore.addNote("Too loud! ", "Once more") == "Too loud! Once more")
+        let full = String(repeating: "x", count: 499)
+        #expect(ReadCore.addNote(full, "Louder") == full)
+        #expect(ReadCore.noteWords == ["Slower", "Faster", "Louder", "Softer", "Closer", "Farther", "Once more"])
+        let snaps = cases.filter { $0["fn"] as? String == "joinSnapshot" }.compactMap { $0["expect"] as? [String: Any] }
+        var stamped = try #require(snaps.first)
+        stamped["read_at"] = 1234.0
+        let snap = try JSONDecoder().decode(ReadSnapshot.self, from: JSONSerialization.data(withJSONObject: stamped))
+        #expect(snap.readAt == 1234)
+    }
+
     @Test func fillEvenlyIsDeterministicAndKeepsTheCastingMade() {
         let cast: [(String, String)] = [("a", "P1"), ("b", "P2"), ("c", "P1"), ("d", "P3"), ("e", "P2")]
         let words = [10, 4, 10, 2, 4]

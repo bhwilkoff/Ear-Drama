@@ -340,6 +340,20 @@ struct OwnScriptTests {
         #expect(k.failures.isEmpty, Comment(rawValue: k.failures.prefix(3).joined(separator: "\n")))
     }
 
+    // MEASURES (feature): the parts page's two facts on the shared cases (PLAYS-DESIGN §13)
+    // IF RED (2): hold the merge; a writer would be told something untrue about their own script
+    // SEEN RED: apple/Core/Plays/ScriptReading.swift: `.count > crowd {` -> `.count > crowd + 1 {`
+    @Test func goldenWriterFactsEveryStack() throws {
+        let cases = arr(OwnGolden.ops["facts"])
+        #expect(cases.count >= 8)
+        for c in cases.map(obj) {
+            let doc = OwnScript.newDoc(arr(c["lines"]).map { lineIn(obj($0)) })
+            let built = OwnScript.seal(OwnScript.toScript(OwnScript.done(doc), OwnMeta(id: "own", title: "t")))
+            let script = try JSONDecoder().decode(PlayScript.self, from: Data(OwnScript.canonicalBytes(built)))
+            #expect(ScriptReading.writerFacts(script) == arr(c["want"]).map { str($0) }, "\(str(c["name"]))")
+        }
+    }
+
     @Test func goldenEarCastLinesEveryStack() {
         let k = Checks()
         runEar(k)

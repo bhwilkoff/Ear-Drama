@@ -173,6 +173,9 @@ private struct OwnPartsPage: View {
                     ForEach(model.lines, id: \.k) { line in
                         row(line).id(line.k).ownRow()
                     }
+                    ForEach(Array(model.facts.enumerated()), id: \.offset) { _, fact in
+                        Text(verbatim: fact).font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted).ownRow()
+                    }
                 }
                 .listStyle(.plain)
                 .environment(\.defaultMinListRowHeight, 0)

@@ -218,6 +218,25 @@ nonisolated enum ReadCore {
         return at < cast.count ? cast[at].0 : nil
     }
 
+    /// A table read's time against the play's (§12.3): "12:40 of about 30 min". Nil before the first line has turned.
+    static func tableTime(readAt: Double?, serverNow: Double, minutes: Int) -> String? {
+        guard let readAt else { return nil }
+        let s = max(0, Int((serverNow - readAt) / 1000))
+        return "\(s / 60):\(String(format: "%02d", s % 60)) of about \(minutes) min"
+    }
+
+    /// The one-tap notes beside a typed note (§12.4; BIBLE C4).
+    static let noteWords = ["Slower", "Faster", "Louder", "Softer", "Closer", "Farther", "Once more"]
+    static let noteMax = 500
+
+    /// A chip's word put at the end of the note; a note with no room for it is left as it is.
+    static func addNote(_ note: String, _ word: String) -> String {
+        var had = note
+        while had.last?.isWhitespace == true { had.removeLast() }
+        let out = had.isEmpty ? word : had + (had.last.map { ".!?,;:".contains($0) } == true ? " " : ". ") + word
+        return out.utf16.count > noteMax ? note : out
+    }
+
     /// "Next: you, in 3 lines" (a fact); nil when nothing of theirs is left.
     static func nextLine(_ next: Next?) -> String? {
         guard let next else { return nil }
@@ -528,6 +547,8 @@ nonisolated struct ReadSnapshot: Codable, Equatable, Sendable {
     var assignments: [Assignment]
     var done: [String]
     var serverTime: Double
+    /// When this table read's first line turned (PLAYS-DESIGN §12.3); nil until it has, and from a Worker without it.
+    var readAt: Double? = nil
     /// How long a long poll waited in the room before this answer; taken out of the clock sample.
     var heldMS: Double? = nil
     /// The scene the room reads (PLAYS-DESIGN §2.12): the reader cuts the script to it.
@@ -538,7 +559,7 @@ nonisolated struct ReadSnapshot: Codable, Equatable, Sendable {
         case code, kind, mode, cursor, generation, locked, ended, leader, you, members, present, claims, seats, assignments, done, receiver, range, recorded, heldMS = "held_ms"
         case scriptID = "script_id", scriptRevision = "script_revision", productionID = "production_id", classID = "class_id"
         case cursorGen = "cursor_gen", leaderName = "leader_name", readOpen = "read_open", waitingForLeader = "waiting_for_leader"
-        case nextMine = "next_mine", readsNow = "reads_now", serverTime = "server_time"
+        case nextMine = "next_mine", readsNow = "reads_now", serverTime = "server_time", readAt = "read_at"
     }
 
     /// The room as the protocol's functions read it, rebuilt from a snapshot.

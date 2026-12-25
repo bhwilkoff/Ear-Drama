@@ -78,7 +78,7 @@ STUB = r"""(() => {
     you: { id: me.id, role: me.role, seat: null, name: null, leads: me.id === room.leader, owner: me.id === room.owner, receives: me.id === room.leader, parts: [] },
     next_mine: null, reads_now: { part: room.cast[0].part, seat: null, holder: null, members: [] },
     members: room.members.map((m) => ({ id: m.id, role: m.role, seat: null, name: null, live: true })), receiver: room.leader, present: room.members.length,
-    claims: {}, seats: F.klass.seats.map((s) => ({ id: s.id, label: s.label })), assignments: [], done: [], server_time: Date.now() });
+    claims: {}, seats: F.klass.seats.map((s) => ({ id: s.id, label: s.label })), assignments: [], done: [], read_at: Date.now() - 760000, server_time: Date.now() });
   const session = { user_id: 'teacher', provider: 'google', access_token: 'A', access_expires_at: Date.now() + 3600e3, refresh_token: 'R', refresh_expires_at: Date.now() + 30 * 864e5 };
   /** P1 as the Worker shows it: the take that passed through is listed once it has. */
   const p1 = () => {
@@ -126,6 +126,7 @@ STUB = r"""(() => {
     if (p === '/v1/plays/productions' && method === 'GET') return json({ productions: [] });
     if (p === '/v1/plays/productions/P1' && method === 'GET') return json(p1());
     if (p === '/v1/plays/productions/P2' && method === 'GET') return json(F.p2);
+    if (p === '/v1/plays/productions/P1/takes/T1/review') { window.__review = body; return json({}); }
     if (p === '/v1/plays/productions/P1/takes/inbox') {
       if (get('fit.delivered', false)) return later(20000, () => new Response(null, { status: 204 }));
       set('fit.delivered', true);
@@ -362,6 +363,15 @@ def main():
             if not asked: bad('the pickup was not held after the reload')
             shot('class-reloaded')
 
+            # ---- One-tap notes (PLAYS-DESIGN §12.4): a tapped word, then typing, are sent as one note ----
+            T1 = "document.querySelector('#class-body [data-take=\"T1\"]').closest('.cl-review-row')"
+            chips = ev(f"[...{T1}.querySelectorAll('.note-chips button')].map((b) => b.textContent)")
+            if chips != ['Slower', 'Faster', 'Louder', 'Softer', 'Closer', 'Farther', 'Once more']: bad(f'the note chips read {chips}')
+            ev(f"(() => {{ const li = {T1}; li.querySelector('.note-chips button').click(); const n = li.querySelector('textarea'); n.value += ' on the last line'; [...li.querySelectorAll('.cl-review-acts button')].find((b) => b.textContent === 'Again').click(); }})()")
+            if wait('window.__review', 'the review being sent', 8):
+                sent = json.loads(ev('JSON.stringify(window.__review)'))
+                if sent != {'state': 'again', 'note': 'Slower on the last line'}: bad(f'the note sent was {sent}')
+
             # ---- Listen through, from the card ----
             if press('Listen through', "(document.querySelector('#class-body .cl-play[data-production=\"P2\"]') || document.createElement('i'))"):
                 if wait("document.querySelector('#class-body .cl-play[data-production=\"P2\"] .cl-listen .listen')", 'the listen-through on the card', 8):
@@ -387,6 +397,11 @@ def main():
             press('Start a reading', "document.getElementById('class-body')")
             if not wait("(() => { const i = document.querySelector('.rr-bar .rr-mode input[value=\"rehearse\"]'); return !!i && i.checked && i.getClientRects().length; })()", "the room bar's Mode, showing the mode chosen"): return
             if ev("!!document.querySelector('.rr-menu-body .rd-choice')"): bad('Mode is still inside the Reading disclosure')
+            if ev("!!document.querySelector('.rr-took:not([hidden])')"): bad('a rehearsal shows a table read time')
+            ev("document.querySelector('.rr-bar .rr-mode input[value=\"read\"]').click()")
+            wait("/^12:4\\d of about \\d+ min$/.test((document.querySelector('.rr-took:not([hidden])') || {}).textContent || '')", "the table read's time against the play's", 8)
+            shot('room-time')
+            ev("document.querySelector('.rr-bar .rr-mode input[value=\"rehearse\"]').click()")
             ev("document.querySelectorAll('dialog[open]').forEach(d => d.close())")
             shot('room')
             go('?class=C1&mute=1')

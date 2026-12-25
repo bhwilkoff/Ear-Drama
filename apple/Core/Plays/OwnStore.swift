@@ -282,6 +282,12 @@ nonisolated enum OwnBuild {
 
     static func refusal(_ rec: OwnRecord) -> OwnRefusal? { OwnScript.refusalOf(shape(rec)) }
 
+    /// The parts page's facts (§13): read from the script as it would be made, whether or not it can be yet.
+    static func facts(_ rec: OwnRecord) -> [String] {
+        guard let made = try? JSONDecoder().decode(PlayScript.self, from: Data(OwnScript.canonicalBytes(OwnScript.seal(shape(rec))))) else { return [] }
+        return ScriptReading.writerFacts(made)
+    }
+
     static func script(_ rec: OwnRecord, was: PlayScript?, taken: Set<String>, at: Date) -> (script: PlayScript?, refusal: OwnRefusal?) {
         let built = shape(rec)
         if let refusal = OwnScript.refusalOf(built) { return (nil, refusal) }

@@ -828,6 +828,56 @@ const PlaysCore = (() => {
     return out;
   }
 
+  /* ---- What a listener would miss (BIBLE C14; PLAYS-DESIGN §13 rule 3): counts, never advice ---- */
+
+  const CROWD = 6;
+  const UNNAMED = new Set(['announcer', 'narrator', 'voice']);
+  const TITLE_WORDS = new Set(['mr', 'mrs', 'ms', 'miss', 'dr', 'doctor', 'sir', 'lady', 'lord', 'the', 'a', 'an', 'old', 'young', 'little', 'first', 'second']);
+  const nameWords = (s) => String(s).toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
+  /** A part nobody is expected to call by name: an announcer, a narrator, a voice, or a numbered one. */
+  const unnamed = (name) => UNNAMED.has(nameWords(name).join(' ')) || /\p{Nd}/u.test(name);
+
+  /** The writer's facts, scenes first: a scene with more than six speaking parts, then a part no one names in a scene they share. */
+  function writerFacts(script) {
+    const use = sceneUse(script);
+    const said = new Map(); // unit -> part -> the words it speaks there
+    const secs = sectionsOf(script);
+    let u = -1; // counted by place, as sceneUse does: a line not yet Done has no id
+    for (const [i, l] of (script.lines || []).entries()) {
+      while (u + 1 < secs.length && secs[u + 1].index <= i) u += 1;
+      const p = l.kind === 'speech' ? linePart(l) : null;
+      if (!p || !use.byPart.has(p)) continue;
+      if (!said.has(u)) said.set(u, new Map());
+      const unit = said.get(u);
+      if (!unit.has(p)) unit.set(p, new Set());
+      for (const x of l.parts || []) if (x.say !== undefined) for (const w of nameWords(x.say)) unit.get(p).add(w);
+    }
+    const out = [];
+    const headed = secs.length > 0;
+    for (const u of [...said.keys()].sort((a, b) => a - b)) {
+      const n = said.get(u).size;
+      if (n <= CROWD) continue;
+      const where = headed ? sceneName(script, u) : 'the script';
+      out.push(`${where[0].toUpperCase()}${where.slice(1)} has ${n} speaking parts.`);
+    }
+    for (const [p, units] of use.byPart) {
+      const name = roleName(p);
+      if (unnamed(name)) continue;
+      const all = nameWords(name);
+      const words = all.some(w => !TITLE_WORDS.has(w)) ? all.filter(w => !TITLE_WORDS.has(w)) : all;
+      let shared = false, named = false;
+      for (const u of units) {
+        for (const [other, heard] of said.get(u)) {
+          if (other === p) continue;
+          shared = true;
+          if (words.some(w => heard.has(w))) named = true;
+        }
+      }
+      if (shared && !named) out.push(`No one says ${name}’s name.`);
+    }
+    return out;
+  }
+
   /** The contents: acts (and prologues, epilogues) with their scenes; a scene before any act, or after an epilogue, stands alone. */
   function contentsOf(script) {
     const out = [];
@@ -1546,7 +1596,7 @@ const PlaysCore = (() => {
     BLEED_LOUD_FRACTION, MIN_THRESHOLD, roomFloor, ROOM_FLOOR_FRAMES, now, uuid, clone,
     role, roleName, isSpeaking, partTitle, linePart, pieceKind, pieceText, CUE_WORDS, cueRows, spokenText, displayName, authorName, authorLine,
     WORDS_PER_MINUTE, voicesOf, minutesOf, castOf, partCountOf, VOICE_BANDS, LENGTH_BANDS, voiceBand, lengthBand, pickList, fnv1a64, todaysPlay, scenePool, todaysScene, openingOf,
-    linesFor, speechLineIDs, castParts, partScenes, sharedScenes, sceneName, doubledFacts,
+    linesFor, speechLineIDs, castParts, partScenes, sharedScenes, sceneName, doubledFacts, writerFacts,
     PRODUCTION_FORMAT, now, rangeSpan, scoped, wholeOf, rangeDrifted, dropRange, rangeTitle, sameRange, migrateProduction, productionTooNew,
     newProduction, isEmptyProduction, limitHolders, secondNeedsAccount, madeHereLeads, stateOf, takeById, chosenTake, usableTake, takesFor, addTake, choose, unusedTakes, soundTakeIDs, discardUnused, deleteTake,
     fingerprint, mixFileName, stableStringify, classPlay, authorCredit, creditsOf, pageCredits,

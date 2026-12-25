@@ -149,6 +149,16 @@ test('the empty Script field of every client shows the golden example', () => {
 test('golden: own_script_ops (every stack)', () => runOps(CORE));
 test('golden: ear_cast_lines (every stack)', () => runEar(CORE));
 
+// MEASURES (feature): the parts page's two facts, on a script with a crowded scene and a name nobody says, and silence for announcers, narrators, voices and numbers
+// IF RED (2): hold the merge; a writer would be told something untrue about their own script, or nothing at all
+// SEEN RED: js/plays-core.js: `if (n <= CROWD) continue;` -> `if (n <= CROWD + 1) continue;`
+test('golden: writer facts (every stack)', () => {
+  for (const c of G.ops.facts) {
+    const script = CORE.toScript(CORE.newDoc(c.lines), { id: 'own', title: 't' });
+    same(C.writerFacts(script), c.want, c.name);
+  }
+});
+
 /* ---- Nothing is lost, nothing is written ---- */
 
 const bare = (s) => [...s].filter(c => /[\p{L}\p{N}\p{M}]/u.test(c)).join('');

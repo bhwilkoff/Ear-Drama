@@ -291,7 +291,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
 - **Platforms:** web, iPhone, iPad, Mac, Apple TV, Android phone and TV, web TVs. Roku only if its episode
   page already draws a facts line. **Owner ruling:** no.
 
-**B13. The director's desk. M.** *State: open*
+**B13. The director's desk. M.** *State: built, not yet released*
 - **A person notices:** asking for a take again offers one-tap notes: Slower, Faster, Louder, Softer,
   Closer, Farther, Once more. A table read shows "12:40 of about 30 min." A writer sees "Scene 2 has 9
   speaking parts" and "No one says Ben's name."

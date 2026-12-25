@@ -2287,6 +2287,11 @@ student. Among adults the reader present longest takes the lead after 2 minutes 
    stops following; **Back to the line** returns (as Read along). No sound from any phone.
    Stage directions are a part like any other: the leader holds them, gives them to a
    reader, or lets the screen show them unread (Decision 076).
+   **The time** (bible C4; director's desk, B13): from the first line turned, the room bar
+   shows the room's own elapsed time against the play's, "12:40 of about 30 min" (`read_at`
+   in the snapshot, stamped by the Worker at the first cursor move in Table read and dropped
+   when the mode changes; a room whose Worker sends none shows nothing). Muted, tabular,
+   never a color, a warning, or "over", and never announced by a screen reader as it ticks.
 2. **Rehearse**: the table read plus **Hide my lines** (peek on tap), **Again** (the leader
    jumps back to the scene's start) and private marks (§2.10). Only the screen speaks
    stand-ins in a room; a reader alone keeps today's solo rehearsal.
@@ -2388,7 +2393,12 @@ Without headphones a seat records with no cue played (§4.3), which is the class
 
 **Review**: the teacher listens line by line and marks **Approve** or **Again**, with an
 optional typed note to that seat. The student chooses which of their takes is offered; the
-teacher approves what is offered. Counts and links, never a ranking. A take is reviewed
+teacher approves what is offered. Counts and links, never a ranking. **One-tap notes**
+(bible C4): beside every typed note a row of chips, **Slower, Faster, Louder, Softer, Closer,
+Farther, Once more**. A chip puts its word in the note field, after any words there (a period
+between them when they end without punctuation), where the teacher can add to it; the note is
+sent as typed notes are, 500 characters at most. Never a score, a rating, or a remark on an
+accent. A take is reviewed
 where it can be heard: the teacher's device **keeps every take it receives** in its own
 production of that class play (the one the cast sheet opens), so Review, Listen through and
 export hold it after a reload; a take that device does not hold says so and cannot be
@@ -2919,3 +2929,13 @@ no Read together, no Invite and no Publish: the buttons are absent, never dead.
    you."), with Delete ear drama for this device's copy.
 16. **Publish is absent** where the record says `publishable: false`, and the reason stands there: "This script can't
    be published." (an own script), "This play cannot be published." (any other).
+
+**What a listener would miss** (bible C14; director's desk, B13). At the foot of the parts
+page, facts from a count and nothing else, never advice and never a rewrite; none is shown
+when there is none. (a) Each scene with more than six speaking parts (Crews 1946, p. 367):
+"Scene II has 9 speaking parts.", the scene named from its own heading ("The script has 9
+speaking parts." with no headings). (b) Each part whose name no other part speaks in any
+scene they share: "No one says Ben’s name." Words in directions and parentheticals are not
+spoken. A part called Announcer, Narrator, or Voice, one with a number, and a part alone in
+its scenes are skipped. For a name with a title ("Mrs. Smith"), the rest of the name counts.
+Golden cases: `own_script_ops.json` `facts`.

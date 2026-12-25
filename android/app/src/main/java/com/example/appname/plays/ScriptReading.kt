@@ -209,6 +209,52 @@ object ScriptReading {
         return out
     }
 
+    // What a listener would miss (BIBLE C14; PLAYS-DESIGN §13): counts, never advice.
+    private const val CROWD = 6
+    private val UNNAMED = setOf("announcer", "narrator", "voice")
+    private val TITLE_WORDS = setOf("mr", "mrs", "ms", "miss", "dr", "doctor", "sir", "lady", "lord", "the", "a", "an", "old", "young", "little", "first", "second")
+    private val NOT_A_WORD = Regex("[^\\p{L}\\p{M}\\p{N}]+")
+    private fun nameWords(s: String): List<String> = s.lowercase(java.util.Locale.ROOT).split(NOT_A_WORD).filter { it.isNotEmpty() }
+
+    /** Each scene with more than six speaking parts, then each part whose name no other part speaks in a scene they share. */
+    fun writerFacts(script: PlayScript): List<String> {
+        val secs = sectionsOf(script)
+        val said = sortedMapOf<Int, LinkedHashMap<PartID, MutableSet<String>>>()
+        val order = LinkedHashSet<PartID>()
+        var u = -1
+        script.lines.forEachIndexed { i, l ->
+            while (u + 1 < secs.size && secs[u + 1].index <= i) u++
+            if (l.kind != ScriptLine.Kind.Speech || !l.part.isSpeaking) return@forEachIndexed
+            order += l.part
+            val words = said.getOrPut(u) { LinkedHashMap() }.getOrPut(l.part) { HashSet() }
+            l.parts.orEmpty().filterIsInstance<LinePart.Say>().forEach { words += nameWords(it.text) }
+        }
+        val out = ArrayList<String>()
+        for ((unit, parts) in said) {
+            if (parts.size <= CROWD) continue
+            val place = if (secs.isEmpty()) "the script" else sceneName(script, unit)
+            out += "${place.replaceFirstChar { it.uppercase() }} has ${parts.size} speaking parts."
+        }
+        for (part in order) {
+            val name = part.roleName.orEmpty()
+            if (nameWords(name).joinToString(" ") in UNNAMED || name.any { it.isDigit() }) continue
+            val all = nameWords(name)
+            val wanted = all.filter { it !in TITLE_WORDS }.ifEmpty { all }
+            var shared = false
+            var named = false
+            for (unit in said.values) {
+                if (part !in unit) continue
+                for ((other, heard) in unit) {
+                    if (other == part) continue
+                    shared = true
+                    if (wanted.any { it in heard }) named = true
+                }
+            }
+            if (shared && !named) out += "No one says $name\u2019s name."
+        }
+        return out
+    }
+
     private val contentsCache: MutableMap<PlayScript, List<Entry>> = Collections.synchronizedMap(WeakHashMap())
 
     /** The contents: acts (and prologues, epilogues) with their scenes. */

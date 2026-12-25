@@ -409,6 +409,18 @@ const ReadUI = (() => {
     const fact = el('p', { class: 'caption rr-fact', role: 'status', 'aria-live': 'polite' });
     const people = el('button', { type: 'button', class: 'btn btn-way tabular rr-here', 'aria-haspopup': 'dialog', onclick: () => peopleSheet(api).showModal() });
     const warn = el('p', { class: 'caption rr-warn', role: 'alert' });
+    // Not in the live region: it changes every second.
+    const took = el('span', { class: 'caption tabular rr-took', hidden: true });
+    let tookClock = null;
+    const paintTook = () => {
+      const st = session.state();
+      const s = st.snap;
+      const line = !st.ended && s && s.mode === 'read' ? R.tableTime(s.read_at, Date.now() + (st.offset || 0), C.minutesOf(script)) : null;
+      took.hidden = !line;
+      took.textContent = line || '';
+      if (line && !tookClock) tookClock = setInterval(() => { if (bar.isConnected) paintTook(); else clearInterval(tookClock); }, 1000);
+      if (!line && tookClock) { clearInterval(tookClock); tookClock = null; }
+    };
     const back = el('button', { type: 'button', class: 'btn rr-back' }, 'Back');
     const next = el('button', { type: 'button', class: 'btn btn-primary rr-next' }, 'Next');
     const again = el('button', { type: 'button', class: 'btn btn-way rr-again', hidden: true }, 'Again');
@@ -419,7 +431,7 @@ const ReadUI = (() => {
     const menu = el('details', { class: 'rr-menu', hidden: true });
     const recRow = el('div', { class: 'rr-row rr-rec', hidden: true });
     const bar = el('div', { class: 'rr-bar', role: 'region', 'aria-label': 'Reading together' },
-      el('div', { class: 'rr-row' }, fact, skip, parts, people), recRow, warn, modeBox, el('div', { class: 'rr-row rr-row-lead' }, lead, menu));
+      el('div', { class: 'rr-row' }, fact, took, skip, parts, people), recRow, warn, modeBox, el('div', { class: 'rr-row rr-row-lead' }, lead, menu));
     api.footer.before(bar);
     let lastCursor = null;
     let lastMine = null;
@@ -551,6 +563,7 @@ const ReadUI = (() => {
     function paint(kind) {
       const st = session.state();
       const s = st.snap;
+      paintTook();
       if (st.ended) {
         bar.replaceChildren(el('div', { class: 'rr-row' }, el('p', { class: 'body rr-fact', role: 'alert' }, R.refusal(st.ended === 'room_ended' ? 'room_ended' : st.ended)),
           el('button', { type: 'button', class: 'btn', onclick: leave }, 'Close')));
@@ -696,13 +709,15 @@ const ReadUI = (() => {
         if (reviewable) {
           const note = el('input', { class: 'field-input', type: 'text', maxlength: '500', placeholder: 'Note (optional)', 'aria-label': 'Note to the reader' });
           const fail = (er) => { line.textContent = R.refusal(codeOf(er)); };
+          const words = el('div', { class: 'note-chips', role: 'group', 'aria-label': 'Notes' }, R.NOTE_WORDS.map((w) =>
+            el('button', { type: 'button', class: 'os-chip os-plain', onclick: () => { note.value = R.addNote(note.value, w); } }, w)));
           acts.push(el('button', { type: 'button', class: 'btn btn-ghost', onclick: () => API.plays.review(s.production_id, take.id, 'approved').then(() => { line.textContent = ''; }).catch(fail) }, 'Approve'),
             el('details', { class: 'rr-again-note' }, el('summary', { class: 'btn btn-ghost' }, 'Again'),
               el('form', { onsubmit: (e) => {
                 e.preventDefault();
                 const said = note.value.trim();
                 (said ? API.plays.review(s.production_id, take.id, 'again', said) : Promise.resolve()).then(again).catch(fail);
-              } }, note, el('button', { type: 'submit', class: 'btn' }, 'Send'))));
+              } }, words, note, el('button', { type: 'submit', class: 'btn' }, 'Send'))));
         } else if (r.state === 'recorded' || r.state === 'away') {
           acts.push(el('button', { type: 'button', class: 'btn btn-ghost', onclick: again }, 'Again'));
         }

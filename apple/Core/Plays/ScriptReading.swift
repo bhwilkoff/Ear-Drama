@@ -231,6 +231,55 @@ nonisolated enum ScriptReading {
         return out
     }
 
+    // MARK: What a listener would miss (BIBLE C14; PLAYS-DESIGN §13)
+
+    private static let crowd = 6
+    private static let unnamedParts: Set<String> = ["announcer", "narrator", "voice"]
+    private static let titleWords: Set<String> = ["mr", "mrs", "ms", "miss", "dr", "doctor", "sir", "lady", "lord", "the", "a", "an", "old", "young", "little", "first", "second"]
+
+    private static func nameWords(_ s: String) -> [String] {
+        s.lowercased().split { !($0.isLetter || $0.isNumber) }.map(String.init)
+    }
+
+    /// Facts from a count, never advice: each scene with more than six speaking parts, then each part whose name
+    /// no other part speaks in a scene they share.
+    static func writerFacts(_ script: PlayScript) -> [String] {
+        let secs = sectionsOf(script)
+        var said: [Int: [PartID: Set<String>]] = [:]
+        var order: [PartID] = []
+        var u = -1
+        for (i, l) in script.lines.enumerated() {
+            while u + 1 < secs.count && secs[u + 1].index <= i { u += 1 }
+            guard l.kind == .speech, l.part.isSpeaking else { continue }
+            if !order.contains(l.part) { order.append(l.part) }
+            var words = said[u]?[l.part] ?? []
+            for p in l.parts ?? [] where p.isSaid { words.formUnion(nameWords(p.text)) }
+            said[u, default: [:]][l.part] = words
+        }
+        var out: [String] = []
+        for unit in said.keys.sorted() where said[unit]!.count > crowd {
+            let place = secs.isEmpty ? "the script" : sceneName(script, unit)
+            out.append("\(place.prefix(1).uppercased())\(place.dropFirst()) has \(said[unit]!.count) speaking parts.")
+        }
+        for part in order {
+            let name = part.roleName ?? ""
+            if unnamedParts.contains(nameWords(name).joined(separator: " ")) || name.unicodeScalars.contains(where: { $0.properties.generalCategory == .decimalNumber }) { continue }
+            let all = nameWords(name)
+            let real = all.filter { !titleWords.contains($0) }
+            let wanted = real.isEmpty ? all : real
+            var shared = false
+            var named = false
+            for unit in said.values where unit[part] != nil {
+                for (other, heard) in unit where other != part {
+                    shared = true
+                    if wanted.contains(where: heard.contains) { named = true }
+                }
+            }
+            if shared && !named { out.append("No one says \(name)\u{2019}s name.") }
+        }
+        return out
+    }
+
     /// The contents: acts (and prologues, epilogues) with their scenes; a scene before any act, or after an
     /// epilogue, stands alone.
     static func contentsOf(_ script: PlayScript) -> [ContentsEntry] { contents(from: sectionsOf(script)) }
