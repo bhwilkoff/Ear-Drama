@@ -1,10 +1,8 @@
 # The agent keeps stopping
 
-*Written by Claude, awaiting Ben's review.*
-
 You gave the agent a list of things to do, it did the first one, said it
 was finished, and waited. I have typed "you clearly have stopped again"
-more than once (prompt archive, Tidbits Trivia, June 20, 2026), and the
+(prompt archive, Tidbits Trivia, June 20, 2026), and the
 same complaint shows up in Archive Watch, where I finally asked for "a
 loop to continue tasks so that you don't just stop when you finish the
 first set" (prompt archive, Archive Watch, June 3, 2026), both read in
@@ -42,7 +40,7 @@ unless you raise it), so keep the list short and start fresh often
 **Go deeper.** Read [put big work on a loop](../../path/talking-to-your-agent.md#put-big-work-on-a-loop-and-hold-it-to-real-work)
 and notice what it asks you to keep checking yourself.
 
-**Who to ask.** Your trio, because someone who has gotten an agent to
+**Who to ask.** Your group, because someone who has gotten an agent to
 keep going usually has a sentence that worked for them.
 
-Write the list where the agent can read it.
+The list belongs where the agent can read it.

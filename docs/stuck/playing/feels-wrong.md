@@ -1,7 +1,5 @@
 # It works, and it still feels wrong
 
-*Written by Claude, awaiting Ben's review.*
-
 Nothing is broken, the agent says it is done, and every time you use the
 app something about it bothers you. This is the hardest kind of playing
 stuck, because there is no error to paste. In Tidbits Trivia's first
@@ -44,4 +42,4 @@ flags.
 **Who to ask.** One of the people the app is for, because if it feels
 wrong to them too, they will usually tell you why in a sentence.
 
-A feeling, then a number, then fewer and better.
+The feeling is worth measuring.
