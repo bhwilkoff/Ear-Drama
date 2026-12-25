@@ -129,7 +129,10 @@ CHECK = r"""(() => {
   }
   if (kind === 'home' && !document.querySelector('#dramas-h')) bad.push('Home has no New ear dramas shelf');
   if (kind === 'drama') {
-    if (q('#drama-body .cast-row') !== 6) bad.push('bill rows: ' + q('#drama-body .cast-row'));
+    // The author's row comes first (bible B6), then the six parts.
+    const rows = [...document.querySelectorAll('#drama-body .cast-row')];
+    if (!/^(Author|Attributed to)/.test((rows[0] || {}).textContent || '')) bad.push('the author is not first on the bill');
+    if (rows.length !== 7) bad.push('bill rows: ' + rows.length);
     if (!/Pat/.test(document.getElementById('drama-body').textContent)) bad.push('credits missing');
     if (q('#drama-body a[href*="archive.org"]') !== 1) bad.push('no View on archive.org link');
     if (!document.querySelector('#drama-body .drama-listen .btn-primary')) bad.push('no Play button');
