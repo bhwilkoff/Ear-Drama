@@ -13,8 +13,8 @@ reads logs. At most two agents at once.
 | History | 01-history.md | Sonnet | done |
 | Voice and performance | 02-voice.md | Sonnet | done |
 | Sound, foley, and music | 03-sound.md | Sonnet | done |
-| Writing, directing, and production | 04-writing-directing.md | Sonnet | running |
-| The bible: words, rules, and a plan per surface | BIBLE.md | Opus | waiting |
+| Writing, directing, and production | 04-writing-directing.md | Sonnet | done |
+| The bible: words, rules, and a plan per surface | BIBLE.md | Opus | running |
 
 ## Phase 2: surfaces
 Filled from BIBLE.md when phase 1 ends.
