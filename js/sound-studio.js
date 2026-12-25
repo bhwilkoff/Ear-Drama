@@ -520,6 +520,9 @@ const SoundStudio = (() => {
         box.append(el('div', { class: 'sb-set' }, el('span', { class: 'body' }, 'Until'),
           el('button', { type: 'button', class: 'sb-until', onclick: () => { ss.picking = { slot: slot.id, sound: x.id }; sheet.close(); paint(); } },
             el('span', { class: 'tabular' }, lineLabel(script, x.until || slot.line).text), icon('chev'))));
+        box.append(el('label', { class: 'sb-set' }, el('span', { class: 'body' }, 'Establish'),
+          el('select', { class: 'field-input sb-sel', dataset: { act: 'establish' }, onchange: (e) => set({ establishMs: Number(e.target.value) }) },
+            S.ESTABLISH_MS.map(ms => el('option', { value: String(ms), selected: ms === (x.establishMs || 0) }, ms ? `${ms / 1000} s` : 'Off')))));
       } else {
         const sec = `${x.startMs < 0 ? '−' : '+'}${(Math.abs(x.startMs) / 1000).toFixed(1)} s`;
         box.append(el('div', { class: 'sb-set' }, el('span', { class: 'body' }, 'Start'),

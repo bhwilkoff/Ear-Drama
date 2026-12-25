@@ -356,6 +356,13 @@ private fun Controls(x: SoundCue, model: BoardModel, act: BoardActions) {
                 Text("Until", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                 OutlinedButton(onClick = act.onPickUntil, colors = wayColors()) { Text(if (model.picking) "Tap a line" else model.untilLabel ?: "Pick a line") }
             }
+            Text("Establish", style = MaterialTheme.typography.bodyMedium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
+                SoundCore.ESTABLISH_MS.forEach { ms ->
+                    FilterChip(selected = (x.establishMs ?: 0.0) == ms.toDouble(), onClick = { act.onPatch(SoundCore.Patch(establishMs = ms.toDouble())) },
+                        label = { Text(if (ms == 0) "Off" else secondsWords(ms.toDouble())) })
+                }
+            }
         } else {
             Stepper("Start", secondsWords(x.startMs).let { if (x.startMs > 0) "+$it" else if (x.startMs < 0) "−${it.removePrefix("-")}" else it },
                 canLess = x.startMs > -2000.0, onLess = { act.onPatch(SoundCore.Patch(startMs = x.startMs - SoundCore.START_STEP_MS)) },

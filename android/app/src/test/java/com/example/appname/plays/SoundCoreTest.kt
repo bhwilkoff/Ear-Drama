@@ -161,6 +161,25 @@ class SoundCoreTest {
 
     // ---- A performed cue is a take like any line ----
 
+    // MEASURES (function): the board's Establish choice is held to Off, 2, 3 and 4 s, only on a bed, and leaving Bed drops it
+    // IF RED (3): put the rule back; a record could carry a wait nobody can see or turn off, or old records would change
+    // SEEN RED: android/app/src/main/java/com/example/appname/plays/SoundCore.kt: `.takeIf { it > 0 }` -> ``
+    @Test fun `Establish is a beds choice, Off is no field`() {
+        val script = radio()
+        val (p, slot) = SoundCore.ensure(fresh(script), SoundCore.slotsOf(script, fresh(script))[1])
+        val (q, bed) = SoundCore.addSound(p, script, slot, SoundSource(own = "r"), kind = "ambience")
+        fun one(x: Production) = SoundCore.slotsOf(script, x)[1].sounds.first()
+        fun patched(x: Production, patch: SoundCore.Patch) = SoundCore.updateSound(x, slot, bed!!, patch)
+        fun json(x: Production) = ProductionStore.json.encodeToString(SoundCue.serializer(), one(x))
+        assertNull("Off is the default", one(q).establishMs)
+        assertFalse("a record that never used it reads as it always did", "establishMs" in json(q))
+        val on = patched(q, SoundCore.Patch(establishMs = 2900.0))
+        assertEquals("held to the offered lengths", 3000.0, one(on).establishMs!!, 0.0)
+        assertTrue("establishMs" in json(on))
+        assertNull("Off removes it", one(patched(on, SoundCore.Patch(establishMs = 0.0))).establishMs)
+        assertNull("gone when it is no longer a bed", one(patched(on, SoundCore.Patch(at = "under"))).establishMs)
+    }
+
     @Test fun `a performed cue is a take on its slot, never a lines chosen take`() {
         val script = radio()
         var p = fresh().copy(takes = listOf(take("T3", "L0003")), chosen = mapOf("L0003" to "T3"))

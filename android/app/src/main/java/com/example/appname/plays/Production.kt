@@ -1,6 +1,8 @@
 package com.example.appname.plays
 
 import java.util.UUID
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -82,6 +84,7 @@ data class SoundSlot(
 
 /** One cue: where it comes from, where it sits against its line, and how it is shaped. */
 @Serializable
+@OptIn(ExperimentalSerializationApi::class)
 data class SoundCue(
     val id: String,
     val src: SoundSource,
@@ -93,6 +96,8 @@ data class SoundCue(
     val fadeOutMs: Double = 0.0,
     val loop: Boolean = false,
     val duckDb: Double? = null,
+    /** A bed heard alone this long before its line (PLAYS-DESIGN §4.2); null is Off and is never written, so older records fingerprint as before. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val establishMs: Double? = null,
 )
 
 /** A pack cue (`pack`, `cue`), the person's own file (`own`), or a take they performed (`take`). */

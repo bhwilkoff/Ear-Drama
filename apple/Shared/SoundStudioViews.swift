@@ -21,6 +21,8 @@ final class SoundStudio {
     /// The sound selected in In This Cue.
     var selected: String?
     var query = ""
+    /// What the board last put in the search field itself; words a person typed are never replaced.
+    @ObservationIgnored private var seeded = ""
     /// A pack category, or nil for every category.
     var category: String?
     /// A bed whose Until waits for a tap on the page.
@@ -41,7 +43,7 @@ final class SoundStudio {
         self.own = own
         self.pack = pack
         currentKey = slots.first { $0.sounds.isEmpty && !$0.silent }?.key ?? slots.first?.key
-        query = seedQuery
+        seedSearch()
         // The microphone taken away mid-sound ends the recording, keeping what was heard (research 11 E29).
         model.session.onLoss = { [weak self] _ in
             guard let self, recordingOwn else { return }
@@ -101,6 +103,17 @@ final class SoundStudio {
 
     var seedQuery: String { SoundBoard.seedQuery(current?.text ?? "", cues: pack.cues, craft: CraftWords.bundled) }
 
+    private func seedSearch() {
+        query = seedQuery
+        seeded = query
+    }
+
+    /// The pack can arrive after the board opens: the cue's words are then looked up again, over an untouched field only.
+    func loadPack() async {
+        await pack.load()
+        if query == seeded { seedSearch() }
+    }
+
     private func apply(_ p: Production) {
         model.store.update(p)
         model.session.reload()
@@ -125,7 +138,7 @@ final class SoundStudio {
         currentKey = key
         selected = nil
         pickingUntil = nil
-        query = seedQuery
+        seedSearch()
         model.studio.onFollow?(current?.line ?? "")
     }
 
@@ -419,7 +432,7 @@ struct SoundControls: View {
         #if os(iOS)
         .sensoryFeedback(Haptic.selection.feedback, trigger: sound.currentKey)
         #endif
-        .task { await sound.pack.load() }
+        .task { await sound.loadPack() }
     }
 
     @ViewBuilder private var status: some View {
@@ -643,7 +656,7 @@ struct SoundBoardView: View {
             Section {
                 Text(pack.state == .offline ? "Offline" : "The sounds could not be reached.")
                     .font(TypeRamp.body).foregroundStyle(Color.brandTextMuted)
-                Button("Try Again") { Task { await pack.load() } }
+                Button("Try Again") { Task { await sound.loadPack() } }
             }
         case .ready:
             if !pack.cues.isEmpty, hide {
@@ -858,6 +871,17 @@ private struct SoundSettings: View {
                         sound.pickingUntil = sound.pickingUntil == cue.id ? nil : cue.id
                         if sound.pickingUntil != nil { sound.detent = .medium }
                     }
+                }
+                HStack {
+                    Text("Establish").font(TypeRamp.body)
+                    Spacer()
+                    Picker("Establish", selection: Binding(get: { cue.establishMs ?? 0 }, set: { sound.update(cue.id, SoundBoard.Patch(establishMs: $0)) })) {
+                        ForEach(SoundBoard.establishMs, id: \.self) { ms in Text(verbatim: ms == 0 ? "Off" : "\(Int(ms / 1000)) s").tag(ms) }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .fixedSize()
+                    .accessibilityIdentifier("sound-establish")
                 }
             } else {
                 Stepper(value: Binding(get: { cue.startMs }, set: { sound.update(cue.id, SoundBoard.Patch(startMs: $0)) }),

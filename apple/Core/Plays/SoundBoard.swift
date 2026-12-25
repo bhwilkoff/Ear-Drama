@@ -8,6 +8,8 @@ import Foundation
 nonisolated enum SoundBoard {
     static let placements = SoundMix.placements
     static let fadesMs: [Double] = [0, 200, 500, 1000, 2000]
+    /// How long a bed may be heard alone before its line (PLAYS-DESIGN §4.2); 0 is Off.
+    static let establishMs: [Double] = [0, 2000, 3000, 4000]
     static let bedFadeInMs = 1500.0
     static let bedFadeOutMs = 2000.0
     static let startStepMs = 100.0
@@ -163,9 +165,11 @@ nonisolated enum SoundBoard {
         var loop: Bool?
         var duckDb: Double??
         var until: String?
+        var establishMs: Double?
 
         init(at: String? = nil, startMs: Double? = nil, gainDb: Double? = nil, fadeInMs: Double? = nil, fadeOutMs: Double? = nil,
-             loop: Bool? = nil, duckDb: Double?? = nil, until: String? = nil) {
+             loop: Bool? = nil, duckDb: Double?? = nil, until: String? = nil,
+             establishMs: Double? = nil) {
             self.at = at
             self.startMs = startMs
             self.gainDb = gainDb
@@ -174,6 +178,7 @@ nonisolated enum SoundBoard {
             self.loop = loop
             self.duckDb = duckDb
             self.until = until
+            self.establishMs = establishMs
         }
     }
 
@@ -196,6 +201,7 @@ nonisolated enum SoundBoard {
                     x.fadeOutMs = bedFadeOutMs
                 } else {
                     x.until = nil
+                    x.establishMs = nil
                     if was == "bed" { x.loop = false; x.fadeInMs = 0; x.fadeOutMs = 0 }
                     if at != "under" { x.loop = false }
                 }
@@ -207,6 +213,11 @@ nonisolated enum SoundBoard {
             if let v = patch.loop, x.at == "under" || x.at == "bed" { x.loop = v }
             if let d = patch.duckDb { x.duckDb = d.map { min(0, max(-60, jsRound($0))) } }
             if let u = patch.until, x.at == "bed" { x.until = u }
+            // Off is the absent field, so a record that never used it reads as it always did.
+            if let v = patch.establishMs, x.at == "bed" {
+                let ms = nearest(v, establishMs)
+                x.establishMs = ms > 0 ? ms : nil
+            }
             s.sounds[i] = x
         }
     }

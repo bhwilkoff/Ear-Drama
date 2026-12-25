@@ -171,6 +171,10 @@ and keeps the music lane's duck wherever it sits. The live listen ducks each sou
 Under voices choice, else the production's lane setting, else the lane's default, where the lane is music for a bed or a
 music cue and effects for the rest.
 
+**Establish (2026-12-25).** A **Bed** may also wait: `establishMs` 2000, 3000, or 4000 (absent is Off). The bed starts
+where the table says, its line that much later (a cue row with no take: the next spoken line), and everything after
+moves with it. This is the one way a Bed moves a line. PLAYS-DESIGN §4.2 holds the rule.
+
 A line's sounds play in the order chosen. A Start below zero (up to −2 s) overlaps the previous line for Before and
 After, which is how a door slams on a last word.
 
@@ -197,7 +201,8 @@ in SCRATCHPAD out of scope when the build lands.
 ### 4.1 The timeline gains two lanes (PLAYS-DESIGN §4.2, contract in 5.1)
 
 `buildTimeline` keeps every voice placement exactly as now when a production has no sound (so the voice-only golden
-stays byte-identical) and, when it has, inserts the Before and After lengths into the gaps and adds `effects` and `music`
+stays byte-identical) and, when it has, inserts the Before and After lengths into the gaps, delays a line by its bed's
+`establishMs` (the bed itself stays), and adds `effects` and `music`
 placements: `{ cueID | ownID | takeID, lane, start, inFrame, outFrame, loop, gain, fadeIn, fadeOut, duck }`, frames at
 48 kHz. One function per language, proven by `catalog/tests/golden/mix_sound.json` on web, Apple and Android
 (`cross-platform-determinism`).
@@ -254,7 +259,8 @@ peak is at or below −1 dBFS (no limiter, deterministic); a production without 
         { "id": "C91A...", "src": { "pack": "eardrama-sounds-1", "cue": "thunder-close" },
           "at": "after", "startMs": 0, "gainDb": 0, "fadeInMs": 0, "fadeOutMs": 0, "loop": false, "duckDb": null },
         { "id": "C91B...", "src": { "pack": "eardrama-sounds-1", "cue": "rain-steady-1" },
-          "at": "bed", "until": "L0191", "startMs": 0, "gainDb": 0, "fadeInMs": 1500, "fadeOutMs": 2000, "loop": true, "duckDb": null }
+          "at": "bed", "until": "L0191", "startMs": 0, "gainDb": 0, "fadeInMs": 1500, "fadeOutMs": 2000, "loop": true, "duckDb": null,
+          "establishMs": 3000 }
       ] }
   ]
 }

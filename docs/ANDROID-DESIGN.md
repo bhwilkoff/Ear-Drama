@@ -1082,7 +1082,8 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
       expandable row (level −12 to +6 dB, fades 0, 0.2, 0.5, 1, 2 s, Under's
       length Whole or Loop, **Under voices** the lane's or the cue's own, Off
       included), a Bed's **Until** picked by tapping a line behind the sheet,
-      which steps to its partial detent while it waits); **Search**
+      which steps to its partial detent while it waits),
+      a Bed's **Establish** (Off, 2 s, 3 s, 4 s; chips, PLAYS-DESIGN §4.2); **Search**
       (`OutlinedTextField` with `ImeAction.Search`, seeded with the first
       word of the cue that is a tag in the pack, else the first word a
       "Make it yourself" passage answers, else empty; the no-match button is

@@ -465,6 +465,52 @@ test('the live listen plays a slot\'s sounds at its line: Before waits, After fo
   eq([lt.plan[r.from].lineID, lt.plan[r.to].lineID], ['L0002', 'L0004'], 'Hear it in place: the line before to the line after');
 });
 
+// MEASURES (function): the board's Establish choice is held to Off, 2, 3 and 4 s, only on a bed, and leaving Bed drops it
+// IF RED (3): put the rule back; a record could carry a wait nobody can see or turn off
+// SEEN RED: js/sound-core.js: `if (ms) x.establishMs = ms; else delete x.establishMs;` -> `x.establishMs = ms;`
+test('Establish is a bed\'s choice: Off leaves no field, and it goes when the sound stops being a bed', () => {
+  const s = radioScript();
+  const e = S.ensure(C.newProduction(s), S.slotsOf(s, C.newProduction(s))[1]);
+  const bed = S.addSound(e.production, s, e.id, { own: 'rain' }, { kind: 'ambience' });
+  const one = (q) => S.slotsOf(s, q)[1].sounds[0];
+  ok(!('establishMs' in one(bed.production)), 'Off is the default');
+  const on = S.updateSound(bed.production, e.id, bed.id, { establishMs: 2900 });
+  eq(one(on).establishMs, 3000, 'held to the offered lengths');
+  ok(!('establishMs' in one(S.updateSound(on, e.id, bed.id, { establishMs: 0 }))), 'Off removes it');
+  ok(!('establishMs' in one(S.updateSound(on, e.id, bed.id, { at: 'under' }))), 'gone when it is no longer a bed');
+});
+
+// MEASURES (function): in the live listen an establishing bed is heard alone for its seconds before the line
+// IF RED (2): hold the merge; the listen would not sound like the ear drama the person exports
+// SEEN RED: js/plays-session.js: `await wait(` -> `void wait(` (with the order of the log)
+test('the live listen waits after an establishing bed starts, then plays the line and its other sounds', async () => {
+  const s = radioScript();
+  let p = C.newProduction(s);
+  for (const l of s.lines.filter(x => x.kind === 'speech')) p = C.addTake(p, TAKE(`t-${l.id}`, l.id, 0.5));
+  const e = S.ensure(p, S.slotsOf(s, p)[1]); p = e.production;
+  const bed = S.addSound(p, s, e.id, { pack: 'x', cue: 'rain' }, { kind: 'ambience' });
+  p = S.updateSound(bed.production, e.id, bed.id, { establishMs: 3000 });
+  const log = [];
+  const store = { readTake: async () => C.encodeWav(new Float32Array(10), 48000, 16).buffer };
+  const audio = { async startPlayback() {}, async playTake() { log.push('take'); }, stopPlayback() {}, stop() {} };
+  const voice = { async speak() { log.push('voice'); }, cancel() {} };
+  const lt = ListenThrough.create({
+    production: p, script: s, store, audio, voice,
+    wait: async (ms) => { await new Promise(r => setTimeout(r, 0)); log.push(`waited ${ms}`); },
+    cues: (plan) => {
+      const sched = S.listenCues(s, p, plan);
+      return {
+        at: (i) => sched[i],
+        async start({ sound }) { log.push(`start ${sound.src.cue}`); return { soundID: sound.id, bed: true, done: new Promise(() => {}), stop() {}, duck() {} }; },
+        stopAll() {},
+      };
+    },
+  });
+  await lt.play();
+  const i = log.indexOf('start rain');
+  eq(log.slice(i, i + 3), ['start rain', 'waited 3000', 'take'], 'the rain, three seconds of it alone, then the line');
+});
+
 // MEASURES (function): a sound set to loop under a line is silent once that line is over, in the live listen as in the ear drama
 // IF RED (2): hold the merge; rain would go on over the rest of the listen, or on a phone the listen would never end
 // SEEN RED: js/sound-core.js: `if (x.at === 'under' && x.loop) out[i].stop.push(x.id);` -> ``

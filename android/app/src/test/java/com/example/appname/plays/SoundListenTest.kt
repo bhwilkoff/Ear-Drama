@@ -193,6 +193,27 @@ class SoundListenTest {
         assertTrue("the bed that starts at line 4 starts", "start rain" in f.log)
     }
 
+    // MEASURES (function): in the live listen an establishing bed is heard alone for its seconds before the line
+    // IF RED (2): hold the merge; the listen would not sound like the ear drama the person exports
+    // SEEN RED: android/app/src/main/java/com/example/appname/plays/LiveListen.kt: `wait(minOf(left, 100L))` -> `minOf(left, 100L)`
+    @Test fun `a listen waits after an establishing bed starts, then plays the line`() = runBlocking {
+        val script = radio()
+        val (base, bed) = production()
+        val p = SoundCore.updateSound(base, base.sound!!.slots.first { s -> s.sounds.any { it.id == bed } }.id, bed, SoundCore.Patch(establishMs = 3000.0))
+        val plan = Relay.listenPlan(p, script)
+        val f = Fakes()
+        val listen = f.listen()
+        var waited = 0L
+        listen.wait = { ms ->
+            if (waited == 0L) f.log += "wait"
+            waited += ms
+        }
+        listen.run(plan, ListenCues(SoundCore.listenCues(script, p, plan) { false }, { File("cue.wav") }, f.cues))
+        val i = f.log.indexOf("start rain")
+        assertEquals("the rain, alone, then the line", listOf("start rain", "wait", "duck on rain", "take"), f.log.subList(i, i + 4))
+        assertEquals(3000L, waited)
+    }
+
     @Test fun `a listen without cues plays the plan as before`() = runBlocking {
         val script = radio()
         val (p, _) = production()

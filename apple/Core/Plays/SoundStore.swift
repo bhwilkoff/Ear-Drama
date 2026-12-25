@@ -203,9 +203,12 @@ final class SoundPackStore {
     private(set) var downloading: Set<String> = []
     private(set) var failed: Set<String> = []
     @ObservationIgnored private let root: URL
+    @ObservationIgnored private let fetch: @Sendable (URL) async throws -> Data
 
-    init(manifestURL: URL? = SoundPackStore.manifestURL, root: URL? = nil) {
+    init(manifestURL: URL? = SoundPackStore.manifestURL, root: URL? = nil,
+         fetch: @escaping @Sendable (URL) async throws -> Data = { try await APIClient.shared.soundPackData($0) }) {
         self.manifestURL = manifestURL
+        self.fetch = fetch
         self.root = root ?? (LaunchDoors.scratchRoot ?? URL.applicationSupportDirectory).appending(path: "Sounds", directoryHint: .isDirectory)
         state = manifestURL == nil ? .absent : .loading
     }
@@ -216,7 +219,7 @@ final class SoundPackStore {
         guard let manifestURL, manifest == nil else { return }
         state = .loading
         do {
-            let data = try await APIClient.shared.soundPackData(manifestURL)
+            let data = try await fetch(manifestURL)
             manifest = try SoundBoard.readManifest(data)
             state = .ready
         } catch {
@@ -247,7 +250,7 @@ final class SoundPackStore {
             guard let dest = fileURL(cue), let src = URL(string: cue.file, relativeTo: manifestURL)?.absoluteURL else { continue }
             var ok = false
             for _ in 0..<2 where !ok {
-                guard let data = try? await APIClient.shared.soundPackData(src) else { break }
+                guard let data = try? await fetch(src) else { break }
                 let hex = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
                 guard hex == cue.sha256 else { continue }
                 try? FileManager.default.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)

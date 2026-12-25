@@ -12,6 +12,8 @@ const SoundCore = (() => {
 
   const PLACEMENTS = ['before', 'under', 'after', 'bed'];
   const PLACEMENT_LABEL = { before: 'Before', under: 'Under', after: 'After', bed: 'Bed' };
+  /** How long a bed may be heard alone before its line (PLAYS-DESIGN §4.2); 0 is Off. */
+  const ESTABLISH_MS = [0, 2000, 3000, 4000];
   const FADES_MS = [0, 200, 500, 1000, 2000];
   const BED_FADE_IN_MS = 1500;
   const BED_FADE_OUT_MS = 2000;
@@ -148,6 +150,7 @@ const SoundCore = (() => {
         if (patch.at === 'bed') Object.assign(x, { until: x.until || s.line, loop: true, fadeInMs: BED_FADE_IN_MS, fadeOutMs: BED_FADE_OUT_MS });
         else {
           delete x.until;
+          delete x.establishMs;
           if (was === 'bed') Object.assign(x, { loop: false, fadeInMs: 0, fadeOutMs: 0 });
           if (patch.at !== 'under') x.loop = false;
         }
@@ -159,6 +162,11 @@ const SoundCore = (() => {
       if (typeof patch.loop === 'boolean' && (x.at === 'under' || x.at === 'bed')) x.loop = patch.loop;
       if ('duckDb' in patch) x.duckDb = patch.duckDb === null ? null : Math.min(0, Math.max(-60, Math.round(patch.duckDb)));
       if (typeof patch.until === 'string' && x.at === 'bed') x.until = patch.until;
+      // Off is the absent field, so a record that never used it reads as it always did.
+      if (typeof patch.establishMs === 'number' && x.at === 'bed') {
+        const ms = nearest(patch.establishMs, ESTABLISH_MS);
+        if (ms) x.establishMs = ms; else delete x.establishMs;
+      }
     });
   }
 
@@ -436,7 +444,7 @@ const SoundCore = (() => {
   }
 
   return {
-    PLACEMENTS, PLACEMENT_LABEL, FADES_MS, START_STEP_MS, LICENSES, REFUSED_HOSTS, OWN_RECORD_MAX_S, OWN_FILE_MAX_S, OWN_FILE_MAX_BYTES,
+    PLACEMENTS, PLACEMENT_LABEL, ESTABLISH_MS, FADES_MS, START_STEP_MS, LICENSES, REFUSED_HOSTS, OWN_RECORD_MAX_S, OWN_FILE_MAX_S, OWN_FILE_MAX_BYTES,
     slotsOf, ensure, addSlot, setSilent, defaultPlacement, addSound, updateSound, removeSound, prune, addPerformed,
     summary, partLine, directionsLine, placementWords, placeLine, clock,
     readManifest, licenseLabel, cueLine, megabytes, seedQuery, search, searchMine, readCraft, passageFor, citation, hiddenOrder, rowFace, sources, withoutOwn,

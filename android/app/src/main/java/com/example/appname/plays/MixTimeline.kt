@@ -132,6 +132,11 @@ data class MixTimeline(
             val gapFrames = floor(gap * sampleRate).toInt()
             fun nominal() = if (placed) cursor + gapFrames else 0
             fun startOf(e: Entry) = MixSound.msFrames(MixSound.clampNum(e.cue.startMs, d.START_MIN_MS, 600000.0, 0.0), sampleRate)
+            // Establish (PLAYS-DESIGN §4.2): a bed is heard alone before the next spoken line, which waits.
+            fun establishOf(e: Entry) =
+                if (e.cue.at == "bed") MixSound.msFrames(MixSound.clampNum(e.cue.establishMs ?: 0.0, 0.0, 4000.0, 0.0), sampleRate) else 0
+            val bedStarts = HashMap<Int, Int>()
+            var waiting = 0
             fun place(e: Entry, start: Int, frames: Int) {
                 val lane = if (e.cue.at == "bed" || e.info.kind == "music") "music" else "effects"
                 val laneDb = sound?.lanes?.get(lane)?.duckDb
@@ -156,11 +161,16 @@ data class MixTimeline(
                     cursor = max(cursor, s + e.info.frames)
                     placed = true
                 }
+                val beds = mine.filter { establishOf(it) > 0 }
+                // Where an establishing bed starts: where its line would have, before any wait.
+                beds.forEach { bedStarts[it.order] = nominal() }
+                waiting = max(waiting, beds.maxOfOrNull { establishOf(it) } ?: 0)
                 val take = production.chosenTake(line.id)
                 val anchor: Span
                 if (take != null) {
                     if (take.sampleRate != sampleRate) throw WrongSampleRate(take.id)
-                    val start = nominal()
+                    val start = nominal() + waiting
+                    waiting = 0
                     placements += Placement(line.id, take.id, take.file, start, 0, take.frames, gain(take.loudness, take.peak), take.bleed)
                     cursor = start + take.frames
                     placed = true
@@ -184,7 +194,7 @@ data class MixTimeline(
             for (e in entries) {
                 if (e.cue.at != "under" && e.cue.at != "bed") continue
                 val anchor = anchors[e.slot.line] ?: continue
-                val s = max(0, anchor.start + startOf(e))
+                val s = max(0, (bedStarts[e.order] ?: anchor.start) + startOf(e))
                 var frames: Int
                 if (e.cue.at == "under") {
                     frames = if (e.cue.loop) anchor.end - s else e.info.frames

@@ -245,6 +245,32 @@ private var fixtureManifest: Data {
     }
 }
 
+// MARK: - Establish
+
+@Suite struct SoundEstablishTests {
+    // MEASURES (function): the board's Establish choice is held to Off, 2, 3 and 4 s, only on a bed, and leaving Bed drops it
+    // IF RED (3): put the rule back; a record could carry a wait nobody can see or turn off
+    // SEEN RED: apple/Core/Plays/SoundBoard.swift: `x.establishMs = ms > 0 ? ms : nil` -> `x.establishMs = ms`
+    @Test func establishIsABedsChoiceAndOffIsNoField() throws {
+        let s = radioScript()
+        let e = SoundBoard.ensure(Production(script: s), SoundBoard.slots(s, Production(script: s))[1])
+        let bed = SoundBoard.addSound(e.production, s, slotID: e.id, src: .own("r", name: "Rain"), kind: "ambience")
+        func one(_ p: Production) -> SoundCue { SoundBoard.slots(s, p)[1].sounds[0] }
+        func patched(_ p: Production, _ patch: SoundBoard.Patch) -> Production {
+            SoundBoard.updateSound(p, slotID: e.id, soundID: bed.id!, patch)
+        }
+        #expect(one(bed.production).establishMs == nil, "Off is the default")
+        let on = patched(bed.production, .init(establishMs: 2900))
+        #expect(one(on).establishMs == 3000, "held to the offered lengths")
+        #expect(one(patched(on, .init(establishMs: 0))).establishMs == nil, "Off removes it")
+        #expect(one(patched(on, .init(at: "under"))).establishMs == nil, "gone when it is no longer a bed")
+        let back = try JSONDecoder().decode(SoundCue.self, from: JSONEncoder().encode(one(on)))
+        #expect(back.establishMs == 3000)
+        #expect(!String(decoding: try JSONEncoder().encode(one(bed.production)), as: UTF8.self).contains("establishMs"),
+                "a record that never used it reads as it always did")
+    }
+}
+
 // MARK: - Own sounds: this device only
 
 @Suite struct OwnSoundTests {
@@ -356,7 +382,69 @@ private var fixtureManifest: Data {
 
 // MARK: - The live listen
 
+/// Writes down what a listen did, in order.
+private final class ListenLog {
+    var events: [String] = []
+}
+
+private final class LogCue: LiveCueHandle {
+    let soundID: String
+    let isBed = true
+    init(_ id: String) { soundID = id }
+    func duck(_ on: Bool) {}
+    func stop() {}
+    func done() async {}
+}
+
+private final class LogCuePlayer: ListenCuePlayer {
+    let log: ListenLog
+    init(_ log: ListenLog) { self.log = log }
+    func start(_ cue: SoundBoard.LiveCue, url: URL?) -> LiveCueHandle? {
+        log.events.append("start")
+        return LogCue(cue.sound.id)
+    }
+    func stopAll() {}
+}
+
+private final class LogTakes: ListenTakePlayer {
+    let log: ListenLog
+    init(_ log: ListenLog) { self.log = log }
+    func play(_ url: URL, gain: Float) async { log.events.append("take") }
+    func stop() {}
+}
+
+private final class SilentSpeaker: ListenSpeaker {
+    func speak(_ text: String, part: PartID, personalVoice: Bool) async {}
+    func stop() {}
+}
+
 @Suite struct SoundListenTests {
+    // MEASURES (function): in the live listen an establishing bed is heard alone for its seconds before the line
+    // IF RED (2): hold the merge; the listen would not sound like the ear drama the person exports
+    // SEEN RED: apple/Core/Plays/LiveListen.swift: `await wait(min(left, 100))` -> `_ = min(left, 100)`
+    @Test @MainActor func theListenWaitsAfterAnEstablishingBedStarts() async {
+        let s = radioScript()
+        var p = Production(script: s)
+        for l in s.lines where l.kind == .speech { p.add(take("t-\(l.id)", l.id, seconds: 0.5)) }
+        let e = SoundBoard.ensure(p, SoundBoard.slots(s, p)[1])
+        let bed = SoundBoard.addSound(e.production, s, slotID: e.id, src: .pack(pack: "x", cue: "rain"), kind: "ambience")
+        p = SoundBoard.updateSound(bed.production, slotID: e.id, soundID: bed.id!, .init(establishMs: 3000))
+        let plan = Relay.listenPlan(p, s)
+        let log = ListenLog()
+        let listen = LiveListenThrough(speaker: SilentSpeaker(), player: LogTakes(log))
+        var waited = 0.0
+        listen.wait = { ms in
+            if waited == 0 { log.events.append("wait") }
+            waited += ms
+        }
+        let cues = ListenCues(entries: SoundBoard.listenCues(s, p, plan: plan, isMusic: { _ in false }), url: { _ in nil },
+                              player: LogCuePlayer(log))
+        await listen.run(plan, takeURL: { _ in URL(filePath: "/") }, cues: cues)
+        let i = log.events.firstIndex(of: "start") ?? 0
+        #expect(Array(log.events[i..<(i + 3)]) == ["start", "wait", "take"], "the rain, alone, then the line: \(log.events)")
+        #expect(waited == 3000)
+    }
+
     @Test func cuesPlayAtTheirLinesAndABedStopsAtItsUntil() {
         let s = radioScript()
         var p = Production(script: s)

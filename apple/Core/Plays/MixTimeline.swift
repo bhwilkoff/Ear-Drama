@@ -111,6 +111,12 @@ nonisolated struct MixTimeline: Equatable, Sendable {
         func startOf(_ e: Entry) -> Int {
             SoundMix.msFrames(SoundMix.clamp(e.s.startMs, SoundMix.startMinMs, 600_000, 0), sampleRate)
         }
+        // Establish (PLAYS-DESIGN §4.2): a bed is heard alone before the next spoken line, which waits.
+        func establishOf(_ e: Entry) -> Int {
+            e.s.at == "bed" ? SoundMix.msFrames(SoundMix.clamp(e.s.establishMs ?? 0, 0, 4000, 0), sampleRate) : 0
+        }
+        var bedStarts: [Int: Int] = [:]
+        var waiting = 0
         func lane(_ e: Entry) -> String { e.s.at == "bed" || e.info.kind == "music" ? "music" : "effects" }
         func place(_ e: Entry, _ start: Int, _ frames: Int) {
             let ln = lane(e)
@@ -135,10 +141,15 @@ nonisolated struct MixTimeline: Equatable, Sendable {
                 cursor = max(cursor, s + e.info.frames)
                 placed = true
             }
+            let beds = mine.filter { establishOf($0) > 0 }
+            // Where an establishing bed starts: where its line would have, before any wait.
+            for e in beds { bedStarts[e.order] = nominal() }
+            waiting = max(waiting, beds.map(establishOf).max() ?? 0)
             let anchor: (Int, Int)
             if let take = production.chosenTake(for: line.id) {
                 guard take.sampleRate == sampleRate else { throw .sampleRate(take.id) }
-                let start = nominal()
+                let start = nominal() + waiting
+                waiting = 0
                 placements.append(Placement(lineID: line.id, takeID: take.id, file: take.file, start: start,
                                             inFrame: 0, outFrame: take.frames,
                                             gain: gain(loudness: take.loudness, peak: take.peak), bleed: take.bleed))
@@ -162,7 +173,7 @@ nonisolated struct MixTimeline: Equatable, Sendable {
         }
         for e in entries where e.s.at == "under" || e.s.at == "bed" {
             guard let anchor = anchors[e.slot.line] else { continue }
-            let s = max(0, anchor.0 + startOf(e))
+            let s = max(0, (bedStarts[e.order] ?? anchor.0) + startOf(e))
             var frames: Int
             if e.s.at == "under" {
                 frames = e.s.loop ? anchor.1 - s : e.info.frames

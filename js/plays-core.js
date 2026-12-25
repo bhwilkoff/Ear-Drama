@@ -1029,6 +1029,10 @@ const PlaysCore = (() => {
     let lastVoiceEnd = 0;
     const gapFrames = Math.floor(gap * sampleRate);
     const nominal = () => (placed ? cursor + gapFrames : 0);
+    // Establish (PLAYS-DESIGN §4.2): a bed is heard alone before the next spoken line, which waits.
+    const establishOf = (e) => (e.s.at === 'bed' ? msFrames(clampNum(e.s.establishMs, 0, 4000, 0), sampleRate) : 0);
+    const bedStarts = new Map();
+    let waiting = 0;
     const startOf = (e) => msFrames(clampNum(e.s.startMs, D.startMinMs, 600000, 0), sampleRate);
     const lane = (e) => (e.s.at === 'bed' || e.info.kind === 'music' ? 'music' : 'effects');
     const place = (e, start, frames) => {
@@ -1052,11 +1056,16 @@ const PlaysCore = (() => {
         cursor = Math.max(cursor, s + e.info.frames);
         placed = true;
       }
+      const beds = mine.filter(x => establishOf(x) > 0);
+      // Where an establishing bed starts: where its line would have, before any wait.
+      beds.forEach(e => bedStarts.set(e.order, nominal()));
+      waiting = Math.max(waiting, ...beds.map(establishOf));
       const t = chosenTake(p, line.id);
       let anchor;
       if (t) {
         if (t.sampleRate !== sampleRate) throw new MixFailure('sampleRate', t.id);
-        const start = nominal();
+        const start = nominal() + waiting;
+        waiting = 0;
         placements.push({ lineID: line.id, takeID: t.id, file: t.file, start, inFrame: 0, outFrame: t.frames,
                           frames: t.frames, gain: gain(t.loudness, t.peak), bleed: !!t.bleed });
         cursor = start + t.frames;
@@ -1082,7 +1091,7 @@ const PlaysCore = (() => {
       if (e.s.at !== 'under' && e.s.at !== 'bed') continue;
       const anchor = anchors.get(e.slot.line);
       if (!anchor) continue;
-      const s = Math.max(0, anchor[0] + startOf(e));
+      const s = Math.max(0, (bedStarts.has(e.order) ? bedStarts.get(e.order) : anchor[0]) + startOf(e));
       let frames;
       if (e.s.at === 'under') {
         frames = e.s.loop ? anchor[1] - s : e.info.frames;

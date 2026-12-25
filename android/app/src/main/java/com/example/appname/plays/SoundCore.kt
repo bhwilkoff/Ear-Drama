@@ -26,6 +26,8 @@ object SoundCore {
     val PLACEMENTS = listOf("before", "under", "after", "bed")
     val PLACEMENT_LABEL = mapOf("before" to "Before", "under" to "Under", "after" to "After", "bed" to "Bed")
     val FADES_MS = listOf(0, 200, 500, 1000, 2000)
+    /** How long a bed may be heard alone before its line (PLAYS-DESIGN §4.2); 0 is Off. */
+    val ESTABLISH_MS = listOf(0, 2000, 3000, 4000)
     const val BED_FADE_IN_MS = 1500
     const val BED_FADE_OUT_MS = 2000
     const val START_STEP_MS = 100
@@ -170,6 +172,7 @@ object SoundCore {
         val loop: Boolean? = null,
         val duck: Duck? = null,
         val until: String? = null,
+        val establishMs: Double? = null,
     )
 
     sealed interface Duck {
@@ -192,7 +195,7 @@ object SoundCore {
             if (to == "bed") {
                 x = x.copy(until = x.until ?: slot.line, loop = true, fadeInMs = BED_FADE_IN_MS.toDouble(), fadeOutMs = BED_FADE_OUT_MS.toDouble())
             } else {
-                x = x.copy(until = null)
+                x = x.copy(until = null, establishMs = null)
                 if (was == "bed") x = x.copy(loop = false, fadeInMs = 0.0, fadeOutMs = 0.0)
                 if (to != "under") x = x.copy(loop = false)
             }
@@ -208,6 +211,8 @@ object SoundCore {
             null -> Unit
         }
         patch.until?.let { if (x.at == "bed") x = x.copy(until = it) }
+        // Off is the absent field, so a record that never used it reads as it always did.
+        patch.establishMs?.let { v -> if (x.at == "bed") x = x.copy(establishMs = nearest(v, ESTABLISH_MS).takeIf { it > 0 }) }
         return x
     }
 

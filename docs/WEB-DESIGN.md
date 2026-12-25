@@ -1418,7 +1418,8 @@ web app follows today.
        `<details>`: level −12 to +6 dB, fade in and out 0, 0.2, 0.5, 1, 2 s,
        Under's length Whole or Loop to the end of the line, Under voices the
        lane's or the cue's own, Off included), a Bed's **Until** (a tap on a
-       line of the page; the sheet steps aside while it waits), and **Hear it
+       line of the page; the sheet steps aside while it waits) and **Establish** (Off, 2 s, 3 s, 4 s; a select,
+       PLAYS-DESIGN §4.2), and **Hear it
        in place**); **Search** (`<input type="search">`, opened holding the
        first word of the cue that is a tag in the pack, else the first word a
        Make it yourself passage answers, else empty; titles and tags); one row of single-select category chips, the pack's own then

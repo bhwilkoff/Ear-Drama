@@ -760,7 +760,7 @@ private fun inkColors() = ButtonDefaults.buttonColors(containerColor = OnAir.col
 
 /** The round record control, 52 dp: Record (From here in Run through), Stop while the microphone is open, Cancel in ink while a cue plays, Pause during a run. */
 @Composable
-internal fun RoundControl(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, container: Color, content: Color, enabled: Boolean, onClick: () -> Unit, pulse: Boolean = false) {
+internal fun RoundControl(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, container: Color, content: Color, enabled: Boolean, onClick: () -> Unit, pulse: Boolean = false, description: String = label) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier
@@ -768,8 +768,8 @@ internal fun RoundControl(label: String, icon: androidx.compose.ui.graphics.vect
                 .size(52.dp)
                 .clip(CircleShape)
                 .background(if (enabled) container else container.copy(alpha = 0.4f))
-                .clickable(enabled = enabled, role = Role.Button, onClickLabel = label, onClick = onClick)
-                .semantics { contentDescription = label },
+                .clickable(enabled = enabled, role = Role.Button, onClickLabel = description, onClick = onClick)
+                .semantics { contentDescription = description },
             contentAlignment = Alignment.Center,
         ) {
             Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(26.dp))

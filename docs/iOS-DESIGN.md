@@ -1020,7 +1020,8 @@ device. Audit frames: `build/qa/duo-audit/` (local).
       **Level and Fades** a `DisclosureGroup` (level −12 to +6 dB, fade in and
       out None, 0.2, 0.5, 1, 2 s, Under's length Whole or Loop to the End of the
       Line, Under Voices the lane's, Off, or −3 to −18 dB), a Bed's **Until** (a
-      tap on a line of the page; the sheet drops to medium while it waits), and
+      tap on a line of the page; the sheet drops to medium while it waits) and
+      **Establish** (`Picker(.segmented)`: Off, 2 s, 3 s, 4 s; PLAYS-DESIGN §4.2), and
       **Hear It in Place**); `.searchable` (opened holding the cue's first word
       that is a tag in the pack, else the first a "Make it yourself" passage answers); one row of category chips (single select);
       the results (audition, title, "0:06 · OpenGameArt · CC0", Add / In Cue;

@@ -1373,6 +1373,13 @@ after; −6 dB effects, −12 dB music, a cue's own value or Off) times its fade
 peak sits at −1 dBFS. A play with no sound keeps its timeline byte for byte. One function per language, golden
 `catalog/tests/golden/mix_sound.json`.
 
+**Establish (2026-12-25, craft bible C7; binding on every stack).** *A place is heard alone, then drops under the
+voice.* A Bed may carry `establishMs`: 2000, 3000, or 4000; absent is Off, and Off is the default. The bed starts where
+it would have started and its line starts that much later, and everything after moves with the line. When the slot is a
+cue row with no take, the next line that is spoken is the one that waits. Two such beds on one line wait once, for the
+longer. The duck is computed as always: no voice sounds yet, so the place is at its own level. The live listen waits
+the same time. The board shows **Establish** (Off, 2 s, 3 s, 4 s) for a Bed only, beside where it starts and ends.
+
 **What a new sound starts as (2026-12-25, craft bible C9; binding on every stack).** *A cue that is made to play once is placed to play once; only a sound its source marks as a loop starts as a bed.* Ambience, and music
 marked `loop`, start as a Bed; music marked play-once takes the cue's own placement (B32 §3.3) with no loop or
 fades, stays in the music lane, and can still be made a Bed by hand. Sounds already placed do not change.
@@ -1518,6 +1525,9 @@ the room sound taken then; headphones asked once; and without them the app recor
 3 ("Rooms are loud and there are no headphones"). Headphones still do two jobs where there are some: they keep
 the stand-in out of the microphone, and they let the performer hear the scene without the room hearing it.
 
+- *Replaced* 2026-12-25: rule 2 named "Perform it" for the sound board's first press. The Sound part's transport holds
+  the one round record control (§2.9 rule 6, §2.16 rule 1), named "Record" (accessible "Record this cue"), before and
+  after the check, on every platform.
 - *Replaced* 2026-12-18: "Headphones are asked for before every recording session, and the request is a
   refusal with its reason". A class with no headphones could only tick a box that was untrue.
 
@@ -1525,7 +1535,7 @@ the stand-in out of the microphone, and they let the performer hear the scene wi
    on the web. One check serves every production, the studio, a reading's Record mode (§12.10) and the sound
    board, until the session ends or rule 4 brings it back.
 2. **When.** At the first press in the session that would open the microphone (Record, From here, Start
-   recording, Perform it). The system's permission is asked at that press and never earlier (E1); then the
+   recording, a sound's Record). The system's permission is asked at that press and never earlier (E1); then the
    check takes the dock, in place of the status line and the transport.
 3. **What it shows, and nothing else:**
    - **The input's name** as the system gives it ("iPhone Microphone", "Built-in Audio"). On the web and the Mac,

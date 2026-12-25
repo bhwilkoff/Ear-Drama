@@ -1219,6 +1219,18 @@ test('sound cues place against the takes as the golden says (B32 §3.3)', () => 
   throwsKind(() => C.buildTimeline(g.script, goldenProduction({ ...g.sound, v: 2 }), { resolveSound: goldenResolver() }), 'soundVersion', 2, 'a newer sound block is refused');
 });
 
+// MEASURES (function): a bed set to Establish is heard alone for those seconds; the line waits, the bed does not move
+// IF RED (2): hold the merge; a person who chose Establish would hear the place under the first word, or lose sync
+// SEEN RED: js/plays-core.js: `const start = nominal() + waiting;` -> `const start = nominal();`
+test('a bed set to Establish keeps its place and its line waits, as the golden says (PLAYS-DESIGN §4.2)', () => {
+  const g = SOUND_GOLDEN;
+  eq(g.expect.establish.length, 2, 'both cases are in the golden');
+  for (const c of g.expect.establish) {
+    sameShape(C.buildTimeline(g.script, goldenProduction(c.sound), { resolveSound: goldenResolver() }), c.want, `establish ${c.name}`);
+  }
+  eq(g.expect.establish[0].want.placements[0].start - g.expect.full.placements[0].start, 144000, '3 s is 144,000 frames at 48 kHz');
+});
+
 test('the duck is computed from the voice takes, as the golden says (B32 §4.2)', () => {
   const g = SOUND_GOLDEN, e = g.expect;
   for (const [depth, points] of Object.entries(e.envelopes)) eq(C.duckEnvelope(e.full.voice, Number(depth), g.sampleRate), points, `breakpoints at ${depth} dB`);
