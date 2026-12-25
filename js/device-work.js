@@ -64,6 +64,9 @@ const DeviceWork = (() => {
   /** The confirmation's counts, each named; nothing named when it is zero. */
   function countsLine(c) {
     return [
+      c.history ? `${plural(c.history, 'episode', 'episodes')} of history` : null,
+      c.queued ? `${plural(c.queued, 'episode', 'episodes')} in Up next` : null,
+      c.followed ? plural(c.followed, 'followed show', 'followed shows') : null,
       c.drama ? plural(c.drama, 'ear drama', 'ear dramas') : null,
       c.reading ? plural(c.reading, 'reading', 'readings') : null,
       c.take ? plural(c.take, 'take', 'takes') : null,
@@ -79,7 +82,9 @@ const DeviceWork = (() => {
   }
 
   /** Everything this browser keeps of the making: the files, the scripts and their draft, the marks, the seats and the name. */
-  async function eraseAll({ plays, own = null, storage = null, session = null }) {
+  async function eraseAll({ plays, own = null, storage = null, session = null, listening = null }) {
+    // Clear this device takes what was heard too (history, places, Up next, follows), on this device only.
+    if (listening) listening.eraseListening();
     for (const k of await plays.backend.keys()) await plays.backend.remove(k);
     if (own) {
       for (const r of await own.list()) await own.remove(r.id);
@@ -96,6 +101,9 @@ const DeviceWork = (() => {
     if (session) { try { session.removeItem('ed.seats'); } catch { /* none */ } }
   }
 
-  return { KINDS, sizeText, inventory, countsLine, eraseOne, eraseAll };
+  /** What `listening` (the Store) holds, as the confirmation counts it. */
+  const heard = (listening) => ({ history: listening.history().length, queued: listening.queue().length, followed: listening.follows().length });
+
+  return { KINDS, sizeText, inventory, heard, countsLine, eraseOne, eraseAll };
 })();
 if (typeof module !== 'undefined') module.exports = DeviceWork;

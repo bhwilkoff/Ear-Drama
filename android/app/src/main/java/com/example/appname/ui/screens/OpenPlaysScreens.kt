@@ -555,7 +555,7 @@ fun EarDramasList(state: FinishedList.State, onOpen: (String) -> Unit, onRetry: 
         )
         is FinishedList.State.Ready ->
             if (state.plays.isEmpty()) {
-                EmptyMessage(emptyLine ?: "No ear dramas are finished yet.", modifier)
+                EmptyMessage(emptyLine ?: "No finished ear dramas yet.", modifier)
             } else {
                 Column(modifier.verticalScroll(rememberScrollState())) {
                     Row(

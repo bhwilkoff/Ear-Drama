@@ -242,10 +242,12 @@ const Studio = (() => {
       const box = el('div', { class: 'st-gate' });
       if (!LiveAudio.supported()) { box.append(el('p', { class: 'body' }, 'This browser cannot record.')); return box; }
       const failed = failure();
+      // Before the microphone check has run in this page load the press checks, and records nothing: it says so (§2.16 rule 5).
+      const checked = MicCheck.checked;
       box.append(...[
-        el('button', { type: 'button', class: 'btn btn-record st-go',
+        el('button', { type: 'button', class: `btn ${checked || failed ? 'btn-record' : 'btn-primary'} st-go`,
                        onclick: () => { if (typeof Player !== 'undefined' && Player.pause) Player.pause(); s.begin(); paint(); } },
-          icon('record', 'i-inline'), failed ? 'Try again' : 'Start recording'),
+          icon(checked || failed ? 'record' : 'mic', 'i-inline'), failed ? 'Try again' : checked ? 'Start recording' : 'Check microphone'),
         failed ? el('p', { class: 'caption refusal', role: 'alert' }, failed) : null].filter(Boolean));
       return box;
     }
@@ -486,7 +488,8 @@ const Studio = (() => {
         })));
     }
 
-    const castBox = CastUI.list({ script, cast: api.cast, voice: api.voice });
+    const myName = (() => { try { return localStorage.getItem('ed.readName') || ''; } catch { return ''; } })();
+    const castBox = CastUI.list({ script, cast: api.cast, voice: api.voice, mine: { part: part.id, name: myName } });
     // A part another member holds shows who they are, not a voice (shared productions only).
     const link = store.share ? store.share(id) : null;
     if (link && typeof API !== 'undefined' && API.plays && API.account && API.account.signedIn()) {
@@ -521,13 +524,12 @@ const Studio = (() => {
 
     function paintPanel() {
       const unused = core.unused().length;
-      const missing = core.mine.length - core.kept();
       const locked = s.isBusy() || !!s.run;
       paintListen();
       castBox.paint();
       const keys = [['Space', s.mode === 'run' ? 'Start or pause' : 'Record or stop'], ['J K', 'My next, previous line'], ['R', 'Record again'], ['Return', 'Keep']];
       panel.replaceChildren(...[
-        el('div', { class: 'st-head' }, el('span', { class: 'st-part' }, C.partTitle(part)), el('span', { class: 'caption tabular st-muted' }, `${num.format(core.kept())} of ${num.format(core.mine.length)}`)),
+        el('div', { class: 'st-head' }, el('span', { class: 'st-part' }, C.partTitle(part)), el('span', { class: 'caption tabular st-muted' }, `${num.format(core.kept())} of ${num.format(core.mine.length)} recorded`)),
         s.phase.kind === 'runReview' ? runList() : takeList(),
         seat ? null : el('section', { class: 'st-sec', 'aria-label': 'Cast' }, el('h3', { class: 'st-h' }, 'Cast'), castBox),
         el('section', { class: 'st-sec st-acts' }, listenBtn,
@@ -535,8 +537,7 @@ const Studio = (() => {
             // eslint-disable-next-line no-alert
             if (!confirm(`Delete ${unused === 1 ? '1 unused take' : `${num.format(unused)} unused takes`} of ${C.partTitle(part)}?`)) return;
             await core.deleteUnused();
-          } }, 'Delete unused takes') : null,
-          missing && C.isSpeaking(part) ? el('p', { class: 'caption st-muted' }, missing === 1 ? '1 line to go' : `${num.format(missing)} lines to go`) : null),
+          } }, 'Delete unused takes') : null),
         LiveAudio.supported() ? el('section', { class: 'st-sec st-mic' },
           el('button', { type: 'button', class: 'btn btn-way', dataset: { act: 'microphone' }, disabled: locked,
                          onclick: () => { if (sheet.open) sheet.close(); if (typeof Player !== 'undefined' && Player.pause) Player.pause(); quiet(); s.checkAgain(); } }, 'Microphone'),

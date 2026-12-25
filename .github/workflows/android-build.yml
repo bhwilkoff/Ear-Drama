@@ -171,6 +171,7 @@ jobs:
           control "$theme" '/surfaceContainerLow = BrandSurfaceLight,/d' ThemeSlotsTest
           control "$theme" 's/^    primary = BrandSecondaryLight,/    primary = BrandRecordLight,/' ThemeSlotsTest
           control app/src/main/java/com/example/appname/plays/ReadRecord.kt 's/if (got != null) withContext/if (got != null \&\& mine == pickupRun) withContext/' ReadRoomTest
+          control app/src/main/java/com/example/appname/plays/ReadRecord.kt 's/if (expecting(s) \&\& s.you/if (recording \&\& s.you/' ReadRoomTest
           control app/src/main/java/com/example/appname/playback/PlaybackEngine.kt 's/    p.playWhenReady = play$/    p.playWhenReady = true/' RecoveryReloadTest
           control app/src/main/java/com/example/appname/plays/OwnShare.kt 's/if (!own) ReadDoor.Open/if (own) ReadDoor.Open/' OwnScriptDoorsTest
           control app/src/main/java/com/example/appname/plays/PlaysShare.kt '/"bad_script_id" to "This script cannot be shared.",/d' OwnShareTest

@@ -55,6 +55,8 @@ nonisolated enum ReadCore {
         var done: [String] = []
         var locked = false
         var ended = false
+        /// The room has left Record: a take may still be waiting on a reader's device.
+        var recorded = false
     }
 
     struct PartRange: Equatable, Sendable { var part: String; var from: String?; var to: String? }
@@ -242,7 +244,7 @@ nonisolated enum ReadCore {
     /// Whether a member may send a take of a line: the refusal's code, or nil.
     static func recordRefusal(_ room: Room, cast: [(String, String)], member: Member?, lineID: String) -> String? {
         if room.ended { return "room_ended" }
-        if room.mode != "record" { return "not_recording" }
+        if room.mode != "record", !room.recorded { return "not_recording" }
         guard let member, member.role == "reader" else { return "readers_only" }
         guard let i = indexOf(cast, lineID) else { return "no_such_line" }
         if member.id == receiverOf(room) { return "receiver_records_here" }
@@ -523,9 +525,10 @@ nonisolated struct ReadSnapshot: Codable, Equatable, Sendable {
     var heldMS: Double? = nil
     /// The scene the room reads (PLAYS-DESIGN §2.12): the reader cuts the script to it.
     var range: ProductionRange? = nil
+    var recorded: Bool? = nil
 
     enum CodingKeys: String, CodingKey {
-        case code, kind, mode, cursor, generation, locked, ended, leader, you, members, present, claims, seats, assignments, done, receiver, range, heldMS = "held_ms"
+        case code, kind, mode, cursor, generation, locked, ended, leader, you, members, present, claims, seats, assignments, done, receiver, range, recorded, heldMS = "held_ms"
         case scriptID = "script_id", scriptRevision = "script_revision", productionID = "production_id", classID = "class_id"
         case cursorGen = "cursor_gen", leaderName = "leader_name", readOpen = "read_open", waitingForLeader = "waiting_for_leader"
         case nextMine = "next_mine", readsNow = "reads_now", serverTime = "server_time"
@@ -536,7 +539,7 @@ nonisolated struct ReadSnapshot: Codable, Equatable, Sendable {
         ReadCore.Room(kind: kind, mode: mode, cursor: cursor, cursorGen: cursorGen, generation: generation, leader: leader,
                       owner: kind == "class" ? receiver ?? "" : "", claims: claims, seats: seats.map { ReadCore.Seat(id: $0.id, label: $0.label) },
                       assignments: assignments.map { ReadCore.Assignment(part: $0.part, seat: $0.seat, from: $0.from, to: $0.to) },
-                      done: done, locked: locked, ended: ended)
+                      done: done, locked: locked, ended: ended, recorded: recorded ?? false)
     }
 
     var meMember: ReadCore.Member? {

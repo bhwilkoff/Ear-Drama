@@ -1,5 +1,6 @@
 package com.example.appname.plays
 
+import com.example.appname.data.UserStore
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.MediaPlayer
@@ -79,11 +80,11 @@ class PlaysLibrary(private val context: Context, transport: LibraryTransport? = 
         }
     }
 
-    /** Clear this device (Decision 099): every ear drama, reading and take, and the scripts, sounds, marks and notes the last person left. */
-    suspend fun clearDevice() = withContext(Dispatchers.IO) {
+    /** Clear this device (Decision 099): every ear drama, reading and take, the scripts, sounds, marks and notes the last person left, and what they listened to. */
+    suspend fun clearDevice(listening: UserStore) = withContext(Dispatchers.IO) {
         own.list().forEach { deleteOwn(it.id) }
         store.all().forEach { VoiceCasting.forget(VoiceCasting.productionKey(it.id), PrefsCastStore(context)) }
-        DeviceWork.eraseAll(store)
+        DeviceWork.eraseAll(store, listening)
         cast.clear()
         ownSounds.list().forEach { ownSounds.remove(it.id) }
         val marks = MarksDatabase.get(context).marks()

@@ -177,7 +177,7 @@ only here:
   choices count the query's matches, and People and the plays leave while a filter is set. **Resume** leads Home
   (iOS-DESIGN §4.1, December 2026 audit WK-10): a wide row under the heading "Resume", pressed to continue.
   - *Replaced* (2026-11-28, Decision 092): "**§4.0 Browse** is iOS's (`docs/iOS-DESIGN.md` §4.2): the same chips,
-    "Sort: Popular" by default, in a `safeAreaBar` under the toolbar."
+    "Sort: Most downloaded" by default, in a `safeAreaBar` under the toolbar."
 - **§4.1 The transcript opens a window** from Detail, the transport bar,
   or the Controls menu (§2.2), never a sheet.
 - **§4.1r Home reads as one thing** (Decision 081, owner 2026-11-19: *"the home screen ... still reads like a long list of items that feel unrelated ... The goal is to have the home view feel more cohesive and inviting from the moment that you open the app."*; rulings: "Home: all of R3a §4.1", "label art C on every platform"). The shared rules are WEB-DESIGN §4.2r 1-8 and
@@ -463,7 +463,7 @@ only here:
   field; and Back ⌘[, which pops the section's stack and is disabled at
   its root (`AppStore.goBack`).
 - **§5.6 The Help menu** (`HelpCommands_macOS`) replaces the system
-  placeholder with the website's own pages: Ear Drama Website, Acknowledgments,
+  placeholder with the website's own pages: Ear Drama Website, Credits,
   Privacy, and Take-Down Requests (`SiteLinks`,
   `apple/Core/Store/SiteLinks.swift`).
 - **§5.7 Share** is in Detail's toolbar: the system share sheet with the

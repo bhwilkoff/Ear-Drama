@@ -147,6 +147,7 @@ jobs:
           run_mutant apple/Core/Account/AccountStore.swift 's#kept == nil || kept == user ? user : ""#user#' AccountSyncTests
           run_mutant apple/Core/Account/AccountStore.swift 's#AgeGate.forget(account: user, defaults)#_ = user#' AccountSyncTests
           run_mutant apple/Core/Plays/DeviceWork.swift 's#try? plays.own.setDraft(nil)#_ = 0#' DeviceWorkTests
+          run_mutant apple/Core/Plays/DeviceWork.swift 's#listening?.clear()#_ = 0#' DeviceWorkTests
           run_mutant apple/Core/Plays/DeviceWork.swift 's#for item in DeviceInventory.items(plays.store) { delete(item.id, plays: plays, spotlight: spotlight) }#_ = 0#' DeviceWorkTests
           run_mutant apple/Core/Plays/DeviceWork.swift 's#(try? plays.store.delete(id)) != nil#(try? plays.store.productions.map(\\.id).forEach { try plays.store.delete($0) }) != nil#' DeviceWorkTests
           # H7 and H5: a PIN is four digits only, and a download asked while paused resumes the run.
@@ -180,4 +181,5 @@ jobs:
           run_mutant apple/Core/Plays/PlaysShare.swift 's#} catch { failure = error }#} catch { throw error }#' PlaysShareMirrorTests
           run_mutant apple/Core/Plays/RelayAcrossTime.swift 's#let found = try await self.script(pid, scriptID, revision)#_ = try await self.transport.nextTake(pid); let found = try await self.script(pid, scriptID, revision)#' RelayAcrossTimeTests
           run_mutant apple/Core/Plays/ReadRecord.swift 's#if let got { self.accept(got) }#if let got, mine == self.pickupRun { self.accept(got) }#' ReadRecordTests
+          run_mutant apple/Core/Plays/ReadRecord.swift 's#if expecting(s), s.you#if isRecordMode, s.you#' ReadRecordTests
           echo "mutants: $ran run, $skipped applied but not run (no suite, golden, or line of theirs changed)"

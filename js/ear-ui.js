@@ -67,7 +67,7 @@ const EarUI = (() => {
       if (!(await kept(d.id).catch(() => null)) && E.refusalOf(O.fromCues(await API.transcriptCues(d.transcript)))) return;
     } catch { return; }
     if (!box.isConnected) return;
-    box.append(helpers.el('span', { class: 'start-drama' }, helpers.el('a', { class: 'btn ear-drama-only', href: `?cast=${encodeURIComponent(d.id)}` }, 'Cast this episode')));
+    box.append(helpers.el('span', { class: 'start-drama' }, helpers.el('a', { class: 'btn ear-drama-only', href: `?cast=${encodeURIComponent(d.id)}` }, CastUI.svg('wave', 'i-inline'), 'Cast by ear')));
     box.hidden = false;
   }
 

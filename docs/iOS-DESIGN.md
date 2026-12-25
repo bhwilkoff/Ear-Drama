@@ -487,8 +487,8 @@ device. Audit frames: `build/qa/duo-audit/` (local).
 - **§4.2 (Browse, the field empty)** (was Series) is a `List` of radio series (the plays
   moved to Record, §4.14, Decision 075: the Kind chip goes, and so does
   every sentence below about plays in Browse), under one row of controls (§4.2b; *replaced* 2026-12-19: the row of
-  capsule menus, Genre, Decade, Network, a Has a script toggle and "Sort: Popular", each its own control, uncounted
-  while browsing). Sort is an order, not a filter, so it is never a chip and Clear leaves it. Sort is Popular (the default), A to Z, Most episodes, and Oldest first. Popular is the published `downloads` (contract §3.3): counted series first, most downloaded first, then every row without a count by `sortName`. A play has no count, so under Popular it sorts after every counted series; a catalog published before the field has no counts, so Popular is A to Z. Plays
+  capsule menus, Genre, Decade, Network, a Has a script toggle and "Sort: Most downloaded", each its own control, uncounted
+  while browsing). Sort is an order, not a filter, so it is never a chip and Clear leaves it. Sort is Most downloaded (the default), A to Z, Most episodes, and Oldest first. Most downloaded is the published `downloads` (contract §3.3): counted series first, most downloaded first, then every row without a count by `sortName`. A play has no count, so under Popular it sorts after every counted series; a catalog published before the field has no counts, so Popular is A to Z. Plays
   follow the series under every order. A chip that narrows the list is
   filled with the brand's blue (Decision 064), and Clear leads the row
   once anything is set. The scope and the filter row are a bar under the navigation bar
@@ -507,7 +507,7 @@ device. Audit frames: `build/qa/duo-audit/` (local).
 - **§4.2b One Filters control on Search** (December 2026 audit, apple-listen redesign 3; the web's Filters, WEB-DESIGN §4.7a;
   `FiltersControl`, `apple/Shared/FiltersControl.swift`; rules `FilterPanel`, `apple/Core/Catalog/FilterPanel.swift`). The
   row under the scope bar is, left to right: **Clear filters** (only while a filter is set), **Filters** (**Filters · N**
-  with N filters in use, a sort other than Popular counting, as the web), then each set value as a chip that removes
+  with N filters in use, a sort other than Most downloaded counting, as the web), then each set value as a chip that removes
   itself (a Genre, Decade, Network or Has a script chip; a chip's mark is an x and VoiceOver says "Remove Genre Comedy").
   Every chip and button is 44 pt tall. Filters opens a **sheet** on the iPhone and iPad (medium and large detents) listing
   every facet as a section (Genre, Decade, Network, Has a script, Sort), each choice a row with its count and a check; a
@@ -686,7 +686,10 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   station's name, what is on now (series, then title), and a trailing
   "Listen live" (bordered prominent; "Listening live" bordered while on,
   which pauses). Tonight's row carries "Starts at" / "Ended at" outside the
-  evening, so the evening's header no longer does. A genre station tunes in
+  evening, so the evening's header no longer does. Before the evening Tonight's row scrolls to the schedule
+  and moves VoiceOver to its heading, with a down chevron where the play mark sits (design audit, 2026-12-24; the
+  Mac shows the schedule beside the row, and the TV moves down by focus). A genre station whose slot on now has no
+  recording reads "Next at 1:30 PM" and the show, or "Off the air". A genre station tunes in
   through the same `LiveRadio` (`tuneIn(station:)`) with the slots of the
   next twelve hours, resolved in the open catalog on tap. Then Tonight in
   19xx (`RadioScreen`, `apple/Shared/RadioScreen.swift`), the web's §4.9 in a `List`: the
@@ -735,7 +738,7 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   in one tap. The draw is the platform's own random: nothing needs to
   match another device. No copy is written; a pick with no data is
   absent.
-- **§4.10a The site pages are About Ear Drama**, the foot's last row (§4.6), a pushed list: "Acknowledgments", "Privacy", "Take-down requests", each a `Link` to
+- **§4.10a The site pages are About Ear Drama**, the foot's last row (§4.6), a pushed list: "Credits", "Privacy", "Take-down requests", each a `Link` to
   the website's page (`SiteLinks`), opened in the system browser. An
   empty Library keeps them (§7.4). Names only; the pages carry the words.
 - **§4.10 The account lives at the foot of Library**, never a tab, a
@@ -1414,8 +1417,9 @@ device. Audit frames: `build/qa/duo-audit/` (local).
      `SiteLinks.drama(id)`, the https twin `DeepLink` already opens.
   13. **Shared devices** (Decision 099): **Sign Out** asks (§4.10); **Clear This Device** (Account, under Export;
      `DeviceWork`) removes the script being added, Your Scripts, the sounds made here, marks, notes, ink and
-     voice choices after a confirmation that counts them, and is dimmed when there are none; ear dramas and
-     takes keep their own delete. A seat picker lists a held name as plain text: there is no Move Here, and only
+     voice choices, ear dramas, takes, and what was listened to (history, Up next, followed shows; on this device
+     only, as Sign Out's Clear; design audit, 2026-12-24) after a confirmation that counts them, and is dimmed when
+     there is none of either; each ear drama also keeps its own delete. A seat picker lists a held name as plain text: there is no Move Here, and only
      the teacher releases a seat. The class page's **New Code** (`POST /classes/:id/rotate-code`, asks first)
      shows the new code at once.
   14. **Cast by Ear** is the one name of the transcript-casting screen (the door on an episode, its title, and

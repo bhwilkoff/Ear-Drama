@@ -628,7 +628,7 @@ const PlaysUI = (() => {
 
   function notOnDevice(body) {
     $('plays-h').textContent = 'Ear drama';
-    body.replaceChildren(h.stateBox('empty', { text: 'This ear drama is not in this browser.' }));
+    body.replaceChildren(h.stateBox('empty', { text: 'This ear drama is not in this browser.', action: { label: 'Record a play', href: '?view=record' } }));
   }
 
   async function renderProduction(body, my, id, given = null) {
@@ -1670,7 +1670,7 @@ const PlaysUI = (() => {
   }
 
   /** Browse's third scope. */
-  async function renderDramas(body, countLine, helpers) {
+  async function renderDramas(body, countLine, helpers, q = '') {
     h = helpers;
     const my = ++token;
     countLine.replaceChildren();
@@ -1680,9 +1680,16 @@ const PlaysUI = (() => {
       let page;
       try { page = await finishedPage(); } catch (err) { if (my === token) failBox(body, err, draw); return; }
       if (my !== token) return;
-      if (!page.rows.length) { body.replaceChildren(h.stateBox('empty', { text: 'No finished ear dramas yet.' })); return; }
+      if (!page.rows.length) { body.replaceChildren(h.stateBox('empty', { text: 'No finished ear dramas yet.', action: { label: 'Record a play', href: '?view=record' } })); return; }
+      // The field stays on this scope (§4.6): it narrows the loaded ear dramas by title and author.
+      const words = q ? API.tokens(q) : [];
+      const hit = (d, scripts) => {
+        if (!words.length) return true;
+        const have = API.tokens(`${d.title || ''} ${(scripts.find(s => s.id === d.script_id) || {}).author || ''}`);
+        return words.every(w => have.some(t => t.startsWith(w)));
+      };
       const ul = h.el('ul', { class: 'g-grid', 'aria-label': 'Newest first' });
-      const add = (rows) => rows.forEach(d => ul.append(dramaTile(d, page.scripts)));
+      const add = (rows) => rows.filter(d => hit(d, page.scripts)).forEach(d => ul.append(dramaTile(d, page.scripts)));
       add(page.rows);
       const more = h.el('div', { class: 'actions' });
       let next = page.next;
@@ -1690,8 +1697,14 @@ const PlaysUI = (() => {
       const paintCount = (n) => countLine.replaceChildren(...[
         h.el('span', { class: 'g-count nw' }, next ? 'Newest first' : n === 1 ? '1 ear drama' : `${num.format(n)} ear dramas`),
         next ? null : h.el('span', { class: 'caption nw' }, 'Newest first')].filter(Boolean));
+      const paint = (n) => {
+        paintCount(words.length ? ul.children.length : n);
+        none.hidden = !words.length || ul.children.length > 0;
+        if (!none.hidden) countLine.replaceChildren();
+      };
+      const none = h.el('p', { class: 'state caption', hidden: true }, `No matches for \u201c${q.trim()}\u201d.`);
       let shown = page.rows.length;
-      paintCount(shown);
+      paint(shown);
       const button = h.el('button', { type: 'button', class: 'btn', onclick: async () => {
         button.disabled = true;
         moreSaid.hidden = true;
@@ -1700,13 +1713,13 @@ const PlaysUI = (() => {
           if (my !== token) return;
           next = got.next;
           shown += got.rows.length;
-          got.rows.forEach(d => ul.append(dramaTile(d, got.scripts)));
-          paintCount(shown);
+          got.rows.filter(d => hit(d, got.scripts)).forEach(d => ul.append(dramaTile(d, got.scripts)));
+          paint(shown);
           if (!next) more.replaceChildren(); else button.disabled = false;
         } catch (err) { console.error(err); button.disabled = false; moreSaid.hidden = false; }
       } }, 'Show more');
       if (next) more.append(button, moreSaid);
-      body.replaceChildren(ul, more);
+      body.replaceChildren(ul, none, more);
     };
     await draw();
   }
@@ -1824,8 +1837,8 @@ const PlaysUI = (() => {
     const my = ++token;
     const heading = $('invite-h');
     heading.hidden = false;
-    const say = (text) => body.replaceChildren(h.stateBox('empty', { text }));
-    if (!API.plays.available()) { say('Not available yet.'); return; }
+    const say = (text) => body.replaceChildren(h.stateBox('empty', { text, action: { label: 'Enter a code', href: '?read-room=' } }));
+    if (!API.plays.available()) { body.replaceChildren(h.stateBox('empty', { text: 'Not available yet.' })); return; }
     const tok = S.pendingInvite();
     if (!tok) { say('This invitation link is not complete.'); return; }
     body.replaceChildren(h.stateBox('loading'));

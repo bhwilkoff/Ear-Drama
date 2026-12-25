@@ -1098,7 +1098,9 @@ are, §2.14 what Recorded is and §2.15 what each thing is called; this section 
 
    A part card states its line count once: "40 lines", never "40 lines" twice (WK-19).
 5. **The first take is one guided path**, with no word a newcomer has to learn first:
-   1. **Start recording**, the red control, the full width of the dock at a phone's width (WK-17).
+   1. **Start recording**, the red control, the full width of the dock at a phone's width (WK-17). On the web,
+      where the first press in a page load only checks the microphone, it reads **Check microphone** and is
+      drawn as the primary button until that check has run.
    2. **The microphone check** (§4.3): the input's name, the meter, and the way on (the web's two answers; Apple
       and Android's Start recording) shown at once. While they wait for sound they carry one line under the
       meter, **"Say a few words."** (a refusal: why the buttons are off, WK-07); after three seconds with nothing
@@ -2477,7 +2479,10 @@ WEB-DESIGN §4.17 to §4.19 hold the web's idiom; what the other ports need to k
 3. **The receiver** is the snapshot's `you.receives` (a class's teacher whoever leads; an adult
    room's leader). While the room records, its device holds the room's pickup (`GET
    /v1/read/{code}/takes/inbox`) and imports each take into its own local room production, the
-   newest take of a line becoming its chosen one (as on the Worker). The receiver never sends a
+   newest take of a line becoming its chosen one (as on the Worker). A line still waiting on a
+   reader's device when the leader leaves Record is still the room's (owner, 2026-12-24): the
+   snapshot then says `recorded`, the Worker accepts that take and its `line-done` (the cursor
+   stays), and the receiver holds the pickup until 30 minutes pass with no arrival. The receiver never sends a
    take: its own device records only in One microphone (item 6).
 4. **Takes** (the receiver's sheet, from the room bar): a head line of counts per reader ("Lucy
    3 of 5"; counts, never a ranking), then each speaking line in script order with its state:

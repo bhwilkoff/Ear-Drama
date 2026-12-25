@@ -90,6 +90,10 @@ const VoiceCast = (() => {
     return cc ? (displayName('region', cc) || cc) : (displayName('language', lc) || tagOf(lang));
   }
 
+  const ADJECTIVE = { US: 'US', UK: 'UK', Australia: 'Australian', India: 'Indian', Ireland: 'Irish', 'South Africa': 'South African' };
+  /** A voice's accent in words: "US English", "Australian English". */
+  const englishOf = (lang) => { const a = accentOf(lang); return `${ADJECTIVE[a] || a} English`; };
+
   /** True when the voice's name says nothing but its locale: "English (United States) 2", "en-US", "United States". */
   function localeNamed(v) {
     const n = squash(v.name).replace(/ \d+$/, '');
@@ -174,8 +178,10 @@ const VoiceCast = (() => {
   function systemVoices(all, language) {
     const lang = tagOf(language || 'en-US').toLowerCase();
     const named = label((all || []).filter(v => v && v.localService && /^en([-_]|$)/i.test(v.lang || '')));
+    // The person's name alone: "Eddy (English (United States))" is "Eddy", and the accent is said beside it (§4.11a).
+    const person = (n) => n.replace(/\s*\(English\b.*$/i, '');
     return named.voices
-      .map(v => ({ engine: 'system', id: v.voiceURI || v.name, name: named.labels.get(v.voiceURI || v.name), lang: v.lang, tier: tierOf(v.name),
+      .map(v => ({ engine: 'system', id: v.voiceURI || v.name, name: person(named.labels.get(v.voiceURI || v.name)), lang: v.lang, tier: tierOf(v.name),
                    gender: genderOf(v), register: registerOf(v), isDefault: !!v.default, offByDefault: isNovelty(v.name), raw: v }))
       .sort((a, b) => {
         if (a.tier !== b.tier) return b.tier - a.tier;
@@ -409,7 +415,7 @@ const VoiceCast = (() => {
     return api;
   }
 
-  return { label, accentOf, localeNamed, kindOf, KEY, DEFAULTS_KEY, PITCHES, RATE, PITCH, NOT_READ, tierOf, genderOf, systemVoices, autoCast, resolve, normalize,
+  return { label, accentOf, englishOf, localeNamed, kindOf, KEY, DEFAULTS_KEY, PITCHES, RATE, PITCH, NOT_READ, tierOf, genderOf, systemVoices, autoCast, resolve, normalize,
            load, save, forget, productionKey, scriptKey, caster,
            voiceKey, loadDefaults, saveDefaults, normalizeDefaults, usesVoice, ordered, poolOf, move, NOVELTY, isNovelty };
 })();

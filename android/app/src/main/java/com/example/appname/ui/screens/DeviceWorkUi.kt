@@ -34,7 +34,8 @@ fun rememberDeviceWork(marked: Int, enabled: Boolean, refresh: Int): DeviceWorkM
     val plays = container.plays
     val productions by plays.store.productions.collectAsState()
     val account by container.accounts.account.collectAsState()
-    val model by produceState(DeviceWorkModel.Empty, productions, account?.userId, marked, enabled, refresh) {
+    val listened by container.user.changes.collectAsState()
+    val model by produceState(DeviceWorkModel.Empty, productions, account?.userId, marked, enabled, refresh, listened) {
         value = if (!enabled) DeviceWorkModel.Empty else withContext(Dispatchers.IO) {
             val items = DeviceWork.inventory(
                 productions,
@@ -43,7 +44,7 @@ fun rememberDeviceWork(marked: Int, enabled: Boolean, refresh: Int): DeviceWorkM
                 anonymous = "No account",
                 bytesOf = { DeviceWork.bytesIn(plays.store, it) },
             )
-            DeviceWorkModel(items, DeviceWork.counts(items, plays.own.list().size, plays.ownSounds.list().size, marked))
+            DeviceWorkModel(items, DeviceWork.counts(items, plays.own.list().size, plays.ownSounds.list().size, marked, container.user.listeningCounts()))
         }
     }
     return model
@@ -57,7 +58,7 @@ fun LazyListScope.deviceWorkItems(
     onDelete: (DeviceWork.Item) -> Unit,
     onClear: () -> Unit,
 ): Int {
-    if (model.counts.isEmpty) return 0
+    if (!model.counts.hasWork) return 0
     item(key = "device-h") { DisclosureRow("On this device", DeviceWork.size(model.bytes), open, Icons.Outlined.PhoneAndroid, onToggle) }
     if (!open) return 1
     items(model.items, key = { "d:" + it.id }) { item ->

@@ -35,6 +35,8 @@ final class ReadRoomRecorder {
     /// Refusals that mean "try again later": the take stays in the outbox.
     nonisolated static let later: Set<String> = ["nobody_receiving", "one_take_at_a_time", "offline", "error", "rate_limited", "timeout",
                                                  "not_configured", "not_delivered"]
+    /// How long the pickup is held outside Record with no arrival: the free plan's 30 idle minutes.
+    nonisolated static let linger: TimeInterval = 30 * 60
 
     private(set) var armed = false
     /// The line this device's microphone is open on.
@@ -64,6 +66,9 @@ final class ReadRoomRecorder {
     @ObservationIgnored private var retryTask: Task<Void, Never>?
     @ObservationIgnored private var pickupTask: Task<Void, Never>?
     @ObservationIgnored private var pickupRun = 0
+    @ObservationIgnored private var lingerUntil: Date?
+    /// The clock the linger is read on; a test moves it.
+    @ObservationIgnored var now: () -> Date = { Date() }
 
     init(link: any ReadRoomLink, store: ProductionStore, script: PlayScript, publishing: (any RoomPublishing)? = nil,
          retry: Duration = .seconds(5), makeSession: @escaping (Production, PartID) -> RecordingSession) {
@@ -308,6 +313,11 @@ final class ReadRoomRecorder {
 
     // MARK: The receiver's pickup
 
+    /// Whether the room's takes may still arrive: it records, or it left Record not long ago.
+    private func expecting(_ s: ReadSnapshot) -> Bool {
+        s.mode == "record" || (s.recorded == true && lingerUntil.map { now() < $0 } == true)
+    }
+
     private func holdPickup() {
         guard pickupTask == nil else { return }
         receiving = true
@@ -316,13 +326,16 @@ final class ReadRoomRecorder {
         pickupTask = Task { [weak self] in
             var wait = 0
             while true {
-                guard let self, mine == self.pickupRun, !self.stopped, self.link.snapshot != nil, self.link.ended == nil else { break }
+                guard let self, mine == self.pickupRun, !self.stopped, let s = self.link.snapshot, self.link.ended == nil else { break }
+                // Only a room known to have left Record is timed out here; onSnapshot drops the pickup of any other.
+                if s.recorded == true, !self.expecting(s) { break }
                 do {
                     let got = try await self.link.pickup()
                     wait = 0
                     // Kept even when the pickup was let go while it travelled: its sender has marked it sent and nothing
                     // serves it again (Decision 082).
                     if let got { self.accept(got) }
+                    if got != nil, self.lingerUntil != nil { self.lingerUntil = self.now().addingTimeInterval(Self.linger) }
                 } catch let f as ReadFailure {
                     if ["receivers_only", "not_a_member", "room_ended", "no_such_room"].contains(f.code) { break }
                     wait = min(30, wait == 0 ? 2 : wait * 2)
@@ -367,7 +380,8 @@ final class ReadRoomRecorder {
         if let had, justDid == nil { trace("justDid \(had) cleared cursor \(s.cursor) gen \(s.cursorGen) recording \(recording ?? "-")") }
         if s.ended { dropPickup(); return }
         let isRecordMode = s.mode == "record"
-        if isRecordMode, s.you?.receives == true { holdPickup() } else if pickupTask != nil { dropPickup() }
+        if isRecordMode { lingerUntil = nil } else if s.recorded == true, lingerUntil == nil { lingerUntil = now().addingTimeInterval(Self.linger) }
+        if expecting(s), s.you?.receives == true { holdPickup() } else if pickupTask != nil { dropPickup() }
         if armed, recording == nil {
             if oneMic, s.you?.leads == true, isRecordMode {
                 if let part = partOf(s.cursor), PartID(rawValue: part).isSpeaking, !s.done.contains(s.cursor), justDid != s.cursor {

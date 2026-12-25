@@ -10,6 +10,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
+const heardStore = new Map();
+globalThis.localStorage = { getItem: (k) => (heardStore.has(k) ? heardStore.get(k) : null), setItem: (k, v) => heardStore.set(k, String(v)), removeItem: (k) => heardStore.delete(k) };
 const JS = process.env.DEVICE_WORK_JS_DIR || __dirname;
 for (const f of ['plays-core.js', 'plays-store.js', 'own-core.js', 'own-store.js', 'device-work.js']) {
   vm.runInThisContext(fs.readFileSync(path.join(f === 'device-work.js' ? JS : __dirname, f), 'utf8'), { filename: f });
@@ -75,6 +77,26 @@ async function fixture() {
   eq(await f.backend.keys(), [], 'Clear this device empties the files');
   eq((await f.own.list()).length, 0, 'Clear this device removes the scripts');
   eq([...store.keys()], ['other'], 'Clear this device removes marks and the name, and nothing else');
+
+  // Clear this device takes the listening with the making: one history row and one ear drama, both gone; history alone too.
+  for (const f of ['store.js']) vm.runInThisContext(fs.readFileSync(path.join(__dirname, f), 'utf8'), { filename: f });
+  const Store = vm.runInThisContext('Store');
+  for (const withDrama of [true, false]) {
+    const plays = PlayStore.open(PlayStore.memoryBackend());
+    if (withDrama) { const p = await plays.create(script('s9')); p.takes.push({ id: 't9', lineID: 'L1', file: 't9.wav' }); await plays.save(p); }
+    Store.addHistory({ id: 'gunsmoke|1952-01-01', series: 'gunsmoke' });
+    const { counts } = await DeviceWork.inventory({ plays });
+    eq(DeviceWork.countsLine({ ...counts, ...DeviceWork.heard(Store) }), withDrama ? '1 episode of history, 1 ear drama, 1 take' : '1 episode of history', 'the confirmation counts the history');
+    await DeviceWork.eraseAll({ plays, listening: Store });
+    eq([Store.history().length, (await plays.backend.keys()).length], [0, 0], 'Clear this device removes the history and the ear drama');
+  }
+
+  // Sign-out's Clear runs the same erase, listening included, or the reload would save the playing episode's place again.
+  const eraser = /AccountUI\.setEraser\(async \(\) => \{ (.*) \}\);/.exec(fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8'));
+  let asked = null;
+  await new Function('DeviceWork', 'deviceStores', 'Store', 'location', `return (async () => { ${eraser[1]} })()`)(
+    { eraseAll: async (x) => { asked = x; } }, async () => ({ plays: 1 }), 'the listening', { reload() {} });
+  eq(asked && asked.listening, 'the listening', 'sign-out Clear erases the listening too');
 
   console.log(failures ? `FAIL ${failures} of ${passes + failures}` : `PASS ${passes} checks`);
   process.exit(failures ? 1 : 0);

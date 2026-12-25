@@ -90,6 +90,8 @@
     radio: 'M20 6H8.3l8.3-3.4L15.9 1 3.2 6.2C2.5 6.4 2 7.2 2 8v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm0 2v3h-2V9h-2v2H4V8zM7 19a3 3 0 1 1 0-6 3 3 0 0 1 0 6z',
     find: 'M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z',
     search: 'M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z',
+    down: 'M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z',
+    trash: 'M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6zM19 4h-3.5l-1-1h-5l-1 1H5v2h14z',
     mic: 'M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1a7 7 0 0 0 6-6.9z',
     shuffle: 'M10.6 9.2 5.4 4 4 5.4l5.2 5.2zM14.5 4l2 2L4 18.6 5.4 20 18 7.5l2 2V4zm.3 9.4-1.4 1.4 3.1 3.1-2 2H20v-5.5l-2 2z',
   };
@@ -185,7 +187,8 @@
     return el('div', { class: kind === 'offline' ? 'state state-problem state-offline' : 'state state-problem', role: spoken ? 'status' : 'alert' },
       el('p', { class: 'body' }, text),
       opts.retry && kind !== 'missing' ? el('button', { type: 'button', class: 'btn', onclick: opts.retry }, 'Try again')
-        : null);
+        : null,
+      opts.action ? el('a', { class: 'btn', href: opts.action.href }, opts.action.label) : null);
   }
   function problem(err) {
     if (err && err.kind === 'missing') return 'missing';
@@ -216,7 +219,14 @@
       landed(box);
     } catch (err) {
       console.error(err);
-      box.replaceChildren(stateBox(problem(err), { retry: () => load(box, loader, render) }));
+      const kind = problem(err);
+      box.replaceChildren(stateBox(kind, { retry: () => load(box, loader, render) }));
+      // A show, episode, or person page draws its own heading; a missing one still has a heading and a way on.
+      if (kind === 'missing' && box.closest('#view-show, #view-episode, #view-person')) {
+        box.prepend(el('h1', { class: 'view-heading', tabindex: '-1' }, 'Not found'));
+        box.lastElementChild.append(el('a', { class: 'btn', href: '?view=search' }, 'Search'));
+        landed(box);
+      }
     }
   }
 
@@ -606,6 +616,7 @@
   }
 
   let firstRoute = true;
+  let litTab = 'home';
   /** Entries the app itself pushed in this tab (history.state.i): 0 for a link opened cold, where back could leave the site. */
   const inApp = () => !!(history.state && history.state.i > 0);
   function route(mode = 'nav') {
@@ -625,7 +636,9 @@
     if (r.view !== 'class') ClassUI.leave();
     if (r.view !== 'library') { VoiceSettings.leave(); libraryShown = false; }
     VIEWS.forEach(v => { $(`view-${v}`).hidden = v !== r.view; });
-    const tab = TAB_OF[r.view];
+    // A show, episode, or person page lights the tab it was opened from; a direct link lights Search (§4.1).
+    const tab = (['show', 'episode', 'person'].includes(r.view) && history.state && history.state.from) || TAB_OF[r.view];
+    litTab = tab;
     document.querySelectorAll('[data-nav]').forEach(a => {
       const on = a.dataset.nav === tab;
       a.classList.toggle('active', on);
@@ -752,7 +765,7 @@
     if (!replace) stampPlace();
     pendingPlace = null;
     pagedShown = 0;
-    if (replace) history.replaceState(history.state, '', href); else history.pushState({ i: ((history.state && history.state.i) || 0) + 1 }, '', href);
+    if (replace) history.replaceState(history.state, '', href); else history.pushState({ i: ((history.state && history.state.i) || 0) + 1, from: litTab }, '', href);
     route();
   }
 
@@ -1836,14 +1849,21 @@
       const first = ended ? day.slots.find(s => s.episode && !s.withheld && details.get(s.episode.id)) : null;
       const start = ended ? () => { if (live) stopLive(); Player.load(cardOf(details.get(first.episode.id), first.episode.series)); }
         : () => { tuneIn(day, details); paintRadio(); };
+      // Before the evening the row leads to tonight's schedule, further down the page (§4.9).
+      const toSchedule = where.phase === 'before' ? el('button', { type: 'button', class: 'station-go station-go-down',
+        'aria-label': `${name} schedule`, onclick: (e) => { e.stopPropagation(); const h = $('tonight-h'); if (h) { h.scrollIntoView({ block: 'start' }); h.focus({ preventScroll: true }); } } }, icon('down')) : null;
       rows.push(stationRow(name, d ? slot : null, note,
-        liveButton(live && live.day === day, ended ? Boolean(first) : Boolean(d), name, start, ended),
+        toSchedule || liveButton(live && live.day === day, ended ? Boolean(first) : Boolean(d), name, start, ended),
         { live: Boolean(live && live.day === day) }));
     }
     for (const st of stations) {
       const on = API.onNow(st.slots, clockNow());
       const playable = on && !on.slot.withheld && on.slot.episode;
-      rows.push(stationRow(st.name, on && on.slot, on && !playable ? 'Not in the catalog' : null,
+      // A gap in a station is only this slot: say when it is next on (§4.9).
+      const next = playable ? null : st.slots.find(s => Date.parse(s.utc_start) > clockNow() && s.episode && !s.withheld);
+      const gap = playable ? null
+        : next ? `Next at ${localClock.format(new Date(next.utc_start))} \u00b7 ${next.episode.series}` : 'Off the air';
+      rows.push(stationRow(st.name, on && on.slot, gap,
         liveButton(live && live.station === st.genre, Boolean(playable), st.name, () => tuneInStation(st)),
         { genre: st.genre, live: Boolean(live && live.station === st.genre) }));
     }
@@ -1929,7 +1949,7 @@
     paintInto(body,
       stationsList(day, details, stations),
       el('header', { class: 'radio-head' },
-        el('h2', { class: 'section-header', id: 'tonight-h' }, `Tonight in ${day.evening.slice(0, 4)}`),
+        el('h2', { class: 'section-header', id: 'tonight-h', tabindex: '-1' }, `Tonight in ${day.evening.slice(0, 4)}`),
         years,
         el('p', { class: 'body' }, fmtLongDate(day.evening)),
         el('p', { class: 'caption' }, [day.network, day.station].filter(Boolean).join(' · '))),
@@ -2048,7 +2068,6 @@
     scopeBar.replaceChildren(...[['shows', 'Shows'], ['voices', 'Voices'], ['dramas', 'Ear dramas']].map(([k, label]) =>
       el('button', { type: 'button', class: k === 'dramas' ? 'ear-drama-only' : null, 'aria-pressed': String(scope === k), onclick: () => { if (scope !== k) update(hrefOf(k)); } }, label)));
     $('browse-filters').hidden = scope !== 'shows';
-    $('search-form').hidden = scope === 'dramas';
     ++searchSeq;
     $('search-body').replaceChildren();
     const body = $('browse-body');
@@ -2057,7 +2076,7 @@
       return;
     }
     if (scope === 'dramas') {
-      PlaysUI.renderDramas(body, $('browse-count'), playsHelpers);
+      PlaysUI.renderDramas(body, $('browse-count'), playsHelpers, q);
       return;
     }
     const f = filtersOf(p);
@@ -2465,8 +2484,9 @@
           Player.load(card());
           announce(`Playing ${label}`);
         });
-        fs.append(el('div', { class: 'version' }, input,
-          el('label', { for: `ver-${i}` }, el('span', { class: 'body-strong' }, label),
+        const alone = d.recordings.length === 1;
+        fs.append(el('div', { class: 'version' }, alone ? null : input,
+          el('label', alone ? {} : { for: `ver-${i}` }, el('span', { class: 'body-strong' }, label),
             facts2 ? el('span', { class: 'caption' }, facts2) : null),
           rec.archiveId ? el('a', { class: 'caption', href: `https://archive.org/details/${encodeURIComponent(rec.archiveId)}`,
                     rel: 'noopener', target: '_blank', 'aria-label': `${label} on archive.org` },
@@ -2753,7 +2773,7 @@
           });
         }
         paintProgress(list);
-        if (keep) countEl.textContent = plural(kept, 'episode', 'episodes') + (read < total ? '+' : '');
+        if (keep) countEl.textContent = read < total ? `${num.format(kept)}+ ${kept === 1 ? 'episode' : 'episodes'}` : plural(kept, 'episode', 'episodes');
         if (read >= total) more.remove();
         else if (!more.isConnected) sec.append(more);
         if (keep && !kept && read >= total) { sec.remove(); if (settle) settle(); }
@@ -2975,14 +2995,14 @@
     try { name = localStorage.getItem('ed.readName') || ''; } catch { /* none */ }
     return { st, ...(await DeviceWork.inventory({ plays: st.plays, own: st.own, sounds: st.sounds, name, sizes })) };
   }
-  AccountUI.setEraser(async () => { await DeviceWork.eraseAll(await deviceStores()); location.reload(); });
+  AccountUI.setEraser(async () => { await DeviceWork.eraseAll({ ...(await deviceStores()), listening: Store }); location.reload(); });
   /** Clear this device: one confirmation naming the counts, then everything goes and the page starts over. */
   async function clearDevice() {
     const { st, counts } = await deviceWork();
     const marked = typeof MarksCore !== 'undefined' ? MarksCore.scripts(localStorage).length : 0;
-    const named = [DeviceWork.countsLine(counts), marked ? plural(marked, 'marked script', 'marked scripts') : null].filter(Boolean).join(', ');
+    const named = [DeviceWork.countsLine({ ...counts, ...DeviceWork.heard(Store) }), marked ? plural(marked, 'marked script', 'marked scripts') : null].filter(Boolean).join(', ');
     if (!confirm(`Clear this device?${named ? ` ${named} will be deleted.` : ''}`)) return false;
-    await DeviceWork.eraseAll(st);
+    await DeviceWork.eraseAll({ ...st, listening: Store });
     location.reload();
     return true;
   }
@@ -3019,7 +3039,7 @@
       btn.removeAttribute('aria-busy'); btn.disabled = false;
       btn.replaceChildren(...kids);
     };
-    const json = el('button', { type: 'button', class: 'btn btn-ghost' }, icon('download'), 'Export my data');
+    const json = el('button', { type: 'button', class: 'btn btn-ghost' }, 'Everything');
     const csv = el('button', { type: 'button', class: 'btn btn-ghost' }, 'History (CSV)');
     json.addEventListener('click', working(json, async () => {
       DataExport.save(`ear-drama-${stamp}.json`, 'application/json', JSON.stringify(await gather()));
@@ -3027,9 +3047,14 @@
     csv.addEventListener('click', working(csv, async () => {
       DataExport.save(`ear-drama-history-${stamp}.csv`, 'text/csv', DataExport.historyCsv(DataExport.build(Store)));
     }));
-    const wipe = el('button', { type: 'button', class: 'btn btn-ghost' }, 'Clear this device');
+    const wipe = el('button', { type: 'button', class: 'btn btn-ghost btn-danger' }, icon('trash'), 'Clear this device');
     wipe.addEventListener('click', working(wipe, () => clearDevice()));
-    row.replaceChildren(json, csv, wipe, said);
+    const open = !!(row.querySelector('details') || {}).open;
+    const choices = el('details', { class: 'lib-more lib-export' },
+      el('summary', {}, icon('download'), el('span', { class: 'lib-label' }, 'Export my data')),
+      el('div', { class: 'lib-export-ways' }, json, csv));
+    choices.open = open;
+    row.replaceChildren(choices, el('div', { class: 'lib-clear' }, wipe), said);
   }
 
   /** A section of a side: its heading, an optional "All N" link, its contents. */

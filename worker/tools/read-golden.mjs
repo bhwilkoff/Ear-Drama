@@ -177,6 +177,7 @@ const adultRecord = { ...adultClaimed, mode: "record" };
 add("recordRefusal", [adultRecord, cast, adultMembers[1], "l4"], "a reader records a line of their part");
 add("recordRefusal", [adultRecord, cast, adultMembers[1], "l3"], "not another part's line");
 add("recordRefusal", [adultClaimed, cast, adultMembers[1], "l4"], "only in Record mode");
+add("recordRefusal", [{ ...adultClaimed, recorded: true }, cast, adultMembers[1], "l4"], "a take still waiting after the room left Record");
 add("recordRefusal", [adultRecord, cast, adultMembers[3], "l4"], "a screen records nothing");
 add("recordRefusal", [adultRecord, cast, adultMembers[0], "l3"], "the receiver records into its own device");
 add("recordRefusal", [record, cast, classMembers[1], "l4"], "a seat records a line in its range, not only the cursor's");

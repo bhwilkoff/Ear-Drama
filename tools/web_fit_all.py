@@ -17,7 +17,7 @@ TOOLS = os.path.dirname(os.path.abspath(__file__))
 # Seconds each gate took at 375 px on a laptop (2026-12-19); only their proportions matter.
 WEIGHT = {'together': 700, 'pages': 340, 'invite': 200, 'studio': 135, 'scene': 130, 'home': 115, 'label': 95, 'plays': 95, 'ear': 80, 'own': 80,
           'marks': 70, 'library': 60, 'sound': 60, 'nowplaying': 55, 'voices': 35, 'actions': 30, 'class': 25, 'along': 20,
-          'join': 20, 'cast': 15, 'reader': 15, 'encode': 15}
+          'join': 20, 'cast': 15, 'design': 90, 'reader': 15, 'encode': 15}
 
 
 def arg(name, default=None):

@@ -1,5 +1,5 @@
 {
- "protocol_sha256": "afbc14d8096ef74229f124b4a64461712b414c511bdc061df24d723dccecdfe7",
+ "protocol_sha256": "ddd39f8ebdf1bc048e3a8fe4f3434e02d45b4e7a78072be0af532c139aaf10ab",
  "constants": {
   "PROTOCOL_VERSION": 1,
   "CODE_ALPHABET": "0123456789ABCDEFGHJKMNPQRSTVWXYZ",
@@ -11843,6 +11843,84 @@
     "l4"
    ],
    "expect": "not_recording"
+  },
+  {
+   "fn": "recordRefusal",
+   "note": "a take still waiting after the room left Record",
+   "args": [
+    {
+     "v": 1,
+     "code": "ABC123",
+     "kind": "adult",
+     "script_id": "gut-1",
+     "script_revision": "r1",
+     "production_id": null,
+     "class_id": null,
+     "mode": "read",
+     "cursor": "l1",
+     "cursor_gen": 0,
+     "generation": 1,
+     "owner": "host",
+     "leader": "host",
+     "locked": false,
+     "read_open": false,
+     "owner_name": null,
+     "claims": {
+      "role:LUCY": "ann",
+      "role:TOM": "host"
+     },
+     "seats": [],
+     "assignments": [],
+     "done": [],
+     "ended": false,
+     "created_at": 1763500000000,
+     "touched_at": 1763500000000,
+     "recorded": true
+    },
+    [
+     [
+      "l1",
+      "directions"
+     ],
+     [
+      "l2",
+      "role:LUCY"
+     ],
+     [
+      "l3",
+      "role:TOM"
+     ],
+     [
+      "l4",
+      "role:LUCY"
+     ],
+     [
+      "l5",
+      "sound"
+     ],
+     [
+      "l6",
+      "role:TOM"
+     ],
+     [
+      "l7",
+      "role:NURSE"
+     ],
+     [
+      "l8",
+      "role:LUCY"
+     ]
+    ],
+    {
+     "id": "ann",
+     "role": "reader",
+     "seat": null,
+     "joined_at": 1763500001000,
+     "seen_at": 1763500001000
+    },
+    "l4"
+   ],
+   "expect": null
   },
   {
    "fn": "recordRefusal",
