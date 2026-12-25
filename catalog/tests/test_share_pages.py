@@ -121,7 +121,19 @@ def run(control=None):
                 {"part": "A", "name": "Pat"}, {"part": "B", "name": ""}, {"part": "C", "name": "Pat"}, {"part": "D", "name": "Sam"}]},
             {"id": "pid2", "script_id": "s", "title": "Silent", "credits": [{"part": "A", "name": ""}]},
             {"id": "a/b", "script_id": "s", "title": "Slash", "credits": []}]}
-        S.build_plays(site, "https://eardrama.org", fin)
+        urls = []
+        S.build(web, site, "https://eardrama.org", urls)
+        S.build_plays(site, "https://eardrama.org", fin, urls)
+        S.write_discovery(site, "https://eardrama.org", urls)
+        parts = re.findall(r"<loc>https://eardrama.org/([^<]+)</loc>", open(os.path.join(site, "sitemap.xml")).read())
+        listed = [u for f in parts for u in re.findall("<loc>([^<]+)</loc>", open(os.path.join(site, f)).read())]
+        check("sitemap: every served page, once; no forward, tombstone, or unwritten id",
+              len(listed) == len(set(listed)) == c["series"] + c["episodes"] + 2
+              and "https://eardrama.org/episode/free%7C1949-02-02" in listed
+              and "https://eardrama.org/drama/pid1" in listed
+              and not any(x in u for u in listed for x in ("old-id", "gone", "oldfree", "weird", "a%2Fb")), str(listed))
+        check("robots names the sitemap",
+              "Sitemap: https://eardrama.org/sitemap.xml" in open(os.path.join(site, "robots.txt")).read())
         dp = read(site, "drama", "pid1")
         check("drama page: title escaped, from data", "<title>The &lt;Pilot&gt; | Ear Drama</title>" in dp, dp[:200])
         check("drama page: credits are the chosen names, each once", 'content="Performed by Pat, Sam"' in dp)

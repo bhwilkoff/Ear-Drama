@@ -8,7 +8,8 @@ served series and episode gets `series/{key}/index.html` / `episode/{id}/index.h
 carrying its card (title, description, Open Graph, Twitter, canonical) from the
 web projection's data only, and a script that hands a person to the web app.
 An aliased id (contract section 3.5) forwards to its successor; a tombstoned id
-says it is no longer served. A path this does not write stays with 404.html.
+says it is no longer served. A path this does not write stays with 404.html. The served pages
+and the hand-written ones go into sitemap.xml, beside robots.txt.
 
 An og:image is written only when the portrait's own record carries no credit
 line (a license that needs credit sets `credit`, contract section 3.3a): the
@@ -22,6 +23,7 @@ import sys
 import urllib.parse
 
 IMAGE_WIDTH = 1200
+SITE_PAGES = ("press", "support", "schools", "privacy", "security", "takedown", "credits")
 
 
 def load(web, rel, default=None):
@@ -84,7 +86,9 @@ def write(site, kind, name, text):
         f.write(text)
 
 
-def build(web, site, origin):
+def build(web, site, origin, urls=None):
+    """Writes the pages; `urls` collects the served ones (not forwards or tombstones) for the sitemap."""
+    urls = [] if urls is None else urls
     origin = origin.rstrip("/")
     q = lambda s: urllib.parse.quote(s, safe="")
     genres = (load(web, "manifest.json", {}) or {}).get("genreNames", {})
@@ -127,6 +131,7 @@ def build(web, site, origin):
             f"{s['name']} | Ear Drama", ", ".join(b for b in bits if b), url("series", key), free_image(s["art"]),
             f"/?series={q(key)}",
             f'<p><a href="/?series={q(key)}">{html.escape(s["name"])} on Ear Drama</a></p>'))
+        urls.append(url("series", key))
         counts["series"] += 1
     for old, new in sorted(s_alias.items()):
         forward("series", old, new, "series")
@@ -152,6 +157,7 @@ def build(web, site, origin):
             write(site, "episode", eid, page(
                 f"{title} | Ear Drama", desc, url("episode", eid), free_image(art), f"/?item={q(eid)}",
                 f'<p><a href="/?item={q(eid)}">{html.escape(title)} on Ear Drama</a></p>'))
+            urls.append(url("episode", eid))
             counts["episodes"] += 1
     return counts
 
@@ -167,7 +173,7 @@ def performers(credits):
     return seen
 
 
-def build_plays(site, origin, finished):
+def build_plays(site, origin, finished, urls=None):
     """`/invite` and `/drama/{pid}`. An invite's token rides the fragment, which no bot is sent, so
     its card says only what every invitation is; a finished drama's card is its title and the names
     its performers chose, from the Worker's /finished answer."""
@@ -189,8 +195,38 @@ def build_plays(site, origin, finished):
         write(site, "drama", pid, page(f"{p['title']} | Ear Drama", desc, f"{origin}/drama/{q(pid)}", None,
                                        f"/?drama={q(pid)}",
                                        f'<p><a href="/?drama={q(pid)}">{html.escape(p["title"])} on Ear Drama</a></p>'))
+        if urls is not None:
+            urls.append(f"{origin}/drama/{q(pid)}")
         n += 1
     return n
+
+
+SITEMAP_LIMIT = 50000  # the sitemap protocol's ceiling for one file
+
+
+def write_discovery(site, origin, urls):
+    """robots.txt, and sitemap.xml as the index of as many files as the URLs need."""
+    origin = origin.rstrip("/")
+    head = '<?xml version="1.0" encoding="UTF-8"?>\n'
+    ns = 'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"'
+    names = []
+    for n, start in enumerate(range(0, len(urls), SITEMAP_LIMIT), 1):
+        body = "".join(f"<url><loc>{html.escape(u)}</loc></url>\n" for u in urls[start:start + SITEMAP_LIMIT])
+        names.append(f"sitemap-{n}.xml")
+        with open(os.path.join(site, names[-1]), "w", encoding="utf-8") as f:
+            f.write(f"{head}<urlset {ns}>\n{body}</urlset>\n")
+    index = "".join(f"<sitemap><loc>{origin}/{name}</loc></sitemap>\n" for name in names)
+    with open(os.path.join(site, "sitemap.xml"), "w", encoding="utf-8") as f:
+        f.write(f"{head}<sitemapindex {ns}>\n{index}</sitemapindex>\n")
+    with open(os.path.join(site, "robots.txt"), "w", encoding="utf-8") as f:
+        f.write(f"User-agent: *\nAllow: /\n\nSitemap: {origin}/sitemap.xml\n")
+
+
+def site_pages(site, origin):
+    """The home page and every hand-written page a search should find."""
+    origin = origin.rstrip("/")
+    return [f"{origin}/"] + [f"{origin}/{d}/" for d in SITE_PAGES
+                             if os.path.isfile(os.path.join(site, d, "index.html"))]
 
 
 def main():
@@ -204,7 +240,8 @@ def main():
     if not origin:
         cname = os.path.join(os.path.dirname(__file__), "..", "..", "CNAME")
         origin = "https://" + open(cname).read().strip()
-    c = build(a.web, a.site, origin)
+    urls = site_pages(a.site, origin)
+    c = build(a.web, a.site, origin, urls)
     finished = None
     if a.finished and os.path.exists(a.finished):
         try:
@@ -212,7 +249,8 @@ def main():
                 finished = json.load(f)
         except ValueError:
             print("::warning::the finished listing is not JSON; no drama pages", file=sys.stderr)
-    dramas = build_plays(a.site, origin, finished)
+    dramas = build_plays(a.site, origin, finished, urls)
+    write_discovery(a.site, origin, urls)
     files = nbytes = 0
     for kind in ("series", "episode", "drama", "invite"):
         for root, _, fs in os.walk(os.path.join(a.site, kind)):
