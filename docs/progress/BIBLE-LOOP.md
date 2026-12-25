@@ -139,7 +139,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
   take gives too quiet, a normal one and a quiet sound cue give nothing.
 - **Platforms:** all that record, and the class seat. **Owner ruling:** no.
 
-**B5. Distance is something you do. M. After B2.** *State: built, not yet released*
+**B5. Distance is something you do. M. After B2.** *State: built, 1.3.20*
 - **A person notices:** "(off)" and "(within)" in a speech look like a performance cue, not a stray word.
   On my own line the studio adds what to do: "Step back."
 - **Craft:** C1, [voice §1.1](../bible/02-voice.md#11-one-microphone-many-actors).
@@ -159,7 +159,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
   above, "(Without looking up.)" giving nothing, and "off" inside a longer direction giving nothing.
 - **Platforms:** all that record. **Owner ruling:** no. The mix effect is question 1.
 
-**B6. Credits, on the page and in the file. M.** *State: building*
+**B6. Credits, on the page and in the file. M.** *State: built, 1.3.20*
 - **A person notices:** a finished ear drama lists its author, its parts in the order they first speak,
   and who made the sound. A copy sent to a friend shows the title and names in any music player.
 - **Craft:** C15, [writing §1.5](../bible/04-writing-directing.md#15-roles-and-credits).

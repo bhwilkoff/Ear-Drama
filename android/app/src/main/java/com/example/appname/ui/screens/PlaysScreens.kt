@@ -9,6 +9,8 @@ import android.content.Context
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
+import com.example.appname.plays.Credits
+import com.example.appname.plays.Mp4Tags
 import com.example.appname.plays.mixFileName
 import com.example.appname.data.EpisodeRow
 import androidx.activity.result.contract.ActivityResultContracts
@@ -862,18 +864,21 @@ internal fun ListenThrough(production: Production, script: PlayScript, shared: S
         null
     }
 
-    /** The mix under the name it leaves with (Decision 100): a copy in the share folder, named by [mixFileName]. */
-    fun named(file: File): File {
+    /** The mix under the name it leaves with (Decision 100): a copy in the share folder, named by [mixFileName], carrying the credits (§2.14 rule 11). */
+    suspend fun named(file: File): File = withContext(Dispatchers.IO) {
         val dir = File(context.cacheDir, "share").apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() }
-        return File(dir, mixFileName(production.title, "m4a")).also { file.copyTo(it, overwrite = true) }
+        val copy = File(dir, mixFileName(production.title, "m4a")).also { file.copyTo(it, overwrite = true) }
+        val classOnly = Credits.isClass(production, plays.store.share(production.id), container.sharing.records.value[production.id]?.classId)
+        Mp4Tags.tag(copy, Credits.of(production, script, classOnly))
+        copy
     }
 
     val saveCopy = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/mp4")) { uri ->
         if (uri != null) scope.launch {
             mixing = true
             try {
-                val file = render(false, MixUse.Save)
+                val file = render(false, MixUse.Save)?.let { named(it) }
                 if (file != null) withContext(Dispatchers.IO) { (context.contentResolver.openOutputStream(uri) ?: throw java.io.IOException("no stream")).use { out -> file.inputStream().use { it.copyTo(out) } } }
                 error = null
                 failedUse = null

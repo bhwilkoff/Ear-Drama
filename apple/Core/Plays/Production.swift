@@ -91,6 +91,8 @@ nonisolated struct Production: Codable, Identifiable, Equatable, Sendable {
     /// class room writes, and the take ids still waiting to be sent to the room's receiver.
     var room: String?
     var roomPid: String?
+    /// The room's kind, `adult` or `class`; a room production without one is treated as a class's (PLAYS-DESIGN §2.14 rule 11).
+    var roomKind: String?
     var roomOutbox: [String]?
     /// The sound board's cues placed against lines (B32 §5.1); absent from the record until a sound is placed.
     var sound: SoundBlock?

@@ -1190,7 +1190,7 @@ const PlaysUI = (() => {
     });
   }
   function sharedListen(rec, local, script, pid, me, rerender, lead = true) {
-    const box = listenThrough(store.production(local.id), script, rerender, { lead });
+    const box = listenThrough(store.production(local.id), script, rerender, { lead, classOnly: !!rec.class_id });
     const own = S.ownState(rec, me);
     // Every line is taken but this device lacks some of the takes: the file is made where they are (Decision 100).
     if (rec.director !== me && C.speechLineIDs(script).every((l) => S.mergedChosen(store.production(local.id), script, rec, me)[l])
@@ -1372,7 +1372,7 @@ const PlaysUI = (() => {
    * labeled (ListenThrough); then the rendered mix plays, hearing it to the end
    * without seeking ahead finishes the play, and Export is offered.
    */
-  function listenThrough(p, script, rerender, { lead = true } = {}) {
+  function listenThrough(p, script, rerender, { lead = true, classOnly = false } = {}) {
     const box = h.el('section', { class: 'block listen', 'aria-label': 'Listen through' });
     const along = h.el('a', { class: 'btn btn-ghost read-along', href: `?read=${encodeURIComponent(p.scriptID || script.id)}&production=${encodeURIComponent(p.id)}&along=1` }, 'Read along');
     if (!C.isComplete(p, script)) {
@@ -1382,7 +1382,8 @@ const PlaysUI = (() => {
     }
     box.classList.add('pl-recorded');
     box.setAttribute('aria-label', 'Recorded');
-    const from = C.fingerprint(p);
+    // The names go into the file, so a changed one remakes it.
+    const from = `${C.fingerprint(p)}|${C.creditsOf(p, script, { classOnly }).comment}`;
     const status = h.el('p', { class: 'caption', role: 'status' });
     const bar = h.el('progress', { class: 'pl-mixing', max: '1', value: '0', 'aria-label': 'Mixing', hidden: true });
     const slot = h.el('div', { class: 'listen-slot' });
@@ -1405,7 +1406,7 @@ const PlaysUI = (() => {
     async function fileOf(without) {
       if (mixed && mixed.id === p.id && mixed.from === from && !without) return mixed.file;
       const opts = await soundOpts(without);
-      const file = await store.mixFile(p.id, LiveAudio.offlineContext, { ...opts, onProgress: (d, t) => { bar.value = d / t; } });
+      const file = await store.mixFile(p.id, LiveAudio.offlineContext, { ...opts, classOnly, onProgress: (d, t) => { bar.value = d / t; } });
       if (!without) mixed = { id: p.id, from, file };
       return file;
     }
@@ -1724,9 +1725,17 @@ const PlaysUI = (() => {
     await draw();
   }
 
+  /** The author's row, from the script's record. */
+  function authorRow(script) {
+    const { author, attributed } = C.authorCredit(script);
+    if (!author) return null;
+    return h.el('li', { class: 'cast-row' }, h.el('div', { class: 'cast-main' },
+      h.el('span', { class: 'body-strong' }, attributed ? 'Attributed to' : 'Author'), h.el('span', { class: 'caption' }, author)));
+  }
+
   /** The cast as a bill: each part, the name its performer chose, a play control for a part with takes. */
-  function billRows(script, parts, play) {
-    return h.el('ul', { class: 'cast-list', 'aria-label': 'Cast' }, parts.map(pt => {
+  function billRows(script, parts, play, head = null) {
+    return h.el('ul', { class: 'cast-list', 'aria-label': 'Cast' }, head, parts.map(pt => {
       const who = pt.name || null;
       return h.el('li', { class: 'cast-row' },
         script ? face(script, pt.part, { who, size: 'sm' }) : null,
@@ -1819,7 +1828,7 @@ const PlaysUI = (() => {
     }).catch((err) => { console.error(err); waiting(); });
     body.replaceChildren(...[board, acts,
       d.credits && d.credits.length ? h.el('section', { class: 'block', 'aria-labelledby': 'bill-h' },
-        h.el('h2', { class: 'section-header', id: 'bill-h' }, 'Cast'), billRows(script, d.credits)) : null,
+        h.el('h2', { class: 'section-header', id: 'bill-h' }, 'Credits'), billRows(script, C.pageCredits(d.credits), null, script ? authorRow(script) : null)) : null,
       d.archive_url ? h.el('p', { class: 'caption' }, h.el('a', { href: d.archive_url, target: '_blank', rel: 'noopener' }, 'View on archive.org')) : null,
       script ? rightsLine(script) : null].filter(Boolean));
     heading.hidden = true;

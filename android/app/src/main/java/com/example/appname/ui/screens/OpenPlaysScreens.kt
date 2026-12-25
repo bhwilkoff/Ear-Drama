@@ -650,6 +650,7 @@ fun DramaScreen(id: String, onBack: () -> Unit, onReadAlong: (FinishedPlay, List
                     },
                     onReadAlong = plan?.let { { onReadAlong(play, it) } },
                     panel = if (LocalIsTelevision.current && heard != null) script?.let { s -> { ReadAlongPanel(s, heard, false) } } else null,
+                    script = script,
                 )
             }
         }
@@ -666,9 +667,10 @@ fun DramaContent(
     onPlayLines: (List<ReadAlong.DramaFile>) -> Unit = {},
     onReadAlong: (() -> Unit)? = null,
     panel: (@Composable () -> Unit)? = null,
+    script: com.example.appname.plays.PlayScript? = null,
 ) {
     val uri = LocalUriHandler.current
-    val named = play.credits.filter { it.name.isNotBlank() }
+    val named = OpenPlaysView.pageCredits(play.credits).filter { it.name.isNotBlank() }
     val list = androidx.compose.foundation.lazy.rememberLazyListState()
     // The head board fills a TV's first screen; with the panel up, Listen leads and the panel sits whole under it.
     LaunchedEffect(panel != null) { if (panel != null) list.animateScrollToItem(1) }
@@ -728,6 +730,14 @@ fun DramaContent(
         }
         if (named.isNotEmpty()) {
             item(key = "credits-h") { SectionHeader("Credits") }
+            if (script != null && script.authorLine.isNotEmpty()) {
+                item(key = "credits-author") {
+                    ListItem(
+                        headlineContent = { Text(script.authorLine) },
+                        supportingContent = { Text(if (script.isAttributed) "Attributed to" else "Author") },
+                    )
+                }
+            }
             items(named.size, key = { "c:$it" }) { i ->
                 val c = named[i]
                 ListItem(

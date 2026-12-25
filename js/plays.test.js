@@ -386,6 +386,31 @@ test('mixFileName follows the golden cases (Decision 100, PLAYS-DESIGN 2.14 item
   eq(golden.cases.filter((c) => C.mixFileName(c.title, c.ext) !== c.want).map((c) => c.name), [], 'every case');
 });
 
+test('creditsOf follows the golden cases (PLAYS-DESIGN 2.14 rule 11)', () => {
+  const golden = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'catalog', 'tests', 'golden', 'credits.json'), 'utf8'));
+  ok(golden.cases.length >= 7, 'cases read');
+  for (const c of golden.cases) {
+    const p = {
+      title: c.script.title, scriptID: c.script.id, chosen: c.chosen,
+      parts: Object.fromEntries(Object.entries(c.performers).map(([id, performer]) => [id, { status: 'done', performer }])),
+      takes: c.takes.map((t) => ({ id: t.id, lineID: t.line, part: t.cue ? C.SOUND : C.linePart(c.script.lines.find((l) => l.id === t.line)), bleed: t.bleed, cue: t.cue })),
+      sound: { slots: c.takes.filter((t) => t.cue).map((t) => ({ id: t.cue, line: t.line, silent: false, sounds: [{ src: { take: t.id } }] })) },
+    };
+    const got = C.creditsOf(p, c.script, { classOnly: c.class });
+    eq({ title: got.title, parts: got.parts.map((x) => [x.part, x.name]), sound: got.sound, artist: got.artist, comment: got.comment }, c.want, c.name);
+  }
+});
+
+test('a class production is a class room, a seat or the Worker class record, never an adult room (PLAYS-DESIGN 2.14 rule 11)', () => {
+  eq([C.classPlay({ room: 'AB', roomKind: 'class' }), C.classPlay({ room: 'AB' }), C.classPlay({}, { seat: { label: 'Sam' } }), C.classPlay({}, null, { class_id: 'k' }),
+    C.classPlay({ room: 'AB', roomKind: 'adult' }), C.classPlay({}, { pid: 'x' })], [true, true, true, true, false, false], 'which are a class\'s');
+});
+
+test('a published drama lists its parts as they first speak, Sound last', () => {
+  const c = (part) => ({ part, name: 'x' });
+  eq(C.pageCredits([c('directions'), c('sound'), c('role:DEMEA')]).map((x) => x.part), ['directions', 'role:DEMEA', 'sound'], 'Sound moves to the end');
+});
+
 test('PlaysEncode.encode without a browser encoder hands back the WAV rung with its name and type', async () => {
   const samples = new Float32Array(480).fill(0.25);
   const seen = [];

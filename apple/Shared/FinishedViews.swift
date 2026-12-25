@@ -305,7 +305,10 @@ struct FinishedDramaScreen: View {
         if !play.credits.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.s2) {
                 SectionHead(title: "Credits") { EmptyView() }
-                ForEach(Array(play.credits.enumerated()), id: \.offset) { _, credit in
+                if let script, !script.authorLine.isEmpty {
+                    AuthorRow(label: script.isAttributed ? "Attributed to" : "Author", name: script.authorLine)
+                }
+                ForEach(Array(FinishedDramas.pageCredits(play.credits).enumerated()), id: \.offset) { _, credit in
                     BillRow(credit: credit, script: script)
                 }
             }
@@ -341,6 +344,28 @@ struct FinishedDramaScreen: View {
         #endif
     }
     #endif
+}
+
+/// The author, from the script's record.
+private struct AuthorRow: View {
+    let label: String
+    let name: String
+
+    var body: some View {
+        HStack(spacing: Spacing.s3) {
+            Text(verbatim: label)
+                .font(TypeRamp.bodyStrong)
+                .foregroundStyle(Color.brandText)
+            Spacer(minLength: Spacing.s3)
+            Text(verbatim: name)
+                .font(TypeRamp.body)
+                .foregroundStyle(Color.brandTextMuted)
+                .lineLimit(2)
+                .multilineTextAlignment(.trailing)
+        }
+        .frame(minHeight: 48)
+        .accessibilityElement(children: .combine)
+    }
 }
 
 /// A part and the name its performer chose; a part whose performer left has no name, never a made-up one.

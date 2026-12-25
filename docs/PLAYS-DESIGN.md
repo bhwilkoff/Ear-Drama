@@ -1034,6 +1034,21 @@ The owner, 2026-12-18, chose *"Recorded state + share-sized file"*. Audit: M10; 
 10. **A class.** The finished block is the teacher's device's (the receiver holds the takes, §12.5), for a class
     of any age; an under-13 class has Share and Save a copy and never Publish (§12.10 item 5).
 
+11. **The file carries its credits** (bible B6, C15; 2026-12-25). `creditsOf(production, script)`, one function
+    per platform, reads data only: the production's title; the script's authors ("Attributed to" when the record
+    says so); the parts that have a usable human take in the mix, in the order each first speaks in the
+    recorded range, stage directions included; then **Sound**, whoever performed a sound cue or a sound board
+    sound. A part heard in a device voice is not listed, and neither is a pack or own-file sound. The tags:
+    **title** the production's title; **artist** the performers' names, once each, in that order, else the
+    author's ("Attributed to {name}" when attributed); **comment** "By {author}" (or "Attributed to {author}"),
+    then "{part}: {name}" for each named part, then "Sound: {name}", joined by "; ". A field with nothing to say
+    is left out. M4A carries them as `moov/udta/meta/ilst` atoms (`©nam`, `©ART`, `©cmt`), keeping whatever else the
+    encoder wrote there (Apple's gapless count, `iTunSMPB`), Ogg as Vorbis
+    comments (`TITLE`, `ARTIST`, `COMMENT`); WAV carries none. **A class's file carries the title and author
+    only** (§12.12): a production from a class room, a seat's, or the Worker's class production names no
+    seat, and a room production whose kind was not kept counts as a class's. Cases:
+    `catalog/tests/golden/credits.json`.
+
 ### §2.15 The words (Decisions 098 and 100; binding on every platform)
 
 One name for one thing (audit A26, A41, A17, W11, W33; `learner-experience-design`, 2026-11-12 lesson). The
@@ -1903,6 +1918,10 @@ The owner's answers in §9 hold on the server, word for word:
   `licenseurl`, `mediatype` audio. A job is `queued`, then `uploading`, then
   `published` (with the item's URL) or `failed` (with the reason); the record's
   `archive` carries `status`, `url`, and `reason`.
+- **The order of credits on a finished ear drama's page** (bible B6, 2026-12-25): the author first
+  ("Author", or "Attributed to"), from the script's record; then the parts in the order they first speak
+  (the listing's order); **Sound** last. The archive.org item's `credits` field keeps the cast sheet's order.
+  Director is not listed (an open owner question).
 - **Replace or remove a published take** (P12, owner 2026-10-29). A performer
   uploads a new take for a line of theirs on the item, at the current
   consent, and the Worker overwrites that line's file; or removes it, and the

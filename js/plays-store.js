@@ -471,7 +471,8 @@ const PlayStore = (() => {
         const onProgress = opts.onProgress || null;
         const rendered = await store.renderMix(id, makeContext, { ...opts, onProgress: onProgress && ((d, t) => onProgress(d, 2 * t)) });
         const wav = C.decodeWav(await rendered.arrayBuffer());
-        const file = await PlaysEncode.encode(wav.samples, wav.sampleRate, p.title, { onProgress: onProgress && ((d, t) => onProgress(t + d, 2 * t)) });
+        const credits = C.creditsOf(p, script, { classOnly: !!opts.classOnly || C.classPlay(p, store.share(id)) });
+        const file = await PlaysEncode.encode(wav.samples, wav.sampleRate, p.title, { tags: credits, onProgress: onProgress && ((d, t) => onProgress(t + d, 2 * t)) });
         return { ...file, wav: { blob: rendered, name: C.mixFileName(p.title, 'wav'), mime: 'audio/wav', kind: 'wav' } };
       },
 

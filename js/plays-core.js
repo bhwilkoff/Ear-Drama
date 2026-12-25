@@ -454,6 +454,49 @@ const PlaysCore = (() => {
     return JSON.stringify(value);
   }
 
+  /* ---- Credits (PLAYS-DESIGN §2.14 rule 11, §11.5) ---- */
+
+  /** A class's production, whose file names no seat: a class room's or one of unknown kind, a seat's, the Worker's class record. */
+  const classPlay = (p, link = null, record = null) => !!((p.room && p.roomKind !== 'adult') || (link && link.seat) || (record && record.class_id));
+
+  /** The script's authors for a credit: the line, and whether the record only attributes it. */
+  function authorCredit(script) {
+    return { author: authorLine(script), attributed: !!(script.attributed || (script.authors || []).some(a => a && a.attributed)) };
+  }
+
+  /** A finished play's credits from data alone, and the file's tags. A part with no usable human take is not listed. */
+  function creditsOf(p, script, { classOnly = false } = {}) {
+    const cut = scoped(p, script);
+    const { author, attributed } = authorCredit(cut);
+    const nameOf = (part) => (stateOf(p, part).performer || '').trim();
+    const spoken = [], recorded = new Set(), makers = new Set();
+    for (const line of classOnly ? [] : cut.lines) {
+      const part = linePart(line);
+      const heard = !!usableTake(p, line.id);
+      if (part === SOUND) { if (heard) makers.add(nameOf(SOUND)); continue; }
+      if (!spoken.includes(part)) spoken.push(part);
+      if (heard) recorded.add(part);
+    }
+    const ids = new Set(classOnly ? [] : cut.lines.map(l => l.id));
+    for (const slot of (p.sound && Array.isArray(p.sound.slots) ? p.sound.slots : [])) {
+      if (slot.silent || !ids.has(slot.line)) continue;
+      for (const s of slot.sounds || []) {
+        const t = s.src && s.src.take ? takeById(p, s.src.take) : null;
+        if (t) makers.add(nameOf(t.part));
+      }
+    }
+    const parts = spoken.filter(id => recorded.has(id)).map(id => ({ part: id, name: nameOf(id) }));
+    const sound = [...makers].filter(Boolean);
+    const by = author && attributed ? `Attributed to ${author}` : author;
+    const names = [...new Set([...parts.map(x => x.name), ...sound].filter(Boolean))];
+    const comment = [by && (attributed ? by : `By ${by}`), ...parts.filter(x => x.name).map(x => `${partTitle(x.part)}: ${x.name}`),
+      sound.length ? `Sound: ${sound.join(', ')}` : ''].filter(Boolean).join('; ');
+    return { title: p.title, author, attributed, parts, sound, artist: names.join(', ') || by, comment };
+  }
+
+  /** A published drama's credits in the page's order: as listed (order of first speech), Sound last. */
+  const pageCredits = (credits) => [...(credits || []).filter(c => c.part !== SOUND), ...(credits || []).filter(c => c.part === SOUND)];
+
   /* ---- The relay (PLAYS-DESIGN §2.13, Decision 098) ----
      Parts in any order, the largest open part suggested first (`next`), never forced (C7).
      Any number of parts are held at once; a part is done by `settle` alone, when its last
@@ -1419,7 +1462,7 @@ const PlaysCore = (() => {
     linesFor, speechLineIDs, castParts,
     PRODUCTION_FORMAT, now, rangeSpan, scoped, wholeOf, rangeDrifted, dropRange, rangeTitle, sameRange, migrateProduction, productionTooNew,
     newProduction, isEmptyProduction, limitHolders, secondNeedsAccount, madeHereLeads, stateOf, takeById, chosenTake, usableTake, takesFor, addTake, choose, unusedTakes, soundTakeIDs, discardUnused, deleteTake,
-    fingerprint, mixFileName, stableStringify,
+    fingerprint, mixFileName, stableStringify, classPlay, authorCredit, creditsOf, pageCredits,
     Refusal, order, next, settle, take, putDown, leaveSilent, missingLines, missingSpeech, needsRetake, isComplete,
     cueLines, sectionLevel, sectionTitle, actKey, sectionsOf, contentsOf, placeOf, lineText, fold, searchScript,
     lineIndexesOf, nextLineOf, openSpeakingParts, refusalText, listenPlan, runPlan, discardRun, PART_HUES, partHue, MODES, lengthLine, authorFacts, lifeYears,

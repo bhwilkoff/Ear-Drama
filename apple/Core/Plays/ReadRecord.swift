@@ -105,6 +105,7 @@ final class ReadRoomRecorder {
         var made = try store.create(script)
         made.room = code
         made.roomPid = link.snapshot?.productionID
+        made.roomKind = link.snapshot?.kind
         made.roomOutbox = []
         try store.save(made)
         localID = made.id

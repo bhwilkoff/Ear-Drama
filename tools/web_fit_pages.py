@@ -120,7 +120,7 @@ def item_routes():
             ('person-face', f"?person={q(face[VF['id']])}&mute=1", last(face[VF['name']]), '.g-head-hero .g-shaped img, .g-head-hero svg.lb', W, {}),
             ('person-label', '?person=fixture:mae&mute=1', 'Wells', '.g-head-hero svg.lb', W, person_fixture('fixture:mae')),
             ('play', f"?play={q(play['id'])}&mute=1", r'Parts', '.g-head-hero', W, {}),
-            ('drama', '?drama=d0&mute=1', r'Cast', '.g-head-hero svg.lb', W, drama)]
+            ('drama', '?drama=d0&mute=1', r'Credits', '.g-head-hero svg.lb', W, drama)]
 
 
 STUB = r"""(() => {

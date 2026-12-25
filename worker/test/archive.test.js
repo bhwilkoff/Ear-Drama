@@ -8,6 +8,7 @@ import { createExecutionContext, createScheduledController, waitOnExecutionConte
 import worker from "../src/index.js";
 import { call, env, installProviderKeys, ownerOp, signIn } from "./helpers.js";
 import { castOf, catalog, consent, flac, newTakeId, wav } from "./plays-helpers.js";
+import { fakeLibrary, fixturePlay } from "./library-helpers.js";
 import { castParts, isSpeaking, linesOf } from "../src/plays-relay.js";
 import MANIFEST from "../src/castable-manifest.json";
 import { DELETED_PERSON } from "../src/plays.js";
@@ -207,6 +208,52 @@ async function published(label) {
   fake.requests.length = 0;
   return t;
 }
+
+describe("who made the sound is credited only with their consent (PLAYS-DESIGN §2.14 rule 11, bible B6)", () => {
+  // No bundled script has a sound cue, so this one is a fixture play in the published library.
+  const cued = fixturePlay({
+    lines: [
+      { id: "L0001", kind: "speech", role: "ANNA", source: "Who is there." },
+      { id: "L0002", kind: "sound", source: "SOUND: A KNOCK." },
+    ],
+  });
+  const cuedCast = castOf(cued);
+  const soundLine = linesOf(cuedCast, "sound")[0];
+
+  it("refuses to publish, and lists nothing, until the Sound performer agrees", async () => {
+    const library = fakeLibrary();
+    await library.put(cued);
+    installProviderKeys({ extra: async (url, init) => (await library.handle(url, init)) || fake.handle(url, init) });
+    const director = await person("sound-dir");
+    const cy = await person("sound-cy");
+    const r = await call("POST", "/v1/plays/productions", {
+      token: director.access_token,
+      body: { script_id: cued.id, script_revision: cued.revision, cast: cuedCast.map(([id, part]) => ({ id, part })), display_name: "Pat" },
+    });
+    expect(r.status).toBe(201);
+    const p = await r.json();
+    await env.DB.prepare("INSERT INTO play_members (production_id, user_id, display_name, joined_at) VALUES (?1, ?2, 'Cy', ?3)")
+      .bind(p.id, cy.user_id, Date.now() + 1)
+      .run();
+    for (const [line, part] of cuedCast) if (isSpeaking(part)) await seedTake(p.id, director.user_id, line, part);
+    for (const { id } of castParts(cuedCast)) if (id !== "sound") await setPart(p.id, id, isSpeaking(id) ? "done" : "silent", director.user_id);
+    await seedTake(p.id, cy.user_id, soundLine, "sound");
+    await setPart(p.id, "sound", "done", cy.user_id);
+    expect((await consent(director, p.id)).status).toBe(204);
+
+    const refused = await publish(director, p.id);
+    expect(refused.status).toBe(409);
+    expect((await refused.json()).error).toBe("consent_missing");
+    expect((await call("GET", `/v1/plays/finished/${p.id}`)).status).toBe(404);
+
+    expect((await consent(cy, p.id)).status).toBe(204);
+    expect((await publish(director, p.id)).status).toBe(201);
+    await runArchive(ia, Date.now(), 1000);
+    for (const res of await sendAll(director, p.id)) expect(res.status, await res.clone().text()).toBe(200);
+    const listed = await (await call("GET", `/v1/plays/finished/${p.id}`)).json();
+    expect(listed.credits).toContainEqual({ part: "sound", name: "Cy" });
+  });
+});
 
 const herLines = () => linesOf(cast, herPart);
 

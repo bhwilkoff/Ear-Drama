@@ -47,14 +47,22 @@ extension ProductionStore {
     }
 
     /// The mix as a person receives it (§2.14 rule 6): a copy named by `mixFileName` in a folder of its own, so the
-    /// share sheet and the save panel carry the play's name, never `mix.m4a`.
-    func namedMixCopy(_ id: String, of url: URL) throws -> URL {
-        let title = production(id)?.title ?? ""
+    /// share sheet and the save panel carry the play's name, never `mix.m4a`. The copy carries the credits (rule 11);
+    /// `classID` is the Worker's class record's, when the production has one.
+    func namedMixCopy(_ id: String, of url: URL, classID: String? = nil) throws -> URL {
+        let production = production(id)
+        let title = production?.title ?? ""
         let folder = FileManager.default.temporaryDirectory.appending(path: "mix-\(id)", directoryHint: .isDirectory)
         try? FileManager.default.removeItem(at: folder)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let copy = folder.appending(path: mixFileName(title, "m4a"))
         try FileManager.default.copyItem(at: url, to: copy)
+        if let production, let script = script(for: production) {
+            let credits = Credits.of(production, script: script,
+                                     classOnly: Credits.isClass(production, share: share(id), classID: classID))
+            let tagged = try MP4Tags.tagged(Data(contentsOf: copy), title: credits.title, artist: credits.artist, comment: credits.comment)
+            try tagged.write(to: copy, options: .atomic)
+        }
         return copy
     }
 }
