@@ -610,7 +610,11 @@ def main():
             if w in (375, 1440): shot('more')
             ev("[...document.querySelectorAll('dialog[open] .btn')].find(b => b.textContent === 'Leave out everything above').click()")
             settle()
-            if 'A line there has a take.' not in (ev("(document.querySelector('dialog[open]') || {}).innerText") or ''): bad('everything above, with a take in it, is left out')
+            if 'A line there has a take.' not in (ev("(document.querySelector('dialog[open]') || {}).innerText") or ''):
+                # Seen once on CI (2026-12-25) and not since, even throttled: say what the page had to go on.
+                held = ev(f"OwnScripts.shared().takes('{sid}').then(t => JSON.stringify(t))", True)
+                left = ev("[...document.querySelectorAll('dialog[open]')].map(d => d.innerText.slice(-120)).join(' | ')")
+                bad(f'everything above, with a take in it, is left out (take on {taken}, stored takes now {held}, line {lk} of {lines}, open dialog {left!r})')
             ev("[...document.querySelectorAll('dialog[open] .btn')].find(b => b.textContent === 'Leave out everything below').click()")
             settle()
             if int(ev("document.querySelectorAll('.os-list [role=listitem]').length")) != 20: bad('Leave out everything below left the lines')
