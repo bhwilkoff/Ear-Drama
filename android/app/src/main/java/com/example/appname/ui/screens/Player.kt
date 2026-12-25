@@ -81,6 +81,8 @@ import com.example.appname.together.RoomStatus
 import com.example.appname.data.EpisodeRow
 import com.example.appname.data.Transcript
 import com.example.appname.data.labelItem
+import com.example.appname.data.backer
+import com.example.appname.data.hourET
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import com.example.appname.navigation.SiteLinks
@@ -205,6 +207,7 @@ fun PlayerSheet(
     val hasTranscript by rememberCatalogQuery(episode?.id) { db ->
         episode?.let { db.episodeDetail(it.id)?.transcriptUrl } != null
     }
+    val broadcast by rememberCatalogQuery(episode?.id) { db -> episode?.let { db.episodeDetail(it.id) } }
     // Decision 069: the episode's face, else the series', else its typographic card.
     val face by rememberCatalogQuery(episode?.id) { db ->
         episode?.let { db.episodeDetail(it.id)?.face ?: it.seriesFace }
@@ -274,7 +277,10 @@ fun PlayerSheet(
                     episode.seriesName,
                     onClick = { onOpenSeries(episode.seriesKey) },
                 )
-                EventLine(listOf(formatAirDate(episode.airDate), episode.network))
+                // The episode page's facts (bible B12): date, hour, network, sponsor or Sustaining.
+                val airDate = formatAirDate(episode.airDate)
+                val facts = (broadcast as? Loadable.Ready)?.value
+                EventLine(listOf(airDate, airDate?.let { hourET(facts?.airTime) }, episode.network, facts?.let { backer(it.sponsor, it.sustaining) }))
             }
             val live = LocalAppContainer.current.live
             val liveDay by live.day.collectAsState()

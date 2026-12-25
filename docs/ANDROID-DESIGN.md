@@ -455,6 +455,11 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   the sponsor shows only where the catalog carries the contract's
   `sponsor` column (probed, as Apple does; the pipeline computes it). Share is the top bar's action
   (§4.12).
+- **§4.4c A broadcast was a night** (bible B12; WEB-DESIGN §6.4d2; phone and TV). The facts line is date,
+  hour, network, sponsor or "Sustaining", length (`episodeFacts`), and the hour always says **ET**.
+  Audition and Rehearsal join each copy's labels (Versions, or the one copy's notes). Broadcast history
+  is a list item after About on the series page that expands like Recordings, closed, absent when
+  empty. Now Playing's line reads date, hour, network, sponsor or Sustaining.
 - **§4.5b Search lists the shows first** (H3, I100, I033; the web's rule, merged 2026-12-20). With words in the field the series
   matches split by `isShow` (five episodes or more, `SHOW_MIN`): **Series** holds the shows, then **Single recordings** holds the rest,
   three rows under a show and eight when no show matched, then **People**: eight rows, each section behind a "Show more" that adds

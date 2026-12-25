@@ -274,7 +274,7 @@ struct PlayerSheet_iOS: View {
                         .buttonStyle(.plain)
                         .accessibilityLabel("Show: \(item.episode.seriesName)")
                         .accessibilityIdentifier("now-playing-series-link")
-                        EventLine(facts: [AirDate.display(item.episode.airDate), item.episode.network])
+                        EventLine(facts: Grammar.nowPlayingFacts(item.episode))
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 } else {

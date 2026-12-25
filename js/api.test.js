@@ -876,6 +876,21 @@ test('stale tab: past the last slot refetches the stations once, and dropCatalog
 
 // --- RUNNER ----------------------------------------------------------
 
+// MEASURES (feature): a listener sees the date, the hour in ET, the network, and who paid, the same on every platform
+// IF RED (2): fix before merging; an episode page would state the night wrongly
+// SEEN RED: js/api.js: `'AM' : 'PM'} ET` -> `'AM' : 'PM'}`
+test('broadcast facts hold to catalog/tests/golden/broadcast_facts.json (bible B12); an older row names no hour', () => {
+  const g = JSON.parse(require('node:fs').readFileSync(__dirname + '/../catalog/tests/golden/broadcast_facts.json', 'utf-8'));
+  for (const c of g.facts) {
+    assertEq(JSON.stringify(API.episodeFacts(c, c.date, c.length)), JSON.stringify(c.want), c.name);
+  }
+  for (const c of g.history) assertEq(API.runLine(c.run), c.want, c.name);
+  for (const c of g.kinds) assertEq(API.kindLine(c.kind), c.want, `kind ${c.kind}`);
+  assertEq(API.recordingFacts({ variant: 'AFRS' }, false, null, { AFRS: 'Armed Forces Radio rebroadcast' }, 'Partial', true, 'audition'),
+           'Audition \u00b7 Armed Forces Radio rebroadcast', 'the kind joins the copy labels');
+  assertEq(JSON.stringify(API.episodeFacts({ network: 'CBS' }, 'May 25, 1943', '30 min')), JSON.stringify(['May 25, 1943', 'CBS', '30 min']), 'control: a catalog without the fields');
+});
+
 async function run() {
   let passed = 0, failed = 0;
   for (const { name, fn } of tests) {

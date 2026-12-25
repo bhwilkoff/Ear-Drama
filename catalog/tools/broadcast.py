@@ -60,11 +60,21 @@ def load(db):
         name = NW.canonical_network(net)
         run = (start, end if end and FULL_DATE.match(end) else None, tuple(weekdays(day)), clock(time), name,
                NW.NON_US_NAMES.get(name) is None and country == "USA",
-               length if isinstance(length, int) and 0 < length <= 180 else None, (sponsor or "").strip() or None)
+               length if isinstance(length, int) and 0 < length <= 180 else None, SP.corrected(key, (sponsor or "").strip()) or None)
         out.setdefault(key, set()).add(run)
     keys = ("start", "end", "days", "time", "network", "us", "minutes", "sponsor")
     return {k: [dict(zip(keys, r)) for r in sorted(v, key=lambda r: tuple("" if x is None else str(x) for x in r))]
             for k, v in out.items()}
+
+
+def hour(run, runs):
+    """The run's hour, or None where the source's AM or PM cannot be trusted. OTRRpedia types "8:00 AM"
+    for evening runs (The War of the Worlds, 1938-10-30), so a morning hour beside an evening run of the
+    same series, or one before 6 AM, is no hour at all."""
+    t = run["time"]
+    if not t or t < "06:00" or (t < "12:00" and any((r["time"] or "") >= "17:00" for r in runs)):
+        return None
+    return t
 
 
 def covering(runs, date):
@@ -92,7 +102,8 @@ def episode_facts(runs, sponsor_runs, series_key, air_date, network, titles):
         return none
     if network and NW.fold_network(network, air_date) != NW.fold_network(run["network"], air_date):
         return none
-    minutes = run["minutes"] if run["time"] else None
+    time = hour(run, runs)
+    minutes = run["minutes"] if time else None
     sustaining = None
     if run["sponsor"] and run["sponsor"].lower() == "sustained":
         named = [s for _a, _b, _x, s in sponsor_runs.get(series_key, ()) if s and s.lower() not in SP.NOT_SPONSORS]
@@ -100,7 +111,7 @@ def episode_facts(runs, sponsor_runs, series_key, air_date, network, titles):
         if not SP.sponsor_for(sponsor_runs, series_key, air_date) and \
                 not any(" " + SP._words(s) + " " in t for s in named if SP._words(s) for t in words):
             sustaining = 1
-    return run["time"], minutes, sustaining
+    return time, minutes, sustaining
 
 
 def _backer(run, sponsor_runs):
@@ -124,11 +135,12 @@ def series_runs(runs, sponsor_runs, dates=None):
     another production)."""
     out = []
     for r in runs:
-        if not (r["us"] and r["network"] in NATIONAL and r["days"] and r["time"]):
+        time = hour(r, runs)
+        if not (r["us"] and r["network"] in NATIONAL and r["days"] and time):
             continue
         if dates is not None and not any(covering([r], d) for d in dates):
             continue
-        row = {"start": r["start"], "end": r["end"], "days": list(r["days"]), "time": r["time"],
+        row = {"start": r["start"], "end": r["end"], "days": list(r["days"]), "time": time,
                "network": r["network"], **_backer(r, sponsor_runs)}
         if row not in out:
             out.append(row)

@@ -35,6 +35,8 @@ concurrency:
 jobs:
   runner:
     uses: bhwilkoff/UniversalAppTemplate/.github/workflows/reusable-apple-runner.yml@main
+    with:
+      local: true   # macOS unit tests, no simulator or secret: the owner's Mac runs them while it is lent
 
   once:
     uses: bhwilkoff/UniversalAppTemplate/.github/workflows/reusable-apple-once.yml@main
@@ -43,9 +45,9 @@ jobs:
     needs: [runner, once]
     if: ${{ !cancelled() && needs.runner.result == 'success' && needs.once.outputs.build != 'false' }}
     runs-on: ${{ needs.runner.outputs.label }}
-    # Building every mutant takes about 80 minutes (53 of 56 were done at 75, December 24, 2026), so the runs
-    # that do get longer.
-    timeout-minutes: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 150 || 75 }}
+    # Building every mutant takes about 80 minutes (53 of 56 were done at 75, December 24, 2026). One plain
+    # number: mac-runner cannot read a formula, and would leave the run on GitHub.
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v5
       - uses: bhwilkoff/UniversalAppTemplate/.github/actions/select-xcode@main

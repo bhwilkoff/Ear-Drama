@@ -163,6 +163,20 @@ data class SeasonRow(val season: String?, val episodes: Int)
 data class SeriesPage(
     val series: SeriesRow,
     val seasons: List<SeasonRow>,
+    /** Broadcast history, oldest first (`series.runs`, §3.1a); empty when the catalog has none. */
+    val runs: List<BroadcastRun> = emptyList(),
+)
+
+/** One row of `series.runs` (contract §3.1a): a run on a national network. */
+@kotlinx.serialization.Serializable
+data class BroadcastRun(
+    val start: String,
+    val end: String? = null,
+    val days: List<String>,
+    val time: String,
+    val network: String,
+    val sponsor: String? = null,
+    val sustaining: Boolean? = null,
 )
 
 data class Credit(
@@ -212,6 +226,10 @@ data class EpisodeDetail(
     val rightsLine: String? = null,
     /** §3.1's dated sponsor, when a log gives one; a catalog without the column reads null. */
     val sponsor: String? = null,
+    /** §3.1a, null or false for a catalog that predates them: the hour ("20:00", Eastern), no sponsor, "audition" or "rehearsal". */
+    val airTime: String? = null,
+    val sustaining: Boolean = false,
+    val recordingKind: String? = null,
     /** The episode's face, a person credited in it (§3.3a), or null. */
     val star: String? = null,
     /** A castable script this episode can be recorded from (§3.1, Decision 068), or null. */

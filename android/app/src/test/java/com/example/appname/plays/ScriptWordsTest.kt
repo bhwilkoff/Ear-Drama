@@ -9,6 +9,8 @@ import org.junit.Test
 
 /** Words (bible B8), over the golden every stack runs. */
 class ScriptWordsTest {
+    private val lenient = Json { ignoreUnknownKeys = true }
+
     @Serializable
     private data class Golden(val words: List<Word>, val cases: List<Case>, val selections: List<Selection>, val selections_use: List<String>) {
         @Serializable data class Word(val id: String, val forms: List<String>, val kinds: List<String>? = null, val opens: Boolean = false)
@@ -22,7 +24,7 @@ class ScriptWordsTest {
     // IF RED (2): hold the merge; a word would be listed for the wrong script, or "exit" in dialogue would be taught as a stage direction
     // SEEN RED: android/app/src/main/java/com/example/appname/plays/CraftWords.kt: `if (piece !is LinePart.Say) cues` -> `cues`
     @Test fun theGoldenCases() {
-        val g = Json { ignoreUnknownKeys = true }.decodeFromString(Golden.serializer(), File("../../catalog/tests/golden/script_words.json").readText())
+        val g = lenient.decodeFromString(Golden.serializer(), File("../../catalog/tests/golden/script_words.json").readText())
         val all = CraftWords(
             listOf(CraftWords.Book("b", "", "", 0)), emptyList(),
             g.words.map { CraftWords.Word(it.id, it.id, it.forms, "b", "", "", "", it.kinds, it.opens) },

@@ -1,0 +1,34 @@
+{
+  "about": "The night a broadcast aired (bible B12): every client's facts line, broadcast history rows and recording kind word. Web js/api.test.js, Apple BroadcastFactsTests, Android BroadcastFactsTest.",
+  "facts": [
+    {"name": "all facts in order", "date": "Tuesday, May 25, 1943", "airTime": "20:00", "network": "CBS", "sponsor": null, "sustaining": true, "length": "29:30", "season": null, "title": "Sorry, Wrong Number", "num": null,
+     "want": ["Tuesday, May 25, 1943", "8:00 PM ET", "CBS", "Sustaining", "29:30"]},
+    {"name": "a sponsor takes Sustaining's place", "date": "Monday, June 7, 1943", "airTime": "21:30", "network": "NBC", "sponsor": "Roma Wines", "sustaining": false, "length": null, "season": "1943", "title": "T", "num": 4,
+     "want": ["Monday, June 7, 1943", "9:30 PM ET", "NBC", "Roma Wines", "Season 1943", "No. 4"]},
+    {"name": "no time and no backer leave no gap", "date": "Tuesday, May 25, 1943", "airTime": null, "network": "CBS", "sponsor": null, "sustaining": false, "length": "29:30", "season": null, "title": "T", "num": null,
+     "want": ["Tuesday, May 25, 1943", "CBS", "29:30"]},
+    {"name": "noon and midnight", "date": "Sunday, May 2, 1943", "airTime": "12:00", "network": null, "sponsor": null, "sustaining": false, "length": null, "season": null, "title": "T", "num": null,
+     "want": ["Sunday, May 2, 1943", "12:00 PM ET"]},
+    {"name": "after midnight", "date": "Sunday, May 2, 1943", "airTime": "00:15", "network": null, "sponsor": null, "sustaining": false, "length": null, "season": null, "title": "T", "num": null,
+     "want": ["Sunday, May 2, 1943", "12:15 AM ET"]},
+    {"name": "an undated episode has no hour", "date": null, "airTime": "20:00", "network": "CBS", "sponsor": null, "sustaining": false, "length": null, "season": null, "title": "T", "num": null,
+     "want": ["Undated", "CBS"]}
+  ],
+  "history": [
+    {"name": "years, one day, sponsor", "run": {"start": "1943-01-07", "end": "1947-06-26", "days": ["Th"], "time": "20:00", "network": "CBS", "sponsor": "Roma Wines"},
+     "want": "1943 to 1947 \u00b7 CBS \u00b7 Thursdays, 8:00 PM ET \u00b7 Roma Wines"},
+    {"name": "one year, sustaining", "run": {"start": "1942-06-17", "end": "1942-09-30", "days": ["W"], "time": "21:30", "network": "CBS", "sustaining": true},
+     "want": "1942 \u00b7 CBS \u00b7 Wednesdays, 9:30 PM ET \u00b7 Sustaining"},
+    {"name": "five days in a row, no end, no backer", "run": {"start": "1935-04-01", "end": null, "days": ["M", "Tu", "W", "Th", "F"], "time": "19:00", "network": "NBC Blue"},
+     "want": "1935 \u00b7 NBC Blue \u00b7 Mondays to Fridays, 7:00 PM ET"},
+    {"name": "two days", "run": {"start": "1932-05-02", "end": "1932-10-26", "days": ["M", "W"], "time": "21:30", "network": "NBC"},
+     "want": "1932 \u00b7 NBC \u00b7 Mondays and Wednesdays, 9:30 PM ET"},
+    {"name": "three days apart", "run": {"start": "1942-05-04", "end": "1942-10-30", "days": ["M", "W", "F"], "time": "18:00", "network": "ABC"},
+     "want": "1942 \u00b7 ABC \u00b7 Mondays, Wednesdays, and Fridays, 6:00 PM ET"}
+  ],
+  "kinds": [
+    {"kind": "audition", "want": "Audition"},
+    {"kind": "rehearsal", "want": "Rehearsal"},
+    {"kind": null, "want": null}
+  ]
+}

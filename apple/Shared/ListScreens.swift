@@ -785,6 +785,10 @@ struct SeriesScreen: View {
                 SeriesAboutBlock(about: about)
                     .frame(maxWidth: 720, alignment: .leading)
             }
+            if !page.runs.isEmpty {
+                BroadcastHistory(runs: page.runs)
+                    .frame(maxWidth: 720, alignment: .leading)
+            }
             if !gallery(page).isEmpty { SeriesGallery(pictures: gallery(page)) }
             ForEach(page.seasons) { season in
                 WideSection(title: season.season ?? "Undated") {
@@ -824,6 +828,12 @@ struct SeriesScreen: View {
                     .listRowBackground(Color.clear)
                 if let about = page.about {
                     SeriesAboutBlock(about: about)
+                        .listRowInsets(EdgeInsets(top: 0, leading: Spacing.s4, bottom: Spacing.s2, trailing: Spacing.s4))
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                }
+                if !page.runs.isEmpty {
+                    BroadcastHistory(runs: page.runs)
                         .listRowInsets(EdgeInsets(top: 0, leading: Spacing.s4, bottom: Spacing.s2, trailing: Spacing.s4))
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
@@ -922,7 +932,8 @@ struct EpisodeScreen: View {
             PageSection {
                 ItemHeadBoard(kicker: ItemKicker.show(episode.seriesName, key: episode.seriesKey),
                               name: ItemLead.episodeTitle(episode), genre: genre, label: episode.labelItem(series: show),
-                              facts: Grammar.episodeFacts(date: episode.airDate.map { AirDate.display($0) }, network: episode.network, sponsor: detail.sponsor,
+                              facts: Grammar.episodeFacts(date: episode.airDate.map { AirDate.display($0) }, airTime: episode.broadcast?.airTime,
+                                                          network: episode.network, sponsor: episode.broadcast?.backer ?? detail.sponsor,
                                                           length: episode.durationText, season: episode.season,
                                                           title: episode.title, number: episode.number),
                               first: show?.firstDate, last: show?.lastDate, years: show?.yearCounts,
@@ -1081,6 +1092,15 @@ struct EpisodeScreen: View {
                         }
                     }
                     .accessibilityIdentifier("recordings-disclosure")
+                }
+            }
+
+            // A single copy has no Versions list to carry Audition or Rehearsal, so it is said here.
+            if detail.recordings.count == 1, let kind = Grammar.kindLine(detail.recordings.first?.kind) {
+                PageSection {
+                    Text(verbatim: kind)
+                        .font(TypeRamp.caption)
+                        .foregroundStyle(Color.brandTextMuted)
                 }
             }
 

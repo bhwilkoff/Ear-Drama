@@ -20,6 +20,8 @@ nonisolated final class CatalogDatabase: @unchecked Sendable {
     let path: String
     private let handle: OpaquePointer
     private let hasSponsor: Bool
+    private let hasBroadcast: Bool
+    private let hasRuns: Bool
     private let hasNoRecommend: Bool
     /// Contract §3.3: the pipeline's A-to-Z key; a catalog published before it sorts by `name`.
     private let hasSortName: Bool
@@ -79,6 +81,10 @@ nonisolated final class CatalogDatabase: @unchecked Sendable {
         let scriptID = Self.columnExists(h, table: "episodes", column: "script_id") ? "e.script_id" : "NULL"
         scriptLinkColumnsSQL = "\(scriptURL), \(scriptSource), \(scriptID)"
         hasSponsor = Self.columnExists(h, table: "episodes", column: "sponsor")
+        hasBroadcast = ["air_time", "sustaining", "recording_kind"].allSatisfy {
+            Self.columnExists(h, table: "episodes", column: $0)
+        }
+        hasRuns = Self.columnExists(h, table: "series", column: "runs")
         hasNoRecommend = Self.columnExists(h, table: "episodes", column: "no_recommend")
         hasSortName = Self.columnExists(h, table: "series", column: "sort_name")
         hasDownloads = Self.columnExists(h, table: "series", column: "downloads")
@@ -374,7 +380,9 @@ nonisolated final class CatalogDatabase: @unchecked Sendable {
                 SeriesAbout(text: $0.text(0), source: $0.text(1), url: $0.text(2))
             }.first ?? nil
         }
-        return SeriesPage(series: series, seasons: groups, about: about)
+        let runs = hasRuns ? rows("SELECT runs FROM series WHERE key = ?", [.text(series.key)]) { $0.text(0) }
+            .first.flatMap { $0 }.flatMap { try? JSONDecoder().decode([BroadcastRun].self, from: Data($0.utf8)) } ?? [] : []
+        return SeriesPage(series: series, seasons: groups, about: about, runs: runs)
     }
 
     /// Resolves a forwarded id (§3.5) so a saved position or link never breaks.
@@ -414,19 +422,22 @@ nonisolated final class CatalogDatabase: @unchecked Sendable {
         let transcriptColumn = hasTranscript ? "CASE WHEN e.has_transcript = 1 THEN e.transcript_url END" : "NULL"
         let starColumn = hasEpisodeStar ? "e.star" : "NULL"
         let scriptColumn = hasScript ? "e.script" : "NULL"
+        let broadcastColumns = hasBroadcast ? "e.air_time, e.sustaining, e.recording_kind" : "NULL, NULL, NULL"
         let found = rows("""
             SELECT \(Self.episodeColumns), \(sponsorColumn), \(loudnessColumns), \(transcriptColumn), \(starColumn),
-            \(scriptColumn), \(scriptLinkColumnsSQL)
+            \(scriptColumn), \(scriptLinkColumnsSQL), \(broadcastColumns)
             FROM episodes e JOIN series s ON s.key = e.series_key WHERE e.id = ?
-            """, [.text(id)]) { row -> (EpisodeRow, String?, String?, String?, ScriptAccess?) in
+            """, [.text(id)]) { row -> (EpisodeRow, String?, String?, String?, ScriptAccess?, String?) in
             var episode = decodeEpisode(row)
             episode.loudnessI = row.double(12)
             episode.loudnessTP = row.double(13)
             episode.transcriptURL = row.text(14).flatMap { URL(string: $0) }
             let access = ScriptAccess(scriptID: row.text(19), url: row.text(17), source: row.text(18))
-            return (episode, row.text(11), row.text(15), row.text(16), access)
+            episode.broadcast = Broadcast(airTime: row.text(20),
+                                          backer: Grammar.backer(sponsor: row.text(11), sustaining: row.int(21) == 1))
+            return (episode, row.text(11), row.text(15), row.text(16), access, row.text(22))
         }.first
-        guard let (episode, sponsor, star, script, scriptAccess) = found else { return nil }
+        guard let (episode, sponsor, star, script, scriptAccess, kind) = found else { return nil }
         let artColumns = artColumnsSQL
         let artJoin = hasArt ? "LEFT JOIN art a ON a.id = p.portrait" : ""
         let credits = rows("""
@@ -445,7 +456,7 @@ nonisolated final class CatalogDatabase: @unchecked Sendable {
             guard let raw = row.text(2), let url = URL(string: raw) else { return nil }
             return Recording(rank: row.int(0) ?? 0, archiveID: row.text(1) ?? "", url: url, format: row.text(3),
                              kbps: row.int(4), lengthSeconds: row.double(5), variant: row.text(6),
-                             partial: (row.int(7) ?? 0) != 0, label: row.text(8))
+                             partial: (row.int(7) ?? 0) != 0, label: row.text(8), kind: kind)
         }.compactMap { $0 }
         let rightsLine = RightsDisplay.shown(rights: episode.rights, basis: episode.rightsBasis, lines: rightsLines)
         return EpisodeDetail(episode: episode, sponsor: sponsor, credits: credits, recordings: recordings,

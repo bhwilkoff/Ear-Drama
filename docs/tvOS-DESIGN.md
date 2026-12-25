@@ -277,6 +277,12 @@ The only shapes; a new one needs a new rule.
   bit rate and length (never "Recording 2", never the identifier), and plays that copy in Now
   Playing. Play on the episode already loaded opens Now Playing where
   it is, never from the start (§5.4).
+- **§4.4b A broadcast was a night** (bible B12; WEB-DESIGN §6.4d2). The facts line is date, hour, network,
+  sponsor or "Sustaining" (length stays on Play), and the hour always says **ET**. Audition and
+  Rehearsal join each copy's labels in Versions; with one copy the word stands above the rights line.
+  tvOS has no disclosure, so Broadcast history stands open after About, its own focus section, each
+  row a focus stop; absent when empty. Now Playing's facts are date, hour, network, sponsor or
+  Sustaining.
 - **§4.5 Search's results** (the words typed, §4.2; prompt "Titles, people, spoken words") are the shows first, then a Single recordings shelf (series of fewer than five episodes; no More row, the shelf scrolls; H3), then People (§4.11), every person found, then "Aired {date}" when
   the query names an air date, then episodes, then **Automatic
   transcript**: each row the episode row plus the line where the words

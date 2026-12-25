@@ -18,6 +18,8 @@ import kotlinx.serialization.json.jsonArray
  * loaded whole: each verb decodes only the rows its screen shows, and only
  * Detail reads `detail_json`. Every filter clause lives here and nowhere else.
  */
+private val RUNS_JSON = Json { ignoreUnknownKeys = true }
+
 class CatalogDatabase internal constructor(private val connection: SQLiteConnection) {
 
     private val mutex = Mutex()
@@ -47,6 +49,15 @@ class CatalogDatabase internal constructor(private val connection: SQLiteConnect
     private val hasSponsor: Boolean by lazy {
         "sponsor" in queryRaw("PRAGMA table_info(episodes)") { it.getText(1) }
     }
+
+    /** §3.1a's three episode columns, added together; an older catalog has none. */
+    private val hasBroadcast: Boolean by lazy {
+        val cols = queryRaw("PRAGMA table_info(episodes)") { it.getText(1) }
+        "air_time" in cols && "sustaining" in cols && "recording_kind" in cols
+    }
+
+    /** `series.runs` (§3.1a), Broadcast history. */
+    private val hasRuns: Boolean by lazy { hasColumn("series", "runs") }
 
     /** `recordings.label`, a clean collection or uploader name; an older catalog has none. */
     private val hasRecordingLabel: Boolean by lazy { hasColumn("recordings", "label") }
@@ -429,7 +440,10 @@ class CatalogDatabase internal constructor(private val connection: SQLiteConnect
                 "GROUP BY season ORDER BY season IS NULL, season",
             listOf(series.key),
         ) { SeasonRow(it.textOrNull(0), it.getLong(1).toInt()) }
-        SeriesPage(series, seasons)
+        val runs = if (!hasRuns) emptyList() else
+            queryRaw("SELECT runs FROM series WHERE key = ?", listOf(series.key)) { it.textOrNull(0) }.firstOrNull()
+                ?.let { runCatching { RUNS_JSON.decodeFromString<List<BroadcastRun>>(it) }.getOrNull() }.orEmpty()
+        SeriesPage(series, seasons, runs)
     }
 
     /** One season of a series page, oldest first (R1). A null [season] is the undated episodes. */
@@ -555,9 +569,10 @@ class CatalogDatabase internal constructor(private val connection: SQLiteConnect
         val star = if (hasEpisodeStar) "e.star" else "NULL"
         val script = if (hasScript) "e.script" else "NULL"
         val scriptUrl = if (hasScriptUrl) "e.script_url, e.script_source" else "NULL, NULL"
+        val broadcast = if (hasBroadcast) "e.air_time, e.sustaining, e.recording_kind" else "NULL, NULL, NULL"
         val head = queryRaw(
             "SELECT $EPISODE_COLUMNS, e.rights, e.rights_basis, e.network, e.no_recommend, e.detail_json, " +
-                "$loudness, $transcript, $sponsor, $star, $script, $scriptUrl$EPISODE_FROM WHERE e.id = ?",
+                "$loudness, $transcript, $sponsor, $star, $script, $scriptUrl, $broadcast$EPISODE_FROM WHERE e.id = ?",
             listOf(resolved),
         ) { st ->
             EpisodeDetail(
@@ -577,6 +592,9 @@ class CatalogDatabase internal constructor(private val connection: SQLiteConnect
                 script = st.textOrNull(19),
                 scriptUrl = st.textOrNull(20),
                 scriptSource = st.textOrNull(21),
+                airTime = st.textOrNull(22),
+                sustaining = !st.isNull(23) && st.getLong(23) == 1L,
+                recordingKind = st.textOrNull(24),
             )
         }.firstOrNull() ?: return@read null
         val artJoin = if (hasArt) " LEFT JOIN art a ON a.id = p.portrait" else ""
