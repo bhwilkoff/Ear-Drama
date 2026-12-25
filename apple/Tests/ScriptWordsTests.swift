@@ -1,6 +1,5 @@
 import Foundation
 import Testing
-@testable import EarDrama
 
 // MARK: - Words (bible B8), over the golden every stack runs
 
