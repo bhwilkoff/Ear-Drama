@@ -2266,6 +2266,13 @@
         about.license ? `, ${about.license}` : null));
   }
 
+  /** Broadcast history (WEB-DESIGN §6.4d): one closed disclosure after About; nothing when the series has no run. */
+  function historyBlock(runs) {
+    if (!Array.isArray(runs) || !runs.length) return null;
+    return el('details', { class: 'booklet history' }, el('summary', {}, 'Broadcast history'),
+      el('ul', { class: 'history-rows' }, ...runs.map(r => el('li', { class: 'body' }, API.runLine(r)))));
+  }
+
   function renderShow(r) {
     const body = $('show-body');
     const scope = r.p.get('season');
@@ -2325,7 +2332,7 @@
       const lead = API.seriesLead(s);
       const head = headBoard({ series: s, hero: true, picture: lead, kicker: genreLink ? [genreLink] : null, name: s.name,
         facts: API.showFacts(s, years(s.first, s.last), plural(s.episodes.length, 'episode', 'episodes')), first: s.first, last: s.last, years: s.years });
-      body.append(...[head, heroCredit(head, lead), el('div', { class: 'actions actions-one' }, playBtn, followBtn, shareBtn), aboutBlock(s.about), galleryStrip(s, lead)].filter(Boolean));
+      body.append(...[head, heroCredit(head, lead), el('div', { class: 'actions actions-one' }, playBtn, followBtn, shareBtn), aboutBlock(s.about), historyBlock(s.runs), galleryStrip(s, lead)].filter(Boolean));
       if (scopes.length > 2) body.append(seg);
       body.append(countLine, listBox);
       drawEpisodes(scope || '');
@@ -2474,7 +2481,7 @@
         // A copy is named from data (rec.label, when the catalog publishes one), else by position;
         // the archive.org identifier is never text, only the link target.
         const label = API.recordingLabel(rec, i, fmtLength(rec.length));
-        const facts2 = API.recordingFacts(rec, i === 0, fmtLength(rec.length), m.variantLines, m.partialLine, !!API.recordingNamed(rec));
+        const facts2 = API.recordingFacts(rec, i === 0, fmtLength(rec.length), m.variantLines, m.partialLine, !!API.recordingNamed(rec), d.recordingKind);
         const input = el('input', { type: 'radio', name: 'version', value: String(i), checked: i === 0,
                                     id: `ver-${i}` });
         input.addEventListener('change', () => {
@@ -3398,7 +3405,9 @@
     if (kind === 'load' || kind === 'error' || kind === 'state' || kind === 'sleep-fired') {
       $('mini-title').textContent = epTitle(cur);
       $('np-title').textContent = epTitle(cur);
-      const line = eventLine([cur.seriesName, factDate(cur.date) || 'Undated', cur.network], 'caption tabular');
+      const b = broadcast && broadcast.id === cur.id ? broadcast.d : null;
+      const line = eventLine([cur.seriesName, factDate(cur.date) || 'Undated', b && cur.date ? API.hourET(b.airTime) : null, cur.network,
+                              b ? b.sponsor || (b.sustaining ? 'Sustaining' : null) : null], 'caption tabular');
       const first = line && line.firstChild;
       if (first && cur.seriesName) {
         first.replaceChildren(el('a', { class: 'np-series', href: `?series=${encodeURIComponent(cur.series || '')}` }, cur.seriesName), '\u00a0\u00b7');
@@ -3413,7 +3422,7 @@
       $('mini-meta').classList.toggle('is-error', !!err);
       if (err && kind === 'error') announce(errText);
     }
-    if (kind === 'load') { paintTranscriptLink(cur); paintPlayerArt(cur); paintMiniWindow(cur); paintPlayerPeople(cur); }
+    if (kind === 'load') { paintTranscriptLink(cur); paintPlayerArt(cur); paintMiniWindow(cur); paintPlayerPeople(cur); paintBroadcast(cur); }
     paintQueueVerb(cur);
     if (!seeking) {
       seekEl.max = String(Math.floor(d));
@@ -3452,6 +3461,15 @@
     if (story) $('np-story').setAttribute('aria-label', `Next story: ${epTitle(story)}`);
     if (kind === 'sleep-fired') announce('Sleep timer ended.');
     if (kind === 'load') radioResolve(); else radioPaint(kind);
+  }
+  /** The hour and who paid, read once from the episode's own row, then the line is drawn again. */
+  let broadcast = null;
+  function paintBroadcast(cur) {
+    API.episodeDetail(cur.id).then(d => {
+      if (!d || !Player.current || Player.current.id !== cur.id) return;
+      broadcast = { id: cur.id, d };
+      paintPlayer('state');
+    }).catch(() => {});
   }
   Player.onChange(paintPlayer);
   Player.onChange(paintPlayButtons);

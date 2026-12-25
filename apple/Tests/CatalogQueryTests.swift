@@ -88,6 +88,17 @@ enum Fixture {
         return try block("SCHEMA") + block("INDEXES")
     }
 
+    /// Runs more SQL on a built fixture, before a `CatalogDatabase` opens it.
+    static func run(_ url: URL, _ sql: String) throws {
+        var h: OpaquePointer?
+        try #require(sqlite3_open(url.path, &h) == SQLITE_OK)
+        defer { sqlite3_close(h) }
+        var err: UnsafeMutablePointer<CChar>?
+        guard sqlite3_exec(h, sql, nil, nil, &err) == SQLITE_OK else {
+            throw FixtureError("\(err.map { String(cString: $0) } ?? "") in \(sql)")
+        }
+    }
+
     /// Builds a fixture database; `rightsLines` nil leaves the meta key out.
     static func make(rightsLines: [String: String]? = RightsDisplay.contract,
                      clearNoRecommend: Bool = false, dropLoudness: Bool = false,

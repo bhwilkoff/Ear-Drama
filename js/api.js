@@ -392,9 +392,9 @@ const API = (() => {
   }
   /** The line under the name: "Best copy · 128 kbps · 29 min". `length` arrives formatted. A copy whose
       name already is its kbps and length (`named` false) does not say them twice. */
-  function recordingFacts(rec, isBest, length, variantLines, partialLine, named = true) {
+  function recordingFacts(rec, isBest, length, variantLines, partialLine, named = true, kind = null) {
     return [isBest ? 'Best copy' : null, named && rec.kbps ? `${rec.kbps} kbps` : null, named ? length : null,
-            (variantLines && variantLines[rec.variant]) || rec.variant || null, rec.partial ? partialLine : null]
+            kindLine(kind), (variantLines && variantLines[rec.variant]) || rec.variant || null, rec.partial ? partialLine : null]
       .filter(Boolean).join(' · ');
   }
 
@@ -417,13 +417,38 @@ const API = (() => {
     return [dates || 'Undated', s.network, s.star ? `with ${s.star}` : null, count].filter(x => x && String(x).trim());
   }
 
-  /** The facts of an episode's event line: its date (or Undated), network, sponsor, length, season,
-      and its number when the title does not already say it. `date` and `length` arrive formatted. */
+  /** A run's or an episode's published hour ("20:00", always Eastern: contract §3.1a) as "8:00 PM ET", or null. */
+  function hourET(t) {
+    const m = /^(\d\d):(\d\d)$/.exec(t || '');
+    return m ? `${+m[1] % 12 || 12}:${m[2]} ${+m[1] < 12 ? 'AM' : 'PM'} ET` : null;
+  }
+  /** The facts of an episode's event line: its date (or Undated), hour, network, sponsor or "Sustaining",
+      length, season, and its number when the title does not already say it. `date` and `length` arrive
+      formatted. A catalog older than the hour and `sustaining` names neither. */
   function episodeFacts(d, date, length) {
-    return [date || 'Undated', d.network, d.sponsor, length, d.season ? `Season ${d.season}` : null,
+    return [date || 'Undated', date ? hourET(d.airTime) : null, d.network, d.sponsor || (d.sustaining ? 'Sustaining' : null),
+            length, d.season ? `Season ${d.season}` : null,
             d.title && d.num !== null && d.num !== undefined ? `No. ${d.num}` : null]
       .filter(x => x !== null && x !== undefined && String(x).trim() !== '');
   }
+  const RUN_DAYS = ['M', 'Tu', 'W', 'Th', 'F', 'Sa', 'Su'];
+  const DAY_NAMES = ['Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays', 'Sundays'];
+  function dayPhrase(days) {
+    const at = RUN_DAYS.map((d, i) => ((days || []).includes(d) ? i : -1)).filter(i => i >= 0);
+    const names = at.map(i => DAY_NAMES[i]);
+    if (names.length < 3) return names.join(' and ');
+    if (at[at.length - 1] - at[0] === at.length - 1) return `${names[0]} to ${names[names.length - 1]}`;
+    return `${names.slice(0, -1).join(', ')}, and ${names[names.length - 1]}`;
+  }
+  /** One row of a show's Broadcast history (`series.runs`): years, network, day and hour, who paid. */
+  function runLine(r) {
+    const from = String(r.start || '').slice(0, 4), to = String(r.end || '').slice(0, 4);
+    return [to && to !== from ? `${from} to ${to}` : from, r.network,
+            [dayPhrase(r.days), hourET(r.time)].filter(Boolean).join(', '),
+            r.sponsor || (r.sustaining ? 'Sustaining' : null)].filter(Boolean).join(' \u00b7 ');
+  }
+  /** "Audition" or "Rehearsal" (`recordingKind`), a label beside the copy's others, or null. */
+  const kindLine = (kind) => ({ audition: 'Audition', rehearsal: 'Rehearsal' })[kind] || null;
 
   /* ---- Home and Browse (WEB-DESIGN §6.4c): the rules every platform mirrors ---- */
 
@@ -2099,7 +2124,7 @@ const API = (() => {
     rooms, read, plays, isOffline, offlineLine,
     DataError, dataBase, getJSON, fnv1a, shardOf, tokens, termFile, rowsOf, byDownloads, artOf, artURL, ART_STEPS, wideAspect, artAspect, artShape, cropRect, cropBlobURL,
     monogram, blockSize, nameStep, headNameStep, windowFill, eventParts, RUN_AXIS, runSpan, runBars, undatedBare, azLetter, azLetters, gradeOf, SHOW_MIN, isShow, partitionShows, decadesOf, networksOf, filterActive, browseFilter, episodeKept, sortSeries, genreOrder, dayYears, nightShows, decadeField, fieldSide, pathQuery, shareLink,
-    dropCatalog, manifest, seriesIndex, leadPicture, artRow, galleryOf, seriesLead, playLead, onAirOf, episodeFacts, mediumDate, titleDates, looksLikeIdentifier, recordingLabel, recordingNamed, safeLink, aboutParagraphs, aboutLink, showFacts, recordingFacts, listen, thisDay, onThisDay, episodesByIds, sameDay, listenShelves, homeShelves, homeShows, resumeCard, resumeLeft, uploadTagged, placeholderTitle, LENGTH_BANDS, seriesPage, episodeDetail, showPlayTarget, arcOf,
+    dropCatalog, manifest, seriesIndex, leadPicture, artRow, galleryOf, seriesLead, playLead, onAirOf, episodeFacts, hourET, runLine, kindLine, mediumDate, titleDates, looksLikeIdentifier, recordingLabel, recordingNamed, safeLink, aboutParagraphs, aboutLink, showFacts, recordingFacts, listen, thisDay, onThisDay, episodesByIds, sameDay, listenShelves, homeShelves, homeShows, resumeCard, resumeLeft, uploadTagged, placeholderTitle, LENGTH_BANDS, seriesPage, episodeDetail, showPlayTarget, arcOf,
     forwarding, forwardingOf,
     searchSeries, searchEpisodeNumbers, searchDocs, rightsLine,
     personPage, lifeYears, personGroups, searchPeople, voices,

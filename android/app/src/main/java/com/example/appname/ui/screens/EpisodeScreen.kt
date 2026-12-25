@@ -46,6 +46,7 @@ import com.example.appname.data.RecordingLabel
 import com.example.appname.data.SeriesRow
 import com.example.appname.data.Transcript
 import com.example.appname.data.episodeFacts
+import com.example.appname.data.kindLine
 import com.example.appname.data.leadPicture
 import com.example.appname.data.onAirOf
 import com.example.appname.navigation.SiteLinks
@@ -175,12 +176,12 @@ fun EpisodeScreen(
                         }
                         if (recordingsOpen) {
                             items(d.recordings, key = { "r${it.rank}" }) { rec ->
-                                VersionItem(rec, onPlay = { container.playback.play(row, url = rec.url) })
+                                VersionItem(rec, d.recordingKind, onPlay = { container.playback.play(row, url = rec.url) })
                             }
                         }
                     } else {
                         d.recordings.firstOrNull()?.let { rec ->
-                            val notes = recordingNotes(rec)
+                            val notes = recordingNotes(rec, d.recordingKind)
                             if (notes.isNotEmpty()) {
                                 item(key = "only-copy") {
                                     Meta(notes.joinToString(" · "), Modifier.padding(horizontal = Spacing.S4.dp))
@@ -231,7 +232,7 @@ fun LazyListScope.episodeHead(
                 genre = genre,
                 label = row.labelItem(series),
                 kicker = { ink -> ShowKicker(row.seriesName, ink) { onOpenSeries(row.seriesKey) } },
-                facts = episodeFacts(d.network, d.sponsor, row.season, row.title, row.num, formatAirDateLong(row.airDate), formatLength(row.lengthSeconds)),
+                facts = episodeFacts(d.network, d.sponsor, row.season, row.title, row.num, formatAirDateLong(row.airDate), formatLength(row.lengthSeconds), d.airTime, d.sustaining),
                 first = series?.firstDate ?: row.seriesFirst,
                 last = series?.lastDate ?: row.seriesLast,
                 years = series?.yearCounts,
@@ -309,14 +310,14 @@ fun LazyListScope.episodeHead(
     }
 }
 
-private fun recordingNotes(rec: Recording): List<String> =
-    listOfNotNull(DisplayVocabulary.variantLine(rec.variant), DisplayVocabulary.PARTIAL.takeIf { rec.partial })
+private fun recordingNotes(rec: Recording, kind: String?): List<String> =
+    listOfNotNull(kindLine(kind), DisplayVocabulary.variantLine(rec.variant), DisplayVocabulary.PARTIAL.takeIf { rec.partial })
 
 @Composable
-private fun VersionItem(rec: Recording, onPlay: () -> Unit) {
+private fun VersionItem(rec: Recording, kind: String?, onPlay: () -> Unit) {
     val length = formatLength(rec.lengthSeconds)
     val title = RecordingLabel.title(rec, length)
-    val facts = RecordingLabel.facts(rec, rec.rank == 0, length, recordingNotes(rec))
+    val facts = RecordingLabel.facts(rec, rec.rank == 0, length, recordingNotes(rec, kind))
     ListItem(
         headlineContent = { Text(title) },
         supportingContent = facts.ifEmpty { null }?.let { { Text(it) } },

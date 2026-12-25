@@ -190,6 +190,12 @@ rehearsal, dress rehearsal; "show", "program" or a number may follow) alone insi
 off by a dash. "The Audition", a bare "Audition", and "Jane Rehearses" may be the story and give
 nothing. Recording `variant` is not read.
 
+**The hour is Eastern, and its AM or PM is checked.** Measured 2026-12-25 against the Washington
+Post grids of [evenings.md](research/evenings.md), printed in Eastern time: of 205 dated episodes with
+both, 157 give the same hour and 21 more are within 15 minutes; none is three hours early (Pacific).
+The source does mistype AM for PM, so a run gets no hour (and no history row) when it starts before
+6 AM, or in the morning while another run of the same series starts at 5 PM or later.
+
 `series.runs` holds the US national-network runs that name a day and a time. A run names its
 `sponsor` only when the field holds one name that a dated `sponsors` run confirms inside the run's
 span; "Sustained" alone gives `sustaining`; a list, "Multi" or a mix gives neither. A series that

@@ -63,6 +63,31 @@ struct SourcePageLink<Label: View>: View {
 
 /// A show's About (iOS-DESIGN §4.3): the text in paragraphs, four lines until More opens it in
 /// place, then the source line, which links to the source's page.
+#if !os(tvOS)
+/// Broadcast history after About (iOS-DESIGN §4.3): closed until opened, one row per run.
+struct BroadcastHistory: View {
+    let runs: [BroadcastRun]
+
+    var body: some View {
+        DisclosureGroup {
+            VStack(alignment: .leading, spacing: Spacing.s2) {
+                ForEach(Array(runs.enumerated()), id: \.offset) { _, run in
+                    Text(verbatim: Grammar.runLine(run))
+                        .font(TypeRamp.body)
+                        .foregroundStyle(Color.brandText)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .padding(.top, Spacing.s2)
+        } label: {
+            Text("Broadcast history").font(TypeRamp.bodyStrong)
+        }
+        .accessibilityIdentifier("broadcast-history")
+    }
+}
+#endif
+
 struct SeriesAboutBlock: View {
     let about: SeriesAbout
     @State private var expanded = false

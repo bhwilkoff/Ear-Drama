@@ -314,11 +314,59 @@ fun episodeFacts(
     num: Int?,
     date: String?,
     length: String?,
+    airTime: String? = null,
+    sustaining: Boolean = false,
 ): List<String> = listOf(
-    date ?: "Undated", network, sponsor, length,
+    date ?: "Undated", date?.let { hourET(airTime) }, network, backer(sponsor, sustaining), length,
     season?.let { "Season $it" },
     if (!title.isNullOrEmpty() && num != null) "No. $num" else null,
 ).filterNotNull().filter { it.trim().isNotEmpty() }
+
+/** Who paid: the sponsor's name, else "Sustaining" (the network paid), else nothing. */
+fun backer(sponsor: String?, sustaining: Boolean): String? =
+    sponsor?.takeIf { it.isNotEmpty() } ?: "Sustaining".takeIf { sustaining }
+
+private val HOUR = Regex("""(\d\d):(\d\d)""")
+
+/** A published hour ("20:00", always Eastern: contract §3.1a) as "8:00 PM ET", or null. */
+fun hourET(time: String?): String? {
+    val (h, m) = HOUR.matchEntire(time ?: return null)?.destructured ?: return null
+    val hour = h.toInt()
+    if (hour > 23) return null
+    return "${if (hour % 12 == 0) 12 else hour % 12}:$m ${if (hour < 12) "AM" else "PM"} ET"
+}
+
+private val RUN_DAYS = listOf("M", "Tu", "W", "Th", "F", "Sa", "Su")
+private val DAY_NAMES = listOf("Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays", "Sundays")
+
+fun dayPhrase(days: List<String>): String {
+    val at = RUN_DAYS.indices.filter { RUN_DAYS[it] in days }
+    val names = at.map { DAY_NAMES[it] }
+    return when {
+        names.size < 3 -> names.joinToString(" and ")
+        at.last() - at.first() == at.size - 1 -> "${names.first()} to ${names.last()}"
+        else -> names.dropLast(1).joinToString(", ") + ", and " + names.last()
+    }
+}
+
+/** One row of a show's Broadcast history: years, network, day and hour, who paid. */
+fun runLine(run: BroadcastRun): String {
+    val from = run.start.take(4)
+    val to = run.end.orEmpty().take(4)
+    return listOfNotNull(
+        if (to.isEmpty() || to == from) from else "$from to $to",
+        run.network,
+        listOfNotNull(dayPhrase(run.days), hourET(run.time)).filter { it.isNotEmpty() }.joinToString(", "),
+        backer(run.sponsor, run.sustaining == true),
+    ).filter { it.isNotEmpty() }.joinToString(" \u00B7 ")
+}
+
+/** The word for `recording_kind`, a label beside the copy's others, or null. */
+fun kindLine(kind: String?): String? = when (kind) {
+    "audition" -> "Audition"
+    "rehearsal" -> "Rehearsal"
+    else -> null
+}
 
 /** A person's shows as the page draws them: the years and run strip are the person's own episodes in each series. */
 object PersonShows {

@@ -288,6 +288,17 @@ check("control: kind is never read from a plot", [BR.recording_kind(t) for t in
       [None] * 8)
 check("clock", [BR.clock(t) for t in ("8:00 PM", "12:00 PM", "12:15 AM", "6:35 PM", "8 PM", None)],
       ["20:00", "12:00", "00:15", "18:35", None, None])
+# MEASURES (copy): a listener is never told an evening broadcast aired in the morning ("8:00 AM ET")
+# IF RED (2): fix before the publish
+# SEEN RED: catalog/tools/broadcast.py: `if not t or t < "06:00" or (t < "12:00" and any((r["time"] or "") >= "17:00" for r in runs)):` -> `if not t:`
+_mistyped = run(time="08:00")
+check("night: a morning hour beside the series' evening run is an AM for PM typo and gives no hour",
+      facts([_mistyped, run(start="1940-01-01", end="1940-12-31", days=("M",), time="21:00")]), (None, None, 1))
+check("night: a morning series keeps its hour", facts([run(time="09:30")])[0], "09:30")
+check("control: no network program before 6 AM", facts([run(time="05:15")])[0], None)
+check("history: an untrusted hour is no row",
+      [r["time"] for r in BR.series_runs([_mistyped, run(start="1944-01-01", end="1944-12-31", time="21:00")], [])],
+      ["21:00"])
 _sp = [("1943-01-01", "1943-12-31", False, "Roma Wines"), ("1943-01-01", "1943-12-31", False, "Multi")]
 check("history: sustaining, sponsor, and neither when mixed or stale",
       [{k: r[k] for k in ("sponsor", "sustaining") if k in r} for r in BR.series_runs(

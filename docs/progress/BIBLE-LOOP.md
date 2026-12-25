@@ -272,7 +272,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
   run gives `sustaining` and no sponsor; an episode titled "The Audition" gets no kind.
 - **Platforms:** data for all. **Owner ruling:** no.
 
-**B12. A broadcast was a night. M. After B11 publishes.** *State: open*
+**B12. A broadcast was a night. M. After B11 publishes.** *State: built, not yet released*
 - **A person notices:** "Tuesday, May 25, 1943 · 8:00 PM ET · CBS · Sustaining." A show's page has
   **Broadcast history**, one row per run.
 - **Craft:** C16, [history §1.4](../bible/01-history.md#14-who-paid-sponsored-and-sustaining).

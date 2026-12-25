@@ -207,7 +207,7 @@ struct RadioFullScreen_macOS: View {
                 Text(item.episode.displayTitle)
                     .font(TypeRamp.bodyStrong)
                     .foregroundStyle(Color.radioInk)
-                EventLine(facts: [item.episode.seriesName, AirDate.display(item.episode.airDate), item.episode.network])
+                EventLine(facts: [item.episode.seriesName] + Grammar.nowPlayingFacts(item.episode))
             }
             VStack(spacing: Spacing.s1) {
                 Scrubber()

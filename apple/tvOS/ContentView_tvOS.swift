@@ -835,6 +835,16 @@ private struct SeriesScreen_tvOS: View {
                 if let about = page.about {
                     SeriesAboutBlock_tvOS(about: about, title: series.name)
                 }
+                if !page.runs.isEmpty {
+                    // tvOS has no disclosure: the rows stand open, each a focus stop so the page scrolls to it.
+                    VStack(alignment: .leading, spacing: Spacing.s2) {
+                        Text("Broadcast history").font(TypeRamp.sectionHeader)
+                        ForEach(Array(page.runs.enumerated()), id: \.offset) { _, run in
+                            Text(verbatim: Grammar.runLine(run)).font(TypeRamp.body).focusable()
+                        }
+                    }
+                    .focusSection()
+                }
                 ForEach(page.seasons) { season in
                     TVShelf(title: season.season ?? "Undated", lazy: true) {
                         Text(verbatim: countText(season.episodes.count, "episode", "episodes")).foregroundStyle(Color.brandTextMuted)
@@ -968,8 +978,8 @@ private struct EpisodeScreen_tvOS: View {
         return ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: TV.rowGap) {
                 TVHero(kicker: episode.seriesName, title: ItemLead.episodeTitle(episode),
-                       facts: Grammar.episodeFacts(date: episode.airDate.map { AirDate.display($0) }, network: episode.network,
-                                                   sponsor: detail.sponsor, length: nil, season: episode.season,
+                       facts: Grammar.episodeFacts(date: episode.airDate.map { AirDate.display($0) }, airTime: episode.broadcast?.airTime,
+                                                   network: episode.network, sponsor: episode.broadcast?.backer ?? detail.sponsor, length: nil, season: episode.season,
                                                    title: episode.title, number: episode.number),
                        genre: genre, art: nil, pictureName: episode.seriesName, years: show?.yearCounts,
                        markYear: episode.airDate.flatMap { Int($0.prefix(4)) }, label: episode.labelItem(series: show)) {
@@ -1357,7 +1367,7 @@ private struct NowPlaying_tvOS: View {
                             .foregroundStyle(Color.radioInk)
                             .lineLimit(1)
                             .layoutPriority(1)
-                        EventLine(facts: [item.episode.seriesName, AirDate.display(item.episode.airDate), item.episode.network])
+                        EventLine(facts: [item.episode.seriesName] + Grammar.nowPlayingFacts(item.episode))
                             .lineLimit(1)
                     }
                 }
@@ -1440,7 +1450,7 @@ private struct NowPlaying_tvOS: View {
         VStack(alignment: .leading, spacing: Spacing.s6) {
             if let item = player.item {
                 TVHero(kicker: item.episode.seriesName, title: item.episode.displayTitle,
-                       facts: [AirDate.display(item.episode.airDate), item.episode.network],
+                       facts: Grammar.nowPlayingFacts(item.episode),
                        genre: item.episode.seriesGenre, art: NowPlayingArt.art(item.episode, item.face),
                        pictureName: item.episode.seriesName,
                        replacement: radioPrefs.prefs.on ? AnyView(radio) : nil) { EmptyView() }

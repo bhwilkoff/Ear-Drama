@@ -582,6 +582,12 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   `apple/Core/Store/SiteLinks.swift`; DEEP_LINKS.md), so a person
   without the app lands on the web page. A link is shared, never the
   file (§4.8).
+- **§4.4a A broadcast was a night** (bible B12; WEB-DESIGN §6.4d2 is the shared rule). The facts line is
+  date, hour, network, sponsor or "Sustaining", length; the hour always says **ET**. Audition and
+  Rehearsal join each copy's labels in Versions; with one copy, which has no Versions list, the word
+  stands as a caption above the rights line. Broadcast history is a `DisclosureGroup` after About on
+  the series page, closed, absent when empty. Now Playing and radio mode read date, hour, network,
+  sponsor or Sustaining.
 - **§4.5 Search's results** (the words typed, §4.2) are debounced, series first (in the Sort's order, §4.2), then People (§4.13, word-prefix on
   the name, most episodes first, eight), then plays (B31 §3.3, WEB-DESIGN §4.6's plays rule, `PlaySearchSections`:
   **Plays**, word prefix on the title and author; **Characters**, a role's printed name from the library's

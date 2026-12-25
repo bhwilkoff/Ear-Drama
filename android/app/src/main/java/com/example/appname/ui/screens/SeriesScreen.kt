@@ -39,7 +39,14 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.appname.data.BroadcastRun
 import com.example.appname.data.DisplayVocabulary
+import com.example.appname.data.runLine
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
 import com.example.appname.data.SeriesRow
 import com.example.appname.navigation.Route
 import com.example.appname.navigation.SiteLinks
@@ -150,7 +157,7 @@ fun SeriesScreen(key: String, onBack: () -> Unit, onOpenEpisode: (String) -> Uni
             val series = seriesPage.series
             val list = rememberLazyListState()
             // Back from an episode: the row left may be far below the first screen, so it is scrolled to before the claim.
-            val headItems = seriesHeadItems(series, seriesPage.seasons.size > 1)
+            val headItems = seriesHeadItems(series, seriesPage.seasons.size > 1, seriesPage.runs.isNotEmpty())
             // On a TV the first episode sits below the head: a lazy row that is not composed cannot take focus, and
             // focus stayed on the rail. It is scrolled to before the claim, on a first visit with the head above kept.
             val isTv = LocalIsTelevision.current
@@ -165,7 +172,7 @@ fun SeriesScreen(key: String, onBack: () -> Unit, onOpenEpisode: (String) -> Uni
                 LazyColumn(Modifier.widthIn(max = 720.dp).fillMaxSize(), state = list, contentPadding = padding) {
                     // §4.3: the web's Follow and Following; the store is the one sync carries (§2.3).
                     val on = (following as? Loadable.Ready)?.value == true
-                    seriesHead(series, on, onOpenGenre = onOpenGenre, onPlay = rows.firstOrNull()?.let { first -> { container.playback.play(first) } }) {
+                    seriesHead(series, on, seriesPage.runs, onOpenGenre = onOpenGenre, onPlay = rows.firstOrNull()?.let { first -> { container.playback.play(first) } }) {
                         haptics(Haptic.Selection)
                         scope.launch { container.user.setFollowing(seriesKey, !on) }
                     }
@@ -205,12 +212,36 @@ fun SeriesScreen(key: String, onBack: () -> Unit, onOpenEpisode: (String) -> Uni
     }
 }
 
+/** Broadcast history after About (ANDROID-DESIGN §4.3): closed until opened, one row per run. */
+@Composable
+private fun BroadcastHistory(runs: List<BroadcastRun>) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    Column {
+        ListItem(
+            headlineContent = { Text("Broadcast history", style = MaterialTheme.typography.titleMedium) },
+            trailingContent = {
+                Icon(if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = if (open) "Collapse" else "Expand")
+            },
+            modifier = Modifier.tvFocusMark().clickable(onClickLabel = if (open) "Hide the broadcast history" else "Show the broadcast history") { open = !open },
+        )
+        if (open) {
+            runs.forEach { run ->
+                Text(
+                    runLine(run),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S1.dp),
+                )
+            }
+        }
+    }
+}
+
 /** How many list items [seriesHead] and the season chips put above the episodes. */
-fun seriesHeadItems(series: SeriesRow, seasons: Boolean): Int =
-    1 + (if (series.aboutText != null) 1 else 0) + (if (ItemLead.gallery(series.gallery, series.lead).isNotEmpty()) 1 else 0) + (if (seasons) 1 else 0)
+fun seriesHeadItems(series: SeriesRow, seasons: Boolean, runs: Boolean = false): Int =
+    1 + (if (series.aboutText != null) 1 else 0) + (if (runs) 1 else 0) + (if (ItemLead.gallery(series.gallery, series.lead).isNotEmpty()) 1 else 0) + (if (seasons) 1 else 0)
 
 /** The series page down to the pictures row: the head board, its credit, the one button row, About, the gallery. */
-fun LazyListScope.seriesHead(series: SeriesRow, following: Boolean, onOpenGenre: (String) -> Unit = {}, onPlay: (() -> Unit)? = null, toggle: () -> Unit) {
+fun LazyListScope.seriesHead(series: SeriesRow, following: Boolean, runs: List<BroadcastRun> = emptyList(), onOpenGenre: (String) -> Unit = {}, onPlay: (() -> Unit)? = null, toggle: () -> Unit) {
     item(key = "head") {
         val genreKey = series.genre
         val genreName = genreKey?.let { DisplayVocabulary.genreName(it) }
@@ -255,6 +286,9 @@ fun LazyListScope.seriesHead(series: SeriesRow, following: Boolean, onOpenGenre:
     }
     if (series.aboutText != null) {
         item(key = "about") { AboutBlock(series.aboutText, series.aboutSource, series.aboutUrl) }
+    }
+    if (runs.isNotEmpty()) {
+        item(key = "history") { BroadcastHistory(runs) }
     }
     val gallery = ItemLead.gallery(series.gallery, series.lead)
     if (gallery.isNotEmpty()) {

@@ -114,7 +114,7 @@ struct RadioMode_iOS: View {
                         .font(TypeRamp.bodyStrong)
                         .foregroundStyle(Color.radioInk)
                         .lineLimit(2)
-                    EventLine(facts: [item.episode.seriesName, AirDate.display(item.episode.airDate), item.episode.network])
+                    EventLine(facts: [item.episode.seriesName] + Grammar.nowPlayingFacts(item.episode))
                 }
             }
             VStack(spacing: Spacing.s1) {
