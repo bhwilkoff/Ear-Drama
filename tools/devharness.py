@@ -241,6 +241,32 @@ def frame_darkness(path):
     return round(sum(px) / len(px), 1), round(dark * 100, 2)
 
 
+SECRET_NAME = re.compile(r"PASSWORD|PASSWD|SECRET|TOKEN|API_?KEY", re.I)
+
+
+def without_secrets(report):
+    """The report as JSON with no credential in it: a harness passes test accounts to the app as
+    launch environment, and that environment is part of the report. The value of every key named
+    like a secret is replaced, there and wherever the same text is quoted."""
+    found = set()
+
+    def walk(node):
+        if isinstance(node, dict):
+            for k, v in node.items():
+                if isinstance(v, str) and v and SECRET_NAME.search(str(k)):
+                    found.add(v)
+                walk(v)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v)
+
+    walk(report)
+    text = json.dumps(report, indent=2)
+    for value in sorted(found, key=len, reverse=True):
+        text = text.replace(json.dumps(value)[1:-1], "[not written]")
+    return text
+
+
 class Grader:
     """Collects assertions, prints them as they are decided, and writes a
     machine-comparable report.json. Harnesses that print and exit with no JSON
@@ -313,7 +339,7 @@ class Grader:
     def finish(self):
         ok = not self.failures
         self.report["result"] = "OK" if ok else "FAIL"
-        (self.outdir / "report.json").write_text(json.dumps(self.report, indent=2))
+        (self.outdir / "report.json").write_text(without_secrets(self.report))
         print(f"\nRESULT: {'OK' if ok else 'FAIL — ' + ', '.join(self.failures)}")
         print(f"report: {self.outdir}/report.json")
         return 0 if ok else 1

@@ -1,13 +1,11 @@
 # Stuck playing
 
-*Written by Claude, awaiting Ben's review.*
-
 Playing is the move that makes your thinking tangible, and it is where
 I have been stuck most often, because it is where the app, the agent,
-and the tools all meet your actual device. Five of the six stuck
+and the tools all meet your actual device. All six of the stuck
 patterns in my own record live here ([research note 01](../../research/curriculum/01-mining-bens-process.md#where-i-got-stuck-and-what-got-me-out)),
-and every one of them got better once I wrote down what I saw before
-asking for another fix.
+and what got me out was usually something written down: what I saw, a
+check, or a list the agent could read.
 
 - [The agent fixes what I cannot see](cannot-see-the-fix.md)
 - [The same bug keeps coming back](same-bug.md)

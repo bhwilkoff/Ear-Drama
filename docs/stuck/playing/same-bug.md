@@ -1,10 +1,8 @@
 # The same bug keeps coming back
 
-*Written by Claude, awaiting Ben's review.*
-
 You report a bug, the agent fixes it, you look again, and it is back, or
 a cousin of it is. On Archive Watch's worst day, the agent and I went
-back and forth over the Apple TV's focus all afternoon ("DetailView:
+back and forth over the Apple TV's focus ("DetailView:
 stop fighting the tvOS focus engine," Archive-Watch ee3ad36, April 19,
 2026), and what ended it was not one more fix.
 
@@ -46,7 +44,7 @@ and `/clear` starts the conversation fresh
 **Go deeper.** Ask the agent what the check actually tests, and what it
 would miss. A check you understand is evidence you can show someone.
 
-**Who to ask.** Your trio, after the check exists, because a partner
+**Who to ask.** Your group, after the check exists, because a partner
 playing with your app often finds the case the check missed.
 
-Stop at two, then build the check.
+After two tries, ask for the check.

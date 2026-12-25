@@ -1,7 +1,5 @@
 # I cannot get it onto someone else's device
 
-*Written by Claude, awaiting Ben's review.*
-
 The app runs for you, and the person you most want to try it cannot get
 it: they have a different phone, the store wants an account you do not
 have, or the build only exists on your computer. Stores are slow and
@@ -24,8 +22,8 @@ free, and ask your agent to get you there:
 Do the human steps it names yourself, then send the person the address
 and watch, if you can, while they open it for the first time.
 
-**From my apps.** Three of my four apps started on the web for exactly
-this reason: "I'm testing on the web, which is the easiest way for me to
+**From my apps.** Three of my four apps started on the web, because it was
+the easiest place to see progress: "I'm testing on the web, which is the easiest way for me to
 see the progress" (prompt archive, Tidbits Trivia, June 17, 2026), and
 BOBA Playbook's web search shipped the day the project began
 (BOBA-Playbook c7c5b6f, April 3, 2026), both read in
@@ -43,4 +41,4 @@ onto Android and iPhone, with what each costs and what it limits.
 the steps where it helps most to have someone who has been through the
 same screens.
 
-The web first, today, for one person.
+One person, with one address, is a start.

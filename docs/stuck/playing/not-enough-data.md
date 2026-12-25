@@ -1,7 +1,5 @@
 # There is not enough real data
 
-*Written by Claude, awaiting Ben's review.*
-
 The app runs, and it is nearly empty, or full of examples nobody would
 ever care about. When Archive Watch first ran on the Apple TV simulator,
 I typed that there were "astonishingly few" films in it (prompt archive,
@@ -45,4 +43,4 @@ before it is a legal question.
 **Who to ask.** Someone outside your screen who cares about this kind of
 thing, because they usually know a source no search finds.
 
-Research first, then one source, today.
+One real source is enough to start with.
