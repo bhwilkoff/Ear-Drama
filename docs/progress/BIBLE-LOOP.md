@@ -255,7 +255,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
 - **Platforms:** all that record. **Owner ruling:** not for Establish. The duck's depth is question 2; do
   not change it here.
 
-**B11. Broadcast facts, in the data. M. Pipeline only.** *State: open*
+**B11. Broadcast facts, in the data. M. Pipeline only.** *State: built, not published*
 - **A person notices:** nothing until B12.
 - **Craft:** C16, [history §3.1](../bible/01-history.md#31-derived-from-data-no-writing-needed).
 - **Build:** for each episode, `air_time` ("20:00", Eastern), `air_minutes`, and `sustaining`, only when

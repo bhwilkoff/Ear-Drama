@@ -30,6 +30,7 @@ import ia_lib as ia
 from genres import genre_of
 import shelves as SH
 import sponsors as SP
+import broadcast as BR
 from sort_name import sort_name
 import titles as TI
 import display_text as DT
@@ -70,13 +71,16 @@ CREATE TABLE series (key TEXT PRIMARY KEY, name TEXT NOT NULL, genre TEXT, genre
     networks TEXT, episodes INTEGER NOT NULL, star TEXT, sort_name TEXT NOT NULL, downloads INTEGER,
     picture INTEGER, picture_kind TEXT, picture_source TEXT, raw_name TEXT, year_counts TEXT,
     about_text TEXT, about_source TEXT, about_url TEXT, network TEXT, network_source TEXT,
-    hero INTEGER, gallery TEXT);
+    hero INTEGER, gallery TEXT,
+    runs TEXT);
 CREATE TABLE episodes (id TEXT PRIMARY KEY, series_key TEXT NOT NULL, air_date TEXT, date_source TEXT,
     season TEXT, num INTEGER, title TEXT, aka TEXT, length_s REAL, rights TEXT NOT NULL, rights_basis TEXT,
     no_recommend TEXT, network TEXT, network_source TEXT, has_transcript INTEGER NOT NULL DEFAULT 0,
     gain_db REAL, detail_json TEXT, loudness_i REAL, loudness_tp REAL, transcript_url TEXT, star TEXT,
     script TEXT, sponsor TEXT, raw_title TEXT, script_url TEXT, script_source TEXT,
-    script_id TEXT);
+    script_id TEXT,
+    -- The night it aired (contract §3.1a, broadcast.py): air_time "HH:MM" Eastern.
+    air_time TEXT, air_minutes INTEGER, sustaining INTEGER, recording_kind TEXT);
 CREATE TABLE recordings (episode_id TEXT NOT NULL, rank INTEGER NOT NULL, archive_id TEXT NOT NULL,
     url TEXT NOT NULL, format TEXT, kbps INTEGER, length_s REAL, variant TEXT,
     partial INTEGER NOT NULL DEFAULT 0, label TEXT, PRIMARY KEY (episode_id, rank));
@@ -501,6 +505,19 @@ def build(src, dst, clean_only=False, loudness=None, transcripts=None, scripts=N
                   for eid, rows in recs_by_ep.items()}
 
     sponsor_runs = SP.load(s)
+    program_runs = BR.load(s)
+    members = {}
+    for old, new in merged.items():
+        members.setdefault(new, [new]).append(old)
+
+    def runs_of(k):
+        """The research runs of a series and of every series folded into it."""
+        keys = members.get(k, [k])
+        rows = [r for m in keys for r in program_runs.get(m, ())]
+        return [r for i, r in enumerate(rows) if r not in rows[:i]]
+
+    def sponsors_of(k):
+        return {k: [r for m in members.get(k, [k]) for r in sponsor_runs.get(m, ())]}
     # DECISIONS 035: a production split from a series takes the series' research row for what is not its own.
     split_parent = {u["key"]: k for k, units in (folded.get("split") or {}).items() for u in units if u["key"] != k}
     split_keys = set(split_parent) | set(folded.get("split") or {})
@@ -530,12 +547,14 @@ def build(src, dst, clean_only=False, loudness=None, transcripts=None, scripts=N
         credits = credits_by_ep.get(eid, [])
         for pid, _name, role, ch in credits:
             d.execute("INSERT INTO credits VALUES (?,?,?,?)", (eid, pid, role, ch))
-        cur = d.execute("INSERT INTO episodes VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (
+        cur = d.execute("INSERT INTO episodes VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (
             eid, sk, air, dsrc, season(air), num, display[eid], PL.polish_title(aka) if aka else aka, recs[0][6] or None,
             "clean" if state == "keep_clean" else "unclaimed", rb, nr, net, nsrc, int(shown), None,
             None, lr and lr["I"], lr and lr["TP"], turl if shown else None,
             AP.episode_star([(p, r) for p, _n, r, _c in credits], faces, stars.get(sk)), script_of.get(eid), PL.small_words(SP.sponsor_for(sponsor_runs, split_parent.get(sk, sk), air, title) or "") or None,
-            title if display[eid] != title else None) + script_out.get(eid, (None, None, ES.scheme_id(script_of.get(eid)))))
+            title if display[eid] != title else None) + script_out.get(eid, (None, None, ES.scheme_id(script_of.get(eid))))
+            + BR.episode_facts(runs_of(sk), sponsors_of(sk), sk, air, net, (title, aka))
+            + (BR.recording_kind(title),))
         d.execute("INSERT INTO episodes_fts (rowid, title, series, people, transcript) VALUES (?,?,?,?,?)",
                   (cur.lastrowid, " ".join(dict.fromkeys(x for x in (display[eid], title, aka) if x)),
                    " ".join(dict.fromkeys(x for x in (shown_name.get(sk), names.get(sk)) if x)),
@@ -573,13 +592,15 @@ def build(src, dst, clean_only=False, loudness=None, transcripts=None, scripts=N
             shown_as = shown_name.get(key) or name
             listed = NW.listed_networks(json.loads(nets) if nets else [])   # CT-13: only networks are listed
             nets = json.dumps(listed) if listed else None
-            d.execute("INSERT INTO series VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            d.execute("INSERT INTO series VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                       (key, shown_as, genre, gsrc, first, last, nets, per_series[key], stars.get(key),
                        sort_name(shown_as), None) + pic + (name if name and shown_as != name else None,
                                                            year_counts(years_of.get(key))) +
                       about.get(key, (None, None, None)) +
                       NW.primary_network(nets_of.get(key), json.loads(nets) if nets else None) +
-                      (heroes.get(key), galleries.get(key)))
+                      (heroes.get(key), galleries.get(key),
+                       BR.dumps(BR.series_runs(runs_of(key), sponsors_of(key).get(key, []),
+                                               years_of.get(key, []) if key in split_keys else None))))
     for pid, name, birth, death in s.execute("SELECT id, name, birth, death FROM people"):
         if pid in people_rows:
             d.execute("INSERT INTO people VALUES (?,?,?,?,?)",
@@ -612,6 +633,9 @@ def build(src, dst, clean_only=False, loudness=None, transcripts=None, scripts=N
             "SELECT COUNT(*) FROM series WHERE picture_kind = ?", (kind,)).fetchone()[0]
     counts["artGraded"] = d.execute("SELECT COUNT(*) FROM art WHERE grade IS NOT NULL").fetchone()[0]
     counts["episodeStars"] = d.execute("SELECT COUNT(*) FROM episodes WHERE star IS NOT NULL").fetchone()[0]
+    for col in ("air_time", "sustaining", "recording_kind"):
+        counts[col] = d.execute(f"SELECT COUNT(*) FROM episodes WHERE {col} IS NOT NULL").fetchone()[0]
+    counts["seriesRuns"] = d.execute("SELECT COUNT(*) FROM series WHERE runs IS NOT NULL").fetchone()[0]
     counts["clean"] = d.execute("SELECT COUNT(*) FROM episodes WHERE rights = 'clean'").fetchone()[0]
     counts["loudness"] = d.execute("SELECT COUNT(*) FROM episodes WHERE loudness_i IS NOT NULL").fetchone()[0]
     counts["transcripts"] = d.execute("SELECT COUNT(*) FROM episodes WHERE has_transcript = 1").fetchone()[0]

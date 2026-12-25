@@ -74,6 +74,10 @@ def fixture(path):
         ("suspense", "1", "Autolite", "1948-01-01", "", "x"),
         ("suspense", "1", "Sustained", "1949-01-01", "1949-12-31", "x"),
         ("suspense", "1", "Undated Soap", "", "", "x")])
+    d.execute("CREATE TABLE program_runs (series_key, otrr_idp, network, country, start, end, day, time, "
+              "length_min, sponsor, source)")
+    d.execute("INSERT INTO program_runs VALUES ('suspense', '1', 'CBS', 'USA', '1949-01-01', '1949-12-31', 'Th', "
+              "'9:00 PM', 30, 'Sustained', 'x')")
     d.commit()
     d.close()
 
@@ -308,6 +312,15 @@ with tempfile.TemporaryDirectory() as tmp:
     check("detail shard carries the computed sponsor, null where none covers",
           [load(out, "episodes", W.shard_of(i) + ".json")[i][sp_i] for i in ("suspense|1943-05-25", "suspense|1949-09-15")],
           ["Roma Wines", None])
+    fields = load(out, "manifest.json")["fields"]["detail"]
+    night = [load(out, "episodes", W.shard_of(i) + ".json")[i] for i in ("suspense|1943-05-25", "suspense|1949-09-15")]
+    check("detail shard carries the hour, length, sustaining and kind, null where no run covers",
+          [[n[fields.index(f)] for f in ("airTime", "airMinutes", "sustaining", "recordingKind")] for n in night],
+          [[None] * 4, ["21:00", 30, 1, None]])
+    check("series page carries its broadcast history", page.get("runs"),
+          [{"start": "1949-01-01", "end": "1949-12-31", "days": ["Th"], "time": "21:00", "network": "CBS",
+            "sustaining": True}])
+    check("control: a series with no runs has no key", "runs" in load(out, "series", "speeches.json"), False)
     everything = ""
     for root, _d, fs in os.walk(out):
         for f in fs:

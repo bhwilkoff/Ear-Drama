@@ -156,6 +156,50 @@ new default copy reads NULL until it is measured. A measurement outside -45 to
 `suspect` and never published. Coverage no longer grows (Decision 067);
 `manifest.json` counts the filled rows as `counts.loudness`.
 
+### 3.1a The night it aired (added 2026-12-25, bible B11; additive, `schemaVersion` stays 1)
+
+**No fact is better than a likely one.** `catalog/tools/broadcast.py` computes these once from
+OTRRpedia's run histories (`program_runs`); no client re-derives them.
+
+| Column | Type | Meaning |
+|---|---|---|
+| `episodes.air_time` | TEXT | `HH:MM`, 24-hour, **Eastern** ([evenings.md](research/evenings.md)); NULL unless the three conditions below hold |
+| `episodes.air_minutes` | INTEGER | the run's scheduled length (1 to 180); NULL whenever `air_time` is |
+| `episodes.sustaining` | INTEGER | 1 (no sponsor, the network paid) or NULL; never 0, and never beside `sponsor` |
+| `episodes.recording_kind` | TEXT | `audition`, `rehearsal`, or NULL |
+| `series.runs` | TEXT | JSON array, oldest first: `{start, end, days, time, network}` plus `sponsor` or `sustaining: true`; `end` may be null; `days` are `M Tu W Th F Sa Su`. NULL when there is none |
+
+**The three conditions** for `air_time`, `air_minutes` and `sustaining`:
+
+1. The episode has a full air date (`YYYY-MM-DD`).
+2. **Exactly one run of the series covers that date, and it is a US run** of a national network
+   (NBC, NBC Red, NBC Blue, Blue, ABC Blue, ABC, CBS, Mutual). Runs of the series' folded members
+   count; identical rows count once; a run with no end covers only its first day. A syndicated,
+   AFRS or station run has no one hour.
+3. The run's weekday agrees with the date's.
+
+Also nothing when the episode's own `network` names a different one (`networks.fold_network` on
+that date), or when its title or `aka` says audition or rehearsal (in any form: it may not have
+aired). A production split off under its own key gets no facts from its parent's runs.
+
+`sustaining` also needs the run's sponsor field to be exactly "Sustained", no dated `sponsors` run
+covering the date, and no title naming one of the series' sponsors.
+
+`recording_kind` is read only from a label in the source's own title: the word (audition,
+rehearsal, dress rehearsal; "show", "program" or a number may follow) alone inside brackets or set
+off by a dash. "The Audition", a bare "Audition", and "Jane Rehearses" may be the story and give
+nothing. Recording `variant` is not read.
+
+`series.runs` holds the US national-network runs that name a day and a time. A run names its
+`sponsor` only when the field holds one name that a dated `sponsors` run confirms inside the run's
+span; "Sustained" alone gives `sustaining`; a list, "Multi" or a mix gives neither. A series that
+shared its name with another production keeps only the runs covering its own broadcasts.
+
+The web series page carries `runs` (absent when none); Detail appends `airTime`, `airMinutes`,
+`sustaining`, `recordingKind` after `scriptId`. `manifest.json` counts `air_time`, `sustaining`,
+`recording_kind` and `seriesRuns` (web: `airTime`, `sustaining`, `recordingKind`, `seriesRuns`).
+A client reading an older catalog treats a missing column or field as NULL.
+
 ### 3.2 `recordings`, the copies
 
 `(episode_id, rank, archive_id, url, format, kbps, length_s, variant, partial, label)`;
@@ -197,7 +241,7 @@ none on the web), never as a skip. Segment times are never estimated.
   the logs say aired), `kind_summary`, `star` (§3.3a, or NULL), `sort_name` (below),
   `downloads` (below), `picture`, `picture_kind`, `picture_source` (§3.3a; all
   three NULL together), `year_counts` (below), `about_text`, `about_source`, `about_url` (below),
-  `network`, `network_source` (below), `hero`, `gallery` (§3.3c).
+  `network`, `network_source` (below), `hero`, `gallery` (§3.3c), `runs` (§3.1a).
 - **`series.network`** and **`network_source`** (added 2026-11-19, Decision 081; additive,
   `schemaVersion` stays 1): the one primary network a series aired on, the name the label's rim
   sets in our type (never a logo). Computed once by `catalog/tools/networks.py primary_network`
@@ -823,7 +867,7 @@ episode's face, a person id among its credits). A series row appends `scripts` (
 `script`), then `downloads` (§3.3, or null) and a Detail row appends `script` (§3.1, or null), then `arc`
 (`fields.arc`: `id`, `part`, `parts`, `next`, `nextStory`; null outside an
 arc), then `sponsor`, then `scriptUrl`, `scriptSource` and `scriptId` (§3.1's `script_url`, `script_source` and
-`script_id`, or null).
+`script_id`, or null), then `airTime`, `airMinutes`, `sustaining`, `recordingKind` (§3.1a).
 A series page carries `about` (§3.3) only when the series has one. The web serves an arc only whole: one with a part the clean-only gate
 holds back is not served, and is never another arc's `nextStory` (MEASURED
 2026-10-24: 198 arcs over 2,942 of the web's 15,125 episodes). Web search
