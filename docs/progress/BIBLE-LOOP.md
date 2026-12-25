@@ -339,7 +339,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
   timeline entry has a source link, and any other paragraph over 20 words fails.
 - **Platforms:** website. **Owner ruling:** no.
 
-**B16. Store words, drafted. S.** *State: open*
+**B16. Store words, drafted. S.** *State: drafted on bible/b15-b16; waiting on the owner's approval*
 - **A person notices:** nothing until the owner approves (Decision 060). The draft then says a person can
   perform the sound effects, not only pick them, and names "old-time radio," "radio drama," and "audio
   drama."
