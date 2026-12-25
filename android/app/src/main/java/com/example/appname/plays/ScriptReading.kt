@@ -126,6 +126,89 @@ object ScriptReading {
         }.map { Section(it.line, it.index, it.level, it.title, it.act, it.isLine) }
     }
 
+    // Two parts, two voices (BIBLE C2; PLAYS-DESIGN §2.8 rule 4, §12.4).
+
+    /** A part's lines as a holder has them: every one, or only [lines] (a seat's share of a split part). */
+    data class Holding(val part: PartID, val holder: String, val lines: List<String>? = null)
+
+    data class DoubledFact(val part: PartID, val holder: String, val line: String)
+
+    private val SCENE_NUMBER = Regex("(?:SC(?:ENE|ENA|OENA)\\.?$S+($NUM)\\b|($ORD)$S+SCENE\\b)", RegexOption.IGNORE_CASE)
+    private val PART_WORD = Regex("PROLOGUE|EPILOGUE|INDUCTION", RegexOption.IGNORE_CASE)
+
+    private fun printedNumber(n: String): String =
+        if (n.all { it in "IVXLCivxlc" } || n.all { it.isDigit() }) n.uppercase() else n.lowercase().replaceFirstChar { it.uppercase() }
+
+    /** The scene a section names, from its own printed numbers: "Act II, Scene 1", "Scene 2", "the Prologue". -1 is before the first. */
+    fun sceneName(script: PlayScript, unit: Int): String {
+        val secs = sectionsOf(script)
+        val s = secs.getOrNull(unit) ?: return "the opening"
+        if (s.level == Level.Part) {
+            val word = PART_WORD.find(s.title)?.value?.lowercase() ?: return s.title
+            return "the ${word.replaceFirstChar { it.uppercase() }}"
+        }
+        var act: String? = null
+        var k = unit
+        while (k >= 0 && secs[k].level != Level.Part) {
+            if (secs[k].level == Level.Act) { act = secs[k].act; break }
+            k--
+        }
+        val scene = SCENE_NUMBER.find(s.title)?.let { m -> m.groupValues[1].ifEmpty { m.groupValues[2] } }
+        return listOfNotNull(act?.let { "Act ${printedNumber(it)}" }, scene?.let { "Scene ${printedNumber(it)}" })
+            .joinToString(", ").ifEmpty { s.title }
+    }
+
+    private class SceneUse(val byLine: Map<String, Int>, val byPart: Map<PartID, Set<Int>>, val all: Set<Int>)
+
+    /** Which section each speech line falls in, and the scenes each speaking part speaks in. */
+    private fun sceneUse(script: PlayScript): SceneUse {
+        val secs = sectionsOf(script)
+        val byLine = HashMap<String, Int>()
+        val byPart = HashMap<PartID, MutableSet<Int>>()
+        val all = HashSet<Int>()
+        var u = -1
+        script.lines.forEachIndexed { i, l ->
+            while (u + 1 < secs.size && secs[u + 1].index <= i) u++
+            if (l.kind != ScriptLine.Kind.Speech) return@forEachIndexed
+            byLine[l.id] = u
+            all += u
+            if (l.part.isSpeaking) byPart.getOrPut(l.part) { HashSet() } += u
+        }
+        return SceneUse(byLine, byPart, all)
+    }
+
+    fun partScenes(script: PlayScript): Map<PartID, Set<Int>> = sceneUse(script).byPart
+
+    /** The scenes both speak in, in reading order. */
+    fun sharedScenes(script: PlayScript, a: Holding, b: Holding): List<Int> {
+        val use = sceneUse(script)
+        fun units(h: Holding): Set<Int> = h.lines?.mapNotNull { use.byLine[it] }?.toSet() ?: use.byPart[h.part].orEmpty()
+        return units(a).intersect(units(b)).sorted()
+    }
+
+    /**
+     * The fact beside a second part that shares a scene with one its holder already has. [holds] in cast order.
+     * Silent on a one-scene script and for a holder with every speaking part.
+     */
+    fun doubledFacts(script: PlayScript, holds: List<Holding>): List<DoubledFact> {
+        if (sceneUse(script).all.size < 2) return emptyList()
+        val speaking = script.castParts.map { it.id }.filter { it.isSpeaking }
+        val held = holds.filter { it.part.isSpeaking }
+        val out = ArrayList<DoubledFact>()
+        held.forEachIndexed { i, h ->
+            if (speaking.all { p -> held.any { it.holder == h.holder && it.part == p } }) return@forEachIndexed
+            for (o in held.take(i)) {
+                if (o.holder != h.holder || o.part == h.part) continue
+                val both = sharedScenes(script, o, h)
+                if (both.isEmpty()) continue
+                val more = if (both.size > 1) ", and ${both.size - 1} more" else ""
+                out += DoubledFact(h.part, h.holder, "Both speak in ${sceneName(script, both[0])}$more.")
+                break
+            }
+        }
+        return out
+    }
+
     private val contentsCache: MutableMap<PlayScript, List<Entry>> = Collections.synchronizedMap(WeakHashMap())
 
     /** The contents: acts (and prologues, epilogues) with their scenes. */

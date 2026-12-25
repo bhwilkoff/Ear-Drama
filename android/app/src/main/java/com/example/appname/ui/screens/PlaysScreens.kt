@@ -107,6 +107,7 @@ import com.example.appname.plays.Production
 import com.example.appname.plays.ReadAlong
 import com.example.appname.plays.PlayLead
 import com.example.appname.plays.Relay
+import com.example.appname.plays.ScriptReading
 import com.example.appname.ui.AccountRow
 import com.example.appname.ui.CastHandle
 import com.example.appname.ui.VoiceChip
@@ -553,6 +554,14 @@ fun ProductionScreen(
                 PlaysShare.pending(production, script, rec, me).filter { it.id !in gone }.groupingBy { it.part.raw }.eachCount()
             }
         }
+        // Parts held on this device, one holder to a name typed at Take part (BIBLE C2).
+        val doubled = remember(production, script) {
+            ScriptReading.doubledFacts(script, script.castParts.mapNotNull { part ->
+                val state = production.state(part.id)
+                if (state.status != PartState.Status.Recording && state.status != PartState.Status.Done) null
+                else ScriptReading.Holding(part.id, state.performer.orEmpty())
+            })
+        }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
             item(key = "head") { PlayHeadBoard(script, kicker = "Ear drama", title = production.title) }
             if (id in drifted) {
@@ -627,6 +636,7 @@ fun ProductionScreen(
                             script = script,
                             part = part,
                             production = production,
+                            both = doubled.firstOrNull { it.part == part.id }?.line,
                             modifier = modifier,
                             lead = lead,
                             // A TV plays back only (PLAYS-DESIGN §11.7): it draws each part's state and no verb.
@@ -748,6 +758,7 @@ internal fun CastRow(
     modifier: Modifier = Modifier,
     verbs: Boolean = true,
     voiceChip: (@Composable () -> Unit)? = null,
+    both: String? = null,
 ) {
     val state = production.state(part.id)
     val full = Modifier.fillMaxWidth()
@@ -758,6 +769,7 @@ internal fun CastRow(
         recorded = state.status == PartState.Status.Done,
         modifier = modifier,
         who = partWho(part, production, script),
+        note = both,
         highlight = state.status == PartState.Status.Recording,
         whoSlot = if (state.status == PartState.Status.Open) voiceChip else null,
         actions = if (!verbs) null else ({

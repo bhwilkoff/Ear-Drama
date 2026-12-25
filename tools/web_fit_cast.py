@@ -196,6 +196,21 @@ def main():
             if ev(sideways): bad('the cast sheet with a held part scrolls sideways')
             lead('Record', 'a part held')
             shot('held')
+            # A second part of Pat's says which scene both speak in (bible C2), and says nothing where they never meet.
+            want = ev("(async () => { const st = await PlaysUI.openStore(); const p = st.productions[0]; const sc = await st.script(p); const ps = PlaysCore.castParts(sc);"
+                      " await st.save(PlaysCore.take(st.production(p.id), sc, ps[1].id, 'Pat')); dispatchEvent(new PopStateEvent('popstate'));"
+                      " const f = PlaysCore.doubledFacts(sc, [0, 1].map(i => ({ part: ps[i].id, holder: 'Pat' })));"
+                      " return f.length ? f[0].line : ''; })()", True)
+            if not wait("document.querySelectorAll('.pl-part[data-state=recording]').length === 2", 'the second held part'): return
+            settle()
+            got = ev("[...document.querySelectorAll('.pl-part[data-state=recording] .pl-part-fact')].map(x => x.textContent).join('|')")
+            if got != want: bad(f'two held parts say {got!r}, want {want!r}')
+            if ev(sideways): bad('the cast sheet with two held parts scrolls sideways')
+            shot('doubled')
+            ev("(async () => { const st = await PlaysUI.openStore(); const p = st.productions[0]; const sc = await st.script(p);"
+               " await st.save(PlaysCore.putDown(st.production(p.id), sc, PlaysCore.castParts(sc)[1].id)); dispatchEvent(new PopStateEvent('popstate')); })()", True)
+            if not wait("document.querySelectorAll('.pl-part[data-state=recording]').length === 1", 'the second part put down'): return
+            settle()
             before = ev("(async () => { const st = await PlaysUI.openStore(); const p = st.productions[0]; return JSON.stringify([p.takes.map(t => t.id), p.chosen]); })()", True)
             ev("[...document.querySelectorAll('.pl-part[data-state=recording] .pl-part-acts button')].find(b => b.textContent.trim() === 'Put down').click()")
             if not wait("!document.querySelector('.pl-part[data-state=recording]') && document.querySelector('.vc-chip')", 'the part put down'): return

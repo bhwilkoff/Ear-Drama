@@ -488,3 +488,30 @@ struct ReaderSpreadTests {
         #expect(ReaderMath.sideDockWidth < 844 / 2, "the page keeps more than half the width")
     }
 }
+
+/// The fact beside a second part that shares a scene (BIBLE C2): catalog/tests/golden/shared_scenes.json, every stack.
+struct SharedScenesTests {
+    // MEASURES (feature): a person holding two parts is told the scene both speak in, and nothing where they never meet or the play is one scene
+    // IF RED (2): fix before merging; the cast sheet would name a wrong scene or warn where no scene is shared
+    // SEEN RED: apple/Core/Plays/ScriptReading.swift: `guard sceneUse(script).all.count > 1 else { return [] }` -> `guard sceneUse(script).all.count > 0 else { return [] }`
+    @Test func theGoldenOfEveryStack() throws {
+        let data = try Data(contentsOf: root.appendingPathComponent("catalog/tests/golden/shared_scenes.json"))
+        let golden = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let raw = try #require(golden["scripts"] as? [String: Any])
+        var scripts: [String: PlayScript] = [:]
+        for (name, value) in raw {
+            scripts[name] = try JSONDecoder().decode(PlayScript.self, from: JSONSerialization.data(withJSONObject: value))
+        }
+        let cases = golden["cases"] as? [[String: Any]] ?? []
+        #expect(cases.count >= 10, "the golden file is found")
+        for c in cases {
+            let holds = (c["holds"] as? [[String: Any]] ?? []).map {
+                ScriptReading.Holding(part: PartID(rawValue: $0["part"] as? String ?? ""), holder: $0["holder"] as? String ?? "",
+                                      lines: $0["lines"] as? [String])
+            }
+            let script = try #require(scripts[c["script"] as? String ?? ""])
+            let got = Dictionary(ScriptReading.doubledFacts(script, holds).map { ($0.part.rawValue, $0.line) }, uniquingKeysWith: { a, _ in a })
+            #expect(got == (c["facts"] as? [String: String] ?? [:]), "\(c["name"] ?? "")")
+        }
+    }
+}

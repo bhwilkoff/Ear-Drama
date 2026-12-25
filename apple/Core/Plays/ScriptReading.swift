@@ -129,6 +129,108 @@ nonisolated enum ScriptReading {
         return kept
     }
 
+    // MARK: Two parts, two voices (BIBLE C2; PLAYS-DESIGN §2.8 rule 4, §12.4)
+
+    /// A part's lines as a holder has them: every one, or only `lines` (a seat's share of a split part).
+    struct Holding: Equatable, Sendable {
+        let part: PartID
+        let holder: String
+        var lines: [String]? = nil
+    }
+
+    struct DoubledFact: Equatable, Sendable {
+        let part: PartID
+        let holder: String
+        let line: String
+    }
+
+    private static let sceneNumber = try! NSRegularExpression(
+        pattern: "(?:SC(?:ENE|ENA|OENA)\\.?\\s+(\(number))\\b|(\(ordinal))\\s+SCENE\\b)", options: [.caseInsensitive])
+    private static let partWord = try! NSRegularExpression(pattern: "PROLOGUE|EPILOGUE|INDUCTION", options: [.caseInsensitive])
+
+    private static func printedNumber(_ n: String) -> String {
+        n.allSatisfy({ "IVXLCivxlc".contains($0) }) || n.allSatisfy(\.isNumber)
+            ? n.uppercased() : n.prefix(1).uppercased() + n.dropFirst().lowercased()
+    }
+
+    /// The scene a section names, from its own printed numbers: "Act II, Scene 1", "Scene 2", "the Prologue".
+    /// -1 is before the first section.
+    static func sceneName(_ script: PlayScript, _ unit: Int) -> String {
+        let secs = sectionsOf(script)
+        guard secs.indices.contains(unit) else { return "the opening" }
+        let s = secs[unit]
+        if s.level == .part {
+            guard let m = matches(partWord, s.title) else { return s.title }
+            let word = (s.title as NSString).substring(with: m.range).lowercased()
+            return "the \(word.prefix(1).uppercased())\(word.dropFirst())"
+        }
+        var act: String?
+        var k = unit
+        while k >= 0 && secs[k].level != .part {
+            if secs[k].level == .act { act = secs[k].act; break }
+            k -= 1
+        }
+        var scene: String?
+        if let m = matches(sceneNumber, s.title) {
+            for group in [1, 2] where m.range(at: group).location != NSNotFound {
+                scene = (s.title as NSString).substring(with: m.range(at: group))
+                break
+            }
+        }
+        let name = [act.map { "Act \(printedNumber($0))" }, scene.map { "Scene \(printedNumber($0))" }]
+            .compactMap { $0 }.joined(separator: ", ")
+        return name.isEmpty ? s.title : name
+    }
+
+    /// Which section each speech line falls in, and the scenes each speaking part speaks in.
+    private static func sceneUse(_ script: PlayScript) -> (byLine: [String: Int], byPart: [PartID: Set<Int>], all: Set<Int>) {
+        let secs = sectionsOf(script)
+        var byLine: [String: Int] = [:]
+        var byPart: [PartID: Set<Int>] = [:]
+        var all: Set<Int> = []
+        var u = -1
+        for (i, l) in script.lines.enumerated() {
+            while u + 1 < secs.count && secs[u + 1].index <= i { u += 1 }
+            guard l.kind == .speech else { continue }
+            byLine[l.id] = u
+            all.insert(u)
+            if l.part.isSpeaking { byPart[l.part, default: []].insert(u) }
+        }
+        return (byLine, byPart, all)
+    }
+
+    static func partScenes(_ script: PlayScript) -> [PartID: Set<Int>] { sceneUse(script).byPart }
+
+    /// The scenes both speak in, in reading order.
+    static func sharedScenes(_ script: PlayScript, _ a: Holding, _ b: Holding) -> [Int] {
+        let use = sceneUse(script)
+        func units(_ h: Holding) -> Set<Int> {
+            guard let lines = h.lines else { return use.byPart[h.part] ?? [] }
+            return Set(lines.compactMap { use.byLine[$0] })
+        }
+        return units(a).intersection(units(b)).sorted()
+    }
+
+    /// The fact beside a second part that shares a scene with one its holder already has. `holds` in cast order.
+    /// Silent on a one-scene script and for a holder with every speaking part.
+    static func doubledFacts(_ script: PlayScript, _ holds: [Holding]) -> [DoubledFact] {
+        guard sceneUse(script).all.count > 1 else { return [] }
+        let speaking = script.castParts.map(\.id).filter(\.isSpeaking)
+        let held = holds.filter { $0.part.isSpeaking }
+        var out: [DoubledFact] = []
+        for (i, h) in held.enumerated() {
+            if speaking.allSatisfy({ p in held.contains { $0.holder == h.holder && $0.part == p } }) { continue }
+            for o in held.prefix(i) where o.holder == h.holder && o.part != h.part {
+                let both = sharedScenes(script, o, h)
+                guard let first = both.first else { continue }
+                let more = both.count > 1 ? ", and \(both.count - 1) more" : ""
+                out.append(DoubledFact(part: h.part, holder: h.holder, line: "Both speak in \(sceneName(script, first))\(more)."))
+                break
+            }
+        }
+        return out
+    }
+
     /// The contents: acts (and prologues, epilogues) with their scenes; a scene before any act, or after an
     /// epilogue, stands alone.
     static func contentsOf(_ script: PlayScript) -> [ContentsEntry] { contents(from: sectionsOf(script)) }

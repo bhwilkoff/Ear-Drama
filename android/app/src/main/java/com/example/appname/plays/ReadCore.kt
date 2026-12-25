@@ -100,6 +100,13 @@ object ReadCore {
         return room.claims.filter { it.value == member.id }.keys.sorted().map { PartRange(it, null, null) }
     }
 
+    /** The line ids of the part an assignment covers: all of them, or the run from `from` to `to`. */
+    fun covered(cast: List<Pair<String, String>>, a: Assignment): List<String> {
+        val lo = if (a.from == null) 0 else indexOf(cast, a.from)
+        val hi = if (a.to == null) cast.size - 1 else indexOf(cast, a.to)
+        return cast.indices.filter { it in lo..hi && cast[it].second == a.part }.map { cast[it].first }
+    }
+
     fun assignmentFor(room: Room, cast: List<Pair<String, String>>, i: Int): Assignment? {
         val part = cast[i].second
         for (a in room.assignments) {

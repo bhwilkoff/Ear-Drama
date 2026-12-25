@@ -500,7 +500,11 @@ struct VoiceRegisterCastTests {
         for p in c["parts"] as? [[String: Any]] ?? [] {
             if let r = p["register"] as? String { registers[PartID(rawValue: p["id"] as? String ?? "")] = r }
         }
-        let got = VoiceCasting.autoCast(parts, voices, registers: registers)
+        var scenes: [PartID: Set<Int>] = [:]
+        for p in c["parts"] as? [[String: Any]] ?? [] {
+            if let s = p["scenes"] as? [Int] { scenes[PartID(rawValue: p["id"] as? String ?? "")] = Set(s) }
+        }
+        let got = VoiceCasting.autoCast(parts, voices, registers: registers, scenes: scenes)
         var bad: [String] = []
         for (part, want) in c["cast"] as? [String: [Any]] ?? [:] {
             let e = got[PartID(rawValue: part)]

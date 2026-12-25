@@ -606,8 +606,18 @@ struct CastSheet: View {
         return PlayLead.of(recorded: recorded, held: held, take: take)
     }
 
+    /// Parts held on this device, one holder to a name typed at Take Part (BIBLE C2).
+    private var doubled: [ScriptReading.DoubledFact] {
+        ScriptReading.doubledFacts(script, script.castParts.compactMap { part in
+            let state = production.state(of: part.id)
+            guard state.status == .recording || state.status == .done else { return nil }
+            return ScriptReading.Holding(part: part.id, holder: state.performer ?? "")
+        })
+    }
+
     @ViewBuilder private func card(_ part: CastPart, lead: PlayLead) -> some View {
         LocalPartCard(production: production, script: script, part: part, voices: voices, lead: lead,
+                      both: doubled.first { $0.part == part.id }?.line,
                       pickVoice: { pickerPart = $0 }, open: { open(part.id) },
                       take: { performer = ""; taking = part.id },
                       leaveSilent: { apply { try Relay.leaveSilent(part.id, in: $0, script: script) } },
@@ -644,6 +654,8 @@ struct LocalPartCard: View {
     let part: CastPart
     let voices: VoiceCastModel
     var lead: PlayLead = .listen
+    /// A scene this part and another of its holder's both speak in.
+    var both: String? = nil
     let pickVoice: (PartID) -> Void
     let open: () -> Void
     let take: () -> Void
@@ -655,6 +667,7 @@ struct LocalPartCard: View {
         PartCard(script: script, part: part, holder: holder(state), recorded: state.status == .done,
                  who: who(state), current: state.status == .recording, onOpen: open,
                  voiceChip: state.status == .open ? chip : nil) {
+            if let both { Text(verbatim: both).font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted) }
             switch state.status {
             case .recording:
                 HeldPartActions(silent: part.id.isSpeaking ? nil : leaveSilent, putDown: putDown, leads: lead.leadsRecord(part.id), record: open)

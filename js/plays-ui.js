@@ -407,14 +407,15 @@ const PlaysUI = (() => {
   }
 
   /** A part card: face, name, length, where it speaks, then who holds it and its one action. */
-  function partCard(script, part, { who = null, voice = false, ok = false, mine = false, status = null, fact = null, state = null, href = null, actions = null } = {}) {
+  function partCard(script, part, { who = null, voice = false, ok = false, mine = false, status = null, fact = null, both = null, state = null, href = null, actions = null } = {}) {
     const name = h.el('span', { class: 'pl-part-name' }, part.title);
     return h.el('li', { class: `pl-part${mine ? ' mine' : ''}`, dataset: { ...(typeof status === 'string' ? { status } : {}), ...(state ? { state } : {}) } },
       h.el('span', { class: 'pl-part-head' }, face(script, part.id, { who, voice, ok, size: 'sm' }),
         href ? h.el('a', { class: 'pl-part-link', href }, name) : name),
       h.el('span', { class: 'caption tabular pl-part-len' }, part.id === C.SOUND ? cues(part.lineCount) : lines(part.lineCount)),
       presence(script, part.id),
-      status ? h.el('span', { class: 'caption pl-part-who' }, status, fact ? h.el('span', { class: 'pl-part-fact' }, fact) : null) : h.el('span', { class: 'pl-part-who' }),
+      status || both ? h.el('span', { class: 'caption pl-part-who' }, status, fact ? h.el('span', { class: 'pl-part-fact' }, fact) : null,
+        both ? h.el('span', { class: 'pl-part-fact' }, both) : null) : h.el('span', { class: 'pl-part-who' }),
       actions && actions.childNodes.length ? actions : h.el('span', { class: 'pl-part-hold' }));
   }
 
@@ -453,7 +454,7 @@ const PlaysUI = (() => {
           : st === 'silent' ? 'Left silent'
             : x.kept ? count : (x.open || null);
     const held = st === 'recording' || st === 'done';
-    return partCard(script, part, { who: held ? x.who : null, voice: !held, ok: st === 'done', mine: held && !!x.mine, status, fact: x.fact || null,
+    return partCard(script, part, { who: held ? x.who : null, voice: !held, ok: st === 'done', mine: held && !!x.mine, status, fact: x.fact || null, both: x.both || null,
                                     state: st, href: x.mine || !held ? x.href : null, actions: acts });
   }
 
@@ -674,6 +675,9 @@ const PlaysUI = (() => {
     voicesOff = StandInVoice.onVoices(() => chips.forEach(c => c.isConnected && c.paint()));
     const recordingPart = C.castParts(script).map(part => part.id).find(pid => C.stateOf(p, pid).status === 'recording') || null;
     const lead = leadOf({ recorded: C.isComplete(p, script), record: !!recordingPart, take: !!next });
+    // Parts held on this device, one holder to a name typed at Take part (BIBLE C2).
+    const doubled = C.doubledFacts(script, C.castParts(script).filter(part => ['recording', 'done'].includes(C.stateOf(p, part.id).status))
+      .map(part => ({ part: part.id, holder: C.stateOf(p, part.id).performer || '' })));
     const cards = C.castParts(script).map(part => {
       const st = C.stateOf(p, part.id);
       const held = st.status === 'recording' || st.status === 'done';
@@ -689,6 +693,7 @@ const PlaysUI = (() => {
       return sheetCard(script, part, {
         status: st.status, who, kept: part.lineCount - C.missingLines(p, script, part.id).length,
         mine: held, free: true, lead: (lead === 'record' && part.id === recordingPart) || (lead === 'take' && part.id === next), href: partHref(part.id), line, redraw: rerender,
+        both: (doubled.find(d => d.part === part.id) || {}).line,
         open: voiced ? voiceChip(script, cast, part.id, chips, () => {
           // A voice for directions or sound changes what the listen-through reads: plan it again.
           if (!C.isSpeaking(part.id) && !(listen && listen.playing)) rerender();
@@ -1007,6 +1012,7 @@ const PlaysUI = (() => {
     const mineLeft = shown.find(part => S.isMine(rec, part.id, me) && part.lineCount - C.missingLines(local, script, part.id).length < part.lineCount) || null;
     const suggested = !held && rec.next && shown.some(part => part.id === rec.next && S.canClaim(rec, part.id)) && !S.ownParts(rec, me).length ? rec.next : null;
     const sharedLead = leadOf({ recorded: C.speechLineIDs(script).every(l => S.mergedChosen(local, script, rec, me)[l]), record: !!mineLeft, take: !!suggested });
+    const doubled = C.doubledFacts(script, shown.filter(part => S.isMine(rec, part.id, me)).map(part => ({ part: part.id, holder: me })));
     const cards = shown.map(part => {
       const s = rec.parts[part.id] || { status: 'open' };
       const mine = S.isMine(rec, part.id, me);
@@ -1016,7 +1022,7 @@ const PlaysUI = (() => {
       const whole = mine && here === part.lineCount;
       return sheetCard(script, part, {
         status: whole ? 'done' : s.status, who: s.status === 'open' ? null : s.performer || null, kept: mine ? Math.max(here, sent) : sent,
-        mine, director: rec.director === me, free: !held && S.canClaim(rec, part.id),
+        mine, director: rec.director === me, free: !held && S.canClaim(rec, part.id), both: (doubled.find(d => d.part === part.id) || {}).line,
         lead: (sharedLead === 'record' && mineLeft && part.id === mineLeft.id) || (sharedLead === 'take' && part.id === suggested),
         href: partHref(part.id), redraw: rerender,
         fact: !mine ? null : !open ? S.line({ code: 'uploads_off' })

@@ -421,7 +421,10 @@ Q8, Q12 (answered (a) each). Each platform's design doc says the idiom (WEB-DESI
    one is used again at its next pitch. A part without one is cast as before. A person's own
    choice always wins; a register is never written into a cast and never shown: people read any
    part. When voices run out the list starts again at the next pitch (1.0, 0.86, 1.14, 0.93,
-   1.07), so two parts on one voice can be told apart. "Recast all" returns every part to its
+   1.07), so two parts on one voice can be told apart. **Two parts, two voices** (BIBLE C2): once
+   every voice a part could take is in use, it takes the one whose parts speak in the fewest of its
+   scenes (the reader's sections), ties by the order above, so a voice is not doubled inside a scene
+   while another choice exists. A register still comes first. "Recast all" returns every part to its
    Default. Golden-tested on every stack (`catalog/tests/golden/voice_register_cast.json`): the
    same voice list and registers give the same cast, and renaming every part changes nothing.
 5. **Every choice is overridable**: a part's voice, speed and pitch, at any time, from the
@@ -2341,7 +2344,13 @@ else. The **casting board** lists parts largest first with facts from the script
 words, scenes, the longest speech) and totals per seat; **Fill evenly** is a deterministic
 proposal the teacher accepts, edits or ignores; a large part can be **split by scene**, a
 seat can **double** small parts; when names outnumber parts the board says how many have no lines before Save and offers **Share lines**, which cuts parts into runs of lines by the script's own numbers. The app never suggests who should read what and never
-labels a reader's level. Parts the teacher assigns record at once, as every part now does
+labels a reader's level. **Two parts, one person** (BIBLE C2; every cast sheet and the casting
+board): a part whose holder already has another that speaks in one of its scenes says "Both speak
+in Act II, Scene 1." (the first such scene, then ", and 2 more" if there are others), in muted
+caption text beside the second part in cast order. A fact only: nothing is blocked or suggested. It
+is silent on a script with one scene and for a holder of every speaking part; a seat's share of a
+split part counts only its own lines. On one device, a name typed at Take part is its holder
+(golden `catalog/tests/golden/shared_scenes.json`). Parts the teacher assigns record at once, as every part now does
 (Decision 098; *replaced* 2026-12-18: "elsewhere the one-part relay (C7) stays"). A seat
 holds what it was cast and has no Take part, Put down or Leave silent: the casting board
 is where a part changes hands, and its takes stay when it does (E17). A seat's part reads

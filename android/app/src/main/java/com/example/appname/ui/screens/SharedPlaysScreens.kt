@@ -68,6 +68,7 @@ import com.example.appname.plays.PlayLead
 import com.example.appname.plays.PlaysShare
 import com.example.appname.plays.SharedPart
 import com.example.appname.plays.SharedPlays
+import com.example.appname.plays.ScriptReading
 import com.example.appname.plays.SharedRecord
 import com.example.appname.ui.AccountRow
 import com.example.appname.ui.Holder
@@ -267,6 +268,9 @@ fun LazyListScope.sharedCastRows(
     item(key = "shared-parts-h") { SectionHeader("Parts") }
     item(key = "shared-parts") {
         // The Worker's cast lists Sound only where its record holds the part; the board's Sound part stays local (B32).
+        // Parts of mine that share a scene (BIBLE C2).
+        val doubled = ScriptReading.doubledFacts(sheet.script, sheet.script.castParts
+            .filter { PlaysShare.isMine(rec, it.id.raw, me) }.map { ScriptReading.Holding(it.id, me.orEmpty()) })
         PartGrid(sheet.script.castParts.filter { it.id != com.example.appname.plays.PartID.SOUND || rec.parts.containsKey(it.id.raw) }) { part, modifier ->
         val state = rec.parts[part.id.raw] ?: SharedPart()
         SharedCastRow(
@@ -295,6 +299,7 @@ fun LazyListScope.sharedCastRows(
             onRecord = { onRecord(part.id) },
             voiceChip = voiceChip?.let { chip -> { chip(part.id) } },
             held = held,
+            both = doubled.firstOrNull { it.part == part.id }?.line,
         )
         }
     }
@@ -506,6 +511,7 @@ private fun SharedCastRow(
     onRecord: () -> Unit,
     voiceChip: (@Composable () -> Unit)? = null,
     held: Boolean = false,
+    both: String? = null,
 ) {
     val raw = part.id.raw
     // My part reads recorded from this device's takes until the director has them.
@@ -519,6 +525,7 @@ private fun SharedCastRow(
             recorded = status == PartState.Status.Done,
             modifier = Modifier.weight(1f).fillMaxWidth(),
             who = PartWords.line(status, state.performer, have, part.lineCount),
+            note = both,
             highlight = status == PartState.Status.Recording && mine,
             whoSlot = if (status == PartState.Status.Open) voiceChip else null,
         ) {

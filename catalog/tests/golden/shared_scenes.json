@@ -1,0 +1,494 @@
+{
+ "about": "A person holding a second part that speaks in a scene with one they hold (BIBLE C2; PLAYS-DESIGN 2.8, 12.4). Run by js/voice-cast.test.js, apple/Tests/ScriptReadingTests.swift and android SharedScenesTest.kt. `holds` are in cast order; `facts` maps the part that gets the line.",
+ "scripts": {
+  "acts": {
+   "id": "gut-1",
+   "revision": "r",
+   "kind": "stage",
+   "title": "T",
+   "authors": [],
+   "source": {
+    "name": "s",
+    "url": "u"
+   },
+   "rights": {
+    "bucket": "b",
+    "evidence": []
+   },
+   "roles": [],
+   "lines": [
+    {
+     "id": "L0001",
+     "kind": "direction",
+     "source": "ACT I."
+    },
+    {
+     "id": "L0002",
+     "kind": "direction",
+     "source": "SCENE I."
+    },
+    {
+     "id": "L0003",
+     "kind": "speech",
+     "role": "A",
+     "parts": [
+      {
+       "say": "Yes."
+      }
+     ]
+    },
+    {
+     "id": "L0004",
+     "kind": "speech",
+     "role": "B",
+     "parts": [
+      {
+       "say": "Yes."
+      }
+     ]
+    },
+    {
+     "id": "L0005",
+     "kind": "direction",
+     "source": "SCENE II."
+    },
+    {
+     "id": "L0006",
+     "kind": "speech",
+     "role": "A",
+     "parts": [
+      {
+       "say": "Yes."
+      }
+     ]
+    },
+    {
+     "id": "L0007",
+     "kind": "speech",
+     "role": "C",
+     "parts": [
+      {
+       "say": "Yes."
+      }
+     ]
+    },
+    {
+     "id": "L0008",
+     "kind": "speech",
+     "role": "B",
+     "parts": [
+      {
+       "say": "Yes."
+      }
+     ]
+    },
+    {
+     "id": "L0009",
+     "kind": "direction",
+     "source": "ACT II."
+    },
+    {
+     "id": "L0010",
+     "kind": "direction",
+     "source": "SCENE 1."
+    },
+    {
+     "id": "L0011",
+     "kind": "speech",
+     "role": "A",
+     "parts": [
+      {
+       "say": "Yes."
+      }
+     ]
+    },
+    {
+     "id": "L0012",
+     "kind": "speech",
+     "role": "B",
+     "parts": [
+      {
+       "say": "Yes."
+      }
+     ]
+    },
+    {
+     "id": "L0013",
+     "kind": "speech",
+     "role": "C",
+     "parts": [
+      {
+       "say": "Yes."
+      }
+     ]
+    },
+    {
+     "id": "L0014",
+     "kind": "direction",
+     "source": "SCENE 2."
+    },
+    {
+     "id": "L0015",
+     "kind": "speech",
+     "role": "B",
+     "parts": [
+      {
+       "say": "Yes."
+      }
+     ]
+    },
+    {
+     "id": "L0016",
+     "kind": "speech",
+     "role": "D",
+     "parts": [
+      {
+       "say": "Yes."
+      }
+     ]
+    },
+    {
+     "id": "L0017",
+     "kind": "speech",
+     "role": "A",
+     "parts": [
+      {
+       "say": "Yes."
+      }
+     ]
+    }
+   ]
+  },
+  "plain": {
+   "id": "gut-2",
+   "revision": "r",
+   "kind": "stage",
+   "title": "T",
+   "authors": [],
+   "source": {
+    "name": "s",
+    "url": "u"
+   },
+   "rights": {
+    "bucket": "b",
+    "evidence": []
+   },
+   "roles": [],
+   "lines": [
+    {
+     "id": "L0001",
+     "kind": "direction",
+     "source": "PROLOGUE."
+    },
+    {
+     "id": "L0002",
+     "kind": "speech",
+     "role": "A",
+     "parts": [
+      {
+       "say": "Yes."
+      }
+     ]
+    },
+    {
+     "id": "L0003",
+     "kind": "speech",
+     "role": "B",
+     "parts": [
+      {
+       "say": "Yes."
+      }
+     ]
+    },
+    {
+     "id": "L0004",
+     "kind": "direction",
+     "source": "SCENE I."
+    },
+    {
+     "id": "L0005",
+     "kind": "speech",
+     "role": "A",
+     "parts": [
+      {
+       "say": "Yes."
+      }
+     ]
+    },
+    {
+     "id": "L0006",
+     "kind": "speech",
+     "role": "C",
+     "parts": [
+      {
+       "say": "Yes."
+      }
+     ]
+    }
+   ]
+  },
+  "one": {
+   "id": "gut-3",
+   "revision": "r",
+   "kind": "stage",
+   "title": "T",
+   "authors": [],
+   "source": {
+    "name": "s",
+    "url": "u"
+   },
+   "rights": {
+    "bucket": "b",
+    "evidence": []
+   },
+   "roles": [],
+   "lines": [
+    {
+     "id": "L0001",
+     "kind": "direction",
+     "source": "SCENE I."
+    },
+    {
+     "id": "L0002",
+     "kind": "speech",
+     "role": "A",
+     "parts": [
+      {
+       "say": "Yes."
+      }
+     ]
+    },
+    {
+     "id": "L0003",
+     "kind": "speech",
+     "role": "B",
+     "parts": [
+      {
+       "say": "Yes."
+      }
+     ]
+    },
+    {
+     "id": "L0004",
+     "kind": "speech",
+     "role": "A",
+     "parts": [
+      {
+       "say": "Yes."
+      }
+     ]
+    },
+    {
+     "id": "L0005",
+     "kind": "speech",
+     "role": "C",
+     "parts": [
+      {
+       "say": "Yes."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "cases": [
+  {
+   "name": "two parts one person holds: the first scene both are in, and how many more",
+   "script": "acts",
+   "holds": [
+    {
+     "part": "role:A",
+     "holder": "x"
+    },
+    {
+     "part": "role:B",
+     "holder": "x"
+    }
+   ],
+   "facts": {
+    "role:B": "Both speak in Act I, Scene I, and 3 more."
+   }
+  },
+  {
+   "name": "a scene's number as printed, and one more",
+   "script": "acts",
+   "holds": [
+    {
+     "part": "role:B",
+     "holder": "x"
+    },
+    {
+     "part": "role:C",
+     "holder": "x"
+    }
+   ],
+   "facts": {
+    "role:C": "Both speak in Act I, Scene II, and 1 more."
+   }
+  },
+  {
+   "name": "one shared scene: no count",
+   "script": "acts",
+   "holds": [
+    {
+     "part": "role:B",
+     "holder": "x"
+    },
+    {
+     "part": "role:D",
+     "holder": "x"
+    }
+   ],
+   "facts": {
+    "role:D": "Both speak in Act II, Scene 2."
+   }
+  },
+  {
+   "name": "parts that never meet: quiet",
+   "script": "acts",
+   "holds": [
+    {
+     "part": "role:C",
+     "holder": "x"
+    },
+    {
+     "part": "role:D",
+     "holder": "x"
+    }
+   ],
+   "facts": {}
+  },
+  {
+   "name": "two people: quiet",
+   "script": "acts",
+   "holds": [
+    {
+     "part": "role:A",
+     "holder": "x"
+    },
+    {
+     "part": "role:B",
+     "holder": "y"
+    }
+   ],
+   "facts": {}
+  },
+  {
+   "name": "one person holds every speaking part: quiet",
+   "script": "acts",
+   "holds": [
+    {
+     "part": "role:A",
+     "holder": "x"
+    },
+    {
+     "part": "role:B",
+     "holder": "x"
+    },
+    {
+     "part": "role:C",
+     "holder": "x"
+    },
+    {
+     "part": "role:D",
+     "holder": "x"
+    }
+   ],
+   "facts": {}
+  },
+  {
+   "name": "lines held by a seat: only where its lines fall",
+   "script": "acts",
+   "holds": [
+    {
+     "part": "role:A",
+     "holder": "x",
+     "lines": [
+      "L0003"
+     ]
+    },
+    {
+     "part": "role:B",
+     "holder": "x",
+     "lines": [
+      "L0012",
+      "L0015"
+     ]
+    }
+   ],
+   "facts": {}
+  },
+  {
+   "name": "lines held by a seat: the scene they meet in",
+   "script": "acts",
+   "holds": [
+    {
+     "part": "role:A",
+     "holder": "x",
+     "lines": [
+      "L0011"
+     ]
+    },
+    {
+     "part": "role:B",
+     "holder": "x",
+     "lines": [
+      "L0012"
+     ]
+    }
+   ],
+   "facts": {
+    "role:B": "Both speak in Act II, Scene 1."
+   }
+  },
+  {
+   "name": "a prologue, then a scene with no act",
+   "script": "plain",
+   "holds": [
+    {
+     "part": "role:A",
+     "holder": "x"
+    },
+    {
+     "part": "role:B",
+     "holder": "x"
+    }
+   ],
+   "facts": {
+    "role:B": "Both speak in the Prologue."
+   }
+  },
+  {
+   "name": "a scene with no act",
+   "script": "plain",
+   "holds": [
+    {
+     "part": "role:A",
+     "holder": "x"
+    },
+    {
+     "part": "role:C",
+     "holder": "x"
+    }
+   ],
+   "facts": {
+    "role:C": "Both speak in Scene I."
+   }
+  },
+  {
+   "name": "a script with one scene: quiet",
+   "script": "one",
+   "holds": [
+    {
+     "part": "role:A",
+     "holder": "x"
+    },
+    {
+     "part": "role:B",
+     "holder": "x"
+    }
+   ],
+   "facts": {}
+  }
+ ]
+}

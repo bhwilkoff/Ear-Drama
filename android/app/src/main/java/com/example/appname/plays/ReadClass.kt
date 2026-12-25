@@ -251,7 +251,7 @@ object ReadClass {
     )
 
     /** What the casting board needs from a script, computed once: the cast, words per line, scene starts, part facts. */
-    class Facts(script: PlayScript) {
+    class Facts(val script: PlayScript) {
         val cast: List<Pair<String, String>> = script.lines.map { it.id to it.part.raw }
         val words: List<Int> = script.lines.map { l -> l.spokenText.split(Regex("\\s+")).count { it.isNotEmpty() } }
         val starts: List<Int> = ScriptReading.sectionsOf(script).filter { it.level != ScriptReading.Level.Part }.map { it.index }

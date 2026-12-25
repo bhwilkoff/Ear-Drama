@@ -781,8 +781,9 @@ struct CastingBoardScreen: View {
                     }
                 }
                 Section("Parts") {
+                    let doubled = doubledFacts(facts)
                     ForEach(facts.facts) { f in
-                        part(f, facts: facts)
+                        part(f, facts: facts, both: doubled.first { $0.part.rawValue == f.part }?.line)
                     }
                 }
             }
@@ -805,7 +806,7 @@ struct CastingBoardScreen: View {
     }
 
     @ViewBuilder
-    private func part(_ f: ReadCore.PartFacts, facts: ReadCastingFacts) -> some View {
+    private func part(_ f: ReadCore.PartFacts, facts: ReadCastingFacts, both: String?) -> some View {
         let whole = assignments.first { $0.part == f.part && $0.from == nil && $0.to == nil }
         let ranges = ReadCore.sceneRanges(cast: facts.cast, part: f.part, starts: facts.starts)
         VStack(alignment: .leading, spacing: Spacing.s2) {
@@ -813,6 +814,7 @@ struct CastingBoardScreen: View {
                 VStack(alignment: .leading) {
                     Text(verbatim: PartID(rawValue: f.part).title).font(TypeRamp.bodyStrong)
                     Text("\(Self.n(f.lines, "line")), \(Self.n(f.words, "word")), \(Self.n(f.scenes, "scene")), longest \(f.longest)").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
+                    if let both { Text(verbatim: both).font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted) }
                 }
                 Spacer()
                 Picker("Seat", selection: Binding(get: { whole?.seat ?? "" }, set: { assignWhole(f.part, seat: $0) })) {
@@ -841,6 +843,19 @@ struct CastingBoardScreen: View {
             assignWhole(f.part, seat: seat)
             return true
         }
+    }
+
+    /// A seat holding two parts, by the lines each of its assignments covers (BIBLE C2).
+    private func doubledFacts(_ facts: ReadCastingFacts) -> [ScriptReading.DoubledFact] {
+        guard let script else { return [] }
+        let holds = script.castParts.flatMap { p in
+            seats.compactMap { s -> ScriptReading.Holding? in
+                let lines = assignments.filter { $0.part == p.id.rawValue && $0.seat == s.id }
+                    .flatMap { ReadCore.covered(cast: facts.cast, $0) }
+                return lines.isEmpty ? nil : ScriptReading.Holding(part: p.id, holder: s.id, lines: lines)
+            }
+        }
+        return ScriptReading.doubledFacts(script, holds)
     }
 
     private static func n(_ count: Int, _ noun: String) -> String { count == 1 ? "1 \(noun)" : "\(count) \(noun)s" }
