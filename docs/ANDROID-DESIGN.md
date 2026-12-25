@@ -931,7 +931,10 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
     (`rememberSaveable` survives the configuration change).
   - **Text**, **Contents**, **Search** are `ModalBottomSheet`s (size over
     seven steps on top of the system font scale, spacing, Pages / Scroll;
-    acts with scenes; a search field over `PlaysCore.search`).
+    acts with scenes; a search field over `PlaysCore.search`). Contents ends with
+    a **Words** section when the script uses any (PLAYS-DESIGN §2.7 rule 11): an
+    expandable row per word, the meaning and a citation that opens the page image.
+    A selected listed word adds **Meaning** to the mark bar, in a dialog.
   - **I'm playing**: the part's lines carry a start rule and tint in its
     hue; Hide my lines draws its words as rounded bars in the hue (still
     measured, so pages stay put); a tap peeks one.

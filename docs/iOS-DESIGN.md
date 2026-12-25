@@ -859,7 +859,11 @@ device. Audit frames: `build/qa/duo-audit/` (local).
     popover on its toolbar button at regular width, §3.6c): size over
     seven steps on top of Dynamic Type, line spacing, Pages / Scroll.
     **Contents** and **Search** are sheets (a `List` of acts with scenes;
-    `.searchable` over `PlayScript.search`).
+    `.searchable` over `PlayScript.search`). Contents ends with a **Words** section
+    when the script uses any (PLAYS-DESIGN §2.7 rule 11): a `DisclosureGroup` per
+    word, the meaning and its citation as a `Link` to the page image. The
+    selection's edit menu (and the Mac's context menu) gains **Meaning** for one
+    of those words, in a sheet.
   - **I'm Playing**: the part's lines carry a leading rule and tint in its
     hue; Hide My Lines draws its words as capsules in the hue (the text
     still laid out, so pages stay put); a tap peeks one.

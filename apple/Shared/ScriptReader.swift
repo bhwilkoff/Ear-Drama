@@ -175,6 +175,10 @@ final class ReaderModel {
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored let defaults: UserDefaults
+    /// The craft words this script uses (§2.7 rule 11): Contents lists them, and a selected one offers Meaning.
+    @ObservationIgnored let usedWords: [CraftWords.Word]
+    /// The word whose meaning is showing.
+    var meaning: CraftWords.Word?
     /// The play's own cast (`s:<script>`): the Voices sheet edits it and Hear the Cast reads through it (§2.8).
     @ObservationIgnored let voices: VoiceCastModel
 
@@ -186,6 +190,7 @@ final class ReaderModel {
         self.voices = VoiceCastModel(cast: production.map { .production($0, script: script) } ?? .script(script))
         let structure = ScriptStructure(script)
         self.structure = structure
+        usedWords = CraftWords.bundled?.wordsIn(kind: script.kind, lines: script.lines) ?? []
         var prefs = ReaderStore.prefs(defaults)
         if let json = door?.prefs { prefs = ReaderPrefs.decode(json) }
         self.prefs = prefs
@@ -898,6 +903,7 @@ private struct ReaderScreen: View {
             bottomBar
         }
         .background(Color.brandBackground)
+        .sheet(item: Bindable(model).meaning) { WordMeaningSheet(word: $0, dismiss: { model.meaning = nil }) }
         .navigationTitle(model.script.title)
         .modifier(ReaderSubtitle(text: model.placeLine))
         #if os(iOS)
@@ -1747,18 +1753,33 @@ private struct ReaderContents: View {
     var body: some View {
         let contents = model.structure.contents
         let here = model.place
+        let words = model.usedWords
+        let none = Text("This script prints no acts or scenes.")
+            .font(TypeRamp.body)
+            .foregroundStyle(Color.brandTextMuted)
         let content = Group {
-            if contents.isEmpty {
-                Text("This script prints no acts or scenes.")
-                    .font(TypeRamp.body)
-                    .foregroundStyle(Color.brandTextMuted)
+            if contents.isEmpty && words.isEmpty {
+                none
                     .padding(Spacing.s4)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             } else {
                 List {
+                    if contents.isEmpty { none }
                     ForEach(contents) { top in
                         row(top.heading, indent: false, current: here.act == top.heading && here.scene == nil)
                         ForEach(top.scenes) { scene in row(scene, indent: true, current: here.scene == scene) }
+                    }
+                    // Words (§2.7 rule 11): only what this script uses; no section when it uses none.
+                    if !words.isEmpty {
+                        Section("Words") {
+                            ForEach(words) { word in
+                                DisclosureGroup {
+                                    WordMeaning(word: word)
+                                } label: {
+                                    Text(verbatim: word.term).font(TypeRamp.bodyStrong)
+                                }
+                            }
+                        }
                     }
                 }
                 .listStyle(.plain)
@@ -1791,6 +1812,50 @@ private struct ReaderContents: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(current ? .isSelected : [])
+    }
+}
+
+/// A word's meaning, quoted, with the book and the page it is printed on.
+private struct WordMeaning: View {
+    let word: CraftWords.Word
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.s1) {
+            Text(verbatim: word.text).font(TypeRamp.body).foregroundStyle(Color.brandText)
+            if let words = CraftWords.bundled, let url = URL(string: word.image) {
+                Link(destination: url) {
+                    Text(verbatim: words.citation(word)).font(TypeRamp.caption).multilineTextAlignment(.leading)
+                }
+                .buttonStyle(.borderless)
+            }
+        }
+        .accessibilityIdentifier("word-meaning")
+    }
+}
+
+private struct WordMeaningSheet: View {
+    let word: CraftWords.Word
+    let dismiss: () -> Void
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                WordMeaning(word: word)
+                    .padding(Spacing.s4)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .background(Color.brandBackground)
+            .navigationTitle(word.term)
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done", action: dismiss) } }
+        }
+        #if os(macOS)
+        .frame(width: 420, height: 260)
+        #else
+        .presentationDetents([.medium])
+        #endif
     }
 }
 

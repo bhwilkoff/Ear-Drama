@@ -75,6 +75,7 @@ def main():
             os.symlink(os.path.join(ROOT, f), os.path.join(work, f))
     os.makedirs(os.path.join(work, 'data', 'plays'))
     os.symlink(BUNDLE, os.path.join(work, 'data', 'plays', 'castable-scripts.json'))
+    os.symlink(os.path.join(os.path.dirname(BUNDLE), 'craft-words.json'), os.path.join(work, 'data', 'plays', 'craft-words.json'))
     html = open(os.path.join(ROOT, 'index.html')).read()
     if data:
         html = html.replace('<meta name="ed-data" content="data/">', f'<meta name="ed-data" content="{data}">', 1)
@@ -166,8 +167,42 @@ def main():
             n = ev("document.querySelectorAll('dialog[open] .rd-toc-btn').length")
             if not n: bad('Contents is empty for a script with headings')
             shot('contents')
+            # Words (PLAYS-DESIGN §2.7 rule 11): the scripts here print stage or radio words, so the section is
+            # there, and an opened word quotes its meaning with a link to the page, inside the dialog's width.
+            t1 = time.time()
+            while not ev("!!document.querySelector('dialog[open] .rd-word')") and time.time() - t1 < 8:
+                time.sleep(0.2)
+            if not ev("!!document.querySelector('dialog[open] .rd-word')"):
+                bad('Contents has no Words section for a script that prints craft words')
+            else:
+                ev("(() => { const d = document.querySelector('dialog[open] .rd-word'); d.open = true; d.scrollIntoView({ block: 'center' }); })()")
+                if not ev("(() => { const d = document.querySelector('dialog[open] .rd-word[open]'); const q = d && d.querySelector('blockquote'); const a = d && d.querySelector('a[href*=\"/page/\"]'); const dlg = document.querySelector('dialog[open]'); return !!(q && a && q.offsetHeight > 0 && dlg.scrollWidth <= dlg.clientWidth + 1); })()"):
+                    bad('an opened word does not show its meaning and page within the sheet')
+                shot('words')
             ev("document.querySelector('dialog[open] .rd-toc-btn:nth-child(1), dialog[open] .rd-toc li:last-child .rd-toc-btn').click()")
             settle()
+            # A selected craft word offers Meaning (rule 11); other words do not.
+            SELECT = """((craft) => { const terms = %s; const w = document.createTreeWalker(document.querySelector('.rd-flow'), NodeFilter.SHOW_TEXT);
+              for (let n; (n = w.nextNode());) { const m = (craft ? new RegExp('\\\\b(' + terms.join('|') + ')\\\\b', 'i') : /\\b[a-z]{6,}\\b/).exec(n.data);
+                if (m && n.parentElement.closest('.rd-line')) { const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
+                  getSelection().removeAllRanges(); getSelection().addRange(r); return m[0]; } } return null; })(%s)"""
+            terms = ev("[...document.querySelectorAll('.rd-word summary')].map(s => s.textContent)")
+            for craft in (True, False):
+                got = ev(SELECT % (json.dumps(terms), 'true' if craft else 'false'))
+                time.sleep(0.6)
+                has = ev("[...document.querySelectorAll('.mk-bar:not([hidden]) .mk-text')].some(b => b.textContent === 'Meaning')")
+                if craft and not has: bad(f'selecting {got!r} offers no Meaning')
+                if not craft and has and str(got).lower() not in [t.lower() for t in terms]: bad(f'selecting {got!r} offers Meaning')
+                if craft and has:
+                    shot('meaning-bar')
+                    if not ev("[...document.querySelectorAll('.mk-bar .mk-btn')].every(b => { const r = b.getBoundingClientRect(), o = b.closest('.mk-bar').getBoundingClientRect(); return r.left >= o.left && r.right <= o.right + 0.5 && o.right <= innerWidth && o.left >= 0; })"):
+                        bad('the mark bar clips a button')
+                    ev("[...document.querySelectorAll('.mk-bar .mk-text')].find(b => b.textContent === 'Meaning').click()")
+                    if not ev("!!document.querySelector('dialog[open] blockquote.rd-meaning')"): bad('Meaning did not open the meaning')
+                    shot('meaning')
+                    ev("document.querySelector('dialog[open]').close()")
+                ev("getSelection().removeAllRanges()")
+                time.sleep(0.4)
             # Search.
             ev("document.querySelector('[aria-label=Search]').click()")
             ev(f"(() => {{ const i = document.querySelector('dialog[open] .rd-q'); i.value = {json.dumps(word)}; i.dispatchEvent(new Event('input')); }})()")

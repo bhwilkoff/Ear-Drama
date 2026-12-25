@@ -1,5 +1,15 @@
 package com.example.appname.ui.screens
 
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.ExpandLess
+import com.example.appname.plays.CraftWords
 import android.provider.Settings
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -1715,6 +1725,10 @@ internal fun ReaderBody(
     }
     LaunchedEffect(marksModel) { marksModel.load() }
     var composing by remember { mutableStateOf<Composing?>(null) }
+    // Words (PLAYS-DESIGN §2.7 rule 11): the craft words this script uses, and the one whose meaning is showing.
+    val craft = remember { runCatching { CraftWords.decode(context.assets.open(CraftWords.ASSET).use { it.readBytes().decodeToString() }) }.getOrNull() }
+    val usedWords = remember(script, craft) { craft?.wordsIn(script.kind, script.lines).orEmpty() }
+    var meaning by remember { mutableStateOf<CraftWords.Word?>(null) }
     val clipboard = androidx.compose.ui.platform.LocalClipboard.current
     var pickingVoice by remember { mutableStateOf<PartID?>(null) }
     var pageLabel by remember { mutableStateOf("") }
@@ -2000,15 +2014,22 @@ internal fun ReaderBody(
         onBack()
     }
 
+    fun selectedText(sel: Sel): String = sel.pieces.joinToString(" ") { pc ->
+        script.lines.firstOrNull { it.id == pc.line }?.let { ScriptReading.lineText(it) }?.substring(pc.start, pc.end).orEmpty()
+    }
+    val selectedWord = ui.sel?.takeIf { !ui.dragging }?.let { CraftWords.wordFor(usedWords, selectedText(it)) }
+
     SelectionToolbar(
         active = ui.sel != null && !ui.dragging && sheet.isEmpty() && composing == null,
         rect = ui.rect,
+        meaning = selectedWord != null,
         onAction = { a ->
-            if (a == "copy") {
+            if (a == "meaning") {
+                meaning = selectedWord
+                ui.sel = null
+            } else if (a == "copy") {
                 ui.sel?.let { sel ->
-                    val text = sel.pieces.joinToString(" ") { pc ->
-                        script.lines.firstOrNull { it.id == pc.line }?.let { ScriptReading.lineText(it) }?.substring(pc.start, pc.end).orEmpty()
-                    }
+                    val text = selectedText(sel)
                     scope.launch { clipboard.setClipEntry(androidx.compose.ui.platform.ClipEntry(android.content.ClipData.newPlainText(null, text.replace("_", "")))) }
                 }
                 ui.sel = null
@@ -2392,6 +2413,16 @@ internal fun ReaderBody(
             studio, castHandle, muted, onPickVoice = pickVoice, onFollow = { follow(it) },
         )
     }
+    meaning?.let { word ->
+        craft?.let {
+            AlertDialog(
+                onDismissRequest = { meaning = null },
+                confirmButton = { TextButton(onClick = { meaning = null }) { Text("Done") } },
+                title = { Text(word.term) },
+                text = { WordMeaning(word, it, Modifier.verticalScroll(rememberScrollState())) },
+            )
+        }
+    }
     when (sheet) {
         "voices" -> castHandle?.let { h -> VoicesSheet(h, script, onPick = { pickingVoice = it }, onDismiss = { sheet = "" }) }
         "marks" -> NotebookSheet(
@@ -2403,7 +2434,7 @@ internal fun ReaderBody(
             onDelete = { m -> ui.onDelete(m) },
             onDismiss = { sheet = "" },
         )
-        "contents" -> ContentsSheet(script, posIndex, onGo = { sheet = ""; goTo(it, outline = false) }, onDismiss = { sheet = "" })
+        "contents" -> ContentsSheet(script, posIndex, craft, usedWords, onGo = { sheet = ""; goTo(it, outline = false) }, onDismiss = { sheet = "" })
         "search" -> SearchSheet(script, onGo = { sheet = ""; goTo(it, outline = true) }, onDismiss = { sheet = "" })
         "text" -> TextSheet(
             prefs, onPrefs = { prefs = it; store.savePrefs(it) },
@@ -2660,7 +2691,9 @@ private fun ScrollStage(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ContentsSheet(script: PlayScript, posIndex: Int, onGo: (Int) -> Unit, onDismiss: () -> Unit) {
+private fun ContentsSheet(
+    script: PlayScript, posIndex: Int, craft: CraftWords?, words: List<CraftWords.Word>, onGo: (Int) -> Unit, onDismiss: () -> Unit,
+) {
     val toc = remember(script) { ScriptReading.contentsOf(script) }
     val place = remember(script, posIndex) { ScriptReading.placeOf(script, posIndex) }
     val here = place.scene?.index ?: place.act?.index
@@ -2669,16 +2702,21 @@ private fun ContentsSheet(script: PlayScript, posIndex: Int, onGo: (Int) -> Unit
             "Contents", style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp).semantics { heading() },
         )
-        if (toc.isEmpty()) {
+        val none: @Composable () -> Unit = {
             Text(
                 "This script prints no acts or scenes.", style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(Spacing.S4.dp),
             )
+        }
+        if (toc.isEmpty() && words.isEmpty()) {
+            none()
             return@ModalBottomSheet
         }
         val rows = remember(toc) { toc.flatMap { t -> listOf(t.section to false) + t.scenes.map { it to true } } }
         val start = rows.indexOfFirst { it.first.index == here }.coerceAtLeast(0)
+        var open by rememberSaveable { mutableStateOf("") }
         LazyColumn(state = rememberLazyListState(initialFirstVisibleItemIndex = (start - 2).coerceAtLeast(0))) {
+            if (toc.isEmpty()) item(key = "none") { none() }
             items(rows.size, key = { rows[it].first.index.toString() + ":" + it }) { r ->
                 val (section, scene) = rows[r]
                 val current = section.index == here
@@ -2697,7 +2735,47 @@ private fun ContentsSheet(script: PlayScript, posIndex: Int, onGo: (Int) -> Unit
                     if (current) Icon(Icons.Filled.Check, contentDescription = null)
                 }
             }
+            // Words (PLAYS-DESIGN §2.7 rule 11): only what this script uses; no section when it uses none.
+            if (craft != null && words.isNotEmpty()) {
+                item(key = "words") {
+                    Text(
+                        "Words", style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(horizontal = Spacing.S4.dp).padding(top = Spacing.S4.dp, bottom = Spacing.S1.dp).semantics { heading() },
+                    )
+                }
+                items(words.size, key = { "word:" + words[it].id }) { w ->
+                    val word = words[w]
+                    val expanded = open == word.id
+                    Column(Modifier.fillMaxWidth()) {
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                                .clickable(role = Role.Button) { open = if (expanded) "" else word.id }
+                                .padding(horizontal = Spacing.S4.dp)
+                                .semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(word.term, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                            Icon(if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = null)
+                        }
+                        if (expanded) WordMeaning(word, craft, Modifier.padding(horizontal = Spacing.S4.dp))
+                    }
+                }
+            }
         }
+    }
+}
+
+/** A word's meaning, quoted, with the book and the page it is printed on. */
+@Composable
+private fun WordMeaning(word: CraftWords.Word, craft: CraftWords, modifier: Modifier = Modifier) {
+    val uri = LocalUriHandler.current
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S1.dp)) {
+        Text(word.text, style = MaterialTheme.typography.bodyMedium)
+        Text(
+            craft.citation(word),
+            Modifier.clickable(role = Role.Button) { uri.openUri(word.image) }.heightIn(min = 48.dp),
+            style = MaterialTheme.typography.bodySmall, textDecoration = TextDecoration.Underline, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

@@ -1393,7 +1393,7 @@ const API = (() => {
     return Array.isArray(d.scripts) ? d.scripts : [];
   }
 
-  /** The quoted craft passages (bible B7), shipped beside the castable plays; none when the file is not there. */
+  /** The quoted craft passages and words (bible B7, B8), shipped beside the castable plays; none when the file is not there. */
   async function craftWords(get = getJSON) {
     try { return await get('plays/craft-words.json', 30000); } catch (e) {
       if (e.kind !== 'missing') console.warn('craft words:', e.message);

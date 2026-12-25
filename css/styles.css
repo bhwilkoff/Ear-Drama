@@ -1823,7 +1823,7 @@ body.reading #main-content { overflow: hidden; }
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22); }
 @supports (color: color-mix(in srgb, red 50%, blue)) { .mk-bar { box-shadow: 0 8px 28px color-mix(in srgb, #000 22%, transparent); } }
 .mk-bar[hidden] { display: none; }
-.mk-row { display: flex; align-items: center; gap: 2px; }
+.mk-row { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
 .mk-btn { flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 10px;
   background: transparent; color: var(--color-text); cursor: pointer; }
 .mk-btn:hover { background: var(--color-surface-alt); }
@@ -2006,6 +2006,10 @@ body.reading #main-content { overflow: hidden; }
   .rd-sheet { width: 480px; height: fit-content; max-height: 85vh; margin: auto; padding: var(--space-6);
     border-radius: var(--radius-card); border: 1px solid var(--color-border); }
 }
+.rd-words-head { margin: var(--space-4) 0 var(--space-2); }
+.rd-word summary { min-height: var(--tap); padding: var(--space-3) var(--space-2); cursor: pointer; }
+.rd-meaning { margin: 0; padding: 0 var(--space-2); }
+.rd-meaning + p { margin: var(--space-1) 0 var(--space-2); padding: 0 var(--space-2); }
 .rd-toc { list-style: none; padding: 0; margin: 0; }
 .rd-toc-btn { display: block; width: 100%; min-height: var(--tap); padding: var(--space-2) var(--space-2); border: 0; border-radius: var(--radius-control);
   background: transparent; text-align: left; cursor: pointer; }

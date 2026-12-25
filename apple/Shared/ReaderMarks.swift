@@ -166,6 +166,17 @@ extension ReaderModel {
 
     // MARK: Marking
 
+    /// The script's word the selection is, if it is one (§2.7 rule 11).
+    var selectedWord: CraftWords.Word? {
+        guard let layout, let sel = selection, sel.length > 0, NSMaxRange(sel) <= layout.string.length else { return nil }
+        return CraftWords.wordFor(usedWords, layout.string.attributedSubstring(from: sel).string)
+    }
+
+    func showMeaning(_ word: CraftWords.Word) {
+        clearSelection()
+        meaning = word
+    }
+
     private func selectedPieces() -> [MarkPiece] {
         guard let layout, let sel = selection else { return [] }
         return layout.pieces(for: sel, ids: script.lines.map(\.id))
@@ -336,6 +347,7 @@ struct MarkMenuItems: View {
         ForEach([MarkKind.underline, .breath, .pause, .beat, .note], id: \.self) { kind in
             Button(kind.title) { model.markSelection(kind) }
         }
+        if let word = model.selectedWord { Button("Meaning") { model.showMeaning(word) } }
     }
 }
 #endif
@@ -490,6 +502,9 @@ final class SelectionView: UIView, UIEditMenuInteractionDelegate, UIGestureRecog
             UIAction(title: MarkKind.pause.title) { _ in model.markSelection(.pause) },
             UIAction(title: MarkKind.beat.title) { _ in model.markSelection(.beat) },
             UIAction(title: MarkKind.note.title) { _ in model.markSelection(.note) },
+            model.selectedWord.map { word in
+                UIAction(title: "Meaning", image: UIImage(systemName: "character.book.closed")) { _ in model.showMeaning(word) }
+            },
         ]
         return UIMenu(children: items.compactMap { $0 })
     }

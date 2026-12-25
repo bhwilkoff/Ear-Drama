@@ -1197,7 +1197,11 @@ web app follows today.
      printed heading, the one holding the reading position marked
      (`aria-current`); a tap goes there. A script that prints no headings
      says "This script prints no acts or scenes." (a fact a person cannot
-     see without paging through it).
+     see without paging through it). Below, when the script uses any, a
+     **Words** section (PLAYS-DESIGN §2.7 rule 11): one `<details>` per word,
+     the meaning in a `<blockquote>` and the citation linking to the page image.
+     Selecting one of those words adds **Meaning** to the mark bar, which opens
+     the same in a small `<dialog>`.
   9. **Search** (a `<dialog>`): one search field; as the person types
      (from two letters), the lines whose words hold it, ignoring case,
      accents, curly quotes and line breaks (`PlaysCore.searchScript`),

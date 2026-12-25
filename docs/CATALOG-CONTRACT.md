@@ -1088,7 +1088,20 @@ stops the site build; the deploy never ships an empty or partial shelf.
 `found`, which is null, and the `scan`). A passage: `id`, `book`, `page`, `image` (the page on
 archive.org), `text` (the printed words, exactly), `matches` (the search words it answers). File order
 breaks a tie. A book enters only under PLAYS-DESIGN §3's test, and a passage only after its words are
-compared with the page image. Clients show at most one. Test: `catalog/tests/test_craft_words.py`.
+compared with the page image. Clients show at most one passage.
+
+`words` (bible B8, PLAYS-DESIGN §2.7 rule 11) is in the order the list shows them, by term: `id`,
+`term`, `forms` (lower case, as scripts print them), `book`, `page` (the printed number), `image`,
+`text` (the definition, exactly; a source's production code such as "(p)" is left off), and two
+optional flags. `kinds` limits a word to scripts of those kinds (radio words: `radio`, `own`, since a
+stage set's "bridge" is not the radio cue). `opens` limits a word that is also ordinary English
+(`aside`, `business`) to directions where it starts the direction or follows punctuation, so "puts
+her aside" is not the stage word. `wordsIn(words, script)`: the listed words whose form stands alone
+(no letter, digit, or joining hyphen on either side) in a direction's text, a speech's direction,
+sound, or mic pieces, or its speaker's name (not for `opens` words), with `_` removed and whitespace
+collapsed, ignoring case; never a `say` piece. `wordFor(used, selection)`: the used word whose form
+the selection is, punctuation at its ends ignored. Golden: `catalog/tests/golden/script_words.json`.
+Test: `catalog/tests/test_craft_words.py`.
 
 ## 5. Query verbs
 

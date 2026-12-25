@@ -43,6 +43,38 @@
         "notice": "Copyright, 1940, by the McGraw-Hill Book Company, Inc.",
         "scan": "https://archive.org/details/radiodirecting00mcgirich"
       }
+    },
+    {
+      "key": "webster-1898",
+      "author": "Noah Porter (ed.)",
+      "title": "Webster’s International Dictionary",
+      "year": 1898,
+      "publisher": "G. & C. Merriam",
+      "evidence": {
+        "notice": "Entered, according to Act of Congress, by G. & C. Merriam Company; published 1898, before 1931, so in the public domain in the US",
+        "scan": "https://archive.org/details/webstersinternat00port"
+      }
+    },
+    {
+      "key": "alphabet-1946",
+      "author": "Columbia Broadcasting System",
+      "title": "Radio Alphabet",
+      "year": 1946,
+      "publisher": "Hastings House",
+      "evidence": {
+        "registration": "A3402",
+        "registered": "1946-02-15",
+        "renewal_search": {
+          "source": "NYPL cce-renewals, https://github.com/NYPL/cce-renewals",
+          "volumes": [1973, 1974, 1975],
+          "searched": "registration number and title",
+          "found": null,
+          "control": "R568947 (a Columbia Broadcasting System book of 1947) found in the 1974 volume",
+          "date": "2026-12-25"
+        },
+        "notice": "Copyright, 1946 by the Columbia Broadcasting System, Inc.",
+        "scan": "https://archive.org/details/radioalphabet00colurich"
+      }
     }
   ],
   "passages": [
@@ -85,6 +117,219 @@
       "image": "https://archive.org/details/radiodirecting00mcgirich/page/n330/mode/1up",
       "text": "Where school budgets are limited, students can be encouraged to build their own sound effects and also to ransack their attics and cellars for discarded properties that may be contributed to the cause and ultimately rebuilt into workable effects.",
       "matches": ["attic", "cellar", "homemade", "junk"]
+    }
+  ],
+  "words": [
+    {
+      "id": "ad-lib",
+      "term": "ad lib",
+      "forms": ["ad lib", "ad-lib", "ad libs", "ad-libs", "ad libbing", "ad-libbing"],
+      "book": "alphabet-1946",
+      "page": "10",
+      "image": "https://archive.org/details/radioalphabet00colurich/page/n17/mode/1up",
+      "text": "To extemporize lines not written into the script, or in music to play parts not in the score.",
+      "kinds": ["radio", "own"]
+    },
+    {
+      "id": "aside",
+      "term": "aside",
+      "forms": ["aside", "asides"],
+      "book": "webster-1898",
+      "page": "88",
+      "image": "https://archive.org/details/webstersinternat00port/page/n205/mode/1up",
+      "text": "Something spoken aside; as, a remark made by a stageplayer which the other players are not supposed to hear.",
+      "opens": true
+    },
+    {
+      "id": "background",
+      "term": "background",
+      "forms": ["background"],
+      "book": "alphabet-1946",
+      "page": "14",
+      "image": "https://archive.org/details/radioalphabet00colurich/page/n21/mode/1up",
+      "text": "A sound effect, musical or otherwise, used behind the dialogue for realistic or emotional effect.",
+      "kinds": ["radio", "own"]
+    },
+    {
+      "id": "bridge",
+      "term": "bridge",
+      "forms": ["bridge"],
+      "book": "alphabet-1946",
+      "page": "18",
+      "image": "https://archive.org/details/radioalphabet00colurich/page/n25/mode/1up",
+      "text": "A definite music or sound effect cue linking two dramatic scenes.",
+      "kinds": ["radio", "own"]
+    },
+    {
+      "id": "business",
+      "term": "business",
+      "forms": ["business", "stage business"],
+      "book": "webster-1898",
+      "page": "195",
+      "image": "https://archive.org/details/webstersinternat00port/page/n312/mode/1up",
+      "text": "The position, distribution, and order of persons and properties on the stage of a theater, as determined by the stage manager in rehearsal.",
+      "opens": true
+    },
+    {
+      "id": "cross-fade",
+      "term": "cross-fade",
+      "forms": ["cross-fade", "crossfade", "cross fade", "cross-fades", "crossfades"],
+      "book": "alphabet-1946",
+      "page": "25",
+      "image": "https://archive.org/details/radioalphabet00colurich/page/n32/mode/1up",
+      "text": "To fade in sound from one source while sound from another source is faded out.",
+      "kinds": ["radio", "own"]
+    },
+    {
+      "id": "cue",
+      "term": "cue",
+      "forms": ["cue", "cues"],
+      "book": "alphabet-1946",
+      "page": "26",
+      "image": "https://archive.org/details/radioalphabet00colurich/page/n33/mode/1up",
+      "text": "A signal to start or stop any element of a broadcast.",
+      "kinds": ["radio", "own"]
+    },
+    {
+      "id": "dramatis-personae",
+      "term": "dramatis personæ",
+      "forms": ["dramatis personae", "dramatis personæ"],
+      "book": "webster-1898",
+      "page": "451",
+      "image": "https://archive.org/details/webstersinternat00port/page/n568/mode/1up",
+      "text": "The actors in a drama or play."
+    },
+    {
+      "id": "epilogue",
+      "term": "epilogue",
+      "forms": ["epilogue"],
+      "book": "webster-1898",
+      "page": "502",
+      "image": "https://archive.org/details/webstersinternat00port/page/n619/mode/1up",
+      "text": "A speech or short poem addressed to the spectators and recited by one of the actors, after the conclusion of the play."
+    },
+    {
+      "id": "exeunt",
+      "term": "exeunt",
+      "forms": ["exeunt"],
+      "book": "webster-1898",
+      "page": "524",
+      "image": "https://archive.org/details/webstersinternat00port/page/n641/mode/1up",
+      "text": "They go out, or retire from the scene; as, exeunt all except Hamlet."
+    },
+    {
+      "id": "exit",
+      "term": "exit",
+      "forms": ["exit", "exits"],
+      "book": "webster-1898",
+      "page": "525",
+      "image": "https://archive.org/details/webstersinternat00port/page/n642/mode/1up",
+      "text": "He (or she) goes out, or retires from view; as, exit Macbeth."
+    },
+    {
+      "id": "filter",
+      "term": "filter",
+      "forms": ["filter", "filtered"],
+      "book": "alphabet-1946",
+      "page": "34",
+      "image": "https://archive.org/details/radioalphabet00colurich/page/n41/mode/1up",
+      "text": "A “thinning” device used to change the tone quality of the voice, music or sound effect by eliminating frequencies.",
+      "kinds": ["radio", "own"]
+    },
+    {
+      "id": "off-mike",
+      "term": "off mike",
+      "forms": ["off mike", "off-mike", "off mic", "off-mic"],
+      "book": "alphabet-1946",
+      "page": "53",
+      "image": "https://archive.org/details/radioalphabet00colurich/page/n60/mode/1up",
+      "text": "The position of a performer a little removed from the microphone.",
+      "kinds": ["radio", "own"]
+    },
+    {
+      "id": "prologue",
+      "term": "prologue",
+      "forms": ["prologue"],
+      "book": "webster-1898",
+      "page": "1146",
+      "image": "https://archive.org/details/webstersinternat00port/page/n1263/mode/1up",
+      "text": "The preface or introduction to a discourse, poem, or performance; as, the prologue of Chaucer’s “Canterbury Tales;” esp., a discourse or poem spoken before a dramatic performance."
+    },
+    {
+      "id": "prompter",
+      "term": "prompter",
+      "forms": ["prompter"],
+      "book": "webster-1898",
+      "page": "1147",
+      "image": "https://archive.org/details/webstersinternat00port/page/n1264/mode/1up",
+      "text": "One who reminds another, as an actor or an orator, of the words to be spoken next; specifically, one employed for this purpose in a theater."
+    },
+    {
+      "id": "proscenium",
+      "term": "proscenium",
+      "forms": ["proscenium"],
+      "book": "webster-1898",
+      "page": "1155",
+      "image": "https://archive.org/details/webstersinternat00port/page/n1272/mode/1up",
+      "text": "The part of the stage in front of the curtain; sometimes, the curtain and its framework."
+    },
+    {
+      "id": "segue",
+      "term": "segue",
+      "forms": ["segue", "segues"],
+      "book": "alphabet-1946",
+      "page": "65",
+      "image": "https://archive.org/details/radioalphabet00colurich/page/n72/mode/1up",
+      "text": "Pronounced seg-way. The transition from one musical theme to another without a break or announcements.",
+      "kinds": ["radio", "own"]
+    },
+    {
+      "id": "sennet",
+      "term": "sennet",
+      "forms": ["sennet"],
+      "book": "webster-1898",
+      "page": "1310",
+      "image": "https://archive.org/details/webstersinternat00port/page/n1427/mode/1up",
+      "text": "A signal call on a trumpet or cornet for entrance or exit on the stage. [Obs.]"
+    },
+    {
+      "id": "signature",
+      "term": "signature",
+      "forms": ["signature"],
+      "book": "alphabet-1946",
+      "page": "66",
+      "image": "https://archive.org/details/radioalphabet00colurich/page/n73/mode/1up",
+      "text": "The musical number or sound effect which regularly identifies a program.",
+      "kinds": ["radio", "own"]
+    },
+    {
+      "id": "sneak-in",
+      "term": "sneak in",
+      "forms": ["sneak in", "sneaks in"],
+      "book": "alphabet-1946",
+      "page": "67",
+      "image": "https://archive.org/details/radioalphabet00colurich/page/n74/mode/1up",
+      "text": "To bring music in softly, behind the dialogue.",
+      "kinds": ["radio", "own"]
+    },
+    {
+      "id": "sustaining",
+      "term": "sustaining program",
+      "forms": ["sustaining program"],
+      "book": "alphabet-1946",
+      "page": "59",
+      "image": "https://archive.org/details/radioalphabet00colurich/page/n66/mode/1up",
+      "text": "one supported wholly by the network or station and offered gratuitously in the public service by the station or network.",
+      "kinds": ["radio", "own"]
+    },
+    {
+      "id": "tableau",
+      "term": "tableau",
+      "forms": ["tableau", "tableaux"],
+      "book": "webster-1898",
+      "page": "1467",
+      "image": "https://archive.org/details/webstersinternat00port/page/n1584/mode/1up",
+      "text": "A representation of some scene by means of persons grouped in the proper manner, placed in appropriate postures, and remaining silent and motionless."
     }
   ]
 }

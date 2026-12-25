@@ -651,8 +651,23 @@ nonisolated struct CraftWords: Decodable, Sendable {
         let text: String
         let matches: [String]
     }
+    /// A craft word a script may print (bible B8; `words`, contract §4.2).
+    struct Word: Decodable, Sendable, Identifiable {
+        let id: String
+        let term: String
+        let forms: [String]
+        let book: String
+        let page: String
+        let image: String
+        let text: String
+        /// The script kinds it is a craft word in; nil for all.
+        var kinds: [String]? = nil
+        /// Also ordinary English, so it counts only opening a direction or after punctuation.
+        var opens: Bool? = nil
+    }
     let books: [Book]
     let passages: [Passage]
+    var words: [Word]? = nil
 
     func book(_ key: String) -> Book? { books.first { $0.key == key } }
 

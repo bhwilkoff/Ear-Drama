@@ -646,3 +646,49 @@ nonisolated struct ReaderPosition: Codable, Equatable, Sendable {
     var line: String?
     var part: String?
 }
+
+// MARK: - Words (bible B8; PLAYS-DESIGN §2.7 rule 11): the craft words a script uses
+
+nonisolated extension CraftWords {
+    /// The listed words this script prints in a direction, a sound or mic piece, or a speaker's name, never in what
+    /// a character says; in the list's order. A row whose book is missing is never shown.
+    func wordsIn(kind: String, lines: [ScriptLine]) -> [Word] {
+        var cues: [String] = []
+        var names: Set<String> = []
+        for line in lines {
+            guard line.kind == .speech else { cues.append(Self.plain(line.source ?? "")); continue }
+            if let role = line.role { names.insert(Self.plain(role)) }
+            for piece in line.parts ?? [] where !piece.isSaid { cues.append(Self.plain(piece.text)) }
+        }
+        return (words ?? []).filter { word in
+            guard book(word.book) != nil, word.kinds?.contains(kind) ?? true, let re = Self.pattern(word) else { return false }
+            func found(_ t: String) -> Bool { re.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)) != nil }
+            return cues.contains(where: found) || (word.opens != true && names.contains(where: found))
+        }
+    }
+
+    /// The used word a selection is (its end punctuation ignored), or nil.
+    static func wordFor(_ used: [Word], _ selection: String) -> Word? {
+        let s = plain(selection).trimmingCharacters(in: CharacterSet.alphanumerics.inverted).lowercased()
+        return used.first { $0.forms.contains(s) }
+    }
+
+    /// "Noah Porter (ed.), Webster\u{2019}s International Dictionary, 1898, p. 524".
+    func citation(_ word: Word) -> String {
+        guard let b = book(word.book) else { return "" }
+        return "\(b.author), \(b.title), \(b.year), p. \(word.page)"
+    }
+
+    private static func plain(_ s: String) -> String {
+        s.replacingOccurrences(of: "_", with: "").split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
+    /// A form standing alone; with `opens`, only at the start of a direction or after punctuation.
+    private static func pattern(_ word: Word) -> NSRegularExpression? {
+        let forms = word.forms.map { NSRegularExpression.escapedPattern(for: $0) }.joined(separator: "|")
+        let lead = word.opens == true
+            ? #"(?:^|[(\[\{,;:.?!—–]|(?<![\p{L}\p{N}])-)\s*"#
+            : #"(?<![\p{L}\p{N}]|[\p{L}\p{N}]-)"#
+        return try? NSRegularExpression(pattern: lead + "(?:" + forms + #")(?![\p{L}\p{N}]|-[\p{L}\p{N}])"#, options: .caseInsensitive)
+    }
+}

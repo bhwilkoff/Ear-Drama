@@ -46,6 +46,24 @@ def faults(doc):
             out.append(f"{pid}: page, text and matches are needed")
     if not doc.get("passages"):
         out.append("no passages")
+    for w in doc.get("words", []):
+        wid = w.get("id")
+        if not wid or wid in seen:
+            out.append(f"{wid}: a word needs its own id")
+        seen.add(wid)
+        if w.get("book") not in books:
+            out.append(f"{wid}: names no book")
+        if not re.match(r"https://archive\.org/.+/page/n\d+", str(w.get("image", ""))):
+            out.append(f"{wid}: no page image")
+        if not (w.get("page") and str(w.get("text", "")).strip() and w.get("term") and w.get("forms")):
+            out.append(f"{wid}: term, forms, page and text are needed")
+        if any(f != f.lower() for f in w.get("forms", [])):
+            out.append(f"{wid}: forms are written in lower case, as the matcher compares them")
+    terms = [w.get("term", "") for w in doc.get("words", [])]
+    if not terms:
+        out.append("no words")
+    if terms != sorted(terms):
+        out.append("words are not in term order, the order the list shows them")
     return out
 
 
@@ -67,9 +85,13 @@ def main():
     unscanned["passages"][0]["image"] = ""
     if not faults(unscanned):
         bad.append("a passage with no page image was let through")
+    unsourced = copy.deepcopy(real)
+    unsourced["words"][0]["book"] = "nowhere"
+    if not any("names no book" in f for f in faults(unsourced)):
+        bad.append("a word with no book was let through")
     for f in bad:
         print("FAIL", f)
-    print(f"craft words: {len(real['passages'])} passages, {len(real['books'])} books, {len(bad)} failures")
+    print(f"craft words: {len(real['passages'])} passages, {len(real['books'])} books, {len(real.get('words', []))} words, {len(bad)} failures")
     return 1 if bad else 0
 
 

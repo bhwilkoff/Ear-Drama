@@ -373,6 +373,17 @@ macOS-DESIGN §4.7, ANDROID-DESIGN §4.17; tvOS-DESIGN §4.13 is a read-along pa
      only said words.
    - Every drawn run keeps its offset into `lineText`; a character not drawn is skipped, never
      rewritten, so marks (S5) and the read-along anchor as before.
+11. **Words** (bible B8, C13: teach a word where it is met). **Contents ends with a Words
+   section** that lists only the craft words this script uses: stage words for every script, and
+   radio words too for a radio play or a person's own script. A word counts where the script
+   prints it in a direction, a sound or mic cue, or a speaker's name, **never in what a
+   character says**. Each row is the word; opening it shows the meaning **quoted exactly**, with
+   author, book, year, and page, linking to the page image. **A script that uses none has no
+   Words section.** Selecting one of the listed words offers **Meaning** in the selection's own
+   bar or menu and shows the same. **Nothing on the page is underlined or drawn differently.**
+   The words are `catalog/plays/craft-words.json` `words` (CATALOG-CONTRACT §4.2); a word with no
+   sourced meaning is left out, and the app never writes one. `wordsIn` and `wordFor` are one
+   rule on every platform, golden `catalog/tests/golden/script_words.json`.
 
 ### §2.8 Casting the device voices (Decision 076, phase S2; binding on every platform)
 
