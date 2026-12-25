@@ -378,11 +378,11 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
 
 ## Ticks
 
-- 2026-12-25 8:55 AM: B1 to B4 built by three Sonnet builders, integrating as 1.3.19. Found on the way and fixed: live listen ducked music less than the export; a compiler warning. Found and queued as F2 (before B5): Android live listen never stops a looping Under sound; Apple exports unbedded ambience in the music lane; Apple and Android live listen skip loudness normalization.
+- 2026-12-25 8:40 AM: B1 to B4 built by three Sonnet builders, integrating as 1.3.19. Found on the way and fixed: live listen ducked music less than the export; a compiler warning. Found and queued as F2 (before B5): Android live listen never stops a looping Under sound; Apple exports unbedded ambience in the music lane; Apple and Android live listen skip loudness normalization.
 
 - 2026-12-25 10:40 AM: 1.3.19 (B1 to B4) in pull request #75; its layout gate caught a stale expected example and a date the calendar lacks (1939-02-29), both fixed. 1.3.20 (live-listen fixes, B5, B6) assembled. Seen while building B6, not fixed: published credits keep cast-sheet order, not speaking order; sound-board performances are not uploaded, so published credits omit those performers; no bundled castable script has a sound cue.
 
-- 2026-12-25 1:00 PM: B7, B9, and B11 on bible/batch-3; local checks pass for B7 and B9. Before B12 shows an hour: confirm `program_runs` times are Eastern (B11 took that from BIBLE and did not verify it). Seen by B11: sponsors carry into later runs in `program_runs`; "C. I. A." as a sponsor on Hello Americans; a Big Town title shows raw upload notes.
+- 2026-12-25 11:35 AM: B7, B9, and B11 on bible/batch-3; local checks pass for B7 and B9. Before B12 shows an hour: confirm `program_runs` times are Eastern (B11 took that from BIBLE and did not verify it). Seen by B11: sponsors carry into later runs in `program_runs`; "C. I. A." as a sponsor on Hello Americans; a Big Town title shows raw upload notes.
 
 ## Questions for the owner
 Every batch above can be built without these answers.
