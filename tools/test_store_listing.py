@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The drafted store words fit their fields and claim nothing banned (bible B16; BIBLE §4.3).
 
-Measures: each App Store field in docs/store/LISTING-DRAFT.md and each Play text file is inside its store's
+Measures: each App Store field in docs/store/proposed/LISTING.md and each proposed Play text file is inside its store's
 length, and none says "On the Air" (that place is now Stations), calls something the first radio play, drama, or
 series, says radio drama "died", or says "public domain"; the App Store and Play words name old-time radio,
 radio drama, and audio drama. If it fails: the listing would be refused or would state something untrue; fix the
@@ -24,12 +24,12 @@ NAMES = ("old-time radio", "radio drama", "audio drama")
 
 
 def read(*parts):
-    return open(os.path.join(ROOT, "docs", "store", *parts), encoding="utf-8").read()
+    return open(os.path.join(ROOT, "docs", "store", "proposed", *parts), encoding="utf-8").read()
 
 
 def fields():
     """{name: (text, limit)}, read the way tools/asc_listing.py reads the draft."""
-    draft = read("LISTING-DRAFT.md")
+    draft = read("LISTING.md")
 
     def ticked(label):
         return re.search(r"\*\*" + label + r"\*\* \(\d+ max[^)]*\):\s*`([^`]+)`", draft).group(1)

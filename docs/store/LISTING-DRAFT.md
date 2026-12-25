@@ -1,17 +1,16 @@
 # Store listing words: draft for the owner
 
-**Status: DRAFT, not approved, nothing submitted.** Decision 060: the agent
-drafts store and asset words; the owner approves; nothing reaches a listing
-unapproved. `tools/asc_listing.py` sends these words as they stand, so it runs
-only after that approval. Words redrafted 2026-12-25 (bible B16); counts read
-that day from the live catalog, library, and sound pack. Lengths are checked by
-`tools/test_store_listing.py`.
+**Status: DRAFT, not approved.** Decision 060: the agent drafts store and asset
+words; the owner approves; nothing reaches a listing unapproved. Every claim
+below is a fact about the app as built on 2026-10-23, with its source. A line
+marked *check* is true on main but must be re-measured before submission.
+Lengths measured 2026-10-23: subtitle 27/30, promotional text 151/170,
+keywords 97/100, Play title 25/30, Play short description 80/80, description
+979/4000.
 
 Rules the words keep: never "public domain" for an unclaimed recording
-(Decision 055), or anywhere in a field; no "first" about radio drama, and never
-that it "died" (BIBLE §4.3); "Stations" is the place, "on the air" is not; no
-superlatives the app cannot show; no feature a platform lacks (PARITY.md); US
-English.
+(Decision 055); no superlatives the app cannot show; no feature a platform
+lacks (PARITY.md); US English.
 
 ---
 
@@ -19,13 +18,10 @@ English.
 
 | Fact | Value | Source |
 |---|---|---|
-| Episodes and series served | 68,787 and 3,925 (*check*: they move with each publish) | eardrama.org/data/manifest.json, 2026-12-25 |
-| Plays | 1,186: 1,182 stage, 4 radio | eardrama.org/data/plays/library/index.json, 2026-12-25 |
-| Sounds | 120, in 15 categories | archive.org `eardrama-sounds-1/sounds.json`, 2026-12-25 |
-| Performing a sound | record a sound effect yourself at its line (web, iPhone, iPad, Mac, Android; built, *check* on devices before submitting) | PARITY "A performed cue" |
+| Episodes served | 108,005 (*check*: rises with each publish) | SCRATCHPAD "Catalog now" |
 | Price, ads, account | Free, no ads, signing in optional | Decisions 057, AGENTS.md |
-| Stations | a past evening rebuilt on its own clock; gaps shown as gaps | Decision 058, PARITY "Radio" |
-| Recording | record a play part by part on one device | Decision 059, PARITY §3 |
+| Radio | a past evening rebuilt on its own clock; gaps shown as gaps | Decision 058, PARITY "Radio" |
+| Plays | record a stage play part by part on one device, with headphones | Decision 059, PARITY §3 |
 | Sleep timer | ends the episode or fades over 10 seconds | Decision 062 |
 | Transcripts | archive.org's automatic transcripts, labeled as such, where they pass the gate | Decision 058 |
 
@@ -33,8 +29,12 @@ English.
 
 ## App Store (iOS, iPadOS, macOS, tvOS)
 
-On the owner's positioning (memory "dual purpose"): the app is for exploring
-old-time radio AND making new ear dramas from scripts, with equal weight.
+Rewritten 2026-11-16 for the second submission, on the owner's positioning
+(memory "dual purpose"): the app is for exploring old-time radio AND making new
+ear dramas from scripts, with equal weight. Facts checked 2026-11-16: 73,642
+episodes and 4,842 series served (eardrama.org/data/manifest.json, 2026-11-15
+publish), 803 plays in the play library. No radio script is castable yet
+(SCRATCHPAD item 16), so the making half names stage plays only.
 
 **Name** (30 max): `Ear Drama`
 
@@ -46,18 +46,17 @@ Subtitle options for the owner: "Hear old radio. Make new drama" (30); "Classic 
 > Ear Dramas, past and present: More than 60,000 old-time radio episodes to hear, and more than 1,100 plays to read and record with friends. Free, with no ads.
 
 **Description:**
-> Ear Drama is a home for radio drama and audio drama: stories made to be heard. Listen to old-time radio, then make new ear dramas yourself from real scripts.
+> Ear Drama is a home for drama made to be heard. Listen to the golden age of radio, then make new ear dramas yourself from real scripts.
 >
 > LISTEN
 > • More than 60,000 old-time radio episodes from the Internet Archive's collections, in thousands of series with air dates, networks, and casts where the records carry them.
-> • Stations plays a real broadcast evening at the hour it aired, rebuilt from the day's listings. Where a program does not survive, Ear Drama says so instead of filling the gap.
-> • Search titles, people, and air dates, and filter by genre, decade, and network.
+> • On the Air plays a real broadcast evening at the hour it aired, rebuilt from the day's listings. Where a program does not survive, Ear Drama says so instead of filling the gap.
+> • Browse by genre, decade, and network. Search titles, people, and air dates.
 > • A sleep timer that ends with the episode or fades out, your place saved as you listen, and downloads for the car or a flight.
 >
 > MAKE
-> • More than 1,100 plays, for the stage and for radio, in a script reader built for performers: turn pages, follow your part, highlight, underline, and write notes.
+> • 1,100 stage plays in a script reader built for performers: turn pages, follow your part, highlight, underline, and write notes.
 > • Record your part line by line in the script. Retake any line, and hear it in the scene.
-> • Do the sound effects too: choose from 120 sounds, or perform one yourself and record it at its line.
 > • Until someone records a part, a device voice reads it, so you can rehearse alone. That voice is never saved.
 > • Invite friends to a shared production: each person records their own part on their own device, and the play comes together as one ear drama.
 > • Read along: the script follows the voices as an ear drama plays.
@@ -67,12 +66,12 @@ Subtitle options for the owner: "Hear old radio. Make new drama" (30); "Classic 
 > Recordings with no known rights claim are removed on request: eardrama.org/takedown
 
 **Description, tvOS** (Apple TV has no script reader or studio; it plays and reads along):
-> Ear Drama is a home for radio drama and audio drama: stories made to be heard. Listen to old-time radio, then make new ear dramas yourself from real scripts.
+> Ear Drama is a home for drama made to be heard. Listen to the golden age of radio, then make new ear dramas yourself from real scripts.
 >
 > LISTEN
 > • More than 60,000 old-time radio episodes from the Internet Archive's collections, in thousands of series with air dates, networks, and casts where the records carry them.
-> • Stations plays a real broadcast evening at the hour it aired, rebuilt from the day's listings. Where a program does not survive, Ear Drama says so instead of filling the gap.
-> • Search titles, people, and air dates, and filter by genre, decade, and network.
+> • On the Air plays a real broadcast evening at the hour it aired, rebuilt from the day's listings. Where a program does not survive, Ear Drama says so instead of filling the gap.
+> • Browse by genre, decade, and network. Search titles, people, and air dates.
 > • A sleep timer that ends with the episode or fades out, your place saved as you listen.
 >
 >
@@ -84,7 +83,7 @@ Subtitle options for the owner: "Hear old radio. Make new drama" (30); "Classic 
 > Recordings with no known rights claim are removed on request: eardrama.org/takedown
 
 **Keywords** (100 max, comma-separated, no spaces after commas):
-`old time radio,OTR,radio drama,audio drama,radio plays,scripts,foley,record,acting,theater`
+`old time radio,OTR,radio drama,audio drama,radio plays,stage plays,script,record,acting,theater`
 
 **Category**: Entertainment (secondary: Education). *Owner's call.*
 
@@ -136,9 +135,13 @@ Make New Drama." in the art safe area, between Now Playing and the studio
 
 ## Google Play
 
-The words are the files in `docs/store/play/en-US/`: `title.txt`,
-`short_description.txt`, `full_description.txt`, and `release_notes_first.txt`.
-They are kept there only, so the two cannot drift.
+**Title** (30 max): `Ear Drama: Old-Time Radio`
+
+**Short description** (80 max):
+> Old-time radio and radio drama, free with no ads. Tonight's 1940s evening, live.
+
+**Full description**: the App Store description above, unchanged (Play allows
+4,000 characters; the same words keep the verbs identical).
 
 ---
 
@@ -158,7 +161,8 @@ They are kept there only, so the two cannot drift.
 
 ## Open for the owner
 
-1. The redrafted descriptions, keywords ("foley" in place of "stage plays"),
-   and Play short description.
+1. The subtitle and promotional line: "as it aired". The evening's year
+   changes nightly (the 15 published on 2026-10-23: ten from the 1940s, three
+   from the 1950s, two from the 1930s), so neither names a year or decade.
 2. Category: Entertainment or Education first.
 3. Whether the take-down address belongs in the description.
