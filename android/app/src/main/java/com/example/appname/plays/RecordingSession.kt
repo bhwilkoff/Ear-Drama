@@ -246,6 +246,10 @@ class RecordingSession(
                 // A performed cue is the slot's take: kept, never a line's chosen take (B32 §3.1 item 6).
                 if (cue != null) mutate { it.copy(takes = it.takes + take, listenedThrough = false) } else mutate { it.add(take) }
                 lastTakeBleed = bleed
+                // A performed cue may be soft on purpose (§4.7 rule 8).
+                if (take.part != PartID.SOUND && salvaged == null) {
+                    TakeCheck.takeFault(take.loudness, TakeCheck.clippedRuns(kept.samples))?.let { _notice.value = it }
+                }
                 take
             }
         } catch (e: Exception) {

@@ -35,10 +35,11 @@ final class SystemCuePlayer: ListenCuePlayer {
     func start(_ cue: SoundBoard.LiveCue, url: URL?) -> LiveCueHandle? {
         guard let url, let player = try? AVAudioPlayer(contentsOf: url) else { return nil }
         let x = cue.sound
-        let music = x.at == "bed"
-        let duckDb = x.duckDb ?? (music ? SoundMix.musicDuckDb : SoundMix.effectsDuckDb)
+        let bed = x.at == "bed"
+        // `SoundBoard.listenCues` resolved the depth as the mix does.
+        let duckDb = x.duckDb ?? 0
         let level = Float(pow(10, SoundMix.clamp(x.gainDb, SoundMix.gainMinDb, SoundMix.gainMaxDb, 0) / 20)) * SpeechMute.volume
-        let handle = SystemCueHandle(player: player, soundID: x.id, isBed: music || x.loop, level: level, duckDb: duckDb,
+        let handle = SystemCueHandle(player: player, soundID: x.id, isBed: bed || x.loop, level: level, duckDb: duckDb,
                                      fadeOut: x.fadeOutMs / 1000)
         player.numberOfLoops = x.loop ? -1 : 0
         player.volume = x.fadeInMs > 0 ? 0 : level

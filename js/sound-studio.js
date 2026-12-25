@@ -90,8 +90,7 @@ const SoundStudio = (() => {
           if (!data) return null;
           const d = sounds.describe(x.src, p);
           const lane = x.at === 'bed' || d.kind === 'music' ? 'music' : 'effects';
-          const laneDb = (((p.sound || {}).lanes || {})[lane] || {}).duckDb;
-          const duckDb = typeof x.duckDb === 'number' ? x.duckDb : (typeof laneDb === 'number' ? laneDb : (lane === 'music' ? C.SOUND_DEFAULTS.musicDuckDb : C.SOUND_DEFAULTS.effectsDuckDb));
+          const duckDb = S.liveDuckDb(x, d.kind, (p.sound || {}).lanes);
           const src = d.cue || d.own || {};
           const h = await P.play(data, { gainDb: x.gainDb || 0, loop: !!x.loop, fadeInMs: x.fadeInMs || 0, fadeOutMs: x.fadeOutMs || 0, duckDb,
                                          loudness: src.lufs ?? src.loudness ?? (d.take ? d.take.loudness : null), peak: src.peak || (d.take ? d.take.peak : 0), lane });

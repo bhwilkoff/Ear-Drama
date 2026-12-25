@@ -50,6 +50,8 @@ final class ReadRoomRecorder {
     /// Why Start Recording did not start, or why recording stopped and waits for another press: the microphone was
     /// refused ("microphone"), taken away ("interrupted", "stopped"), heard nothing ("silent"), or the engine failed.
     private(set) var failed: String?
+    /// The last take here was too loud or too quiet (§4.7 rule 8); nil once the next line opens.
+    private(set) var fault: TakeNotice?
     private(set) var oneMic = false
     private(set) var localID: String?
     private(set) var engine: RecordingSession?
@@ -223,6 +225,7 @@ final class ReadRoomRecorder {
     private func startRecording(_ line: String, credit: Bool) {
         recording = line
         justDid = line
+        fault = nil
         #if DEBUG
         if ProcessInfo.processInfo.environment["APP_READ_DIAG"] == "1" {
             print("[readdiag] rec \(line) at \(Date().timeIntervalSince1970 * 1000) offset \((link as? ReadSession)?.clockOffsetMS ?? .nan)")
@@ -238,6 +241,7 @@ final class ReadRoomRecorder {
         recording = nil
         if stopped { return }
         if take == nil, e.notice == .heardNothing { disarm("silent") }
+        fault = e.notice.flatMap { $0.isFault ? $0 : nil }
         guard let take else { justDid = nil; return }
         let now = link.snapshot
         trace("take \(line) end cursor \(now?.cursor ?? "-") gen \(now?.cursorGen ?? -1) done \(now?.done.contains(line) == true ? 1 : 0)")

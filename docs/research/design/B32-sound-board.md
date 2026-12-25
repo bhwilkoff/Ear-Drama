@@ -167,7 +167,9 @@ Audition plays through the session's output only while nothing records; a press 
 
 **What a new sound starts as (2026-12-25).** *A cue that is made to play once is placed to play once; only a sound its source marks as a loop starts as a bed.*
 Ambience and looping music start as a Bed; play-once music takes the table's Before, Under or After, like an effect,
-and keeps the music lane's duck wherever it sits.
+and keeps the music lane's duck wherever it sits. The live listen ducks each sound exactly as the export does: its own
+Under voices choice, else the production's lane setting, else the lane's default, where the lane is music for a bed or a
+music cue and effects for the rest.
 
 A line's sounds play in the order chosen. A Start below zero (up to −2 s) overlaps the previous line for Before and
 After, which is how a door slams on a last word.

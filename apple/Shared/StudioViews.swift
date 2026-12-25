@@ -168,7 +168,7 @@ final class StudioModel {
     private func soundCues(_ plan: [ListenEntry]) -> ListenCues {
         let sources = SoundSources(own: ownSounds, pack: soundPack)
         let p = session.production, store = store
-        return ListenCues(entries: SoundBoard.listenCues(script, p, plan: plan), url: { src in
+        return ListenCues(entries: SoundBoard.listenCues(script, p, plan: plan, isMusic: sources.isMusic), url: { src in
             if case let .take(id) = src { return p.take(id).map { store.takeURL(p, $0) } }
             return sources.url(src)
         }, player: SystemCuePlayer())
@@ -548,7 +548,7 @@ private struct StudioStatus: View {
                     if let notice = session.notice {
                         // What ended the last take, until the next press (PLAYS-DESIGN §4.7).
                         Label(notice.text, systemImage: "exclamationmark.triangle")
-                            .font(TypeRamp.caption).foregroundStyle(Color.semanticError)
+                            .font(TypeRamp.caption).foregroundStyle(notice.isFault ? Color.brandText : Color.semanticError)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("studio-notice")
                     } else {

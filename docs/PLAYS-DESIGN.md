@@ -1603,6 +1603,18 @@ its review.
    it opens ("Recording" for a performed sound cue). Every transport control has a name that says what it does now
    (Record, Record from here, Stop, Cancel, Pause) and a tooltip where there
    is a pointer; no control on a recording surface is under 44 px.
+8. **A take that is too loud or too quiet says so** (bible B4, C3). After a
+   spoken take is kept, the status says "Too loud. Move back." when the
+   captured audio holds two or more runs of three or more samples at 0.999 of
+   full scale or higher; otherwise "Too quiet. Move closer." when its
+   integrated loudness is under -40 LUFS, where the 24 dB limit can no longer
+   bring a take to the -16 LUFS target. Too loud wins when both are true. A
+   take with no measured loudness is not judged, and neither is a performed
+   sound cue: a soft cue may be right. The take is kept and Again stands where
+   it always does: never a number, never a block, and nothing stored that
+   names a person. The sentence is ink, not red (red means recording), and
+   lasts until the next take, so a run through shows only its last line's.
+   The -40 threshold has not yet been measured on devices.
 
 ---
 

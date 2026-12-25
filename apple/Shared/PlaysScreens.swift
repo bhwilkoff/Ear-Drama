@@ -1033,7 +1033,7 @@ struct ListenThrough: View {
         let plan = Relay.listenPlan(latest, script, reads: reads)
         // The Sound part's cues at their lines, ducked under each voice (B32 §4.4).
         let cues = sources.map { sources in
-            ListenCues(entries: SoundBoard.listenCues(script, latest, plan: plan), url: { src in
+            ListenCues(entries: SoundBoard.listenCues(script, latest, plan: plan, isMusic: sources.isMusic), url: { src in
                 if case let .take(id) = src { return latest.take(id).map { store.takeURL(latest, $0) } }
                 return sources.url(src)
             }, player: SystemCuePlayer())

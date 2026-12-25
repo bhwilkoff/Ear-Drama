@@ -287,6 +287,10 @@ const Studio = (() => {
       const ph = s.phase;
       const row = el('div', { class: 'st-status', role: 'status' });
       const failed = failure() || C.micRefusal(s.notice);
+      // A take's fault is advice in ink; a refusal is in the error color (§4.7 rule 8).
+      const said = () => (C.isTakeFault(s.notice) && !failure()
+        ? el('span', { class: 'caption st-fault', role: 'status' }, failed)
+        : el('span', { class: 'caption refusal', role: 'alert' }, failed));
       if (ph.kind === 'listening') {
         row.classList.add('st-on');
         row.append(el('span', { class: 'st-rec tabular' }, el('span', { class: 'dot' }), clock(Math.floor((Date.now() - ss.t0) / 1000))), meter());
@@ -302,7 +306,7 @@ const Studio = (() => {
       if (ph.kind === 'runReview') {
         const n = s.runTakes().length;
         row.append(el('span', { class: 'body-strong' }, `This run · ${n === 1 ? '1 take' : `${num.format(n)} takes`}`));
-        if (failed) row.append(el('span', { class: 'caption refusal', role: 'alert' }, failed));
+        if (failed) row.append(said());
         return row;
       }
       const i = core.mine.indexOf(core.current);
@@ -316,7 +320,7 @@ const Studio = (() => {
       row.append(
         el('button', { type: 'button', class: 'st-takes-btn', 'aria-label': `${takesLabel(core.current)}: the takes`, onclick: () => openPanel() },
           el('span', { class: core.lineState(core.current).state === 'flagged' ? 'st-warn-t' : '' }, takesLabel(core.current))));
-      if (failed) row.append(el('span', { class: 'caption refusal', role: 'alert' }, failed));
+      if (failed) row.append(said());
       return row;
     }
 

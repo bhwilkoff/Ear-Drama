@@ -256,6 +256,11 @@ struct RoomRecordRow: View {
                     Spacer(minLength: 0)
                     if receives { Button("Takes") { room.sheet = .takes }.buttonStyle(.bordered).accessibilityIdentifier("room-takes") }
                 }
+                if records, recorder.recording == nil, let fault = recorder.fault {
+                    Text(verbatim: fault.text).font(TypeRamp.caption).foregroundStyle(Color.brandText)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("room-take-fault")
+                }
                 // Why recording did not start, or stopped and waits for another press: one sentence under the control,
                 // and the way to Settings when the microphone was refused (research 11 E3, E29).
                 if records, !recorder.armed, recorder.recording == nil, let why = recorder.failed {

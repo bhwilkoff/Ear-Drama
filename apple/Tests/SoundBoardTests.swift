@@ -310,7 +310,7 @@ private var fixtureManifest: Data {
         p = SoundBoard.updateSound(bed.production, slotID: e4.id, soundID: bed.id!, .init(until: "L0005"))
         let plan = Relay.listenPlan(p, s)
         #expect(plan.map(\.lineID) == ["L0001", "L0002", "L0003", "L0004", "L0005", "L0007"], "the silent direction is not in the plan")
-        let cues = SoundBoard.listenCues(s, p, plan: plan)
+        let cues = SoundBoard.listenCues(s, p, plan: plan, isMusic: { _ in false })
         #expect(cues[2].after.map(\.sound.src) == [.pack(pack: "x", cue: "thunder")], "the After thunder follows line 3")
         #expect(cues[3].under.map(\.sound.src) == [.pack(pack: "x", cue: "rain")], "the bed starts with line 4")
         #expect(cues[4].stop == [bed.id!], "and stops after line 5, its Until")
@@ -322,7 +322,31 @@ private var fixtureManifest: Data {
         // A slot on a line the plan skips plays with the next entry.
         let gap = SoundBoard.addSlot(p, line: "L0006")
         let q = SoundBoard.addSound(gap.production, s, slotID: gap.id, src: .pack(pack: "x", cue: "hooves")).production
-        #expect(SoundBoard.listenCues(s, q, plan: plan)[5].before.map(\.sound.src) == [.pack(pack: "x", cue: "hooves")])
+        #expect(SoundBoard.listenCues(s, q, plan: plan, isMusic: { _ in false })[5].before.map(\.sound.src) == [.pack(pack: "x", cue: "hooves")])
+    }
+
+    /// The live listen ducks as the export does: music placed Under sits in the music lane, not the effects lane.
+    // MEASURES (function): in the live listen, music placed Under drops under a voice as far as it does in the exported ear drama
+    // IF RED (2): hold the merge; what a person hears while setting levels would not be what they export
+    // SEEN RED: apple/Core/Plays/SoundBoard.swift: `let music = x.at == "bed" || isMusic` -> `let music = x.at == "bed"`
+    @Test func theLiveListenDucksByTheCuesKind() {
+        let s = radioScript()
+        var p = Production(script: s)
+        for l in s.lines where l.kind == .speech { p.add(take("t-\(l.id)", l.id, seconds: 0.5)) }
+        let e = SoundBoard.ensure(p, SoundBoard.slots(s, p)[0])
+        let added = SoundBoard.addSound(e.production, s, slotID: e.id, src: .pack(pack: "x", cue: "theme"), kind: "music")
+        p = SoundBoard.updateSound(added.production, slotID: e.id, soundID: added.id!, .init(at: "under"))
+        let plan = Relay.listenPlan(p, s)
+        let live = { (q: Production, music: Bool) in
+            SoundBoard.listenCues(s, q, plan: plan, isMusic: { _ in music }).flatMap { $0.before + $0.under + $0.after }.map(\.sound.duckDb)
+        }
+        #expect(live(p, true) == [SoundMix.musicDuckDb], "music placed Under")
+        #expect(live(p, false) == [SoundMix.effectsDuckDb], "an effect placed Under")
+        var lanes = p
+        lanes.sound?.lanes.music = SoundLane(duckDb: -18)
+        #expect(live(lanes, true) == [-18], "the production's lane setting")
+        let off = SoundBoard.updateSound(lanes, slotID: e.id, soundID: added.id!, .init(duckDb: .some(0)))
+        #expect(live(off, true) == [0], "the cue's own choice wins, Off included")
     }
 
     /// Found on the 2026-11-27 listening pass: an Under sound set to loop never stopped in a live listen (the export
@@ -335,7 +359,7 @@ private var fixtureManifest: Data {
         let rain = SoundBoard.addSound(e.production, s, slotID: e.id, src: .pack(pack: "x", cue: "rain"))
         p = SoundBoard.updateSound(rain.production, slotID: e.id, soundID: rain.id!, .init(at: "under", loop: true))
         let plan = Relay.listenPlan(p, s)
-        let cues = SoundBoard.listenCues(s, p, plan: plan)
+        let cues = SoundBoard.listenCues(s, p, plan: plan, isMusic: { _ in false })
         #expect(cues[3].under.map(\.sound.id) == [rain.id!], "it starts with line 4")
         #expect(cues[3].stop == [rain.id!], "and stops after line 4, as the export ends it")
     }

@@ -41,8 +41,9 @@ class SystemCuePlayer(private val muted: Boolean = false) : ListenCuePlayer {
     override fun start(cue: SoundCore.LiveCue, file: File?): LiveCueHandle? {
         if (file == null || !file.isFile) return null
         val x = cue.sound
-        val music = x.at == "bed"
-        val duckDb = x.duckDb ?: if (music) MixSound.Defaults.MUSIC_DUCK_DB else MixSound.Defaults.EFFECTS_DUCK_DB
+        val bed = x.at == "bed"
+        // [SoundCore.listenCues] resolved the depth as the mix does.
+        val duckDb = x.duckDb ?: 0.0
         val gain = MixSound.clampNum(x.gainDb, MixSound.Defaults.GAIN_MIN_DB, MixSound.Defaults.GAIN_MAX_DB, 0.0)
         val level = if (muted) 0f else 10.0.pow(gain / 20).toFloat()
         val player = runCatching {
@@ -53,7 +54,7 @@ class SystemCuePlayer(private val muted: Boolean = false) : ListenCuePlayer {
                 prepare()
             }
         }.getOrNull() ?: return null
-        val handle = SystemCueHandle(player, x.id, music, level, duckDb, x.fadeInMs, x.fadeOutMs, maxOf(0.0, x.startMs))
+        val handle = SystemCueHandle(player, x.id, bed, level, duckDb, x.fadeInMs, x.fadeOutMs, maxOf(0.0, x.startMs))
         playing.removeAll { !it.alive }
         playing += handle
         return handle

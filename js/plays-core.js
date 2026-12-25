@@ -1156,6 +1156,29 @@ const PlaysCore = (() => {
     return loud(gated.reduce((a, b) => a + b, 0) / gated.length);
   }
 
+  /* ---- A take that is too loud or too quiet (§4.7 rule 8). -40 has not been measured on devices. ---- */
+
+  const CLIP_LEVEL = 0.999;
+  const QUIET_LUFS = -40;
+
+  /** Runs of three or more samples in a row at full scale. */
+  function clippedRuns(samples) {
+    let runs = 0, n = 0;
+    for (let i = 0; i < samples.length; i++) {
+      if (Math.abs(samples[i]) >= CLIP_LEVEL) { if (++n === 3) runs += 1; } else n = 0;
+    }
+    return runs;
+  }
+
+  /** 'loud', 'quiet' or null; a take with no measured loudness is not judged. */
+  function takeFault(loudness, runs) {
+    if (loudness === null || loudness === undefined || !isFinite(loudness)) return null;
+    if (runs >= 2) return 'loud';
+    return loudness < QUIET_LUFS ? 'quiet' : null;
+  }
+
+  const isTakeFault = (reason) => reason === 'loud' || reason === 'quiet';
+
   function samplePeak(samples) {
     let m = 0;
     for (let i = 0; i < samples.length; i++) { const v = Math.abs(samples[i]); if (v > m) m = v; }
@@ -1255,6 +1278,8 @@ const PlaysCore = (() => {
    */
   function micRefusal(reason, denied = 'Ear Drama needs the microphone to record your part. Allow it for this site in the browser\'s settings.', part = '') {
     if (!reason) return null;
+    if (reason === 'loud') return 'Too loud. Move back.';
+    if (reason === 'quiet') return 'Too quiet. Move closer.';
     if (reason === 'busy') return part ? `${partTitle(part)} is still recording.` : 'Another part is still recording.';
     if (reason === 'NotAllowedError' || reason === 'SecurityError') return denied;
     if (reason === 'NotFoundError' || reason === 'OverconstrainedError') return 'No microphone found.';
@@ -1379,7 +1404,7 @@ const PlaysCore = (() => {
     lineIndexesOf, nextLineOf, openSpeakingParts, refusalText, listenPlan, runPlan, discardRun, PART_HUES, partHue, MODES, lengthLine, authorFacts, lifeYears,
     MixFailure, gain, buildTimeline, renderMix,
     SOUND_VERSION, SOUND_DEFAULTS, hasSound, readSound, msFrames, duckEnvelope, duckGains, renderSound, mixScalar,
-    integratedLoudness, samplePeak, rms, thresholdFor, LineEndDetector, lineWindow, CueMeter, TAKE_MAX_SECONDS, DEAD_INPUT_RMS, lineOverrunSeconds, micRefusal,
+    integratedLoudness, clippedRuns, takeFault, isTakeFault, samplePeak, rms, thresholdFor, LineEndDetector, lineWindow, CueMeter, TAKE_MAX_SECONDS, DEAD_INPUT_RMS, lineOverrunSeconds, micRefusal,
     wavHeader, pcmBytes, encodeWav, decodeWav,
   };
 })();

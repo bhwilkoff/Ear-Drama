@@ -464,6 +464,26 @@ test('the live listen plays a slot\'s sounds at its line: Before waits, After fo
   eq([lt.plan[r.from].lineID, lt.plan[r.to].lineID], ['L0002', 'L0004'], 'Hear it in place: the line before to the line after');
 });
 
+// MEASURES (function): in the live listen, music placed Under drops under a voice as far as it does in the exported ear drama
+// IF RED (2): hold the merge; what a person hears while setting levels would not be what they export
+// SEEN RED: js/sound-core.js: `sound.at === 'bed' || kind === 'music' ?` -> `sound.at === 'bed' ?`
+test('the live listen ducks each cue as the export does: music placed Under sits in the music lane', () => {
+  const same = require('node:assert').deepStrictEqual;
+  const cue = (at, over = {}) => ({ at, duckDb: null, ...over });
+  same([S.liveDuckDb(cue('under'), 'music', {}), S.liveDuckDb(cue('under'), 'effect', {}), S.liveDuckDb(cue('bed'), 'ambience', {})], [-12, -6, -12], 'the lane defaults');
+  same(S.liveDuckDb(cue('under'), 'music', { music: { duckDb: -18 } }), -18, 'the production\'s lane setting');
+  same(S.liveDuckDb(cue('under', { duckDb: 0 }), 'music', {}), 0, 'the cue\'s own choice wins, Off included');
+  const script = radioScript();
+  let p = C.newProduction(script);
+  for (const l of script.lines) if (l.kind === 'speech') p = C.addTake(p, TAKE(`t-${l.id}`, l.id));
+  const e = S.ensure(p, S.slotsOf(script, p)[0]);
+  p = S.addSound(e.production, script, e.id, { own: 'theme' }, { kind: 'music', loop: false }).production;
+  p = S.updateSound(p, e.id, p.sound.slots[0].sounds[0].id, { at: 'under' });
+  const info = () => ({ frames: 4800, kind: 'music', loudness: -20, peak: 0.5 });
+  const mixed = C.buildTimeline(script, p, { resolveSound: info }).sounds[0];
+  same(S.liveDuckDb(p.sound.slots[0].sounds[0], 'music', p.sound.lanes), mixed.duck, 'live equals the export');
+});
+
 (async () => {
   for (const [name, fn] of results) {
     try { await fn(); } catch (e) { failures++; console.log(`FAIL ${name}: ${e.stack || e}`); }

@@ -104,7 +104,7 @@ class MicrophoneGuardTest {
         val take = r.session.production.value.chosenTake("L0003")
         assertNotNull("sound with no onset is still a take", take)
         assertEquals("kept whole", hush.size, take!!.frames)
-        assertNull("and nothing is refused", r.session.notice.value)
+        assertEquals("nothing is refused; the take is kept and called quiet", "Too quiet. Move closer.", r.session.notice.value)
         tidy(r)
     }
 
@@ -118,6 +118,35 @@ class MicrophoneGuardTest {
         assertEquals("The microphone heard nothing.", r.session.notice.value)
         assertEquals("ready for the line again", RecordingSession.Phase.Idle, r.session.phase.value)
         assertTrue("the microphone stays open: the person only stopped a take", r.session.started)
+        tidy(r)
+    }
+
+    private fun hz(amplitude: Float) = FloatArray(48_000) { i -> amplitude * kotlin.math.sin(2.0 * Math.PI * 1000 * i / 48_000).toFloat() }
+
+    // MEASURES (feature): a clipped take is told "Too loud. Move back." and a faint one "Too quiet. Move closer."; an ordinary one is told nothing
+    // IF RED (2): hold the merge; a person would be told the wrong thing, or nothing, about a take
+    // SEEN RED: android/app/src/main/java/com/example/appname/plays/PlayAudioMath.kt: `clippedRuns >= 2 -> TOO_LOUD` -> `clippedRuns >= 9999 -> TOO_LOUD`
+    @Test fun `the three kinds of take`() {
+        val square = hz(2f).map { it.coerceIn(-1f, 1f) }.toFloatArray()
+        fun judge(x: FloatArray) = TakeCheck.takeFault(BS1770.integratedLoudness(x, 48_000.0), TakeCheck.clippedRuns(x))
+        assertEquals(listOf("Too loud. Move back.", "Too quiet. Move closer.", null), listOf(judge(square), judge(hz(0.008f)), judge(hz(0.3f))))
+        assertEquals("three or more in a row, counted once", 1, TakeCheck.clippedRuns(floatArrayOf(1f, 1f, 0f, 1f, 1f, 0f, 1f, 1f, 1f, 1f, 1f, 0f)))
+        assertEquals("loud wins", "Too loud. Move back.", TakeCheck.takeFault(-50.0, 2))
+        assertNull(TakeCheck.takeFault(null, 9))
+        assertNull(TakeCheck.takeFault(-40.0, 1))
+    }
+
+    // MEASURES (feature): a soft sound cue performed on purpose is not called too quiet
+    // IF RED (2): hold the merge; a performer would be told to redo a cue that is right
+    // SEEN RED: android/app/src/main/java/com/example/appname/plays/RecordingSession.kt: `take.part != PartID.SOUND && salvaged == null` -> `salvaged == null`
+    @Test fun `a soft performed cue is kept and not judged`() = runTest {
+        val r = rig(hz(0.008f))
+        launch { r.session.recordCue("S1", "L0003") }
+        runCurrent()
+        r.session.stopListening()
+        runCurrent()
+        assertEquals(1, r.session.production.value.takes.size)
+        assertNull(r.session.notice.value)
         tidy(r)
     }
 

@@ -346,7 +346,7 @@ final class SoundStudio {
     func cues(for plan: [ListenEntry]) -> ListenCues {
         let sources = SoundSources(own: own, pack: pack)
         let p = production, store = model.store
-        return ListenCues(entries: SoundBoard.listenCues(script, p, plan: plan), url: { src in
+        return ListenCues(entries: SoundBoard.listenCues(script, p, plan: plan, isMusic: sources.isMusic), url: { src in
             if case let .take(id) = src { return p.take(id).map { store.takeURL(p, $0) } }
             return sources.url(src)
         }, player: SystemCuePlayer())

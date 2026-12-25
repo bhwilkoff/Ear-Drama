@@ -101,6 +101,7 @@ const ReadRecord = (() => {
       const base = snap().cursor_gen;
       st.justDid = line;
       st.recording = line;
+      if (plays.isTakeFault(st.notice)) st.notice = null;
       diag(line);
       trace('take', line, 'start gen', base);
       changed();

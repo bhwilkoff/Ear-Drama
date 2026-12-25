@@ -181,7 +181,9 @@ class PlaysLibrary(private val context: Context, transport: LibraryTransport? = 
     suspend fun listenCues(production: Production, script: PlayScript, plan: List<Relay.ListenEntry>, muted: Boolean = false): ListenCues? {
         if (!MixSound.hasSound(production)) return null
         val pack = withContext(Dispatchers.IO) { (soundPack.manifest() as? SoundPack.State.Ready)?.pack }
-        return ListenCues(SoundCore.listenCues(script, production, plan), { src ->
+        // Music to the mix is a pack cue of kind music, as [SoundResolver] tells it.
+        val isMusic = { src: SoundSource -> src.pack != null && pack?.cues?.firstOrNull { it.id == src.cue }?.kind == "music" }
+        return ListenCues(SoundCore.listenCues(script, production, plan, isMusic), { src ->
             when {
                 src.take != null -> production.take(src.take)?.let { store.takeFile(production, it) }
                 src.own != null -> ownSounds.file(src.own).takeIf { it.isFile }
