@@ -530,7 +530,7 @@ struct ReadTakesContent<Foot: View>: View {
         guard let id = room.recorder.localID, let p = room.store.production(id) else { return }
         player.stop()
         let url = room.store.takeURL(p, take)
-        Task { await player.play(url) }
+        Task { await player.play(url, gain: 1) }
     }
 
     private func again(_ snap: ReadSnapshot, _ line: String) {

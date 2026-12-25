@@ -264,7 +264,7 @@ final class SystemTakePlayer: NSObject, ListenTakePlayer, AVAudioPlayerDelegate 
     }
 
     func play(_ url: URL, gain: Float) async {
-        guard let player = Self.player(url, gain: gain) else { return }
+        guard let player = Self.audio(url, gain: gain) else { return }
         player.volume = SpeechMute.volume
         player.enableRate = true
         player.rate = rate
@@ -283,7 +283,7 @@ final class SystemTakePlayer: NSObject, ListenTakePlayer, AVAudioPlayerDelegate 
     }
 
     /// AVAudioPlayer's volume stops at 1, and a quiet take needs more: the gain is applied to the samples, held in memory.
-    private static func player(_ url: URL, gain: Float) -> AVAudioPlayer? {
+    private static func audio(_ url: URL, gain: Float) -> AVAudioPlayer? {
         if gain != 1, let data = scaled(url, by: gain), let player = try? AVAudioPlayer(data: data) { return player }
         return try? AVAudioPlayer(contentsOf: url)
     }

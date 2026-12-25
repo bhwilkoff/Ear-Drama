@@ -640,7 +640,7 @@ struct ClassPageScreen: View {
         guard let (local, take) = localTake(item) else { return }
         let url = plays.store.takeURL(local, take)
         heard.stop()
-        Task { await heard.play(url) }
+        Task { await heard.play(url, gain: 1) }
     }
 
     private func decide(_ item: ClassReviewItem, _ state: String, _ note: String?) {
