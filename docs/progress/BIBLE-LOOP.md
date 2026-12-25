@@ -311,11 +311,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
   that a chip followed by typing sends both.
 - **Platforms:** all that record. **Owner ruling:** no.
 
-<<<<<<< HEAD
 **B14. Hide names. S.** *State: built, not yet released*
-=======
-**B14. Hide names. S.** *State: built*
->>>>>>> 41ab6660 (Hide names on the sound board (bible B14))
 - **A person notices:** a **Hide names** switch on the sound board. Rows read "Sound 1," "Sound 2"; play
   one, say what it is, then show its name. A class can do it from one screen.
 - **Craft:** C11, [sound §1.7](../bible/03-sound.md#17-how-a-listener-reads-a-sound).
