@@ -204,7 +204,7 @@ struct PlayFinderSection: View {
             }
             #endif
             if !state.isActive {
-                ForEach(FindCore.rails(rows, plays.collections)) { PlayRailSection(rail: $0) }
+                ForEach(FindCore.rails(rows, plays.collections, today: Calendar(identifier: .gregorian).dateComponents([.year, .month], from: .now))) { PlayRailSection(rail: $0) }
             }
             grid(rows, facets)
         }

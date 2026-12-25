@@ -131,7 +131,7 @@ fun RecordScreen(
     val list: List<PlayRow> = remember(ready, find, facets) {
         ready?.let { FindCore.sorted(FindCore.filter(it.rows, facets, find.picks), find.sort) }.orEmpty()
     }
-    val rails = remember(ready, collections) { ready?.let { FindCore.rails(it.rows, collections) }.orEmpty() }
+    val rails = remember(ready, collections) { ready?.let { FindCore.rails(it.rows, collections, today = java.time.LocalDate.now()) }.orEmpty() }
     val haptics = rememberHaptics()
     val scope = rememberCoroutineScope()
     val reads = !LocalIsTelevision.current

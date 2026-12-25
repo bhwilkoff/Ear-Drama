@@ -353,7 +353,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
   fails on today's "On the Air."
 - **Platforms:** store listings. **Owner ruling:** the owner approves the words, as always.
 
-**B17. New to the public domain. M. On or after January 1, 2027.** *State: waiting on the date*
+**B17. New to the public domain. M. On or after January 1, 2027.** *State: shelf built, absent until January 2027; the harvest and Dixon wait for the date*
 - **A person notices:** each January, Record has a shelf of plays that entered the public domain that year.
 - **Craft:** BIBLE §5: the rights line "moves every 1 January."
 - **Build:** harvest 1931 stage and radio plays through the existing gate (`script_rights.py`). The shelf

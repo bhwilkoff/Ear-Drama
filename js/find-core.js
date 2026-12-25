@@ -115,14 +115,30 @@ const FindCore = (() => {
   // The data collections that lead, in this order, after the editor's (§3.1); the rest stay reachable by address.
   const RAIL_IDS = ['ten-minutes', 'two-voices', 'star-part', 'one-act'];
 
+  // The first year this shelf can name: 1931's plays enter the public domain on January 1, 2027.
+  const FIRST_SHELF_YEAR = 1931;
+  /** The publication year the New to the public domain rail names on `today`, or null (PLAYS-DESIGN §3). */
+  function newlyFreeYear(today) {
+    const year = today.getFullYear() - 96;
+    return today.getMonth() < 3 && year >= FIRST_SHELF_YEAR ? year : null;
+  }
+  const publishedIn = (rows, year) => rows.filter(r => r.year === year).sort(byName);
+
   /** The rails: the editor's collections, then Scenes for two voices, then the data rails RAIL_IDS names. A play
       appears once on the screen: a rail drops a play a rail above it holds (Decision 081 rule 5), and a rail left
       with nothing is absent. `per` is how many a rail shows. */
-  function rails(rows, collections, { per = 12 } = {}) {
+  function rails(rows, collections, { per = 12, today = null } = {}) {
     const byId = new Map(rows.map(r => [r.id, r]));
     const seen = new Set(), out = [];
     const take = (ids) => { const got = []; for (const id of ids) { if (got.length >= per) break; const r = byId.get(id); if (r && !seen.has(id)) { got.push(r); seen.add(id); } } return got; };
     const C = collections || {};
+    const year = today && newlyFreeYear(today);
+    const fresh = year ? publishedIn(rows, year) : [];
+    if (fresh.length) {
+      const plays = fresh.slice(0, per);
+      plays.forEach(r => seen.add(r.id));
+      out.push({ kind: 'data', id: `published-${year}`, title: `Published in ${year}`, count: fresh.length, plays });
+    }
     for (const c of C.editor || []) {
       const plays = take(c.plays || []);
       if (plays.length) out.push({ kind: 'editor', id: c.id, title: c.title, by: c.by || null, note: c.note || null, count: (c.plays || []).filter(id => byId.has(id)).length, plays });
@@ -142,6 +158,11 @@ const FindCore = (() => {
   }
   /** One collection by id, editor's or data's, its plays in the collection's own order. */
   function collection(rows, collections, id) {
+    const year = Number((/^published-(\d{4})$/.exec(id) || [])[1]);
+    if (year >= FIRST_SHELF_YEAR) {
+      const plays = publishedIn(rows, year);
+      return plays.length ? { id, title: `Published in ${year}`, by: null, note: null, plays } : null;
+    }
     const C = collections || {}, byId = new Map(rows.map(r => [r.id, r]));
     const c = [...(C.editor || []), ...(C.data || [])].find(x => x.id === id);
     if (!c) return null;
@@ -334,7 +355,7 @@ const FindCore = (() => {
     return `${from > 0 ? '…' : ''}${t.slice(from, to)}${to < t.length ? '…' : ''}`;
   }
 
-  return { VOICE_BINS, MINUTE_BINS, FORM_LABEL, BALANCE_LABEL, LOCC_LABEL, SORTS, RAIL_IDS, facetsOf, stateFrom, urlOf, active, filter,
+  return { VOICE_BINS, MINUTE_BINS, FORM_LABEL, BALANCE_LABEL, LOCC_LABEL, SORTS, RAIL_IDS, newlyFreeYear, facetsOf, stateFrom, urlOf, active, filter,
            counts, sorted, rails, collection, sceneRows, sameShape, byAuthor, titleHits, characterHits, saidWords, saidPlays, decodeLines, lineCandidates, scriptBytes, orderCandidates, nextBatch, lineHit, shownHits,
            snippet, voicesOf, minutesOf };
 })();

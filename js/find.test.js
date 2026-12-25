@@ -101,6 +101,25 @@ const collections = { format: 1, editor: [], data: [
     ok(F.rails(rows, null).map(r => r.id).join() === 'scenes-2', 'no collections file: the scenes rail alone');
   });
 
+  // MEASURES (function): a person sees the Published in 1931 shelf on Record only from January to March, from 2027
+  // IF RED (2): hold the merge; a play would be offered as new to the public domain before or after it is
+  // SEEN RED: js/find-core.js: `today.getMonth() < 3 && year` -> `year`
+  await test('New to the public domain: absent until January 2027, then January to March, only with plays of the year', () => {
+    const dated = rows.map((r, i) => (i < 2 ? { ...r, year: 1931 } : r));
+    const at = (y, m, d, list = dated) => F.rails(list, collections, { today: new Date(y, m - 1, d) })[0];
+    ok(at(2026, 12, 31).id !== 'published-1931', 'December 31, 2026: no shelf');
+    ok(at(2026, 1, 15, rows.map(r => ({ ...r, year: 1930 }))).id !== 'published-1930', 'no shelf before 2027, whatever the rows say');
+    const jan = at(2027, 1, 1);
+    ok(jan.title === 'Published in 1931' && jan.count === 2, JSON.stringify([jan.title, jan.count]));
+    ok(at(2027, 3, 31).id === 'published-1931' && at(2027, 4, 1).id !== 'published-1931', 'March yes, April no');
+    ok(at(2028, 1, 1).id !== 'published-1932', 'no play of the year: absent');
+    ok(F.rails(dated, collections).every(r => r.id !== 'published-1931'), 'no date given (the TVs): no shelf');
+    ok(F.collection(dated, collections, 'published-1931').plays.length === 2, 'All opens the whole list');
+    const all = F.rails(dated, collections, { today: new Date(2027, 0, 2) });
+    const ids = all.flatMap(r => (r.plays || r.scenes.map(s => s.row)).map(x => x.id));
+    ok(new Set(ids).size === ids.length, 'a play appears once');
+  });
+
   await test('a collection keeps its own order; same voices and length; more by the author', () => {
     ok(F.collection(rows, collections, 'ten-minutes').plays.map(p => p.id).join() === 'a,f', 'order');
     ok(F.collection(rows, collections, 'nope') === null, 'unknown');

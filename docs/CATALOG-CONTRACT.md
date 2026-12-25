@@ -199,7 +199,8 @@ The source does mistype AM for PM, so a run gets no hour (and no history row) wh
 `series.runs` holds the US national-network runs that name a day and a time. A run names its
 `sponsor` only when the field holds one name that a dated `sponsors` run confirms inside the run's
 span; "Sustained" alone gives `sustaining`; a list, "Multi" or a mix gives neither. A series that
-shared its name with another production keeps only the runs covering its own broadcasts.
+shared its name with another production keeps only the runs covering its own broadcasts. Rows that disagree on the hour are all left out: one network ("NBC" matches NBC Red and Blue), a shared
+weekday, overlapping dates, two times. The source lists some runs twice, once by a Central clock.
 
 The web series page carries `runs` (absent when none); Detail appends `airTime`, `airMinutes`,
 `sustaining`, `recordingKind` after `scriptId`. `manifest.json` counts `air_time`, `sustaining`,

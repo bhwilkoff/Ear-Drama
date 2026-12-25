@@ -83,6 +83,17 @@ def only_clean_and_castable_plays_are_built():
 
 
 @case
+def a_newly_free_year_is_given_only_from_2027():
+    import datetime
+    text = TEXTS["1"].replace("SCENE:", "COPYRIGHT, 1931, BY SUSAN GLASPELL\n\nSCENE:")
+    def years(y, m, d):
+        entries, _ = L.build(PLAYS, {**CTX, "today": datetime.date(y, m, d)}, {**TEXTS, "1": text}.get)
+        return [e.get("year") for e in entries]
+    assert years(2026, 12, 31) == [None], years(2026, 12, 31)
+    assert years(2027, 1, 1) == [1931], years(2027, 1, 1)
+
+
+@case
 def a_play_is_the_bundles_entry_byte_for_byte():
     entries, _ = fixture_build()
     parsed = P.parse(TEXTS["1"], "stage")

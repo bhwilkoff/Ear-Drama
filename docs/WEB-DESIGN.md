@@ -1016,7 +1016,7 @@ web app follows today.
        Over an hour, and Kind (Radio play, Stage play).
      - **The ways in**, with no facet chosen: each a rail whose heading is the rule that fills it, its count small
        beside it, and **All** (the whole collection as the grid, `&collection=`, or every scene, `&scenes=2`). In
-       order: the **editor's collections** (`collections.json` `editor`, the credit `by` under the heading, `note`
+       order: from January to March, **Published in {year}** (PLAYS-DESIGN §3, New to the public domain); then the **editor's collections** (`collections.json` `editor`, the credit `by` under the heading, `note`
        only in the editor's words; absent while the file is empty), **Scenes for two voices**, then the data
        collections `ten-minutes`, `two-voices`, `star-part`, `one-act` under the catalog's own titles. A play appears
        once on the screen: a rail drops a play a rail above it holds, and a rail left with none is absent. A **scene

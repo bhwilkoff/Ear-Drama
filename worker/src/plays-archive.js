@@ -31,7 +31,7 @@
  * answer and is not retried. 404 on a delete means the file is already gone.
  */
 
-import { castParts } from "./plays-relay.js";
+import { SOUND } from "./plays-relay.js";
 import { MAX_TAKE_BYTES, takeStream } from "./plays-audio.js";
 import { json, problem } from "./http.js";
 import { isPublishable, madeFrom } from "./plays-castable.js";
@@ -186,7 +186,8 @@ function patchCredits(env, identifier, meta) {
   });
 }
 
-/** Each part with its performer's chosen name, in the cast sheet's order, for the files still on the item. */
+/** Each part with its performer's chosen name, in the order the parts first speak and Sound last
+ *  (the order the finished page lists them), for the files still on the item. */
 async function creditsFor(env, p, cast) {
   const { results } = await env.DB.prepare(
     "SELECT f.part, m.display_name FROM play_archive_files f LEFT JOIN play_takes t ON t.production_id = f.production_id AND t.id = f.take_id " +
@@ -202,7 +203,8 @@ async function creditsFor(env, p, cast) {
     byPart.set(r.part, names);
   }
   const out = [];
-  for (const { id } of castParts(cast)) {
+  const spoken = [...new Set(cast.map(([, part]) => part))];
+  for (const id of [...spoken.filter((x) => x !== SOUND), ...spoken.filter((x) => x === SOUND)]) {
     if (!byPart.has(id)) continue;
     const names = [...byPart.get(id)];
     if (!names.length) out.push({ part: id, name: "" });

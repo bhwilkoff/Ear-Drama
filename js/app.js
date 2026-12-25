@@ -1469,7 +1469,7 @@
       const list = FindCore.sorted(FindCore.filter(rows, facets, st.picks), st.sort);
       if (!FindCore.active(st)) {
         const bare = { picks: {}, sort: 'voices' };
-        for (const rail of FindCore.rails(rows, collections)) {
+        for (const rail of FindCore.rails(rows, collections, { today: new Date() })) {
           const id = `pl-rail-${rail.id}`;
           const href = FindCore.urlOf(bare, facets, rail.kind === 'scenes' ? { scenes: rail.voices } : { collection: rail.id });
           const items = rail.kind === 'scenes' ? rail.scenes.map(sceneTile) : rail.plays.map(playTile);

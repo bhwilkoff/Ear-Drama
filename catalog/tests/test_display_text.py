@@ -389,6 +389,28 @@ check("control: another show's name before slots stays", DT.episode_text("Gunsmo
 check("a condition note goes", DT.episode_text("Martians Never Die (poor quality audio)", "Tales of Tomorrow"), "Martians Never Die")
 check("a date-approximate note goes", DT.episode_text("Gusher James (date approximate)", "Night Beat"), "Gusher James")
 check("a rip note goes", DT.episode_text("Hair of the Dog (WebRip)", "Afternoon Drama"), "Hair of the Dog")
+# File slots still shown on 2026-12-25 (bible follow-up): each keeps only the source's words and dates.
+for name, raw, show, want in (
+        ("a doubted short date and a slot number go", "Escape 49-03-13 #73 (Question Date) A Shipment of Mute Fate", "Escape",
+         "A Shipment of Mute Fate"),
+        ("a month and day never filled in go", "48mmdd Stassen vs Taft", "Bert Andrews", "Stassen vs Taft"),
+        ("the same behind a slot number", "Bert Andrews #004 48mmdd (approx date) Stassen vs Taft", "Bert Andrews", "Stassen vs Taft"),
+        ("an undoubted short date is kept, spelled, after the title", "Fibber McGee and Molly 42-11-17 $20000 in the Sofa",
+         "Fibber McGee and Molly", "$20000 in the Sofa (November 17, 1942)"),
+        ("a coast note follows the title", "Escape 48-01-07 (East Coast Ver) Second Class Passenger", "Escape",
+         "Second Class Passenger (East Coast Ver) (January 7, 1948)"),
+        ("a number before an unknown date", "GI Jive 1194 46xxxx 1st Song - Boy Meets Horn", "GI Jive", "1st Song - Boy Meets Horn"),
+        ("the series' name in another order", "Sammy Kaye - Swing and Sway 430523 1st Song - If You Please",
+         "Swing and Sway with Sammy Kaye", "1st Song - If You Please"),
+        ("initials in front of the slots", "TFS 87-xx-xx (01) Diary Of A Madman", "Tales from the Shadows", "Diary Of A Madman"),
+        ("an unknown number slot", "You Bet Your Life 5xxxxx xx Secret Word Glass", "You Bet Your Life", "Secret Word Glass")):
+    check(name, DT.decide_episode(raw, show, None, None)[0], want)
+check("a repeat's mark beside the date goes",
+      DT.decide_episode("Escape 50-07-07 A Shipment of Mute Fate (R)", "Escape", None, None)[0], "A Shipment of Mute Fate (July 7, 1950)")
+check("control: a series name that holds numbers leaves a short date alone",
+      DT.episode_text("Avalon Time 39-07-08 Picnic", "Avalon Time 39 07 08"), "Avalon Time 39-07-08 Picnic")
+check("the record's own date is not said twice",
+      DT.decide_episode("Fibber McGee and Molly 42-11-17 The Sofa", "Fibber McGee and Molly", "1942-11-17", None)[0], "The Sofa")
 check("a muffled note goes, then the slots compose", DT.decide_episode("Perry Mason #2225 (MUFFLED)", "Perry Mason", None, None)[:2],
       ("Perry Mason, episode 2225", "composed"))
 check("control: a partial note is a warning and stays", DT.episode_text("Yankees at Braves World Series Game 6 (Partial)", "Yankees"),

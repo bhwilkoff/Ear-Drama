@@ -206,6 +206,9 @@ def published_age_line_moves_every_new_year():
     assert j(s, ctx(today=datetime.date(2025, 12, 31)))["bucket"] == "script_no_evidence"
     assert j(s, ctx(today=datetime.date(2026, 1, 1)))["bucket"] == "script_pd_published_age"
     assert j(script(published={"year": 1931, "src": "https://x"}))["bucket"] == "script_no_evidence"
+    new = script(published={"year": 1931, "src": "https://x"})
+    assert j(new, ctx(today=datetime.date(2026, 12, 31)))["bucket"] == "script_no_evidence"
+    assert j(new, ctx(today=datetime.date(2027, 1, 1)))["bucket"] == "script_pd_published_age"
 
 
 @case

@@ -1326,6 +1326,15 @@ waits for a person to fix its parts, which is editing, not a rights review.
 
 ---
 
+### New to the public domain (bible B17)
+
+On Record's ways in, one rail leads, above the editor's: **Published in {year}**, the library's plays whose
+record carries that publication year, A to Z, with **All** opening the whole list. {year} is this year less
+96, the newest year whose 95-year term has ended. The rail is drawn January to March only, never before
+January 2027 (year 1931), and is absent when no play carries the year. It holds no other words. Phones,
+tablets, Mac, and web; a TV does not record and has none. The library gives a play a year only from its
+own printed copyright line.
+
 ## §4. Recording and mixing on each platform
 
 The APIs are the ones research 08a read in Apple's, Google's, and the W3C's
@@ -1944,7 +1953,8 @@ The owner's answers in §9 hold on the server, word for word:
   `archive` carries `status`, `url`, and `reason`.
 - **The order of credits on a finished ear drama's page** (bible B6, 2026-12-25): the author first
   ("Author", or "Attributed to"), from the script's record; then the parts in the order they first speak
-  (the listing's order); **Sound** last. The archive.org item's `credits` field keeps the cast sheet's order.
+  (the listing's order); **Sound** last. The archive.org item's `credits` and `creator` fields keep that same
+  order (2026-12-25).
   Director is not listed (an open owner question).
 - **Replace or remove a published take** (P12, owner 2026-10-29). A performer
   uploads a new take for a line of theirs on the item, at the current

@@ -43,6 +43,7 @@ import zlib
 
 sys.path.insert(0, os.path.dirname(__file__))
 import build_castable_scripts as B
+import harvest_gutenberg_plays as H
 import play_corrections as PC
 import play_emphasis as PE
 import play_layouts as PL
@@ -698,6 +699,7 @@ def build(plays, ctx, read_text, protect=(), read_as_published=None):
     entries, more, same_title = dedupe(entries + fresh, set(protect) | first)
     assert first <= {e["id"] for e in entries}, "the second reader displaced a first-reader play"
     entries = [refined(e) for e in entries]
+    date_newly_free(entries, ctx, read_text)
     entries.sort(key=lambda s: (s["sort_name"], s["id"]))
     # The report in the index is counts: phones load it. The rows are held.json.
     report.update({"rights_cleared_uncached": uncached, "parsed": seen, "clean": len(entries),
@@ -709,6 +711,22 @@ def build(plays, ctx, read_text, protect=(), read_as_published=None):
     report["_held"] = {"held": sorted(held, key=lambda r: r["id"]), "duplicates_dropped": dups + more,
                        "same_title_and_author_different_text_kept": same_title}
     return entries, report
+
+
+# PLAYS-DESIGN §3, "New to the public domain": 1931 is the first year the apps' rail can name.
+FIRST_SHELF_YEAR = 1931
+
+
+def date_newly_free(entries, ctx, read_text):
+    """A play whose own front matter prints a copyright year from 1931 up to the public-domain line carries that
+    `year`. Before 2027 the line is 1930, so nothing is read and nothing changes."""
+    line = R.pd_line(ctx.get("today"))
+    if line < FIRST_SHELF_YEAR:
+        return
+    for e in entries:
+        year = H.copyright_year(read_text(e["id"].split("-")[1]) or "")[0] if "year" not in e else None
+        if year and FIRST_SHELF_YEAR <= year <= line:
+            e["year"] = year
 
 
 def refined(entry):

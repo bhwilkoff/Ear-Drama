@@ -213,12 +213,21 @@ object FindCore {
         val voices: Int = 0,
     )
 
+    /** The first year this shelf can name: 1931's plays enter the public domain on January 1, 2027. */
+    const val FIRST_SHELF_YEAR = 1931
+
+    /** The publication year the New to the public domain rail names on [today], or null (PLAYS-DESIGN §3). */
+    fun newlyFreeYear(today: java.time.LocalDate): Int? =
+        (today.year - 96).takeIf { today.monthValue <= 3 && it >= FIRST_SHELF_YEAR }
+
+    private fun published(rows: List<PlayRow>, year: Int) = rows.filter { it.year == year }.sortedWith(byNameOrder)
+
     /**
      * The rails: the editor's collections, then Scenes for two voices, then the data rails [ids] names. A play appears once on the
      * screen: a rail drops a play a rail above it holds (Decision 081 rule 5), and a rail left with nothing is absent. [per] is how
      * many a rail shows. The TV, which has no scenes, passes `withScenes = false` and [tvIds].
      */
-    fun rails(rows: List<PlayRow>, collections: PlayCollections?, per: Int = 12, withScenes: Boolean = true, ids: List<String> = RAIL_IDS): List<Rail> {
+    fun rails(rows: List<PlayRow>, collections: PlayCollections?, per: Int = 12, withScenes: Boolean = true, ids: List<String> = RAIL_IDS, today: java.time.LocalDate? = null): List<Rail> {
         val byId = HashMap<String, PlayRow>().apply { rows.forEach { putIfAbsent(it.id, it) } }
         val seen = HashSet<String>()
         val out = mutableListOf<Rail>()
@@ -232,6 +241,13 @@ object FindCore {
             return got
         }
         val c = collections ?: PlayCollections()
+        val year = today?.let(::newlyFreeYear)
+        val fresh = year?.let { published(rows, it) }.orEmpty()
+        if (fresh.isNotEmpty()) {
+            val plays = fresh.take(per)
+            seen += plays.map { it.id }
+            out += Rail(RailKind.Data, "published-$year", "Published in $year", fresh.size, plays = plays)
+        }
         for (e in c.editor) {
             val plays = take(e.plays)
             if (plays.isNotEmpty()) out += Rail(RailKind.Editor, e.id, e.title, e.plays.count { it in byId }, by = e.by, note = e.note, plays = plays)
@@ -258,6 +274,11 @@ object FindCore {
 
     /** One collection by id, editor's or data's, its plays in the collection's own order. */
     fun collection(rows: List<PlayRow>, collections: PlayCollections?, id: String): Pair<PlayCollection, List<PlayRow>>? {
+        val year = id.removePrefix("published-").takeIf { it != id }?.toIntOrNull()
+        if (year != null && year >= FIRST_SHELF_YEAR) {
+            val plays = published(rows, year)
+            return if (plays.isEmpty()) null else PlayCollection(id, "Published in $year") to plays
+        }
         val c = collections ?: PlayCollections()
         val found = (c.editor + c.data).firstOrNull { it.id == id } ?: return null
         val byId = HashMap<String, PlayRow>().apply { rows.forEach { putIfAbsent(it.id, it) } }

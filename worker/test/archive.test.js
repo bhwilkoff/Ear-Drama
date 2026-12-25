@@ -33,7 +33,8 @@ const SECRET = "TESTIASECRET9c2e";
 const KEYS = { IA_S3_ACCESS_KEY: ACCESS, IA_S3_SECRET_KEY: SECRET };
 const ia = { ...env, ...KEYS };
 
-const small = [...catalog.scripts].sort((a, b) => a.lines.length - b.lines.length)[0];
+const fewest = [...catalog.scripts].sort((a, b) => a.lines.length - b.lines.length)[0];
+const small = fewest;
 const cast = castOf(small);
 const parts = castParts(cast).map((p) => p.id);
 const speaking = parts.filter(isSpeaking);
@@ -139,7 +140,10 @@ async function seedTake(pid, userId, line, part, { bytes = wav(4800), type = "au
 }
 
 /** A complete production of the small script: the director holds every part but one, a second performer ("Zoë") the other. */
-async function complete(label) {
+async function complete(label, small = fewest, cast = castOf(small)) {
+  const parts = castParts(cast).map((p) => p.id);
+  const speaking = parts.filter(isSpeaking);
+  const herPart = speaking[speaking.length - 1];
   const director = await person(`${label}-dir`);
   const her = await person(`${label}-her`);
   const r = await call("POST", "/v1/plays/productions", {
@@ -301,6 +305,22 @@ describe("the gate", () => {
 });
 
 describe("a first publish", () => {
+  // MEASURES (function): a listener on archive.org reads the credits in the order the voices are first heard
+  // IF RED (2): hold the merge; the item would list performers in another order than the app's own page
+  // SEEN RED: worker/src/plays-archive.js: `cast.map(([, part]) => part))];` -> `cast.map(([, part]) => part))].reverse();`
+  it("credits the parts on the item in the order they first speak, not largest first", async () => {
+    const speakers = (c) => [...new Set(c.map(([, part]) => part))].filter(isSpeaking);
+    const script = [...catalog.scripts]
+      .sort((a, b) => a.lines.length - b.lines.length)
+      .find((s) => speakers(castOf(s)).join() !== castParts(castOf(s)).map((x) => x.id).filter(isSpeaking).join());
+    const { director, p } = await complete("speaking-order", script);
+    expect((await publish(director, p.id)).status).toBe(201);
+    await runArchive(ia, Date.now(), 1000);
+    for (const res of await sendAll(director, p.id)) expect(res.status, await res.clone().text()).toBe(200);
+    const credited = fake.items.get(identifierFor(p.id)).meta.credits.split("; ").map((c) => c.split(": ")[0]);
+    expect(credited).toEqual(speakers(castOf(script)));
+  });
+
   it("makes one item, its metadata from data, one file per line in script order, derived once", async () => {
     const { director, her, p } = await complete("ok");
     expect((await publish(director, p.id)).status).toBe(201);

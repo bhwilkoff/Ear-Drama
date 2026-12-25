@@ -796,7 +796,8 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   (`Form`, a section per facet adding How the lines are shared, Subject, Literature of the original and One act, each
   value a row with its count and a checkmark; Clear Filters, and "Show N plays" counted live); Clear leads the row when
   anything is chosen. With nothing chosen, **the ways in**: each a section whose heading is the rule that fills it, the
-  count and **All** at its right (pushing `PlayRoute.collection` or `PlayRoute.scenes`), the editor's collections
+  count and **All** at its right (pushing `PlayRoute.collection` or `PlayRoute.scenes`), from January to March
+  **Published in {year}** (PLAYS-DESIGN §3), then the editor's collections
   first (its credit under the heading; absent while the file is empty), **Scenes for two voices** (scene cards: the
   heading as printed and minutes, the play, the parts' names, on the play's board; a card opens **that scene's
   production**, made on the first tap, as Record This opens a play's, and a Read button on its corner opens the reader at

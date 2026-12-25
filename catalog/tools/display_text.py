@@ -244,12 +244,16 @@ XX_LEAD = re.compile(r"^(?:x{2,4}[\s-]+)+(?=[A-Za-z]{2})", re.I)
 # name ending in it), then a date with xx where the uploader did not know it ("33-xx-xx", "19xx-xx-xx", "195X-XX-XX"),
 # a date code ("510716", "50-0524"), and an episode number ("(120)", "(xxx)", "#2225", "031"). The slots restate the
 # series and the record's own date and number fields; a year the upload wrote in four digits is kept, as XX_DATE does.
-SLOT_XDATE = re.compile(r"(?:(?:19|20)?[\dX]{2}|XX)[-.](?:\d\d|XX)[-.](?:\d\d|XX)(?!\w)", re.I)
-SLOT_DATE = re.compile(r"(?:(?:(?:19|20)?[\dX]{2}|XX)[-.](?:\d\d|XX)[-.](?:\d\d|XX)|\d{1,2}x{4,5}|19\d{6}|\d{6}|\d\d-\d{4}|(?:19|20)\d\d)(?!\w)", re.I)
-SLOT_NUM = re.compile(r"\((\d{1,4}|x{2,4})\)|#\s?(\d{1,4})(?!\w)|(\d{1,4})(?=\s|$)", re.I)
+SLOT_XDATE = re.compile(r"(?:(?:(?:19|20)?[\dX]{2}|XX)[-.](?:\d\d|XX)[-.](?:\d\d|XX)|\d\dmmdd)(?!\w)", re.I)
+SLOT_DATE = re.compile(r"(?:(?:(?:19|20)?[\dX]{2}|XX)[-.](?:\d\d|XX)[-.](?:\d\d|XX)|\d{1,2}x{4,5}|\d\dmmdd|19\d{6}|\d{6}|\d\d-\d{4}|(?:19|20)\d\d)(?!\w)", re.I)
+SLOT_NUM = re.compile(r"\((\d{1,4}|x{2,4})\)|#\s?(\d{1,4})(?!\w)|(\d{1,4}|0?xx)(?=\s|$)", re.I)
+SHORT_DATE = re.compile(r"([2-6]\d)-(\d\d)-(\d\d)$")   # "49-03-13": a whole date, year first
+DOUBT_NOTE = re.compile(r"^\s*(?:#\d{1,4}\s*)?\((?:question|approx(?:imate)?\.?)\s*date\)", re.I)
+# "(East Coast Ver)" in front of the title is about which broadcast this is: it follows the title.
+VERSION_LEAD = re.compile(r"^(\((?:east|west) coast[^()]*\))\s*(?=\S)", re.I)
 SLOT_SEP = re.compile(r"\s*[-–:,]?\s*")
 LEAD_SLOT = re.compile(r"^(?:(\d{1,6})\s+)?\((\d{1,4}|x{2,4})\)\s*[-–:]?\s*(?=[A-Za-z])|^(x{2,4})\)\s*(?=[A-Za-z])"
-                       r"|^\d\dx{4}\s+(?:(\d{1,3})\s+)?(?=[A-Za-z])", re.I)
+                       r"|^\d\d(?:x{4}|mmdd)\s+(?:(\d{1,3})\s+)?(?=[A-Za-z])", re.I)
 # A note about the file, not the program: its sound, its rip, a cleaning, a date the uploader guessed, a running time.
 # A warning a listener needs before pressing play ("(partial)", "(incomplete)", "(no ending)") is not one of these.
 COPY_NOTE = re.compile(r"\s*\((?:(?:ai\s+)?cleaned|webrip|ipod audiobook|date approximate|approximate date|muffled|scratchy|"
@@ -287,6 +291,8 @@ def _name_run(words, series_name):
     if any(tuple(name[i:i + n]) == tuple(words) for i in range(len(name) - n + 1)) and \
             any(w not in SMALL_JOIN and not w.isdigit() for w in words):
         return "run"
+    if n >= 3 and set(words) <= set(name) and {w for w in name if w not in SMALL_JOIN} <= set(words):
+        return "run"   # "Sammy Kaye - Swing and Sway" for Swing and Sway with Sammy Kaye
     if n > len(name) and tuple(words[-len(name):]) == name and (len(name) >= 2 or len(name[0]) >= 4):
         return "fuller"
     return False
@@ -344,9 +350,16 @@ def file_slots(title, series_name):
             continue
         p = SLOT_SEP.match(t, end).end()
         d = SLOT_DATE.match(t, p)
+        whole = None   # "49-03-13" after the series' name: a date to keep, spelled, after the title
         if d and re.fullmatch(r"\d{2,4}[-.]\d\d[-.]\d\d", d.group(0)):
-            d = None   # a whole date is a fact: spell_iso_dates spells it or drops it against the air date
-        strong_date = bool(d) and ("x" in d.group(0).lower() or bool(re.fullmatch(r"19\d{6}|\d{6}|\d\d-\d{4}", d.group(0))))
+            w = SHORT_DATE.match(d.group(0))
+            if w and not re.search(r"\d\d", series_name or "") and OP.valid_date("19" + w.group(1), w.group(2), w.group(3)):
+                whole, p = f"19{w.group(1)}-{w.group(2)}-{w.group(3)}", SLOT_SEP.match(t, d.end()).end()
+            d = None   # a four-digit year stays: spell_iso_dates spells it or drops it against the air date
+        strong_date = bool(whole) or bool(d) and (bool(re.search(r"x|mm", d.group(0), re.I))
+                                                  or bool(re.fullmatch(r"19\d{6}|\d{6}|\d\d-\d{4}", d.group(0))))
+        if whole and DOUBT_NOTE.match(t[p:]):
+            whole = None   # the uploader doubts it: not a fact
         if d:
             year = year or _year(d.group(0))
             date = code_date(d.group(0))
@@ -355,24 +368,32 @@ def file_slots(title, series_name):
         number = None
         if n:
             bare = n.group(3)
-            if bare and not (bare.startswith("0") or strong_date or lead_x):
+            after = SLOT_DATE.match(t, SLOT_SEP.match(t, n.end()).end())   # "1194 46xxxx": a number, then its date
+            if bare and not (bare.startswith("0") or strong_date or lead_x
+                             or (after and re.search(r"x|mm", after.group(0), re.I))):
                 n = None
             else:
                 v = n.group(1) or n.group(2) or bare
                 number = int(v) if v.isdigit() else None
                 p = n.end()
                 d2 = SLOT_DATE.match(t, SLOT_SEP.match(t, p).end())   # "#001 390508", "011 4xxxxx": a date code after
-                if d2 and ("x" in d2.group(0).lower() or re.fullmatch(r"\d{6}", d2.group(0))):
+                if d2 and (re.search(r"x|mm", d2.group(0), re.I) or re.fullmatch(r"\d{6}", d2.group(0))):
                     p = d2.end()
                     date = date or code_date(d2.group(0))
         if not (strong_date or lead_x or (n and kind == "run")):
             continue
         rest = t[SLOT_SEP.match(t, p).end():].lstrip(")").strip()
-        rest = re.sub(r"^\((?:poss|prob|approx)\.?\)\s*", "", rest, flags=re.I)   # a doubt about the date code, gone with it
+        rest = re.sub(r"^\((?:poss|prob|approx(?:imate)?|question)\.?(?:\s*date)?\)\s*", "", rest, flags=re.I)   # a doubt about the date code, gone with it
+        version = VERSION_LEAD.match(rest)
+        if version:
+            rest = f"{rest[version.end():]} {version.group(1)}"
         if rest.startswith("(") or re.match(r"\d\d?[-/]\d\d?[-/]\d\d", rest):
             # a note where the title should start ("(damaged disc) incomplete"), or a date the slots would leave in
             # front ("#087 02-13-49 VALENTINE"): not a title, so the slots stay
             return t, None, None, None
+        if whole and rest:
+            rest = re.sub(r"\s*\(R\)$", "", rest)   # "(R)", a repeat's mark beside the date, is the file's
+            rest, date = f"{rest} ({whole})", date or whole
         return _rest(rest), number, year, date
     if lead_x:
         rest, number, y, date = file_slots(t[pos:], series_name)   # "87-xx-xx (11) The Outsider": the lead number after it
@@ -591,7 +612,13 @@ def episode_text(shown, series_name, tags=(), slots=True):
         t = f"{rest} ({year})" if rest and year else rest
     t = strip_catalog_code(t, series_name)
     t = strip_upload_label(t, series_name)
-    t = strip_series_code(t, series_name)
+    coded = strip_series_code(t, series_name)
+    if coded != t and slots:
+        lead = LEAD_SLOT.match(coded)
+        rest = coded[lead.end():].strip() if lead else SLOT_XDATE.sub("", coded, count=1).lstrip() if SLOT_XDATE.match(coded) else coded
+        lead = LEAD_SLOT.match(rest)
+        coded = _rest(rest[lead.end():].strip() if lead else rest) or coded
+    t = coded
     t = strip_audition_frame(t, series_name)
     t = strip_upload_notes(t)
     t = strip_series_echo(t, series_name)
