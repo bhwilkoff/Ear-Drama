@@ -355,7 +355,7 @@ web app follows today.
   one played, else **Play** the first dated recording; its accessible name
   carries the episode and date. Follow and Share follow it.
 - **§4.5 Episode detail** shows the series, the title, the date, one
-  caption line of facts, Play, queue, Share, the cast and credits, the
+  caption line of facts (a full date on the episode page carries its weekday), Play, queue, Share, the cast and credits, the
   recordings, and the rights line. **Record this** (outline, beside Play;
   Decision 075, was "Start an ear drama") joins the actions when the
   Detail row's `script` names a script in this browser's castable file,

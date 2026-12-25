@@ -88,7 +88,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
   looping bed. The Android `calm-prelude` case pins today's behavior and changes. The mix golden does not.
 - **Platforms:** all that record. **Owner ruling:** no.
 
-**B2. Add a script reads the cues people write. Confirmed defect. S.** *State: open*
+**B2. Add a script reads the cues people write. Confirmed defect. S.** *State: built 2026-12-25, not yet integrated*
 - **A person notices:** pasting a radio script with `FX: DOOR OPENS` or `GRAMS: THEME UP` gives sound
   cues. Today it gives two characters named FX and GRAMS.
 - **Craft:** C12, [writing §1.2](../bible/04-writing-directing.md#12-radio-script-layout-then-and-now).
@@ -104,7 +104,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
   and one cue.
 - **Platforms:** all that record. **Owner ruling:** no.
 
-**B3. Two wrong facts. Confirmed defects. S.** *State: open*
+**B3. Two wrong facts. Confirmed defects. S.** *State: built 2026-12-25, not yet integrated*
 - **A person notices:** on Android the episode's date reads "Tuesday, May 25, 1943," as it does on the web
   and Apple. The support page stops telling Android users something out of date.
 - **Craft:** C16. A weekday turns a date into a night.

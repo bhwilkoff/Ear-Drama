@@ -305,7 +305,7 @@ fun OwnAddScreen(onClose: () -> Unit, onNext: (String) -> Unit) {
                 }
                 OutlinedTextField(
                     text, Modifier.fillMaxWidth().then(if (short) Modifier.height(220.dp) else Modifier.weight(1f)), label = { Text("Script") },
-                    placeholder = { Text("ANNA: Who is there.\n(A knock.)\nBEN: Only me.") },
+                    placeholder = { Text("ANNA: Who is there.\nSOUND: A KNOCK.\nBEN: (OFF) Only me.") },
                     lineLimits = TextFieldLineLimits.MultiLine(), labelPosition = androidx.compose.material3.TextFieldLabelPosition.Attached(alwaysMinimize = true),
                 )
             }

@@ -2710,12 +2710,23 @@ no Read together, no Invite and no Publish: the buttons are absent, never dead.
    paste them.", "Nothing to undo.", "That part is not in the script.", "No line above." (the audit's I018).
    A PDF is not read on a platform with no text extraction of its own: it says "Copy the text from the
    PDF and paste it." where the platform can read one (Apple's PDFKit) it reads it as text the same way.
-   The empty Script field shows what a readable script looks like, three lines (`ANNA: Who is there.` /
-   `(A knock.)` / `BEN: Only me.`), and when the grammar finds no part Next still goes on to the parts
+   The empty Script field shows what a readable script looks like, three lines in the notation people write
+   (`ANNA: Who is there.` / `SOUND: A KNOCK.` / `BEN: (OFF) Only me.`), and when the grammar finds no part Next still goes on to the parts
    page, where every line is **No part** and can be given one. The light grammar (R4 §2.2, golden cases in
    `catalog/tests/golden/own_script_parse.json`) proposes parts; a paragraph it
    cannot place is shown as **No part**. Every piece is a slice of the person's
-   text. The app never writes, completes, or corrects a word. The text being added
+   text. The app never writes, completes, or corrects a word.
+   - **Cue words** (bible C12). Sound: `SOUND`, `SOUND EFFECT`, `SOUND EFFECTS`, `SFX`, `FX`, `F/X`,
+     `F.X.`, `SPOT FX`, `ATMOS`. Music: `MUSIC`, `THEME`, `ORCHESTRA`, `GRAMS`. A row that opens with one
+     and a colon is a cue however it is cased; in capitals it may instead end in a period, dash, or bracket,
+     or stand alone, or be three capital words or more.
+   - **Capitals rule.** `BRIDGE`, `STING`, and `SEGUE` are music only when the whole row is in capitals, so a
+     character named Sting keeps his lines. Because a name over its words is printed bare or with a period,
+     these three also need words after a colon or dash, a bracket around them, or three words or more.
+   - **A scrap too short to repeat a name** (the example above) still has parts: when every row is a
+     capital `NAME:` line, a cue, a heading, or a direction, and there are two names or more, each name is a
+     part though it is printed once. Anywhere else a name has to be printed again before it is one.
+   - A wrong call is the person's to change on the parts page (item 3). The text being added
    is kept as it is typed, so a closed page loses nothing. A text too long to keep is refused
    here, judged on what Done would keep (every line with its id), not on its own bytes. A Project Gutenberg text
    is read between its own marker rows (`*** START OF THE` or `THIS PROJECT

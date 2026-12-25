@@ -563,7 +563,7 @@ device. Audit frames: `build/qa/duo-audit/` (local).
 - **§4.4 Episode detail** is a `List`: the series (the head board with its
   picture and name, a link whose name ends in a chevron so it reads as one; owner
   2026-11-09: episodes felt "totally disconnected from any recurring show"), the title,
-  one facts line (date, network, sponsor, length), Play or Pause, the
+  one facts line (date, network, sponsor, length; a full date on the episode page carries its weekday), Play or Pause, the
   download control, "Start an ear drama" when the episode's `script`
   names a bundled script (Decision 068), "Read the script" with the source named
   under it when the catalog links one (`episodes.script_url`; Safari over the app; it

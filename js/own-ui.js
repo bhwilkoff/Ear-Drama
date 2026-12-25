@@ -107,7 +107,7 @@ const OwnUI = (() => {
     h.setTitle('Add a script');
     $('own-h').textContent = 'Add a script';
     const title = h.el('input', { class: 'field-input', id: 'os-title', type: 'text', maxlength: String(O.MAX_TITLE), autocomplete: 'off', 'aria-describedby': 'os-err' });
-    const text = h.el('textarea', { class: 'field-input os-text', id: 'os-text', 'aria-describedby': 'os-err', placeholder: 'ANNA: Who is there.\n(A knock.)\nBEN: Only me.' });
+    const text = h.el('textarea', { class: 'field-input os-text', id: 'os-text', 'aria-describedby': 'os-err', placeholder: 'ANNA: Who is there.\nSOUND: A KNOCK.\nBEN: (OFF) Only me.' });
     const tally = h.el('span', { class: 'tabular' });
     const keptNote = h.el('span', {});
     const err = h.el('p', { class: 'caption refusal', role: 'alert', id: 'os-err' });

@@ -279,11 +279,11 @@ fun formatAirDate(date: String?, locale: Locale = Locale.getDefault()): String? 
     airDateText(date, locale, java.time.format.FormatStyle.MEDIUM, "LLL y")
 
 /**
- * The episode page's date: the device's long form ("May 25, 1943"), a month as "May 1943", a year
- * as "1943", each as precise as the catalog is (R1).
+ * The episode page's date: the device's full form with its weekday ("Tuesday, May 25, 1943"), a month
+ * as "May 1943", a year as "1943", each as precise as the catalog is (R1).
  */
 fun formatAirDateLong(date: String?, locale: Locale = Locale.getDefault()): String? =
-    airDateText(date, locale, java.time.format.FormatStyle.LONG, "LLLL y")
+    airDateText(date, locale, java.time.format.FormatStyle.FULL, "LLLL y")
 
 private val TITLE_DATE = Regex("""\b\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])\b""")
 

@@ -263,7 +263,7 @@ The only shapes; a new one needs a new rule.
   last, so down moves season to season and across moves through one.
 - **§4.4 Episode detail** (`EpisodeScreen_tvOS`) is the series name as the kicker, the
   title at page-title size, the facts line (date, network, sponsor,
-  length), then an action row in one focus section: Play, Add to queue,
+  length; a full date carries its weekday), then an action row in one focus section: Play, Add to queue,
   "Automatic transcript" when the gate passed, and Share (§3.6). Under the hero, its own focus section, **the
   show**: a wide card with the show's picture, genre and network, name, years, episode count and
   star, opening the series page (owner, 2026-11-09: episodes felt "totally disconnected from any
