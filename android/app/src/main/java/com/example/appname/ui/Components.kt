@@ -327,18 +327,6 @@ fun seasonLabel(season: String?): String = season?.replace('-', '–') ?: "Undat
 fun episodeTitle(row: EpisodeRow): String =
     row.title?.takeIf { it.isNotBlank() }?.let(::spellingDates) ?: row.num?.let { "No. $it" } ?: formatAirDate(row.airDate) ?: row.seriesName
 
-/**
- * Detail's one facts line (ANDROID-DESIGN §4.4, WEB-DESIGN §4.5): "Undated"
- * opens it when no date is known, then the network, the sponsor, and the
- * length; a part with no data is absent.
- */
-fun detailFacts(d: EpisodeDetail): String? = listOfNotNull(
-    "Undated".takeIf { formatAirDate(d.episode.airDate) == null },
-    d.network,
-    d.sponsor,
-    formatLength(d.episode.lengthSeconds),
-).joinToString(" · ").ifEmpty { null }
-
 /** The share sheet's title for an episode, the web's: "Sorry, Wrong Number (1943-05-25)". */
 fun episodeShareTitle(row: EpisodeRow): String = "${episodeTitle(row)} (${formatAirDate(row.airDate) ?: "undated"})"
 
