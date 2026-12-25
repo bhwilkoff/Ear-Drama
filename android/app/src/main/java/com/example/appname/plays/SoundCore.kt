@@ -142,10 +142,10 @@ object SoundCore {
      * Adds a sound to a slot as the person chose it. [kind] is what the source says of itself (effect, ambience, music), [take]
      * the anchor line's chosen take when there is one (an Under start is its share of the take's length).
      */
-    fun addSound(p: Production, script: PlayScript, slotID: String, src: SoundSource, kind: String = "effect", take: Take? = null): Pair<Production, String?> {
+    fun addSound(p: Production, script: PlayScript, slotID: String, src: SoundSource, kind: String = "effect", take: Take? = null, loop: Boolean = false): Pair<Production, String?> {
         val slot = recordSlots(p).firstOrNull { it.id == slotID } ?: return p to null
         val id = newId()
-        val bed = kind == "music" || kind == "ambience"
+        val bed = kind == "ambience" || (kind == "music" && loop)
         val def = defaultPlacement(script, slot)
         val at = if (bed && def.at != "under") "bed" else def.at
         val startMs = if (at == "under" && take != null) {
@@ -490,11 +490,18 @@ object SoundCore {
         val stop: MutableList<String> = ArrayList(),
     )
 
+    /** How far a cue drops under a voice in the live listen: as the mix ducks it ([MixTimeline]). */
+    fun liveDuckDb(x: SoundCue, isMusic: Boolean, lanes: Map<String, SoundLane>): Double {
+        val music = x.at == "bed" || isMusic
+        val db = x.duckDb ?: lanes[if (music) "music" else "effects"]?.duckDb ?: if (music) MixSound.Defaults.MUSIC_DUCK_DB else MixSound.Defaults.EFFECTS_DUCK_DB
+        return db.coerceIn(-60.0, 0.0)
+    }
+
     /**
      * For a listen plan, which sounds play at each entry (B32 section 4.4: close, not sample-exact); a slot on a line the plan
      * skips (a silent direction) plays with the next entry. Mirror of `listenCues` in js/sound-core.js.
      */
-    fun listenCues(script: PlayScript, p: Production, plan: List<Relay.ListenEntry>): List<EntryCues> {
+    fun listenCues(script: PlayScript, p: Production, plan: List<Relay.ListenEntry>, isMusic: (SoundSource) -> Boolean): List<EntryCues> {
         val out = plan.map { EntryCues() }
         if (plan.isEmpty()) return out
         val at = script.lines.withIndex().associate { (i, l) -> l.id to i }
@@ -516,7 +523,7 @@ object SoundCore {
             val exact = i >= 0 && plan[i].lineID == slot.line
             for (x in slot.sounds) {
                 if (x.at !in PLACEMENTS) continue
-                val cue = LiveCue(slot, x)
+                val cue = LiveCue(slot, x.copy(duckDb = liveDuckDb(x, isMusic(x.src), readable.lanes)))
                 if (i < 0) { out[plan.size - 1].after += cue; continue }
                 if (!exact && (x.at == "after" || x.at == "under")) { out[i].before += cue; continue }
                 when (x.at) {

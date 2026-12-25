@@ -123,8 +123,12 @@ class SoundCoreTest {
         assertEquals("under", under.at)
         assertEquals("five of the seven said words come before it", 5.0 / 7, under.share, 1e-9)
         val music = SoundCore.addSound(p1, script, id, SoundSource(pack = "eardrama-sounds-1", cue = "calm-prelude"), kind = "music").first
-        val bed = SoundCore.recordSlots(music).first().sounds.single()
-        assertEquals("a music cue after the words is a bed", "bed", bed.at)
+        val once = SoundCore.recordSlots(music).first().sounds.single()
+        assertEquals("music made to play once is placed to play once", "after", once.at)
+        assertTrue(!once.loop && once.until == null && once.fadeInMs == 0.0 && once.fadeOutMs == 0.0)
+        val looping = SoundCore.addSound(p1, script, id, SoundSource(pack = "eardrama-sounds-1", cue = "calm-prelude"), kind = "music", loop = true).first
+        val bed = SoundCore.recordSlots(looping).first().sounds.single()
+        assertEquals("music marked as a loop is a bed", "bed", bed.at)
         assertTrue(bed.loop && bed.until == "L0003" && bed.fadeInMs == 1500.0 && bed.fadeOutMs == 2000.0)
         assertFalse("every edit makes the mix stale", p2.listenedThrough)
     }
@@ -345,7 +349,7 @@ class SoundCoreTest {
         p = SoundCore.addSound(p1, script, id, thunder).first
         assertEquals("1 of 2 cues", SoundCore.partLine(script, p, taken = true))
         val (p2, id2) = SoundCore.ensure(p, SoundCore.slotsOf(script, p)[1])
-        p = SoundCore.addSound(p2, script, id2, SoundSource(pack = "eardrama-sounds-1", cue = "calm-prelude"), kind = "music").first
+        p = SoundCore.addSound(p2, script, id2, SoundSource(pack = "eardrama-sounds-1", cue = "calm-prelude"), kind = "music", loop = true).first
         assertEquals("2 of 2 cues · 1 bed", SoundCore.partLine(script, p, taken = true))
         assertEquals("Add sounds", SoundCore.partLine(quiet(), fresh(quiet()), taken = false))
     }

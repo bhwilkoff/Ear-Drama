@@ -534,7 +534,10 @@ const ReadUI = (() => {
         if (said) kids.push(el('p', { class: 'caption refusal', role: 'alert' }, said));
       } else {
         recAt = { line: null, t0: 0 };
-        if (said) kids.push(el('p', { class: 'caption refusal', role: 'alert' }, said));
+        if (said) {
+          kids.push(!r.failed && C.isTakeFault(r.notice) ? el('p', { class: 'caption st-fault', role: 'status' }, said)
+            : el('p', { class: 'caption refusal', role: 'alert' }, said));
+        }
         const reads = s.reads_now;
         const held = reads && (s.kind === 'class' ? !!reads.seat : !!reads.holder);
         const mineNow = s.next_mine && s.next_mine.in === 0;

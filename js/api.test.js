@@ -733,6 +733,7 @@ test('dates: no ISO date reaches the screen, and the catalog precision stays (ow
   assertEq(API.mediumDate('1949'), '1949', 'a year stays a year');
   assertEq(API.mediumDate(null), '', 'no date is nothing');
   assertEq(API.mediumDate('1947-13-40'), '1947-13-40', 'a date that is no day is shown as stored, never invented');
+  assertEq(API.mediumDate('1939-02-29'), 'Feb 1939', 'a day the month does not have is not shown, raw or otherwise');
   assertEq(API.titleDates('Abbott & Costello (1947-04-14)'), 'Abbott & Costello (Apr 14, 1947)', 'a title that carries an ISO date');
 });
 

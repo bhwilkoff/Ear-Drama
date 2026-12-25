@@ -255,6 +255,7 @@ const RecordingSession = (() => {
         if (lost) drop();
         return null;
       }
+      let fault = null;
       const work = (async () => {
         const atRate = await audio.toTakeRate(kept);
         const file = await store.writeTake(atRate, s.production, lineID);
@@ -265,6 +266,8 @@ const RecordingSession = (() => {
         };
         const loudness = C.integratedLoudness(atRate.samples, atRate.sampleRate);
         if (loudness !== null) take.loudness = loudness;
+        // A performed cue may be soft on purpose (§4.7 rule 8). Clipping is counted on what was captured.
+        if (take.part !== C.SOUND) fault = C.takeFault(loudness, C.clippedRuns(kept.samples));
         mutate(p => (over.keep ? over.keep(p, take) : C.addTake(p, take)));
         s.lastTakeBleed = bleed;
         return take;
@@ -273,6 +276,7 @@ const RecordingSession = (() => {
       try {
         const take = await work;
         if (lost) drop();
+        else if (fault && !s.notice) s.notice = fault;
         return take;
       } catch (e) {
         console.error('take', e);

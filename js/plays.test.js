@@ -1423,6 +1423,43 @@ test('a take the microphone heard nothing in is no take, and says so (W12, E5)',
   s.end();
 });
 
+// MEASURES (feature): a clipped take is told "Too loud. Move back." and a faint one "Too quiet. Move closer."; an ordinary one is told nothing; a soft performed cue is not judged
+// IF RED (2): hold the merge; a person would be told the wrong thing, or nothing, about a take
+// SEEN RED: js/plays-core.js: `if (runs >= 2) return 'loud';` -> `if (runs >= 9999) return 'loud';`
+test('a take that is too loud or too quiet says so, is kept, and a performed cue is not judged (§4.7 rule 8)', async () => {
+  const hz = (amplitude) => Float32Array.from({ length: 48000 }, (_, i) => amplitude * Math.sin((2 * Math.PI * 1000 * i) / 48000));
+  const square = hz(2).map(v => Math.max(-1, Math.min(1, v)));
+  const faint = hz(0.008);   // about -45 LUFS
+  const fine = hz(0.3);
+  ok(Math.abs(C.integratedLoudness(faint, 48000) - -45) < 0.5, 'the faint fixture is -45 LUFS');
+  const judge = (x) => C.takeFault(C.integratedLoudness(x, 48000), C.clippedRuns(x));
+  eq([judge(square), judge(faint), judge(fine)], ['loud', 'quiet', null], 'the three fixtures');
+  eq(C.clippedRuns(Float32Array.from([1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 1, 0])), 1, 'a run is three or more in a row, counted once');
+  eq([C.takeFault(-50, 2), C.takeFault(null, 9), C.takeFault(-40, 1)], ['loud', null, null], 'loud wins; unmeasured is not judged; -40 itself is not quiet');
+  const { s, store, audio } = await handSession();
+  s.setMode('lines');
+  const said = [];
+  for (const [line, sound] of [['L0006', square], ['L0007', faint], ['L0009', fine]]) {
+    const done = s.record(line);
+    await until(() => audio.open());
+    audio.say(join(zeros(9600), sound, zeros(60000)));
+    s.stopListening();
+    await done;
+    eq(store.production(s.production.id).takes.filter(t => t.lineID === line).length, 1, `${line} is kept`);
+    said.push(C.micRefusal(s.notice));
+  }
+  eq(said, ['Too loud. Move back.', 'Too quiet. Move closer.', null], 'said after each take, and gone at the next');
+  s.end();
+  const sfx = await handSession(C.SOUND);
+  const cut = sfx.s.recordCue('L0004', (p, t) => C.addTake(p, t));
+  await until(() => sfx.audio.open());
+  sfx.audio.say(join(zeros(9600), faint, zeros(60000)));
+  sfx.s.stopListening();
+  await cut;
+  eq([sfx.store.production(sfx.s.production.id).takes.length, sfx.s.notice], [1, null], 'a soft performed cue is kept, and nothing is said');
+  sfx.s.end();
+});
+
 test('an input that dies mid-take ends the take, keeps what it heard, and never reopens (W12, E29)', async () => {
   const { s, store, audio } = await handSession();
   s.setMode('lines');
@@ -1679,6 +1716,6 @@ test('a quiet reader under a loud room\'s threshold is kept whole, not called si
   s.stopListening();
   await done;
   eq(store.production(s.production.id).takes.length - before, 1, 'sound with no onset is still a take');
-  eq(s.notice, null, 'and nothing is refused');
+  eq(s.notice, 'quiet', 'nothing is refused; the take is kept and called quiet');
   s.end();
 });

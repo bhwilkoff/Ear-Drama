@@ -122,11 +122,11 @@ const SoundCore = (() => {
    * Adds a sound to a slot, as the person chose it. `cue` is what the source says of itself ({ kind, loop }),
    * `take` the anchor line's chosen take when there is one (an Under start is its share of the take's length).
    */
-  function addSound(p, script, slotID, src, { kind = 'effect', take = null } = {}) {
+  function addSound(p, script, slotID, src, { kind = 'effect', loop = false, take = null } = {}) {
     const slot = recordSlots(p).find(s => s.id === slotID);
     if (!slot) return { production: p, id: null };
     const id = C.uuid();
-    const bed = kind === 'music' || kind === 'ambience';
+    const bed = kind === 'ambience' || (kind === 'music' && loop);
     const def = defaultPlacement(script, slot);
     const at = bed && def.at !== 'under' ? 'bed' : def.at;
     const startMs = at === 'under' && take ? Math.round((def.share * take.frames * 1000) / take.sampleRate / START_STEP_MS) * START_STEP_MS : 0;
@@ -343,6 +343,15 @@ const SoundCore = (() => {
    * waits for them), `under` and `bed` from its start, `after` it (the next entry waits), and the beds that
    * end with it (`stop`). A slot on a line the plan skips (a silent direction) plays with the next entry.
    */
+  /** How far a cue drops under a voice in the live listen: as the mix ducks it (buildTimeline). */
+  function liveDuckDb(sound, kind, lanes) {
+    const lane = sound.at === 'bed' || kind === 'music' ? 'music' : 'effects';
+    const laneDb = ((lanes || {})[lane] || {}).duckDb;
+    const db = typeof sound.duckDb === 'number' ? sound.duckDb : typeof laneDb === 'number' ? laneDb
+      : lane === 'music' ? C.SOUND_DEFAULTS.musicDuckDb : C.SOUND_DEFAULTS.effectsDuckDb;
+    return Math.min(0, Math.max(-60, db));
+  }
+
   function listenCues(script, p, plan) {
     const at = lineIndex(script);
     const out = plan.map(() => ({ before: [], under: [], after: [], stop: [] }));
@@ -386,7 +395,7 @@ const SoundCore = (() => {
     slotsOf, ensure, addSlot, setSilent, defaultPlacement, addSound, updateSound, removeSound, prune, addPerformed,
     summary, partLine, directionsLine, placementWords, placeLine, clock,
     readManifest, licenseLabel, cueLine, megabytes, seedQuery, search, searchMine, sources, withoutOwn,
-    listenCues, inPlace,
+    listenCues, liveDuckDb, inPlace,
   };
 })();
 if (typeof module !== 'undefined') module.exports = SoundCore;

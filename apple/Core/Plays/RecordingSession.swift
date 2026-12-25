@@ -221,6 +221,8 @@ final class RecordingSession {
         let before = losses
         await announce()
         guard !ended, losses == before else { heldStandIns = []; return nil }
+        // Advice about the last take ends as the next one opens (§4.7 rule 8).
+        if notice?.isFault == true { notice = nil }
         phase = .listening(lineID: lineID)
         levels = []
         listeningSince = .now
@@ -259,6 +261,10 @@ final class RecordingSession {
                                 peak: BS1770.samplePeak(kept.samples), bleed: bleed)
                 if let keep { mutate { $0 = keep($0, take) } } else { mutate { $0.add(take) } }
                 lastTakeBleed = bleed
+                // A performed cue may be soft on purpose (§4.7 rule 8).
+                if take.part != .sound, notice == nil {
+                    notice = TakeCheck.takeFault(loudness: take.loudness, clippedRuns: TakeCheck.clippedRuns(kept.samples))
+                }
                 return take
             }
             return take

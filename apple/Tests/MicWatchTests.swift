@@ -148,7 +148,7 @@ struct SilentTakeTests {
         s.stopListening()
         await recording.value
         #expect(s.production.takes.map(\.frames) == [48_000], "sound with no onset is still a take, whole")
-        #expect(s.notice == nil, "and nothing is refused")
+        #expect(s.notice == .tooQuiet, "nothing is refused; the take is kept and called quiet")
         s.end()
     }
 
@@ -202,6 +202,51 @@ struct SilentTakeTests {
         mic.hear(hush(seconds: 0.2) + voice() + hush(seconds: 1.5))
         await again.value
         #expect(s.production.takes.count == 1 && s.notice == nil, "a spoken line is kept, with nothing to say")
+        s.end()
+    }
+
+    // MEASURES (feature): a clipped take is told "Too loud. Move back." and a faint one "Too quiet. Move closer."; an ordinary one is told nothing
+    // IF RED (2): hold the merge; a person would be told the wrong thing, or nothing, about a take
+    // SEEN RED: apple/Core/Plays/PlayAudioMath.swift: `if clippedRuns >= 2 { return .tooLoud }` -> `if clippedRuns >= 9999 { return .tooLoud }`
+    @Test func theThreeKindsOfTake() {
+        let tone = { (a: Float) in (0..<48_000).map { a * sin(2 * .pi * 1000 * Float($0) / 48_000) } }
+        let square = tone(2).map { max(-1, min(1, $0)) }, faint = tone(0.008), fine = tone(0.3)
+        let judge = { (x: [Float]) in
+            TakeCheck.takeFault(loudness: BS1770.integratedLoudness(x, sampleRate: 48_000), clippedRuns: TakeCheck.clippedRuns(x))
+        }
+        #expect([judge(square), judge(faint), judge(fine)] == [.tooLoud, .tooQuiet, nil])
+        #expect(TakeCheck.clippedRuns([1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 1, 0]) == 1, "three or more in a row, counted once")
+        #expect(TakeCheck.takeFault(loudness: -50, clippedRuns: 2) == .tooLoud, "loud wins")
+        #expect(TakeCheck.takeFault(loudness: nil, clippedRuns: 9) == nil && TakeCheck.takeFault(loudness: -40, clippedRuns: 1) == nil)
+        #expect(TakeNotice.tooLoud.text == "Too loud. Move back." && TakeNotice.tooQuiet.text == "Too quiet. Move closer.")
+    }
+
+    // MEASURES (feature): a clipped take is kept and called too loud until the next take opens; a soft performed cue is not judged
+    // IF RED (2): hold the merge; a person would be told the wrong thing, or nothing, about a take
+    // SEEN RED: apple/Core/Plays/RecordingSession.swift: `if take.part != .sound, notice == nil {` -> `if notice == nil {`
+    @Test func aLoudTakeIsKeptAndSaidUntilTheNextAndASoftPerformedCueIsNot() async throws {
+        let mic = HandMic()
+        let (s, store) = try await started(mic)
+        defer { try? FileManager.default.removeItem(at: store.root) }
+        s.setMode(.lines)
+        let square = voice().map { max(-1, min(1, $0 * 8)) }
+        let loud = Task { await s.record("L2") }
+        await until { mic.isOpen }
+        mic.hear(hush(seconds: 0.2) + square + hush(seconds: 1.5))
+        await loud.value
+        #expect(s.production.takes.count == 1 && s.notice == .tooLoud)
+        let next = Task { await s.record("L4") }
+        await until { mic.isOpen }
+        #expect(s.notice == nil, "gone at the next take")
+        mic.hear(hush(seconds: 0.2) + voice() + hush(seconds: 1.5))
+        await next.value
+        #expect(s.production.takes.count == 2 && s.notice == nil)
+        let cue = Task { await s.recordCue("L2") { p, t in var q = p; q.add(t); return q } }
+        await until { mic.isOpen }
+        mic.hear(quiet(seconds: 1))
+        s.stopListening()
+        _ = await cue.value
+        #expect(s.production.takes.count == 3 && s.notice == nil, "a soft cue may be right")
         s.end()
     }
 

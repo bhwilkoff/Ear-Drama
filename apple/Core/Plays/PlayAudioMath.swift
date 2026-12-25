@@ -60,6 +60,33 @@ nonisolated enum BS1770 {
     }
 }
 
+/// A take that is too loud or too quiet (PLAYS-DESIGN §4.7 rule 8). -40 has not been measured on devices.
+nonisolated enum TakeCheck {
+    static let clipLevel: Float = 0.999
+    static let quietLUFS = -40.0
+
+    /// Runs of three or more samples in a row at full scale.
+    static func clippedRuns(_ samples: [Float]) -> Int {
+        var runs = 0, n = 0
+        for v in samples {
+            if abs(v) >= clipLevel {
+                n += 1
+                if n == 3 { runs += 1 }
+            } else {
+                n = 0
+            }
+        }
+        return runs
+    }
+
+    /// A take with no measured loudness is not judged; too loud wins over too quiet.
+    static func takeFault(loudness: Double?, clippedRuns: Int) -> TakeNotice? {
+        guard let loudness, loudness.isFinite else { return nil }
+        if clippedRuns >= 2 { return .tooLoud }
+        return loudness < quietLUFS ? .tooQuiet : nil
+    }
+}
+
 /// The bleed check (PLAYS-DESIGN §5 rule 2): how strongly a known signal (the
 /// stand-in that played) appears inside another (a microphone window). The
 /// peak normalized cross-correlation over every lag, on an 8 kHz copy of both.

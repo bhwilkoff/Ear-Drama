@@ -172,10 +172,10 @@ final class SoundStudio {
     }
 
     /// Adds a source to the slot, as the person chose it; the new sound becomes the selected one.
-    func add(_ src: SoundSource, kind: String) {
+    func add(_ src: SoundSource, kind: String, loop: Bool = false) {
         guard let id = ensured() else { return }
         let take = current.flatMap { production.usableTake(for: $0.line) }
-        let (p, sound) = SoundBoard.addSound(production, script, slotID: id, src: src, kind: kind, take: take)
+        let (p, sound) = SoundBoard.addSound(production, script, slotID: id, src: src, kind: kind, loop: loop, take: take)
         apply(p)
         selected = sound
     }
@@ -221,6 +221,12 @@ final class SoundStudio {
             let k = production.takes.filter { $0.cue != nil && $0.lineID == t.lineID }.firstIndex { $0.id == id }
             return Described(title: k.map { "Your take \($0 + 1)" } ?? "Your take", ms: t.seconds * 1000, missing: false)
         }
+    }
+
+    /// The mix ducks a pack's music by the music lane wherever it is placed; the board's lane figure says the same.
+    func isMusic(_ src: SoundSource) -> Bool {
+        if case let .pack(_, id) = src { return pack.cue(id)?.kind == "music" }
+        return false
     }
 
     /// "Thunder, close · After", the dock's words for the slot's first sound.
@@ -340,7 +346,7 @@ final class SoundStudio {
     func cues(for plan: [ListenEntry]) -> ListenCues {
         let sources = SoundSources(own: own, pack: pack)
         let p = production, store = model.store
-        return ListenCues(entries: SoundBoard.listenCues(script, p, plan: plan), url: { src in
+        return ListenCues(entries: SoundBoard.listenCues(script, p, plan: plan, isMusic: sources.isMusic), url: { src in
             if case let .take(id) = src { return p.take(id).map { store.takeURL(p, $0) } }
             return sources.url(src)
         }, player: SystemCuePlayer())
@@ -824,7 +830,7 @@ private struct SoundSettings: View {
                     }
                 }
                 Picker("Under Voices", selection: Binding(get: { cue.duckDb }, set: { sound.update(cue.id, SoundBoard.Patch(duckDb: .some($0))) })) {
-                    Text(verbatim: "Lane \u{00B7} \(Int(cue.at == "bed" ? SoundMix.musicDuckDb : SoundMix.effectsDuckDb)) dB").tag(Double?.none)
+                    Text(verbatim: "Lane \u{00B7} \(Int(cue.at == "bed" || sound.isMusic(cue.src) ? SoundMix.musicDuckDb : SoundMix.effectsDuckDb)) dB").tag(Double?.none)
                     Text("Off").tag(Double?.some(0))
                     ForEach([-3.0, -6, -12, -18], id: \.self) { Text(verbatim: "\u{2212}\(Int(-$0)) dB").tag(Double?.some($0)) }
                 }
@@ -876,7 +882,7 @@ private struct PackRow: View {
             if sound.inCue(src) {
                 Text("In Cue").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
             } else {
-                Button { sound.add(src, kind: cue.kind) } label: { Label("Add \(cue.title)", systemImage: "plus") }
+                Button { sound.add(src, kind: cue.kind, loop: cue.loop) } label: { Label("Add \(cue.title)", systemImage: "plus") }
                     .labelStyle(.iconOnly)
                     .frame(minWidth: 44, minHeight: 44)
                     .disabled(!here || sound.current == nil)

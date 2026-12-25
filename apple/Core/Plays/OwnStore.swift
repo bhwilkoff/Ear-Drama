@@ -160,7 +160,7 @@ nonisolated enum OwnText {
         }
     }
 
-    static let sample = "ANNA: Who is there.\n(A knock.)\nBEN: Only me."
+    static let sample = "ANNA: Who is there.\nSOUND: A KNOCK.\nBEN: (OFF) Only me."
     static let kept = "Kept on this device"
     static let addedByYou = "Added by you"
     static let cannotPublish = "This script can\u{2019}t be published."

@@ -95,6 +95,7 @@ import com.example.appname.navigation.StudioDoor
 import com.example.appname.plays.AudioInterruption
 import com.example.appname.plays.AudioRoute
 import com.example.appname.plays.CueAudio
+import com.example.appname.plays.TakeCheck
 import com.example.appname.plays.TakeWork
 import com.example.appname.plays.DeviceLiveAudio
 import com.example.appname.plays.LineEndDetector
@@ -569,7 +570,8 @@ private fun StudioStatus(model: StudioModel, phase: Phase, mode: Mode, running: 
                 val said = notice
                 if (said != null) {
                     Text(
-                        said, style = MaterialTheme.typography.bodySmall, color = AppSemantics.colors.error,
+                        said, style = MaterialTheme.typography.bodySmall,
+                        color = if (TakeCheck.isFault(said)) MaterialTheme.colorScheme.onSurface else AppSemantics.colors.error,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
                 } else if (whole) {

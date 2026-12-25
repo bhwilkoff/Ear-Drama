@@ -439,14 +439,31 @@ object OwnScript {
 
     // ---- Rows ----
 
-    private val CUE_SOUND = listOf("SOUND EFFECTS", "SOUND EFFECT", "SOUND", "SFX")
-    private val CUE_MUSIC = listOf("MUSIC", "THEME", "ORCHESTRA")
+    private val CUE_SOUND = listOf("SOUND EFFECTS", "SOUND EFFECT", "SOUND", "SFX", "SPOT FX", "FX", "F/X", "F.X.", "ATMOS")
+    private val CUE_MUSIC = listOf("MUSIC", "THEME", "ORCHESTRA", "GRAMS")
+    /** Music jobs that are also names: a cue only when the whole row is in capitals, so Sting keeps his lines. */
+    private val CUE_CAPS = listOf("BRIDGE", "STING", "SEGUE")
     private const val OPENERS = "([*#\"“>- \t"
 
     private fun skipOpeners(s: String): Int {
         var p = 0
         while (p < s.length && OPENERS.indexOf(s[p]) >= 0) p += 1
         return p
+    }
+
+    /** "BRIDGE: TO NIGHT", "(STING)", "SEGUE TO WALTZ": never a bare word or "STING.", which is how a name is printed. */
+    private fun capsCue(s: String, p: Int): Boolean {
+        for (w in CUE_CAPS) {
+            if (!s.startsWith(w, p) || !isCaps(s)) continue
+            val r = skipGap(s, p + w.length)
+            val none = r >= s.length
+            val c = if (none) ' ' else s[r]
+            val marked = !none && (c == ':' || c == '：' || c == '—' || c == '–' || (c == '-' && r > p + w.length))
+            if (marked && wordsOf(s.substring(r + 1)).isNotEmpty()) return true
+            if (!none && (c == ')' || c == ']') && p > 0) return true
+            if (r > p + w.length && !s.contains(':') && wordsOf(s).size >= 3) return true
+        }
+        return false
     }
 
     /** "sound", "music" or null: rule 1. */
@@ -466,7 +483,7 @@ object OwnScript {
                 if (caps && r > p + w.length && !s.contains(':') && isCaps(s) && wordsOf(s).size >= 3) return kind
             }
         }
-        return null
+        return if (capsCue(s, p)) "music" else null
     }
 
     private val HEADS = listOf(
@@ -618,10 +635,22 @@ object OwnScript {
         val established = HashMap<String, Boolean>()
         for ((form, counts) in printed) established[form] = counts.values.count { it >= 2 } >= 2
         fun afterLabel(i: Int) = i >= 1 && read[i - 1]?.firstOrNull()?.form == "colon"
+        /** A scrap of script, too short for any name to repeat: every row a capital "NAME:" line, a cue, a heading, or a direction, with two names or more. */
+        val scrap = run {
+            val names = HashSet<String>()
+            for (i in rows.indices) {
+                val s = rows[i]
+                if (s.isEmpty() || cueKind(s) != null || isHeading(s) || (opensBracket(s, 0) && bracketEnd(s, 0) == s.length)) continue
+                val m = read[i]?.firstOrNull()
+                if (m == null || m.form != "colon" || !isCaps(m.name)) return@run false
+                names.add(m.key)
+            }
+            names.size >= 2
+        }
         fun known(m: OwnLabel, i: Int): Boolean {
             val n = seen[m.key] ?: 0
             if (m.form == "mixed") return (n >= 2 && opensParagraph(i)) || (starting[m.key] ?: 0) >= 5
-            if (n >= 2) return true
+            if (n >= 2 || (scrap && m.form == "colon")) return true
             if (established[m.form] != true) return false
             if (m.form == "dot") return opensParagraph(i) && hasLower(m.text)
             if (m.form == "alone") return opensParagraph(i) && row(i + 1).isNotEmpty() && hasLower(row(i + 1))

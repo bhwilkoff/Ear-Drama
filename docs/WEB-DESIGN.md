@@ -355,7 +355,7 @@ web app follows today.
   one played, else **Play** the first dated recording; its accessible name
   carries the episode and date. Follow and Share follow it.
 - **§4.5 Episode detail** shows the series, the title, the date, one
-  caption line of facts, Play, queue, Share, the cast and credits, the
+  caption line of facts (a full date on the episode page carries its weekday), Play, queue, Share, the cast and credits, the
   recordings, and the rights line. **Record this** (outline, beside Play;
   Decision 075, was "Start an ear drama") joins the actions when the
   Detail row's `script` names a script in this browser's castable file,
@@ -1427,6 +1427,11 @@ web app follows today.
        "The sounds are not downloaded yet." with Try again. A manifest row
        without a license in {CC0-1.0, PDM-1.0, US-pre-1926}, an evidence URL
        and a checked date, or from a refused host, is never listed.
+     - **What a new sound starts as** (2026-12-25, craft bible C9). *A cue that is made to play once is placed to play once; only a sound its source marks as a loop starts as a bed.*
+       Ambience, and music marked as a loop, start as a Bed. Music marked
+       play-once takes the cue's own placement (§3.3), with no loop and no
+       fades, and is still ducked by the music lane. Picking Bed by hand works
+       as before, loop included; sounds already placed do not change.
      - **Mine** (own sounds, B32 §3.4): this device only, never synced,
        uploaded, shared or published; the production stores the id. **Record a
        sound** (up to 30 s, the microphone check without its headphones question: nothing plays) and **Bring a

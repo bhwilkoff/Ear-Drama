@@ -133,10 +133,10 @@ nonisolated enum SoundBoard {
     /// Adds a sound to a slot as the person chose it. `kind` is what the source says of itself; `take` the anchor line's
     /// chosen take when there is one (an Under start is its share of the take's length).
     static func addSound(_ p: Production, _ script: PlayScript, slotID: String, src: SoundSource, kind: String = "effect",
-                         take: Take? = nil) -> (production: Production, id: String?) {
+                         loop: Bool = false, take: Take? = nil) -> (production: Production, id: String?) {
         guard let slot = recordSlots(p).first(where: { $0.id == slotID }) else { return (p, nil) }
         let id = UUID().uuidString
-        let bed = kind == "music" || kind == "ambience"
+        let bed = kind == "ambience" || (kind == "music" && loop)
         let def = defaultPlacement(script, line: slot.line, piece: slot.piece, added: slot.added)
         let at = bed && def.at != "under" ? "bed" : def.at
         var startMs = 0.0
@@ -522,10 +522,18 @@ nonisolated enum SoundBoard {
         var isEmpty: Bool { before.isEmpty && under.isEmpty && after.isEmpty && stop.isEmpty }
     }
 
+    /// How far a cue drops under a voice in the live listen: as the mix ducks it (`MixTimeline`).
+    static func liveDuckDb(_ x: SoundCue, isMusic: Bool, lanes: SoundLanes) -> Double {
+        let music = x.at == "bed" || isMusic
+        let db = x.duckDb ?? (music ? lanes.music?.duckDb : lanes.effects?.duckDb) ?? (music ? SoundMix.musicDuckDb : SoundMix.effectsDuckDb)
+        return min(0, max(-60, db))
+    }
+
     /// For a listen plan, which sounds play at each entry: `before` its words (the line waits for them), `under` and
     /// `bed` from its start, `after` it (the next entry waits), and the beds that end with it (`stop`). A slot on a line
     /// the plan skips (a silent direction) plays with the next entry.
-    static func listenCues(_ script: PlayScript, _ p: Production, plan: [ListenEntry]) -> [EntryCues] {
+    static func listenCues(_ script: PlayScript, _ p: Production, plan: [ListenEntry],
+                           isMusic: (SoundSource) -> Bool) -> [EntryCues] {
         let at = lineIndex(script)
         var out = plan.map { _ in EntryCues() }
         guard !plan.isEmpty else { return out }
@@ -546,7 +554,9 @@ nonisolated enum SoundBoard {
             let i = entryFor(slot.line)
             let exact = i >= 0 && plan[i].lineID == slot.line
             for x in slot.sounds where placements.contains(x.at) {
-                let cue = LiveCue(slot: slot, sound: x)
+                var sound = x
+                sound.duckDb = liveDuckDb(x, isMusic: isMusic(x.src), lanes: readable.lanes)
+                let cue = LiveCue(slot: slot, sound: sound)
                 if i < 0 { out[plan.count - 1].after.append(cue); continue }
                 if !exact && (x.at == "after" || x.at == "under") { out[i].before.append(cue); continue }
                 switch x.at {

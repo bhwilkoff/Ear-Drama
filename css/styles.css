@@ -1942,6 +1942,8 @@ body.reading #main-content { overflow: hidden; }
 .st-gate .refusal { margin: 0; }
 /* A refusal in the status row takes its own line under it (PLAYS-DESIGN §4.7 rule 1). */
 .st-status .refusal { flex: 1 1 100%; margin: 0; }
+.st-fault { color: var(--color-text); }
+.st-status .st-fault, .rr-rec .st-fault { flex: 1 1 100%; margin: 0; }
 /* The transport: the bottom bar while the studio is attached. */
 .rd-studio .rd-bottom { min-height: 64px; }
 .st-transport { flex: 1; display: flex; align-items: center; justify-content: center; gap: var(--space-2); min-width: 0; }

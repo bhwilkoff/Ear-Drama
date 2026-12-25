@@ -3605,6 +3605,167 @@
      }
     ]
    }
+  },
+  {
+   "name": "radio and British cue words",
+   "layout": "cues",
+   "raw": "FX: DOOR OPENS\nF/X: a car stops\nF.X. - THUNDER\nSPOT FX: GLASS\nATMOS: a busy street\nGRAMS: THEME UP\nBRIDGE: TO MORNING\nSTING - LOW BRASS\n(SEGUE)\nSEGUE TO WALTZ\nANNA: Listen.\nBEN: To what?\nANNA: To that.\nBEN: I hear it.",
+   "want": {
+    "lines": [
+     {
+      "kind": "sound",
+      "text": "FX: DOOR OPENS"
+     },
+     {
+      "kind": "sound",
+      "text": "F/X: a car stops"
+     },
+     {
+      "kind": "sound",
+      "text": "F.X. - THUNDER"
+     },
+     {
+      "kind": "sound",
+      "text": "SPOT FX: GLASS"
+     },
+     {
+      "kind": "sound",
+      "text": "ATMOS: a busy street"
+     },
+     {
+      "kind": "music",
+      "text": "GRAMS: THEME UP"
+     },
+     {
+      "kind": "music",
+      "text": "BRIDGE: TO MORNING"
+     },
+     {
+      "kind": "music",
+      "text": "STING - LOW BRASS"
+     },
+     {
+      "kind": "music",
+      "text": "(SEGUE)"
+     },
+     {
+      "kind": "music",
+      "text": "SEGUE TO WALTZ"
+     },
+     {
+      "kind": "speech",
+      "role": "ANNA",
+      "text": "Listen.",
+      "label": "ANNA:"
+     },
+     {
+      "kind": "speech",
+      "role": "BEN",
+      "text": "To what?",
+      "label": "BEN:"
+     },
+     {
+      "kind": "speech",
+      "role": "ANNA",
+      "text": "To that.",
+      "label": "ANNA:"
+     },
+     {
+      "kind": "speech",
+      "role": "BEN",
+      "text": "I hear it.",
+      "label": "BEN:"
+     }
+    ],
+    "parts": [
+     {
+      "name": "ANNA",
+      "lines": 2
+     },
+     {
+      "name": "BEN",
+      "lines": 2
+     }
+    ]
+   }
+  },
+  {
+   "name": "a character named Sting keeps his lines",
+   "layout": "colon",
+   "raw": "STING: Hello there, I am a wasp.\nBEE: So you are.\nSTING: Mind your hive.\nBEE: I will.",
+   "want": {
+    "lines": [
+     {
+      "kind": "speech",
+      "role": "STING",
+      "text": "Hello there, I am a wasp.",
+      "label": "STING:"
+     },
+     {
+      "kind": "speech",
+      "role": "BEE",
+      "text": "So you are.",
+      "label": "BEE:"
+     },
+     {
+      "kind": "speech",
+      "role": "STING",
+      "text": "Mind your hive.",
+      "label": "STING:"
+     },
+     {
+      "kind": "speech",
+      "role": "BEE",
+      "text": "I will.",
+      "label": "BEE:"
+     }
+    ],
+    "parts": [
+     {
+      "name": "STING",
+      "lines": 2
+     },
+     {
+      "name": "BEE",
+      "lines": 2
+     }
+    ]
+   }
+  },
+  {
+   "name": "the example in the empty field",
+   "layout": "colon",
+   "raw": "ANNA: Who is there.\nSOUND: A KNOCK.\nBEN: (OFF) Only me.",
+   "want": {
+    "lines": [
+     {
+      "kind": "speech",
+      "role": "ANNA",
+      "text": "Who is there.",
+      "label": "ANNA:"
+     },
+     {
+      "kind": "sound",
+      "text": "SOUND: A KNOCK."
+     },
+     {
+      "kind": "speech",
+      "role": "BEN",
+      "text": "(OFF) Only me.",
+      "label": "BEN:"
+     }
+    ],
+    "parts": [
+     {
+      "name": "ANNA",
+      "lines": 1
+     },
+     {
+      "name": "BEN",
+      "lines": 1
+     }
+    ]
+   }
   }
  ],
  "control": {

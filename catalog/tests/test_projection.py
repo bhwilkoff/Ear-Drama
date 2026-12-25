@@ -29,6 +29,11 @@ def check(name, got, want):
         print(f"FAIL {name}: got {got!r}, want {want!r}")
 
 
+check("a real day is kept", B.real_date("1944-02-29"), "1944-02-29")
+check("a day the calendar lacks is no date", B.real_date("1939-02-29"), None)
+check("no date stays none", B.real_date(None), None)
+
+
 def fixture(path):
     d = sqlite3.connect(path)
     d.executescript("""

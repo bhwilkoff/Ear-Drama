@@ -69,7 +69,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
 
 ### The batches, in order
 
-**B1. A music cue plays once. Confirmed defect. S.** *State: open*
+**B1. A music cue plays once. Confirmed defect. S.** *State: built, 1.3.19*
 - **A person notices:** adding a short piano cue plays it once, from its first note. Today every music
   cue becomes a bed: it loops, with a 1.5 second fade-in that hides its attack. All ten music cues in
   the pack are marked `loop: false`.
@@ -88,7 +88,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
   looping bed. The Android `calm-prelude` case pins today's behavior and changes. The mix golden does not.
 - **Platforms:** all that record. **Owner ruling:** no.
 
-**B2. Add a script reads the cues people write. Confirmed defect. S.** *State: open*
+**B2. Add a script reads the cues people write. Confirmed defect. S.** *State: built 2026-12-25, not yet integrated*
 - **A person notices:** pasting a radio script with `FX: DOOR OPENS` or `GRAMS: THEME UP` gives sound
   cues. Today it gives two characters named FX and GRAMS.
 - **Craft:** C12, [writing §1.2](../bible/04-writing-directing.md#12-radio-script-layout-then-and-now).
@@ -104,7 +104,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
   and one cue.
 - **Platforms:** all that record. **Owner ruling:** no.
 
-**B3. Two wrong facts. Confirmed defects. S.** *State: open*
+**B3. Two wrong facts. Confirmed defects. S.** *State: built 2026-12-25, not yet integrated*
 - **A person notices:** on Android the episode's date reads "Tuesday, May 25, 1943," as it does on the web
   and Apple. The support page stops telling Android users something out of date.
 - **Craft:** C16. A weekday turns a date into a night.
@@ -118,7 +118,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
   1943," and 1943 gives "1943."
 - **Platforms:** Android phone and TV, website. **Owner ruling:** no.
 
-**B4. A take that is too loud or too quiet says so. M.** *State: open*
+**B4. A take that is too loud or too quiet says so. M.** *State: built, 1.3.19*
 - **A person notices:** after a clipped take, "Too loud. Move back." After a faint one, "Too quiet. Move
   closer." The take is kept, and Again stands where it always does.
 - **Craft:** C3, [voice §1.6](../bible/02-voice.md#16-takes-today). Asked for in
@@ -139,7 +139,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
   take gives too quiet, a normal one and a quiet sound cue give nothing.
 - **Platforms:** all that record, and the class seat. **Owner ruling:** no.
 
-**B5. Distance is something you do. M. After B2.** *State: open*
+**B5. Distance is something you do. M. After B2.** *State: built, 1.3.19*
 - **A person notices:** "(off)" and "(within)" in a speech look like a performance cue, not a stray word.
   On my own line the studio adds what to do: "Step back."
 - **Craft:** C1, [voice §1.1](../bible/02-voice.md#11-one-microphone-many-actors).
@@ -159,7 +159,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
   above, "(Without looking up.)" giving nothing, and "off" inside a longer direction giving nothing.
 - **Platforms:** all that record. **Owner ruling:** no. The mix effect is question 1.
 
-**B6. Credits, on the page and in the file. M.** *State: open*
+**B6. Credits, on the page and in the file. M.** *State: built, 1.3.19*
 - **A person notices:** a finished ear drama lists its author, its parts in the order they first speak,
   and who made the sound. A copy sent to a friend shows the title and names in any music player.
 - **Craft:** C15, [writing §1.5](../bible/04-writing-directing.md#15-roles-and-credits).
@@ -377,6 +377,8 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
 - **A second full performance, First and Repeat:** large, and Record again already keeps both takes.
 
 ## Ticks
+
+- 2026-12-25 8:55 AM: B1 to B4 built by three Sonnet builders, integrating as 1.3.19. Found on the way and fixed: live listen ducked music less than the export; a compiler warning. Found and queued as F2 (before B5): Android live listen never stops a looping Under sound; Apple exports unbedded ambience in the music lane; Apple and Android live listen skip loudness normalization.
 
 ## Questions for the owner
 Every batch above can be built without these answers.

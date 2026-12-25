@@ -130,7 +130,7 @@ enum SoundPass {
             if steps.contains("live") || steps.contains("place") {
                 let live = try build(dir: dir, withTakes: false)
                 let plan = Relay.listenPlan(live.production, script)
-                let cues = ListenCues(entries: SoundBoard.listenCues(script, live.production, plan: plan),
+                let cues = ListenCues(entries: SoundBoard.listenCues(script, live.production, plan: plan, isMusic: live.sources.isMusic),
                                       url: { live.sources.url($0) }, player: SystemCuePlayer())
                 if steps.contains("live") {
                     let speaker = PassSpeaker()

@@ -600,7 +600,13 @@ def main():
             wait("document.querySelector('.os-list .os-line')", 'the parts page')
             if 'Automatic transcript' not in ev("document.querySelector('.os-page').innerText"): bad('the parts page does not say Automatic transcript')
             lines = int(ev("document.querySelectorAll('.os-list [role=listitem]').length"))
-            kk = ev("document.querySelectorAll('.os-list [data-open]')[19].dataset.open")
+            # Which part is taken up first depends on how the casting by ear timed out, so which line has the
+            # take does too. Cut at a row below it, so "everything above" always holds the take.
+            opens = json.loads(ev("JSON.stringify([...document.querySelectorAll('.os-list [data-open]')].map(e => e.dataset.open))"))
+            cut = max(19, opens.index(str(lk)) + 1) if str(lk) in opens else -1
+            if not 0 <= cut < len(opens) - 1: bad(f'no row below the line with the take to cut at (line {lk}, {len(opens)} rows)')
+            kk = opens[cut]
+            left_rows = int(ev(f"[...document.querySelectorAll('.os-list [role=listitem]')].findIndex(r => r.matches('[data-open=\"{kk}\"]') || !!r.querySelector('[data-open=\"{kk}\"]'))")) + 1
             ev(f"document.querySelector('[data-open=\"{kk}\"]').focus()")
             key('Enter')
             wait("document.querySelector('dialog.os-line-sheet[open]')", 'the line sheet, parts page')
@@ -610,10 +616,14 @@ def main():
             if w in (375, 1440): shot('more')
             ev("[...document.querySelectorAll('dialog[open] .btn')].find(b => b.textContent === 'Leave out everything above').click()")
             settle()
-            if 'A line there has a take.' not in (ev("(document.querySelector('dialog[open]') || {}).innerText") or ''): bad('everything above, with a take in it, is left out')
+            if 'A line there has a take.' not in (ev("(document.querySelector('dialog[open]') || {}).innerText") or ''):
+                # Say what the page had to go on.
+                held = ev(f"OwnScripts.shared().takes('{sid}').then(t => JSON.stringify(t))", True)
+                left = ev("[...document.querySelectorAll('dialog[open]')].map(d => d.innerText.slice(-120)).join(' | ')")
+                bad(f'everything above, with a take in it, is left out (take on {taken}, stored takes now {held}, line {lk} of {lines}, open dialog {left!r})')
             ev("[...document.querySelectorAll('dialog[open] .btn')].find(b => b.textContent === 'Leave out everything below').click()")
             settle()
-            if int(ev("document.querySelectorAll('.os-list [role=listitem]').length")) != 20: bad('Leave out everything below left the lines')
+            if int(ev("document.querySelectorAll('.os-list [role=listitem]').length")) != left_rows: bad('Leave out everything below left the lines')
             if ev("document.activeElement.dataset.open") != kk: bad('focus is lost after Leave out everything below')
             shot('below')
             ev("document.querySelector('[aria-label=Undo]').click()")

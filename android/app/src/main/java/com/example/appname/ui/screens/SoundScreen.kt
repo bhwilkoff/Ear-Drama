@@ -480,22 +480,24 @@ private fun SoundStudio(productionId: String, script: PlayScript, onBack: () -> 
             )
         }
         val inIds = slot.sounds.mapNotNull { it.src.own ?: it.src.cue }.toSet()
+        // The mix ducks a pack's music by the music lane wherever it is placed; the board's lane figure says the same.
+        val musicLane = sel != null && (sel.at == "bed" || (sel.src.cue != null && pack?.cues?.firstOrNull { it.id == sel.src.cue }?.kind == "music"))
         return BoardModel(
             headline = "Cue $number of ${slots.size}" + if (speaker.isNotEmpty()) " · $speaker" else "",
             words = slot.text, silent = slot.silent, inCue = rows, selected = sel, untilLabel = sel?.until?.let(::lineLabel),
-            laneDuckDb = production.sound?.lanes?.get(if (sel?.at == "bed") "music" else "effects")?.duckDb
-                ?: if (sel?.at == "bed") MixSound.Defaults.MUSIC_DUCK_DB else MixSound.Defaults.EFFECTS_DUCK_DB,
+            laneDuckDb = production.sound?.lanes?.get(if (musicLane) "music" else "effects")?.duckDb
+                ?: if (musicLane) MixSound.Defaults.MUSIC_DUCK_DB else MixSound.Defaults.EFFECTS_DUCK_DB,
             query = query, category = category, pack = packUi, inCueIds = inIds, mine = mine,
             recordingOwn = recordingOwn, ownSeconds = ownSeconds, ownError = ownError, ownDenied = ownDenied, auditioning = auditioning, picking = picking,
             hearing = hearing != null, canHear = voices != null && !session.isBusy,
         )
     }
 
-    fun addSource(slot: SoundCore.Slot, src: SoundSource, kind: String) {
+    fun addSource(slot: SoundCore.Slot, src: SoundSource, kind: String, loop: Boolean = false) {
         val id = open(slot) ?: return
         val anchor = production.chosenTake(slot.line)
         var added: String? = null
-        edit { p -> SoundCore.addSound(p, script, id, src, kind, anchor).also { added = it.second }.first }
+        edit { p -> SoundCore.addSound(p, script, id, src, kind, anchor, loop).also { added = it.second }.first }
         selId = added
         haptics(Haptic.Selection)
     }
@@ -509,7 +511,7 @@ private fun SoundStudio(productionId: String, script: PlayScript, onBack: () -> 
         onPickUntil = { picking = true; board = false },
         onQuery = { query = it },
         onCategory = { category = it },
-        onAddPack = { cue -> addSource(slot, SoundSource(pack = pack?.pack, cue = cue.id), cue.kind) },
+        onAddPack = { cue -> addSource(slot, SoundSource(pack = pack?.pack, cue = cue.id), cue.kind, cue.loop) },
         onAddOwn = { s -> addSource(slot, SoundSource(own = s.id), "effect") },
         onAudition = { key ->
             val prod = latest() ?: production

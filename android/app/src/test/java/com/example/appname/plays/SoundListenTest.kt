@@ -60,7 +60,7 @@ class SoundListenTest {
         val (p, bed) = production()
         val plan = Relay.listenPlan(p, script)
         assertEquals(listOf("L0001", "L0002", "L0003", "L0004", "L0005", "L0007"), plan.map { it.lineID })
-        val cues = SoundCore.listenCues(script, p, plan)
+        val cues = SoundCore.listenCues(script, p, plan) { false }
         assertEquals("the After thunder follows line 3", listOf(pack("thunder")), cues[2].after.map { it.sound.src })
         assertEquals("the bed starts with line 4", listOf(pack("rain")), cues[3].under.map { it.sound.src })
         assertEquals("and stops after line 5, its Until", listOf(bed), cues[4].stop)
@@ -69,7 +69,28 @@ class SoundListenTest {
         assertEquals(listOf("L0002", "L0004"), listOf(plan[range.first].lineID, plan[range.last].lineID))
         val gap = SoundCore.addSlot(p, "L0006")
         val q = SoundCore.addSound(gap.first, script, gap.second, pack("hooves")).first
-        assertEquals("a slot on a line the plan skips plays with the next entry", listOf(pack("hooves")), SoundCore.listenCues(script, q, plan)[5].before.map { it.sound.src })
+        assertEquals("a slot on a line the plan skips plays with the next entry", listOf(pack("hooves")), SoundCore.listenCues(script, q, plan) { false }[5].before.map { it.sound.src })
+    }
+
+    // MEASURES (function): in the live listen, music placed Under drops under a voice as far as it does in the exported ear drama
+    // IF RED (2): hold the merge; what a person hears while setting levels would not be what they export
+    // SEEN RED: android/app/src/main/java/com/example/appname/plays/SoundCore.kt: `val music = x.at == "bed" || isMusic` -> `val music = x.at == "bed"`
+    @Test fun `the live listen ducks as the export does - music placed Under sits in the music lane`() {
+        val script = radio()
+        val (base, _) = production()
+        val slot = SoundCore.addSlot(base, "L0001")
+        val added = SoundCore.addSound(slot.first, script, slot.second, pack("theme"), "music")
+        val theme = added.second!!
+        val p = SoundCore.updateSound(added.first, slot.second, theme, SoundCore.Patch(at = "under"))
+        val plan = Relay.listenPlan(p, script)
+        fun live(q: Production, music: Boolean) = SoundCore.listenCues(script, q, plan) { music && it.cue == "theme" }
+            .flatMap { it.before + it.under + it.after }.first { it.sound.id == theme }.sound.duckDb
+        assertEquals("music placed Under", MixSound.Defaults.MUSIC_DUCK_DB, live(p, true)!!, 0.0)
+        assertEquals("an effect placed Under", MixSound.Defaults.EFFECTS_DUCK_DB, live(p, false)!!, 0.0)
+        val lanes = p.copy(sound = p.sound!!.copy(lanes = mapOf("music" to SoundLane(-18.0))))
+        assertEquals("the production's lane setting", -18.0, live(lanes, true)!!, 0.0)
+        val off = SoundCore.updateSound(lanes, slot.second, theme, SoundCore.Patch(duck = SoundCore.Duck.Depth(0.0)))
+        assertEquals("the cue's own choice wins, Off included", 0.0, live(off, true)!!, 0.0)
     }
 
     private class Fakes {
@@ -107,7 +128,7 @@ class SoundListenTest {
         val (p, _) = production()
         val plan = Relay.listenPlan(p, script)
         val f = Fakes()
-        f.listen().run(plan, ListenCues(SoundCore.listenCues(script, p, plan), { File("cue.wav") }, f.cues))
+        f.listen().run(plan, ListenCues(SoundCore.listenCues(script, p, plan) { false }, { File("cue.wav") }, f.cues))
         val at = f.log::indexOf
         assertTrue("the After thunder starts once line 3 has played", at("start thunder") > 0 && f.log[at("start thunder") - 1] == "take")
         assertEquals("the bed starts with line 4 and ducks under it", "duck on rain", f.log[at("start rain") + 1])
@@ -122,7 +143,7 @@ class SoundListenTest {
         val plan = Relay.listenPlan(p, script)
         val f = Fakes()
         val range = SoundCore.inPlace(script, plan, "L0003")!!
-        f.listen().run(plan, ListenCues(SoundCore.listenCues(script, p, plan), { File("cue.wav") }, f.cues), range)
+        f.listen().run(plan, ListenCues(SoundCore.listenCues(script, p, plan) { false }, { File("cue.wav") }, f.cues), range)
         assertEquals("lines 2, 3 and 4", 3, f.log.count { it == "take" })
         assertTrue("the thunder after line 3 is heard", "start thunder" in f.log)
         assertTrue("the bed that starts at line 4 starts", "start rain" in f.log)
