@@ -181,7 +181,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
   listed only with consent.
 - **Platforms:** all that record. TVs show the longer credits. **Owner ruling:** no.
 
-**B7. Make it yourself. M.** *State: built*
+**B7. Make it yourself. M.** *State: built, not yet released*
 - **A person notices:** searching the sound board for "horse" finds no hoofbeats, and shows how a 1939
   sound man made them with coconut shells, with the book and year, beside the Record button.
 - **Craft:** C6, [sound §1.3](../bible/03-sound.md#13-how-each-classic-effect-was-made). It teaches the
@@ -202,7 +202,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
   quoting a renewed book fails. Each client: "horse" returns the hooves passage, "zebra" returns none.
 - **Platforms:** all that record. **Owner ruling:** no.
 
-**B8. The words in this script. M. After B7.** *State: open*
+**B8. The words in this script. M. After B7.** *State: building*
 - **A person notices:** Contents gains **Words**, listing only the stage and radio words this script uses,
   each with a meaning from 1913 or 1946. Selecting "exeunt" offers **Meaning**.
 - **Craft:** C13, [writing §1.3](../bible/04-writing-directing.md#13-stage-script-words-a-play-reader-meets).
@@ -220,7 +220,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
   character saying "exit" does not, and a script with none gives an empty list.
 - **Platforms:** all with the reader (web, iPhone, iPad, Mac, Android). **Owner ruling:** no.
 
-**B9. Two parts, two voices. M.** *State: open*
+**B9. Two parts, two voices. M.** *State: built, not yet released*
 - **A person notices:** holding a second part that speaks in a scene with the first shows "Both speak in
   Act II, Scene 1." Device voices stop doubling up inside a scene when another choice exists.
 - **Craft:** C2, [voice §1.7](../bible/02-voice.md#17-character-voices-doubling-narrating-accents).
@@ -255,7 +255,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
 - **Platforms:** all that record. **Owner ruling:** not for Establish. The duck's depth is question 2; do
   not change it here.
 
-**B11. Broadcast facts, in the data. M. Pipeline only.** *State: built, not published*
+**B11. Broadcast facts, in the data. M. Pipeline only.** *State: built, not yet released*
 - **A person notices:** nothing until B12.
 - **Craft:** C16, [history §3.1](../bible/01-history.md#31-derived-from-data-no-writing-needed).
 - **Build:** for each episode, `air_time` ("20:00", Eastern), `air_minutes`, and `sustaining`, only when
@@ -311,7 +311,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
   that a chip followed by typing sends both.
 - **Platforms:** all that record. **Owner ruling:** no.
 
-**B14. Hide names. S.** *State: open*
+**B14. Hide names. S.** *State: building*
 - **A person notices:** a **Hide names** switch on the sound board. Rows read "Sound 1," "Sound 2"; play
   one, say what it is, then show its name. A class can do it from one screen.
 - **Craft:** C11, [sound §1.7](../bible/03-sound.md#17-how-a-listener-reads-a-sound).
@@ -381,6 +381,8 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
 - 2026-12-25 8:55 AM: B1 to B4 built by three Sonnet builders, integrating as 1.3.19. Found on the way and fixed: live listen ducked music less than the export; a compiler warning. Found and queued as F2 (before B5): Android live listen never stops a looping Under sound; Apple exports unbedded ambience in the music lane; Apple and Android live listen skip loudness normalization.
 
 - 2026-12-25 10:40 AM: 1.3.19 (B1 to B4) in pull request #75; its layout gate caught a stale expected example and a date the calendar lacks (1939-02-29), both fixed. 1.3.20 (live-listen fixes, B5, B6) assembled. Seen while building B6, not fixed: published credits keep cast-sheet order, not speaking order; sound-board performances are not uploaded, so published credits omit those performers; no bundled castable script has a sound cue.
+
+- 2026-12-25 1:00 PM: B7, B9, and B11 on bible/batch-3; local checks pass for B7 and B9. Before B12 shows an hour: confirm `program_runs` times are Eastern (B11 took that from BIBLE and did not verify it). Seen by B11: sponsors carry into later runs in `program_runs`; "C. I. A." as a sponsor on Hello Americans; a Big Town title shows raw upload notes.
 
 ## Questions for the owner
 Every batch above can be built without these answers.
