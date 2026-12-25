@@ -1053,6 +1053,13 @@ device. Audit frames: `build/qa/duo-audit/` (local).
       words decide, else the category. Body text, then the citation as a
       `Link` to the page image. No heading, no box. The Mac inspector is the
       same view; the TV has no board.
+    - **Hide Names** (2026-12-25, craft bible C11, B14; web sibling WEB-DESIGN
+      §4.16 item 14a). A `Toggle` above the library, off each time the board
+      opens, never stored or scored. On: search, the chips and category names,
+      In This Cue, the quoted passage and Mine's buttons step aside; every
+      sound reads "Sound 1", "Sound 2" with only its length, VoiceOver
+      included ("Play Sound 2"), and **Show Name** stands where Add stood and
+      reveals that one row. The TV has no board.
     - **States** (B32 §7): the manifest loading, three skeleton rows; no match,
       "No sound called “zeppelin”." with **Record It**; Mine empty, "No sounds of
       your own yet."; unreachable, "The sounds could not be reached." with Try

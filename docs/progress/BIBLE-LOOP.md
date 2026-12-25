@@ -236,7 +236,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
   two scenes give no shared voice inside a scene where that is possible. Existing cases stay the same.
 - **Platforms:** all that record. **Owner ruling:** no.
 
-**B10. Establish the place. M.** *State: open*
+**B10. Establish the place. M.** *State: building*
 - **A person notices:** a bed can play alone for two, three, or four seconds before the first line, so
   the storm is heard before anyone speaks.
 - **Craft:** C7, [sound §1.5](../bible/03-sound.md#15-ambience-walla-spot-effects-and-layering).
@@ -311,7 +311,11 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
   that a chip followed by typing sends both.
 - **Platforms:** all that record. **Owner ruling:** no.
 
-**B14. Hide names. S.** *State: building*
+<<<<<<< HEAD
+**B14. Hide names. S.** *State: built, not yet released*
+=======
+**B14. Hide names. S.** *State: built*
+>>>>>>> 41ab6660 (Hide names on the sound board (bible B14))
 - **A person notices:** a **Hide names** switch on the sound board. Rows read "Sound 1," "Sound 2"; play
   one, say what it is, then show its name. A class can do it from one screen.
 - **Craft:** C11, [sound §1.7](../bible/03-sound.md#17-how-a-listener-reads-a-sound).

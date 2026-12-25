@@ -1441,6 +1441,15 @@ web app follows today.
        typed, they decide; with none, the chosen category's title. No match,
        nothing. The citation (with the page) is a link that opens the page it
        is printed on. No heading, no box, no other words.
+     - **Hide names** (2026-12-25, craft bible C11, B14). *A switch that turns the library into a listening game: play a sound, say what it is, then show its name.*
+       Off each time the board opens; never stored or scored. On: the search
+       field, the category chips and their names, **In this cue**, the quoted
+       passage and the Mine tools step aside; every sound of the pack and then
+       of Mine is listed in the pack's order as "Sound 1", "Sound 2" with only
+       its length, and its accessible names say the number ("Play Sound 2").
+       **Show name** stands where Add stood and reveals that one row (its
+       title, source line, and Add); the others stay hidden. A category not
+       downloaded heads its rows with its size and **Download**.
      - **Mine** (own sounds, B32 §3.4): this device only, never synced,
        uploaded, shared or published; the production stores the id. **Record a
        sound** (up to 30 s, the microphone check without its headphones question: nothing plays) and **Bring a

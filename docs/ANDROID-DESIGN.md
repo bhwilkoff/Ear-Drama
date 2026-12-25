@@ -1063,6 +1063,13 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
       the typed words decide, else the category chip. `bodyMedium`, then the
       citation in `bodySmall`, underlined, opening the page image. No heading,
       no card. Android TV has no board.
+    - **Hide names** (2026-12-25, craft bible C11, B14; web sibling WEB-DESIGN
+      §4.16 item 14a). A `Switch` row above the library, off each time the board
+      opens, never stored or scored. On: search, the chips and category names,
+      In this cue, the quoted passage and Mine's buttons step aside; every
+      sound reads "Sound 1", "Sound 2" with only its length, TalkBack included
+      ("Play Sound 2"), and **Show name** stands where Add stood and reveals
+      that one row. Android TV has no board.
     - **The board** is a `ModalBottomSheet` below 840 dp and the screen's
       end pane from it: the slot ("CUE 13 OF 34 · URIAH" in `labelMedium`
       caps, then its words), **Done**, **Leave silent**; **In this cue**

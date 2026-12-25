@@ -420,6 +420,21 @@ object SoundCore {
         return "${b.author}, ${b.title}, ${b.year}, $pages ${p.page}"
     }
 
+    // Hide names (bible B14): a listening game on the board
+
+    /** What a row says: its title and line, or with the name hidden its number and length only, to TalkBack too. */
+    data class Face(val name: String, val detail: String) {
+        val play: String get() = "Play $name"
+    }
+
+    fun rowFace(title: String, detail: String, ms: Double, number: Int, hidden: Boolean): Face =
+        if (hidden) Face("Sound $number", clock(ms)) else Face(title, detail)
+
+    /** Every library sound's number while names are hidden: the pack's by category, then Mine; "p:{cue}" / "o:{own}". */
+    fun hiddenOrder(cues: List<PackCue>, categories: List<Category>, own: List<String>): Map<String, Int> =
+        (categories.flatMap { cat -> cues.filter { it.category == cat.id }.map { "p:${it.id}" } } + own.map { "o:$it" })
+            .withIndex().associate { (i, key) -> key to i + 1 }
+
     fun megabytes(bytes: Long): String = String.format(Locale.US, "%.1f MB", bytes / 1_048_576.0)
 
     private fun fold(s: String?): String = Normalizer.normalize(s.orEmpty(), Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "").lowercase(Locale.US)

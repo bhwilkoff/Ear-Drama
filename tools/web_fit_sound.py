@@ -244,6 +244,25 @@ def main():
             ev("document.querySelector('.sb-results').scrollIntoView({ block: 'center' })")
             if w in (375, 1440): shot('passage')
             ev("(() => { const q = document.querySelector('.sb-q'); q.value = ''; q.dispatchEvent(new Event('input')); })()")
+            # Hide names (bible B14): no row says or speaks a title; Show name reveals that one row only; closing the board brings names back.
+            titles = [c['title'] for c in json.loads(open(FIXTURE, encoding='utf-8').read())['cues'] if not c['title'].startswith('Planted')]
+            said = """JSON.stringify([...document.querySelector('.sb-panel').querySelectorAll('*')].flatMap(n => [n.getAttribute('aria-label'), n.getAttribute('title'), n.children.length ? null : n.textContent]).filter(Boolean))"""
+            ev("document.querySelector('.sb-hide').click()")
+            if not wait("/Sound 6/.test(document.querySelector('.sb-results').textContent)", 'the numbered rows', 5): return
+            heard = json.loads(ev(said))
+            leaked = [t for t in titles if any(t in x for x in heard)]
+            if leaked: bad(f'with names hidden the board still says {leaked}')
+            if 'Play Sound 2' not in heard: bad('a screen reader does not hear the number')
+            if ev("!!document.querySelector('.sb-q, .sb-chips button, .sb-craft, .sb-cue')"): bad('the search, chips, passage or In this cue stayed with names hidden')
+            fit('names hidden')
+            shot('hidden')
+            ev("document.querySelector('.sb-results [aria-label=\"Show the name of Sound 2\"]').click()")
+            settle()
+            heard = json.loads(ev(said))
+            named = [t for t in titles if any(t in x for x in heard)]
+            if named != [titles[1]]: bad(f'Show name on Sound 2 revealed {named}, want only {titles[1]!r}')
+            ev("document.querySelector('.sb-hide').click()")
+            if not wait("document.querySelector('.sb-q') && /Thunder, close/.test(document.querySelector('.sb-results').textContent)", 'the names back', 5): return
             ev("[...document.querySelectorAll('.sb-chips button')].find(b => b.textContent === 'Mine').click()")
             if not wait("/No sounds of your own yet\\./.test(document.querySelector('.sb-results').textContent) && document.querySelector('.sb-rec-own') && document.querySelector('.sb-bring')", 'Mine empty', 5): return
             if w in (375, 1440): shot('mine-empty')

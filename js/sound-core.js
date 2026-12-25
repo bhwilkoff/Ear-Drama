@@ -366,6 +366,19 @@ const SoundCore = (() => {
   /** "John S. Carlile, Production and Direction of Radio Programs, 1939, p. 316". */
   const citation = (p) => `${p.book.author}, ${p.book.title}, ${p.book.year}, ${/[–-]/.test(p.page) ? 'pp.' : 'p.'} ${p.page}`;
 
+  /* ---- Hide names (bible B14): a listening game on the board ---- */
+
+  /** Every library sound's number while names are hidden: the pack's by category, then Mine; "c:{cue}" / "o:{own}". */
+  function hiddenOrder(cues, categories, mine) {
+    const keys = categories.flatMap(cat => cues.filter(c => c.category === cat.id).map(c => `c:${c.id}`)).concat((mine || []).map(m => `o:${m.id}`));
+    return new Map(keys.map((k, i) => [k, i + 1]));
+  }
+  /** What a row says: its title and line, or with the name hidden its number and length only, to the screen reader too. */
+  function rowFace(title, detail, ms, number, hidden) {
+    const name = hidden ? `Sound ${number}` : title;
+    return { name, detail: hidden ? clock(ms) : detail, play: `Play ${name}` };
+  }
+
   /* ---- The live listen (§4.4: close, not sample-exact) ---- */
 
   /**
@@ -426,7 +439,7 @@ const SoundCore = (() => {
     PLACEMENTS, PLACEMENT_LABEL, FADES_MS, START_STEP_MS, LICENSES, REFUSED_HOSTS, OWN_RECORD_MAX_S, OWN_FILE_MAX_S, OWN_FILE_MAX_BYTES,
     slotsOf, ensure, addSlot, setSilent, defaultPlacement, addSound, updateSound, removeSound, prune, addPerformed,
     summary, partLine, directionsLine, placementWords, placeLine, clock,
-    readManifest, licenseLabel, cueLine, megabytes, seedQuery, search, searchMine, readCraft, passageFor, citation, sources, withoutOwn,
+    readManifest, licenseLabel, cueLine, megabytes, seedQuery, search, searchMine, readCraft, passageFor, citation, hiddenOrder, rowFace, sources, withoutOwn,
     listenCues, liveDuckDb, inPlace,
   };
 })();

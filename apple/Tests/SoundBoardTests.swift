@@ -325,6 +325,18 @@ private var fixtureManifest: Data {
         #expect(SoundBoard.citation(hooves, w) == "John S. Carlile, Production and Direction of Radio Programs, 1939, pp. 316\u{2013}317")
     }
 
+    // MEASURES (feature): with names hidden, no row's text or accessible name holds a title; showing one leaves the rest
+    // IF RED (2): hold the merge; the listening game would give its own answers away
+    // SEEN RED: apple/Core/Plays/SoundBoard.swift: `hidden ? RowFace` -> `!hidden ? RowFace`
+    @Test func aHiddenRowSaysOnlyItsNumberAndLength() {
+        let order = SoundBoard.hiddenOrder([], categories: [], own: ["a", "b"])
+        #expect(order == ["o:a": 1, "o:b": 2])
+        let hidden = SoundBoard.rowFace("Thunder, close", detail: "0:01 · OpenGameArt · CC0", ms: 1000, number: 2, hidden: true)
+        #expect(hidden.name == "Sound 2" && hidden.detail == "0:01" && hidden.play == "Play Sound 2")
+        let shown = SoundBoard.rowFace("Thunder, close", detail: "d", ms: 1000, number: 2, hidden: false)
+        #expect(shown.name == "Thunder, close" && shown.detail == "d")
+    }
+
     // MEASURES (feature): a cue the sounds cannot answer but a recipe can opens the search on that word, so the recipe shows without typing
     // IF RED (2): hold the merge; a "horses galloping" cue would open on the whole library with no recipe
     // SEEN RED: apple/Core/Plays/SoundBoard.swift: `return m }` -> `_ = m }`

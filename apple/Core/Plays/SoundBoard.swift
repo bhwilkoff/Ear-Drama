@@ -533,6 +533,25 @@ nonisolated enum SoundBoard {
         return "\(b.author), \(b.title), \(b.year), \(pages) \(p.page)"
     }
 
+    // MARK: Hide names (bible B14): a listening game on the board
+
+    /// What a row says: its title and line, or with the name hidden its number and length only, to VoiceOver too.
+    struct RowFace: Equatable, Sendable {
+        let name: String
+        let detail: String
+        var play: String { "Play \(name)" }
+    }
+
+    static func rowFace(_ title: String, detail: String, ms: Double, number: Int, hidden: Bool) -> RowFace {
+        hidden ? RowFace(name: "Sound \(number)", detail: clock(ms)) : RowFace(name: title, detail: detail)
+    }
+
+    /// Every library sound's number while names are hidden: the pack's by category, then Mine; "p:{cue}" / "o:{own}".
+    static func hiddenOrder(_ cues: [PackCue], categories: [Category], own: [String]) -> [String: Int] {
+        let keys = categories.flatMap { cat in cues.filter { $0.category == cat.id }.map { "p:" + $0.id } } + own.map { "o:" + $0 }
+        return Dictionary(keys.enumerated().map { ($1, $0 + 1) }, uniquingKeysWith: { a, _ in a })
+    }
+
     // MARK: The live listen (§4.4: close, not sample-exact)
 
     struct LiveCue: Equatable, Sendable {
