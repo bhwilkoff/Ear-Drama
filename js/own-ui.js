@@ -331,7 +331,8 @@ const OwnUI = (() => {
     const chips = h.el('div', { class: 'os-chips', role: 'group', 'aria-label': 'Parts' });
     const list = h.el('div', { class: 'os-list', role: 'list', 'aria-label': 'Lines' });
     const none = h.el('div', { hidden: true }, h.stateBox('empty', { text: 'No lines.' }));
-    const scroller = h.el('div', { class: 'os-scroll' }, h.el('div', { class: 'os-page' }, rec.ear ? h.el('p', { class: 'caption ec-auto' }, API.transcriptLabel) : null, chips, list, none));
+    const facts = h.el('div', { class: 'os-facts', hidden: true });
+    const scroller = h.el('div', { class: 'os-scroll' }, h.el('div', { class: 'os-page' }, rec.ear ? h.el('p', { class: 'caption ec-auto' }, API.transcriptLabel) : null, chips, list, none, facts));
     const sheets = h.el('div');
     body.replaceChildren(h.el('div', { class: 'os' },
       bar({ out: 'back', outLabel: 'Back', onOut: () => goBack(rec.done ? `?play=${encodeURIComponent(id)}` : '?view=record'), titles: titleBtn, tools: [undoBtn], primary: doneBtn }),
@@ -438,6 +439,9 @@ const OwnUI = (() => {
       }
       for (const b of [...list.children]) if (!b.childElementCount) b.remove();
       none.hidden = lines.length > 0;
+      const said = C.writerFacts(O.toScript(P.rec.doc, { id: 'own', title: '' }));
+      facts.replaceChildren(...said.map(f => h.el('p', { class: 'caption' }, f)));
+      facts.hidden = said.length === 0;
       const open = lines.filter(l => l.kind === 'open').length;
       titleText.textContent = P.rec.title;
       where.textContent = partsAndLines(ps.filter(p => p.lines).length, lines.length);

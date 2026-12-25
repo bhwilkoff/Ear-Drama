@@ -373,6 +373,17 @@ macOS-DESIGN §4.7, ANDROID-DESIGN §4.17; tvOS-DESIGN §4.13 is a read-along pa
      only said words.
    - Every drawn run keeps its offset into `lineText`; a character not drawn is skipped, never
      rewritten, so marks (S5) and the read-along anchor as before.
+11. **Words** (bible B8, C13: teach a word where it is met). **Contents ends with a Words
+   section** that lists only the craft words this script uses: stage words for every script, and
+   radio words too for a radio play or a person's own script. A word counts where the script
+   prints it in a direction, a sound or mic cue, or a speaker's name, **never in what a
+   character says**. Each row is the word; opening it shows the meaning **quoted exactly**, with
+   author, book, year, and page, linking to the page image. **A script that uses none has no
+   Words section.** Selecting one of the listed words offers **Meaning** in the selection's own
+   bar or menu and shows the same. **Nothing on the page is underlined or drawn differently.**
+   The words are `catalog/plays/craft-words.json` `words` (CATALOG-CONTRACT §4.2); a word with no
+   sourced meaning is left out, and the app never writes one. `wordsIn` and `wordFor` are one
+   rule on every platform, golden `catalog/tests/golden/script_words.json`.
 
 ### §2.8 Casting the device voices (Decision 076, phase S2; binding on every platform)
 
@@ -1362,6 +1373,13 @@ after; −6 dB effects, −12 dB music, a cue's own value or Off) times its fade
 peak sits at −1 dBFS. A play with no sound keeps its timeline byte for byte. One function per language, golden
 `catalog/tests/golden/mix_sound.json`.
 
+**Establish (2026-12-25, craft bible C7; binding on every stack).** *A place is heard alone, then drops under the
+voice.* A Bed may carry `establishMs`: 2000, 3000, or 4000; absent is Off, and Off is the default. The bed starts where
+it would have started and its line starts that much later, and everything after moves with the line. When the slot is a
+cue row with no take, the next line that is spoken is the one that waits. Two such beds on one line wait once, for the
+longer. The duck is computed as always: no voice sounds yet, so the place is at its own level. The live listen waits
+the same time. The board shows **Establish** (Off, 2 s, 3 s, 4 s) for a Bed only, beside where it starts and ends.
+
 **What a new sound starts as (2026-12-25, craft bible C9; binding on every stack).** *A cue that is made to play once is placed to play once; only a sound its source marks as a loop starts as a bed.* Ambience, and music
 marked `loop`, start as a Bed; music marked play-once takes the cue's own placement (B32 §3.3) with no loop or
 fades, stays in the music lane, and can still be made a Bed by hand. Sounds already placed do not change.
@@ -1507,6 +1525,9 @@ the room sound taken then; headphones asked once; and without them the app recor
 3 ("Rooms are loud and there are no headphones"). Headphones still do two jobs where there are some: they keep
 the stand-in out of the microphone, and they let the performer hear the scene without the room hearing it.
 
+- *Replaced* 2026-12-25: rule 2 named "Perform it" for the sound board's first press. The Sound part's transport holds
+  the one round record control (§2.9 rule 6, §2.16 rule 1), named "Record" (accessible "Record this cue"), before and
+  after the check, on every platform.
 - *Replaced* 2026-12-18: "Headphones are asked for before every recording session, and the request is a
   refusal with its reason". A class with no headphones could only tick a box that was untrue.
 
@@ -1514,7 +1535,7 @@ the stand-in out of the microphone, and they let the performer hear the scene wi
    on the web. One check serves every production, the studio, a reading's Record mode (§12.10) and the sound
    board, until the session ends or rule 4 brings it back.
 2. **When.** At the first press in the session that would open the microphone (Record, From here, Start
-   recording, Perform it). The system's permission is asked at that press and never earlier (E1); then the
+   recording, a sound's Record). The system's permission is asked at that press and never earlier (E1); then the
    check takes the dock, in place of the status line and the transport.
 3. **What it shows, and nothing else:**
    - **The input's name** as the system gives it ("iPhone Microphone", "Built-in Audio"). On the web and the Mac,
@@ -2266,6 +2287,11 @@ student. Among adults the reader present longest takes the lead after 2 minutes 
    stops following; **Back to the line** returns (as Read along). No sound from any phone.
    Stage directions are a part like any other: the leader holds them, gives them to a
    reader, or lets the screen show them unread (Decision 076).
+   **The time** (bible C4; director's desk, B13): from the first line turned, the room bar
+   shows the room's own elapsed time against the play's, "12:40 of about 30 min" (`read_at`
+   in the snapshot, stamped by the Worker at the first cursor move in Table read and dropped
+   when the mode changes; a room whose Worker sends none shows nothing). Muted, tabular,
+   never a color, a warning, or "over", and never announced by a screen reader as it ticks.
 2. **Rehearse**: the table read plus **Hide my lines** (peek on tap), **Again** (the leader
    jumps back to the scene's start) and private marks (§2.10). Only the screen speaks
    stand-ins in a room; a reader alone keeps today's solo rehearsal.
@@ -2367,7 +2393,12 @@ Without headphones a seat records with no cue played (§4.3), which is the class
 
 **Review**: the teacher listens line by line and marks **Approve** or **Again**, with an
 optional typed note to that seat. The student chooses which of their takes is offered; the
-teacher approves what is offered. Counts and links, never a ranking. A take is reviewed
+teacher approves what is offered. Counts and links, never a ranking. **One-tap notes**
+(bible C4): beside every typed note a row of chips, **Slower, Faster, Louder, Softer, Closer,
+Farther, Once more**. A chip puts its word in the note field, after any words there (a period
+between them when they end without punctuation), where the teacher can add to it; the note is
+sent as typed notes are, 500 characters at most. Never a score, a rating, or a remark on an
+accent. A take is reviewed
 where it can be heard: the teacher's device **keeps every take it receives** in its own
 production of that class play (the one the cast sheet opens), so Review, Listen through and
 export hold it after a reload; a take that device does not hold says so and cannot be
@@ -2898,3 +2929,13 @@ no Read together, no Invite and no Publish: the buttons are absent, never dead.
    you."), with Delete ear drama for this device's copy.
 16. **Publish is absent** where the record says `publishable: false`, and the reason stands there: "This script can't
    be published." (an own script), "This play cannot be published." (any other).
+
+**What a listener would miss** (bible C14; director's desk, B13). At the foot of the parts
+page, facts from a count and nothing else, never advice and never a rewrite; none is shown
+when there is none. (a) Each scene with more than six speaking parts (Crews 1946, p. 367):
+"Scene II has 9 speaking parts.", the scene named from its own heading ("The script has 9
+speaking parts." with no headings). (b) Each part whose name no other part speaks in any
+scene they share: "No one says Ben’s name." Words in directions and parentheticals are not
+spoken. A part called Announcer, Narrator, or Voice, one with a number, and a part alone in
+its scenes are skipped. For a name with a title ("Mrs. Smith"), the rest of the name counts.
+Golden cases: `own_script_ops.json` `facts`.

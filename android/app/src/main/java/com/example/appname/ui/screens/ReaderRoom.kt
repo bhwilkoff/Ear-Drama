@@ -255,6 +255,13 @@ internal fun RoomBar(
             TextButton(onClick = seam.onLeave) { Text("Close") }
             return@Column
         }
+        if (snap.mode == "read" && snap.readAt != null) {
+            var now by remember { mutableStateOf(System.currentTimeMillis()) }
+            LaunchedEffect(Unit) { while (true) { delay(1000); now = System.currentTimeMillis() } }
+            ReadCore.tableTime(snap.readAt, now + (state?.clockOffsetMs ?: 0.0), script.minutes)?.let {
+                Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
         val warn = when {
             refused != null -> refused
             state?.offline == true -> ReadCore.refusal("offline")
@@ -531,6 +538,7 @@ internal fun TakesContent(
                     }
                     if (noting) {
                         val pid = snap.productionId
+                        NoteChips(note) { note = it }
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
                             OutlinedTextField(note, { note = it.take(500) }, label = { Text("Note (optional)") }, modifier = Modifier.weight(1f), singleLine = true)
                             Button(enabled = take != null && pid != null, onClick = {

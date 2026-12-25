@@ -118,6 +118,14 @@ struct RoomBar: View {
                     }
                     Text(verbatim: pageLabel).font(TypeRamp.tabular).foregroundStyle(Color.brandTextMuted).fixedSize()
                 }
+                if snap.mode == "read", snap.readAt != nil, room.session.ended == nil {
+                    TimelineView(.periodic(from: .now, by: 1)) { at in
+                        let now = at.date.timeIntervalSince1970 * 1000 + (room.session.clockOffsetMS ?? 0)
+                        Text(verbatim: ReadCore.tableTime(readAt: snap.readAt, serverNow: now, minutes: room.script.minutes) ?? "")
+                            .font(TypeRamp.tabular).foregroundStyle(Color.brandTextMuted)
+                            .accessibilityIdentifier("room-time")
+                    }
+                }
                 if let r = room.session.refusal {
                     Label(ReadCore.refusal(r), systemImage: "exclamationmark.triangle").font(TypeRamp.caption).foregroundStyle(Color.semanticError)
                 }
@@ -513,6 +521,7 @@ struct ReadTakesContent<Foot: View>: View {
             .buttonStyle(.bordered)
             .font(TypeRamp.caption)
             if let take, noteFor == row.line, let pid = snap.productionID {
+                NoteChips(note: $note)
                 HStack {
                     TextField("Note (optional)", text: $note).textFieldStyle(.roundedBorder)
                     Button("Send") {

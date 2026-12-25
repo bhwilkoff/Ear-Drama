@@ -200,4 +200,21 @@ class ReadCoreTest {
         assertEquals("SCENE II.", facts.place(mine[0].scene))
         assertEquals("Opening", facts.place(-1))
     }
+
+    // MEASURES (feature): a table read's time against the play's, and a tapped note joined to typed words (§12.3, §12.4)
+    // IF RED (2): hold the merge; the room would show a wrong time, or a teacher's note would lose a word
+    // SEEN RED: android/app/src/main/java/com/example/appname/plays/ReadCore.kt: `had.last() in ".!?,;:"` -> `had.last() in ""`
+    @Test fun `table read time and one-tap notes`() {
+        assertEquals(null, ReadCore.tableTime(null, 9000.0, 30))
+        assertEquals("12:40 of about 30 min", ReadCore.tableTime(1000.0, 761_000.0, 30))
+        assertEquals("60:00 of about 30 min", ReadCore.tableTime(1000.0, 3_601_000.0, 30))
+        assertEquals("Slower", ReadCore.addNote("", "Slower"))
+        assertEquals("Slower. Closer", ReadCore.addNote("Slower", "Closer"))
+        assertEquals("Too loud! Once more", ReadCore.addNote("Too loud! ", "Once more"))
+        assertEquals("x".repeat(499), ReadCore.addNote("x".repeat(499), "Louder"))
+        assertEquals(listOf("Slower", "Faster", "Louder", "Softer", "Closer", "Farther", "Once more"), ReadCore.NOTE_WORDS)
+        val json = Json { ignoreUnknownKeys = true }
+        val snap = json.decodeFromString(ReadSnapshot.serializer(), """{"code":"ABC123","kind":"adult","mode":"read","cursor":"l1","read_at":1234}""")
+        assertEquals(1234.0, snap.readAt)
+    }
 }

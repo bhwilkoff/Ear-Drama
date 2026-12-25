@@ -17,3 +17,13 @@ const TAKEDOWN_EMAIL = 'support@eardrama.org';
     a.setAttribute('href', `mailto:${TAKEDOWN_EMAIL}?subject=${encodeURIComponent('Take-down request')}`);
   });
 })();
+
+// A button that prints one part of its page (the craft page's script): the class holds while the print sheet is open.
+document.querySelectorAll('[data-print]').forEach((button) => {
+  button.addEventListener('click', () => {
+    const only = `print-${button.getAttribute('data-print')}`;
+    document.body.classList.add(only);
+    window.addEventListener('afterprint', () => document.body.classList.remove(only), { once: true });
+    window.print();
+  });
+});

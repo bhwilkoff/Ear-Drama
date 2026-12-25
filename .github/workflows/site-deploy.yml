@@ -27,6 +27,7 @@ on:
       - 'press/**'
       - 'support/**'
       - 'schools/**'
+      - 'craft/**'
       - 'security/**'
       - 'tools/fetch_onnx_runtime.py'
       - 'takedown/**'

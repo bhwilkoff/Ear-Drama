@@ -358,8 +358,10 @@ export function applyCursor(room, cast, memberId, msg, now) {
   if (!msg || typeof msg.line !== "string" || indexOf(cast, msg.line) < 0) return { error: "no_such_line" };
   if (msg.line === room.cursor) return { room, changed: false };
   if (msg.base !== room.cursor_gen) return { error: "stale", detail: room.cursor_gen };
+  // `read_at`: when this table read's first line turned (PLAYS-DESIGN §12.3); a change of mode drops it.
+  const read_at = room.mode === "read" && !room.read_at ? { read_at: now } : {};
   return {
-    room: { ...room, cursor: msg.line, cursor_gen: room.cursor_gen + 1, generation: room.generation + 1, touched_at: now },
+    room: { ...room, ...read_at, cursor: msg.line, cursor_gen: room.cursor_gen + 1, generation: room.generation + 1, touched_at: now },
     changed: true,
   };
 }
@@ -522,7 +524,7 @@ export function applyMessage(world, memberId, msg, now) {
       if (!MODES.includes(msg.mode)) return { error: "bad_mode" };
       if (msg.mode === room.mode) return out({});
       // `recorded`: the room has left Record, so a take may still be waiting on a reader's device (recordRefusal).
-      return out({ room: { ...room, mode: msg.mode, ...(room.mode === "record" ? { recorded: true } : {}), generation: room.generation + 1, touched_at: now }, changed: true });
+      return out({ room: { ...room, mode: msg.mode, read_at: undefined, ...(room.mode === "record" ? { recorded: true } : {}), generation: room.generation + 1, touched_at: now }, changed: true });
     case "claim":
       return out(claimInRoom(room, cast, me, msg.part));
     case "release": {
@@ -648,6 +650,7 @@ export function joinSnapshot(room, cast, members, memberId, now) {
     leader_name: leaderName(room, members),
     read_open: !!room.read_open,
     ...(room.recorded ? { recorded: true } : {}),
+    ...(room.read_at ? { read_at: room.read_at } : {}),
     waiting_for_leader: leaderGone(room, members, now).waiting,
     you: me
       ? { id: me.id, role: me.role, seat: me.seat, name: me.name || null, leads: canLead(room, me.id), owner: room.owner === me.id, receives: receiverOf(room) === me.id, parts: partsOf(room, me) }

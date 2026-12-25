@@ -108,6 +108,7 @@ const SHELL = [
   'support/',
   'privacy/',
   'schools/',
+  'craft/',
   'security/',
   'takedown/',
   'delete-account/',

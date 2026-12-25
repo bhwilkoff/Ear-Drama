@@ -575,6 +575,46 @@ const ReaderCore = (() => {
     return [script.lines[i - 1] || null, script.lines[i], script.lines[i + 1] || null];
   }
 
-  return { spoken, word, textWords, phonemeWordStarts, kokoroWords, phonemeWordCount, ALONG_SPEEDS, alongSpeed, speedLabel, savedSpeed, saveSpeed, alongLine, alongLineAt, dramaPlan, dramaListen, alongFollow, landingPage, alongPanel, closeTo, myLineStep, SIZES, DEFAULT_SIZE, SPACING, LAYOUTS, SPREAD_MIN, GUTTER_MIN_EM, normalizePrefs, perSpread, pageAt, pageContaining, pageCount, lineAtPage,
+  /* ---- Words (bible B8; PLAYS-DESIGN §2.7 rule 11): the craft words a script uses ---- */
+
+  /** The file's words joined to their books; a row whose book is missing is never shown. */
+  function readWords(json) {
+    const books = new Map(((json && json.books) || []).map(b => [b.key, b]));
+    return ((json && json.words) || []).filter(w => books.has(w.book)).map(w => ({ ...w, book: books.get(w.book) }));
+  }
+  const plainText = (s) => String(s || '').replace(/_/g, '').replace(/\s+/g, ' ').trim();
+  const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  /** A form standing alone; with `opens`, only at the start of a direction or after punctuation. */
+  const wordRE = (w) => {
+    const forms = w.forms.map(reEsc).join('|');
+    const lead = w.opens ? '(?:^|[(\\[{,;:.?!—–]|(?<![\\p{L}\\p{N}])-)\\s*' : '(?<![\\p{L}\\p{N}]|[\\p{L}\\p{N}]-)';
+    return new RegExp(`${lead}(?:${forms})(?![\\p{L}\\p{N}]|-[\\p{L}\\p{N}])`, 'iu');
+  };
+  /** The listed words this script prints in a direction, a sound or mic piece, or a speaker's name, in the list's order. */
+  function wordsIn(words, script) {
+    const cues = [], names = new Set();
+    for (const line of (script && script.lines) || []) {
+      if (line.kind !== 'speech') { cues.push(plainText(line.source || line.text)); continue; }
+      if (line.role) names.add(plainText(line.role));
+      for (const piece of line.parts || []) {
+        const key = Object.keys(piece)[0];
+        if (key !== 'say') cues.push(plainText(piece[key]));
+      }
+    }
+    return (words || []).filter(w => {
+      if (w.kinds && !w.kinds.includes(script.kind)) return false;
+      const re = wordRE(w);
+      return cues.some(t => re.test(t)) || (!w.opens && [...names].some(t => re.test(t)));
+    });
+  }
+  /** The used word a selection is (its end punctuation ignored), or null. */
+  function wordFor(used, selection) {
+    const s = plainText(selection).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '').toLowerCase();
+    return (used || []).find(w => w.forms.includes(s)) || null;
+  }
+  /** "Noah Porter (ed.), Webster’s International Dictionary, 1898, p. 524". */
+  const wordCitation = (w) => `${w.book.author}, ${w.book.title}, ${w.book.year}, p. ${w.page}`;
+
+  return { readWords, wordsIn, wordFor, wordCitation, spoken, word, textWords, phonemeWordStarts, kokoroWords, phonemeWordCount, ALONG_SPEEDS, alongSpeed, speedLabel, savedSpeed, saveSpeed, alongLine, alongLineAt, dramaPlan, dramaListen, alongFollow, landingPage, alongPanel, closeTo, myLineStep, SIZES, DEFAULT_SIZE, SPACING, LAYOUTS, SPREAD_MIN, GUTTER_MIN_EM, normalizePrefs, perSpread, pageAt, pageContaining, pageCount, lineAtPage,
            spreadStart, turn, swipeTurn, tapZone, keyTurn, pageLabel, remember, runsOf, spaceBetween, isVerse, layoutOf, verseRows, cueTail };
 })();

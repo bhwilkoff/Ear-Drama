@@ -69,6 +69,8 @@ data class ReadSnapshot(
     /** How long a long poll waited in the room before this answer; taken out of the clock sample. */
     @SerialName("held_ms") val heldMs: Double? = null,
     val recorded: Boolean = false,
+    /** When this table read's first line turned (§12.3); null until it has, and from a Worker without it. */
+    @SerialName("read_at") val readAt: Double? = null,
 ) {
     @Serializable data class You(val id: String, val role: String, val seat: String? = null, val name: String? = null, val leads: Boolean = false, val owner: Boolean = false, val receives: Boolean = false)
     @Serializable data class Member(val id: String, val role: String, val seat: String? = null, val name: String? = null, val live: Boolean = true)

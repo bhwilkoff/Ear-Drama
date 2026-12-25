@@ -369,6 +369,7 @@ internal fun OwnPartsPage(model: OwnPartsModel, onBack: () -> Unit, onDone: (Str
                             }
                         }
                     }
+                    val facts = remember(model.doc) { OwnScripts.facts(model.doc) }
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                         LazyColumn(
                             Modifier.widthIn(max = 720.dp).fillMaxSize(), state = list,
@@ -393,6 +394,7 @@ internal fun OwnPartsPage(model: OwnPartsModel, onBack: () -> Unit, onDone: (Str
                                     )
                                 }
                             }
+                            items(facts.size) { Text(facts[it], style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                         }
                     }
                 }

@@ -556,6 +556,8 @@ const ClassUI = (() => {
       const ln = script ? script.lines.find((l) => l.id === t.lineID) : null;
       const status = h.el('p', { class: 'caption refusal', role: 'alert' });
       const note = h.el('textarea', { class: 'field-input', rows: '2', maxlength: '500', 'aria-label': `Note to ${label(t.seat)}`, placeholder: `Note to ${label(t.seat)}` });
+      const words = h.el('div', { class: 'note-chips', role: 'group', 'aria-label': 'Notes' }, R.NOTE_WORDS.map((w) =>
+        h.el('button', { type: 'button', class: 'os-chip os-plain', onclick: () => { note.value = R.addNote(note.value, w); } }, w)));
       const decide = (state, btn) => async () => {
         hold(btn); status.textContent = '';
         try { await API.plays.review(p.id, t.id, state, note.value.trim()); li.remove(); } catch (err) { console.error(err); status.textContent = say(err); free(btn); }
@@ -582,7 +584,7 @@ const ClassUI = (() => {
       const li = h.el('li', { class: 'cl-review-row' },
         h.el('p', { class: 'caption' }, `${label(t.seat)} · ${C.partTitle(t.part)} · ${p.title}`),
         h.el('p', { class: 'body cl-review-line' }, ln ? C.spokenText(ln) : ''),
-        h.el('div', { class: 'actions cl-review-acts' }, play, ok, again), kept ? note : null, status);
+        h.el('div', { class: 'actions cl-review-acts' }, play, ok, again), kept ? words : null, kept ? note : null, status);
       ul.append(li);
     }
     box.replaceChildren(h.el('h2', { class: 'section-header', id: 'cl-review-h' }, 'Review'), ul);

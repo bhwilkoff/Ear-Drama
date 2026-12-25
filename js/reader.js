@@ -460,7 +460,14 @@ const Reader = (() => {
       list.append(row(t, 'rd-toc-top'));
       for (const s of t.scenes) list.append(row(s, 'rd-toc-scene'));
     }
-    const d = sheet('Contents', toc.length ? list : el('p', { class: 'caption rd-empty' }, 'This script prints no acts or scenes.'));
+    const words = el('div', { class: 'rd-words' });
+    const d = sheet('Contents', toc.length ? list : el('p', { class: 'caption rd-empty' }, 'This script prints no acts or scenes.'), words);
+    // Words (PLAYS-DESIGN §2.7 rule 11): only what this script uses; no section when it uses none.
+    st.wordsReady.then((used) => {
+      if (!used.length) return;
+      words.append(el('h3', { class: 'section-header rd-words-head' }, 'Words'),
+        ...used.map(w => el('details', { class: 'rd-word' }, el('summary', { class: 'body-strong' }, w.term), ...meaningOf(w))));
+    });
     d.addEventListener('toggle', () => {
       if (!d.open) return;
       const btns = [...list.querySelectorAll('.rd-toc-btn')];
@@ -470,6 +477,17 @@ const Reader = (() => {
     });
     return d;
   }
+
+  function meaningSheet(st, w) {
+    const d = sheet(w.term, ...meaningOf(w));
+    d.addEventListener('close', () => d.remove());
+    st.root.append(d);
+    d.showModal();
+  }
+
+  /** A word's meaning, quoted, with the book and the page it is printed on. */
+  const meaningOf = (w) => [el('blockquote', { class: 'body rd-meaning' }, w.text),
+    el('p', { class: 'caption' }, el('a', { href: w.image, target: '_blank', rel: 'noopener' }, R.wordCitation(w)))];
 
   /** A hit's words as printed: italic marks dropped, no space before closing punctuation (display only). */
   const shown = (s) => s.replace(/_/g, '').replace(/ ([.,;:!?])/g, '$1');
@@ -889,6 +907,9 @@ const Reader = (() => {
                  onRecord: opts.onRecord || null, studio: null, partSel: null,
                  cast, voice: StandInVoice.create({ muted: muted(), cast }), ctl: null, tr: null, hues, word: null, wordMark: null,
                  pos: at, page: 0, per: 1, unit: 1, count: 1, starts: [], ends: [], part: null, hiding: false, peeked: null, fol: R.alongFollow(), along: null, backBtn: null, marks: null };
+    // Words (§2.7 rule 11): the craft words this script uses; none when the words file is not there.
+    st.used = [];
+    st.wordsReady = API.craftWords().then((j) => { st.used = R.wordsIn(R.readWords(j), script); return st.used; });
     st.contents = contentsSheet(st);
     st.search = searchSheet(st);
     st.text = textSheet(st);
@@ -1002,6 +1023,8 @@ const Reader = (() => {
     return {
       root: st.root, flow: st.flow, script: st.script, lines: st.lines, barHost, el, sheet, storage,
       index: (id) => (ids.has(id) ? ids.get(id) : -1),
+      wordFor: (text) => R.wordFor(st.used, text),
+      meaning: (w) => meaningSheet(st, w),
       current: () => st.lines.slice(st.pos).find(n => n.classList.contains('rd-speech')) || null,
       go: (id, flash = false) => { const i = ids.get(id); if (i !== undefined) goIndex(st, i, { flash }); },
       /** A point mark moves words: lay out again, keeping the first line that starts on this page on screen. */

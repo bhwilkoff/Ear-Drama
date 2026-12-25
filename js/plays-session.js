@@ -530,7 +530,8 @@ const ListenThrough = (() => {
    * the sounds before, under and after each entry, started as the entry comes, ducked while it sounds. `until`
    * stops after that entry (Hear it in place).
    */
-  function create({ production, script, store, audio, voice, onChange = () => {}, cues = null, until = null }) {
+  function create({ production, script, store, audio, voice, onChange = () => {}, cues = null, until = null,
+                    wait = (ms) => new Promise(r => setTimeout(r, ms)) }) {
     const plan = C.listenPlan(production, script, voice.reads ? (part) => !C.isSpeaking(part) && voice.reads(part) : null);
     const sounds = cues ? cues(plan) : null;
     let run = 0;
@@ -557,7 +558,14 @@ const ListenThrough = (() => {
           const at = sounds ? sounds.at(s.index) : null;
           if (at) {
             for (const item of at.before) { const h = await begin(item); if (h) await h.done; if (my !== run) return; }
-            for (const item of at.under) await begin(item);
+            // An establishing bed is heard alone first (PLAYS-DESIGN §4.2): it starts, the line and its other sounds wait.
+            const alone = at.under.filter(x => x.sound.establishMs > 0);
+            for (const item of alone) await begin(item);
+            if (alone.length) {
+              await wait(Math.max(...alone.map(x => x.sound.establishMs)));
+              if (my !== run) return;
+            }
+            for (const item of at.under) if (!alone.includes(item)) await begin(item);
           }
           onChange(s);
           for (const h of running) h.duck(true);

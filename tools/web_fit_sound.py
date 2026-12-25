@@ -12,7 +12,8 @@ Stage directions; Take part on Sound must land in the reader's Sound studio with
 first slot outlined; the board (a sheet below the spread width, the panel from it) opens on a search seeded from
 the cue's words or empty, the pack's categories then Mine; Download a category, Add a sound (In cue, the
 placement control, Start, Level and fades), Hear it in place (pressed, then stopped); the page then lists the
-sound under its cue; the next slot takes a loop as a Bed with an Until picked on the page (the bed's rule drawn);
+sound under its cue; the next slot takes a loop as a Bed with an Until picked on the page (the bed's rule drawn)
+and an Establish of 3 s;
 no match ("No sound called ..." with Record it); Mine empty; the quoted passage for "horse" (bible B7); Record a sound (an own sound, then Add); a performed
 cue (the round control: the headphones gate, room tone, a take on the slot); Done with this part; then Stage
 directions' studio, a take state at each direction's end. Then the pack absent (no library at all) and the pack
@@ -230,6 +231,17 @@ def main():
             close_board()
             settle()
             shot('bed')
+            # A bed's Establish (PLAYS-DESIGN §4.2): Off, 2, 3, 4 s, and the choice stays.
+            if not board(): return
+            opts = ev("JSON.stringify([...document.querySelectorAll('select[data-act=establish] option')].map(o => o.textContent))")
+            if json.loads(opts) != ['Off', '2 s', '3 s', '4 s']: bad(f'Establish offers {opts}')
+            ev("(() => { const s = document.querySelector('select[data-act=establish]'); if (!s) return; s.value = '3000'; s.dispatchEvent(new Event('change')); })()")
+            if not wait("document.querySelector('select[data-act=establish]').value === '3000'", 'Establish kept at 3 s', 5): return
+            ev("document.querySelector('select[data-act=establish]').scrollIntoView({ block: 'center' })")
+            settle()
+            if w in (375, 1440): shot('establish')
+            close_board()
+            settle()
             # No match, and Mine empty.
             if not board(): return
             ev("(() => { const b = [...document.querySelectorAll('.sb-chips button')].find(x => x.getAttribute('aria-pressed') === 'true' && x.textContent !== 'Mine'); if (b) b.click(); })()")

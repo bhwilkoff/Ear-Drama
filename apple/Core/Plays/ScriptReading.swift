@@ -231,6 +231,55 @@ nonisolated enum ScriptReading {
         return out
     }
 
+    // MARK: What a listener would miss (BIBLE C14; PLAYS-DESIGN §13)
+
+    private static let crowd = 6
+    private static let unnamedParts: Set<String> = ["announcer", "narrator", "voice"]
+    private static let titleWords: Set<String> = ["mr", "mrs", "ms", "miss", "dr", "doctor", "sir", "lady", "lord", "the", "a", "an", "old", "young", "little", "first", "second"]
+
+    private static func nameWords(_ s: String) -> [String] {
+        s.lowercased().split { !($0.isLetter || $0.isNumber) }.map(String.init)
+    }
+
+    /// Facts from a count, never advice: each scene with more than six speaking parts, then each part whose name
+    /// no other part speaks in a scene they share.
+    static func writerFacts(_ script: PlayScript) -> [String] {
+        let secs = sectionsOf(script)
+        var said: [Int: [PartID: Set<String>]] = [:]
+        var order: [PartID] = []
+        var u = -1
+        for (i, l) in script.lines.enumerated() {
+            while u + 1 < secs.count && secs[u + 1].index <= i { u += 1 }
+            guard l.kind == .speech, l.part.isSpeaking else { continue }
+            if !order.contains(l.part) { order.append(l.part) }
+            var words = said[u]?[l.part] ?? []
+            for p in l.parts ?? [] where p.isSaid { words.formUnion(nameWords(p.text)) }
+            said[u, default: [:]][l.part] = words
+        }
+        var out: [String] = []
+        for unit in said.keys.sorted() where said[unit]!.count > crowd {
+            let place = secs.isEmpty ? "the script" : sceneName(script, unit)
+            out.append("\(place.prefix(1).uppercased())\(place.dropFirst()) has \(said[unit]!.count) speaking parts.")
+        }
+        for part in order {
+            let name = part.roleName ?? ""
+            if unnamedParts.contains(nameWords(name).joined(separator: " ")) || name.unicodeScalars.contains(where: { $0.properties.generalCategory == .decimalNumber }) { continue }
+            let all = nameWords(name)
+            let real = all.filter { !titleWords.contains($0) }
+            let wanted = real.isEmpty ? all : real
+            var shared = false
+            var named = false
+            for unit in said.values where unit[part] != nil {
+                for (other, heard) in unit where other != part {
+                    shared = true
+                    if wanted.contains(where: heard.contains) { named = true }
+                }
+            }
+            if shared && !named { out.append("No one says \(name)\u{2019}s name.") }
+        }
+        return out
+    }
+
     /// The contents: acts (and prologues, epilogues) with their scenes; a scene before any act, or after an
     /// epilogue, stands alone.
     static func contentsOf(_ script: PlayScript) -> [ContentsEntry] { contents(from: sectionsOf(script)) }
@@ -645,4 +694,50 @@ nonisolated struct ReaderPosition: Codable, Equatable, Sendable {
     let id: String
     var line: String?
     var part: String?
+}
+
+// MARK: - Words (bible B8; PLAYS-DESIGN §2.7 rule 11): the craft words a script uses
+
+nonisolated extension CraftWords {
+    /// The listed words this script prints in a direction, a sound or mic piece, or a speaker's name, never in what
+    /// a character says; in the list's order. A row whose book is missing is never shown.
+    func wordsIn(kind: String, lines: [ScriptLine]) -> [Word] {
+        var cues: [String] = []
+        var names: Set<String> = []
+        for line in lines {
+            guard line.kind == .speech else { cues.append(Self.plain(line.source ?? "")); continue }
+            if let role = line.role { names.insert(Self.plain(role)) }
+            for piece in line.parts ?? [] where !piece.isSaid { cues.append(Self.plain(piece.text)) }
+        }
+        return (words ?? []).filter { word in
+            guard book(word.book) != nil, word.kinds?.contains(kind) ?? true, let re = Self.pattern(word) else { return false }
+            func found(_ t: String) -> Bool { re.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)) != nil }
+            return cues.contains(where: found) || (word.opens != true && names.contains(where: found))
+        }
+    }
+
+    /// The used word a selection is (its end punctuation ignored), or nil.
+    static func wordFor(_ used: [Word], _ selection: String) -> Word? {
+        let s = plain(selection).trimmingCharacters(in: CharacterSet.alphanumerics.inverted).lowercased()
+        return used.first { $0.forms.contains(s) }
+    }
+
+    /// "Noah Porter (ed.), Webster\u{2019}s International Dictionary, 1898, p. 524".
+    func citation(_ word: Word) -> String {
+        guard let b = book(word.book) else { return "" }
+        return "\(b.author), \(b.title), \(b.year), p. \(word.page)"
+    }
+
+    private static func plain(_ s: String) -> String {
+        s.replacingOccurrences(of: "_", with: "").split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
+    /// A form standing alone; with `opens`, only at the start of a direction or after punctuation.
+    private static func pattern(_ word: Word) -> NSRegularExpression? {
+        let forms = word.forms.map { NSRegularExpression.escapedPattern(for: $0) }.joined(separator: "|")
+        let lead = word.opens == true
+            ? #"(?:^|[(\[\{,;:.?!—–]|(?<![\p{L}\p{N}])-)\s*"#
+            : #"(?<![\p{L}\p{N}]|[\p{L}\p{N}]-)"#
+        return try? NSRegularExpression(pattern: lead + "(?:" + forms + #")(?![\p{L}\p{N}]|-[\p{L}\p{N}])"#, options: .caseInsensitive)
+    }
 }

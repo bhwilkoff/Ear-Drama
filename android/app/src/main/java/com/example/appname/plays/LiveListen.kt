@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlin.coroutines.resume
 
 /**
@@ -23,6 +24,11 @@ class LiveListen(
     private val takePlayer: (suspend (File, Float) -> Unit)? = null,
 ) {
     private var playback: MixPlayback? = null
+
+    /** The pause an establishing bed is heard alone in; a seam so a test can see it without waiting. */
+    internal var wait: suspend (Long) -> Unit = { delay(it) }
+
+    @Volatile private var stopped = false
 
     /** The test door's mute (appname_mute): takes play at zero volume (the cast speaker has its own). */
     @Volatile var muted = false
@@ -44,13 +50,24 @@ class LiveListen(
         (speaker as? CastSpeaker)?.speed = speed
         cuePlayer = cues?.player
         val running = ArrayList<LiveCueHandle>()
+        stopped = false
         try {
             for ((i, entry) in plan.withIndex()) {
                 if (range != null && i !in range) continue
                 val at = cues?.entries?.getOrNull(i)
                 if (cues != null && at != null) {
                     for (c in at.before) cues.player.start(c, cues.file(c.sound.src))?.done()
-                    for (c in at.under) cues.player.start(c, cues.file(c.sound.src))?.let(running::add)
+                    // An establishing bed is heard alone first (PLAYS-DESIGN §4.2): it starts, the line and its other sounds wait.
+                    val alone = at.under.filter { (it.sound.establishMs ?: 0.0) > 0 }
+                    for (c in alone) cues.player.start(c, cues.file(c.sound.src))?.let(running::add)
+                    var left = alone.maxOfOrNull { it.sound.establishMs ?: 0.0 }?.toLong() ?: 0L
+                    // In short steps, so a stop is not held up by the wait.
+                    while (left > 0 && !stopped) {
+                        wait(minOf(left, 100L))
+                        left -= 100
+                    }
+                    if (stopped) break
+                    for (c in at.under - alone.toSet()) cues.player.start(c, cues.file(c.sound.src))?.let(running::add)
                 }
                 _current.value = entry
                 running.forEach { it.duck(true) }
@@ -95,6 +112,7 @@ class LiveListen(
     }
 
     fun stop() {
+        stopped = true
         speaker.cancel()
         playback?.stop()
         cuePlayer?.stopAll()

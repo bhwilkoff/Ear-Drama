@@ -202,7 +202,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
   quoting a renewed book fails. Each client: "horse" returns the hooves passage, "zebra" returns none.
 - **Platforms:** all that record. **Owner ruling:** no.
 
-**B8. The words in this script. M. After B7.** *State: building*
+**B8. The words in this script. M. After B7.** *State: built, not yet released*
 - **A person notices:** Contents gains **Words**, listing only the stage and radio words this script uses,
   each with a meaning from 1913 or 1946. Selecting "exeunt" offers **Meaning**.
 - **Craft:** C13, [writing §1.3](../bible/04-writing-directing.md#13-stage-script-words-a-play-reader-meets).
@@ -236,7 +236,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
   two scenes give no shared voice inside a scene where that is possible. Existing cases stay the same.
 - **Platforms:** all that record. **Owner ruling:** no.
 
-**B10. Establish the place. M.** *State: building*
+**B10. Establish the place. M.** *State: built, not yet released*
 - **A person notices:** a bed can play alone for two, three, or four seconds before the first line, so
   the storm is heard before anyone speaks.
 - **Craft:** C7, [sound §1.5](../bible/03-sound.md#15-ambience-walla-spot-effects-and-layering).
@@ -291,7 +291,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
 - **Platforms:** web, iPhone, iPad, Mac, Apple TV, Android phone and TV, web TVs. Roku only if its episode
   page already draws a facts line. **Owner ruling:** no.
 
-**B13. The director's desk. M.** *State: open*
+**B13. The director's desk. M.** *State: built, not yet released*
 - **A person notices:** asking for a take again offers one-tap notes: Slower, Faster, Louder, Softer,
   Closer, Farther, Once more. A table read shows "12:40 of about 30 min." A writer sees "Scene 2 has 9
   speaking parts" and "No one says Ben's name."
@@ -323,7 +323,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
   leaves the rest hidden.
 - **Platforms:** all that record. **Owner ruling:** no.
 
-**B15. A page on the craft, for teachers. M. After B7.** *State: open*
+**B15. A page on the craft, for teachers. M. After B7.** *State: built, not yet released*
 - **A person notices:** eardrama.org has a page to teach from: how radio people acted, made sound, wrote,
   and directed, in their own words; a script layout to print; a dated timeline with links to hear it.
 - **Craft:** C6, C11, and C14; BIBLE §4.2 and §5. `/schools` today holds only the student data addendum.
@@ -339,7 +339,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
   timeline entry has a source link, and any other paragraph over 20 words fails.
 - **Platforms:** website. **Owner ruling:** no.
 
-**B16. Store words, drafted. S.** *State: open*
+**B16. Store words, drafted. S.** *State: drafted, waiting on the owner*
 - **A person notices:** nothing until the owner approves (Decision 060). The draft then says a person can
   perform the sound effects, not only pick them, and names "old-time radio," "radio drama," and "audio
   drama."

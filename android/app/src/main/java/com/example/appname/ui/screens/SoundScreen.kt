@@ -114,7 +114,6 @@ import com.example.appname.plays.SoundPack
 import com.example.appname.plays.SoundSource
 import com.example.appname.ui.Haptic
 import com.example.appname.ui.LocalAppContainer
-import com.example.appname.ui.recordButtonColors
 import com.example.appname.ui.rememberCast
 import com.example.appname.ui.rememberDeviceVoices
 import com.example.appname.ui.rememberHaptics
@@ -589,7 +588,7 @@ private fun SoundStudio(productionId: String, script: PlayScript, onBack: () -> 
                 } ?: "No cues in this play",
                 hasCue = current != null,
                 recording = listening,
-                gate = gate, started = started, check = check,
+                gate = gate, check = check,
                 onAnswer = {
                     val own = checkingOwn
                     checkingOwn = false
@@ -773,14 +772,13 @@ internal fun SlotRow(slot: SoundCore.Slot, number: Int, current: Boolean, onClic
     }
 }
 
-/** The dock (§3.1 item 5): one status row, then Sounds, Previous, the round record control, Next. Before the first cue is taken, the gate. */
+/** The dock (§3.1 item 5): one status row, then Sounds, Previous, the round record control, Next. Before the first take, the microphone check. */
 @Composable
 internal fun SoundDock(
     headline: String,
     hasCue: Boolean,
     recording: Boolean,
     gate: StudioGate,
-    started: Boolean,
     check: MicCheckState?,
     onAnswer: () -> Unit,
     failure: String?,
@@ -806,15 +804,11 @@ internal fun SoundDock(
                     } else if (gate == StudioGate.MicrophoneBlocked) {
                         // Android will not ask again, so the button would do nothing: the way on is Open settings, below.
                         Spacer(Modifier.size(52.dp))
-                    } else if (!started) {
-                        Button(onClick = onRecord, colors = recordButtonColors()) {
-                            Icon(Icons.Filled.Mic, contentDescription = null)
-                            Text("Perform it", Modifier.padding(start = Spacing.S2.dp))
-                        }
                     } else {
                         RoundControl(
                             if (recording) "Stop" else "Record", if (recording) Icons.Filled.Stop else Icons.Filled.Mic,
                             OnAir.colors.record, OnAir.colors.onRecord, true, onRecord,
+                            description = if (recording) "Stop" else "Record this cue",
                         )
                     }
                     IconButton(onClick = onNext, enabled = hasCue) { Icon(Icons.Filled.SkipNext, contentDescription = "Next cue") }

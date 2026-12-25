@@ -167,6 +167,19 @@ struct MixSoundTimelineTests {
         }
     }
 
+    // MEASURES (function): a bed set to Establish is heard alone for those seconds; the line waits, the bed does not move
+    // IF RED (2): hold the merge; the place would sit under the first word, or the export would differ from the web's
+    // SEEN RED: apple/Core/Plays/MixTimeline.swift: `let start = nominal() + waiting` -> `let start = nominal()`
+    @Test func aBedSetToEstablishKeepsItsPlaceAndItsLineWaits() throws {
+        let g = SoundGolden.self, cases = g.expect["establish"] as? [[String: Any]] ?? []
+        #expect(cases.count == 2)
+        for c in cases {
+            let block = try JSONDecoder().decode(SoundBlock.self, from: g.data(c["sound"]))
+            checkShape(try MixTimeline.build(script: g.script, production: g.production(block), resolveSound: g.resolver()),
+                       c["want"] as? [String: Any] ?? [:], "establish \(c["name"] as? String ?? "")")
+        }
+    }
+
     @Test func aPackCueWithNoResolverIsNamedNotDropped() throws {
         let g = SoundGolden.self
         #expect(throws: MixTimeline.Failure.missingSounds(["B1", "K1", "R1"])) {

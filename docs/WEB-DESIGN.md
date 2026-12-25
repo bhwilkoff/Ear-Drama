@@ -1197,7 +1197,11 @@ web app follows today.
      printed heading, the one holding the reading position marked
      (`aria-current`); a tap goes there. A script that prints no headings
      says "This script prints no acts or scenes." (a fact a person cannot
-     see without paging through it).
+     see without paging through it). Below, when the script uses any, a
+     **Words** section (PLAYS-DESIGN §2.7 rule 11): one `<details>` per word,
+     the meaning in a `<blockquote>` and the citation linking to the page image.
+     Selecting one of those words adds **Meaning** to the mark bar, which opens
+     the same in a small `<dialog>`.
   9. **Search** (a `<dialog>`): one search field; as the person types
      (from two letters), the lines whose words hold it, ignoring case,
      accents, curly quotes and line breaks (`PlaysCore.searchScript`),
@@ -1414,7 +1418,8 @@ web app follows today.
        `<details>`: level −12 to +6 dB, fade in and out 0, 0.2, 0.5, 1, 2 s,
        Under's length Whole or Loop to the end of the line, Under voices the
        lane's or the cue's own, Off included), a Bed's **Until** (a tap on a
-       line of the page; the sheet steps aside while it waits), and **Hear it
+       line of the page; the sheet steps aside while it waits) and **Establish** (Off, 2 s, 3 s, 4 s; a select,
+       PLAYS-DESIGN §4.2), and **Hear it
        in place**); **Search** (`<input type="search">`, opened holding the
        first word of the cue that is a tag in the pack, else the first word a
        Make it yourself passage answers, else empty; titles and tags); one row of single-select category chips, the pack's own then
@@ -1908,6 +1913,14 @@ web app follows today.
   (the reader and studio, a read room, a class, a play, an own script, an invitation; December 2026 audit WK-20), and on each site page: Credits, Privacy, Take-down requests,
   Delete an account (§4.11).
   They are never featured in the main UI (AGENTS.md "side doors").
+
+- **§4.8a The craft page** (`/craft/`, bible B15) is the one site page that teaches. Every sentence
+  longer than a heading is quoted, word for word, from `catalog/plays/craft-words.json`, with the
+  author, the book, the year, and a link to the page image; the script lines it prints are a cleared
+  library play's. A date row is a date, a name, a source someone opened, and **Hear it** only where the
+  catalog serves that broadcast. The page prints (a button prints the script alone, with a blank
+  numbered form). It is linked from `/schools` and the site pages' footers, never from the apps
+  (owner 2026-09-26, side doors stay quiet). *Check: `tools/test_craft_page.py`.*
 
 - **§4.11a Voices are a section of Library** (Decision 086, amended 2026-11-22;
   owner, 2026-11-22: *"I was talking about the fact that the "library" page shows the "settings" of the app, even without calling it a settings page. I don't think we need a settings page, but we should continue to iterate upon the library page to make it serve all of the given purposes we need."*). There is no Settings

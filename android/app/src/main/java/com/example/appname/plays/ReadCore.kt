@@ -286,6 +286,28 @@ object ReadCore {
         return cast.getOrNull(at)?.first
     }
 
+    /** A table read's time against the play's (§12.3): "12:40 of about 30 min"; null before the first line has turned. */
+    fun tableTime(readAt: Double?, serverNow: Double, minutes: Int): String? {
+        if (readAt == null) return null
+        val s = maxOf(0L, ((serverNow - readAt) / 1000).toLong())
+        return "${s / 60}:${(s % 60).toString().padStart(2, '0')} of about $minutes min"
+    }
+
+    /** The one-tap notes beside a typed note (§12.4; BIBLE C4). */
+    val NOTE_WORDS = listOf("Slower", "Faster", "Louder", "Softer", "Closer", "Farther", "Once more")
+    const val NOTE_MAX = 500
+
+    /** A chip's word put at the end of the note; a note with no room for it is left as it is. */
+    fun addNote(note: String, word: String): String {
+        val had = note.trimEnd()
+        val out = when {
+            had.isEmpty() -> word
+            had.last() in ".!?,;:" -> "$had $word"
+            else -> "$had. $word"
+        }
+        return if (out.length > NOTE_MAX) note else out
+    }
+
     /** "Next: you, in 3 lines" (a fact); null when nothing of theirs is left. */
     fun nextLine(next: Next?): String? = when {
         next == null -> null

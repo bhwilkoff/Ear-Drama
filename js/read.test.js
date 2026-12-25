@@ -447,6 +447,30 @@ async function main() {
   const P = await import(pathToFileURL(path.join(ROOT, 'worker', 'src', 'read-protocol.js')).href);
   const body = { script_id: 'gut-1', script_revision: 'r1', cast: [] };
 
+  // MEASURES (feature): a table read's elapsed time against the play's, from the first line turned, gone when the mode changes; a tapped note joined to typed words
+  // IF RED (2): hold the merge; the room would show a wrong time, or a teacher's note would lose a word
+  // SEEN RED: worker/src/read-protocol.js: `room.mode === "read" && !room.read_at` -> `!room.read_at`
+  test('table read time and one-tap notes (PLAYS-DESIGN §12.3, §12.4)', () => {
+    const cast = [['l1', 'role:A'], ['l2', 'role:B'], ['l3', 'role:A']];
+    const room = { mode: 'read', leader: 'm', cursor: 'l1', cursor_gen: 0, generation: 1 };
+    const first = P.applyCursor(room, cast, 'm', { line: 'l2', base: 0 }, 1000).room;
+    eq(first.read_at, 1000, 'the first turn stamps it');
+    eq(P.applyCursor(first, cast, 'm', { line: 'l3', base: 1 }, 5000).room.read_at, 1000, 'later turns keep it');
+    eq(P.applyCursor({ ...room, mode: 'rehearse' }, cast, 'm', { line: 'l2', base: 0 }, 1000).room.read_at, undefined, 'a rehearsal is not timed');
+    const world = { room: { ...first, claims: {}, seats: [], assignments: [], done: [] }, cast, members: [{ id: 'm', role: 'reader', seen_at: 1000 }] };
+    const gone = P.applyMessage(world, 'm', { type: 'mode', mode: 'rehearse' }, 6000).room;
+    eq(JSON.parse(JSON.stringify(gone)).read_at, undefined, 'a change of mode drops it');
+    eq(C.tableTime(null, 9000, 30), null, 'nothing before the first turn');
+    eq(C.tableTime(1000, 1000 + 760000, 30), '12:40 of about 30 min');
+    eq(C.tableTime(1000, 1000 + 3600000, 30), '60:00 of about 30 min', 'no "over"');
+    eq(C.addNote('', 'Slower'), 'Slower');
+    eq(C.addNote('Slower', 'Closer'), 'Slower. Closer');
+    eq(C.addNote('Too loud! ', 'Once more'), 'Too loud! Once more');
+    eq(C.addNote('x'.repeat(499), 'Louder'), 'x'.repeat(499), 'no room');
+    eq((C.addNote('', 'Slower') + ' on the last line').trim(), 'Slower on the last line', 'typing after the chip sends both');
+    eq(C.NOTE_WORDS, ['Slower', 'Faster', 'Louder', 'Softer', 'Closer', 'Farther', 'Once more']);
+  });
+
   test('the socket: the key goes in a first hello message, never in a URL, and the leader\'s Next reaches a reader', async () => {
     const w = world();
     const server = stubWorker(P, w);

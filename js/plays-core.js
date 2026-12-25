@@ -828,6 +828,56 @@ const PlaysCore = (() => {
     return out;
   }
 
+  /* ---- What a listener would miss (BIBLE C14; PLAYS-DESIGN §13 rule 3): counts, never advice ---- */
+
+  const CROWD = 6;
+  const UNNAMED = new Set(['announcer', 'narrator', 'voice']);
+  const TITLE_WORDS = new Set(['mr', 'mrs', 'ms', 'miss', 'dr', 'doctor', 'sir', 'lady', 'lord', 'the', 'a', 'an', 'old', 'young', 'little', 'first', 'second']);
+  const nameWords = (s) => String(s).toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
+  /** A part nobody is expected to call by name: an announcer, a narrator, a voice, or a numbered one. */
+  const unnamed = (name) => UNNAMED.has(nameWords(name).join(' ')) || /\p{Nd}/u.test(name);
+
+  /** The writer's facts, scenes first: a scene with more than six speaking parts, then a part no one names in a scene they share. */
+  function writerFacts(script) {
+    const use = sceneUse(script);
+    const said = new Map(); // unit -> part -> the words it speaks there
+    const secs = sectionsOf(script);
+    let u = -1; // counted by place, as sceneUse does: a line not yet Done has no id
+    for (const [i, l] of (script.lines || []).entries()) {
+      while (u + 1 < secs.length && secs[u + 1].index <= i) u += 1;
+      const p = l.kind === 'speech' ? linePart(l) : null;
+      if (!p || !use.byPart.has(p)) continue;
+      if (!said.has(u)) said.set(u, new Map());
+      const unit = said.get(u);
+      if (!unit.has(p)) unit.set(p, new Set());
+      for (const x of l.parts || []) if (x.say !== undefined) for (const w of nameWords(x.say)) unit.get(p).add(w);
+    }
+    const out = [];
+    const headed = secs.length > 0;
+    for (const u of [...said.keys()].sort((a, b) => a - b)) {
+      const n = said.get(u).size;
+      if (n <= CROWD) continue;
+      const where = headed ? sceneName(script, u) : 'the script';
+      out.push(`${where[0].toUpperCase()}${where.slice(1)} has ${n} speaking parts.`);
+    }
+    for (const [p, units] of use.byPart) {
+      const name = roleName(p);
+      if (unnamed(name)) continue;
+      const all = nameWords(name);
+      const words = all.some(w => !TITLE_WORDS.has(w)) ? all.filter(w => !TITLE_WORDS.has(w)) : all;
+      let shared = false, named = false;
+      for (const u of units) {
+        for (const [other, heard] of said.get(u)) {
+          if (other === p) continue;
+          shared = true;
+          if (words.some(w => heard.has(w))) named = true;
+        }
+      }
+      if (shared && !named) out.push(`No one says ${name}’s name.`);
+    }
+    return out;
+  }
+
   /** The contents: acts (and prologues, epilogues) with their scenes; a scene before any act, or after an epilogue, stands alone. */
   function contentsOf(script) {
     const out = [];
@@ -1029,6 +1079,10 @@ const PlaysCore = (() => {
     let lastVoiceEnd = 0;
     const gapFrames = Math.floor(gap * sampleRate);
     const nominal = () => (placed ? cursor + gapFrames : 0);
+    // Establish (PLAYS-DESIGN §4.2): a bed is heard alone before the next spoken line, which waits.
+    const establishOf = (e) => (e.s.at === 'bed' ? msFrames(clampNum(e.s.establishMs, 0, 4000, 0), sampleRate) : 0);
+    const bedStarts = new Map();
+    let waiting = 0;
     const startOf = (e) => msFrames(clampNum(e.s.startMs, D.startMinMs, 600000, 0), sampleRate);
     const lane = (e) => (e.s.at === 'bed' || e.info.kind === 'music' ? 'music' : 'effects');
     const place = (e, start, frames) => {
@@ -1052,11 +1106,16 @@ const PlaysCore = (() => {
         cursor = Math.max(cursor, s + e.info.frames);
         placed = true;
       }
+      const beds = mine.filter(x => establishOf(x) > 0);
+      // Where an establishing bed starts: where its line would have, before any wait.
+      beds.forEach(e => bedStarts.set(e.order, nominal()));
+      waiting = Math.max(waiting, ...beds.map(establishOf));
       const t = chosenTake(p, line.id);
       let anchor;
       if (t) {
         if (t.sampleRate !== sampleRate) throw new MixFailure('sampleRate', t.id);
-        const start = nominal();
+        const start = nominal() + waiting;
+        waiting = 0;
         placements.push({ lineID: line.id, takeID: t.id, file: t.file, start, inFrame: 0, outFrame: t.frames,
                           frames: t.frames, gain: gain(t.loudness, t.peak), bleed: !!t.bleed });
         cursor = start + t.frames;
@@ -1082,7 +1141,7 @@ const PlaysCore = (() => {
       if (e.s.at !== 'under' && e.s.at !== 'bed') continue;
       const anchor = anchors.get(e.slot.line);
       if (!anchor) continue;
-      const s = Math.max(0, anchor[0] + startOf(e));
+      const s = Math.max(0, (bedStarts.has(e.order) ? bedStarts.get(e.order) : anchor[0]) + startOf(e));
       let frames;
       if (e.s.at === 'under') {
         frames = e.s.loop ? anchor[1] - s : e.info.frames;
@@ -1537,7 +1596,7 @@ const PlaysCore = (() => {
     BLEED_LOUD_FRACTION, MIN_THRESHOLD, roomFloor, ROOM_FLOOR_FRAMES, now, uuid, clone,
     role, roleName, isSpeaking, partTitle, linePart, pieceKind, pieceText, CUE_WORDS, cueRows, spokenText, displayName, authorName, authorLine,
     WORDS_PER_MINUTE, voicesOf, minutesOf, castOf, partCountOf, VOICE_BANDS, LENGTH_BANDS, voiceBand, lengthBand, pickList, fnv1a64, todaysPlay, scenePool, todaysScene, openingOf,
-    linesFor, speechLineIDs, castParts, partScenes, sharedScenes, sceneName, doubledFacts,
+    linesFor, speechLineIDs, castParts, partScenes, sharedScenes, sceneName, doubledFacts, writerFacts,
     PRODUCTION_FORMAT, now, rangeSpan, scoped, wholeOf, rangeDrifted, dropRange, rangeTitle, sameRange, migrateProduction, productionTooNew,
     newProduction, isEmptyProduction, limitHolders, secondNeedsAccount, madeHereLeads, stateOf, takeById, chosenTake, usableTake, takesFor, addTake, choose, unusedTakes, soundTakeIDs, discardUnused, deleteTake,
     fingerprint, mixFileName, stableStringify, classPlay, authorCredit, creditsOf, pageCredits,

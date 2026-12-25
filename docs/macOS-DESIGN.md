@@ -310,7 +310,8 @@ only here:
   (`WindowGroup(for: ScriptReaderID.self)`, one per script, restored with the
   window), never a sheet: a Mac reads in a resizable window. A `NavigationSplitView`
   with **Contents** as the sidebar (acts with their scenes, the one holding the
-  position selected; toggle with the standard sidebar button) and the pages as
+  position selected, then the **Words** section of PLAYS-DESIGN §2.7 rule 11
+  when the script uses any; toggle with the standard sidebar button) and the pages as
   the detail; the toolbar carries **I'm Playing** (a `Picker`), Next Line, Hide
   My Lines, Search (`.searchable` in the toolbar, results as a popover list) and
   Text (a popover: size, spacing, Pages / Scroll).

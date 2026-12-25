@@ -1,5 +1,5 @@
 {
- "protocol_sha256": "ddd39f8ebdf1bc048e3a8fe4f3434e02d45b4e7a78072be0af532c139aaf10ab",
+ "protocol_sha256": "3bedb3f71ee960f682edd513ee50e8638c00b1ffa504ac46c944df82fc67ce38",
  "constants": {
   "PROTOCOL_VERSION": 1,
   "CODE_ALPHABET": "0123456789ABCDEFGHJKMNPQRSTVWXYZ",
@@ -4261,7 +4261,8 @@
      "done": [],
      "ended": false,
      "created_at": 1763500000000,
-     "touched_at": 1763500000010
+     "touched_at": 1763500000010,
+     "read_at": 1763500000010
     },
     "changed": true
    }

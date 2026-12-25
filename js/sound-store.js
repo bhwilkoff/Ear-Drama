@@ -320,7 +320,7 @@ const SoundStore = (() => {
     const out = {
       /** Makes the context inside the person's press, so a later start is allowed to sound. */
       warm() { if (!ctx) ctx = new AudioContext(); ctx.resume().catch(() => {}); },
-      async play(data, { gainDb = 0, loop = false, fadeInMs = 0, fadeOutMs = 0, lengthMs = null, duckDb = 0, loudness = null, peak = 0, lane = 'effects' } = {}) {
+      async play(data, { startMs = 0, gainDb = 0, loop = false, fadeInMs = 0, fadeOutMs = 0, lengthMs = null, duckDb = 0, loudness = null, peak = 0, lane = 'effects' } = {}) {
         if (!data || !data.length) return { done: Promise.resolve(), stop() {}, duck() {} };
         if (!ctx) ctx = new AudioContext();
         await ctx.resume();
@@ -333,7 +333,8 @@ const SoundStore = (() => {
         src.loop = loop;
         const fade = ctx.createGain();
         const duck = ctx.createGain();
-        const t0 = ctx.currentTime;
+        // A negative Start is the export's to place; a live listen cannot go back, so it starts now.
+        const t0 = ctx.currentTime + Math.max(0, startMs) / 1000;
         const len = lengthMs !== null ? lengthMs / 1000 : (loop ? null : data.length / C.TAKE_RATE);
         fade.gain.setValueAtTime(fadeInMs ? 0 : level, t0);
         if (fadeInMs) fade.gain.linearRampToValueAtTime(level, t0 + fadeInMs / 1000);

@@ -104,6 +104,18 @@ class MixSoundTest {
         assertEquals("$name: sounds left out", w.getValue("left").jsonArray.map { it.jsonPrimitive.content }, t.left)
     }
 
+    // MEASURES (function): a bed set to Establish is heard alone for those seconds; the line waits, the bed does not move
+    // IF RED (2): hold the merge; the place would sit under the first word, or the export would differ from the web's
+    // SEEN RED: android/app/src/main/java/com/example/appname/plays/MixTimeline.kt: `val start = nominal() + waiting` -> `val start = nominal()`
+    @Test fun `a bed set to Establish keeps its place and its line waits`() {
+        val cases = expect.getValue("establish").jsonArray.map { it.jsonObject }
+        assertEquals(2, cases.size)
+        for (c in cases) {
+            val sound = ProductionStore.json.decodeFromJsonElement(SoundBlock.serializer(), c.getValue("sound"))
+            sameShape(MixTimeline.build(script, production(sound), resolveSound = resolver()), c.getValue("want"), "establish ${str(c, "name")}")
+        }
+    }
+
     @Test fun `sound cues place against the takes as the golden says`() {
         val voiceOnly = MixTimeline.build(script, production(null))
         sameShape(voiceOnly, expect.getValue("voiceOnly"), "voice only")

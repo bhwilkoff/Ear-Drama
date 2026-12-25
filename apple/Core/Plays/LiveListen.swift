@@ -58,6 +58,8 @@ final class LiveListenThrough {
     @ObservationIgnored private let speaker: ListenSpeaker
     @ObservationIgnored private let player: ListenTakePlayer
     @ObservationIgnored private var stopped = false
+    /// The pause an establishing bed is heard alone in; a seam so a test can see it without waiting.
+    @ObservationIgnored var wait: (Double) async -> Void = { ms in try? await Task.sleep(for: .milliseconds(ms)) }
 
     init(speaker: ListenSpeaker, player: ListenTakePlayer) {
         self.speaker = speaker
@@ -101,7 +103,19 @@ final class LiveListenThrough {
                     if let h = cues.player.start(c, url: cues.url(c.sound.src)) { await h.done() }
                     guard !stopped else { return }
                 }
-                for c in at.under { if let h = cues.player.start(c, url: cues.url(c.sound.src)) { running.append(h) } }
+                // An establishing bed is heard alone first (PLAYS-DESIGN §4.2): it starts, the line and its other sounds wait.
+                let alone = at.under.filter { ($0.sound.establishMs ?? 0) > 0 }
+                for c in alone { if let h = cues.player.start(c, url: cues.url(c.sound.src)) { running.append(h) } }
+                var left = alone.compactMap(\.sound.establishMs).max() ?? 0
+                // In short steps, so a stop is not held up by the wait.
+                while left > 0, !stopped {
+                    await wait(min(left, 100))
+                    left -= 100
+                }
+                guard !stopped else { break }
+                for c in at.under where (c.sound.establishMs ?? 0) <= 0 {
+                    if let h = cues.player.start(c, url: cues.url(c.sound.src)) { running.append(h) }
+                }
             }
             word = nil
             index = i
