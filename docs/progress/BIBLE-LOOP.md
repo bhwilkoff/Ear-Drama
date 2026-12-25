@@ -88,7 +88,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
   looping bed. The Android `calm-prelude` case pins today's behavior and changes. The mix golden does not.
 - **Platforms:** all that record. **Owner ruling:** no.
 
-**B2. Add a script reads the cues people write. Confirmed defect. S.** *State: built 2026-12-25, not yet integrated*
+**B2. Add a script reads the cues people write. Confirmed defect. S.** *State: built, 1.3.19*
 - **A person notices:** pasting a radio script with `FX: DOOR OPENS` or `GRAMS: THEME UP` gives sound
   cues. Today it gives two characters named FX and GRAMS.
 - **Craft:** C12, [writing §1.2](../bible/04-writing-directing.md#12-radio-script-layout-then-and-now).
@@ -104,7 +104,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
   and one cue.
 - **Platforms:** all that record. **Owner ruling:** no.
 
-**B3. Two wrong facts. Confirmed defects. S.** *State: built 2026-12-25, not yet integrated*
+**B3. Two wrong facts. Confirmed defects. S.** *State: built, 1.3.19*
 - **A person notices:** on Android the episode's date reads "Tuesday, May 25, 1943," as it does on the web
   and Apple. The support page stops telling Android users something out of date.
 - **Craft:** C16. A weekday turns a date into a night.
@@ -139,7 +139,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
   take gives too quiet, a normal one and a quiet sound cue give nothing.
 - **Platforms:** all that record, and the class seat. **Owner ruling:** no.
 
-**B5. Distance is something you do. M. After B2.** *State: built, 1.3.19*
+**B5. Distance is something you do. M. After B2.** *State: built, not yet released*
 - **A person notices:** "(off)" and "(within)" in a speech look like a performance cue, not a stray word.
   On my own line the studio adds what to do: "Step back."
 - **Craft:** C1, [voice §1.1](../bible/02-voice.md#11-one-microphone-many-actors).
@@ -159,7 +159,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
   above, "(Without looking up.)" giving nothing, and "off" inside a longer direction giving nothing.
 - **Platforms:** all that record. **Owner ruling:** no. The mix effect is question 1.
 
-**B6. Credits, on the page and in the file. M.** *State: built, 1.3.19*
+**B6. Credits, on the page and in the file. M.** *State: building*
 - **A person notices:** a finished ear drama lists its author, its parts in the order they first speak,
   and who made the sound. A copy sent to a friend shows the title and names in any music player.
 - **Craft:** C15, [writing §1.5](../bible/04-writing-directing.md#15-roles-and-credits).
