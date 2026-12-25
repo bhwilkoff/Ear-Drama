@@ -1083,7 +1083,7 @@ stops the site build; the deploy never ships an empty or partial shelf.
 ### 4.2 Craft words (bible B7)
 
 `catalog/plays/craft-words.json`, edited by hand, bundled by Apple and Android and served at
-`<site>/data/plays/`. `{format: 1, checked, books, passages}`. A book: `key`, `author`, `title`, `year`,
+`<site>/data/plays/`. `{format: 1, checked, books, passages, words, quotes, script}`. A book: `key`, `author`, `title`, `year`,
 `publisher`, `evidence` (`registration`, `registered`, `renewal_search` with `volumes`, `date` and
 `found`, which is null, and the `scan`). A passage: `id`, `book`, `page`, `image` (the page on
 archive.org), `text` (the printed words, exactly), `matches` (the search words it answers). File order
@@ -1102,6 +1102,11 @@ sound, or mic pieces, or its speaker's name (not for `opens` words), with `_` re
 collapsed, ignoring case; never a `say` piece. `wordFor(used, selection)`: the used word whose form
 the selection is, punctuation at its ends ignored. Golden: `catalog/tests/golden/script_words.json`.
 Test: `catalog/tests/test_craft_words.py`.
+
+`quotes` and `script` (bible B15) are read only by the website's `craft/` page. A quote: `id`,
+`section` (`acting`, `sound`, `writing`, `directing`), `book`, `page`, `image`, `text`, admitted as a
+passage is. `script`: a cleared library play's `id`, `title`, `author`, `source`, and the few `lines`
+(`line`, `who`, `text`) the page prints, word for word. Test: `tools/test_craft_page.py`.
 
 ## 5. Query verbs
 

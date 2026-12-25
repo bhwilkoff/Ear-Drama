@@ -59,6 +59,19 @@ def faults(doc):
             out.append(f"{wid}: term, forms, page and text are needed")
         if any(f != f.lower() for f in w.get("forms", [])):
             out.append(f"{wid}: forms are written in lower case, as the matcher compares them")
+    for q in doc.get("quotes", []):
+        qid = q.get("id")
+        if not qid or qid in seen:
+            out.append(f"{qid}: a quotation needs its own id")
+        seen.add(qid)
+        if q.get("book") not in books:
+            out.append(f"{qid}: names no book")
+        if not re.match(r"https://archive\.org/.+/page/n\d+", str(q.get("image", ""))):
+            out.append(f"{qid}: no page image")
+        if q.get("section") not in ("acting", "sound", "writing", "directing"):
+            out.append(f"{qid}: in no section of the craft page")
+        if not (q.get("page") and str(q.get("text", "")).strip()):
+            out.append(f"{qid}: page and text are needed")
     terms = [w.get("term", "") for w in doc.get("words", [])]
     if not terms:
         out.append("no words")
@@ -89,9 +102,23 @@ def main():
     unsourced["words"][0]["book"] = "nowhere"
     if not any("names no book" in f for f in faults(unsourced)):
         bad.append("a word with no book was let through")
+    unplaced = copy.deepcopy(real)
+    unplaced["quotes"][0]["image"] = ""
+    if not any("no page image" in f for f in faults(unplaced)):
+        bad.append("a quotation with no page image was let through")
+    # The script lines the craft page prints are the library's own (checked where the library is built here).
+    script = real.get("script") or {}
+    built = os.path.join(HERE, "..", "out", "plays-library", "scripts", f"{script.get('id')}.json")
+    if os.path.exists(built):
+        lines = {l["id"]: l for l in json.load(open(built, encoding="utf-8"))["scripts"][0]["lines"]}
+        for x in script.get("lines", []):
+            row = lines.get(x["line"]) or {}
+            said = [(row.get("role") if "say" in p else "SOUND", p.get("say", p.get("sound"))) for p in row.get("parts", [])]
+            if (x["who"], x["text"]) not in said:
+                bad.append(f"{x['line']}: the printed words are not the library's")
     for f in bad:
         print("FAIL", f)
-    print(f"craft words: {len(real['passages'])} passages, {len(real['books'])} books, {len(real.get('words', []))} words, {len(bad)} failures")
+    print(f"craft words: {len(real['passages'])} passages, {len(real['books'])} books, {len(real.get('words', []))} words, {len(real.get('quotes', []))} quotations, {len(bad)} failures")
     return 1 if bad else 0
 
 

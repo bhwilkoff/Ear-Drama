@@ -1914,6 +1914,14 @@ web app follows today.
   Delete an account (§4.11).
   They are never featured in the main UI (AGENTS.md "side doors").
 
+- **§4.8a The craft page** (`/craft/`, bible B15) is the one site page that teaches. Every sentence
+  longer than a heading is quoted, word for word, from `catalog/plays/craft-words.json`, with the
+  author, the book, the year, and a link to the page image; the script lines it prints are a cleared
+  library play's. A date row is a date, a name, a source someone opened, and **Hear it** only where the
+  catalog serves that broadcast. The page prints (a button prints the script alone, with a blank
+  numbered form). It is linked from `/schools` and the site pages' footers, never from the apps
+  (owner 2026-09-26, side doors stay quiet). *Check: `tools/test_craft_page.py`.*
+
 - **§4.11a Voices are a section of Library** (Decision 086, amended 2026-11-22;
   owner, 2026-11-22: *"I was talking about the fact that the "library" page shows the "settings" of the app, even without calling it a settings page. I don't think we need a settings page, but we should continue to iterate upon the library page to make it serve all of the given purposes we need."*). There is no Settings
   page, row, sheet, or route: Library is the app's settings home, and each

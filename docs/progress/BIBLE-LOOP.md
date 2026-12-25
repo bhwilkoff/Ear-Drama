@@ -323,7 +323,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
   leaves the rest hidden.
 - **Platforms:** all that record. **Owner ruling:** no.
 
-**B15. A page on the craft, for teachers. M. After B7.** *State: open*
+**B15. A page on the craft, for teachers. M. After B7.** *State: built on bible/b15-b16, not deployed*
 - **A person notices:** eardrama.org has a page to teach from: how radio people acted, made sound, wrote,
   and directed, in their own words; a script layout to print; a dated timeline with links to hear it.
 - **Craft:** C6, C11, and C14; BIBLE §4.2 and §5. `/schools` today holds only the student data addendum.

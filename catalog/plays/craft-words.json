@@ -75,6 +75,59 @@
         "notice": "Copyright, 1946 by the Columbia Broadcasting System, Inc.",
         "scan": "https://archive.org/details/radioalphabet00colurich"
       }
+    },
+    {
+      "key": "crews-1944",
+      "author": "Albert Crews",
+      "title": "Radio Production Directing",
+      "year": 1944,
+      "publisher": "Houghton Mifflin",
+      "evidence": {
+        "registration": "A183170",
+        "registered": "1944-09-21",
+        "renewal_search": {
+          "source": "NYPL cce-renewals, https://github.com/NYPL/cce-renewals",
+          "volumes": [1971, 1972],
+          "searched": "registration number, author, and title",
+          "found": null,
+          "control": "R514776 (a Houghton Mifflin book of 1944) found in the 1971 volume",
+          "date": "2026-12-25"
+        },
+        "notice": "Copyright, 1944, by National Broadcasting Company",
+        "scan": "https://archive.org/details/radioproductiond00crew_0"
+      }
+    },
+    {
+      "key": "crews-1946",
+      "author": "Albert Crews",
+      "title": "Professional Radio Writing",
+      "year": 1946,
+      "publisher": "Houghton Mifflin",
+      "evidence": {
+        "registration": "A8234",
+        "registered": "1946-10-22",
+        "renewal_search": {
+          "source": "NYPL cce-renewals, https://github.com/NYPL/cce-renewals",
+          "volumes": [1973, 1974],
+          "searched": "registration number, author, and title",
+          "found": null,
+          "control": "R563849 (a National Broadcasting Company book of 1946) found in the 1973 volume",
+          "date": "2026-12-25"
+        },
+        "notice": "Copyright, 1946, by National Broadcasting Company",
+        "scan": "https://archive.org/details/professionalradi00crew"
+      }
+    },
+    {
+      "key": "lea-1926",
+      "author": "Gordon Lea",
+      "title": "Radio Drama and How to Write It",
+      "year": 1926,
+      "publisher": "George Allen and Unwin",
+      "evidence": {
+        "notice": "Published in London in 1926 (Open Library record), before 1931, so in the public domain in the US. UK status unknown.",
+        "scan": "https://archive.org/details/dli.ministry.19530"
+      }
     }
   ],
   "passages": [
@@ -331,5 +384,142 @@
       "image": "https://archive.org/details/webstersinternat00port/page/n1584/mode/1up",
       "text": "A representation of some scene by means of persons grouped in the proper manner, placed in appropriate postures, and remaining silent and motionless."
     }
-  ]
+  ],
+  "quotes": [
+    {
+      "id": "breath",
+      "section": "acting",
+      "book": "mcgill-1940",
+      "page": "74",
+      "image": "https://archive.org/details/radiodirecting00mcgirich/page/n93/mode/1up",
+      "text": "If they get started and you sense their discomfort and breathlessness, make them stop, relax, and begin again."
+    },
+    {
+      "id": "off-mike-lines",
+      "section": "acting",
+      "book": "crews-1944",
+      "page": "458",
+      "image": "https://archive.org/details/radioproductiond00crew_0/page/n487/mode/1up",
+      "text": "Some lines may be “off mike,” which may mean that they are said ten feet away from the microphone, but facing into the live side of it."
+    },
+    {
+      "id": "perspective",
+      "section": "acting",
+      "book": "crews-1944",
+      "page": "458",
+      "image": "https://archive.org/details/radioproductiond00crew_0/page/n487/mode/1up",
+      "text": "The whole purpose of perspective is to give the audience a sound picture of the relative position of people and sounds."
+    },
+    {
+      "id": "recognizable",
+      "section": "sound",
+      "book": "mcgill-1940",
+      "page": "39",
+      "image": "https://archive.org/details/radiodirecting00mcgirich/page/n58/mode/1up",
+      "text": "A sound effect should be so instantly recognizable or so rigidly and shrewdly prepared for or flow so naturally and realistically from the text that the listener accepts it without questioning the aesthetic justice of including it in the drama."
+    },
+    {
+      "id": "too-little",
+      "section": "sound",
+      "book": "crews-1944",
+      "page": "136",
+      "image": "https://archive.org/details/radioproductiond00crew_0/page/n161/mode/1up",
+      "text": "It is better to err on the side of using too little rather than too much."
+    },
+    {
+      "id": "garlic",
+      "section": "sound",
+      "book": "crews-1944",
+      "page": "137",
+      "image": "https://archive.org/details/radioproductiond00crew_0/page/n162/mode/1up",
+      "text": "Sound is the garlic in the salad. It gives it spice, it gives it lift, and a certain fresh fillip, but it should not dominate the program."
+    },
+    {
+      "id": "buttercup",
+      "section": "writing",
+      "book": "lea-1926",
+      "page": "41",
+      "image": "https://archive.org/details/dli.ministry.19530/page/n39/mode/1up",
+      "text": "If he wishes to set his play in the heart of a buttercup, the imagination of his hearer will provide the setting."
+    },
+    {
+      "id": "open-on-conflict",
+      "section": "writing",
+      "book": "crews-1946",
+      "page": "254",
+      "image": "https://archive.org/details/professionalradi00crew/page/n269/mode/1up",
+      "text": "It is bad practice to begin a play with exposition. The first job of the dramatist is to interest the audience."
+    },
+    {
+      "id": "six-characters",
+      "section": "writing",
+      "book": "crews-1946",
+      "page": "367",
+      "image": "https://archive.org/details/professionalradi00crew/page/n382/mode/1up",
+      "text": "Remember, an audience has difficulty in keeping track of more than six major characters in any one story sequence."
+    },
+    {
+      "id": "by-name",
+      "section": "writing",
+      "book": "lea-1926",
+      "page": "57",
+      "image": "https://archive.org/details/dli.ministry.19530/page/n55/mode/1up",
+      "text": "The author should arrange from time to time that characters are addressed by name, so that, if the listener’s memory should weaken, it is given opportunities of being refreshed and of correlating voice and character."
+    },
+    {
+      "id": "appearance",
+      "section": "writing",
+      "book": "lea-1926",
+      "page": "56",
+      "image": "https://archive.org/details/dli.ministry.19530/page/n54/mode/1up",
+      "text": "Let each listener endue the voices of the radio-players with the ideal appearance the character suggests to his mind, and let him in his mind clothe the character accordingly."
+    },
+    {
+      "id": "casting",
+      "section": "directing",
+      "book": "mcgill-1940",
+      "page": "80",
+      "image": "https://archive.org/details/radiodirecting00mcgirich/page/n99/mode/1up",
+      "text": "In a well-cast radio drama just enough difference appears in each actor’s voice never to leave the listener in doubt as to which character is talking."
+    },
+    {
+      "id": "quick-gesture",
+      "section": "directing",
+      "book": "mcgill-1940",
+      "page": "195",
+      "image": "https://archive.org/details/radiodirecting00mcgirich/page/n214/mode/1up",
+      "text": "A director should never make a quick gesture at a speaker who is on the air."
+    },
+    {
+      "id": "helpfulness",
+      "section": "directing",
+      "book": "mcgill-1940",
+      "page": "197",
+      "image": "https://archive.org/details/radiodirecting00mcgirich/page/n216/mode/1up",
+      "text": "Suggestions should be offered in a spirit of helpfulness, and if they are given in that manner they are invariably accepted."
+    },
+    {
+      "id": "narrator",
+      "section": "directing",
+      "book": "mcgill-1940",
+      "page": "96",
+      "image": "https://archive.org/details/radiodirecting00mcgirich/page/n115/mode/1up",
+      "text": "It is essential that the narrator’s speeches be clearly differentiated from the rest of the script."
+    }
+  ],
+  "script": {
+    "id": "gut-28051",
+    "title": "Caesar Rodney's Ride",
+    "author": "Henry Fisk Carlton",
+    "source": "https://www.gutenberg.org/ebooks/28051",
+    "lines": [
+      {"line": "L0178", "who": "URIAH", "text": "We got to make et--rain or no rain. I give my word of honor to Mr. McKeen. Git along, boy--tch--tch."},
+      {"line": "L0179", "who": "RODNEY", "text": "It's sprinkling."},
+      {"line": "L0180", "who": "URIAH", "text": "I felt et."},
+      {"line": "L0180", "who": "SOUND", "text": "another peal of thunder closer"},
+      {"line": "L0180", "who": "SOUND", "text": "sound of rain and wind"},
+      {"line": "L0181", "who": "RODNEY", "text": "I guess it's on us."},
+      {"line": "L0182", "who": "URIAH", "text": "Here--draw up yer hoss!"}
+    ]
+  }
 }
