@@ -97,7 +97,7 @@ The common text is in `docs/WEB-DESIGN.md` and `docs/iOS-DESIGN.md`
   Line, and no Record This (Today's Scene is on Home, to hear); Search's results and Surprise show no plays, and Search shows them only as its Plays scope (§4.2; *replaced* 2026-11-26: "Browse, Search, and Surprise show no plays"). Library keeps
   the shared Ear dramas this person is in, to listen to (§4.12): that is
   all "making" means on a TV. **Home opens on what is on the air**: its
-  Decision 105 (owner 2026-12-26): the hero carries no Resume button; under it stands a **Resume** shelf of two wide cards and a **History** card, then the dial (the show under the focused station only) and Start a Show (lengths among its chips). Focus lands on the first Resume card, else Listen Live. Select plays; held Select offers Open Episode and Remove from History. With nothing on the air the hero is this day's first show with Play.
+  Decision 105 (owner 2026-12-26): the hero carries no Resume button; under it stands a **Resume** shelf of two wide cards and a **History** card, then the dial (the show under the focused station only) and Start a Show (lengths among its chips). Focus lands on the first Resume card, else Listen Live. Select plays; held Select offers Open Episode and Remove from History. With nothing on the air the hero is this day's first show with Play. When the Resume shelf stands, the hero's window is 360 pt, not 460, so the hero and the shelf are whole on the first screen.
   *Replaced* (2026-12-26): Continue under the hero and a By Length shelf.
   hero is On the air (tonight's slot on now, else the first genre station
   with a playable slot), with **Listen Live** as the default focus, then
@@ -477,7 +477,7 @@ The only shapes; a new one needs a new rule.
   the shell shows the content and Now Playing is the player. While an
   episode is loaded, every tab's root screen is headed by one Now
   Playing button (`NowPlayingEntry_tvOS`: the word, the title, and the
-  series), its own focus section, one press up from the first row. It is a row of its own above the root, which is clipped at its top edge only, so a scrolled page's chips never slide under it. **Nothing else is clipped** (audit F4, 2026-12-26): shelves run to the screen's edges, a focused control's lift is whole, and Home's board is edge to edge as §3.0 says. With no row and no offline line, not even the top is clipped. It
+  series), its own focus section, one press up from the first row. It is a row of its own above the root, which is clipped at its top edge only, so a scrolled page's chips never slide under it. On Home the row takes the hero's top clearance, and focus on the hero or the Resume shelf keeps the page at its top, so the kicker and the shelf are whole. **Nothing else is clipped** (audit F4, 2026-12-26): shelves run to the screen's edges, a focused control's lift is whole, and Home's board is edge to edge as §3.0 says. With no row and no offline line, not even the top is clipped. It
   opens Now Playing on the episode as it is, never replaying it. Pushed
   screens do not carry it: Menu returns to the root, where it is. (A
   sidebar footer would hold it in one place, but

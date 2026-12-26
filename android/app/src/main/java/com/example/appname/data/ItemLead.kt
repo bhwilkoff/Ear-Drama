@@ -24,7 +24,9 @@ object ItemLead {
      */
     fun hero(art: Artwork?, width: Float, screenHeight: Float, tv: Boolean): Pair<Window, Boolean> {
         if (!tv && width < BESIDE_FROM) return Window(width, heroHeight(width, screenHeight), false) to false
-        val frame = window(art, width, if (tv) TV_HERO_PICTURE else null)
+        var frame = window(art, width, if (tv) TV_HERO_PICTURE else null)
+        // window() caps only a plate; on a TV the label and an upright portrait are held to the same height.
+        if (tv && frame.height > TV_HERO_PICTURE) frame = Window(frame.width * TV_HERO_PICTURE / frame.height, TV_HERO_PICTURE, frame.plate)
         return frame to (width >= BESIDE_FROM && (!frame.plate || cappedPlate(frame, width)))
     }
 

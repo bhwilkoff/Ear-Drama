@@ -184,6 +184,7 @@ private struct ListenScreen_tvOS: View {
     @FocusState private var landing: Landing?
 
     private static let voiceCount = 12
+    private static let firstScreen = "home.first"
 
     /// Where focus lands (H10 part c, tvOS-DESIGN §4.1): Resume's Play, else Listen Live; a screen offline has neither,
     /// so it is the hero's first button that is left.
@@ -234,15 +235,17 @@ private struct ListenScreen_tvOS: View {
             if catalog.state == .unavailable {
                 CatalogUnavailableView()
             } else if loaded || onAir != nil || !continuingShown.isEmpty || !shelves.start.isEmpty {
+                ScrollViewReader { scroll in
                 ScrollView(.vertical) {
                     LazyVStack(alignment: .leading, spacing: TV.rowGap) {
                         let rows = rows
                         // The first screen is the hero and one row, whole: what follows starts below the glass.
-                        VStack(alignment: .leading, spacing: TV.rowGap) {
+                        VStack(alignment: .leading, spacing: resume.isEmpty ? TV.rowGap : Spacing.s6) {
                             hero
                             if resume.isEmpty { dial } else { resumeShelf }
                         }
                         .frame(minHeight: 1020, alignment: .top)
+                        .id(Self.firstScreen)
                         if !resume.isEmpty { dial }
                         HomeChipShelf_tvOS(title: "Start a show", chips: rows.start)
                         TodaysScene_tvOS()
@@ -260,6 +263,11 @@ private struct ListenScreen_tvOS: View {
                     .padding(.bottom, 60)
                 }
                 .defaultFocus($landing, landingTarget)
+                // The hero and Resume are one screen: the focus scroll alone slid the kicker under the Now Playing row.
+                .onChange(of: landing) { _, to in
+                    if to != nil { withAnimation { scroll.scrollTo(Self.firstScreen, anchor: .top) } }
+                }
+                }
             } else {
                 ProgressView()
             }
@@ -322,7 +330,10 @@ private struct ListenScreen_tvOS: View {
                    subtitle: HomeShows.heroTitle(on.episode.title, id: on.episode.id),
                    facts: [on.minutesInText(now)],
                    genre: onAirSeries?.genre, art: onAirSeries?.windowArt, pictureName: on.episode.series,
-                   years: onAirSeries?.yearCounts, clearance: TV.rootClearance, label: label) {
+                   // With an episode loaded the Now Playing row heads Home (§5.4) and takes the clearance's place.
+                   years: onAirSeries?.yearCounts, clearance: player.item == nil ? TV.rootClearance : 0, label: label,
+                   pictureHeight: resume.isEmpty ? TV.heroPicture : TV.heroPictureOverShelf,
+                   bottom: resume.isEmpty ? 56 : Spacing.s6) {
                 if catalog.isOnline {
                     Button {
                         if listening {

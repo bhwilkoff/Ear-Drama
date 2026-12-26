@@ -89,6 +89,9 @@ class ItemLeadTest {
         val (tv, tvBeside) = ItemLead.hero(pic("w", 1600, 800), 960f, 540f, tv = true)
         assertTrue("the hero's window leaves the Resume row on the screen", tv.height <= 208f + 0.01f)
         assertTrue("a capped plate stands beside the words", tvBeside)
+        // The label and an upright portrait obey the same cap: a 320 dp disc pushed the Resume row off a TV's first screen.
+        assertTrue("a label is capped on a TV", ItemLead.hero(null, 960f, 540f, tv = true).first.height <= 208f + 0.01f)
+        assertTrue("a portrait is capped on a TV", ItemLead.hero(pic("p", 810, 1000), 960f, 540f, tv = true).first.height <= 208f + 0.01f)
         val (phone, phoneBeside) = ItemLead.hero(pic("w", 1600, 800), 390f, 800f, tv = false)
         assertEquals("a phone takes a full width window that leaves room for Resume, not the TV's cap", ItemLead.Window(390f, 195f, false), phone)
         assertTrue("a phone's window stays over the words", !phoneBeside)

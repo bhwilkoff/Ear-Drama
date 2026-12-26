@@ -237,6 +237,8 @@ fun PlayerSheet(
             Box(Modifier.padding(Spacing.S6.dp)) { Text("Nothing is playing.") }
             return@ModalBottomSheet
         }
+        // The sheet is a screen of its own: without this, the keys that led here stop Play from taking the D-pad.
+        LaunchedEffect(Unit) { com.example.appname.ui.TvFocusClock.screenOpened() }
         val playerScroll = rememberScrollState()
         // Captions (§4.7a): a TV's, off by default and remembered; offered only once the times were read.
         val captionUrl = (broadcast as? Loadable.Ready)?.value?.takeIf { it.episode.id == episode.id }?.transcriptUrl

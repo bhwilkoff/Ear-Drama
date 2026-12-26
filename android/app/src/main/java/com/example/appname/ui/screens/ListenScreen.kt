@@ -1,5 +1,11 @@
 package com.example.appname.ui.screens
 
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -177,6 +183,7 @@ fun ListenScreen(
     else if (resume.isNotEmpty()) ClaimTvFocus(resumeFocus, resume.first().episode.id)
     else if (liveShown == true) ClaimTvFocus(liveFocus, true)
     val listState = rememberLazyListState()
+    val heroScope = rememberCoroutineScope()
     Scaffold(
         topBar = {
             // A TV Home has no title bar (§4.1); it returns only when there is no hero to hold Surprise.
@@ -188,6 +195,7 @@ fun ListenScreen(
             )
         },
     ) { padding ->
+        StillWhenInView(television) {
         LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = padding) {
             item(key = "live") {
                 OnAirBlock(
@@ -195,6 +203,8 @@ fun ListenScreen(
                     onSettled = { liveShown = it }, onHero = { heroKey = it },
                     reserved = heroDp.dp, onHeight = { heroDp = it },
                     onSurprise = onSurprise.takeIf { television },
+                    // Going back up to the hero shows all of it, not only the button that took focus.
+                    onHeroFocus = { if (it && television) heroScope.launch { listState.animateScrollToItem(0) } },
                 ) {
                     if (resume.isNotEmpty()) {
                         HomeResumeRow(
@@ -271,6 +281,7 @@ fun ListenScreen(
             }
             if (!madeLeads) item(key = "made") { NewEarDramas(onOpen = onOpenDrama, onAll = onDramas) }
         }
+        }
     }
 }
 
@@ -283,4 +294,21 @@ private fun RecordAPlayHome(onOpenScript: (String) -> Unit, onOpenProduction: (S
         TodaysScene(onOpenScript, onRead, onOpenStudio, heading = { SectionHeader("Record a play") }, wide = true)
         OpenPartsRows(onOpenProduction)
     }
+}
+
+/**
+ * A TV's usual scroll lifts the focused item to 30 percent down, which on launch took the hero off the screen as Resume
+ * claimed focus. Here nothing moves while the focused item is already whole on the screen.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun StillWhenInView(tv: Boolean, content: @Composable () -> Unit) {
+    val usual = LocalBringIntoViewSpec.current
+    val still = remember(usual) {
+        object : BringIntoViewSpec {
+            override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float =
+                if (offset >= 0 && offset + size <= containerSize) 0f else usual.calculateScrollDistance(offset, size, containerSize)
+        }
+    }
+    if (tv) CompositionLocalProvider(LocalBringIntoViewSpec provides still, content = content) else content()
 }

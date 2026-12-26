@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -74,7 +75,7 @@ fun HomeResumeRow(
     val television = LocalIsTelevision.current
     SectionHeading("Resume") { TextLink("History", onClick = onHistory) }
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = Spacing.S4.dp),
+        Modifier.fillMaxWidth().padding(start = Spacing.S4.dp, end = Spacing.S4.dp, bottom = Spacing.S4.dp),
         horizontalArrangement = Arrangement.spacedBy(Spacing.S4.dp),
     ) {
         cards.forEachIndexed { index, card ->
@@ -83,7 +84,7 @@ fun HomeResumeRow(
                 .then(if (id == returnTo) Modifier.focusRequester(returnFocus) else Modifier)
                 .tvRemember(screen, id)
             val size = if (television) Modifier.width(376.dp).height(142.dp) else Modifier.weight(1f)
-            ResumeTile(card, onPlay, onOpenEpisode, size, focus)
+            ResumeTile(card, onPlay, onOpenEpisode, size, focus, titleLines = if (cards.size > 1) 2 else 1)
         }
         // One card on a wide screen keeps one column's width.
         if (!television && cards.size == 1 && isWide()) Box(Modifier.weight(1f))
@@ -105,6 +106,8 @@ private fun ResumeTile(
     onOpenEpisode: (String) -> Unit,
     modifier: Modifier,
     focus: Modifier,
+    /** Two cards side by side hold two title lines each, so they stand the same height. */
+    titleLines: Int,
 ) {
     val episode = card.episode
     val television = LocalIsTelevision.current
@@ -119,7 +122,7 @@ private fun ResumeTile(
         Surface(
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             shape = MaterialTheme.shapes.medium,
-            modifier = Modifier.fillMaxWidth().then(focus).tvFocusMark()
+            modifier = (if (television) Modifier.fillMaxSize() else Modifier.fillMaxWidth()).then(focus).tvFocusMark()
                 .combinedClickable(onClickLabel = "Resume", onClick = { onPlay(episode) }, onLongClick = { menu = true })
                 .semantics { contentDescription = say },
         ) {
@@ -133,7 +136,7 @@ private fun ResumeTile(
                     )
                     // On a phone the title opens the episode; the rest of the card plays. A TV opens it from the menu.
                     Text(
-                        title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        title, style = MaterialTheme.typography.titleMedium, minLines = titleLines, maxLines = 2, overflow = TextOverflow.Ellipsis,
                         modifier = if (television) Modifier else Modifier.clickable(onClickLabel = "Open episode") { onOpenEpisode(episode.id) },
                     )
                     card.progress?.let {

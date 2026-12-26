@@ -10,6 +10,7 @@ enum TV {
     static let wideCard = CGSize(width: 640, height: 236)
     static let dateCard = CGSize(width: 420, height: 236)
     static let heroPicture: CGFloat = 460
+    static let heroPictureOverShelf: CGFloat = 360
     /// The period radio in Now Playing's art area (RADIOS-DESIGN §10.3).
     static let radioHeight: CGFloat = 560
     /// A tab root's hero starts under the tab bar's pill.
@@ -92,6 +93,10 @@ struct TVHero<Actions: View>: View {
     var clearance: CGFloat = 0
     /// What the window's label draws when there is no picture: the show's run and network, the evening's year ticked.
     var label: LabelItem? = nil
+    /// The window's height. Home draws it shorter when a Resume shelf stands under the hero (Decision 105).
+    var pictureHeight: CGFloat = TV.heroPicture
+    /// Board under the words; Home draws less of it over a Resume shelf.
+    var bottom: CGFloat = 56
     /// Drawn in the picture's place, at its own frame (Now Playing's period radio, RADIOS-DESIGN §10.3).
     var replacement: AnyView? = nil
     @ViewBuilder let actions: () -> Actions
@@ -103,8 +108,8 @@ struct TVHero<Actions: View>: View {
     private var plateWidth: CGFloat { 760 }
 
     var body: some View {
-        let picture = shown.map { $0.fitted(in: CGSize(width: plateWidth, height: TV.heroPicture)) }
-        let window = picture ?? CGSize(width: TV.heroPicture, height: TV.heroPicture)
+        let picture = shown.map { $0.fitted(in: CGSize(width: plateWidth, height: pictureHeight)) }
+        let window = picture ?? CGSize(width: pictureHeight, height: pictureHeight)
         HStack(alignment: .center, spacing: 64) {
             VStack(alignment: .leading, spacing: Spacing.s6) {
                 words.foregroundStyle(Color.onBoard(genre))
@@ -125,7 +130,7 @@ struct TVHero<Actions: View>: View {
                 if let shown, let picture {
                     TVHeroPicture(art: shown, size: picture) { failed = true }
                 } else {
-                    PictureWindow(art: nil, name: pictureName ?? title, genre: genre, side: TV.heroPicture, round: round, label: label)
+                    PictureWindow(art: nil, name: pictureName ?? title, genre: genre, side: pictureHeight, round: round, label: label)
                 }
             }
             .frame(width: window.width, height: window.height, alignment: .trailing)
@@ -133,7 +138,7 @@ struct TVHero<Actions: View>: View {
             }
         }
         .padding(.top, clearance)
-        .padding(.bottom, 56)
+        .padding(.bottom, bottom)
         .background { Color.board(genre).padding(.horizontal, -200).padding(.top, -400) }
     }
 

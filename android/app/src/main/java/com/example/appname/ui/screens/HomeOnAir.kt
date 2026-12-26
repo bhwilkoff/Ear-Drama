@@ -114,12 +114,14 @@ fun OnAirHero(
         // none, a failed load or one under the size floor. Google TV Home drew a wide photo small inside a square window.
         var failed by remember(series?.windowArt) { mutableStateOf(false) }
         val shown = if (failed) null else ItemLead.shown(series?.windowArt)
+        val television = LocalContext.current.isTelevision()
         val screenHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }.value
-        val (frame, beside) = ItemLead.hero(shown, maxWidth.value, screenHeight, LocalContext.current.isTelevision())
+        val (frame, beside) = ItemLead.hero(shown, maxWidth.value, screenHeight, television)
         val open = Modifier.clickable(onClickLabel = "Open episode") { onOpenEpisode(episode.id) }
         // Beside the words the window keeps the picture's shape; on a phone it is a square, cropped toward the face.
         val window = @Composable {
-            Box(Modifier.tvFocusMark().then(open)) {
+            // Not a TV focus stop: its ring is cut off at the card's edges, and the name under it opens the same page.
+            Box(if (television) Modifier else open) {
                 if (!beside && shown != null) {
                     PictureWindow(shown, name, genre, Modifier.size(frame.width.dp, frame.height.dp), label = label)
                 } else {

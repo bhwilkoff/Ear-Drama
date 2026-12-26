@@ -1,5 +1,6 @@
 package com.example.appname.ui.screens
 
+import androidx.compose.ui.focus.onFocusChanged
 import com.example.appname.ui.tvRemember
 import com.example.appname.plays.PlayLibraryFeed
 import com.example.appname.plays.SharedPlays
@@ -147,6 +148,7 @@ fun OnAirBlock(
     reserved: Dp = 0.dp,
     onHeight: (Int) -> Unit = {},
     onSurprise: (() -> Unit)? = null,
+    onHeroFocus: (Boolean) -> Unit = {},
     /** What stands between the hero and the dial (Resume); drawn whether or not anything is on. */
     between: @Composable () -> Unit = {},
 ) {
@@ -195,37 +197,36 @@ fun OnAirBlock(
         }.also { if (it is LiveLoad.Ready) ScreenMemo.put(LIVE_MEMO, it) }
     }
     val state = load
-    if (state !is LiveLoad.Ready) Column {
-        LiveWaiting(state is LiveLoad.Failed, online, reserved) { attempt += 1 }
-        between()
-    }
     val on = (state as? LiveLoad.Ready)?.let { HomeLive.now(it.evening, it.stations, now) }
     val loading = state is LiveLoad.Loading
     LaunchedEffect(loading, on != null) { if (!loading) onSettled(on != null) }
     val failed = state is LiveLoad.Failed
     LaunchedEffect(failed) { if (failed) haptics(Haptic.Error) }
-    if (state is LiveLoad.Ready) {
-        val density = LocalDensity.current
-        val liveDay by container.live.day.collectAsState()
-        val liveStation by container.live.station.collectAsState()
-        val stations = (state as LiveLoad.Ready).stations
-        val heroKey = on?.slot?.playableEpisode?.id?.substringBefore('|')
-        LaunchedEffect(heroKey) { onHero(heroKey) }
-        val series by rememberCatalogQuery(heroKey) { db -> heroKey?.let { db.series(it) } }
-        fun tune(live: HomeLive) {
-            val tuned = live.station?.let { liveStation == it.genre } ?: (liveDay == live.evening?.day)
-            when {
-                tuned -> container.live.pauseAndStop()
-                live.station != null -> scope.launch {
-                    val slots = StationClock.ahead(live.station.slots, Instant.now())
-                    val details = StationClock.details(slots, container.catalog.awaitDb())
-                    container.live.tuneIn(live.station, slots, details)
-                }
-                else -> container.live.tuneIn(live.evening!!)
+    val density = LocalDensity.current
+    val liveDay by container.live.day.collectAsState()
+    val liveStation by container.live.station.collectAsState()
+    val stations = (state as? LiveLoad.Ready)?.stations.orEmpty()
+    val heroKey = on?.slot?.playableEpisode?.id?.substringBefore('|')
+    LaunchedEffect(heroKey, state is LiveLoad.Ready) { if (state is LiveLoad.Ready) onHero(heroKey) }
+    val series by rememberCatalogQuery(heroKey) { db -> heroKey?.let { db.series(it) } }
+    fun tune(live: HomeLive) {
+        val tuned = live.station?.let { liveStation == it.genre } ?: (liveDay == live.evening?.day)
+        when {
+            tuned -> container.live.pauseAndStop()
+            live.station != null -> scope.launch {
+                val slots = StationClock.ahead(live.station.slots, Instant.now())
+                val details = StationClock.details(slots, container.catalog.awaitDb())
+                container.live.tuneIn(live.station, slots, details)
             }
+            else -> container.live.tuneIn(live.evening!!)
         }
-        Column(Modifier.onSizeChanged { onHeight(with(density) { it.height.toDp().value.toInt() }) }) {
-            if (on != null) {
+    }
+    // between() has one call site: if it moved when the hero arrived, a TV's focused Resume card would be thrown away.
+    Column {
+        if (state !is LiveLoad.Ready) {
+            LiveWaiting(state is LiveLoad.Failed, online, reserved) { attempt += 1 }
+        } else if (on != null) {
+            Column(Modifier.onSizeChanged { onHeight(with(density) { it.height.toDp().value.toInt() }) }.onFocusChanged { onHeroFocus(it.hasFocus) }) {
                 OnAirHero(
                     on, now, (series as? Loadable.Ready)?.value,
                     tuned = on.station?.let { liveStation == it.genre } ?: (liveDay == on.evening?.day),
@@ -236,10 +237,10 @@ fun OnAirBlock(
                     onSurprise = onSurprise,
                 )
             }
-            between()
-            val entries = remember(stations, now) { DialEntry.entries(stations, now) }
-            if (entries.isNotEmpty()) HomeDial(entries, liveStation, onTune = { e -> e.on?.let(::tune) })
         }
+        between()
+        val entries = remember(stations, now) { DialEntry.entries(stations, now) }
+        if (entries.isNotEmpty()) HomeDial(entries, liveStation, onTune = { e -> e.on?.let(::tune) })
     }
 }
 
