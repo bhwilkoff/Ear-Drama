@@ -317,6 +317,19 @@ struct ScriptReadingTests {
                 && !ScriptReading.spaceBetween("(", "x") && !ScriptReading.spaceBetween("a", ", b"))
     }
 
+    // MARK: The studio pane
+
+    // MEASURES (design): on the open Duo the studio takes a column and the script stays the wider side
+    // IF RED (2): hold the merge; the recording pane would crowd the script again
+    // EXPECTS: docs/PLAYS-DESIGN.md "The pane is 360 wide (340 to 380), never a share of the"
+    // SEEN RED: apple/Core/Plays/ScriptReading.swift: `static let paneWidth: CGFloat = 360` -> `static let paneWidth: CGFloat = 434`
+    @Test func thePaneIsAColumnAndTheScriptKeepsTheRest() throws {
+        #expect(ReaderMath.requestedPane(foldActive: true) == nil, "folded: the two sides meet at the fold")
+        let pane = try #require(ReaderMath.requestedPane(foldActive: false))
+        #expect(pane == 360 && ReaderMath.paneRange.contains(pane))
+        #expect(867 - pane >= 500, "on the open Duo beside the strip the script is the wider side")
+    }
+
     // MARK: Pagination
 
     @Test func paginatingARealScriptAtTwoSizesKeepsEveryLineAndTheLineAtThePageTop() throws {

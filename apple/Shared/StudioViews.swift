@@ -490,7 +490,8 @@ struct StudioGate: View {
         Button {
             Task { await model.begin(player: player) }
         } label: {
-            Label("Start Recording", systemImage: "mic").frame(maxWidth: 320)
+            // 343 and the style's 16 a side: the row's own edges, at most 375 wide (iOS-DESIGN §3.6d).
+            Label("Start Recording", systemImage: "mic").frame(maxWidth: 375 - 2 * Spacing.s4)
         }
         .buttonStyle(.play(.record))
         .accessibilityIdentifier("studio-start")
@@ -806,6 +807,104 @@ private struct RecordControl: View {
     }
 }
 
+#if os(iOS)
+/// APP_PANE_DIAG=1: the studio pane's measured numbers, one line whenever they change.
+final class PaneProbe {
+    var reader: CGFloat = 0
+    var fold = false
+    var pane = CGRect.zero
+    var safe = EdgeInsets()
+    var card = CGRect.zero
+    var compact = false
+    private var last = ""
+
+    func report() {
+        guard pane.width > 0, card.width > 0 else { return }
+        let n = { (x: CGFloat) in String(Int(x.rounded())) }
+        let line = "[pane] reader=\(n(reader)) pane=\(n(pane.width)) class=\(compact ? "compact" : "regular") "
+            + "safe=\(n(safe.top)),\(n(safe.leading)),\(n(safe.bottom)),\(n(safe.trailing)) "
+            + "cardLead=\(n(card.minX - pane.minX)) cardTrail=\(n(pane.maxX - card.maxX)) cardTop=\(n(card.minY - pane.minY)) fold=\(fold)"
+        guard line != last else { return }
+        last = line
+        print(line)
+        fflush(stdout)
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var paneProbe: PaneProbe?
+}
+
+/// Measures the pane and hands the probe down to the panel's first card; nothing without the door.
+struct PaneDiag: ViewModifier {
+    let reader: CGFloat
+    let fold: Bool
+    @State private var probe = LaunchDoors.current.paneDiag ? PaneProbe() : nil
+
+    func body(content: Content) -> some View {
+        if let probe {
+            content
+                .environment(\.paneProbe, probe)
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
+                    probe.pane = $0; probe.reader = reader; probe.fold = fold; probe.report()
+                }
+                .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { probe.safe = $0; probe.report() }
+                .onChange(of: reader) { probe.reader = reader; probe.report() }
+                .onChange(of: fold) { probe.fold = fold; probe.report() }
+        } else {
+            content
+        }
+    }
+}
+
+/// The first card's own background, measured when the probe is on.
+private struct ProbeCard: ViewModifier {
+    @Environment(\.paneProbe) private var probe
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    func body(content: Content) -> some View {
+        if let probe {
+            content.listRowBackground(Color(uiColor: .secondarySystemGroupedBackground)
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
+                    probe.card = $0; probe.compact = sizeClass == .compact; probe.report()
+                })
+        } else {
+            content
+        }
+    }
+}
+
+/// The page's margins for the studio's sheet; the pane and the inspector keep their own edges.
+struct PanelMargins: ViewModifier {
+    let full: Bool
+
+    func body(content: Content) -> some View {
+        if full { content } else { content.pageMargins() }
+    }
+}
+
+/// The studio pane's column (PLAYS-DESIGN §2.9 rule 7a): cards 16 from both edges, the first 16 under the safe area,
+/// no title bar. The 16 is padding, so it depends on neither the size class nor the List's own margins.
+struct PaneColumn: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .contentMargins(.horizontal, 0, for: .scrollContent)
+            .contentMargins(.top, Spacing.s4, for: .scrollContent)
+            .padding(.horizontal, Spacing.s4)
+            .scrollContentBackground(.hidden)
+            .background(Color(uiColor: .systemGroupedBackground))
+            .toolbarVisibility(.hidden, for: .navigationBar)
+    }
+}
+#endif
+
+/// A cast row with a 44 pt voice menu is 52 pt, like the row without one.
+private struct CastRowInsets: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) { content.listRowInsets(.vertical, Spacing.s1) } else { content }
+    }
+}
+
 // MARK: - The panel (the sheet, the pane, the inspector)
 
 /// Takes for the current line, the cast, Listen From Here, Delete Unused Takes, and the keys. `full` (the pane and the inspector) adds the mode, status and transport, since there is no dock there.
@@ -832,11 +931,16 @@ struct StudioPanel: View {
         return List {
             Section {
                 HStack(alignment: .firstTextBaseline) {
+                    // The pane has no title bar (§2.9 rule 7a): this is its heading.
                     Text(verbatim: model.part.title).font(TypeRamp.sectionHeader).foregroundStyle(model.hue)
+                        .accessibilityAddTraits(.isHeader)
                     Spacer()
-                    Text(verbatim: "\(studio.kept) of \(studio.mine.count)").font(TypeRamp.tabular).foregroundStyle(Color.brandTextMuted)
+                    Text(verbatim: "\(studio.kept) of \(studio.mine.count) recorded").font(TypeRamp.tabular).foregroundStyle(Color.brandTextMuted)
                 }
                 .accessibilityElement(children: .combine)
+                #if os(iOS)
+                .modifier(ProbeCard())
+                #endif
                 if full {
                     VStack(spacing: Spacing.s2) { StudioControls(model: model, compact: false) }
                         .listRowSeparator(.hidden)
@@ -854,6 +958,7 @@ struct StudioPanel: View {
                             chip(part.id)
                         }
                     }
+                    .modifier(CastRowInsets())
                 }
             }
             Section {
@@ -921,7 +1026,8 @@ struct StudioPanel: View {
         #if os(iOS)
         .listStyle(.insetGrouped)
         // Beside the script at regular width the panel's cards began flush against the reader (iOS-DESIGN §3.6a).
-        .pageMargins()
+        // The pane sets its own 16 pt (PaneColumn); the sheet keeps the page's margins.
+        .modifier(PanelMargins(full: full))
         .navigationTitle("Studio")
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(item: $picking) { part in VoicePickerScreen(model: voices, script: model.script, part: part) }
@@ -958,7 +1064,7 @@ struct StudioPanel: View {
                     }
                 }
             }
-        } else if let line = model.studio.current {
+        } else if let line = model.studio.current, model.started || !model.studio.takes(line).isEmpty {
             let takes = model.studio.takes(line)
             Section {
                 ForEach(Array(takes.enumerated()), id: \.element.id) { n, take in
@@ -978,9 +1084,9 @@ struct StudioPanel: View {
 
     @ViewBuilder private func chip(_ part: PartID) -> some View {
         #if os(iOS)
-        VoiceChip(model: voices, part: part) { picking = part }
+        VoiceChip(model: voices, part: part, brief: true) { picking = part }
         #else
-        VoiceChip(model: voices, script: model.script, part: part)
+        VoiceChip(model: voices, script: model.script, part: part, brief: true)
         #endif
     }
 
@@ -1117,6 +1223,27 @@ struct StudioFinished: Equatable {
     let id: String
     let action: @MainActor () -> Void
     static func == (a: StudioFinished, b: StudioFinished) -> Bool { a.id == b.id }
+}
+
+/// Whether the open Duo is partly folded (an active `.division` region, iOS 27.1); false everywhere else.
+struct FoldWatch: ViewModifier {
+    @Binding var active: Bool
+
+    func body(content: Content) -> some View {
+        #if os(iOS) && compiler(>=6.4)
+        content.background {
+            GeometryReader { proxy in
+                if #available(iOS 27.1, *) {
+                    Color.clear.onChange(of: proxy.reservedRegions(kind: .division).contains(where: \.isActive), initial: true) {
+                        _, now in active = now
+                    }
+                }
+            }
+        }
+        #else
+        content
+        #endif
+    }
 }
 
 /// Keeps the studio's controls off the open Duo's fold (`reservedRegions(kind: .division)`, iOS 27.1): the view is

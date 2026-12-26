@@ -616,6 +616,13 @@ nonisolated enum ReaderMath {
         return compactHeight ? .side : .below
     }
 
+    /// The studio pane's column (points; PLAYS-DESIGN §2.9 rule 7a).
+    static let paneWidth: CGFloat = 360
+    static let paneRange: ClosedRange<CGFloat> = 340...380
+
+    /// The width to ask for; nil while the screen is partly folded, so the system splits at the fold.
+    static func requestedPane(foldActive: Bool) -> CGFloat? { foldActive ? nil : paneWidth }
+
     /// The side dock's width (points).
     static let sideDockWidth: CGFloat = 320
 

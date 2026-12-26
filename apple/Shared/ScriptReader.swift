@@ -796,6 +796,8 @@ private struct ReaderScreen: View {
     /// The reader holds 860 pt: the studio stands beside the script (§2.9 rule 7), measured, never the idiom.
     @State private var wide = false
     @State private var width: CGFloat = 0
+    /// The open Duo partly folded: the two sides meet at the fold, so no pane width is asked for (§2.9 rule 7a).
+    @State private var foldActive = false
 
     var body: some View {
         #if os(macOS)
@@ -854,16 +856,21 @@ private struct ReaderScreen: View {
     /// at all in the arrangement (device pass 2026-12-20).
     @ViewBuilder private var arranged: some View {
         if let studio, wide {
-            #if compiler(>=6.4)
-            if #available(iOS 27.1, *), UIDevice.current.userInterfaceIdiom != .pad {
-                ArrangementView { reader } secondary: { pane(studio) }
-                    .arrangementViewStyle(.split.axes(.horizontal))
-            } else {
+            Group {
+                #if compiler(>=6.4)
+                if #available(iOS 27.1, *), UIDevice.current.userInterfaceIdiom != .pad,
+                   ReaderMath.requestedPane(foldActive: foldActive) == nil {
+                    // Only while folded: unsized, the arrangement gave the pane half of the flat Duo (433 of 867).
+                    ArrangementView { reader } secondary: { pane(studio) }
+                        .arrangementViewStyle(.split.axes(.horizontal))
+                } else {
+                    sideBySide(studio)
+                }
+                #else
                 sideBySide(studio)
+                #endif
             }
-            #else
-            sideBySide(studio)
-            #endif
+            .modifier(FoldWatch(active: $foldActive))
         } else if let studio, place == .side {
             HStack(spacing: 0) {
                 reader
@@ -881,12 +888,13 @@ private struct ReaderScreen: View {
         HStack(spacing: 0) {
             reader
             Divider()
-            pane(studio).frame(width: 360)
+            pane(studio).frame(width: ReaderMath.paneWidth)
         }
     }
 
     private func pane(_ studio: StudioModel) -> some View {
-        NavigationStack { StudioPanel(model: studio, voices: model.voices, full: true) }
+        NavigationStack { StudioPanel(model: studio, voices: model.voices, full: true).modifier(PaneColumn()) }
+            .modifier(PaneDiag(reader: width, fold: foldActive))
             .modifier(AvoidsFold())
     }
     #endif
@@ -1045,6 +1053,12 @@ private struct ReaderScreen: View {
                 } label: { Label("More", systemImage: "ellipsis.circle") }
                     .accessibilityIdentifier("reader-more")
             }
+            // Beside the pane there is no bar under the script, so the Duo moves this into its strip (rule 7a).
+            if place == .pane {
+                Toggle(isOn: $model.hide) { Label("Hide My Lines", systemImage: "eye.slash") }
+                    .toggleStyle(.button)
+                    .accessibilityIdentifier("reader-hide")
+            }
             if ReaderModel.canDrawInk, model.prefs.layout == .pages {
                 Toggle(isOn: $model.inkMode) { Label("Ink", systemImage: "pencil.tip") }
                     .toggleStyle(.button)
@@ -1094,7 +1108,26 @@ private struct ReaderScreen: View {
 
     /// In the studio the bar keeps Hide My Lines and the page count; the dock is the transport, and the Studio button
     /// opens the sheet (on a phone the review hides both so its three buttons fit at 320 pt).
-    private func studioBar(_ studio: StudioModel) -> some View {
+    @ViewBuilder private func studioBar(_ studio: StudioModel) -> some View {
+        #if os(iOS)
+        if place == .pane { folio } else { studioStrip(studio) }
+        #else
+        studioStrip(studio)
+        #endif
+    }
+
+    /// The page count at the foot, on the page's own ground (PLAYS-DESIGN §2.9 rule 7a).
+    private var folio: some View {
+        Text(verbatim: model.pageLabel)
+            .lineLimit(1)
+            .font(TypeRamp.caption.monospacedDigit())
+            .foregroundStyle(Color.brandTextMuted)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, Spacing.s1)
+            .accessibilityIdentifier("reader-page-label")
+    }
+
+    private func studioStrip(_ studio: StudioModel) -> some View {
         HStack(spacing: Spacing.s3) {
             Toggle(isOn: $model.hide) { Label("Hide My Lines", systemImage: "eye.slash") }
                 .toggleStyle(.button)

@@ -112,6 +112,9 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.geometry.Size
@@ -1355,7 +1358,9 @@ private fun DrawScope.drawSlice(
             for (l in first..lastLine) {
                 if (l < from) continue
                 val left = if (l == first) layout.getBoundingBox(cue.first).left else layout.getLineLeft(l)
-                val right = if (l == lastLine) layout.getBoundingBox(cue.last).right else layout.getLineRight(l)
+                // Never under the space that ends a wrapped line.
+                val end = minOf(cue.last, layout.getLineEnd(l, visibleEnd = true) - 1)
+                val right = layout.getBoundingBox(end.coerceAtLeast(cue.first)).right
                 drawRect(
                     blk.cueHue ?: tone,
                     Offset(x0 + left, shift + layout.getLineBaseline(l) + ink.bodyPx * 0.14f),
@@ -1476,11 +1481,25 @@ private fun PageView(
                 drawText(it, topLeft = Offset(x, (headPx - it.size.height) / 2))
             }
             translate(top = headPx) {
+                // The studio's current line: its tint and its outline are one box (PLAYS-DESIGN §2.9 rule 2).
+                val current = studio?.current?.let { at -> segs.filter { flow.blocks[it.block].let { b -> b.owner == at && studio.mineBlk(b) } } }.orEmpty()
+                val boxMargin = 6.dp.toPx()
+                val boxAt = Offset(2.dp.toPx(), (current.firstOrNull()?.top ?: 0f) - ink.pad - boxMargin)
+                val boxSize = Size(size.width - 4.dp.toPx(), (current.lastOrNull()?.bottom ?: 0f) + ink.pad + boxMargin - boxAt.y)
+                val boxTinted = current.map { flow.blocks[it.block] }.firstOrNull { mine.has(it) && it.kind != Kind.Heading }
+                if (boxTinted != null) {
+                    val tone = boxTinted.hue ?: ink.accent
+                    val box = Path().apply { addRoundRect(RoundRect(Rect(boxAt, boxSize), CornerRadius(8.dp.toPx()))) }
+                    clipPath(box) {
+                        drawRect(tone.copy(alpha = 0.09f), boxAt, boxSize)
+                        drawRect(tone, boxAt, Size(boxAt.x + ink.ruleWidth, boxSize.height))
+                    }
+                }
                 segs.forEachIndexed { s, seg ->
                     val b = flow.blocks[seg.block]
                     drawSlice(
                         layouts[s], b, seg.from, seg.top, seg.bottom, ink,
-                        tint = mine.has(b) && b.kind != Kind.Heading,
+                        tint = mine.has(b) && b.kind != Kind.Heading && seg !in current,
                         hidden = hideable(b, mine, hiding, peeked), flash = b.owner == flash,
                         underline = mine.role != null && b.cueRole == mine.role,
                         lit = mine.lit == b.owner && b.kind != Kind.Heading,
@@ -1491,22 +1510,16 @@ private fun PageView(
                     )
                     if (seg.from == 0 && seg.block in flow.numberAt) drawNumber(ink, flow.firstNumber + b.owner, layouts[s].text, seg.top)
                 }
-                if (studio?.current != null) {
-                    val current = segs.filter { flow.blocks[it.block].let { b -> b.owner == studio.current && studio.mineBlk(b) } }
-                    if (current.isNotEmpty()) {
-                        val margin = 6.dp.toPx()
-                        val top = current.first().top - ink.pad - margin
-                        val bottom = current.last().bottom + ink.pad + margin
-                        val stroke = when (studio.outline) {
-                            StudioOutline.Ink -> Stroke(1.5.dp.toPx())
-                            StudioOutline.Armed -> Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())))
-                            StudioOutline.Recording -> Stroke(2.5.dp.toPx())
-                        }
-                        drawRoundRect(
-                            if (studio.outline == StudioOutline.Ink) studio.ink else studio.record,
-                            Offset(2.dp.toPx(), top), Size(size.width - 4.dp.toPx(), bottom - top), CornerRadius(8.dp.toPx()), style = stroke,
-                        )
+                if (studio != null && current.isNotEmpty()) {
+                    val stroke = when (studio.outline) {
+                        StudioOutline.Ink -> Stroke(1.5.dp.toPx())
+                        StudioOutline.Armed -> Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())))
+                        StudioOutline.Recording -> Stroke(2.5.dp.toPx())
                     }
+                    drawRoundRect(
+                        if (studio.outline == StudioOutline.Ink) studio.ink else studio.record,
+                        boxAt, boxSize, CornerRadius(8.dp.toPx()), style = stroke,
+                    )
                 }
             }
             if (sel != null) drawHandles(geos, sel, handleColor, handleR, 2.dp.toPx())
@@ -2343,6 +2356,12 @@ internal fun ReaderBody(
                 navigationIcon = { IconButton(onClick = { stopAlong(); onBack() }) { Icon(Icons.Filled.Close, contentDescription = "Close") } },
                 actions = {
                     val voices = castHandle != null && room == null
+                    // Beside the pane there is no bar under the script, so Hide my lines is up here (PLAYS-DESIGN §2.9 rule 7a).
+                    if (studio != null && paneMode && !tabletop && part != null) {
+                        IconToggleButton(checked = hiding, onCheckedChange = { hiding = it; peeked = null; haptics(Haptic.Selection) }) {
+                            Icon(if (hiding) Icons.Filled.VisibilityOff else Icons.Filled.Visibility, contentDescription = "Hide my lines")
+                        }
+                    }
                     if (wide) {
                         if (voices) IconButton(onClick = { sheet = "voices" }) { Icon(Icons.Filled.RecordVoiceOver, contentDescription = "Voices") }
                         IconButton(onClick = { sheet = "marks" }) { Icon(Icons.Filled.Bookmark, contentDescription = "Marks") }
@@ -2421,7 +2440,16 @@ internal fun ReaderBody(
                         AnimatedPane {
                             Column(Modifier.fillMaxSize()) {
                                 Box(Modifier.weight(1f)) { stage() }
-                                Surface(color = MaterialTheme.colorScheme.surfaceContainer) { Column(Modifier.navigationBarsPadding()) { if (alongActive) transport() else bar() } }
+                                if (!tabletop && !alongActive) {
+                                    // The page count alone, on the page's own ground: the pane heads with the part (rule 7a).
+                                    Text(
+                                        pageLabel,
+                                        Modifier.fillMaxWidth().navigationBarsPadding().padding(vertical = Spacing.S1.dp),
+                                        style = MaterialTheme.typography.bodySmall, color = mutedInk, textAlign = TextAlign.Center,
+                                    )
+                                } else {
+                                    Surface(color = MaterialTheme.colorScheme.surfaceContainer) { Column(Modifier.navigationBarsPadding()) { if (alongActive) transport() else bar() } }
+                                }
                             }
                         }
                     },

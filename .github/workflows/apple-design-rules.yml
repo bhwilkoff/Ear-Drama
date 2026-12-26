@@ -10,6 +10,8 @@ on:
       - 'tools/test_apple_design_rules.py'
       - 'tools/test_built_info_plist.py'
       - 'tools/test_no_model_in_bundle.py'
+      - 'tools/studio_pane_check.py'
+      - 'tools/test_studio_pane_check.py'
   push:
     branches: [main]
     paths: *paths
@@ -30,3 +32,4 @@ jobs:
       - run: python3 tools/test_apple_design_rules.py
       - run: python3 tools/test_built_info_plist.py --source
       - run: python3 tools/test_no_model_in_bundle.py
+      - run: python3 tools/test_studio_pane_check.py

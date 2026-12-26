@@ -971,6 +971,10 @@ device. Audit frames: `build/qa/duo-audit/` (local).
       this becomes `ArrangementView { reader } secondary: { studio }`
       (`.split.axes(.horizontal)`, S4, behind `if #available(iOS 27.1, *)`); the
       toolbar items stay `Label`s so they move into the Duo's vertical strip.
+      **The pane's measures are PLAYS-DESIGN §2.9 rule 7a.** (*Replaced* 2026-12-26: the unsized `ArrangementView`,
+      which gave the pane 433 of the flat Duo's 867. It is used only while the screen is partly folded; flat, the
+      `HStack` with a 360 pane stands on the Duo as on an iPad. The pane's 16 is padding, not `pageMargins()`, whose
+      margin did not appear there; why is not yet measured.)
     - **Folding during a take** (Decision 080; owner 2026-11-16, Q4: *"Keep
       recording"*). Closing the Duo mid-take changes only the width: the reader
       lays out at compact width with the dock (the script, the round record

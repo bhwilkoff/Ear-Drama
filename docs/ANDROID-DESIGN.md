@@ -1029,7 +1029,9 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
     Listen from here, Delete unused takes and Microphone (*Replaced* 2026-12-18: Done with this part; the dock's
     **Done** is §4.16a item 3) in a `ModalBottomSheet`. **Expanded** (the reader holds 860 dp or more: a
     tablet, an open foldable): a `SupportingPaneScaffold` with the reader as
-    the main pane and the studio as the supporting pane; in tabletop posture
+    the main pane and the studio as the supporting pane. **The pane's rules are
+    PLAYS-DESIGN §2.9 rule 7a**: under the script is the page count alone, and
+    Hide my lines is in the top app bar. In tabletop posture
     the dock sits below the hinge (`currentWindowAdaptiveInfo().windowPosture`).
     Hardware keys and pedals: SPACE record / stop, J / K my lines, R again,
     ENTER keep.

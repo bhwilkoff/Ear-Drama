@@ -24,6 +24,8 @@ import Foundation
 /// - APP_RESET_PRODUCTIONS=1: this device's productions (Record, Yours) are deleted before the stores open
 ///   (the App Review recording starts from none)
 /// - APP_UITEST_SESSION=1: a UI test's launch (every one); the set-aside lists wait for a launch without it.
+/// - APP_PANE_DIAG=1 (iOS): prints a `[pane]` line whenever the studio pane's numbers change (PLAYS-DESIGN §2.9
+///   rule 7a); read by tools/studio_pane_check.py
 /// - APP_NAV_DIAG=1: every stack write and who made it, in Library/Caches/navdiag.log (NavDiag); the door's own end
 ///   (APP_DOOR_SECONDS) is logged there too, since it empties every stack.
 /// - APP_EMPTY_LIBRARY=1: Library drawn as a new listener's, for its empty
@@ -131,6 +133,7 @@ struct LaunchDoors: Sendable, Equatable {
     var radio: String?
     var appearance: String?
     var accountDraw: String?
+    var paneDiag = false
 
     var isEmpty: Bool { self == LaunchDoors() }
 
@@ -193,7 +196,8 @@ struct LaunchDoors: Sendable, Equatable {
             browseScope: environment["APP_BROWSE_SCOPE"].flatMap { $0.isEmpty ? nil : $0 },
             radio: environment["APP_RADIO"].flatMap { $0.isEmpty ? nil : $0 },
             appearance: environment["APP_APPEARANCE"].flatMap { ["light", "dark"].contains($0) ? $0 : nil },
-            accountDraw: environment["APP_ACCOUNT_DRAW"].flatMap { ["signedOut", "error"].contains($0) ? $0 : nil }
+            accountDraw: environment["APP_ACCOUNT_DRAW"].flatMap { ["signedOut", "error"].contains($0) ? $0 : nil },
+            paneDiag: environment["APP_PANE_DIAG"] == "1"
         )
     }
 

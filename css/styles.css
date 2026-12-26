@@ -1933,6 +1933,10 @@ body.reading #main-content { overflow: hidden; }
 /* The current line in ink; dashed red while its cue plays, solid red while the microphone is open. */
 .rd-line.rd-cur, .rd-line.rd-armed, .rd-line.rd-rec { outline-offset: 6px; border-radius: 2px; }
 .rd-line.rd-cur { outline: 2px solid var(--color-text); }
+/* My current line's tint and its rule take the outline's box, not a second one beside it (PLAYS-DESIGN §2.9 rule 2). */
+.rd-line:is(.rd-cur, .rd-armed, .rd-rec) .rd-sp.rd-mine { box-shadow: 0 0 0 6px var(--color-surface-alt); }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .rd-line:is(.rd-cur, .rd-armed, .rd-rec) .rd-sp.rd-mine { box-shadow: 0 0 0 6px color-mix(in srgb, var(--hue) 10%, transparent); } }
+.rd-line:is(.rd-cur, .rd-armed, .rd-rec) .rd-sp.rd-mine::before { left: -6px; }
 .rd-line.rd-armed { outline: 2px dashed var(--color-record); }
 .rd-line.rd-rec { outline: 3px solid var(--color-record); }
 /* The dock: the mode, then one status row (or the gate before the first take). */

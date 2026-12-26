@@ -63,7 +63,7 @@
     {
       "name": "Apple design rules",
       "workflow": "apple-design-rules.yml",
-      "run": "python3 tools/test_apple_design_rules.py && python3 tools/test_built_info_plist.py --source && python3 tools/test_no_model_in_bundle.py"
+      "run": "python3 tools/test_apple_design_rules.py && python3 tools/test_built_info_plist.py --source && python3 tools/test_no_model_in_bundle.py && python3 tools/test_studio_pane_check.py"
     },
     {
       "name": "Version and identity",

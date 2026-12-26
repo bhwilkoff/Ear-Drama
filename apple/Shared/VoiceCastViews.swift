@@ -21,6 +21,8 @@ extension View {
 struct VoiceChipLabel: View {
     let model: VoiceCastModel
     let part: PartID
+    /// A studio cast row: the voice's name alone; the engine and Default are in the picker.
+    var brief = false
 
     var body: some View {
         let r = model.resolve(part)
@@ -28,8 +30,8 @@ struct VoiceChipLabel: View {
             if r.missing != nil {
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.semanticWarning)
             }
-            Text(verbatim: VoiceChipText.title(r)).lineLimit(1)
-            if r.isDefault, r.read { Text("Default").foregroundStyle(Color.brandTextMuted).lineLimit(1) }
+            Text(verbatim: brief ? VoiceChipText.short(r) : VoiceChipText.title(r)).lineLimit(1)
+            if !brief, r.isDefault, r.read { Text("Default").foregroundStyle(Color.brandTextMuted).lineLimit(1) }
             if let tuning = VoiceChipText.tuning(r) {
                 Text(verbatim: tuning).foregroundStyle(Color.brandTextMuted).lineLimit(1)
             }
@@ -49,10 +51,11 @@ struct VoiceChipLabel: View {
 struct VoiceChip: View {
     let model: VoiceCastModel
     let part: PartID
+    var brief = false
     let open: () -> Void
 
     var body: some View {
-        Button(action: open) { VoiceChipLabel(model: model, part: part) }
+        Button(action: open) { VoiceChipLabel(model: model, part: part, brief: brief) }
             .buttonStyle(.plain)
             .accessibilityAddTraits(.isButton)
     }
@@ -63,6 +66,7 @@ struct VoiceChip: View {
     let model: VoiceCastModel
     let script: PlayScript
     let part: PartID
+    var brief = false
     @State private var settings = false
 
     var body: some View {
@@ -90,7 +94,7 @@ struct VoiceChip: View {
             Button("Voice Settings\u{2026}") { settings = true }
             BetterVoicesLink()
         } label: {
-            VoiceChipLabel(model: model, part: part)
+            VoiceChipLabel(model: model, part: part, brief: brief)
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
