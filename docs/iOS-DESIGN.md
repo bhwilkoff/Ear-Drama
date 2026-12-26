@@ -145,7 +145,8 @@ The common text lives in `docs/WEB-DESIGN.md` (§4.5, §5, §8) and
   §6.4d). It retires `FaceHero` (the print, the plate) and the typographic
   head on these two pages. **The series page** is `HeadBoard` (kicker: the
   genre, then the one primary network, `series.network` (V8, 2026-11-20: never the `networks` list, which put "CBS · NBC · AFRS · NBC RED" over Lux Radio Theater and "CBS, NBC" over Gunsmoke; none when the catalog names none); name; facts: the years or "Undated", then the
-  episodes; the run strip), one `ActionRow` (Follow, Share), the picture's
+  episodes; the run strip), one `ActionRow` (Resume, Play next, or Play, which keeps its word when the
+  row folds; Follow; Share), the picture's
   credit when its license asks and the window shows it, then the seasons
   and episodes as before. **The episode page** is the `HeadBoard` of its
   show (a link to the series; the show's name is the line under the

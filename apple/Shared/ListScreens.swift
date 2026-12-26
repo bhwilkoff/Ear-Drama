@@ -801,7 +801,9 @@ struct SeriesScreen: View {
                         PlayEpisodeAction(catalog: catalog, player: player, store: store)(target.episode.id)
                     }
                 } label: {
+                    // The primary keeps its word when the row folds: Resume and Play share one glyph.
                     ActionLabel(title: target.kind.rawValue, systemImage: "play.fill")
+                        .environment(\.actionsFolded, false)
                 }
                 .pageAction(primary: true)
                 .accessibilityLabel("\(target.kind.rawValue): \(target.episode.displayTitle)")
