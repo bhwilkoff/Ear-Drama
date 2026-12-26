@@ -853,3 +853,9 @@ Open:
 - Google TV, debug build: a cold open of Suspense draws at about 10 s and fills at about 30 s. Time a release
   build against the TV's 2-second rule before changing anything.
 - "Anne Morrison" and "Ann Morrison" stay two people: no alias evidence meets the rule.
+
+## After the 1.3.26 merge (2026-12-26)
+
+- Worker deployed and catalog published. On the Pixel, a history row opens its broadcasts (Suspense 1943,
+  two episodes). The phone held the old catalog until its daily check was due.
+- 1.3.27: the opened run's heading stands apart from the history above it (Android).
