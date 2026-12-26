@@ -363,7 +363,8 @@ fun runLine(run: BroadcastRun): String {
 
 /** Whether an episode aired on [date] belongs to a history row (contract §3.1a): a full date from start
  *  through end (a run with no end covers its first day) on one of the run's days. */
-fun inRun(run: BroadcastRun, date: String?): Boolean {
+fun inRun(run: BroadcastRun, id: String, date: String?): Boolean {
+    if (run.unaired?.contains(id) == true) return false
     if (date == null || date.length != 10 || date < run.start || date > (run.end ?: run.start)) return false
     val day = runCatching { java.time.LocalDate.parse(date) }.getOrNull() ?: return false
     return RUN_DAYS[day.dayOfWeek.value - 1] in run.days
@@ -371,7 +372,7 @@ fun inRun(run: BroadcastRun, date: String?): Boolean {
 
 /** The episodes a history row opens; a row the catalog gave no count opens nothing. */
 fun runEpisodes(run: BroadcastRun, episodes: List<EpisodeRow>): List<EpisodeRow> =
-    if ((run.count ?: 0) > 0) episodes.filter { inRun(run, it.airDate) } else emptyList()
+    if ((run.count ?: 0) > 0) episodes.filter { inRun(run, it.id, it.airDate) } else emptyList()
 
 /** The word for `recording_kind`, a label beside the copy's others, or null. */
 fun kindLine(kind: String?): String? = when (kind) {

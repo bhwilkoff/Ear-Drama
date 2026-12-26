@@ -453,9 +453,10 @@ const API = (() => {
   function runEpisodes(run, episodes) {
     if (!(run.count > 0)) return [];
     const end = run.end || run.start;
+    const unaired = new Set(run.unaired || []);   // auditions and rehearsals the pipeline found inside the run
     return episodes.filter(e => {
       const d = e.date || '';
-      return /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= run.start && d <= end
+      return !unaired.has(e.id) && /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= run.start && d <= end
         && (run.days || []).includes(RUN_WEEK[new Date(`${d}T00:00:00Z`).getUTCDay()]);
     });
   }

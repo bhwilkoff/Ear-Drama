@@ -182,6 +182,8 @@ data class BroadcastRun(
     /** The episodes that belong to the run and the earliest of them; null in an older catalog (§3.1a). */
     val count: Int? = null,
     val first: String? = null,
+    /** Auditions and rehearsals dated inside the run: not among its broadcasts. */
+    val unaired: List<String>? = null,
 )
 
 data class Credit(

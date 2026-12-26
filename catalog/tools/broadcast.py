@@ -92,7 +92,7 @@ def episode_facts(runs, sponsor_runs, series_key, air_date, network, titles):
         day = DAYS[datetime.date.fromisoformat(air_date or "").weekday()]
     except ValueError:   # no date, or only a month
         return none
-    if any(AUDITION_WORD.search(t or "") for t in titles):   # an audition or a rehearsal did not air
+    if unaired(titles):
         return none
     on = covering(runs, air_date)
     if len(on) != 1:
@@ -142,6 +142,11 @@ def _disagree(a, b):
     return first < last or (one_day and first == last)
 
 
+def unaired(titles):
+    """An audition or a rehearsal did not air (contract §3.1a): any title a source gave it says so."""
+    return any(AUDITION_WORD.search(t or "") for t in titles)
+
+
 def in_run(row, air_date):
     """Whether an episode aired on `air_date` belongs to the history row `row` (contract §3.1a)."""
     if not FULL_DATE.match(air_date or ""):
@@ -157,8 +162,9 @@ def series_runs(runs, sponsor_runs, dates=None, episodes=()):
     """A series' broadcast history: its US national-network runs that name a day and a time, oldest first.
     `dates`, when given, keeps only runs that cover one of them (a series that shared its name with
     another production). Rows that disagree on the hour (_disagree) are all left out.
-    `episodes` are the series' served (id, air date) pairs: each row says how many are its own
-    (`count`) and, when any, the earliest (`first`)."""
+    `episodes` are the series' served (id, air date, unaired) triples: each row says how many are its own
+    (`count`) and, when any, the earliest (`first`). An audition or rehearsal dated inside the row is not
+    its own; `unaired` lists those ids so a client leaves out the same ones."""
     out = []
     for r in runs:
         time = hour(r, runs)
@@ -172,8 +178,11 @@ def series_runs(runs, sponsor_runs, dates=None, episodes=()):
             out.append(row)
     out = [a for a in out if not any(_disagree(a, b) for b in out)]
     for row in out:
-        own = sorted((air, eid) for eid, air in episodes if in_run(row, air))
+        own = sorted((air, eid) for eid, air, off in episodes if not off and in_run(row, air))
+        out_of_it = sorted(eid for eid, air, off in episodes if off and in_run(row, air))
         row["count"] = len(own)
+        if out_of_it:
+            row["unaired"] = out_of_it
         if own:
             row["first"] = own[0][1]
     return sorted(out, key=lambda r: (r["start"], r["end"] or "", r["days"], r["time"]))

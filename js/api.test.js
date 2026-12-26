@@ -903,6 +903,7 @@ test('broadcast facts hold to catalog/tests/golden/broadcast_facts.json (bible B
 // MEASURES (feature): pressing a run in a show's history opens that run's broadcasts and no others; a row the
 // catalog gave no count opens nothing
 // IF RED (2): fix before merging; the count beside a row would not be the list it opens
+// SEEN RED: js/api.js: `!unaired.has(e.id) && ` -> ``
 // SEEN RED: js/api.js: `&& (run.days || []).includes(RUN_WEEK[` -> `;`
 test('a history run holds the episodes of its own days (golden runEpisodes, bible B25)', () => {
   const g = JSON.parse(require('node:fs').readFileSync(__dirname + '/../catalog/tests/golden/broadcast_facts.json', 'utf-8'));

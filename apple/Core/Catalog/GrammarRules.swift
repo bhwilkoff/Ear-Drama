@@ -252,7 +252,8 @@ nonisolated enum Grammar {
 
     /// Whether an episode aired on `date` belongs to a history row (contract §3.1a): a full date from start
     /// through end (a run with no end covers its first day) on one of the run's days.
-    static func inRun(_ run: BroadcastRun, _ date: String?) -> Bool {
+    static func inRun(_ run: BroadcastRun, id: String, _ date: String?) -> Bool {
+        guard run.unaired?.contains(id) != true else { return false }
         guard let date, date.count == 10, date >= run.start, date <= (run.end ?? run.start) else { return false }
         let parts = date.split(separator: "-").compactMap { Int($0) }
         var calendar = Calendar(identifier: .gregorian)
@@ -265,7 +266,7 @@ nonisolated enum Grammar {
 
     /// The episodes a history row opens; a row the catalog gave no count opens nothing.
     static func runEpisodes(_ run: BroadcastRun, _ episodes: [EpisodeRow]) -> [EpisodeRow] {
-        (run.count ?? 0) > 0 ? episodes.filter { inRun(run, $0.airDate) } : []
+        (run.count ?? 0) > 0 ? episodes.filter { inRun(run, id: $0.id, $0.airDate) } : []
     }
 
     /// The word for `recording_kind`, a label beside the copy's others.

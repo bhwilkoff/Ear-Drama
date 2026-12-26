@@ -331,17 +331,24 @@ check("history: a series that shared its name keeps only runs covering its own b
 # MEASURES (feature): pressing a run in a show's history opens the broadcasts of that run, and the count beside it
 # is the number of rows it opens; an undated episode is in no run
 # IF RED (2): fix before the publish; the history would count one thing and list another
+# SEEN RED: catalog/tools/broadcast.py `series_runs`: `if not off and in_run(row, air)` -> `if in_run(row, air)`
 # SEEN RED: catalog/tools/broadcast.py `in_run`: `return bool(covering([row], air_date)) and day in row["days"]` ->
 # `return bool(covering([row], air_date))`
 with open(os.path.join(os.path.dirname(__file__), "golden", "broadcast_facts.json"), encoding="utf-8") as f:
     _golden = json.load(f)["runEpisodes"]
 for case in _golden:
-    eps = [(e["id"], e["date"]) for e in case["episodes"]]
+    eps = [(e["id"], e["date"], BR.unaired([e.get("title")])) for e in case["episodes"]]
+    built = BR.series_runs([run(start=r["start"], end=r["end"], days=tuple(r["days"]), network=r["network"]) for r in case["runs"]],
+                           [], None, eps)
     check(f"run episodes: {case['name']}",
-          [[eid for eid, d in eps if BR.in_run(r, d)] for r in case["runs"]], case["want"])
+          [[eid for eid, d, off in eps if not off and BR.in_run(r, d)] for r in case["runs"]], case["want"])
+    check(f"run count and unaired: {case['name']}",
+          [(x["count"], x.get("unaired")) for x in sorted(built, key=lambda x: x["start"])],
+          [(len(w), r.get("unaired")) for r, w in zip(case["runs"], case["want"])])
 _two = BR.series_runs([run(end="1943-12-31"), run(start="1944-01-01", end="1944-12-31", days=("Su",)),
                        run(start="1950-01-01", end="1950-12-31")], [], None,
-                      [("late", "1943-06-01"), ("early", "1943-05-25"), ("sun", "1944-01-02"), ("und", None)])
+                      [("late", "1943-06-01", False), ("early", "1943-05-25", False), ("sun", "1944-01-02", False),
+                       ("und", None, False), ("aud", "1943-05-18", True)])
 check("history: each run counts its own broadcasts and names the earliest; a run with none names nothing",
       [(r["count"], r.get("first")) for r in _two], [(2, "early"), (1, "sun"), (0, None)])
 

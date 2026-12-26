@@ -28,7 +28,8 @@ strip of board beside the head picture" (series-nearfill, 2026-11-24).
 
 B25 (series-run): a stubbed history of two runs on a real show. It fails when the counted run does not list
 its count, the heading or All episodes misbehaves, or an uncounted run is a button.
-SEEN RED 2026-12-25: js/app.js showRun `drawList(runRows[i], '')` -> `drawList(s.episodes, '')`.
+SEEN RED 2026-12-25: js/app.js showRun `drawList(runRows[i], '')` -> `drawList(s.episodes, '')`;
+js/api.js runEpisodes `!unaired.has(e.id) && ` -> `` ("the run says 58 and lists 59").
 """
 import datetime, json, os, re, subprocess, sys, tempfile, time
 
@@ -121,7 +122,10 @@ def item_routes():
     days_of = [e[KF['date']] for e in kser['episodes'] if e[KF['date']] and BR.FULL_DATE.match(e[KF['date']])]
     base = {'start': min(days_of), 'end': max(days_of), 'time': '20:00', 'network': 'CBS',
             'days': [BR.DAYS[datetime.date.fromisoformat(min(days_of)).weekday()]]}
-    held = sum(BR.in_run(base, d) for d in days_of)
+    # One of them stands in for an audition: the pipeline lists it, so the run neither counts nor lists it.
+    off = next(e[KF['id']] for e in kser['episodes'] if e[KF['date']] and BR.in_run(base, e[KF['date']]))
+    base['unaired'] = [off]
+    held = sum(BR.in_run(base, e[KF['date']]) for e in kser['episodes'] if e[KF['date']] and e[KF['id']] != off)
     history = {'series': {k: {'runs': [{**base, 'count': held, 'first': 'x'}, {**base, 'network': 'NBC'}]}}}
     W = (375, 1440)
     last = lambda name: re.escape(name.split()[-1])
