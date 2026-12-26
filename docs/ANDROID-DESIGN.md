@@ -1520,7 +1520,9 @@ file (`StandInNeverStoredTest`). No analytics.
   Stations its Listen live button during the evening (else its first slot),
   Search its field (Browse's filters sit under it, Decision 092), Library its first row. The pushed screens and the
   player sheet claim it too: Detail its Play (tvOS-DESIGN §6.2), a series
-  page its first episode (Follow and the seasons are above it), the
+  page its Play (on a TV the buttons stand inside the head board), so the page opens on the show's head (R11; 2026-12-26: it
+  opened scrolled past the head onto the first episode), a return to the
+  page or a picked season a row, the
   transcript its first sentence (each sentence a stop, since a remote has
   no scroll gesture), and the player sheet its Play or Pause. Every
   control on them wears the ring: episode and series rows, chips,
