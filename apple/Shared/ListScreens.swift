@@ -963,7 +963,7 @@ struct EpisodeScreen: View {
                     #if os(macOS)
                     if let url = episode.transcriptURL {
                         Button {
-                            openWindow(id: TranscriptRef.windowID, value: TranscriptRef(title: episode.displayTitle, url: url))
+                            openWindow(id: TranscriptRef.windowID, value: TranscriptRef(title: episode.displayTitle, url: url, episodeID: episode.id))
                         } label: {
                             ActionLabel(title: Transcript.label, systemImage: "text.quote")
                         }
@@ -1130,7 +1130,7 @@ struct EpisodeScreen: View {
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $transcriptOpen) {
-            if let url = episode.transcriptURL { TranscriptSheet_iOS(url: url) }
+            if let url = episode.transcriptURL { TranscriptSheet_iOS(url: url, episodeID: episode.id) }
         }
         #endif
     }

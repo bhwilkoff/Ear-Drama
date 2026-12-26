@@ -12,6 +12,7 @@ const ReadUI = (() => {
   const num = new Intl.NumberFormat('en-US');
   let h = null;
   let token = 0;
+  let screenSound = null;
   const params = () => new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
   const muted = () => params().get('mute') === '1';
   const storage = (() => { try { return window.sessionStorage; } catch { return null; } })();
@@ -430,8 +431,10 @@ const ReadUI = (() => {
     const modeBox = el('div', { class: 'rr-mode', hidden: true });
     const menu = el('details', { class: 'rr-menu', hidden: true });
     const recRow = el('div', { class: 'rr-row rr-rec', hidden: true });
+    let roomStore = null;
+    const sound = ReadSound.holder({ el, script, session, store: () => roomStore, root: api.root, send: (m) => send(m) });
     const bar = el('div', { class: 'rr-bar', role: 'region', 'aria-label': 'Reading together' },
-      el('div', { class: 'rr-row' }, fact, took, skip, parts, people), recRow, warn, modeBox, el('div', { class: 'rr-row rr-row-lead' }, lead, menu));
+      el('div', { class: 'rr-row' }, fact, took, skip, sound.take, parts, people), sound.node, recRow, warn, modeBox, el('div', { class: 'rr-row rr-row-lead' }, lead, menu));
     api.footer.before(bar);
     let lastCursor = null;
     let lastMine = null;
@@ -453,6 +456,7 @@ const ReadUI = (() => {
     const recTime = () => { const sec = Math.floor((Date.now() - recAt.t0) / 1000); return `Recording ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; };
     PlaysUI.openStore().then((store) => {
       if (!bar.isConnected) return;
+      roomStore = store;
       rr = ReadRecord.make({
         api: API, store, session, script, cast,
         engine: (o) => {
@@ -597,6 +601,7 @@ const ReadUI = (() => {
           : n || (reads ? [C.partTitle(reads.part), who, open ? 'Open' : null].filter(Boolean).join(' · ') : '');
       }
       paintRec(s);
+      sound.paint(s);
       skip.hidden = !away;
       people.textContent = `${num.format(s.present)} here`;
       parts.hidden = s.kind !== 'adult' || !s.you || s.you.role !== 'reader';
@@ -627,6 +632,7 @@ const ReadUI = (() => {
       /** The leader's keys and a pedal: forward and back, never while typing or on a focused button. */
       key(e) {
         const s = session.state().snap;
+        if (sound.key(e)) return true;
         if (!s || !s.you || !s.you.leads || session.state().ended) return false;
         const t = e.target;
         if (t && t.closest && t.closest('button, a, summary, details[open]') && (e.key === ' ' || e.key === 'Enter')) return false;
@@ -885,6 +891,8 @@ const ReadUI = (() => {
     const lines = script.lines;
     const cast = castOf(script);
     const voice = StandInVoice.create({ muted: muted() });
+    if (screenSound) screenSound.stop();
+    const sound = screenSound = ReadSound.screen({ el: h.el, muted: muted() });
     let spokenAt = null;
     const before = h.el('div', { class: 'rs-before' });
     const now = h.el('div', { class: 'rs-now' });
@@ -895,7 +903,7 @@ const ReadUI = (() => {
     const root = h.el('div', { class: 'rs' },
       h.el('div', { class: 'rs-page' }, before, now, after),
       h.el('div', { class: 'rs-foot' }, status,
-        full,
+        sound.turnOn, full,
         h.el('span', { class: 'rs-corner' }, roomCard(h.el, session.state().snap, { row: true }), here)));
     const speech = (line, cls) => {
       if (!line) return h.el('p', { class: cls });
@@ -908,9 +916,10 @@ const ReadUI = (() => {
     function paint() {
       if (my !== token) return;
       const st = session.state();
-      if (st.ended) { status.textContent = R.refusal('room_ended'); return; }
+      if (st.ended) { sound.stop(); status.textContent = R.refusal('room_ended'); return; }
       const s = st.snap;
       if (!s) return;
+      sound.paint(s);
       const i = Math.max(0, lines.findIndex((l) => l.id === s.cursor));
       before.replaceChildren(speech(lines[i - 1], 'rs-near'));
       now.replaceChildren(speech(lines[i], 'rs-current'));
@@ -932,7 +941,7 @@ const ReadUI = (() => {
     const off = session.onChange(paint);
     body.replaceChildren(root);
     paint();
-    const stop = () => { off(); };
+    const stop = () => { off(); sound.stop(); };
     window.addEventListener('popstate', stop, { once: true });
   }
 
@@ -977,7 +986,7 @@ const ReadUI = (() => {
   }
 
   /** Leaving the page pauses the room on this device; its key stays for coming back. */
-  function pause() { token += 1; session.pause(); document.body.classList.remove('read-screen'); }
+  function pause() { token += 1; if (screenSound) screenSound.stop(); session.pause(); document.body.classList.remove('read-screen'); }
 
   return { render, start, startButton, session, pause, keepSeat, dropSeat, seats, joinForm, takeClassLink, heldClass, holdClass, classWay, pinStep };
 })();

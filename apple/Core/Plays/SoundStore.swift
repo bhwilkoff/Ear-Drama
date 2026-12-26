@@ -256,22 +256,27 @@ final class SoundPackStore {
 
     /// Downloads a category's files, each checked against its sha256 (a mismatch is deleted and fetched once more).
     func download(_ category: String) async {
-        guard let manifestURL, let manifest, !downloading.contains(category) else { return }
+        guard let manifest, !downloading.contains(category) else { return }
         downloading.insert(category)
         failed.remove(category)
         defer { downloading.remove(category) }
-        for cue in manifest.cues where cue.category == category && !isHere(cue) {
-            guard let dest = fileURL(cue), let src = URL(string: cue.file, relativeTo: manifestURL)?.absoluteURL else { continue }
-            var ok = false
-            for _ in 0..<2 where !ok {
-                guard let data = try? await fetch(src) else { break }
-                let hex = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
-                guard hex == cue.sha256 else { continue }
-                try? FileManager.default.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
-                ok = (try? data.write(to: dest, options: .atomic)) != nil
-            }
-            if !ok { failed.insert(category); return }
+        for cue in manifest.cues where cue.category == category {
+            if !(await fetch(cue)) { failed.insert(category); return }
         }
+    }
+
+    /// One cue's file, checked against its sha256 and kept (a read room's screen fetches only a scene's pads).
+    func fetch(_ cue: SoundBoard.PackCue) async -> Bool {
+        if isHere(cue) { return true }
+        guard let manifestURL, let dest = fileURL(cue), let src = URL(string: cue.file, relativeTo: manifestURL)?.absoluteURL else { return false }
+        for _ in 0..<2 {
+            guard let data = try? await fetch(src) else { return false }
+            let hex = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+            guard hex == cue.sha256 else { continue }
+            try? FileManager.default.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
+            return (try? data.write(to: dest, options: .atomic)) != nil
+        }
+        return false
     }
 }
 

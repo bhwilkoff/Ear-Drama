@@ -2321,6 +2321,7 @@ Rules (the protocol's, `worker/src/read-protocol.js`, held on every stack by
 | Role | Who | Does |
 |---|---|---|
 | **Leader** | the teacher, the director, whoever opened the read; or a seat the teacher hands it to | moves the cursor, sets the mode, calls **Again**, locks joining, ends the read, hands the lead on and takes it back |
+| **Sound** | one reader at a time who takes it (table read and rehearse; bible B22) | presses the scene's sound pads, the shared screen plays them, **Stop** fades them (rule below) |
 | **Reader** | everyone else on their own device | follows the lit line, reads their own lines; in Record, records only their own |
 | **Screen** | an Apple TV, a Google TV, a projector's browser (`/read/CODE?screen`), a Mac window, an Android tablet | shows the page large: the current line, one before and two after, speaker names in part hues, the room code and how many are here; reads open parts aloud only when the leader turns on **Read open parts**, and only between takes. Never leads, holds no part, records nothing |
 
@@ -2329,6 +2330,32 @@ drops the room **holds still** ("Waiting for Ms. Ortiz") rather than passing the
 student. Among adults the reader present longest takes the lead after 2 minutes (Decision
 065's rule).
 
+**The Sound seat** (bible B22, C6: the sound man worked live, on cue).
+
+1. **Who.** Any reader may take **Sound** while no one holds it, in Table read and Rehearse; it is a
+   duty beside their parts, not a part, and the Leader may hold it too. The holder gives it up with
+   **Done**. It is free again when the holder leaves, is removed, or has been gone 2 minutes. While
+   someone else holds it, the control is absent.
+2. **The pads.** Cues from the sound pack only, never a person's own sounds or takes. First the cues
+   the production places in the scene at the cursor, in script order (a device that does not hold the
+   production has none of these), then the ones the holder adds with **Add a sound** (a search of the
+   pack's titles). 12 a scene at most; one cue once. Added pads are kept on the holder's device for the
+   run only. Pads are large, two across on a phone, each the cue's title. Keys 1 to 9 and 0 press the
+   first ten where there is a keyboard.
+3. **The room hears it.** A press sends the cue id and the shared screen plays it at once: once, or
+   until **Stop** when the pack marks it a loop. **Stop** fades everything sounding. Reader devices
+   make no sound. Nothing is recorded, mixed, or stored; the room keeps the last few presses for ten
+   seconds so a polling screen misses none.
+4. **The screen** fetches the scene's pads when the holder's list reaches it (one file a pad, checked
+   against the pack's sha256). A screen that joins late plays nothing already pressed. A browser that
+   will not play until touched shows **Turn on sound**.
+5. **No screen, no sound.** With no screen in the room the pads are off and one line says **Add a
+   screen to hear them.** (BIBLE-LOOP question 4 is open.) No phone plays a pad.
+6. **Never during a take.** Entering Record hides Sound, silences the screen, and refuses a press.
+7. **States.** The pack not reached: **Sounds are not available.** with **Try again**; offline: **You
+   are offline.** A scene with no placed or added cue shows only **Add a sound**. The screen that
+   cannot fetch a pad plays nothing and says nothing (the holder's pads still press).
+
 ### §12.3 The four modes
 
 1. **Table read** (live, nobody records). Each reader's device follows: the page turns to
@@ -2336,13 +2363,13 @@ student. Among adults the reader present longest takes the lead after 2 minutes 
    and their next line is marked "Next: you, in 3 lines" (a fact). A touch to scroll away
    stops following; **Back to the line** returns (as Read along). No sound from any phone.
    Stage directions are a part like any other: the leader holds them, gives them to a
-   reader, or lets the screen show them unread (Decision 076).
+   reader, or lets the screen show them unread (Decision 076). One reader may take **Sound** (§12.2).
    **The time** (bible C4; director's desk, B13): from the first line turned, the room bar
    shows the room's own elapsed time against the play's, "12:40 of about 30 min" (`read_at`
    in the snapshot, stamped by the Worker at the first cursor move in Table read and dropped
    when the mode changes; a room whose Worker sends none shows nothing). Muted, tabular,
    never a color, a warning, or "over", and never announced by a screen reader as it ticks.
-2. **Rehearse**: the table read plus **Hide my lines** (peek on tap), **Again** (the leader
+2. **Rehearse**: the table read (the Sound seat included, §12.2) plus **Hide my lines** (peek on tap), **Again** (the leader
    jumps back to the scene's start) and private marks (§2.10). Only the screen speaks
    stand-ins in a room; a reader alone keeps today's solo rehearsal.
 3. **Record in the room**: the cursor reaches a line and **only the device holding that

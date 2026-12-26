@@ -140,6 +140,21 @@ const SoundStore = (() => {
       }
     };
 
+    /** One cue's file, checked and kept (a read room's screen fetches only a scene's pads); true when it is here. */
+    st.fetchCue = async (cue) => {
+      if (st.isHere(cue)) return true;
+      try {
+        const cache = await devices.cache();
+        await cache.put(fileURL(cue), new Response(await fetchChecked(cue), { headers: { 'content-type': 'audio/mp4' } }));
+        st.cached.add(fileURL(cue));
+        tell();
+        return true;
+      } catch (e) {
+        console.error('sound pack download', e);
+        return false;
+      }
+    };
+
     /** The decoded sounds a mix touched are let go once it is made (G26). */
     st.release = () => samples.clear();
 
@@ -314,7 +329,7 @@ const SoundStore = (() => {
    * `play(samples, opts)` resolves `done` at the end and gives `stop()` and `duck(on)`: the duck ramps the gain
    * down over the attack and back over the release, as the mix's envelope does.
    */
-  function player() {
+  function player(quiet = muted()) {
     let ctx = null;
     const live = new Set();
     const out = {
@@ -325,7 +340,7 @@ const SoundStore = (() => {
         if (!ctx) ctx = new AudioContext();
         await ctx.resume();
         const D = C.SOUND_DEFAULTS;
-        const level = (muted() ? 0 : 1) * C.gain(loudness, peak || 0, lane === 'music' ? D.musicLufs : D.effectsLufs) * Math.pow(10, gainDb / 20);
+        const level = (quiet ? 0 : 1) * C.gain(loudness, peak || 0, lane === 'music' ? D.musicLufs : D.effectsLufs) * Math.pow(10, gainDb / 20);
         const buffer = ctx.createBuffer(1, data.length, C.TAKE_RATE);
         buffer.getChannelData(0).set(data);
         const src = ctx.createBufferSource();
@@ -345,6 +360,15 @@ const SoundStore = (() => {
         const h = {
           done,
           stop() { try { src.stop(); } catch { /* ended */ } },
+          /** Fades to silence over `ms`, then stops (a read room's Stop). */
+          fade(ms) {
+            if (!(ms > 0)) return h.stop();
+            const now = ctx.currentTime;
+            fade.gain.cancelScheduledValues(now);
+            fade.gain.setValueAtTime(fade.gain.value, now);
+            fade.gain.linearRampToValueAtTime(0, now + ms / 1000);
+            try { src.stop(now + ms / 1000); } catch { /* ended */ }
+          },
           duck(on) {
             if (!(duckDb < 0)) return;
             const now = ctx.currentTime;
@@ -359,7 +383,9 @@ const SoundStore = (() => {
         if (len !== null && loop) src.stop(t0 + len);
         return h;
       },
-      stopAll() { for (const h of [...live]) h.stop(); },
+      stopAll(ms = 0) { for (const h of [...live]) h.fade(ms); },
+      /** True while the browser holds sound back until a press. */
+      blocked() { if (!ctx) ctx = new AudioContext(); return ctx.state === 'suspended'; },
       get playing() { return live.size > 0; },
     };
     return out;

@@ -635,6 +635,11 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   `apple/Shared/TranscriptViews.swift`) from Detail or the player, with
   Done. Plain, selectable text at the body size in a 680 pt measure,
   one sentence a line, fetched from archive.org when opened.
+- **§4.7a The words follow the voice** (B19). WEB-DESIGN §4.5a, rules 1 to 5, in the sheet: with times, each cue is a
+  row; the lit row is tinted (`brandSurfaceAlt`) with an ink bar; a drag stops the following and
+  **Back to the line** stands at the foot; a row pressed plays from there through the one `AudioPlayer`. VoiceOver reads
+  a row as a button and is not moved by the lighting. Reduce Motion jumps instead of scrolling. While the times are
+  being read the sheet shows its one spinner; with none it is §4.7's plain text.
 - **§4.8 Downloads** (`apple/Shared/Downloads.swift`) ride a background
   `URLSession` that the system relaunches the app to finish
   (`.backgroundTask(.urlSession)`), at most four transfers to a host at

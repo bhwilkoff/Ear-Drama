@@ -1,5 +1,8 @@
 package com.example.appname.ui.screens
 
+import androidx.core.content.edit
+import androidx.compose.material.icons.filled.ClosedCaptionOff
+import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
@@ -231,6 +234,11 @@ fun PlayerSheet(
             return@ModalBottomSheet
         }
         val playerScroll = rememberScrollState()
+        // Captions (§4.7a): a TV's, off by default and remembered; offered only once the times were read.
+        val captionUrl = (broadcast as? Loadable.Ready)?.value?.takeIf { it.episode.id == episode.id }?.transcriptUrl
+        val captionCues = rememberTranscriptCues(if (LocalIsTelevision.current) captionUrl else null)
+        val captionStore = remember { context.getSharedPreferences("player", android.content.Context.MODE_PRIVATE) }
+        var captions by remember { mutableStateOf(captionStore.getBoolean("captions", false)) }
         val controls: @Composable () -> Unit = {
         val playPause = remember { FocusRequester() }
         Column(
@@ -262,6 +270,7 @@ fun PlayerSheet(
                 NowPlayingArt(art, episode.seriesName, episode.seriesGenre, label = episode.labelItem(), maxSide = maxSide)
                 // Shown larger than a page's head, so a credited portrait carries its credit (Decision 069).
                 art?.credit?.let { ArtCredit(it, art.evidence) }
+                if (captions && captionUrl != null && captionCues != null) TvCaptions(captionUrl, captionCues, now.url, now.positionMs)
             }
             Spacer(Modifier.height(Spacing.S3.dp))
             Column(Modifier.fillMaxWidth()) {
@@ -335,7 +344,11 @@ fun PlayerSheet(
                     )
                 }
             }
-            PlayerOptionsRow(now, engine, guest, room is RoomStatus.In, onListenTogether, Modifier.padding(vertical = Spacing.S4.dp))
+            PlayerOptionsRow(
+                now, engine, guest, room is RoomStatus.In, onListenTogether, Modifier.padding(vertical = Spacing.S4.dp),
+                captions = if (captionCues != null) captions else null,
+                onCaptions = { captions = !captions; captionStore.edit { putBoolean("captions", captions) } },
+            )
             Row(
                 Modifier.fillMaxWidth().padding(bottom = Spacing.S3.dp),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.S3.dp, Alignment.CenterHorizontally),
@@ -405,6 +418,9 @@ internal fun PlayerOptionsRow(
     onListenTogether: () -> Unit,
     modifier: Modifier = Modifier,
     onMenu: (String, Boolean) -> Unit = { _, _ -> },
+    /** A TV's Captions toggle: its state, or null when there is nothing to caption. */
+    captions: Boolean? = null,
+    onCaptions: () -> Unit = {},
 ) {
     val tv = LocalIsTelevision.current
     val slot = Modifier.heightIn(min = 48.dp)
@@ -419,6 +435,13 @@ internal fun PlayerOptionsRow(
                     contentDescription = "Listen together",
                     tint = if (inRoom) MaterialTheme.colorScheme.primary else LocalContentColor.current,
                 )
+            }
+        }
+        if (captions != null) {
+            Box(slot.weight(1f), contentAlignment = Alignment.Center) {
+                IconToggleButton(checked = captions, onCheckedChange = { onCaptions() }, modifier = Modifier.tvFocusMark(CircleShape)) {
+                    Icon(if (captions) Icons.Filled.ClosedCaption else Icons.Filled.ClosedCaptionOff, contentDescription = "Captions")
+                }
             }
         }
         Box(slot.weight(1f), contentAlignment = Alignment.Center) {

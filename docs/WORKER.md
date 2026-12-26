@@ -385,6 +385,16 @@ cursor generation), `part_taken` (with the holder), `not_your_line`,
 member's socket gets `not_a_member` and closes (4003), and a poll of theirs answers it; a leaver's `send` over HTTP
 answers `{ left: true }`.
 
+**The Sound seat** (PLAYS-DESIGN §12.2). `sound { take }` (a reader takes or gives up Sound; `409 sound_taken` while a
+present member holds it), `pads { cues }` (the holder: up to 12 pack cue ids for the scene at the cursor; `400
+bad_pads` for more, a repeat, or anything that is not a pack id), and `pad { cue }` (the holder presses one of them;
+`null` is Stop). A press needs a screen in the room (`409 no_screen`) and is refused in Record (`409
+not_while_recording`, as is taking Sound); `403 sound_holder_only` from anyone else. The snapshot carries `sound_by`
+and `pads` while someone holds Sound, and `heard: [{ n, cue, at }]`, the presses of the last 10 seconds (8 at most),
+which the screen plays by number; entering Record empties it. No audio and no own sound ever travels: ids only, in the
+room's state, gone with the room. A Worker without these messages answers `bad_message`, so deploy the Worker before
+the clients that send them.
+
 **Record in the room** (T5, PLAYS-DESIGN §12.10). A take crosses the Worker only from a reader who
 holds the line (`recordRefusal`: Record mode or a room that has left it, a reader, an adult's claimed part or a seat's
 assignment with its range, any held line rather than only the cursor's) to the room's **receiver**

@@ -137,7 +137,7 @@ struct PlayerSheet_iOS: View {
                     PlayerQueuePane().presentationDetents([.medium, .large])
                 }
                 .sheet(isPresented: $transcriptOpen) {
-                    if let url = player.item?.episode.transcriptURL { TranscriptSheet_iOS(url: url) }
+                    if let episode = player.item?.episode, let url = episode.transcriptURL { TranscriptSheet_iOS(url: url, episodeID: episode.id) }
                 }
         }
         // RADIOS-DESIGN §4.2, §10.1: with Radio on, the player is the radio, full screen at every width; Off returns

@@ -283,3 +283,15 @@ html.tv .listen-now .script-line { max-width: none; margin-top: 12px; }
 html.tv .listen-now .line-text, html.tv .listen-now .line-role { font-size: var(--tv-body-lg); }
 html.tv .listen-now .line-role { color: var(--hue, var(--tv-text-muted)); font-weight: var(--type-body-strong-weight); }
 html.tv .listen-now .panel-near .line-text { color: var(--tv-text-muted); }
+
+/* Captions (WEB-DESIGN §4.5a): two lines under the picture, ten-foot size; the options row shares its width. */
+html.tv .np-options > * { flex: 1 1 0; }
+html.tv .np-cc { align-self: stretch; margin: var(--space-3) 0 0; text-align: center; font-size: 34px; line-height: 1.35; }
+html.tv .np-cc p { margin: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+html.tv .np-cc-next { opacity: 0.6; }
+html.tv .np-captions[aria-pressed="true"] { background: var(--color-surface-alt); }
+html.tv .tl-line { padding: var(--space-3) var(--space-4); }
+/* With captions on the picture gives up its height, so the two lines and the controls share one screen. */
+html.tv .np-inner.has-cc .np-window { width: 16vh; }
+/* And the lines hold at the top of the panel when the remote walks down to the options. */
+html.tv .np-cc:not([hidden]) { position: sticky; top: 0; z-index: 2; background: var(--color-background); padding: var(--space-2) 0; }

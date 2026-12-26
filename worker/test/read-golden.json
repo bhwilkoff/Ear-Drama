@@ -1,5 +1,5 @@
 {
- "protocol_sha256": "3bedb3f71ee960f682edd513ee50e8638c00b1ffa504ac46c944df82fc67ce38",
+ "protocol_sha256": "fc759ab96b5d93fea6176fc68092de668bab5ab6c6c852dd3020c19323f2ae89",
  "constants": {
   "PROTOCOL_VERSION": 1,
   "CODE_ALPHABET": "0123456789ABCDEFGHJKMNPQRSTVWXYZ",
@@ -24,7 +24,10 @@
    "reader",
    "screen"
   ],
-  "MAX_SEATS": 64
+  "MAX_SEATS": 64,
+  "MAX_PADS": 12,
+  "HEARD_MS": 10000,
+  "MAX_HEARD": 8
  },
  "cases": [
   {
@@ -12927,6 +12930,2557 @@
      }
     ],
     "done": [],
+    "server_time": 1763500001000
+   }
+  },
+  {
+   "fn": "scenePads",
+   "note": "placed first, then added; pack ids only, each once",
+   "args": [
+    [
+     "weather-thunder",
+     "own/1",
+     null,
+     "doors-door-open",
+     "weather-thunder"
+    ],
+    [
+     "doors-door-open",
+     "bells-school"
+    ]
+   ],
+   "expect": [
+    "weather-thunder",
+    "doors-door-open",
+    "bells-school"
+   ]
+  },
+  {
+   "fn": "scenePads",
+   "note": "twelve a scene at most",
+   "args": [
+    [
+     "p-0",
+     "p-1",
+     "p-2",
+     "p-3",
+     "p-4",
+     "p-5",
+     "p-6",
+     "p-7",
+     "p-8"
+    ],
+    [
+     "a-0",
+     "a-1",
+     "a-2",
+     "a-3",
+     "a-4",
+     "a-5",
+     "a-6",
+     "a-7",
+     "a-8"
+    ]
+   ],
+   "expect": [
+    "p-0",
+    "p-1",
+    "p-2",
+    "p-3",
+    "p-4",
+    "p-5",
+    "p-6",
+    "p-7",
+    "p-8",
+    "a-0",
+    "a-1",
+    "a-2"
+   ]
+  },
+  {
+   "fn": "soundRefusal",
+   "note": "any reader takes a free Sound seat",
+   "args": [
+    {
+     "v": 1,
+     "code": "ABC123",
+     "kind": "adult",
+     "script_id": "gut-1",
+     "script_revision": "r1",
+     "production_id": null,
+     "class_id": null,
+     "mode": "read",
+     "cursor": "l1",
+     "cursor_gen": 0,
+     "generation": 1,
+     "owner": "host",
+     "leader": "host",
+     "locked": false,
+     "read_open": false,
+     "owner_name": null,
+     "claims": {
+      "role:LUCY": "ann",
+      "role:TOM": "host"
+     },
+     "seats": [],
+     "assignments": [],
+     "done": [],
+     "ended": false,
+     "created_at": 1763500000000,
+     "touched_at": 1763500000000
+    },
+    [
+     {
+      "id": "host",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500000000,
+      "seen_at": 1763500000000
+     },
+     {
+      "id": "ann",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500001000,
+      "seen_at": 1763500001000
+     },
+     {
+      "id": "bob",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500002000,
+      "seen_at": 1763500002000
+     },
+     {
+      "id": "tv",
+      "role": "screen",
+      "seat": null,
+      "joined_at": 1763500000500,
+      "seen_at": 1763500000500
+     }
+    ],
+    "bob",
+    1763500001000
+   ],
+   "expect": null
+  },
+  {
+   "fn": "soundRefusal",
+   "note": "one holder at a time",
+   "args": [
+    {
+     "v": 1,
+     "code": "ABC123",
+     "kind": "adult",
+     "script_id": "gut-1",
+     "script_revision": "r1",
+     "production_id": null,
+     "class_id": null,
+     "mode": "read",
+     "cursor": "l1",
+     "cursor_gen": 0,
+     "generation": 1,
+     "owner": "host",
+     "leader": "host",
+     "locked": false,
+     "read_open": false,
+     "owner_name": null,
+     "claims": {
+      "role:LUCY": "ann",
+      "role:TOM": "host"
+     },
+     "seats": [],
+     "assignments": [],
+     "done": [],
+     "ended": false,
+     "created_at": 1763500000000,
+     "touched_at": 1763500000000,
+     "sound_by": "ann",
+     "pads": [
+      "doors-door-open",
+      "bells-school"
+     ]
+    },
+    [
+     {
+      "id": "host",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500000000,
+      "seen_at": 1763500000000
+     },
+     {
+      "id": "ann",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500001000,
+      "seen_at": 1763500001000
+     },
+     {
+      "id": "bob",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500002000,
+      "seen_at": 1763500002000
+     },
+     {
+      "id": "tv",
+      "role": "screen",
+      "seat": null,
+      "joined_at": 1763500000500,
+      "seen_at": 1763500000500
+     }
+    ],
+    "bob",
+    1763500001000
+   ],
+   "expect": "sound_taken"
+  },
+  {
+   "fn": "soundRefusal",
+   "note": "a holder gone two minutes has given it up",
+   "args": [
+    {
+     "v": 1,
+     "code": "ABC123",
+     "kind": "adult",
+     "script_id": "gut-1",
+     "script_revision": "r1",
+     "production_id": null,
+     "class_id": null,
+     "mode": "read",
+     "cursor": "l1",
+     "cursor_gen": 0,
+     "generation": 1,
+     "owner": "host",
+     "leader": "host",
+     "locked": false,
+     "read_open": false,
+     "owner_name": null,
+     "claims": {
+      "role:LUCY": "ann",
+      "role:TOM": "host"
+     },
+     "seats": [],
+     "assignments": [],
+     "done": [],
+     "ended": false,
+     "created_at": 1763500000000,
+     "touched_at": 1763500000000,
+     "sound_by": "ann",
+     "pads": [
+      "doors-door-open",
+      "bells-school"
+     ]
+    },
+    [
+     {
+      "id": "host",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500000000,
+      "seen_at": 1763500000000
+     },
+     {
+      "id": "ann",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500001000,
+      "seen_at": 1763500001000
+     },
+     {
+      "id": "bob",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500002000,
+      "seen_at": 1763500002000
+     },
+     {
+      "id": "tv",
+      "role": "screen",
+      "seat": null,
+      "joined_at": 1763500000500,
+      "seen_at": 1763500000500
+     }
+    ],
+    "bob",
+    1763500180000
+   ],
+   "expect": null
+  },
+  {
+   "fn": "soundRefusal",
+   "note": "a screen holds nothing",
+   "args": [
+    {
+     "v": 1,
+     "code": "ABC123",
+     "kind": "adult",
+     "script_id": "gut-1",
+     "script_revision": "r1",
+     "production_id": null,
+     "class_id": null,
+     "mode": "read",
+     "cursor": "l1",
+     "cursor_gen": 0,
+     "generation": 1,
+     "owner": "host",
+     "leader": "host",
+     "locked": false,
+     "read_open": false,
+     "owner_name": null,
+     "claims": {
+      "role:LUCY": "ann",
+      "role:TOM": "host"
+     },
+     "seats": [],
+     "assignments": [],
+     "done": [],
+     "ended": false,
+     "created_at": 1763500000000,
+     "touched_at": 1763500000000
+    },
+    [
+     {
+      "id": "host",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500000000,
+      "seen_at": 1763500000000
+     },
+     {
+      "id": "ann",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500001000,
+      "seen_at": 1763500001000
+     },
+     {
+      "id": "bob",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500002000,
+      "seen_at": 1763500002000
+     },
+     {
+      "id": "tv",
+      "role": "screen",
+      "seat": null,
+      "joined_at": 1763500000500,
+      "seen_at": 1763500000500
+     }
+    ],
+    "tv",
+    1763500001000
+   ],
+   "expect": "readers_only"
+  },
+  {
+   "fn": "soundRefusal",
+   "note": "not in Record",
+   "args": [
+    {
+     "v": 1,
+     "code": "ABC123",
+     "kind": "adult",
+     "script_id": "gut-1",
+     "script_revision": "r1",
+     "production_id": null,
+     "class_id": null,
+     "mode": "record",
+     "cursor": "l1",
+     "cursor_gen": 0,
+     "generation": 1,
+     "owner": "host",
+     "leader": "host",
+     "locked": false,
+     "read_open": false,
+     "owner_name": null,
+     "claims": {
+      "role:LUCY": "ann",
+      "role:TOM": "host"
+     },
+     "seats": [],
+     "assignments": [],
+     "done": [],
+     "ended": false,
+     "created_at": 1763500000000,
+     "touched_at": 1763500000000
+    },
+    [
+     {
+      "id": "host",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500000000,
+      "seen_at": 1763500000000
+     },
+     {
+      "id": "ann",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500001000,
+      "seen_at": 1763500001000
+     },
+     {
+      "id": "bob",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500002000,
+      "seen_at": 1763500002000
+     },
+     {
+      "id": "tv",
+      "role": "screen",
+      "seat": null,
+      "joined_at": 1763500000500,
+      "seen_at": 1763500000500
+     }
+    ],
+    "bob",
+    1763500001000
+   ],
+   "expect": "not_while_recording"
+  },
+  {
+   "fn": "pressRefusal",
+   "note": "the holder presses a pad",
+   "args": [
+    {
+     "v": 1,
+     "code": "ABC123",
+     "kind": "adult",
+     "script_id": "gut-1",
+     "script_revision": "r1",
+     "production_id": null,
+     "class_id": null,
+     "mode": "read",
+     "cursor": "l1",
+     "cursor_gen": 0,
+     "generation": 1,
+     "owner": "host",
+     "leader": "host",
+     "locked": false,
+     "read_open": false,
+     "owner_name": null,
+     "claims": {
+      "role:LUCY": "ann",
+      "role:TOM": "host"
+     },
+     "seats": [],
+     "assignments": [],
+     "done": [],
+     "ended": false,
+     "created_at": 1763500000000,
+     "touched_at": 1763500000000,
+     "sound_by": "ann",
+     "pads": [
+      "doors-door-open",
+      "bells-school"
+     ]
+    },
+    [
+     {
+      "id": "host",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500000000,
+      "seen_at": 1763500000000
+     },
+     {
+      "id": "ann",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500001000,
+      "seen_at": 1763500001000
+     },
+     {
+      "id": "bob",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500002000,
+      "seen_at": 1763500002000
+     },
+     {
+      "id": "tv",
+      "role": "screen",
+      "seat": null,
+      "joined_at": 1763500000500,
+      "seen_at": 1763500000500
+     }
+    ],
+    "ann",
+    "doors-door-open",
+    1763500001000
+   ],
+   "expect": null
+  },
+  {
+   "fn": "pressRefusal",
+   "note": "Stop",
+   "args": [
+    {
+     "v": 1,
+     "code": "ABC123",
+     "kind": "adult",
+     "script_id": "gut-1",
+     "script_revision": "r1",
+     "production_id": null,
+     "class_id": null,
+     "mode": "read",
+     "cursor": "l1",
+     "cursor_gen": 0,
+     "generation": 1,
+     "owner": "host",
+     "leader": "host",
+     "locked": false,
+     "read_open": false,
+     "owner_name": null,
+     "claims": {
+      "role:LUCY": "ann",
+      "role:TOM": "host"
+     },
+     "seats": [],
+     "assignments": [],
+     "done": [],
+     "ended": false,
+     "created_at": 1763500000000,
+     "touched_at": 1763500000000,
+     "sound_by": "ann",
+     "pads": [
+      "doors-door-open",
+      "bells-school"
+     ]
+    },
+    [
+     {
+      "id": "host",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500000000,
+      "seen_at": 1763500000000
+     },
+     {
+      "id": "ann",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500001000,
+      "seen_at": 1763500001000
+     },
+     {
+      "id": "bob",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500002000,
+      "seen_at": 1763500002000
+     },
+     {
+      "id": "tv",
+      "role": "screen",
+      "seat": null,
+      "joined_at": 1763500000500,
+      "seen_at": 1763500000500
+     }
+    ],
+    "ann",
+    null,
+    1763500001000
+   ],
+   "expect": null
+  },
+  {
+   "fn": "pressRefusal",
+   "note": "only the holder, the leader included",
+   "args": [
+    {
+     "v": 1,
+     "code": "ABC123",
+     "kind": "adult",
+     "script_id": "gut-1",
+     "script_revision": "r1",
+     "production_id": null,
+     "class_id": null,
+     "mode": "read",
+     "cursor": "l1",
+     "cursor_gen": 0,
+     "generation": 1,
+     "owner": "host",
+     "leader": "host",
+     "locked": false,
+     "read_open": false,
+     "owner_name": null,
+     "claims": {
+      "role:LUCY": "ann",
+      "role:TOM": "host"
+     },
+     "seats": [],
+     "assignments": [],
+     "done": [],
+     "ended": false,
+     "created_at": 1763500000000,
+     "touched_at": 1763500000000,
+     "sound_by": "ann",
+     "pads": [
+      "doors-door-open",
+      "bells-school"
+     ]
+    },
+    [
+     {
+      "id": "host",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500000000,
+      "seen_at": 1763500000000
+     },
+     {
+      "id": "ann",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500001000,
+      "seen_at": 1763500001000
+     },
+     {
+      "id": "bob",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500002000,
+      "seen_at": 1763500002000
+     },
+     {
+      "id": "tv",
+      "role": "screen",
+      "seat": null,
+      "joined_at": 1763500000500,
+      "seen_at": 1763500000500
+     }
+    ],
+    "host",
+    "doors-door-open",
+    1763500001000
+   ],
+   "expect": "sound_holder_only"
+  },
+  {
+   "fn": "pressRefusal",
+   "note": "no screen, no sound",
+   "args": [
+    {
+     "v": 1,
+     "code": "ABC123",
+     "kind": "adult",
+     "script_id": "gut-1",
+     "script_revision": "r1",
+     "production_id": null,
+     "class_id": null,
+     "mode": "read",
+     "cursor": "l1",
+     "cursor_gen": 0,
+     "generation": 1,
+     "owner": "host",
+     "leader": "host",
+     "locked": false,
+     "read_open": false,
+     "owner_name": null,
+     "claims": {
+      "role:LUCY": "ann",
+      "role:TOM": "host"
+     },
+     "seats": [],
+     "assignments": [],
+     "done": [],
+     "ended": false,
+     "created_at": 1763500000000,
+     "touched_at": 1763500000000,
+     "sound_by": "ann",
+     "pads": [
+      "doors-door-open",
+      "bells-school"
+     ]
+    },
+    [
+     {
+      "id": "host",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500000000,
+      "seen_at": 1763500000000
+     },
+     {
+      "id": "ann",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500001000,
+      "seen_at": 1763500001000
+     },
+     {
+      "id": "bob",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500002000,
+      "seen_at": 1763500002000
+     }
+    ],
+    "ann",
+    "doors-door-open",
+    1763500001000
+   ],
+   "expect": "no_screen"
+  },
+  {
+   "fn": "pressRefusal",
+   "note": "a cue the screen was not given",
+   "args": [
+    {
+     "v": 1,
+     "code": "ABC123",
+     "kind": "adult",
+     "script_id": "gut-1",
+     "script_revision": "r1",
+     "production_id": null,
+     "class_id": null,
+     "mode": "read",
+     "cursor": "l1",
+     "cursor_gen": 0,
+     "generation": 1,
+     "owner": "host",
+     "leader": "host",
+     "locked": false,
+     "read_open": false,
+     "owner_name": null,
+     "claims": {
+      "role:LUCY": "ann",
+      "role:TOM": "host"
+     },
+     "seats": [],
+     "assignments": [],
+     "done": [],
+     "ended": false,
+     "created_at": 1763500000000,
+     "touched_at": 1763500000000,
+     "sound_by": "ann",
+     "pads": [
+      "doors-door-open",
+      "bells-school"
+     ]
+    },
+    [
+     {
+      "id": "host",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500000000,
+      "seen_at": 1763500000000
+     },
+     {
+      "id": "ann",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500001000,
+      "seen_at": 1763500001000
+     },
+     {
+      "id": "bob",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500002000,
+      "seen_at": 1763500002000
+     },
+     {
+      "id": "tv",
+      "role": "screen",
+      "seat": null,
+      "joined_at": 1763500000500,
+      "seen_at": 1763500000500
+     }
+    ],
+    "ann",
+    "weather-rain",
+    1763500001000
+   ],
+   "expect": "bad_pads"
+  },
+  {
+   "fn": "pressRefusal",
+   "note": "never during a take",
+   "args": [
+    {
+     "v": 1,
+     "code": "ABC123",
+     "kind": "adult",
+     "script_id": "gut-1",
+     "script_revision": "r1",
+     "production_id": null,
+     "class_id": null,
+     "mode": "record",
+     "cursor": "l1",
+     "cursor_gen": 0,
+     "generation": 1,
+     "owner": "host",
+     "leader": "host",
+     "locked": false,
+     "read_open": false,
+     "owner_name": null,
+     "claims": {
+      "role:LUCY": "ann",
+      "role:TOM": "host"
+     },
+     "seats": [],
+     "assignments": [],
+     "done": [],
+     "ended": false,
+     "created_at": 1763500000000,
+     "touched_at": 1763500000000,
+     "sound_by": "ann",
+     "pads": [
+      "doors-door-open",
+      "bells-school"
+     ]
+    },
+    [
+     {
+      "id": "host",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500000000,
+      "seen_at": 1763500000000
+     },
+     {
+      "id": "ann",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500001000,
+      "seen_at": 1763500001000
+     },
+     {
+      "id": "bob",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500002000,
+      "seen_at": 1763500002000
+     },
+     {
+      "id": "tv",
+      "role": "screen",
+      "seat": null,
+      "joined_at": 1763500000500,
+      "seen_at": 1763500000500
+     }
+    ],
+    "ann",
+    "doors-door-open",
+    1763500001000
+   ],
+   "expect": "not_while_recording"
+  },
+  {
+   "fn": "soundsAfter",
+   "note": "only what has not been played",
+   "args": [
+    [
+     {
+      "n": 3,
+      "cue": "bells-school",
+      "at": 1763500000000
+     },
+     {
+      "n": 4,
+      "cue": null,
+      "at": 1763500000000
+     }
+    ],
+    3
+   ],
+   "expect": [
+    {
+     "n": 4,
+     "cue": null,
+     "at": 1763500000000
+    }
+   ]
+  },
+  {
+   "fn": "applyMessage",
+   "note": "a reader takes Sound",
+   "args": [
+    {
+     "room": {
+      "v": 1,
+      "code": "ABC123",
+      "kind": "adult",
+      "script_id": "gut-1",
+      "script_revision": "r1",
+      "production_id": null,
+      "class_id": null,
+      "mode": "read",
+      "cursor": "l1",
+      "cursor_gen": 0,
+      "generation": 1,
+      "owner": "host",
+      "leader": "host",
+      "locked": false,
+      "read_open": false,
+      "owner_name": null,
+      "claims": {
+       "role:LUCY": "ann",
+       "role:TOM": "host"
+      },
+      "seats": [],
+      "assignments": [],
+      "done": [],
+      "ended": false,
+      "created_at": 1763500000000,
+      "touched_at": 1763500000000
+     },
+     "cast": [
+      [
+       "l1",
+       "directions"
+      ],
+      [
+       "l2",
+       "role:LUCY"
+      ],
+      [
+       "l3",
+       "role:TOM"
+      ],
+      [
+       "l4",
+       "role:LUCY"
+      ],
+      [
+       "l5",
+       "sound"
+      ],
+      [
+       "l6",
+       "role:TOM"
+      ],
+      [
+       "l7",
+       "role:NURSE"
+      ],
+      [
+       "l8",
+       "role:LUCY"
+      ]
+     ],
+     "members": [
+      {
+       "id": "host",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500000000,
+       "seen_at": 1763500000000
+      },
+      {
+       "id": "ann",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500001000,
+       "seen_at": 1763500001000
+      },
+      {
+       "id": "bob",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500002000,
+       "seen_at": 1763500002000
+      },
+      {
+       "id": "tv",
+       "role": "screen",
+       "seat": null,
+       "joined_at": 1763500000500,
+       "seen_at": 1763500000500
+      }
+     ]
+    },
+    "bob",
+    {
+     "type": "sound",
+     "take": true
+    },
+    1763500001000
+   ],
+   "expect": {
+    "room": {
+     "v": 1,
+     "code": "ABC123",
+     "kind": "adult",
+     "script_id": "gut-1",
+     "script_revision": "r1",
+     "production_id": null,
+     "class_id": null,
+     "mode": "read",
+     "cursor": "l1",
+     "cursor_gen": 0,
+     "generation": 2,
+     "owner": "host",
+     "leader": "host",
+     "locked": false,
+     "read_open": false,
+     "owner_name": null,
+     "claims": {
+      "role:LUCY": "ann",
+      "role:TOM": "host"
+     },
+     "seats": [],
+     "assignments": [],
+     "done": [],
+     "ended": false,
+     "created_at": 1763500000000,
+     "touched_at": 1763500001000,
+     "sound_by": "bob",
+     "pads": []
+    },
+    "members": [
+     {
+      "id": "host",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500000000,
+      "seen_at": 1763500000000
+     },
+     {
+      "id": "ann",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500001000,
+      "seen_at": 1763500001000
+     },
+     {
+      "id": "bob",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500002000,
+      "seen_at": 1763500001000
+     },
+     {
+      "id": "tv",
+      "role": "screen",
+      "seat": null,
+      "joined_at": 1763500000500,
+      "seen_at": 1763500000500
+     }
+    ],
+    "changed": true
+   }
+  },
+  {
+   "fn": "applyMessage",
+   "note": "Sound is taken",
+   "args": [
+    {
+     "room": {
+      "v": 1,
+      "code": "ABC123",
+      "kind": "adult",
+      "script_id": "gut-1",
+      "script_revision": "r1",
+      "production_id": null,
+      "class_id": null,
+      "mode": "read",
+      "cursor": "l1",
+      "cursor_gen": 0,
+      "generation": 1,
+      "owner": "host",
+      "leader": "host",
+      "locked": false,
+      "read_open": false,
+      "owner_name": null,
+      "claims": {
+       "role:LUCY": "ann",
+       "role:TOM": "host"
+      },
+      "seats": [],
+      "assignments": [],
+      "done": [],
+      "ended": false,
+      "created_at": 1763500000000,
+      "touched_at": 1763500000000,
+      "sound_by": "ann",
+      "pads": [
+       "doors-door-open",
+       "bells-school"
+      ]
+     },
+     "cast": [
+      [
+       "l1",
+       "directions"
+      ],
+      [
+       "l2",
+       "role:LUCY"
+      ],
+      [
+       "l3",
+       "role:TOM"
+      ],
+      [
+       "l4",
+       "role:LUCY"
+      ],
+      [
+       "l5",
+       "sound"
+      ],
+      [
+       "l6",
+       "role:TOM"
+      ],
+      [
+       "l7",
+       "role:NURSE"
+      ],
+      [
+       "l8",
+       "role:LUCY"
+      ]
+     ],
+     "members": [
+      {
+       "id": "host",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500000000,
+       "seen_at": 1763500000000
+      },
+      {
+       "id": "ann",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500001000,
+       "seen_at": 1763500001000
+      },
+      {
+       "id": "bob",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500002000,
+       "seen_at": 1763500002000
+      },
+      {
+       "id": "tv",
+       "role": "screen",
+       "seat": null,
+       "joined_at": 1763500000500,
+       "seen_at": 1763500000500
+      }
+     ]
+    },
+    "bob",
+    {
+     "type": "sound",
+     "take": true
+    },
+    1763500001000
+   ],
+   "expect": {
+    "error": "sound_taken"
+   }
+  },
+  {
+   "fn": "applyMessage",
+   "note": "Done frees it",
+   "args": [
+    {
+     "room": {
+      "v": 1,
+      "code": "ABC123",
+      "kind": "adult",
+      "script_id": "gut-1",
+      "script_revision": "r1",
+      "production_id": null,
+      "class_id": null,
+      "mode": "read",
+      "cursor": "l1",
+      "cursor_gen": 0,
+      "generation": 1,
+      "owner": "host",
+      "leader": "host",
+      "locked": false,
+      "read_open": false,
+      "owner_name": null,
+      "claims": {
+       "role:LUCY": "ann",
+       "role:TOM": "host"
+      },
+      "seats": [],
+      "assignments": [],
+      "done": [],
+      "ended": false,
+      "created_at": 1763500000000,
+      "touched_at": 1763500000000,
+      "sound_by": "ann",
+      "pads": [
+       "doors-door-open",
+       "bells-school"
+      ]
+     },
+     "cast": [
+      [
+       "l1",
+       "directions"
+      ],
+      [
+       "l2",
+       "role:LUCY"
+      ],
+      [
+       "l3",
+       "role:TOM"
+      ],
+      [
+       "l4",
+       "role:LUCY"
+      ],
+      [
+       "l5",
+       "sound"
+      ],
+      [
+       "l6",
+       "role:TOM"
+      ],
+      [
+       "l7",
+       "role:NURSE"
+      ],
+      [
+       "l8",
+       "role:LUCY"
+      ]
+     ],
+     "members": [
+      {
+       "id": "host",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500000000,
+       "seen_at": 1763500000000
+      },
+      {
+       "id": "ann",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500001000,
+       "seen_at": 1763500001000
+      },
+      {
+       "id": "bob",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500002000,
+       "seen_at": 1763500002000
+      },
+      {
+       "id": "tv",
+       "role": "screen",
+       "seat": null,
+       "joined_at": 1763500000500,
+       "seen_at": 1763500000500
+      }
+     ]
+    },
+    "ann",
+    {
+     "type": "sound",
+     "take": false
+    },
+    1763500001000
+   ],
+   "expect": {
+    "room": {
+     "v": 1,
+     "code": "ABC123",
+     "kind": "adult",
+     "script_id": "gut-1",
+     "script_revision": "r1",
+     "production_id": null,
+     "class_id": null,
+     "mode": "read",
+     "cursor": "l1",
+     "cursor_gen": 0,
+     "generation": 2,
+     "owner": "host",
+     "leader": "host",
+     "locked": false,
+     "read_open": false,
+     "owner_name": null,
+     "claims": {
+      "role:LUCY": "ann",
+      "role:TOM": "host"
+     },
+     "seats": [],
+     "assignments": [],
+     "done": [],
+     "ended": false,
+     "created_at": 1763500000000,
+     "touched_at": 1763500001000,
+     "sound_by": null,
+     "pads": []
+    },
+    "members": [
+     {
+      "id": "host",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500000000,
+      "seen_at": 1763500000000
+     },
+     {
+      "id": "ann",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500001000,
+      "seen_at": 1763500001000
+     },
+     {
+      "id": "bob",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500002000,
+      "seen_at": 1763500002000
+     },
+     {
+      "id": "tv",
+      "role": "screen",
+      "seat": null,
+      "joined_at": 1763500000500,
+      "seen_at": 1763500000500
+     }
+    ],
+    "changed": true
+   }
+  },
+  {
+   "fn": "applyMessage",
+   "note": "the holder gives the screen the scene's pads",
+   "args": [
+    {
+     "room": {
+      "v": 1,
+      "code": "ABC123",
+      "kind": "adult",
+      "script_id": "gut-1",
+      "script_revision": "r1",
+      "production_id": null,
+      "class_id": null,
+      "mode": "read",
+      "cursor": "l1",
+      "cursor_gen": 0,
+      "generation": 1,
+      "owner": "host",
+      "leader": "host",
+      "locked": false,
+      "read_open": false,
+      "owner_name": null,
+      "claims": {
+       "role:LUCY": "ann",
+       "role:TOM": "host"
+      },
+      "seats": [],
+      "assignments": [],
+      "done": [],
+      "ended": false,
+      "created_at": 1763500000000,
+      "touched_at": 1763500000000,
+      "sound_by": "ann",
+      "pads": []
+     },
+     "cast": [
+      [
+       "l1",
+       "directions"
+      ],
+      [
+       "l2",
+       "role:LUCY"
+      ],
+      [
+       "l3",
+       "role:TOM"
+      ],
+      [
+       "l4",
+       "role:LUCY"
+      ],
+      [
+       "l5",
+       "sound"
+      ],
+      [
+       "l6",
+       "role:TOM"
+      ],
+      [
+       "l7",
+       "role:NURSE"
+      ],
+      [
+       "l8",
+       "role:LUCY"
+      ]
+     ],
+     "members": [
+      {
+       "id": "host",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500000000,
+       "seen_at": 1763500000000
+      },
+      {
+       "id": "ann",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500001000,
+       "seen_at": 1763500001000
+      },
+      {
+       "id": "bob",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500002000,
+       "seen_at": 1763500002000
+      },
+      {
+       "id": "tv",
+       "role": "screen",
+       "seat": null,
+       "joined_at": 1763500000500,
+       "seen_at": 1763500000500
+      }
+     ]
+    },
+    "ann",
+    {
+     "type": "pads",
+     "cues": [
+      "doors-door-open"
+     ]
+    },
+    1763500001000
+   ],
+   "expect": {
+    "room": {
+     "v": 1,
+     "code": "ABC123",
+     "kind": "adult",
+     "script_id": "gut-1",
+     "script_revision": "r1",
+     "production_id": null,
+     "class_id": null,
+     "mode": "read",
+     "cursor": "l1",
+     "cursor_gen": 0,
+     "generation": 2,
+     "owner": "host",
+     "leader": "host",
+     "locked": false,
+     "read_open": false,
+     "owner_name": null,
+     "claims": {
+      "role:LUCY": "ann",
+      "role:TOM": "host"
+     },
+     "seats": [],
+     "assignments": [],
+     "done": [],
+     "ended": false,
+     "created_at": 1763500000000,
+     "touched_at": 1763500001000,
+     "sound_by": "ann",
+     "pads": [
+      "doors-door-open"
+     ]
+    },
+    "members": [
+     {
+      "id": "host",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500000000,
+      "seen_at": 1763500000000
+     },
+     {
+      "id": "ann",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500001000,
+      "seen_at": 1763500001000
+     },
+     {
+      "id": "bob",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500002000,
+      "seen_at": 1763500002000
+     },
+     {
+      "id": "tv",
+      "role": "screen",
+      "seat": null,
+      "joined_at": 1763500000500,
+      "seen_at": 1763500000500
+     }
+    ],
+    "changed": true
+   }
+  },
+  {
+   "fn": "applyMessage",
+   "note": "an own sound never travels",
+   "args": [
+    {
+     "room": {
+      "v": 1,
+      "code": "ABC123",
+      "kind": "adult",
+      "script_id": "gut-1",
+      "script_revision": "r1",
+      "production_id": null,
+      "class_id": null,
+      "mode": "read",
+      "cursor": "l1",
+      "cursor_gen": 0,
+      "generation": 1,
+      "owner": "host",
+      "leader": "host",
+      "locked": false,
+      "read_open": false,
+      "owner_name": null,
+      "claims": {
+       "role:LUCY": "ann",
+       "role:TOM": "host"
+      },
+      "seats": [],
+      "assignments": [],
+      "done": [],
+      "ended": false,
+      "created_at": 1763500000000,
+      "touched_at": 1763500000000,
+      "sound_by": "ann",
+      "pads": [
+       "doors-door-open",
+       "bells-school"
+      ]
+     },
+     "cast": [
+      [
+       "l1",
+       "directions"
+      ],
+      [
+       "l2",
+       "role:LUCY"
+      ],
+      [
+       "l3",
+       "role:TOM"
+      ],
+      [
+       "l4",
+       "role:LUCY"
+      ],
+      [
+       "l5",
+       "sound"
+      ],
+      [
+       "l6",
+       "role:TOM"
+      ],
+      [
+       "l7",
+       "role:NURSE"
+      ],
+      [
+       "l8",
+       "role:LUCY"
+      ]
+     ],
+     "members": [
+      {
+       "id": "host",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500000000,
+       "seen_at": 1763500000000
+      },
+      {
+       "id": "ann",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500001000,
+       "seen_at": 1763500001000
+      },
+      {
+       "id": "bob",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500002000,
+       "seen_at": 1763500002000
+      },
+      {
+       "id": "tv",
+       "role": "screen",
+       "seat": null,
+       "joined_at": 1763500000500,
+       "seen_at": 1763500000500
+      }
+     ]
+    },
+    "ann",
+    {
+     "type": "pads",
+     "cues": [
+      "own/1"
+     ]
+    },
+    1763500001000
+   ],
+   "expect": {
+    "error": "bad_pads"
+   }
+  },
+  {
+   "fn": "applyMessage",
+   "note": "a press is numbered for the screen",
+   "args": [
+    {
+     "room": {
+      "v": 1,
+      "code": "ABC123",
+      "kind": "adult",
+      "script_id": "gut-1",
+      "script_revision": "r1",
+      "production_id": null,
+      "class_id": null,
+      "mode": "read",
+      "cursor": "l1",
+      "cursor_gen": 0,
+      "generation": 1,
+      "owner": "host",
+      "leader": "host",
+      "locked": false,
+      "read_open": false,
+      "owner_name": null,
+      "claims": {
+       "role:LUCY": "ann",
+       "role:TOM": "host"
+      },
+      "seats": [],
+      "assignments": [],
+      "done": [],
+      "ended": false,
+      "created_at": 1763500000000,
+      "touched_at": 1763500000000,
+      "sound_by": "ann",
+      "pads": [
+       "doors-door-open",
+       "bells-school"
+      ]
+     },
+     "cast": [
+      [
+       "l1",
+       "directions"
+      ],
+      [
+       "l2",
+       "role:LUCY"
+      ],
+      [
+       "l3",
+       "role:TOM"
+      ],
+      [
+       "l4",
+       "role:LUCY"
+      ],
+      [
+       "l5",
+       "sound"
+      ],
+      [
+       "l6",
+       "role:TOM"
+      ],
+      [
+       "l7",
+       "role:NURSE"
+      ],
+      [
+       "l8",
+       "role:LUCY"
+      ]
+     ],
+     "members": [
+      {
+       "id": "host",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500000000,
+       "seen_at": 1763500000000
+      },
+      {
+       "id": "ann",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500001000,
+       "seen_at": 1763500001000
+      },
+      {
+       "id": "bob",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500002000,
+       "seen_at": 1763500002000
+      },
+      {
+       "id": "tv",
+       "role": "screen",
+       "seat": null,
+       "joined_at": 1763500000500,
+       "seen_at": 1763500000500
+      }
+     ]
+    },
+    "ann",
+    {
+     "type": "pad",
+     "cue": "bells-school"
+    },
+    1763500001000
+   ],
+   "expect": {
+    "room": {
+     "v": 1,
+     "code": "ABC123",
+     "kind": "adult",
+     "script_id": "gut-1",
+     "script_revision": "r1",
+     "production_id": null,
+     "class_id": null,
+     "mode": "read",
+     "cursor": "l1",
+     "cursor_gen": 0,
+     "generation": 2,
+     "owner": "host",
+     "leader": "host",
+     "locked": false,
+     "read_open": false,
+     "owner_name": null,
+     "claims": {
+      "role:LUCY": "ann",
+      "role:TOM": "host"
+     },
+     "seats": [],
+     "assignments": [],
+     "done": [],
+     "ended": false,
+     "created_at": 1763500000000,
+     "touched_at": 1763500001000,
+     "sound_by": "ann",
+     "pads": [
+      "doors-door-open",
+      "bells-school"
+     ],
+     "sound_n": 1,
+     "heard": [
+      {
+       "n": 1,
+       "cue": "bells-school",
+       "at": 1763500001000
+      }
+     ]
+    },
+    "members": [
+     {
+      "id": "host",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500000000,
+      "seen_at": 1763500000000
+     },
+     {
+      "id": "ann",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500001000,
+      "seen_at": 1763500001000
+     },
+     {
+      "id": "bob",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500002000,
+      "seen_at": 1763500002000
+     },
+     {
+      "id": "tv",
+      "role": "screen",
+      "seat": null,
+      "joined_at": 1763500000500,
+      "seen_at": 1763500000500
+     }
+    ],
+    "changed": true
+   }
+  },
+  {
+   "fn": "applyMessage",
+   "note": "Stop, and an old press is dropped",
+   "args": [
+    {
+     "room": {
+      "v": 1,
+      "code": "ABC123",
+      "kind": "adult",
+      "script_id": "gut-1",
+      "script_revision": "r1",
+      "production_id": null,
+      "class_id": null,
+      "mode": "read",
+      "cursor": "l1",
+      "cursor_gen": 0,
+      "generation": 1,
+      "owner": "host",
+      "leader": "host",
+      "locked": false,
+      "read_open": false,
+      "owner_name": null,
+      "claims": {
+       "role:LUCY": "ann",
+       "role:TOM": "host"
+      },
+      "seats": [],
+      "assignments": [],
+      "done": [],
+      "ended": false,
+      "created_at": 1763500000000,
+      "touched_at": 1763500000000,
+      "sound_by": "ann",
+      "pads": [
+       "doors-door-open",
+       "bells-school"
+      ],
+      "sound_n": 4,
+      "heard": [
+       {
+        "n": 4,
+        "cue": "bells-school",
+        "at": 1763500000000
+       }
+      ]
+     },
+     "cast": [
+      [
+       "l1",
+       "directions"
+      ],
+      [
+       "l2",
+       "role:LUCY"
+      ],
+      [
+       "l3",
+       "role:TOM"
+      ],
+      [
+       "l4",
+       "role:LUCY"
+      ],
+      [
+       "l5",
+       "sound"
+      ],
+      [
+       "l6",
+       "role:TOM"
+      ],
+      [
+       "l7",
+       "role:NURSE"
+      ],
+      [
+       "l8",
+       "role:LUCY"
+      ]
+     ],
+     "members": [
+      {
+       "id": "host",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500000000,
+       "seen_at": 1763500000000
+      },
+      {
+       "id": "ann",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500001000,
+       "seen_at": 1763500001000
+      },
+      {
+       "id": "bob",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500002000,
+       "seen_at": 1763500002000
+      },
+      {
+       "id": "tv",
+       "role": "screen",
+       "seat": null,
+       "joined_at": 1763500000500,
+       "seen_at": 1763500000500
+      }
+     ]
+    },
+    "ann",
+    {
+     "type": "pad",
+     "cue": null
+    },
+    1763500020000
+   ],
+   "expect": {
+    "room": {
+     "v": 1,
+     "code": "ABC123",
+     "kind": "adult",
+     "script_id": "gut-1",
+     "script_revision": "r1",
+     "production_id": null,
+     "class_id": null,
+     "mode": "read",
+     "cursor": "l1",
+     "cursor_gen": 0,
+     "generation": 2,
+     "owner": "host",
+     "leader": "host",
+     "locked": false,
+     "read_open": false,
+     "owner_name": null,
+     "claims": {
+      "role:LUCY": "ann",
+      "role:TOM": "host"
+     },
+     "seats": [],
+     "assignments": [],
+     "done": [],
+     "ended": false,
+     "created_at": 1763500000000,
+     "touched_at": 1763500020000,
+     "sound_by": "ann",
+     "pads": [
+      "doors-door-open",
+      "bells-school"
+     ],
+     "sound_n": 5,
+     "heard": [
+      {
+       "n": 5,
+       "cue": null,
+       "at": 1763500020000
+      }
+     ]
+    },
+    "members": [
+     {
+      "id": "host",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500000000,
+      "seen_at": 1763500000000
+     },
+     {
+      "id": "ann",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500001000,
+      "seen_at": 1763500020000
+     },
+     {
+      "id": "bob",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500002000,
+      "seen_at": 1763500002000
+     },
+     {
+      "id": "tv",
+      "role": "screen",
+      "seat": null,
+      "joined_at": 1763500000500,
+      "seen_at": 1763500000500
+     }
+    ],
+    "changed": true
+   }
+  },
+  {
+   "fn": "applyMessage",
+   "note": "Record silences the screen",
+   "args": [
+    {
+     "room": {
+      "v": 1,
+      "code": "ABC123",
+      "kind": "adult",
+      "script_id": "gut-1",
+      "script_revision": "r1",
+      "production_id": null,
+      "class_id": null,
+      "mode": "read",
+      "cursor": "l1",
+      "cursor_gen": 0,
+      "generation": 1,
+      "owner": "host",
+      "leader": "host",
+      "locked": false,
+      "read_open": false,
+      "owner_name": null,
+      "claims": {
+       "role:LUCY": "ann",
+       "role:TOM": "host"
+      },
+      "seats": [],
+      "assignments": [],
+      "done": [],
+      "ended": false,
+      "created_at": 1763500000000,
+      "touched_at": 1763500000000,
+      "sound_by": "ann",
+      "pads": [
+       "doors-door-open",
+       "bells-school"
+      ],
+      "sound_n": 1,
+      "heard": [
+       {
+        "n": 1,
+        "cue": "bells-school",
+        "at": 1763500000000
+       }
+      ]
+     },
+     "cast": [
+      [
+       "l1",
+       "directions"
+      ],
+      [
+       "l2",
+       "role:LUCY"
+      ],
+      [
+       "l3",
+       "role:TOM"
+      ],
+      [
+       "l4",
+       "role:LUCY"
+      ],
+      [
+       "l5",
+       "sound"
+      ],
+      [
+       "l6",
+       "role:TOM"
+      ],
+      [
+       "l7",
+       "role:NURSE"
+      ],
+      [
+       "l8",
+       "role:LUCY"
+      ]
+     ],
+     "members": [
+      {
+       "id": "host",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500000000,
+       "seen_at": 1763500000000
+      },
+      {
+       "id": "ann",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500001000,
+       "seen_at": 1763500001000
+      },
+      {
+       "id": "bob",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500002000,
+       "seen_at": 1763500002000
+      },
+      {
+       "id": "tv",
+       "role": "screen",
+       "seat": null,
+       "joined_at": 1763500000500,
+       "seen_at": 1763500000500
+      }
+     ]
+    },
+    "host",
+    {
+     "type": "mode",
+     "mode": "record"
+    },
+    1763500001000
+   ],
+   "expect": {
+    "room": {
+     "v": 1,
+     "code": "ABC123",
+     "kind": "adult",
+     "script_id": "gut-1",
+     "script_revision": "r1",
+     "production_id": null,
+     "class_id": null,
+     "mode": "record",
+     "cursor": "l1",
+     "cursor_gen": 0,
+     "generation": 2,
+     "owner": "host",
+     "leader": "host",
+     "locked": false,
+     "read_open": false,
+     "owner_name": null,
+     "claims": {
+      "role:LUCY": "ann",
+      "role:TOM": "host"
+     },
+     "seats": [],
+     "assignments": [],
+     "done": [],
+     "ended": false,
+     "created_at": 1763500000000,
+     "touched_at": 1763500001000,
+     "sound_by": "ann",
+     "pads": [
+      "doors-door-open",
+      "bells-school"
+     ],
+     "sound_n": 1,
+     "heard": []
+    },
+    "members": [
+     {
+      "id": "host",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500000000,
+      "seen_at": 1763500001000
+     },
+     {
+      "id": "ann",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500001000,
+      "seen_at": 1763500001000
+     },
+     {
+      "id": "bob",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500002000,
+      "seen_at": 1763500002000
+     },
+     {
+      "id": "tv",
+      "role": "screen",
+      "seat": null,
+      "joined_at": 1763500000500,
+      "seen_at": 1763500000500
+     }
+    ],
+    "changed": true
+   }
+  },
+  {
+   "fn": "applyMessage",
+   "note": "leaving frees Sound",
+   "args": [
+    {
+     "room": {
+      "v": 1,
+      "code": "ABC123",
+      "kind": "adult",
+      "script_id": "gut-1",
+      "script_revision": "r1",
+      "production_id": null,
+      "class_id": null,
+      "mode": "read",
+      "cursor": "l1",
+      "cursor_gen": 0,
+      "generation": 1,
+      "owner": "host",
+      "leader": "host",
+      "locked": false,
+      "read_open": false,
+      "owner_name": null,
+      "claims": {
+       "role:LUCY": "ann",
+       "role:TOM": "host"
+      },
+      "seats": [],
+      "assignments": [],
+      "done": [],
+      "ended": false,
+      "created_at": 1763500000000,
+      "touched_at": 1763500000000,
+      "sound_by": "ann",
+      "pads": [
+       "doors-door-open",
+       "bells-school"
+      ]
+     },
+     "cast": [
+      [
+       "l1",
+       "directions"
+      ],
+      [
+       "l2",
+       "role:LUCY"
+      ],
+      [
+       "l3",
+       "role:TOM"
+      ],
+      [
+       "l4",
+       "role:LUCY"
+      ],
+      [
+       "l5",
+       "sound"
+      ],
+      [
+       "l6",
+       "role:TOM"
+      ],
+      [
+       "l7",
+       "role:NURSE"
+      ],
+      [
+       "l8",
+       "role:LUCY"
+      ]
+     ],
+     "members": [
+      {
+       "id": "host",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500000000,
+       "seen_at": 1763500000000
+      },
+      {
+       "id": "ann",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500001000,
+       "seen_at": 1763500001000
+      },
+      {
+       "id": "bob",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500002000,
+       "seen_at": 1763500002000
+      },
+      {
+       "id": "tv",
+       "role": "screen",
+       "seat": null,
+       "joined_at": 1763500000500,
+       "seen_at": 1763500000500
+      }
+     ]
+    },
+    "ann",
+    {
+     "type": "leave"
+    },
+    1763500001000
+   ],
+   "expect": {
+    "room": {
+     "v": 1,
+     "code": "ABC123",
+     "kind": "adult",
+     "script_id": "gut-1",
+     "script_revision": "r1",
+     "production_id": null,
+     "class_id": null,
+     "mode": "read",
+     "cursor": "l1",
+     "cursor_gen": 0,
+     "generation": 2,
+     "owner": "host",
+     "leader": "host",
+     "locked": false,
+     "read_open": false,
+     "owner_name": null,
+     "claims": {
+      "role:TOM": "host"
+     },
+     "seats": [],
+     "assignments": [],
+     "done": [],
+     "ended": false,
+     "created_at": 1763500000000,
+     "touched_at": 1763500001000,
+     "sound_by": null,
+     "pads": []
+    },
+    "members": [
+     {
+      "id": "host",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500000000,
+      "seen_at": 1763500000000
+     },
+     {
+      "id": "bob",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500002000,
+      "seen_at": 1763500002000
+     },
+     {
+      "id": "tv",
+      "role": "screen",
+      "seat": null,
+      "joined_at": 1763500000500,
+      "seen_at": 1763500000500
+     }
+    ],
+    "changed": true
+   }
+  },
+  {
+   "fn": "joinSnapshot",
+   "note": "a screen reads the holder, the pads, and the recent presses",
+   "args": [
+    {
+     "v": 1,
+     "code": "ABC123",
+     "kind": "adult",
+     "script_id": "gut-1",
+     "script_revision": "r1",
+     "production_id": null,
+     "class_id": null,
+     "mode": "read",
+     "cursor": "l1",
+     "cursor_gen": 0,
+     "generation": 1,
+     "owner": "host",
+     "leader": "host",
+     "locked": false,
+     "read_open": false,
+     "owner_name": null,
+     "claims": {
+      "role:LUCY": "ann",
+      "role:TOM": "host"
+     },
+     "seats": [],
+     "assignments": [],
+     "done": [],
+     "ended": false,
+     "created_at": 1763500000000,
+     "touched_at": 1763500000000,
+     "sound_by": "ann",
+     "pads": [
+      "doors-door-open",
+      "bells-school"
+     ],
+     "sound_n": 2,
+     "heard": [
+      {
+       "n": 1,
+       "cue": "bells-school",
+       "at": 1763499980000
+      },
+      {
+       "n": 2,
+       "cue": null,
+       "at": 1763500000000
+      }
+     ]
+    },
+    [
+     [
+      "l1",
+      "directions"
+     ],
+     [
+      "l2",
+      "role:LUCY"
+     ],
+     [
+      "l3",
+      "role:TOM"
+     ],
+     [
+      "l4",
+      "role:LUCY"
+     ],
+     [
+      "l5",
+      "sound"
+     ],
+     [
+      "l6",
+      "role:TOM"
+     ],
+     [
+      "l7",
+      "role:NURSE"
+     ],
+     [
+      "l8",
+      "role:LUCY"
+     ]
+    ],
+    [
+     {
+      "id": "host",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500000000,
+      "seen_at": 1763500000000
+     },
+     {
+      "id": "ann",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500001000,
+      "seen_at": 1763500001000
+     },
+     {
+      "id": "bob",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500002000,
+      "seen_at": 1763500002000
+     },
+     {
+      "id": "tv",
+      "role": "screen",
+      "seat": null,
+      "joined_at": 1763500000500,
+      "seen_at": 1763500000500
+     }
+    ],
+    "tv",
+    1763500001000
+   ],
+   "expect": {
+    "v": 1,
+    "type": "snapshot",
+    "code": "ABC123",
+    "kind": "adult",
+    "mode": "read",
+    "script_id": "gut-1",
+    "script_revision": "r1",
+    "production_id": null,
+    "class_id": null,
+    "cursor": "l1",
+    "cursor_gen": 0,
+    "generation": 1,
+    "locked": false,
+    "ended": false,
+    "leader": "host",
+    "leader_name": null,
+    "read_open": false,
+    "waiting_for_leader": false,
+    "you": {
+     "id": "tv",
+     "role": "screen",
+     "seat": null,
+     "name": null,
+     "leads": false,
+     "owner": false,
+     "receives": false,
+     "parts": []
+    },
+    "next_mine": null,
+    "reads_now": {
+     "part": "directions",
+     "seat": null,
+     "holder": null,
+     "members": []
+    },
+    "members": [
+     {
+      "id": "host",
+      "role": "reader",
+      "seat": null,
+      "name": null,
+      "live": true
+     },
+     {
+      "id": "ann",
+      "role": "reader",
+      "seat": null,
+      "name": null,
+      "live": true
+     },
+     {
+      "id": "bob",
+      "role": "reader",
+      "seat": null,
+      "name": null,
+      "live": true
+     },
+     {
+      "id": "tv",
+      "role": "screen",
+      "seat": null,
+      "name": null,
+      "live": true
+     }
+    ],
+    "receiver": "host",
+    "present": 4,
+    "claims": {
+     "role:LUCY": "ann",
+     "role:TOM": "host"
+    },
+    "seats": [],
+    "assignments": [],
+    "done": [],
+    "sound_by": "ann",
+    "pads": [
+     "doors-door-open",
+     "bells-school"
+    ],
+    "heard": [
+     {
+      "n": 2,
+      "cue": null,
+      "at": 1763500000000
+     }
+    ],
     "server_time": 1763500001000
    }
   }

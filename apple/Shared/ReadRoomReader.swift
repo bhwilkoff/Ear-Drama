@@ -110,6 +110,10 @@ struct RoomBar: View {
                     Text(verbatim: text).font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted).lineLimit(1)
                         .accessibilityIdentifier("room-fact")
                     Spacer(minLength: 0)
+                    if let sound = ReadCore.soundState(snap), !sound.mine, room.session.ended == nil {
+                        Button("Sound") { room.send(["type": "sound", "take": true]) }
+                            .font(TypeRamp.caption).fixedSize().accessibilityIdentifier("room-sound")
+                    }
                     if room.session.ended != nil {
                         Text("\(snap.present) here").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted).fixedSize()
                     } else {
@@ -128,6 +132,9 @@ struct RoomBar: View {
                 }
                 if let r = room.session.refusal {
                     Label(ReadCore.refusal(r), systemImage: "exclamationmark.triangle").font(TypeRamp.caption).foregroundStyle(Color.semanticError)
+                }
+                if let sound = ReadCore.soundState(snap), sound.mine, room.session.ended == nil {
+                    RoomSoundPads(room: room, snap: snap, screen: sound.screen)
                 }
                 RoomRecordRow(room: room, snap: snap, pause: pause)
                 controls(snap)

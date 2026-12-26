@@ -1093,7 +1093,7 @@ private struct EpisodeScreen_tvOS: View {
         .background { SidebarLaunchAnchor { playFocused = true } }
         .fullScreenCover(isPresented: $transcriptOpen) {
             if let url = episode.transcriptURL {
-                TranscriptScreen_tvOS(title: episode.displayTitle, url: url)
+                TranscriptScreen_tvOS(title: episode.displayTitle, url: url, episodeID: episode.id)
             }
         }
         .sheet(isPresented: $shareOpen) {
@@ -1325,6 +1325,9 @@ private struct NowPlaying_tvOS: View {
     @Environment(CatalogStore.self) private var catalog
     @Environment(AppStore.self) private var store
     @State private var transcriptOpen = false
+    /// Captions (§4.7a): off by default, remembered; offered only once the transcript's times were read.
+    @AppStorage("player.captions") private var captionsOn = false
+    @State private var captionTimes = false
     @FocusState private var pauseFocused: Bool
     @State private var radioPrefs = RadioPrefs.shared
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
@@ -1408,7 +1411,7 @@ private struct NowPlaying_tvOS: View {
         .onChange(of: RadioChrome.holds(tvFacts)) { _, held in if held { fader.tick(at: Date(), held: true) } }
         .fullScreenCover(isPresented: $transcriptOpen) {
             if let item = player.item, let url = item.episode.transcriptURL {
-                TranscriptScreen_tvOS(title: item.episode.displayTitle, url: url)
+                TranscriptScreen_tvOS(title: item.episode.displayTitle, url: url, episodeID: item.episode.id)
             }
         }
     }
@@ -1447,7 +1450,7 @@ private struct NowPlaying_tvOS: View {
         .onDisappear { LaunchDiag.mark("nowplaying.disappear") }
         .fullScreenCover(isPresented: $transcriptOpen) {
             if let item = player.item, let url = item.episode.transcriptURL {
-                TranscriptScreen_tvOS(title: item.episode.displayTitle, url: url)
+                TranscriptScreen_tvOS(title: item.episode.displayTitle, url: url, episodeID: item.episode.id)
             }
         }
     }
@@ -1461,6 +1464,8 @@ private struct NowPlaying_tvOS: View {
                        genre: item.episode.seriesGenre, art: NowPlayingArt.art(item.episode, item.face),
                        pictureName: item.episode.seriesName,
                        replacement: radioPrefs.prefs.on ? AnyView(radio) : nil) { EmptyView() }
+                TranscriptCaptions_tvOS(url: item.episode.transcriptURL, playing: item.recording.url,
+                                        shown: captionsOn, hasTimes: $captionTimes)
             }
             Spacer(minLength: 0)
             VStack(alignment: .leading, spacing: Spacing.s2) {
@@ -1520,6 +1525,12 @@ private struct NowPlaying_tvOS: View {
             }
             ListenTogetherButton()
             NextStoryButton()
+            if captionTimes {
+                Button { captionsOn.toggle() } label: {
+                    Label("Captions", systemImage: captionsOn ? "captions.bubble.fill" : "captions.bubble")
+                }
+                .accessibilityValue(captionsOn ? "On" : "Off")
+            }
             if player.item?.episode.transcriptURL != nil {
                 Button {
                     transcriptOpen = true

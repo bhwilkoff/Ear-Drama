@@ -184,7 +184,7 @@ struct TransportBar_macOS: View {
                             if let url = item.episode.transcriptURL {
                                 Button(Transcript.label) {
                                     openWindow(id: TranscriptRef.windowID,
-                                               value: TranscriptRef(title: item.episode.displayTitle, url: url))
+                                               value: TranscriptRef(title: item.episode.displayTitle, url: url, episodeID: item.episode.id))
                                 }
                             }
                         } label: {
@@ -219,7 +219,7 @@ struct TransportBar_macOS: View {
                 if !compact, let item = player.item, let url = item.episode.transcriptURL {
                     Button {
                         openWindow(id: TranscriptRef.windowID,
-                                   value: TranscriptRef(title: item.episode.displayTitle, url: url))
+                                   value: TranscriptRef(title: item.episode.displayTitle, url: url, episodeID: item.episode.id))
                     } label: {
                         Image(systemName: "text.quote")
                     }
@@ -369,7 +369,7 @@ struct PlaybackCommands_macOS: Commands {
             Divider()
             Button(Transcript.label) {
                 guard let item = player.item, let url = item.episode.transcriptURL else { return }
-                openWindow(id: TranscriptRef.windowID, value: TranscriptRef(title: item.episode.displayTitle, url: url))
+                openWindow(id: TranscriptRef.windowID, value: TranscriptRef(title: item.episode.displayTitle, url: url, episodeID: item.episode.id))
             }
             .keyboardShortcut("t", modifiers: [.command, .option])
             .disabled(player.item?.episode.transcriptURL == nil)

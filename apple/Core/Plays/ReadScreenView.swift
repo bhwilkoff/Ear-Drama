@@ -174,6 +174,7 @@ struct ReadScreenBody: View {
     @State private var klass: String?
     #if os(iOS) || os(macOS) || os(tvOS)
     @State private var voice = ScreenSpeaker()
+    @State private var pads = ScreenPads()
     #endif
 
     private var scriptKey: String {
@@ -187,8 +188,11 @@ struct ReadScreenBody: View {
             .task(id: session.snapshot?.classID) { klass = await RoomShare.classCode(session.snapshot) }
             #if os(iOS) || os(macOS) || os(tvOS)
             .keepsScreenAwake(session.snapshot != nil)
-            .onChange(of: session.snapshot) { _, snap in voice.follow(snap, script: script) }
-            .onDisappear { voice.stop(); session.leave() }
+            .onChange(of: session.snapshot, initial: true) { _, snap in
+                voice.follow(snap, script: script)
+                if snap != nil { pads.follow(snap) }
+            }
+            .onDisappear { voice.stop(); pads.stop(); session.leave() }
             #else
             .onDisappear { session.leave() }
             #endif

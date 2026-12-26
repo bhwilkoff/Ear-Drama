@@ -947,6 +947,12 @@ button.rx-ctl { border-radius: 10px; cursor: pointer; }
   border-right: 2px solid var(--color-text-muted); border-bottom: 2px solid var(--color-text-muted); transform: rotate(45deg); }
 .booklet[open] > summary::after, .transcript[open] > summary::after, .rd-word[open] > summary::after { margin-bottom: 0; margin-top: 4px; transform: rotate(-135deg); }
 .transcript-text { white-space: pre-line; max-width: 68ch; user-select: text; }
+/* The words follow the voice (§4.5a): the list scrolls, never the page; the line said is tinted and barred. */
+.tl-list { max-height: 60vh; overflow-y: auto; max-width: 68ch; overscroll-behavior: contain; }
+.tl-line { margin: 0; padding: var(--space-1) var(--space-2); border-left: 3px solid transparent; cursor: pointer; user-select: text; }
+.tl-line.is-lit { border-left-color: var(--color-primary); background: var(--color-surface-alt); }
+.tl.is-still .tl-line { cursor: auto; }
+.tl-back { margin-top: var(--space-2); }
 
 /* ---- Plays: pass the phone (WEB-DESIGN §4.10) ---- */
 .play-list { border-top: 1px solid var(--color-border); }
@@ -2214,6 +2220,14 @@ html.cards-open, html.cards-open body { overflow: hidden; }
 .rr-row { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .rr-fact { flex: 1 1 auto; min-width: 0; margin: 0; }
 .rr-here { margin-left: auto; color: var(--color-text-muted); }
+/* The Sound seat's pads (PLAYS-DESIGN §12.2): big targets, scrolling inside the bar so the page keeps the screen. */
+.rr-sound { display: flex; flex-direction: column; gap: var(--space-2); }
+.rr-sound[hidden], .rr-sound-take[hidden], .rs-sound[hidden] { display: none; }
+.rr-sound p { margin: 0; }
+.rr-pads { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: var(--space-2); max-height: 34vh; overflow-y: auto; }
+.rr-pads:empty { display: none; }
+.rr-pad { min-height: 64px; white-space: normal; justify-content: center; text-align: center; line-height: 1.2; }
+.rr-sound .rr-row .btn { min-height: var(--tap); }
 .rr-warn { margin: 0; color: var(--color-warning); }
 .rr-warn:empty { display: none; }
 .rr-lead { display: flex; gap: var(--space-2); flex: 1 1 auto; }

@@ -48,6 +48,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -97,6 +98,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 
@@ -177,6 +180,7 @@ internal fun RoomBar(
     var takes by remember { mutableStateOf(false) }
     var people by remember { mutableStateOf(false) }
     var refused by remember { mutableStateOf<String?>(null) }
+    val addedSounds = remember { mutableStateMapOf<Int, List<String>>() }
 
     fun send(m: JsonObject) {
         scope.launch {
@@ -245,6 +249,10 @@ internal fun RoomBar(
                 roomFact(snap, ended), Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
+            val sound = ReadCore.soundState(snap)
+            if (ended == null && sound != null && !sound.mine) {
+                TextButton(onClick = { send(msg("type" to "sound", "take" to true)) }) { Text("Sound") }
+            }
             if (ended != null) {
                 Text("${snap.present} here", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
@@ -254,6 +262,14 @@ internal fun RoomBar(
         if (ended != null) {
             TextButton(onClick = seam.onLeave) { Text("Close") }
             return@Column
+        }
+        ReadCore.soundState(snap)?.takeIf { it.mine }?.let { sound ->
+            RoomSoundPads(
+                snap, script, sound.screen, addedSounds,
+                onPress = { cue -> send(buildJsonObject { put("type", JsonPrimitive("pad")); put("cue", cue?.let(::JsonPrimitive) ?: JsonNull) }) },
+                onPads = { pads -> send(buildJsonObject { put("type", JsonPrimitive("pads")); put("cues", JsonArray(pads.map(::JsonPrimitive))) }) },
+                onDone = { send(msg("type" to "sound", "take" to false)) },
+            )
         }
         if (snap.mode == "read" && snap.readAt != null) {
             var now by remember { mutableStateOf(System.currentTimeMillis()) }
