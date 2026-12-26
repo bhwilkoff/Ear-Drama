@@ -71,6 +71,9 @@ data class ReadSnapshot(
     val recorded: Boolean = false,
     /** When this table read's first line turned (§12.3); null until it has, and from a Worker without it. */
     @SerialName("read_at") val readAt: Double? = null,
+    @SerialName("sound_by") val soundBy: String? = null,
+    val pads: List<String> = emptyList(),
+    val heard: List<ReadCore.Heard> = emptyList(),
 ) {
     @Serializable data class You(val id: String, val role: String, val seat: String? = null, val name: String? = null, val leads: Boolean = false, val owner: Boolean = false, val receives: Boolean = false)
     @Serializable data class Member(val id: String, val role: String, val seat: String? = null, val name: String? = null, val live: Boolean = true)
@@ -86,6 +89,7 @@ data class ReadSnapshot(
             seats.map { ReadCore.Seat(it.id, it.label) }, assignments.map { ReadCore.Assignment(it.part, it.seat, it.from, it.to) }, done, locked, ended,
             owner = if (kind == "class") receiver else null,
             recorded = recorded,
+            soundBy = soundBy, pads = pads,
         )
 
     val meMember: ReadCore.Member? get() = you?.let { ReadCore.Member(it.id, it.role, it.seat, 0.0, serverTime) }

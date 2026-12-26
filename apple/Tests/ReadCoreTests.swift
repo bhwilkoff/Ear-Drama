@@ -31,7 +31,12 @@ struct ReadCoreTests {
             seats: list("seats") { ReadCore.Seat(id: str($0["id"]) ?? "", label: str($0["label"]) ?? "") },
             assignments: list("assignments") { ReadCore.Assignment(part: str($0["part"]) ?? "", seat: str($0["seat"]) ?? "", from: str($0["from"]), to: str($0["to"])) },
             done: d["done"] as? [String] ?? [], locked: d["locked"] as? Bool ?? false, ended: d["ended"] as? Bool ?? false,
-            recorded: d["recorded"] as? Bool ?? false)
+            recorded: d["recorded"] as? Bool ?? false,
+            soundBy: str(d["sound_by"]), pads: d["pads"] as? [String] ?? [])
+    }
+
+    private static func heard(_ o: Any?) -> [ReadCore.Heard] {
+        (o as? [[String: Any]] ?? []).map { ReadCore.Heard(n: Int(num($0["n"])), cue: str($0["cue"]), at: num($0["at"])) }
     }
 
     private static func member(_ o: Any?) -> ReadCore.Member? {
@@ -83,13 +88,21 @@ struct ReadCoreTests {
         case "canRemove": return ReadCore.canRemove(room(a[0]), memberID: a[1] as? String)
         case "receiverOf": return ReadCore.receiverOf(room(a[0]))
         case "recordRefusal": return jsonValue(recordRefusal(room(a[0]), cast(a[1]), member(a[2]), a[3] as? String ?? ""))
+        case "scenePads":
+            func ids(_ v: Any) -> [String] { (v as? [Any] ?? []).compactMap { $0 as? String } }
+            return ReadCore.scenePads(ids(a[0]), added: ids(a[1]))
+        case "soundRefusal": return jsonValue(ReadCore.soundRefusal(room(a[0]), members: members(a[1]), memberID: a[2] as? String, now: num(a[3])))
+        case "pressRefusal": return jsonValue(ReadCore.pressRefusal(room(a[0]), members: members(a[1]), memberID: a[2] as? String, cue: a[3] as? String, now: num(a[4])))
+        case "soundsAfter":
+            return ReadCore.soundsAfter(heard(a[0]), seen: Int(num(a[1]))).map { ["n": $0.n, "cue": jsonValue($0.cue), "at": $0.at] as [String: Any] }
         case "leaderName": return jsonValue(ReadCore.leaderName(room(a[0]), members: members(a[1])))
         default: return nil
         }
     }
 
     private static let ported: Set<String> = ["normalizeCode", "codeFromBytes", "clockOffset", "canLead", "partsOf", "whoReads", "nextMine", "leaderGone",
-                                          "cleanName", "receiverOf", "recordRefusal", "leaderName", "canRemove"]
+                                          "cleanName", "receiverOf", "recordRefusal", "leaderName", "canRemove",
+                                          "scenePads", "soundRefusal", "pressRefusal", "soundsAfter"]
 
     private static func same(_ x: Any?, _ y: Any?) -> Bool {
         guard let x, let y else { return x == nil && y == nil }
@@ -150,6 +163,26 @@ struct ReadCoreTests {
         #expect(Self.num(k["LEADER_GONE_MS"]) == ReadCore.leaderGoneMS)
         #expect(Int(Self.num(k["POLL_MS"])) == ReadCore.pollMS)
         #expect(k["MODES"] as? [String] == ReadCore.modes)
+    }
+
+    // MEASURES (feature): the shared screen plays each press once, plays nothing pressed before it joined, and is silent in Record
+    // IF RED (2): hold the merge; the room would hear a press twice, or a sound over a take
+    // SEEN RED: apple/Core/Plays/ReadSound.swift: `let from = seen ?? top` -> `let from = seen ?? 0`
+    @Test func theScreenPlaysEachPressOnce() throws {
+        let snaps = cases.filter { $0["fn"] as? String == "joinSnapshot" }.compactMap { $0["expect"] as? [String: Any] }
+        var room = try #require(snaps.first)
+        func snap(_ mode: String, _ heard: [[String: Any]]) throws -> ReadSnapshot {
+            room["mode"] = mode
+            room["heard"] = heard
+            return try JSONDecoder().decode(ReadSnapshot.self, from: JSONSerialization.data(withJSONObject: room))
+        }
+        let one: [String: Any] = ["n": 1, "cue": "door", "at": 1.0]
+        let joined = ReadSound.step(try snap("read", [one]), seen: nil)
+        #expect(joined.presses.isEmpty && joined.seen == 1)
+        let next = ReadSound.step(try snap("read", [one, ["n": 2, "cue": NSNull(), "at": 2.0]]), seen: joined.seen)
+        #expect(next.presses == [nil] && next.seen == 2)
+        let take = ReadSound.step(try snap("record", [["n": 3, "cue": "door", "at": 3.0]]), seen: 2)
+        #expect(take.presses.isEmpty && take.silence)
     }
 
     @Test func theSnapshotCarriesTheLeadersNameAndReadOpenParts() throws {

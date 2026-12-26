@@ -41,7 +41,11 @@ object ReadCore {
         val ownerName: String? = null,
         /** The room has left Record: a take may still be waiting on a reader's device. */
         val recorded: Boolean = false,
+        /** The Sound seat (§12.2): who holds it, and the scene's pads. */
+        val soundBy: String? = null,
+        val pads: List<String> = emptyList(),
     )
+    @kotlinx.serialization.Serializable data class Heard(val n: Int, val cue: String? = null, val at: Double = 0.0)
     data class PartRange(val part: String, val from: String?, val to: String?)
     data class Next(val line: String, val inLines: Int)
     data class Reads(val part: String, val seat: String?, val holder: String?, val members: List<String>)
@@ -88,6 +92,50 @@ object ReadCore {
     fun liveMembers(members: List<Member>, now: Double): List<Member> = members.filter { now - it.seenAt <= MEMBER_GONE_MS }
 
     private fun isLive(m: Member?, now: Double) = m != null && now - m.seenAt <= MEMBER_GONE_MS
+
+    // ---- The Sound seat (PLAYS-DESIGN §12.2) ----
+
+    private val CUE_ID = Regex("[a-z0-9][a-z0-9-]{0,63}")
+
+    /** A scene's pads: the placed cues, then the added, pack ids only, one each, twelve at most. */
+    fun scenePads(placed: List<String?>, added: List<String?>): List<String> =
+        (placed + added).filterNotNull().filter { CUE_ID.matches(it) }.distinct().take(MAX_PADS)
+
+    fun screenHere(members: List<Member>, now: Double): Boolean = liveMembers(members, now).any { it.role == "screen" }
+
+    /** Whether a member may take Sound now: the refusal's code, or null. */
+    fun soundRefusal(room: Room, members: List<Member>, memberId: String?, now: Double): String? {
+        if (room.ended) return "room_ended"
+        if (room.mode == "record") return "not_while_recording"
+        if (members.firstOrNull { it.id == memberId }?.role != "reader") return "readers_only"
+        val by = room.soundBy
+        if (by != null && by != memberId && isLive(members.firstOrNull { it.id == by }, now)) return "sound_taken"
+        return null
+    }
+
+    /** Whether a press ([cue] null is Stop) goes through: the refusal's code, or null. */
+    fun pressRefusal(room: Room, members: List<Member>, memberId: String?, cue: String?, now: Double): String? {
+        if (room.ended) return "room_ended"
+        if (room.mode == "record") return "not_while_recording"
+        if (memberId == null || room.soundBy != memberId) return "sound_holder_only"
+        if (!screenHere(members, now)) return "no_screen"
+        if (cue != null && cue !in room.pads) return "bad_pads"
+        return null
+    }
+
+    fun soundsAfter(heard: List<Heard>, seen: Int): List<Heard> = heard.filter { it.n > seen }
+
+    data class SoundState(val mine: Boolean, val screen: Boolean)
+
+    /** What this device draws for Sound: null (nothing), or whether it holds the seat and whether a screen is there. */
+    fun soundState(snap: ReadSnapshot): SoundState? {
+        val you = snap.you ?: return null
+        if (snap.ended || you.role != "reader") return null
+        val members = snap.members.map { Member(it.id, it.role, it.seat, 0.0, if (it.live) 0.0 else Double.NEGATIVE_INFINITY, it.name) }
+        val mine = snap.soundBy == you.id
+        if (if (mine) snap.mode == "record" else soundRefusal(snap.room, members, you.id, 0.0) != null) return null
+        return SoundState(mine, screenHere(members, 0.0))
+    }
 
     fun canLead(room: Room, memberId: String?): Boolean = !memberId.isNullOrEmpty() && room.leader == memberId
 
@@ -159,6 +207,9 @@ object ReadCore {
     // ---- Names, the receiver, Record in the room (PLAYS-DESIGN §12.10; golden-checked) ----
 
     const val NAME_MAX = 40
+    const val MAX_PADS = 12
+    const val HEARD_MS = 10 * 1000L
+    const val MAX_HEARD = 8
 
     /** [cleanName]'s answer for a name the room refuses (the golden `false`). */
     const val NAME_REFUSED = "\u0000refused"
@@ -351,6 +402,10 @@ object ReadCore {
         "no_such_pair" to "No screen shows that code.",
         "pair_expired" to "That code has expired.",
         "not_recording" to "The reading is not recording.",
+        "sound_taken" to "Someone has Sound.",
+        "sound_holder_only" to "Take Sound first.",
+        "no_screen" to "Add a screen to hear them.",
+        "not_while_recording" to "Not while recording.",
         "not_your_line" to "That line is someone else's.",
         "school_consent_required" to "Waits for the school's consent.",
         "confirmations_required" to "Check both boxes first.",

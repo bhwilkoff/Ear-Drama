@@ -587,6 +587,7 @@ private fun ReadScreenBody(session: ReadSession, onBack: () -> Unit) {
     val load = rememberRoomScript(state.snapshot, attempt, session.memberKey)
     val script = (load as? ScriptLoad.Ready)?.script
     ScreenVoice(state, script)
+    ScreenPads(state.snapshot)
     ReadScreenContent(
         state, script, onLeave = if (LocalIsTelevision.current) onBack else null, load = load, onRetry = { attempt += 1 },
         klass = rememberRoomClassCode(state.snapshot, container.readClass),

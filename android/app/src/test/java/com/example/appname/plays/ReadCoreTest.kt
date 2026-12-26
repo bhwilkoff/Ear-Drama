@@ -36,6 +36,9 @@ class ReadCoreTest {
     private fun str(e: JsonElement?): String? = (e as? JsonPrimitive)?.takeIf { it !is JsonNull }?.contentOrNull
     private fun num(e: JsonElement?): Double = (e as JsonPrimitive).double
 
+    private fun strings(e: JsonElement?): List<String> = (e as? JsonArray)?.mapNotNull(::str).orEmpty()
+    private fun heard(e: JsonElement): List<ReadCore.Heard> = e.jsonArray.map { ReadCore.Heard(num(it.jsonObject["n"]).toInt(), str(it.jsonObject["cue"]), num(it.jsonObject["at"])) }
+
     private fun room(e: JsonElement): ReadCore.Room {
         val o = e.jsonObject
         return ReadCore.Room(
@@ -52,6 +55,7 @@ class ReadCoreTest {
             locked = o["locked"]?.jsonPrimitive?.boolean ?: false, ended = o["ended"]?.jsonPrimitive?.boolean ?: false,
             owner = str(o["owner"]), ownerName = str(o["owner_name"]),
             recorded = o["recorded"]?.jsonPrimitive?.boolean ?: false,
+            soundBy = str(o["sound_by"]), pads = strings(o["pads"]),
         )
     }
 
@@ -93,6 +97,12 @@ class ReadCoreTest {
             "cleanName" -> ReadCore.cleanName(room(a[0]), str(a[1])).let { if (it == ReadCore.NAME_REFUSED) JsonPrimitive(false) else orNull(it) }
             "receiverOf" -> orNull(ReadCore.receiverOf(room(a[0])))
             "recordRefusal" -> orNull(ReadCore.recordRefusal(room(a[0]), cast(a[1]), member(a[2]), a[3].jsonPrimitive.content))
+            "scenePads" -> JsonArray(ReadCore.scenePads(strings(a[0]), strings(a[1])).map(::JsonPrimitive))
+            "soundRefusal" -> orNull(ReadCore.soundRefusal(room(a[0]), members(a[1]), str(a[2]), num(a[3])))
+            "pressRefusal" -> orNull(ReadCore.pressRefusal(room(a[0]), members(a[1]), str(a[2]), str(a[3]), num(a[4])))
+            "soundsAfter" -> JsonArray(ReadCore.soundsAfter(heard(a[0]), num(a[1]).toInt()).map {
+                buildJsonObject { put("n", JsonPrimitive(it.n)); put("cue", orNull(it.cue)); put("at", JsonPrimitive(it.at)) }
+            })
             "leaderName" -> orNull(ReadCore.leaderName(room(a[0]), members(a[1])))
             "leaderGone" -> ReadCore.leaderGone(room(a[0]), members(a[1]), num(a[2])).let { l ->
                 buildJsonObject { put("leader", JsonPrimitive(l.leader)); put("waiting", JsonPrimitive(l.waiting)) }
@@ -101,7 +111,7 @@ class ReadCoreTest {
         }
     }
 
-    private val ported = setOf("normalizeCode", "codeFromBytes", "clockOffset", "canLead", "canRemove", "partsOf", "whoReads", "nextMine", "leaderGone", "cleanName", "receiverOf", "recordRefusal", "leaderName")
+    private val ported = setOf("normalizeCode", "codeFromBytes", "clockOffset", "canLead", "canRemove", "partsOf", "whoReads", "nextMine", "leaderGone", "cleanName", "receiverOf", "recordRefusal", "leaderName", "scenePads", "soundRefusal", "pressRefusal", "soundsAfter")
 
     /** JSON numbers compare by value, as the web's `JSON.stringify` and Swift's NSNumber compare them. */
     private fun same(x: JsonElement?, y: JsonElement?): Boolean = when {
@@ -158,6 +168,17 @@ class ReadCoreTest {
         assertEquals("a reader does not", emptyList<ReadCore.Removable>(), ReadCore.removable(snap(ReadSnapshot.You("ann", "reader"), "adult")))
         assertEquals("You are no longer in this reading.", ReadCore.refusal("not_a_member"))
         assertEquals("They already left.", ReadCore.refusal("no_such_member"))
+    }
+
+    // MEASURES (feature): the shared screen plays each press once, plays nothing pressed before it joined, and is silent in Record
+    // IF RED (2): hold the merge; the room would hear a press twice, or a sound over a take
+    // SEEN RED: android/app/src/main/java/com/example/appname/plays/ReadSound.kt: `val from = seen ?: top` -> `val from = seen ?: 0`
+    @Test fun `the screen plays each press once`() {
+        fun snap(mode: String, vararg heard: ReadCore.Heard) = ReadSnapshot("ABC123", "adult", mode, cursor = "l1", heard = heard.toList())
+        val joined = ReadSound.step(snap("read", ReadCore.Heard(1, "door")), null)
+        assertEquals(ReadSound.Step(emptyList(), false, 1), joined)
+        assertEquals(ReadSound.Step(listOf<String?>(null), false, 2), ReadSound.step(snap("read", ReadCore.Heard(1, "door"), ReadCore.Heard(2)), joined.seen))
+        assertEquals(ReadSound.Step(emptyList(), true, 3), ReadSound.step(snap("record", ReadCore.Heard(3, "door")), 2))
     }
 
     @Test fun `the snapshot carries the leader's name and read open parts`() {
