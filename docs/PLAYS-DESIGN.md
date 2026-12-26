@@ -1002,6 +1002,9 @@ The owner, 2026-12-18, chose *"Recorded state + share-sized file"*. Audit: M10; 
    built); **Recorded**; and, once its archive job is `published`, **On archive.org** (§11.7 rule 9). The same
    word stands in the cast sheet's head board, in Record's Yours and in Library's Making rows. "Finished" is
    retired as a state.
+   **Rows of one play stay apart** (device pass, 2026-12-25): a production's row carries the day it was made after
+   the progress line ("7 of 166 lines recorded · Nov 20"), and, when another production of the same script on
+   this device was made that day, the time too ("Nov 20, 3:12 PM").
 3. **The finished block** is the first thing on a Recorded production's cast sheet, above the parts, with no
    heading: **Play** (the one ink button; it becomes **Pause**, with a scrubber that seeks freely), **Share**
    and **Save a copy**. A shared, publishable production's **Publish** follows them under §11.7's rules,

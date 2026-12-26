@@ -89,6 +89,7 @@ struct ListenScreen: View {
     @State private var continuing: [EpisodeRow]
     @State private var year: Int?
     @State private var allNight = false
+    @State private var screenHeight: CGFloat = .infinity
     @State private var voices: [PersonRow] = []
     @State private var heroKey: String?
     @Environment(PlaysLibrary.self) private var plays
@@ -127,7 +128,7 @@ struct ListenScreen: View {
         let resume = ResumeCard.pick(shown) { history.entry(for: $0) }
         PageBody {
             if let resume { HomeResumeSection(card: resume) }
-            HomeOnAirSection(heroKey: $heroKey)
+            HomeOnAirSection(heroKey: $heroKey, screenHeight: screenHeight)
             if shown.contains(where: { $0.id != resume?.episode.id }) {
                 continuingRows(skipping: resume?.episode.id)
             }
@@ -166,6 +167,7 @@ struct ListenScreen: View {
                 SkeletonRows(count: 3)
             }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height + $0.safeAreaInsets.top + $0.safeAreaInsets.bottom } action: { screenHeight = $0 }
         .navigationTitle("Ear Drama")
         // The way to Surprise (iOS-DESIGN §3.1, §4.1; macOS-DESIGN §3.1): a push, never a section.
         .toolbar {

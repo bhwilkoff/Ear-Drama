@@ -237,6 +237,15 @@ const API = (() => {
     return { x: left / a, y: top, w: s / a, h: s };
   }
 
+  /** A portrait that fills a phone's page head (§6.4g): where the square sits down an upright picture with a
+      face, 0 at the top to 1 at the bottom; null when the picture is not cropped. */
+  function headCrop(art) {
+    const a = artAspect(art);
+    const f = art && Array.isArray(art.face) && art.face.length === 4 ? art.face : null;
+    if (a === null || a >= 1 || !f) return null;
+    return Math.min(1, Math.max(0, (f[1] + f[3] / 2 - a / 2) / (1 - a)));
+  }
+
   /* ---- The grammar's decisions (WEB-DESIGN §6.4b, catalog-experience-design rule 11) ----
      The same rules and golden cases on Apple (Grammar.swift) and Android (Grammar.kt). */
 
@@ -2135,7 +2144,7 @@ const API = (() => {
 
   return {
     rooms, read, plays, isOffline, offlineLine,
-    DataError, dataBase, getJSON, fnv1a, shardOf, tokens, termFile, rowsOf, byDownloads, artOf, artURL, ART_STEPS, wideAspect, artAspect, artShape, cropRect, cropBlobURL,
+    DataError, dataBase, getJSON, fnv1a, shardOf, tokens, termFile, rowsOf, byDownloads, artOf, artURL, ART_STEPS, wideAspect, artAspect, artShape, cropRect, headCrop, cropBlobURL,
     monogram, blockSize, nameStep, headNameStep, windowFill, eventParts, RUN_AXIS, runSpan, runBars, undatedBare, azLetter, azLetters, gradeOf, SHOW_MIN, isShow, partitionShows, decadesOf, networksOf, filterActive, browseFilter, episodeKept, sortSeries, genreOrder, dayYears, nightShows, decadeField, fieldSide, pathQuery, shareLink,
     dropCatalog, manifest, seriesIndex, leadPicture, artRow, galleryOf, seriesLead, playLead, onAirOf, episodeFacts, hourET, runLine, kindLine, mediumDate, titleDates, looksLikeIdentifier, recordingLabel, recordingNamed, safeLink, aboutParagraphs, aboutLink, showFacts, recordingFacts, listen, thisDay, onThisDay, episodesByIds, sameDay, nightWindow, listenShelves, homeShelves, homeShows, resumeCard, resumeLeft, uploadTagged, placeholderTitle, LENGTH_BANDS, seriesPage, episodeDetail, showPlayTarget, arcOf,
     forwarding, forwardingOf,

@@ -298,6 +298,11 @@ web app follows today.
      the hero's era is drawn (the dial tick), never written. No blurbs, no "Because you listened".
   `tools/web_fit_home.py` gains two checks: the hero is the largest window on the first screen,
   and no rail opens on the show of the rail above.
+  **First screen on a phone (device pass, 2026-12-25; binding on every phone, over "full column" below and in the
+  platform docs).** Both of the hero's actions stand above the tab bar without scrolling, Resume showing. The hero's
+  window is a square no larger than the screen's height less what the screen holds besides it (web 560 px, Android
+  600 dp, iOS 660 pt), never under 120, centered on the board; a picture in it is cropped toward its face (§6.4), and
+  the label disc shrinks whole. Beside the words (tablet, desktop, TV) nothing changes.
   **As built (Round 3 V5, 2026-11-19).** The hero's window spans the column on a phone (the board's
   top, square, tier L from 320 px) and is 320 px beside the words from 600 px; its label is the
   series' with the evening's year (a station's: the broadcast's year) as its one tick. The event
@@ -2617,6 +2622,9 @@ web app follows today.
      same picture as Home's hero). Its credit, when its license asks, is the line under the board. A
      picture with no published size or a short side under 160 px is not shown; one that fails to load
      gives way to the label.
+     **A portrait on a phone fills the card** (device pass, 2026-12-25: Suspense's picture left a strip of board at its
+     right). Under 600 px, an upright picture (width under height) with a published face is a square at the board's
+     width, cropped toward the face (the largest square, moved onto it; no zoom). Without a face it stays whole as above.
   3. **Which picture.** A series: `series.hero` when it is wide (contract §3.3a, R3b §5.5), else
      `series.picture`, else the label (`API.seriesLead`). A person: the portrait, else the groove-ring
      label. A play: `play.titlePage`, else `play.authorArt`, else its opening as a page (up to four

@@ -469,6 +469,9 @@
       if (head) head.dataset.shape = 'label';
       win.replaceWith(label());
     });
+    // A phone's portrait fills the card, cropped toward the face (§6.4g rule 2); the CSS applies it under 600 px.
+    const top = API.headCrop(pic);
+    if (top !== null) { win.dataset.crop = '1'; img.style.objectPosition = `50% ${(top * 100).toFixed(1)}%`; }
     win.append(under, img);
     return { node: win, shape };
   }

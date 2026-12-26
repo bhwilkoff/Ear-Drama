@@ -592,6 +592,7 @@ a.g-field-cell:hover { background: var(--color-surface-alt); }
    term of max() is huge exactly when the capped width reaches 85% of the board. */
 .g-head-hero .g-head-art > .g-shaped { --cap: calc(400px * var(--a)); width: min(100%, max(var(--cap), (var(--cap) - 85%) * 9999)); }
 .g-head-hero[data-shape="wide"] .g-head-art > .g-shaped { --cap: calc(360px * var(--a)); }
+@media (max-width: 599px) { .g-head-hero .g-head-art > .g-shaped[data-crop] { aspect-ratio: 1; width: 100%; } }
 .g-head-hero > .g-head-text { padding: var(--space-4) var(--space-4) 0; }
 .g-head-hero > .g-head-strip { width: calc(100% - 2 * var(--space-4)); margin: var(--space-3) var(--space-4) var(--space-4); }
 .g-head-hero > .g-head-text:last-child { padding-bottom: var(--space-4); }
@@ -1522,6 +1523,9 @@ html.tv .lib-voices { display: none; }
 }
 .home-live-win { display: block; }
 .home-live-win > .g-window { width: 100%; border-radius: 0; }
+/* A phone's first screen holds both actions under Resume (§4.2r, device pass 2026-12-25). */
+@media (max-width: 599px) { .home-live-win > .g-window { width: min(100%, max(120px, calc(100svh - 560px))); margin: 0 auto; }
+  .home-live-win > .g-window[data-art="label"]::after, .home-live-win > .g-window[data-fill="block"]::after { box-shadow: none; } }
 .home-live-text { min-width: 0; padding: var(--space-4); }
 .home-live .g-kicker { margin: 0 0 var(--space-2); color: inherit; }
 .home-live-name {

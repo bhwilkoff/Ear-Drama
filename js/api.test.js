@@ -26,9 +26,11 @@ if (typeof window === 'undefined' && typeof API === 'undefined') {
 
 const tests = [];
 function test(name, fn) { tests.push({ name, fn }); }
-function assert(cond, msg) { if (!cond) throw new Error(msg || 'assertion failed'); }
+// Named so a red run says an assertion failed (tools/testproof.py reads the name).
+function failed(msg) { const e = new Error(msg); e.name = 'AssertionError'; return e; }
+function assert(cond, msg) { if (!cond) throw failed(msg || 'assertion failed'); }
 function assertEq(a, b, msg) {
-  if (a !== b) throw new Error(msg || `expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`);
+  if (a !== b) throw failed(msg || `expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`);
 }
 
 // --- TESTS -----------------------------------------------------------
@@ -131,6 +133,17 @@ test('browse and rows: A to Z letters, the histogram strip, the bare undated row
   assertEq(API.undatedBare({ date: null, num: null }), true, 'neither a date nor a number');
   assertEq(API.undatedBare({ date: null, num: 7 }), false, 'control: a number keeps its block');
   assertEq(API.undatedBare({ date: '1943-05-25', num: null }), false, 'control: a date keeps its block');
+});
+
+// MEASURES (design): a phone's page head crops a portrait toward the face, and leaves one with no face whole
+// IF RED (2): fix before merging; the crop would cut a face or leave a strip of board
+// SEEN RED: js/api.js: `(f[1] + f[3] / 2 - a / 2) / (1 - a)` -> `0.2`
+// EXPECTS: docs/WEB-DESIGN.md "cropped toward the face"
+test('a phone head crops a portrait toward its face', () => {
+  assertEq(API.headCrop({ width: 800, height: 1000, face: [0.3, 0.8, 0.4, 0.2] }), 1, 'a low face moves the crop to the bottom');
+  assertEq(API.headCrop({ width: 800, height: 1000, face: [0.3, 0.1, 0.4, 0.2] }), 0, 'a high face keeps the top');
+  assertEq(API.headCrop({ width: 800, height: 1000 }), null, 'control: no face, no crop');
+  assertEq(API.headCrop({ width: 1200, height: 1000, face: [0.3, 0.1, 0.4, 0.2] }), null, 'control: a wide picture is not cropped');
 });
 
 test('item pages: the series lead, the pictures row, the play lead (WEB-DESIGN §6.4g golden cases)', () => {
@@ -908,7 +921,7 @@ async function run() {
       console.log(`✓ ${name}`);
       passed++;
     } catch (e) {
-      console.error(`✗ ${name}: ${e.message}`);
+      console.error(`✗ ${name}: ${e.name}: ${e.message}`);
       failed++;
     }
   }

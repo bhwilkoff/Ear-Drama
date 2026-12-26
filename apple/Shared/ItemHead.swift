@@ -163,7 +163,7 @@ private struct ItemHeadLayout: Layout {
     }
 }
 
-/// A head picture at its own shape, never cropped, graded as everywhere; a failure is reported so the board falls back to the label.
+/// A head picture at its own shape (a phone's portrait with a face fills a square, cropped toward it), graded as everywhere; a failure is reported so the board falls back to the label.
 private struct HeadPicture: View {
     let art: Artwork
     let size: CGSize
@@ -172,8 +172,12 @@ private struct HeadPicture: View {
     @Environment(\.displayScale) private var scale
 
     var body: some View {
+        let top = abs(size.width - size.height) < 0.5 ? ItemLead.headCrop(art) : nil
+        let height = top == nil ? size.height : size.width / art.drawnAspect
         GradedImage(url: art.url(pixels: Double(size.width * scale)), grade: Grammar.gradeOf(art), onFail: onFail, onLoad: onLoad)
-            .frame(width: size.width, height: size.height)
+            .frame(width: size.width, height: height)
+            .offset(y: -(top ?? 0) * (height - size.height))
+            .frame(width: size.width, height: size.height, alignment: .top)
             .clipShape(RoundedRectangle(cornerRadius: 4))
             .accessibilityHidden(true)
     }

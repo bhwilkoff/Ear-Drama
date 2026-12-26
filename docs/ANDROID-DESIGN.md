@@ -379,6 +379,10 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   of S-tier labels. On Google TV
   the hero and the dial follow tvOS-DESIGN §4.1r (focus does the work; the label never adds focus
   chrome a picture would not). Built in Round 3 V6.
+- **First screen and portraits** (device pass, 2026-12-25; WEB-DESIGN §4.2r and §6.4g rule 2 are the shared text).
+  On a phone Home's hero window is `ItemLead.heroSide` square (`PictureWindow`, face crop; the label shrinks whole), and
+  `ItemHeadBoard` draws an upright portrait with a face as a square the board's width. These replace "a picture at its
+  own shape, never cropped" for those two cases only.
 - **§4.2 Browse is Search's body** (Decision 092, 2026-11-28; was a tab). With the field empty, Search is the page below,
   unchanged, under its field and scope bar (`BrowseShows`); with words in the field it is §4.5's results narrowed by the same
   filter chips (`SearchFilterRow`, one row for both), each facet counted over the query's matches with the other facets applied

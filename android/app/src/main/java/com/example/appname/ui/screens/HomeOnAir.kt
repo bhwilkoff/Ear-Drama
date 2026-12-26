@@ -27,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import com.example.appname.ui.revealWhole
 import com.example.appname.ui.HeadWindow
+import com.example.appname.ui.PictureWindow
 import com.example.appname.data.ItemLead
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
@@ -110,8 +111,15 @@ fun OnAirHero(
         val screenHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }.value
         val (frame, beside) = ItemLead.hero(shown, maxWidth.value, screenHeight, LocalContext.current.isTelevision())
         val open = Modifier.clickable(onClickLabel = "Open episode") { onOpenEpisode(episode.id) }
+        // Beside the words the window keeps the picture's shape; on a phone it is a square, cropped toward the face.
         val window = @Composable {
-            Box(Modifier.tvFocusMark().then(open)) { HeadWindow(shown, label, false, frame, null) { failed = true } }
+            Box(Modifier.tvFocusMark().then(open)) {
+                if (!beside && shown != null) {
+                    PictureWindow(shown, name, genre, Modifier.size(frame.width.dp, frame.height.dp), label = label)
+                } else {
+                    HeadWindow(shown, label, false, frame, null) { failed = true }
+                }
+            }
         }
         val words = @Composable { m: Modifier ->
             Column(m, verticalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
@@ -170,7 +178,7 @@ fun OnAirHero(
                 words(Modifier.weight(1f).padding(Spacing.S6.dp))
             }
         } else {
-            Column(card) {
+            Column(card, horizontalAlignment = Alignment.CenterHorizontally) {
                 window()
                 words(Modifier.fillMaxWidth().padding(Spacing.S4.dp))
             }

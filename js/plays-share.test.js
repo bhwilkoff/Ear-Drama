@@ -130,6 +130,15 @@ async function sharedLocal({ flagL0006 = false } = {}) {
 
 /* ---- Tests ---- */
 
+// MEASURES (feature): two recordings of one play made the same day are told apart on their rows by the time
+// IF RED (2): fix before merging; a person cannot tell which recording to open or delete
+// SEEN RED: js/plays-share.js: `t !== ms && day(t) === d` -> `false`
+test('repeat recordings of one play say their time', () => {
+  const noon = Date.UTC(2026, 0, 1, 12);
+  eq(S.madeLabel(noon, [noon, noon + 3600e3], 'UTC'), 'Jan 1, 2026, 12:00 PM', 'the time is said');
+  eq(S.madeLabel(noon, [noon, noon + 86400e3], 'UTC'), 'Jan 1, 2026', 'control: alone that day');
+});
+
 test('the cast sheet is every line in script order, with linePart', () => {
   const script = fixtureScript();
   eq(S.castSheet(script).map(x => x.part), script.lines.map(l => C.linePart(l)), 'parts in script order');

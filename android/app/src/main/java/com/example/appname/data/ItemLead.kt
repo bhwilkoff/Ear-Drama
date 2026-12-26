@@ -23,8 +23,27 @@ object ItemLead {
      * the name and Listen live are drawn on the first screen and not under a full-screen picture where a focus ring cannot be seen.
      */
     fun hero(art: Artwork?, width: Float, screenHeight: Float, tv: Boolean): Pair<Window, Boolean> {
+        if (!tv && width < BESIDE_FROM) return heroSide(width, screenHeight).let { Window(it, it, false) to false }
         val frame = window(art, width, if (tv) screenHeight * 0.3f else null)
         return frame to (width >= BESIDE_FROM && (!frame.plate || cappedPlate(frame, width)))
+    }
+
+    /** What a phone's first screen holds besides the hero's window: bars, Resume, the words, and the actions (dp). */
+    const val HERO_RESERVE = 600f
+    const val HERO_MIN = 120f
+
+    /** The side of a phone's square hero window, so both actions stand above the tab bar (WEB-DESIGN §4.2r). */
+    fun heroSide(width: Float, screenHeight: Float): Float = minOf(width, maxOf(HERO_MIN, screenHeight - HERO_RESERVE))
+
+    /**
+     * Where a square that fills a phone's page head sits down an upright picture with a face, 0 (top) to 1 (bottom); null
+     * when the picture is not cropped (WEB-DESIGN §6.4g rule 2; the web's `API.headCrop`).
+     */
+    fun headCrop(art: Artwork): Float? {
+        val a = art.aspectRatio ?: return null
+        val f = art.face ?: return null
+        if (a >= 1f) return null
+        return ((f.y + f.h / 2 - a / 2) / (1 - a)).coerceIn(0f, 1f)
     }
 
     /** The window's column beside the words, and the tallest an upright picture stands (dp). */
@@ -81,6 +100,7 @@ object ItemLead {
             val cap = minOf(if (beside) 440f else 360f, plateMax ?: Float.MAX_VALUE)
             return over(a, cap, width, liftable = plateMax == null).let { Window(it.first, it.second, true) }
         }
+        if (!beside && headCrop(shown) != null) return Window(width, width, false)
         if (!beside) return over(a, UPRIGHT_HEIGHT, width).let { Window(it.first, it.second, false) }
         val h = minOf(UPRIGHT_HEIGHT, minOf(COLUMN, width) / a)
         return Window(h * a, h, false)

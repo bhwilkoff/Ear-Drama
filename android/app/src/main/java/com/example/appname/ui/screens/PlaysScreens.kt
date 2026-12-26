@@ -256,10 +256,12 @@ fun LazyListScope.earDramasSection(
 internal fun ProductionRow(production: Production, onOpen: () -> Unit) {
     val script = rememberCastScript(production.id)
     var confirming by remember { mutableStateOf(false) }
+    val all by LocalAppContainer.current.plays.store.productions.collectAsState()
+    val made = com.example.appname.plays.DeviceWork.made(production.created, all.filter { it.scriptID == production.scriptID }.map { it.created })
     ListItem(
         headlineContent = { Text(production.title, style = MaterialTheme.typography.titleMedium) },
         supportingContent = {
-            Text(listOfNotNull(progressLine(production, script).ifEmpty { null }, com.example.appname.plays.DeviceWork.day(production.created)).joinToString(" · "), style = MaterialTheme.typography.labelMedium)
+            Text(listOfNotNull(progressLine(production, script).ifEmpty { null }, made).joinToString(" · "), style = MaterialTheme.typography.labelMedium)
         },
         trailingContent = {
             IconButton(onClick = { confirming = true }) {

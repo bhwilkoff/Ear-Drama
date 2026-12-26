@@ -464,6 +464,10 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   is a horizontally scrolling row of S-tier labels that tunes in on a tap (`selection` haptic). At regular width (the open
   Duo, an iPad, §3.6) the hero keeps one column's width beside the dial and Continue, never
   stretched past its tier. Built in Round 3 V6.
+- **First screen and portraits** (device pass, 2026-12-25; WEB-DESIGN §4.2r and §6.4g rule 2 are the shared text).
+  At compact width Home's hero window is `ItemLead.heroSide` square, centered, and `ItemHeadBoard` draws an upright
+  portrait with a face as a square the board's width, cropped toward the face. Both replace "never cropped" for those
+  cases only. macOS follows the second at narrow widths.
 - **§4.2 Search: the field over Browse** (Decision 092, owner 2026-11-28:
   *"Can we combine the search and browse functionalities? It seems strange to have all of the filters without the ability to search and it seems strange to search without the ability to filter. I don't know that we need two different surfaces/pages at all."*).
   The Search tab is ONE page (`SearchScreen`, `apple/Shared/ListScreens.swift`): the `.searchable` field (the

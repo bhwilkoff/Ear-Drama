@@ -32,6 +32,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
@@ -185,11 +186,14 @@ fun HeadWindow(
         art != null -> {
             val filter = remember(art) { ColorFilter.colorMatrix(gradeMatrix(gradeOf(art))) }
             val pixels = with(LocalDensity.current) { frame.width.dp.roundToPx() }
+            // A square frame for an upright portrait is a phone's head that fills the card, cropped toward the face.
+            val top = ItemLead.headCrop(art)?.takeIf { frame.width == frame.height }
             Box(size.clip(RoundedCornerShape(4.dp)).clearAndSetSemantics {}) {
                 AsyncImage(
                     model = art.url(pixels),
                     contentDescription = null,
-                    contentScale = ContentScale.Fit,
+                    contentScale = if (top != null) ContentScale.Crop else ContentScale.Fit,
+                    alignment = if (top != null) BiasAlignment(0f, 2 * top - 1) else Alignment.Center,
                     colorFilter = filter,
                     onError = { onFail() },
                     modifier = Modifier.fillMaxSize(),
