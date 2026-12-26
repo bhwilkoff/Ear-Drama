@@ -593,6 +593,7 @@ a.g-field-cell:hover { background: var(--color-surface-alt); }
 .g-head-hero .g-head-art > .g-shaped { --cap: calc(400px * var(--a)); width: min(100%, max(var(--cap), (var(--cap) - 85%) * 9999)); }
 .g-head-hero[data-shape="wide"] .g-head-art > .g-shaped { --cap: calc(360px * var(--a)); }
 @media (max-width: 599px) { .g-head-hero .g-head-art > .g-shaped[data-crop] { aspect-ratio: 1; width: 100%; } }
+@media (max-width: 599px) { .g-head-hero .g-head-art > .g-shaped { margin-left: auto; margin-right: auto; } }
 .g-head-hero > .g-head-text { padding: var(--space-4) var(--space-4) 0; }
 .g-head-hero > .g-head-strip { width: calc(100% - 2 * var(--space-4)); margin: var(--space-3) var(--space-4) var(--space-4); }
 .g-head-hero > .g-head-text:last-child { padding-bottom: var(--space-4); }

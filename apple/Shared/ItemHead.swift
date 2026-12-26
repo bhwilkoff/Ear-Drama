@@ -150,8 +150,10 @@ private struct ItemHeadLayout: Layout {
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         let (f, height) = frame(bounds.width, subviews)
-        subviews[0].place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(f.window))
         let sideBySide = f.beside && !f.plate
+        // A window narrower than the board it stands over is centered: a strip on one side reads as a mistake.
+        let inset = sideBySide ? 0 : max(bounds.width - f.window.width, 0) / 2
+        subviews[0].place(at: CGPoint(x: bounds.minX + inset, y: bounds.minY), anchor: .topLeading, proposal: ProposedViewSize(f.window))
         let x = bounds.minX + f.pad + (sideBySide ? f.window.width : 0)
         let wordsWidth = max(bounds.width - 2 * f.pad - (sideBySide ? f.window.width : 0), 1)
         let top = bounds.minY + (sideBySide ? 0 : f.window.height) + f.pad

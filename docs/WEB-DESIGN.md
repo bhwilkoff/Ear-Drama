@@ -2638,7 +2638,8 @@ web app follows today.
      gives way to the label.
      **A portrait on a phone fills the card** (device pass, 2026-12-25: Suspense's picture left a strip of board at its
      right). Under 600 px, an upright picture (width under height) with a published face is a square at the board's
-     width, cropped toward the face (the largest square, moved onto it; no zoom). Without a face it stays whole as above.
+     width, cropped toward the face (the largest square, moved onto it; no zoom). Without a face it stays whole as above, and when it is narrower than the board it is centered,
+     never left with a strip on one side (seen on a Pixel 8a, 2026-12-25).
   3. **Which picture.** A series: `series.hero` when it is wide (contract §3.3a, R3b §5.5), else
      `series.picture`, else the label (`API.seriesLead`). A person: the portrait, else the groove-ring
      label. A play: `play.titlePage`, else `play.authorArt`, else its opening as a page (up to four
