@@ -142,10 +142,23 @@ def _disagree(a, b):
     return first < last or (one_day and first == last)
 
 
-def series_runs(runs, sponsor_runs, dates=None):
+def in_run(row, air_date):
+    """Whether an episode aired on `air_date` belongs to the history row `row` (contract §3.1a)."""
+    if not FULL_DATE.match(air_date or ""):
+        return False
+    try:
+        day = DAYS[datetime.date.fromisoformat(air_date).weekday()]
+    except ValueError:
+        return False
+    return bool(covering([row], air_date)) and day in row["days"]
+
+
+def series_runs(runs, sponsor_runs, dates=None, episodes=()):
     """A series' broadcast history: its US national-network runs that name a day and a time, oldest first.
     `dates`, when given, keeps only runs that cover one of them (a series that shared its name with
-    another production). Rows that disagree on the hour (_disagree) are all left out."""
+    another production). Rows that disagree on the hour (_disagree) are all left out.
+    `episodes` are the series' served (id, air date) pairs: each row says how many are its own
+    (`count`) and, when any, the earliest (`first`)."""
     out = []
     for r in runs:
         time = hour(r, runs)
@@ -158,6 +171,11 @@ def series_runs(runs, sponsor_runs, dates=None):
         if row not in out:
             out.append(row)
     out = [a for a in out if not any(_disagree(a, b) for b in out)]
+    for row in out:
+        own = sorted((air, eid) for eid, air in episodes if in_run(row, air))
+        row["count"] = len(own)
+        if own:
+            row["first"] = own[0][1]
     return sorted(out, key=lambda r: (r["start"], r["end"] or "", r["days"], r["time"]))
 
 

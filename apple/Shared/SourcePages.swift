@@ -62,25 +62,43 @@ struct SourcePageLink<Label: View>: View {
 }
 
 #if !os(tvOS)
-/// Broadcast history after About (iOS-DESIGN §4.3): closed until opened, one row per run.
+/// Where VoiceOver stands around a narrowed list (iOS-DESIGN §4.4b).
+enum RunFocus: Hashable {
+    case head
+    case row(Int)
+}
+
+/// Broadcast history after About (iOS-DESIGN §4.3): closed until opened, one row per run. A run with
+/// broadcasts is a button that narrows the show's list to them (§4.4b).
 struct BroadcastHistory: View {
     let runs: [BroadcastRun]
+    /// The episodes each run opens, in the order of `runs`; empty for a row that stays text.
+    let opens: [[EpisodeRow]]
+    @Binding var expanded: Bool
+    let selected: Int?
+    let focus: AccessibilityFocusState<RunFocus?>.Binding
+    let open: (Int) -> Void
+    /// The years stand in a column of their own: a long run reads as a timetable.
+    @ScaledMetric(relativeTo: .body) private var yearsWidth: CGFloat = 112
 
     var body: some View {
-        DisclosureGroup {
-            // The years in their own column, the rest hanging beside them: a long run reads as a timetable.
-            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: Spacing.s3, verticalSpacing: Spacing.s2) {
-                ForEach(Array(runs.enumerated()), id: \.offset) { _, run in
-                    let facts = Grammar.runLine(run).components(separatedBy: " \u{00B7} ")
-                    GridRow {
-                        Text(verbatim: facts[0]).monospacedDigit().fixedSize()
-                        Text(verbatim: facts.dropFirst().joined(separator: " \u{00B7} "))
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+        DisclosureGroup(isExpanded: $expanded) {
+            VStack(alignment: .leading, spacing: Spacing.s2) {
+                ForEach(Array(runs.enumerated()), id: \.offset) { i, run in
+                    if opens.indices.contains(i), !opens[i].isEmpty {
+                        Button { open(i) } label: {
+                            row(run, count: run.count, selected: selected == i)
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(selected == i ? .isSelected : [])
+                        .accessibilityHint("Shows these episodes")
+                        .accessibilityFocused(focus, equals: .row(i))
+                    } else {
+                        row(run, count: nil, selected: false)
+                            .accessibilityElement(children: .combine)
                     }
-                    .font(TypeRamp.body)
-                    .foregroundStyle(Color.brandText)
-                    .accessibilityElement(children: .combine)
                 }
             }
             .padding(.top, Spacing.s2)
@@ -88,6 +106,54 @@ struct BroadcastHistory: View {
             Text("Broadcast history").font(TypeRamp.bodyStrong)
         }
         .accessibilityIdentifier("broadcast-history")
+    }
+
+    private func row(_ run: BroadcastRun, count: Int?, selected: Bool) -> some View {
+        let facts = Grammar.runLine(run).components(separatedBy: " \u{00B7} ")
+        return HStack(alignment: .firstTextBaseline, spacing: Spacing.s3) {
+            Text(verbatim: facts[0]).monospacedDigit().fixedSize()
+                .frame(minWidth: yearsWidth, alignment: .leading)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(verbatim: facts.dropFirst().joined(separator: " \u{00B7} "))
+                    .fixedSize(horizontal: false, vertical: true)
+                if let count {
+                    Text(verbatim: countText(count, "episode", "episodes"))
+                        .font(TypeRamp.caption)
+                        .foregroundStyle(.tint)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .font(selected ? TypeRamp.bodyStrong : TypeRamp.body)
+        .foregroundStyle(Color.brandText)
+    }
+}
+
+/// The head of a narrowed list: the run's words, how many, and the way back.
+struct RunHead: View {
+    let run: BroadcastRun
+    let count: Int
+    let focus: AccessibilityFocusState<RunFocus?>.Binding
+    let all: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.s1) {
+            Text(verbatim: Grammar.runLine(run))
+                .font(TypeRamp.bodyStrong)
+                .foregroundStyle(Color.brandText)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityFocused(focus, equals: .head)
+            HStack(alignment: .firstTextBaseline) {
+                Text(verbatim: countText(count, "episode", "episodes"))
+                    .font(TypeRamp.caption)
+                    .foregroundStyle(Color.brandTextMuted)
+                Spacer()
+                Button("All episodes", action: all)
+                    .buttonStyle(.borderless)
+                    .frame(minHeight: 44)
+            }
+        }
     }
 }
 #endif

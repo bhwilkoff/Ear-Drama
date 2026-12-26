@@ -179,6 +179,9 @@ data class BroadcastRun(
     val network: String,
     val sponsor: String? = null,
     val sustaining: Boolean? = null,
+    /** The episodes that belong to the run and the earliest of them; null in an older catalog (§3.1a). */
+    val count: Int? = null,
+    val first: String? = null,
 )
 
 data class Credit(

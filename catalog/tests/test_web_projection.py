@@ -322,7 +322,7 @@ with tempfile.TemporaryDirectory() as tmp:
           {"suspense|1949-09-15": [None, "21:00"]})
     check("series page carries its broadcast history", page.get("runs"),
           [{"start": "1949-01-01", "end": "1949-12-31", "days": ["Th"], "time": "21:00", "network": "CBS",
-            "sustaining": True}])
+            "sustaining": True, "count": 1, "first": "suspense|1949-09-15"}])
     check("control: a series with no runs has no key", "runs" in load(out, "series", "speeches.json"), False)
     everything = ""
     for root, _d, fs in os.walk(out):

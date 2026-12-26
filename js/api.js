@@ -447,6 +447,18 @@ const API = (() => {
             [dayPhrase(r.days), hourET(r.time)].filter(Boolean).join(', '),
             r.sponsor || (r.sustaining ? 'Sustaining' : null)].filter(Boolean).join(' \u00b7 ');
   }
+  /** The episodes of one history row (contract §3.1a): a full air date from start through end (a run with
+      no end covers its first day) on one of its days. A row the catalog gave no count opens nothing. */
+  const RUN_WEEK = ['Su', 'M', 'Tu', 'W', 'Th', 'F', 'Sa'];   // getUTCDay order
+  function runEpisodes(run, episodes) {
+    if (!(run.count > 0)) return [];
+    const end = run.end || run.start;
+    return episodes.filter(e => {
+      const d = e.date || '';
+      return /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= run.start && d <= end
+        && (run.days || []).includes(RUN_WEEK[new Date(`${d}T00:00:00Z`).getUTCDay()]);
+    });
+  }
   /** "Audition" or "Rehearsal" (`recordingKind`), a label beside the copy's others, or null. */
   const kindLine = (kind) => ({ audition: 'Audition', rehearsal: 'Rehearsal' })[kind] || null;
 
@@ -2137,7 +2149,7 @@ const API = (() => {
     rooms, read, plays, isOffline, offlineLine,
     DataError, dataBase, getJSON, fnv1a, shardOf, tokens, termFile, rowsOf, byDownloads, artOf, artURL, ART_STEPS, wideAspect, artAspect, artShape, cropRect, cropBlobURL,
     monogram, blockSize, nameStep, headNameStep, windowFill, eventParts, RUN_AXIS, runSpan, runBars, undatedBare, azLetter, azLetters, gradeOf, SHOW_MIN, isShow, partitionShows, decadesOf, networksOf, filterActive, browseFilter, episodeKept, sortSeries, genreOrder, dayYears, nightShows, decadeField, fieldSide, pathQuery, shareLink,
-    dropCatalog, manifest, seriesIndex, leadPicture, artRow, galleryOf, seriesLead, playLead, onAirOf, episodeFacts, hourET, runLine, kindLine, mediumDate, titleDates, looksLikeIdentifier, recordingLabel, recordingNamed, safeLink, aboutParagraphs, aboutLink, showFacts, recordingFacts, listen, thisDay, onThisDay, episodesByIds, sameDay, nightWindow, listenShelves, homeShelves, homeShows, resumeCard, resumeLeft, uploadTagged, placeholderTitle, LENGTH_BANDS, seriesPage, episodeDetail, showPlayTarget, arcOf,
+    dropCatalog, manifest, seriesIndex, leadPicture, artRow, galleryOf, seriesLead, playLead, onAirOf, episodeFacts, hourET, runLine, runEpisodes, kindLine, mediumDate, titleDates, looksLikeIdentifier, recordingLabel, recordingNamed, safeLink, aboutParagraphs, aboutLink, showFacts, recordingFacts, listen, thisDay, onThisDay, episodesByIds, sameDay, nightWindow, listenShelves, homeShelves, homeShows, resumeCard, resumeLeft, uploadTagged, placeholderTitle, LENGTH_BANDS, seriesPage, episodeDetail, showPlayTarget, arcOf,
     forwarding, forwardingOf,
     searchSeries, searchEpisodeNumbers, searchDocs, rightsLine,
     personPage, lifeYears, personGroups, searchPeople, voices,

@@ -444,6 +444,13 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   length ("Download 52 episodes?", "About 640 MB."); an item whose
   episodes are all downloaded or downloading is disabled; removing a
   series' downloads asks first (iOS-DESIGN §4.3, R17). Only a clean episode (rights `clean`, Decision 071 as amended 2026-12-01) can be downloaded, as on Apple: an unclaimed one has no Download control and no caption, a series or season with no clean episode has no Download item, and a run counts and sizes only the clean ones (`DownloadRights`; earlier downloads stay listed). When the run's estimate is larger than the room left the dialog says "Not enough space: N free." with only Cancel. A failed row names its cause ("Not enough space", "Not available", "Connection lost") with a Try Again icon beside Remove, and the foot offers Try Again for all; the worker retries a dropped connection three times with exponential backoff, resuming the partial with `Range`.
+- **§4.3h A run opens its episodes** (bible B25; WEB-DESIGN §6.4d3 is the shared rule). A Broadcast
+  history row with broadcasts is a clickable row (ripple, 48 dp, `tvFocusMark` on a TV, TalkBack
+  "Show these episodes"), the count in `bodySmall` under the words, the strong weight while it is the
+  narrowing. The season chips and the season's rows give way to a heading with the row's words, the
+  count, and **All episodes** (a text button), then that run's rows; the list scrolls to the heading,
+  and on a TV focus moves to the first row, on the way in and on All episodes. All episodes returns to the season that was showing. The
+  choice is `rememberSaveable`, so it survives an episode and back. Back is not intercepted.
 - **§4.4 Episode detail**, the web's order (web §4.5): the series as a
   link, the title as a heading, the date (A full date on the episode page carries its weekday.), one facts line ("Undated" when
   there is no date, then network, sponsor, length: `detailFacts`), Play

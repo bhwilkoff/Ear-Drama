@@ -718,6 +718,10 @@ struct SeriesScreen: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
     @State private var page: SeriesPage??
+    /// The history row the list is narrowed to (iOS-DESIGN §4.4b).
+    @State private var openRun: Int?
+    @State private var historyOpen = false
+    @AccessibilityFocusState private var runFocus: RunFocus?
 
     var body: some View {
         Group {
@@ -748,8 +752,29 @@ struct SeriesScreen: View {
         #endif
         .task(id: PageIdentity.taskID(key, load: catalog.loadKey)) {
             page = nil
+            openRun = nil
             guard catalog.state == .ready else { return }
             page = .some(await catalog.seriesPage(key))
+        }
+    }
+
+    private func history(_ page: SeriesPage) -> some View {
+        BroadcastHistory(runs: page.runs, opens: page.runs.map { Grammar.runEpisodes($0, page.episodes) },
+                         expanded: $historyOpen, selected: openRun, focus: $runFocus) { openRun = $0 }
+    }
+
+    /// The run the list is narrowed to and its episodes, or nil for the whole show.
+    private func narrowed(_ page: SeriesPage) -> (run: BroadcastRun, episodes: [EpisodeRow])? {
+        guard let i = openRun, page.runs.indices.contains(i) else { return nil }
+        let episodes = Grammar.runEpisodes(page.runs[i], page.episodes)
+        return episodes.isEmpty ? nil : (page.runs[i], episodes)
+    }
+
+    private func runHead(_ run: BroadcastRun, _ count: Int) -> some View {
+        RunHead(run: run, count: count, focus: $runFocus) {
+            let from = openRun
+            openRun = nil
+            runFocus = from.map(RunFocus.row)
         }
     }
 
@@ -786,26 +811,50 @@ struct SeriesScreen: View {
                     .frame(maxWidth: 720, alignment: .leading)
             }
             if !page.runs.isEmpty {
-                BroadcastHistory(runs: page.runs)
+                history(page)
                     .frame(maxWidth: 720, alignment: .leading)
             }
             if !gallery(page).isEmpty { SeriesGallery(pictures: gallery(page)) }
-            ForEach(page.seasons) { season in
-                WideSection(title: season.season ?? "Undated") {
-                    ForEach(season.episodes) { episode in
-                        NavigationLink(value: Route.episode(episode.id)) {
-                            EpisodeRowLabel(episode: episode)
-                        }
-                        .wideRow()
-                        .playContextMenu(episode.id)
-                    }
+            if let narrowed = narrowed(page) {
+                VStack(alignment: .leading, spacing: Spacing.s2) {
+                    runHead(narrowed.run, narrowed.episodes.count)
+                        .frame(maxWidth: 720, alignment: .leading)
+                    WideSection { wideRows(narrowed.episodes) }
+                }
+                .id(Self.runHeadID)
+            } else {
+                ForEach(page.seasons) { season in
+                    WideSection(title: season.season ?? "Undated") { wideRows(season.episodes) }
                 }
             }
         }
     }
+
+    private func wideRows(_ episodes: [EpisodeRow]) -> some View {
+        ForEach(episodes) { episode in
+            NavigationLink(value: Route.episode(episode.id)) {
+                EpisodeRowLabel(episode: episode)
+            }
+            .wideRow()
+            .playContextMenu(episode.id)
+        }
+    }
     #endif
 
-    @ViewBuilder private func content(_ page: SeriesPage) -> some View {
+    private static let runHeadID = "run-head"
+
+    private func content(_ page: SeriesPage) -> some View {
+        ScrollViewReader { scroll in
+            layout(page)
+                .onChange(of: openRun) { _, run in
+                    guard run != nil else { return }
+                    scroll.scrollTo(Self.runHeadID, anchor: .top)
+                    runFocus = .head
+                }
+        }
+    }
+
+    @ViewBuilder private func layout(_ page: SeriesPage) -> some View {
         #if os(iOS)
         if sizeClass == .regular { wide(page) } else { list(page) }
         #elseif os(macOS)
@@ -833,7 +882,7 @@ struct SeriesScreen: View {
                         .listRowBackground(Color.clear)
                 }
                 if !page.runs.isEmpty {
-                    BroadcastHistory(runs: page.runs)
+                    history(page)
                         .listRowInsets(EdgeInsets(top: 0, leading: Spacing.s4, bottom: Spacing.s2, trailing: Spacing.s4))
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
@@ -846,21 +895,33 @@ struct SeriesScreen: View {
                         .listRowBackground(Color.clear)
                 }
             }
-            ForEach(page.seasons) { season in
+            if let narrowed = narrowed(page) {
                 Section {
-                    ForEach(season.episodes) { episode in
-                        NavigationLink(value: Route.episode(episode.id)) {
-                            EpisodeRowLabel(episode: episode)
-                        }
-                        .playRowLink()
-                        .playContextMenu(episode.id)
+                    runHead(narrowed.run, narrowed.episodes.count)
+                        .id(Self.runHeadID)
+                    listRows(narrowed.episodes)
+                }
+            } else {
+                ForEach(page.seasons) { season in
+                    Section {
+                        listRows(season.episodes)
+                    } header: {
+                        Text(verbatim: season.season ?? "Undated")
                     }
-                } header: {
-                    Text(verbatim: season.season ?? "Undated")
                 }
             }
         }
         .modifier(ReadableColumn())
+    }
+
+    private func listRows(_ episodes: [EpisodeRow]) -> some View {
+        ForEach(episodes) { episode in
+            NavigationLink(value: Route.episode(episode.id)) {
+                EpisodeRowLabel(episode: episode)
+            }
+            .playRowLink()
+            .playContextMenu(episode.id)
+        }
     }
 }
 

@@ -250,6 +250,24 @@ nonisolated enum Grammar {
             .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")
     }
 
+    /// Whether an episode aired on `date` belongs to a history row (contract §3.1a): a full date from start
+    /// through end (a run with no end covers its first day) on one of the run's days.
+    static func inRun(_ run: BroadcastRun, _ date: String?) -> Bool {
+        guard let date, date.count == 10, date >= run.start, date <= (run.end ?? run.start) else { return false }
+        let parts = date.split(separator: "-").compactMap { Int($0) }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        guard parts.count == 3,
+              let day = calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2])) else { return false }
+        // Calendar counts Sunday as 1; `runDays` starts on Monday.
+        return run.days.contains(runDays[(calendar.component(.weekday, from: day) + 5) % 7])
+    }
+
+    /// The episodes a history row opens; a row the catalog gave no count opens nothing.
+    static func runEpisodes(_ run: BroadcastRun, _ episodes: [EpisodeRow]) -> [EpisodeRow] {
+        (run.count ?? 0) > 0 ? episodes.filter { inRun(run, $0.airDate) } : []
+    }
+
     /// The word for `recording_kind`, a label beside the copy's others.
     static func kindLine(_ kind: String?) -> String? {
         switch kind {

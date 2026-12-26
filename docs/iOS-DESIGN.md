@@ -589,6 +589,12 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   the series page, closed, absent when empty, each run's years in their own column so the changes read
   down the edge (2026-12-25). Now Playing and radio mode read date, hour, network,
   sponsor or Sustaining.
+- **§4.4b A run opens its episodes** (bible B25; WEB-DESIGN §6.4d3 is the shared rule). A run with
+  broadcasts is a `Button` row in the Broadcast history `DisclosureGroup`: years, words, the count in
+  caption under the words, no chevron, at least 44 pt tall, `.isSelected` while it is the narrowing. The
+  season sections give way to one section headed by the row's words, with the count and **All episodes**
+  (a button) in the header. The list scrolls to that header and VoiceOver focus moves to it. The choice
+  is the screen's own state, so it survives a push to an episode and back.
 - **§4.5 Search's results** (the words typed, §4.2) are debounced, series first (in the Sort's order, §4.2), then People (§4.13, word-prefix on
   the name, most episodes first, eight), then plays (B31 §3.3, WEB-DESIGN §4.6's plays rule, `PlaySearchSections`:
   **Plays**, word prefix on the title and author; **Characters**, a role's printed name from the library's

@@ -900,6 +900,18 @@ test('broadcast facts hold to catalog/tests/golden/broadcast_facts.json (bible B
   assertEq(JSON.stringify(API.episodeFacts({ network: 'CBS' }, 'May 25, 1943', '30 min')), JSON.stringify(['May 25, 1943', 'CBS', '30 min']), 'control: a catalog without the fields');
 });
 
+// MEASURES (feature): pressing a run in a show's history opens that run's broadcasts and no others; a row the
+// catalog gave no count opens nothing
+// IF RED (2): fix before merging; the count beside a row would not be the list it opens
+// SEEN RED: js/api.js: `&& (run.days || []).includes(RUN_WEEK[` -> `;`
+test('a history run holds the episodes of its own days (golden runEpisodes, bible B25)', () => {
+  const g = JSON.parse(require('node:fs').readFileSync(__dirname + '/../catalog/tests/golden/broadcast_facts.json', 'utf-8'));
+  for (const c of g.runEpisodes) {
+    c.runs.forEach((run, i) => assertEq(JSON.stringify(API.runEpisodes({ ...run, count: c.want[i].length }, c.episodes).map(e => e.id)), JSON.stringify(c.want[i]), c.name));
+    assertEq(API.runEpisodes(c.runs[0], c.episodes).length, 0, 'control: a catalog without count');
+  }
+});
+
 async function run() {
   let passed = 0, failed = 0;
   for (const { name, fn } of tests) {

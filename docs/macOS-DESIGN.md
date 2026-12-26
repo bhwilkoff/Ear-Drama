@@ -59,6 +59,8 @@ Mac uses the same Core, so the same code holds them:
 
 **R11i** A broadcast was a night (bible B12; iOS-DESIGN §4.4a, WEB-DESIGN §6.4d2): the episode's facts line is date, hour, network, sponsor or "Sustaining", length, and the hour always says **ET**; Audition and Rehearsal join each copy's labels; Broadcast history is a `DisclosureGroup` under About at the 720 pt measure, closed, absent when empty; the radio window's facts read the same. The transport bar stays show and date.
 
+**R11j** A run opens its episodes (bible B25; WEB-DESIGN §6.4d3, iOS-DESIGN §4.4b). A Broadcast history row with broadcasts is a plain-style `Button` across the measure (hover highlight from the system, Full Keyboard Access reaches it), the count in caption under the words; the season sections give way to one section headed by the row's words with the count and **All episodes**, and the page scrolls to it. Esc does nothing new.
+
 **R11e** Browse's A to Z jump (owner, 2026-10-30: *"We are building for each specific platform. It has to look good and use native design and apis on the given platform."*; *"Yes, add a letter jump"*): a row of letter buttons (`LetterRow`) under the decade field scrolls the List to a letter's section; the rest as iOS-DESIGN R11e.   **R11d** series and episode pages in direction D, as iOS-DESIGN R11d
   (WEB-DESIGN §6.4d): the head board, one button row that never wraps
   apart, On the air as round faces that lift on hover, Cast and credits

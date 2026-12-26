@@ -9,6 +9,7 @@
  *   ?view=stations                    Stations (opened from Home): Tonight in 19xx on the one clock
  *   ?view=surprise                    Surprise (Home's button): three random picks
  *   ?series={key}&season={1948-49|undated}       a series page
+ *   ?series={key}&run={n}                        a series page narrowed to one broadcast run
  *   ?item={episode id}                episode Detail
  *   ?view=library&side=listen|make&list=upnext|history|marks&productions=&section=voices    Library (this device; Decision 087; the old &tab= still opens)
  *   ?cast={episode id}                casting an episode by ear (js/ear-ui.js; this browser only)
@@ -2331,13 +2332,19 @@
         about.license ? `, ${about.license}` : null));
   }
 
-  /** Broadcast history (WEB-DESIGN §6.4d): one closed disclosure after About; nothing when the series has no run. */
-  function historyBlock(runs) {
+  /** Broadcast history (WEB-DESIGN §6.4d): one closed disclosure after About; nothing when the series has no run.
+      A run with broadcasts is a button that narrows the show's list to them (§6.4d3). `rowsOf[i]` is that list. */
+  function historyBlock(runs, rowsOf, onOpen) {
     if (!Array.isArray(runs) || !runs.length) return null;
     return el('details', { class: 'booklet history' }, el('summary', {}, 'Broadcast history'),
-      el('ul', { class: 'history-rows' }, ...runs.map(r => {
+      el('ul', { class: 'history-rows' }, ...runs.map((r, i) => {
         const [when, ...rest] = API.runLine(r).split(' \u00b7 ');
-        return el('li', { class: 'body' }, el('span', { class: 'tabular' }, when), ' ', el('span', {}, rest.join(' \u00b7 ')));
+        const words = [el('span', { class: 'tabular history-when' }, when), ' ', el('span', { class: 'history-words' }, rest.join(' \u00b7 '))];
+        if (!rowsOf[i].length) return el('li', { class: 'body' }, el('div', { class: 'history-row' }, ...words));
+        const button = el('button', { type: 'button', class: 'history-row history-open', 'aria-pressed': 'false', 'data-run': String(i) },
+          ...words, ' ', el('span', { class: 'caption history-count' }, plural(r.count, 'episode', 'episodes')));
+        button.addEventListener('click', () => onOpen(i));
+        return el('li', { class: 'body' }, button);
       })));
   }
 
@@ -2388,22 +2395,59 @@
 
       const countLine = el('p', { class: 'caption', 'aria-live': 'polite' });
       const listBox = el('div');
-      const drawEpisodes = (v) => {
-        const eps = v === 'undated' ? s.episodes.filter(e => !e.date)
-          : v ? s.episodes.filter(e => e.season === v) : s.episodes;
+      const drawList = (eps, empty) => {
         countLine.textContent = plural(eps.length, 'episode', 'episodes');
-        listBox.replaceChildren(eps.length ? episodeList(eps, { genre: s.genre }) : stateBox('empty', { text: 'No episodes in this season.' }));
+        listBox.replaceChildren(eps.length ? episodeList(eps, { genre: s.genre }) : stateBox('empty', { text: empty }));
       };
+      const drawEpisodes = (v) => drawList(v === 'undated' ? s.episodes.filter(e => !e.date)
+        : v ? s.episodes.filter(e => e.season === v) : s.episodes, 'No episodes in this season.');
+
+      // A run opened from the history (§6.4d3): its broadcasts in place of the seasons, under the row's words.
+      const runRows = (s.runs || []).map(x => API.runEpisodes(x, s.episodes));
+      const runTitle = el('h2', { class: 'section-header', tabindex: '-1' });
+      const allBtn = el('button', { type: 'button', class: 'btn btn-ghost' }, 'All episodes');
+      const runHead = el('div', { class: 'run-head', hidden: true }, runTitle, allBtn);
+      let open = null;
+      const setAddress = (extra) => history.replaceState(history.state, '', `?${new URLSearchParams({ series: s.key, ...extra })}`);
+      const pressed = () => details && details.querySelectorAll('.history-open')
+        .forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.run) === open)));
+      const showRun = (i, move) => {
+        open = i;
+        setAddress({ run: String(i) });
+        runTitle.textContent = API.runLine(s.runs[i]);
+        runHead.hidden = false;
+        seg.hidden = true;
+        pressed();
+        drawList(runRows[i], '');
+        if (!move) return;
+        const target = onTV() ? listBox.querySelector('a[href]') : runTitle;
+        runHead.scrollIntoView({ block: 'start' });
+        if (target) target.focus({ preventScroll: true });
+      };
+      const details = historyBlock(s.runs, runRows, (i) => showRun(i, true));
+      allBtn.addEventListener('click', () => {
+        const from = details && details.querySelector(`[data-run="${open}"]`);
+        open = null;
+        setAddress({});
+        runHead.hidden = true;
+        seg.hidden = false;
+        seg.querySelectorAll('button').forEach((x, n) => x.setAttribute('aria-pressed', String(n === 0)));
+        pressed();
+        drawEpisodes('');
+        if (from) { details.open = true; from.focus(); }
+      });
 
       const genreLink = genre && s.genre ? el('a', { class: 'g-kicker-link', href: `?view=search&genre=${encodeURIComponent(s.genre)}`,
         'aria-label': `Search ${genre}` }, genre) : genre;
       const lead = API.seriesLead(s);
       const head = headBoard({ series: s, hero: true, picture: lead, kicker: genreLink ? [genreLink] : null, name: s.name,
         facts: API.showFacts(s, years(s.first, s.last), plural(s.episodes.length, 'episode', 'episodes')), first: s.first, last: s.last, years: s.years });
-      body.append(...[head, heroCredit(head, lead), el('div', { class: 'actions actions-one' }, playBtn, followBtn, shareBtn), aboutBlock(s.about), historyBlock(s.runs), galleryStrip(s, lead)].filter(Boolean));
+      body.append(...[head, heroCredit(head, lead), el('div', { class: 'actions actions-one' }, playBtn, followBtn, shareBtn), aboutBlock(s.about), details, galleryStrip(s, lead)].filter(Boolean));
       if (scopes.length > 2) body.append(seg);
-      body.append(countLine, listBox);
-      drawEpisodes(scope || '');
+      body.append(runHead, countLine, listBox);
+      const asked = Number(r.p.get('run') ?? NaN);
+      if (runRows[asked] && runRows[asked].length) { details.open = true; showRun(asked, false); }
+      else drawEpisodes(scope || '');
     });
   }
 

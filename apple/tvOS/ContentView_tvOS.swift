@@ -783,6 +783,10 @@ private struct SeriesScreen_tvOS: View {
     @Environment(AppStore.self) private var store
     @State private var page: SeriesPage??
     @FocusState private var playFocused: Bool
+    /// The history row the shelves are narrowed to (tvOS-DESIGN §4.3h).
+    @State private var openRun: Int?
+    @FocusState private var runRow: Int?
+    @FocusState private var runCard: String?
 
     var body: some View {
         Group {
@@ -794,6 +798,7 @@ private struct SeriesScreen_tvOS: View {
         }
         .task(id: PageIdentity.taskID(key, load: catalog.loadKey)) {
             page = nil
+            openRun = nil
             guard catalog.state == .ready else { return }
             page = .some(await catalog.seriesPage(key))
         }
@@ -801,6 +806,8 @@ private struct SeriesScreen_tvOS: View {
 
     private func content(_ page: SeriesPage) -> some View {
         let series = page.series
+        let opens = page.runs.map { Grammar.runEpisodes($0, page.episodes) }
+        let narrowed = openRun.flatMap { i in opens.indices.contains(i) && !opens[i].isEmpty ? i : nil }
         let on = follows.isFollowing(series.key)
         let episodes = page.seasons.flatMap(\.episodes)
         let ids = Set(episodes.map(\.id))
@@ -839,21 +846,42 @@ private struct SeriesScreen_tvOS: View {
                     // tvOS has no disclosure: the rows stand open, each a focus stop, bright when focused, so the page scrolls to it.
                     VStack(alignment: .leading, spacing: Spacing.s2) {
                         Text("Broadcast history").font(TypeRamp.sectionHeader)
-                        ForEach(Array(page.runs.enumerated()), id: \.offset) { _, run in
-                            TranscriptParagraph_tvOS(text: Grammar.runLine(run))
+                        ForEach(Array(page.runs.enumerated()), id: \.offset) { i, run in
+                            if opens[i].isEmpty {
+                                TranscriptParagraph_tvOS(text: Grammar.runLine(run))
+                            } else {
+                                Button {
+                                    openRun = i
+                                    // The shelf must be drawn before a card can take focus.
+                                    Task { @MainActor in runCard = opens[i].first?.id }
+                                } label: {
+                                    VStack(alignment: .leading, spacing: 0) {
+                                        Text(verbatim: Grammar.runLine(run))
+                                            .font(narrowed == i ? TypeRamp.bodyStrong : TypeRamp.body)
+                                        Text(verbatim: countText(run.count ?? 0, "episode", "episodes"))
+                                            .font(TypeRamp.caption)
+                                    }
+                                    .frame(maxWidth: 1400, alignment: .leading)
+                                }
+                                .focused($runRow, equals: i)
+                                .accessibilityAddTraits(narrowed == i ? .isSelected : [])
+                            }
                         }
                     }
                     .focusSection()
                 }
-                ForEach(page.seasons) { season in
-                    TVShelf(title: season.season ?? "Undated", lazy: true) {
-                        Text(verbatim: countText(season.episodes.count, "episode", "episodes")).foregroundStyle(Color.brandTextMuted)
-                    } content: {
-                        ForEach(season.episodes) { episode in
-                            NavigationLink(value: Route.episode(episode.id)) { TVDateCard(episode: episode) }
-                                .buttonStyle(.card)
-                                .contextMenu { QueueMenuItem(episodeID: episode.id) }
+                if let i = narrowed {
+                    VStack(alignment: .leading, spacing: Spacing.s2) {
+                        Button("All episodes") {
+                            openRun = nil
+                            Task { @MainActor in runRow = i }
                         }
+                        .focusSection()
+                        shelf(Grammar.runLine(page.runs[i]), opens[i])
+                    }
+                } else {
+                    ForEach(page.seasons) { season in
+                        shelf(season.season ?? "Undated", season.episodes)
                     }
                 }
             }
@@ -861,6 +889,19 @@ private struct SeriesScreen_tvOS: View {
         }
         .defaultFocus($playFocused, true)
         .background { SidebarLaunchAnchor { playFocused = true } }
+    }
+
+    private func shelf(_ title: String, _ episodes: [EpisodeRow]) -> some View {
+        TVShelf(title: title, lazy: true) {
+            Text(verbatim: countText(episodes.count, "episode", "episodes")).foregroundStyle(Color.brandTextMuted)
+        } content: {
+            ForEach(episodes) { episode in
+                NavigationLink(value: Route.episode(episode.id)) { TVDateCard(episode: episode) }
+                    .buttonStyle(.card)
+                    .contextMenu { QueueMenuItem(episodeID: episode.id) }
+                    .focused($runCard, equals: episode.id)
+            }
+        }
     }
 }
 

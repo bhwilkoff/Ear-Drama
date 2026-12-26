@@ -328,6 +328,23 @@ check("history: a series that shared its name keeps only runs covering its own b
       [r["start"] for r in BR.series_runs([run(), run(start="1950-01-01", end="1950-12-31")], [], ["1943-05-25"])],
       ["1943-01-01"])
 
+# MEASURES (feature): pressing a run in a show's history opens the broadcasts of that run, and the count beside it
+# is the number of rows it opens; an undated episode is in no run
+# IF RED (2): fix before the publish; the history would count one thing and list another
+# SEEN RED: catalog/tools/broadcast.py `in_run`: `return bool(covering([row], air_date)) and day in row["days"]` ->
+# `return bool(covering([row], air_date))`
+with open(os.path.join(os.path.dirname(__file__), "golden", "broadcast_facts.json"), encoding="utf-8") as f:
+    _golden = json.load(f)["runEpisodes"]
+for case in _golden:
+    eps = [(e["id"], e["date"]) for e in case["episodes"]]
+    check(f"run episodes: {case['name']}",
+          [[eid for eid, d in eps if BR.in_run(r, d)] for r in case["runs"]], case["want"])
+_two = BR.series_runs([run(end="1943-12-31"), run(start="1944-01-01", end="1944-12-31", days=("Su",)),
+                       run(start="1950-01-01", end="1950-12-31")], [], None,
+                      [("late", "1943-06-01"), ("early", "1943-05-25"), ("sun", "1944-01-02"), ("und", None)])
+check("history: each run counts its own broadcasts and names the earliest; a run with none names nothing",
+      [(r["count"], r.get("first")) for r in _two], [(2, "early"), (1, "sun"), (0, None)])
+
 
 def violations(db):
     """The contract's checks over every row of a built projection: name -> offending rows."""
@@ -428,9 +445,9 @@ with tempfile.TemporaryDirectory() as tmp:
     check("history: the series carries its runs, oldest first", json.loads(c.execute(
         "SELECT runs FROM series WHERE key = 'suspense'").fetchone()[0]), [
         {"start": "1943-01-01", "end": "1943-12-31", "days": ["Tu"], "time": "22:00", "network": "CBS",
-         "sponsor": "Roma Wines"},
+         "sponsor": "Roma Wines", "count": 1, "first": "suspense|1943-05-25"},
         {"start": "1949-01-01", "end": "1949-12-31", "days": ["Th"], "time": "21:00", "network": "CBS",
-         "sustaining": True}])
+         "sustaining": True, "count": 1, "first": "suspense|1949-09-15"}])
     check("control: a series with no runs has none", c.execute(
         "SELECT runs FROM series WHERE key = 'bare'").fetchone()[0], None)
     c.close()

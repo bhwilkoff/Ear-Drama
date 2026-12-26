@@ -524,6 +524,7 @@ def build(src, dst, clean_only=False, loudness=None, transcripts=None, scripts=N
     nets_of = {}
     years_of = {}
     per_series = {}
+    aired = {}   # series key -> (episode id, air date), for each history run's count (§3.1a)
     searchable = 0
     for (eid, sk, air, dsrc, num, title, aka, state, rb, wb, nr, net, nsrc) in s.execute(
             "SELECT id, series_key, air_date, date_source, num, title, aka, state, rec_bucket, work_bucket, "
@@ -560,6 +561,7 @@ def build(src, dst, clean_only=False, loudness=None, transcripts=None, scripts=N
                    " ".join(dict.fromkeys(x for x in (shown_name.get(sk), names.get(sk)) if x)),
                    " ".join(n for _, n, _, _ in credits), text if shown else ""))
         per_series[sk] = per_series.get(sk, 0) + 1
+        aired.setdefault(sk, []).append((eid, air))
         if air:
             years_of.setdefault(sk, []).append(air)
             if net:
@@ -600,7 +602,8 @@ def build(src, dst, clean_only=False, loudness=None, transcripts=None, scripts=N
                       NW.primary_network(nets_of.get(key), json.loads(nets) if nets else None) +
                       (heroes.get(key), galleries.get(key),
                        BR.dumps(BR.series_runs(runs_of(key), sponsors_of(key).get(key, []),
-                                               years_of.get(key, []) if key in split_keys else None))))
+                                               years_of.get(key, []) if key in split_keys else None,
+                                               aired.get(key, [])))))
     for pid, name, birth, death in s.execute("SELECT id, name, birth, death FROM people"):
         if pid in people_rows:
             d.execute("INSERT INTO people VALUES (?,?,?,?,?)",

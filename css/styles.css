@@ -666,7 +666,12 @@ a.g-face:hover .g-face-name { text-decoration: underline; }
 .booklet + .booklet { margin-top: calc(-1 * var(--space-6)); border-top: 0; }
 .booklet[open] > summary { border-bottom: 1px solid var(--color-border); margin-bottom: var(--space-2); }
 .history-rows { list-style: none; margin: 0; padding: 0 0 var(--space-3); }
-.history-rows li { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: var(--space-2); }
+.history-row { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 0 var(--space-2); width: 100%; }
+.history-open { min-height: 44px; align-content: center; padding: var(--space-1) 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.history-open .history-count { grid-column: 2; color: var(--color-link); }
+.history-open[aria-pressed="true"] { font-weight: var(--type-body-strong-weight); }
+.run-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); scroll-margin-top: var(--space-6); }
+.run-head .btn { padding-inline: 0; }
 .history-rows li + li { margin-top: var(--space-2); }
 
 /* The row: 64 px whatever it carries; a 48 px visual, the title, the sub line, the length, Play. */
