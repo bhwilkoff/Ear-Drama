@@ -843,8 +843,10 @@ recorded face is centered; repeat recordings show their times; the reader's Prin
 button; a part's printed sides render with cues and page numbers.
 
 Not yet seen on a device:
-- iPhone 12: everything in 1.3.26 (a Screen Time limit covered the app from 10:46 PM).
-- B21 **Add a voice** (the Pixel's guest limit blocks a new recording); **Everyone** needs the Worker deployed.
+- iPhone 12: 1.3.26 (a Screen Time limit has covered the app since 10:46 PM, still there after midnight).
+  Seen instead on a cloud simulator of its size (`apple-frames.yml`): Home with Resume keeps Listen Live
+  above the tab bar, the series portrait, Record, and the studio open on a crowd part.
+- B21 **Add a voice** (needs a saved take; the Pixel's guest limit blocks a new recording); **Everyone** needs the Worker deployed.
 - B25 opening a history row (needs a catalog published with run counts).
 
 Open:
