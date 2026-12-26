@@ -25,8 +25,13 @@ title -> "raw upload title in the head" (episode-raw); give the recordings `deta
 recordings disclosure is open on load"; change `>= 2` to `>= 1` in API.galleryOf -> "a pictures row with
 fewer than 2" (series-gallery1); set the g-head-hero .g-shaped width back to min(100%, 400px * a) -> "a 39 px
 strip of board beside the head picture" (series-nearfill, 2026-11-24).
+
+B25 (series-run): a stubbed history of two runs on a real show. It fails when the counted run does not list
+its count, the heading or All episodes misbehaves, or an uncounted run is a button.
+SEEN RED 2026-12-25: js/app.js showRun `drawList(runRows[i], '')` -> `drawList(s.episodes, '')`;
+js/api.js runEpisodes `!unaired.has(e.id) && ` -> `` ("the run says 58 and lists 59").
 """
-import json, os, re, subprocess, sys, tempfile, time
+import datetime, json, os, re, subprocess, sys, tempfile, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
@@ -108,6 +113,20 @@ def item_routes():
     drama = {'drama': {'id': 'd0', 'script_id': play['id'], 'title': play['title'], 'source': None,
                        'credits': [{'part': 'role:' + r, 'name': n} for r, n in zip(['A', 'B'], ['Pat', 'Sam'])],
                        'archive_url': 'https://archive.org/details/eardrama-d0', 'published_at': 1763500000000}}
+    # A history of two runs on a real show (B25): one holding that show's own dated broadcasts on their weekday,
+    # one as an older catalog publishes it (no count), which must stay text.
+    sys.path.insert(0, os.path.join(ROOT, 'catalog', 'tools'))
+    import broadcast as BR
+    kser = get(f"series/{q(k)}.json")
+    KF = {n: i for i, n in enumerate(kser['fields'])}
+    days_of = [e[KF['date']] for e in kser['episodes'] if e[KF['date']] and BR.FULL_DATE.match(e[KF['date']])]
+    base = {'start': min(days_of), 'end': max(days_of), 'time': '20:00', 'network': 'CBS',
+            'days': [BR.DAYS[datetime.date.fromisoformat(min(days_of)).weekday()]]}
+    # One of them stands in for an audition: the pipeline lists it, so the run neither counts nor lists it.
+    off = next(e[KF['id']] for e in kser['episodes'] if e[KF['date']] and BR.in_run(base, e[KF['date']]))
+    base['unaired'] = [off]
+    held = sum(BR.in_run(base, e[KF['date']]) for e in kser['episodes'] if e[KF['date']] and e[KF['id']] != off)
+    history = {'series': {k: {'runs': [{**base, 'count': held, 'first': 'x'}, {**base, 'network': 'NBC'}]}}}
     W = (375, 1440)
     last = lambda name: re.escape(name.split()[-1])
     return [('series-picture', f'?series={q(k)}&mute=1', last(pic[F['name']]), '.g-head-hero', W, {}),
@@ -115,6 +134,7 @@ def item_routes():
             ('series-label', f"?series={q(nopic[F['key']])}&mute=1", last(nopic[F['name']]), '.g-head-hero svg.lb', W, {}),
             ('series-gallery2', f'?series={q(k)}&mute=1', last(pic[F['name']]), '.g-gallery', W, gal(2)),
             ('series-gallery1', f'?series={q(k)}&mute=1', last(pic[F['name']]), '.g-head-hero', (375,), gal(1)),
+            ('series-run', f'?series={q(k)}&mute=1', last(pic[F['name']]), '.history-open', (320, 375, 1440), history),
             ('episode-label', f"?item={q(ep[EF['id']])}&mute=1", r'Recording', '.g-head-hero svg.lb', W, {}),
             ('episode-raw', f"?item={q(ep[EF['id']])}&mute=1", r'Recording', '.g-head-hero', (375,), raw),
             ('person-face', f"?person={q(face[VF['id']])}&mute=1", last(face[VF['name']]), '.g-head-hero .g-shaped img, .g-head-hero svg.lb', W, {}),
@@ -147,7 +167,7 @@ STATIC_ROUTES = [('stations', '?view=radio&mute=1', r'Stations', '.station.g-row
           ('search-filtered', '?view=search&q=welles&genre=drama&mute=1', r'Episodes', '#search-body .ep-list .g-row', 2),
           ('episode-air', '?item=xminusone%7C1956-04-24&mute=1', r'On the air', '.g-face .g-window[data-fill="block"]', 1)]
 JS = r"""(async () => {
-  const bad = [];
+  const bad = [], name = '%s';
   await new Promise(r => setTimeout(r, 2500));
   const de = document.documentElement;
   if (de.scrollWidth > innerWidth) {
@@ -206,6 +226,26 @@ JS = r"""(async () => {
   if (shaped && words && words.getBoundingClientRect().top >= shaped.getBoundingClientRect().bottom - 1) {
     const w = shaped.getBoundingClientRect().width, b = hero.clientWidth;
     if (w < b - 1 && w >= 0.85 * b) bad.push(`a ${(b - w).toFixed(0)} px strip of board beside the head picture`);
+  }
+  // B25 (6.4d3): a run opens its broadcasts, counted; All episodes brings the list back. The shot is narrowed.
+  if (name === 'series-run') {
+    const rows = () => view.querySelectorAll('.ep-list > li').length;
+    const open = view.querySelector('.history-open'), total = rows();
+    open.closest('details').open = true;
+    if (view.querySelectorAll('.history-rows > li').length !== 2 || view.querySelectorAll('.history-open').length !== 1) bad.push('a run with no count is not plain text');
+    const held = Number(open.querySelector('.history-count').textContent.replace(/\D/g, ''));
+    open.click();
+    await new Promise(r => setTimeout(r, 300));
+    const head = view.querySelector('.run-head');
+    if (rows() !== held || !held) bad.push(`the run says ${held} and lists ${rows()}`);
+    if (!head || !head.offsetHeight || !head.textContent.includes('CBS') || document.activeElement !== head.querySelector('h2')) bad.push('no focused heading in the row\'s words');
+    if (view.querySelector('.segmented-scroll') && view.querySelector('.segmented-scroll').offsetHeight) bad.push('the season control still shows');
+    head.querySelector('button').click();
+    if (rows() !== total || head.offsetHeight || document.activeElement !== open) bad.push(`All episodes shows ${rows()} of ${total} or lost focus`);
+    open.click();
+    await new Promise(r => setTimeout(r, 300));
+    if (de.scrollWidth > innerWidth) bad.push('the narrowed page scrolls sideways');
+    if (open.getBoundingClientRect().height < 44) bad.push('the row is under 44 px');
   }
   view.querySelectorAll('details.recordings').forEach(d => { if (d.open) bad.push('the recordings disclosure is open on load'); });
   if (view.querySelector('.versions') && !view.querySelector('details.recordings .versions')) bad.push('recordings outside their disclosure');
@@ -266,7 +306,7 @@ def main():
                 continue
             for dark in (False, True):
                 for w in widths:
-                    state.update(dark=dark, js=JS % (sel, name), out=['never measured'], stub=stub or None)
+                    state.update(dark=dark, js=JS % (name, sel, name), out=['never measured'], stub=stub or None)
                     png = f'{name}-{"dark" if dark else "light"}-{w}.png'
                     out = os.path.join(shots, png) if shots else os.path.join(work, 'fit.png')
                     web_run.shoot(f'http://127.0.0.1:{port}/{query}', w, 900, out, ready)

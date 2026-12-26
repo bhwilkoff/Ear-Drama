@@ -10,6 +10,8 @@ import SwiftUI
 struct HomeOnAirSection: View {
     /// The show on the air, reported so the rows under it skip it (a show at most once per Home).
     @Binding var heroKey: String?
+    /// The whole screen's height, safe areas in: it bounds the hero's window on a phone.
+    var screenHeight: CGFloat = .infinity
     @Environment(CatalogStore.self) private var catalog
     @Environment(AudioPlayer.self) private var player
     @Environment(AppStore.self) private var store
@@ -21,8 +23,9 @@ struct HomeOnAirSection: View {
     @State private var series: SeriesRow?
     private struct Key: Hashable { let date: String; let attempt: Int }
 
-    init(heroKey: Binding<String?>) {
+    init(heroKey: Binding<String?>, screenHeight: CGFloat = .infinity) {
         _heroKey = heroKey
+        self.screenHeight = screenHeight
         _load = State(initialValue: OnAirLoad.kept() ?? .loading)
     }
 
@@ -84,7 +87,7 @@ struct HomeOnAirSection: View {
 
     private func hero(_ on: OnAirNow) -> some View {
         let listening = on.isLive(radio)
-        return OnAirHeroBoard(on: on, series: series, now: now, listening: listening, tuning: tuning, onListen: {
+        return OnAirHeroBoard(on: on, series: series, now: now, listening: listening, tuning: tuning, screenHeight: screenHeight, onListen: {
             if listening {
                 on.stopListening(live: radio, player: player)
             } else {
@@ -107,6 +110,7 @@ struct OnAirHeroBoard: View {
     let now: Date
     let listening: Bool
     var tuning = false
+    var screenHeight: CGFloat = .infinity
     let onListen: () -> Void
     let onStations: () -> Void
     @State private var width: CGFloat = 0
@@ -127,7 +131,7 @@ struct OnAirHeroBoard: View {
         let genre = series?.genre
         let ink = Color.onBoard(genre)
         let episode = on.episode
-        let side = beside ? Self.window : max(width, 1)
+        let side = beside ? Self.window : ItemLead.heroSide(width: max(width, 1), screenHeight: screenHeight)
         let window = PushLink(value: Route.episode(episode.id)) {
             PictureWindow(art: series?.windowArt, name: episode.series, genre: genre, side: side, label: label)
         }
@@ -166,7 +170,7 @@ struct OnAirHeroBoard: View {
                 }
             } else {
                 VStack(alignment: .leading, spacing: 0) {
-                    window
+                    window.frame(maxWidth: .infinity)
                     words.padding(Spacing.s4)
                 }
             }

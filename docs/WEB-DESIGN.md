@@ -298,6 +298,11 @@ web app follows today.
      the hero's era is drawn (the dial tick), never written. No blurbs, no "Because you listened".
   `tools/web_fit_home.py` gains two checks: the hero is the largest window on the first screen,
   and no rail opens on the show of the rail above.
+  **First screen on a phone (device pass, 2026-12-25; binding on every phone, over "full column" below and in the
+  platform docs).** Both of the hero's actions stand above the tab bar without scrolling, Resume showing. The hero's
+  window is a square no larger than the screen's height less what the screen holds besides it (web 560 px, Android
+  600 dp, iOS 660 pt), never under 120, centered on the board; a picture in it is cropped toward its face (§6.4), and
+  the label disc shrinks whole. Beside the words (tablet, desktop, TV) nothing changes.
   **As built (Round 3 V5, 2026-11-19).** The hero's window spans the column on a phone (the board's
   top, square, tier L from 320 px) and is 320 px beside the words from 600 px; its label is the
   series' with the evening's year (a station's: the broadcast's year) as its one tick. The event
@@ -1559,6 +1564,7 @@ web app follows today.
      - **With the studio**: the page's marks are drawn under the studio's
        take state and outlines; a tap on a mark opens the mark, any other
        tap on my line makes it current (`Studio.tap` runs after the marks').
+- **§4.16b Print and line numbers** (PLAYS-DESIGN §2.17, §2.7 rule 11a). The reader's Text sheet has **Line numbers** (a checkbox) and **Print**; a play's page and an own script's page have **Print**. Print opens one dialog: **Part** (Whole script, or one part, the chosen part first) and **Print**. ⌘P or Ctrl P in the reader opens it too. The printed pages are their own element, shown only to `@media print`.
 
 
 - **§4.17 Reading together: the read room** (Decision 082; PLAYS-DESIGN §12 is binding on the
@@ -2587,6 +2593,19 @@ web app follows today.
   them, so a long run reads as a timetable (Apple TV sets each row on one line). Now Playing's line is the episode's own: show, date, hour,
   network, sponsor or Sustaining. A catalog without the columns draws none of it. Golden:
   `catalog/tests/golden/broadcast_facts.json` on web, Apple and Android.
+- **§6.4d3 A run opens its episodes** (bible B25, craft C16, 2026-12-25). In Broadcast history a run
+  with broadcasts (`count` above 0, contract §3.1a) is one button the width of the row: the years, the
+  words, and under the words the count ("12 episodes") as a caption. No chevron: nothing is pushed. A
+  run with no count (none survive, or a catalog published before counts) stays plain text, as does one
+  whose list would come out empty. Pressing it narrows the show's own list to that run's broadcasts,
+  oldest first: the season control and season groups give way to one heading that is the row's words,
+  the count, and **All episodes**, which brings the whole list back. The pressed row is set in the
+  strong weight and says it is pressed. Focus moves to the heading (on a TV, to the first episode) and
+  the page scrolls there; All episodes returns focus to the row. The narrowed list is still the show's
+  list (the same rows, Play, and queue), and it survives opening an episode and coming back (`&run=N`,
+  the row's place in the history, replaces the address as a season does). Nothing new is fetched, so
+  there is no loading or error state. Undated episodes are in no run, and neither are auditions or
+  rehearsals (the run's `unaired` ids, contract §3.1a): it opens what was broadcast.
 - **§6.4f Stations, Surprise, Search's people and a person's page in direction D (D3-8; owner, 2026-10-30: *"It has to look good and use native design and apis on the given platform. There is no reason to degrade one platform in order to make sure everything is uniform across all platforms."*). All from data, no copy written. **Stations**: each station is a grammar row, led by its show's window (the series' picture, else its star, else the title block of the station's name) with an event line of the series and the episode on now; Listen live stands where Play does. Tonight's slots are grammar rows on the one clock: the window, the series, an event line of the local time, the Eastern time where it differs, and the episode, the length at the right; the slot on the air takes an ink pill, "Now", in place of its length (red is Decision 064's recording and is not used for live; the ink is the token `primary`). A gap keeps its row, states why, and offers no Play. tvOS draws each station as a show tile on its genre's board, its slots as rows. **Surprise**: each pick is a head board under its section heading (an episode on its series' picture and run strip; an evening on its first slot's series, named by its date; a play on the drama board with the cast fingerprint) with one Play (the play's Start an ear drama) below, never beside. tvOS draws the play as a tile that takes no focus: the TV records nothing. **Search**: sections unchanged; a person is a grammar row with the portrait in a round window, else the monogram; a transcript hit keeps its matched line. **A person's page** is a head board (portrait or monogram, name, life years, episodes, shows, and a strip of the person's own years), a rail of show tiles carrying the person's own years and episode count in each (more than one show only), the Oldest first or Newest first control, then their episodes by series as date-block rows whose sub line is the roles. The person's years and strip come from their credited episodes only (`PersonShows` on Apple and Android, `stripOf` here; golden cases on all three). Checked by `tools/web_fit_pages.py`. The monogram checks run on two portrait-less fixture people served through the gate's stub (Mae Wells; Anne Quade, whose Q has a tail), never on whoever the live voices list ranks first: a monogram is centered on its cap height (cap top to baseline), so a tail below the baseline never counts, and the gate also fails a monogram drawn more than 2 % off its place (seen to fail with a 4 px CSS shift).
 
 - **§6.4f Now Playing's people, its verbs, and Voices** (D3-9; owner, 2026-10-30: *"It has to look good and use native design and apis on the given platform."*). Under the controls Now Playing draws **On the air** (the §6.4d faces, `airSection`, each opening the person) and **That night on the radio** (§6.4f2). Each is hidden when it has nothing: no credits, an undated episode, a night of one. Add to queue and Share are one row that never wraps apart (`.np-verbs`), the Detail page's verbs. **Voices** is Browse's second scope (Shows, Voices, Ear dramas): the published `index/voices.json` as 84 px round faces over the name and the episodes, each opening the person's page, with the picture credits after; Home carries the first 12 as a rail with All. A catalog without the list draws neither. Fit checked at 320 to 430 px by `tools/web_fit_nowplaying.py` (a control with the row allowed to wrap fails it).
@@ -2617,6 +2636,10 @@ web app follows today.
      same picture as Home's hero). Its credit, when its license asks, is the line under the board. A
      picture with no published size or a short side under 160 px is not shown; one that fails to load
      gives way to the label.
+     **A portrait on a phone fills the card** (device pass, 2026-12-25: Suspense's picture left a strip of board at its
+     right). Under 600 px, an upright picture (width under height) with a published face is a square at the board's
+     width, cropped toward the face (the largest square, moved onto it; no zoom). Without a face it stays whole as above, and when it is narrower than the board it is centered,
+     never left with a strip on one side (seen on a Pixel 8a, 2026-12-25).
   3. **Which picture.** A series: `series.hero` when it is wide (contract §3.3a, R3b §5.5), else
      `series.picture`, else the label (`API.seriesLead`). A person: the portrait, else the groove-ring
      label. A play: `play.titlePage`, else `play.authorArt`, else its opening as a page (up to four

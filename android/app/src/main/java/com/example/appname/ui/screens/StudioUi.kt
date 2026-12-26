@@ -1,5 +1,7 @@
 package com.example.appname.ui.screens
 
+import androidx.compose.foundation.layout.Spacer
+import com.example.appname.plays.Crowd
 import android.content.Context
 import android.content.res.Configuration
 import android.os.Handler
@@ -417,7 +419,23 @@ fun StudioControls(model: StudioModel, onTakes: (String) -> Unit, onListen: (() 
         was = whole
     }
     StudioStatus(model, phase, mode, run != null, current, whole, onTakes)
+    StudioVoices(model, phase, run != null, current)
     StudioTransport(model, phase, mode, run != null, current, whole, onListen, onDone)
+}
+
+/** A crowd is several voices (PLAYS-DESIGN §2.9 rule 11a): under the status row on a group part's recorded line. */
+@Composable
+private fun StudioVoices(model: StudioModel, phase: Phase, running: Boolean, current: String?) {
+    val production by model.session.production.collectAsState()
+    if (running || current == null || (phase !is Phase.Idle && phase !is Phase.Review)) return
+    val take = production.chosen[current]?.let(production::take)?.takeIf { it.part.isGroup } ?: return
+    val n = take.voices.size
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
+        if (n > 1) Text("$n voices", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.weight(1f))
+        if (n < Crowd.MAX_VOICES) OutlinedButton(onClick = { model.launch { model.session.addVoice(current) } }) { Text("Add a voice") }
+        if (n > 1) TextButton(onClick = { model.session.removeVoice(current) }) { Text("Remove last voice") }
+    }
 }
 
 private val ModeLabels = listOf(Mode.Run to "Run through", Mode.Lines to "Line by line", Mode.Step to "Step")
@@ -999,6 +1017,7 @@ private fun TakeRow(model: StudioModel, take: Take, number: Int, chosen: Boolean
                 Text("Take $number", style = MaterialTheme.typography.titleMedium, maxLines = 1)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S1.dp)) {
                     Text(seconds(take), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (take.layers != null) Text("${take.voices.size} voices", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (com.example.appname.plays.OwnScripts.wordsChanged(model.script, take)) {
                         Text("Words changed", style = MaterialTheme.typography.labelMedium, color = AppSemantics.colors.warning)
                     }

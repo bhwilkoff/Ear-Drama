@@ -90,6 +90,16 @@ struct RecordedTests {
         #expect(ProductionProgress.line(some, script: script) == "2 of 3 lines recorded")
     }
 
+    // MEASURES (feature): two recordings of one play made the same day are told apart on their rows by the time
+    // IF RED (2): fix before merging; a person cannot tell which recording to open or delete
+    // SEEN RED: apple/Core/Plays/ProductionProgress.swift: `return day + ", " + format.string(from: created)` -> `return day`
+    @Test func repeatRecordingsSayTheirTime() {
+        let utc = TimeZone(secondsFromGMT: 0)!
+        let noon = Date(timeIntervalSinceReferenceDate: 788_961_600)
+        #expect(ProductionProgress.made(noon, sameScript: [noon, noon.addingTimeInterval(3600)], timeZone: utc) == "Jan 1, 12:00 PM")
+        #expect(ProductionProgress.made(noon, sameScript: [noon, noon.addingTimeInterval(86_400)], timeZone: utc) == "Jan 1", "control: alone that day")
+    }
+
     /// The break: the copy keeps `mix.m4a`.
     @Test func theFileIsNamedForThePlay() async throws {
         let store = ProductionStore(root: root())

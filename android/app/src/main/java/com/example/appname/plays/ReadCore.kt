@@ -44,11 +44,13 @@ object ReadCore {
         /** The Sound seat (§12.2): who holds it, and the scene's pads. */
         val soundBy: String? = null,
         val pads: List<String> = emptyList(),
+        /** Parts the leader marked Everyone (§12.3): every reader's lines, held by none. */
+        val everyone: List<String> = emptyList(),
     )
     @kotlinx.serialization.Serializable data class Heard(val n: Int, val cue: String? = null, val at: Double = 0.0)
     data class PartRange(val part: String, val from: String?, val to: String?)
     data class Next(val line: String, val inLines: Int)
-    data class Reads(val part: String, val seat: String?, val holder: String?, val members: List<String>)
+    data class Reads(val part: String, val seat: String?, val holder: String?, val members: List<String>, val everyone: Boolean = false)
     data class Lead(val leader: String, val waiting: Boolean)
     data class ClockSample(val t0: Double, val serverTime: Double, val t1: Double)
 
@@ -170,6 +172,11 @@ object ReadCore {
         val i = indexOf(cast, lineId)
         if (i < 0) return null
         val part = cast[i].second
+        if (isEveryone(room, part)) {
+            val receiver = receiverOf(room)
+            val live = liveMembers(members, now).filter { if (room.mode == "record") it.id == receiver else it.role == "reader" }
+            return Reads(part, null, if (room.mode == "record") receiver else null, live.map { it.id }, everyone = true)
+        }
         if (room.kind == "class") {
             val seat = assignmentFor(room, cast, i)?.seat
             val ids = if (seat != null) liveMembers(members, now).filter { it.seat == seat }.map { it.id } else emptyList()
@@ -180,8 +187,12 @@ object ReadCore {
         return Reads(part, null, holder, ids)
     }
 
+    fun isEveryone(room: Room, part: String): Boolean = part in room.everyone
+
     fun holds(room: Room, cast: List<Pair<String, String>>, member: Member?, i: Int): Boolean {
         if (member == null) return false
+        // An Everyone line is each reader's; in Record the receiving device records it.
+        if (isEveryone(room, cast[i].second)) return if (room.mode == "record") member.id == receiverOf(room) else member.role == "reader"
         if (room.kind == "class") {
             val a = assignmentFor(room, cast, i) ?: return false
             return member.seat != null && a.seat == member.seat
@@ -276,8 +287,9 @@ object ReadCore {
      */
     fun shouldRecord(snap: ReadSnapshot?, cast: List<Pair<String, String>>, justDid: String?): Boolean {
         val you = snap?.you ?: return false
-        if (snap.ended || snap.mode != "record" || you.role != "reader" || you.receives) return false
+        if (snap.ended || snap.mode != "record" || you.role != "reader") return false
         val i = indexOf(cast, snap.cursor)
+        if (you.receives && !(i >= 0 && isEveryone(snap.room, cast[i].second))) return false
         if (i < 0 || !holds(snap.room, cast, snap.meMember, i)) return false
         if (snap.cursor in snap.done) return false
         return justDid != snap.cursor
@@ -303,14 +315,16 @@ object ReadCore {
         for ((line, part) in cast) {
             if (!speaking(part)) continue
             val who = whoReads(room, cast, members, line, 0.0) ?: continue
-            val key = if (room.kind == "class") who.seat?.let { "seat:$it" } else who.holder?.let { "member:$it" }
+            val key = if (who.everyone) null else if (room.kind == "class") who.seat?.let { "seat:$it" } else who.holder?.let { "member:$it" }
             val state = when {
                 line in arrived -> TakeState.Recorded
+                // An Everyone line is recorded here, so it is never away on someone's device.
+                who.everyone -> TakeState.Waiting
                 line in done -> TakeState.Away
                 key != null -> TakeState.Waiting
                 else -> TakeState.Open
             }
-            rows += TakeRow(line, part, state, who.seat, who.holder)
+            rows += TakeRow(line, part, state, who.seat, if (who.everyone) null else who.holder)
             if (key != null) {
                 val c = counts.getOrPut(key) { TakeCount(key, who.seat, who.holder, 0, 0) }
                 c.lines += 1
@@ -402,6 +416,7 @@ object ReadCore {
         "no_such_pair" to "No screen shows that code.",
         "pair_expired" to "That code has expired.",
         "not_recording" to "The reading is not recording.",
+        "not_a_group_part" to "That part is one person.",
         "sound_taken" to "Someone has Sound.",
         "sound_holder_only" to "Take Sound first.",
         "no_screen" to "Add a screen to hear them.",

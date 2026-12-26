@@ -28,6 +28,7 @@ DEFAULT_SUITES="js/api.test.js
   js/plays.test.js
   js/plays-encode.test.js
   js/reader.test.js
+  js/print.test.js
   js/along.test.js
   js/marks.test.js
   js/studio.test.js

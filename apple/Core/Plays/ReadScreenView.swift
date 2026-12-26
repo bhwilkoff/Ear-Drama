@@ -26,7 +26,7 @@ enum ReadScreenText {
 
     /// "Read open parts" (a leader message): a speech line nobody holds is the device voice's to read.
     static func isOpen(_ snap: ReadSnapshot) -> Bool {
-        guard let r = snap.readsNow else { return false }
+        guard let r = snap.readsNow, r.everyone != true else { return false }
         return snap.kind == "class" ? r.seat == nil : r.holder == nil
     }
 }
@@ -39,7 +39,7 @@ enum RoomText {
         if let n = ReadCore.nextLine(next) { return n }
         if snap.mode == "record", let who = ReadCore.readerName(snap, snap.readsNow) { return "\(who) is reading" }
         guard let r = snap.readsNow else { return "" }
-        let held = snap.kind == "class" ? r.seat != nil : r.holder != nil
+        let held = r.everyone == true || (snap.kind == "class" ? r.seat != nil : r.holder != nil)
         let name = ReadCore.readerName(snap, r)
         return [PartID(rawValue: r.part).title, name, held ? nil : "Open"].compactMap { $0 }.joined(separator: " \u{00B7} ")
     }

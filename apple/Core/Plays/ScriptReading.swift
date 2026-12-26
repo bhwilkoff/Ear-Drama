@@ -568,6 +568,8 @@ nonisolated struct ReaderPrefs: Codable, Equatable, Sendable {
     var layout: Layout = .pages
     var size: Int = ReaderMath.defaultSize
     var spacing: Spacing = .normal
+    /// Line numbers on the page (§2.7 rule 11a); a reading shows them whatever this says.
+    var numbers = false
 
     /// Settings as stored (or not): anything unknown falls back to the default. Pages by default (owner, Decision 076).
     static func normalized(_ raw: Any?) -> ReaderPrefs {
@@ -576,6 +578,7 @@ nonisolated struct ReaderPrefs: Codable, Equatable, Sendable {
         if let s = p["layout"] as? String, let l = Layout(rawValue: s) { out.layout = l }
         if let n = p["size"] as? Int, n >= 0, n < ReaderMath.sizes.count { out.size = n }
         if let s = p["spacing"] as? String, let sp = Spacing(rawValue: s) { out.spacing = sp }
+        out.numbers = p["numbers"] as? Bool == true
         return out
     }
 

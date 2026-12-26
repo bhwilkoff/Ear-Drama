@@ -261,6 +261,14 @@ The only shapes; a new one needs a new rule.
   source as words ("From Wikipedia", required by CC BY-SA 4.0), never a link (no browser). No text,
   no card. Then a shelf of date cards per broadcast season, oldest first, "Undated"
   last, so down moves season to season and across moves through one.
+- **§4.3h A run opens its episodes** (bible B25; WEB-DESIGN §6.4d3 is the shared rule). Every
+  Broadcast history row stays a focus stop. A row with broadcasts is a `Button` in the system's
+  full-width row style, lit when focused, the count in caption under the words; a row with none keeps
+  the quiet focusable paragraph, so the page still scrolls row to row. Select narrows: the season
+  shelves give way to one shelf of date cards titled with the row's words, its count, and **All
+  episodes** above it in its own focus section, and focus lands on the first card. **All episodes**
+  restores the shelves and puts focus back on the row. Menu is not intercepted: it still leaves the
+  page, and the narrowing is kept while the page is in the stack.
 - **§4.4 Episode detail** (`EpisodeScreen_tvOS`) is the series name as the kicker, the
   title at page-title size, the facts line (date, network, sponsor,
   length; a full date carries its weekday), then an action row in one focus section: Play, Add to queue,

@@ -477,7 +477,7 @@ object ScriptReading {
 
 /** The reader's settings, stored as the web stores them: `{layout, size, spacing}`. */
 @Serializable
-data class ReaderPrefs(val layout: String = "pages", val size: Int = ReaderMath.DEFAULT_SIZE, val spacing: String = "normal") {
+data class ReaderPrefs(val layout: String = "pages", val size: Int = ReaderMath.DEFAULT_SIZE, val spacing: String = "normal", /** Line numbers on the page (§2.7 rule 11a); a reading shows them whatever this says. */ val numbers: Boolean = false) {
     val scale: Float get() = ReaderMath.SIZES[size]
     val leading: Float get() = ReaderMath.SPACING.getValue(spacing)
     val pages: Boolean get() = layout == "pages"

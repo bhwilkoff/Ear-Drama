@@ -182,6 +182,8 @@ class ProductionStore(val root: File) : ShareStore {
     fun mixFile(id: String) = File(folder(id), "mix.m4a")
     fun takeFile(production: Production, take: Take) = File(takesFolder(production.id), take.file)
 
+    fun removeTakeFiles(id: String, files: Set<String>) = files.forEach { File(takesFolder(id), it).delete() }
+
     override fun production(id: String): Production? = _productions.value.firstOrNull { it.id == id }
 
     override fun all(): List<Production> = _productions.value
@@ -360,7 +362,7 @@ class ProductionStore(val root: File) : ShareStore {
     fun discardUnusedTakes(id: String, lines: Set<String>? = null): Int {
         val production = production(id) ?: return 0
         val (kept, gone) = production.discardUnused(lines)
-        gone.forEach { takeFile(production, it).delete() }
+        gone.forEach { removeTakeFiles(id, it.files) }
         save(kept)
         return gone.size
     }
@@ -370,7 +372,7 @@ class ProductionStore(val root: File) : ShareStore {
         val production = production(id) ?: return false
         val (kept, gone) = production.deleteTake(takeID)
         if (gone.isEmpty()) return false
-        gone.forEach { takeFile(production, it).delete() }
+        gone.forEach { removeTakeFiles(id, it.files) }
         save(kept)
         return true
     }
@@ -379,7 +381,7 @@ class ProductionStore(val root: File) : ShareStore {
     fun discardRun(id: String, run: List<RunNote>) {
         val production = production(id) ?: return
         val (kept, gone) = production.discardRun(run)
-        gone.forEach { takeFile(production, it).delete() }
+        gone.forEach { removeTakeFiles(id, it.files) }
         save(kept)
     }
 

@@ -152,7 +152,9 @@ struct ProductionLink: View {
             ArtTile(name: production.title, genre: nil, face: nil)
             VStack(alignment: .leading, spacing: Spacing.s1) {
                 Text(verbatim: production.title).font(TypeRamp.bodyStrong)
-                Text(verbatim: ProductionProgress.line(production, script: plays.castScript(for: production)))
+                Text(verbatim: [ProductionProgress.line(production, script: plays.castScript(for: production)),
+                                ProductionProgress.made(production.created, sameScript: plays.store.productions.filter { $0.scriptID == production.scriptID }.map(\.created))]
+                    .filter { !$0.isEmpty }.joined(separator: " \u{00B7} "))
                     .font(TypeRamp.caption)
                     .foregroundStyle(Color.brandTextMuted)
             }
@@ -257,6 +259,7 @@ struct PlayPageBody: View {
                 ReadButton(scriptID: script.id)
                 // An own script is this device's: no room can read it until it is shared (PLAYS-DESIGN §13).
                 if !script.isOwn { ReadStartButton(script: script) }
+                ScriptPrintMenu(script: script).pageAction()
             }
             Text("Parts").font(TypeRamp.sectionHeader)
             PartGrid {

@@ -14,8 +14,11 @@ private struct Golden: Decodable {
     }
     struct Row: Decodable { let name: String; let run: BroadcastRun; let want: String }
     struct Kind: Decodable { let kind: String?; let want: String? }
+    struct Dated: Decodable { let id: String; let date: String? }
+    struct RunCase: Decodable { let name: String; let runs: [BroadcastRun]; let episodes: [Dated]; let want: [[String]] }
     let facts: [Fact]
     let history: [Row]
+    let runEpisodes: [RunCase]
     let kinds: [Kind]
 
     static func load() throws -> Golden {
@@ -41,6 +44,19 @@ struct BroadcastFactsTests {
         }
         for c in golden.history { #expect(Grammar.runLine(c.run) == c.want, "\(c.name)") }
         for c in golden.kinds { #expect(Grammar.kindLine(c.kind) == c.want) }
+    }
+
+    // MEASURES (feature): pressing a run in a show's history opens that run's broadcasts and no others
+    // IF RED (2): fix before merging; the count beside a row would not be the list it opens
+    // SEEN RED: apple/Core/Catalog/GrammarRules.swift: `guard run.unaired?.contains(id) != true else { return false }` -> ``
+    // SEEN RED: apple/Core/Catalog/GrammarRules.swift: `return run.days.contains(` -> `return day.timeIntervalSince1970 < .infinity`
+    @Test func aHistoryRunHoldsTheEpisodesOfItsOwnDays() throws {
+        let golden = try Golden.load()
+        #expect(!golden.runEpisodes.isEmpty)
+        for c in golden.runEpisodes {
+            let got = c.runs.map { run in c.episodes.filter { Grammar.inRun(run, id: $0.id, $0.date) }.map(\.id) }
+            #expect(got == c.want, "\(c.name)")
+        }
     }
 
     // MEASURES (feature): an episode from a current catalog shows its hour, and its series shows its broadcast history

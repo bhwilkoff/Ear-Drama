@@ -15,6 +15,10 @@ object ReferenceDate {
     fun now(): Double = System.currentTimeMillis() / 1000.0 - UNIX_OFFSET_S
 }
 
+/** One voice of a layered take (PLAYS-DESIGN §2.9 rule 11a): its own file, kept on this device. */
+@Serializable
+data class TakeLayer(val file: String, val bleed: Boolean)
+
 /**
  * One take: the performer's line window only, never the stand-in around it
  * (PLAYS-DESIGN §4.2). Immutable once written; choosing another take never
@@ -43,7 +47,13 @@ data class Take(
     val member: String? = null,
     /** A performed cue (B32 §3.1 item 6): the slot this Sound part take belongs to. It is the slot's, never its line's take. */
     val cue: String? = null,
+    /** The voices summed into [file], when there are more than one (§2.9 rule 11a); never sent. */
+    val layers: List<TakeLayer>? = null,
 ) {
+    val voices: List<TakeLayer> get() = layers ?: listOf(TakeLayer(file, bleed))
+    /** The files a deleted take leaves behind: its own and each voice's. */
+    val files: Set<String> get() = voices.map { it.file }.toSet() + file
+
     @Serializable
     enum class Capture {
         /** Headphones on, the microphone as the performance source gives it. */
@@ -225,6 +235,11 @@ data class Production(
     /** A new take becomes the line's chosen one; the older takes stay. */
     fun add(take: Take): Production =
         copy(takes = takes + take, chosen = chosen + (take.lineID to take.id), listenedThrough = false)
+
+    /** [take] in [oldID]'s place, as its line's chosen take: a line keeps one take however many voices are in it. */
+    fun replace(oldID: String, take: Take): Production =
+        if (takes.none { it.id == oldID }) add(take)
+        else copy(takes = takes.map { if (it.id == oldID) take else it }, chosen = chosen + (take.lineID to take.id), listenedThrough = false)
 
     fun choose(takeID: String): Production {
         val take = take(takeID) ?: return this

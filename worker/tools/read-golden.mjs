@@ -187,6 +187,32 @@ add("recordRefusal", [record, cast, classMembers[1], "zz"], "no such line");
 add("joinSnapshot", [{ ...adultRecord, leader: "ann" }, cast, named, "bob", T + 1000], "names travel with members, and the receiver is the leader");
 add("joinSnapshot", [{ ...record, leader: "d2" }, cast, classMembers, "teacher", T + 1000], "the teacher receives while a seat leads");
 
+// Everyone (PLAYS-DESIGN §12.3 mode 0, bible B21).
+const crowdCast = [["c1", "role:LUCY"], ["c2", "role:ALL"], ["c3", "role:TOM"], ["c4", "role:ALL"]];
+const crowd = { ...P.newRoom({ code: "ALL123", kind: "adult", script_id: "gut-1", script_revision: "r1" }, crowdCast, "host", T).room, claims: { "role:LUCY": "ann", "role:TOM": "host", "role:ALL": "bob" } };
+const marked = { ...crowd, everyone: ["role:ALL"] };
+const recording = { ...marked, mode: "record", cursor: "c1" };
+for (const [who, m] of [["host", adultMembers[0]], ["ann", adultMembers[1]], ["bob", adultMembers[2]], ["the screen", adultMembers[3]]]) {
+  add("nextMine", [marked, crowdCast, m, "c2"], `an Everyone line is next for each reader: ${who}`);
+}
+add("whoReads", [marked, crowdCast, adultMembers, "c2", T + 1000], "held by none");
+add("whoReads", [recording, crowdCast, adultMembers, "c2", T + 1000], "in Record the receiving device reads it");
+add("whoReads", [{ ...marked, mode: "record", kind: "class", owner: "host", assignments: [] }, crowdCast, adultMembers, "c4", T + 1000], "a class's teacher receives it");
+add("nextMine", [recording, crowdCast, adultMembers[2], "c2"], "a reader records no Everyone line");
+add("nextMine", [recording, crowdCast, adultMembers[0], "c2"], "the receiver does");
+add("recordRefusal", [recording, crowdCast, adultMembers[2], "c2"], "no reader sends an Everyone take");
+const crowdWorld = { room: crowd, cast: crowdCast, members: adultMembers };
+const say = (w, who, on, part = "role:ALL") => add("applyMessage", [w, who, { type: "everyone", part, on }, T + 1000], `everyone ${part} ${on} by ${who}, ${w.room.mode}`);
+say(crowdWorld, "host", true);
+say(crowdWorld, "ann", true);
+say(crowdWorld, "host", true, "role:LUCY");
+say({ ...crowdWorld, room: recording }, "host", false);
+say({ ...crowdWorld, room: marked }, "host", false);
+add("applyMessage", [{ ...crowdWorld, room: recording }, "host", { type: "line-done", line: "c1", base: 0 }, T + 1000], "not the receiver's line: refused");
+add("applyMessage", [{ ...crowdWorld, room: { ...recording, cursor: "c2", claims: {} } }, "host", { type: "line-done", line: "c2", base: 0 }, T + 1000], "the receiver ends an Everyone line");
+add("applyMessage", [{ ...crowdWorld, room: { ...recording, claims: { "role:LUCY": "ann" } } }, "ann", { type: "line-done", line: "c1", base: 0 }, T + 1000], "an Everyone line is not skipped though nobody claimed it");
+add("joinSnapshot", [marked, crowdCast, adultMembers, "ann", T + 1000], "the snapshot names Everyone parts");
+
 // The Sound seat (PLAYS-DESIGN §12.2, bible B22).
 const sounding = { ...adultClaimed, sound_by: "ann", pads: ["doors-door-open", "bells-school"] };
 const noScreen = adultMembers.filter((x) => x.role !== "screen");

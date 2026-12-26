@@ -30,5 +30,23 @@
     {"kind": "audition", "want": "Audition"},
     {"kind": "rehearsal", "want": "Rehearsal"},
     {"kind": null, "want": null}
+  ],
+  "runEpisodes": [
+    {"name": "two runs on their own days; an undated and a month-only episode are in neither",
+     "runs": [{"start": "1943-01-07", "end": "1943-02-25", "days": ["Th"], "time": "20:00", "network": "CBS"},
+              {"start": "1944-01-02", "end": "1944-01-30", "days": ["Su"], "time": "19:00", "network": "NBC"}],
+     "episodes": [{"id": "a", "date": "1943-01-07"}, {"id": "b", "date": "1943-02-25"}, {"id": "friday", "date": "1943-01-08"},
+                  {"id": "before", "date": "1942-12-31"}, {"id": "after", "date": "1943-03-04"}, {"id": "c", "date": "1944-01-09"},
+                  {"id": "undated", "date": null}, {"id": "month", "date": "1943-01"}],
+     "want": [["a", "b"], ["c"]]},
+    {"name": "a run with no end covers its first day only",
+     "runs": [{"start": "1943-01-07", "end": null, "days": ["Th"], "time": "20:00", "network": "CBS"}],
+     "episodes": [{"id": "a", "date": "1943-01-07"}, {"id": "b", "date": "1943-01-14"}],
+     "want": [["a"]]},
+    {"name": "an audition or rehearsal dated inside a run did not air and is not one of its broadcasts",
+     "runs": [{"start": "1943-01-07", "end": "1943-02-25", "days": ["Th"], "time": "20:00", "network": "CBS", "unaired": ["aud", "reh"]}],
+     "episodes": [{"id": "a", "date": "1943-01-07"}, {"id": "aud", "date": "1943-01-14", "title": "The Case (John Lund Audition)"},
+                  {"id": "reh", "date": "1943-01-21", "title": "The Case (Rehearsal)"}, {"id": "b", "date": "1943-01-28"}],
+     "want": [["a", "b"]]}
   ]
 }

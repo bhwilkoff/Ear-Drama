@@ -1,0 +1,149 @@
+{
+ "_note": "Which speaking parts are several people (PLAYS-DESIGN 2.9 rule 11a). Each stack's lists must equal these.",
+ "first": [
+  "all",
+  "both"
+ ],
+ "whole": [
+  "everyone",
+  "everybody",
+  "omnes",
+  "crowd",
+  "mob",
+  "chorus",
+  "company",
+  "together"
+ ],
+ "last": [
+  "attendants",
+  "boys",
+  "children",
+  "citizens",
+  "courtiers",
+  "girls",
+  "guards",
+  "guests",
+  "men",
+  "neighbors",
+  "others",
+  "peasants",
+  "people",
+  "sailors",
+  "servants",
+  "soldiers",
+  "townspeople",
+  "villagers",
+  "voices",
+  "women"
+ ],
+ "cases": [
+  {
+   "name": "ALL",
+   "group": true
+  },
+  {
+   "name": "All",
+   "group": true
+  },
+  {
+   "name": "ALL THREE",
+   "group": true
+  },
+  {
+   "name": "BOTH",
+   "group": true
+  },
+  {
+   "name": "BOTH LADIES",
+   "group": true
+  },
+  {
+   "name": "EVERYONE",
+   "group": true
+  },
+  {
+   "name": "OMNES",
+   "group": true
+  },
+  {
+   "name": "CROWD",
+   "group": true
+  },
+  {
+   "name": "THE CROWD",
+   "group": true
+  },
+  {
+   "name": "MOB",
+   "group": true
+  },
+  {
+   "name": "CHORUS",
+   "group": true
+  },
+  {
+   "name": "SOLDIERS",
+   "group": true
+  },
+  {
+   "name": "THE SOLDIERS",
+   "group": true
+  },
+  {
+   "name": "TWO SOLDIERS",
+   "group": true
+  },
+  {
+   "name": "VOICES",
+   "group": true
+  },
+  {
+   "name": "CITIZENS.",
+   "group": true
+  },
+  {
+   "name": "ALLAN",
+   "group": false
+  },
+  {
+   "name": "ALLYN",
+   "group": false
+  },
+  {
+   "name": "ALLWORTHY",
+   "group": false
+  },
+  {
+   "name": "BOTHWELL",
+   "group": false
+  },
+  {
+   "name": "FIRST SOLDIER",
+   "group": false
+  },
+  {
+   "name": "SOLDIER",
+   "group": false
+  },
+  {
+   "name": "ONE OF THE MEN",
+   "group": false
+  },
+  {
+   "name": "LEADER OF THE CHORUS",
+   "group": false
+  },
+  {
+   "name": "A VOICE",
+   "group": false
+  },
+  {
+   "name": "THEA",
+   "group": false
+  },
+  {
+   "name": "",
+   "group": false
+  }
+ ]
+}

@@ -385,6 +385,12 @@ cursor generation), `part_taken` (with the holder), `not_your_line`,
 member's socket gets `not_a_member` and closes (4003), and a poll of theirs answers it; a leaver's `send` over HTTP
 answers `{ left: true }`.
 
+**Everyone** (PLAYS-DESIGN §12.3 mode 0). `everyone { part, on }` (the leader marks a part that is several people, by
+`groupPart` of its name, `catalog/tests/golden/group_parts.json`): `403 leader_only`, `409 not_while_recording` in
+Record, `403 no_such_part`, `409 not_a_group_part`. Its lines are each reader's (`next_mine`), held by none
+(`reads_now.everyone`); in Record the receiving device records them and sends `line-done`. The snapshot carries
+`everyone: [part]` while any part is marked. Deploy the Worker before the clients that send it.
+
 **The Sound seat** (PLAYS-DESIGN §12.2). `sound { take }` (a reader takes or gives up Sound; `409 sound_taken` while a
 present member holds it), `pads { cues }` (the holder: up to 12 pack cue ids for the scene at the cursor; `400
 bad_pads` for more, a repeat, or anything that is not a pack id), and `pad { cue }` (the holder presses one of them;

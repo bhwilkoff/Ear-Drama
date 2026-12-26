@@ -431,14 +431,14 @@ function answeredCheck(ctx) {
   };
   return k;
 }
-async function recorder(w, c, log) {
+async function recorder(w, c, log, script = RSCRIPT) {
   const store = c.ctx.PlayStore ? c.ctx.PlayStore.open(c.ctx.PlayStore.memoryBackend()) : vm.runInContext('PlayStore.open(PlayStore.memoryBackend())', c.ctx);
   await store.load();
   const RS = vm.runInContext('RecordingSession', c.ctx);
   const RR = vm.runInContext('ReadRecord', c.ctx);
-  const cast = RSCRIPT.lines.map((l) => [l.id, l.kind === 'speech' ? `role:${l.role}` : l.kind === 'direction' ? 'directions' : 'sound']);
+  const cast = script.lines.map((l) => [l.id, l.kind === 'speech' ? `role:${l.role}` : l.kind === 'direction' ? 'directions' : 'sound']);
   const rr = RR.make({
-    api: c.api, store, session: c.session, script: RSCRIPT, cast, timers: w.timers_, diag: (line) => { (log.diag = log.diag || []).push(line); },
+    api: c.api, store, session: c.session, script, cast, timers: w.timers_, diag: (line) => { (log.diag = log.diag || []).push(line); },
     engine: (o) => RS.create({ ...o, check: answeredCheck(c.ctx), audio: stubMicrophone(log), voice: { available: () => true, speak: async () => { log.spoke += 1; return true; }, cancel() {} }, sleep: async () => {} }),
   });
   return { rr, store };
@@ -992,6 +992,62 @@ async function main() {
     await w.flush();
     eq([rr.state().receiving, hands.length], [false, asked], 'after 30 idle minutes the pickup is let go and not taken again:');
     rr.detach();
+  });
+
+  // MEASURES (feature): a line marked Everyone lights as each reader's next line and is nobody's part
+  // IF RED (2): hold the merge; readers would not know to speak the crowd's lines
+  // SEEN RED: js/read-core.js: `member.id === receiverOf(room) : member.role === 'reader';` -> `member.id === receiverOf(room) : false;`
+  test('Everyone: the line is next for each reader and held by none', () => {
+    const cast = [['l1', 'role:LUCY'], ['l2', 'role:ALL']];
+    const room = { kind: 'adult', mode: 'read', claims: { 'role:ALL': 'bob' }, everyone: ['role:ALL'], assignments: [] };
+    const members = ['ann', 'bob'].map((id) => ({ id, role: 'reader', seen_at: 0 }));
+    eq(members.map((m) => C.nextMine(room, cast, m, 'l2')), [{ line: 'l2', in: 0 }, { line: 'l2', in: 0 }]);
+    const reads = C.whoReads(room, cast, members, 'l2', 0);
+    eq([reads.holder, reads.seat, reads.everyone], [null, null, true]);
+  });
+
+  // MEASURES (feature): the Worker's Everyone is offered only for the parts the apps call a group
+  // IF RED (2): hold the merge; the leader's switch would be refused, or one person's part shared out
+  // SEEN RED: worker/src/read-protocol.js: `if (GROUP_FIRST.includes(words[0])) return true;` -> `if (words[0].startsWith('all')) return true;`
+  test('Everyone: the Worker reads a group part as the apps do (group_parts.json)', () => {
+    const g = JSON.parse(fs.readFileSync(path.join(ROOT, 'catalog', 'tests', 'golden', 'group_parts.json'), 'utf8'));
+    eq([P.GROUP_FIRST, P.GROUP_WHOLE, P.GROUP_LAST], [g.first, g.whole, g.last]);
+    eq(g.cases.filter((c) => P.groupPart(c.name) !== c.group).map((c) => c.name), []);
+  });
+
+  // MEASURES (feature): in Record the leader's device records an Everyone line and the reading goes on; no reader's microphone opens for it
+  // IF RED (3): stop the release; the crowd's line would be skipped or the room would stop on it
+  // SEEN RED: js/read-record.js: `session.send({ type: 'line-done', line, base: now.cursor_gen }).catch(() => {});` -> `void 0;`
+  test('Record in the room: the leader\'s device records an Everyone line and the cursor goes on', async () => {
+    const w = world();
+    const server = stubWorker(P, w);
+    server.blockSockets = true;
+    const lead = client(w, server);
+    const ann = client(w, server);
+    const script = { ...RSCRIPT, lines: RSCRIPT.lines.map((l) => (l.id === 'l2' ? { ...l, role: 'ALL' } : l)) };
+    server.cast[1] = ['l2', 'role:ALL'];
+    await lead.session.open(body);
+    await ann.session.join('ABC123', { name: 'Ann' });
+    await ann.session.send({ type: 'claim', part: 'role:LUCY' });
+    await lead.session.send({ type: 'everyone', part: 'role:ALL', on: true });
+    await lead.session.send({ type: 'mode', mode: 'record' });
+    const leadLog = { opened: 0, takes: 0, played: 0, spoke: 0 };
+    const annLog = { opened: 0, takes: 0, played: 0, spoke: 0 };
+    const L = await recorder(w, lead, leadLog, script);
+    const A = await recorder(w, ann, annLog, script);
+    L.rr.onSnapshot();
+    await w.advance(1500);
+    await A.rr.arm();
+    await L.rr.arm();
+    await lead.session.send({ type: 'cursor', line: 'l2', base: lead.session.state().snap.cursor_gen });
+    await w.advance(1500);
+    await w.flush();
+    await w.advance(1500);
+    ok(L.rr.production() && L.rr.production().chosen.l2, 'the leader\'s device holds the take of the Everyone line');
+    eq((annLog.diag || []).includes('l2'), false, 'Ann\'s microphone did not open for it');
+    const s = lead.session.state().snap;
+    eq([s.done.includes('l2'), s.cursor !== 'l2'], [true, true], 'done, and the reading went on');
+    L.rr.detach(); A.rr.detach();
   });
 
   let pass = 0; let fail = 0;

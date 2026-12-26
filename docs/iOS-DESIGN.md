@@ -464,6 +464,10 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   is a horizontally scrolling row of S-tier labels that tunes in on a tap (`selection` haptic). At regular width (the open
   Duo, an iPad, §3.6) the hero keeps one column's width beside the dial and Continue, never
   stretched past its tier. Built in Round 3 V6.
+- **First screen and portraits** (device pass, 2026-12-25; WEB-DESIGN §4.2r and §6.4g rule 2 are the shared text).
+  At compact width Home's hero window is `ItemLead.heroSide` square, centered, and `ItemHeadBoard` draws an upright
+  portrait with a face as a square the board's width, cropped toward the face. Both replace "never cropped" for those
+  cases only. macOS follows the second at narrow widths.
 - **§4.2 Search: the field over Browse** (Decision 092, owner 2026-11-28:
   *"Can we combine the search and browse functionalities? It seems strange to have all of the filters without the ability to search and it seems strange to search without the ability to filter. I don't know that we need two different surfaces/pages at all."*).
   The Search tab is ONE page (`SearchScreen`, `apple/Shared/ListScreens.swift`): the `.searchable` field (the
@@ -589,6 +593,12 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   the series page, closed, absent when empty, each run's years in their own column so the changes read
   down the edge (2026-12-25). Now Playing and radio mode read date, hour, network,
   sponsor or Sustaining.
+- **§4.4b A run opens its episodes** (bible B25; WEB-DESIGN §6.4d3 is the shared rule). A run with
+  broadcasts is a `Button` row in the Broadcast history `DisclosureGroup`: years, words, the count in
+  caption under the words, no chevron, at least 44 pt tall, `.isSelected` while it is the narrowing. The
+  season sections give way to one section headed by the row's words, with the count and **All episodes**
+  (a button) in the header. The list scrolls to that header and VoiceOver focus moves to it. The choice
+  is the screen's own state, so it survives a push to an episode and back.
 - **§4.5 Search's results** (the words typed, §4.2) are debounced, series first (in the Sort's order, §4.2), then People (§4.13, word-prefix on
   the name, most episodes first, eight), then plays (B31 §3.3, WEB-DESIGN §4.6's plays rule, `PlaySearchSections`:
   **Plays**, word prefix on the title and author; **Characters**, a role's printed name from the library's
@@ -1157,6 +1167,7 @@ device. Audit frames: `build/qa/duo-audit/` (local).
       Hide My Lines hides a hidden line's. The notebook lists inked lines (picture, speaker, first words). Scroll
       draws none, like the typed marks. Export: `ink[]` (docs/EXPORT.md). DEBUG doors `APP_READER_INK=1`,
       `APP_READER_INK_FINGER=1` (a finger draws) and `APP_READER_INK_DEMO=1` (three stored strokes).
+- **§4.15b Print and line numbers** (PLAYS-DESIGN §2.17, §2.7 rule 11a). The Text settings have **Line Numbers** (a toggle). **Print** is a menu (Whole Script, My Part, One Part) in the reader's toolbar (inside More on a compact width), on a play's page, and on an own script's page; it opens the system print panel.
 
 - **§4.12 An ear drama** (`apple/Shared/PlaysScreens.swift`,
   `StudioViews.swift`; PLAYS-DESIGN §2, Decision 067). The play's

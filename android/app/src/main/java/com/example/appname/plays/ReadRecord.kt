@@ -169,6 +169,9 @@ class ReadRecord(
         pairs.forEach { (k, v) -> put(k, if (v is Number) JsonPrimitive(v) else JsonPrimitive(v.toString())) }
     }
 
+    /** An Everyone line is the receiving device's to record (PLAYS-DESIGN §12.3 mode 0). */
+    private fun isEveryoneLine(s: ReadSnapshot, line: String) = partOf(line)?.let { ReadCore.isEveryone(s.room, it) } == true
+
     private suspend fun record(line: String, credit: Boolean = false) {
         val before = snap() ?: return
         justDid = line
@@ -208,7 +211,10 @@ class ReadRecord(
                 }
             }
             val next = ReadCore.step(cast, line, 1)
-            if (next != null && now.cursor == line) {
+            // An Everyone line ends as a reader's does, so the room goes on to the next line someone holds.
+            if (isEveryoneLine(now, line)) {
+                try { session.send(message("type" to "line-done", "line" to line, "base" to now.cursorGen)) } catch (e: CancellationException) { throw e } catch (_: Exception) { }
+            } else if (next != null && now.cursor == line) {
                 try { session.send(message("type" to "cursor", "line" to next, "base" to now.cursorGen)) } catch (e: CancellationException) { throw e } catch (_: Exception) { }
             }
         } else {
@@ -339,7 +345,8 @@ class ReadRecord(
                 }
             } else if (ReadCore.shouldRecord(s, cast, justDid)) {
                 justDid = s.cursor
-                scope.launch { record(s.cursor) }
+                val own = s.you?.receives == true && isEveryoneLine(s, s.cursor)
+                scope.launch { record(s.cursor, credit = own) }
             }
         }
         if (st.outbox.isNotEmpty()) scope.launch { flush() }

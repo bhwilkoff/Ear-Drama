@@ -42,6 +42,7 @@ class ReaderStore(private val store: SharedPreferences) {
             fun prim(key: String): JsonPrimitive? = (o?.get(key) as? JsonPrimitive)?.takeIf { it !is JsonNull }
             val size = prim("size")?.takeIf { !it.isString }?.intOrNull
             return ReaderMath.normalizePrefs(prim("layout")?.takeIf { it.isString }?.contentOrNull, size, prim("spacing")?.takeIf { it.isString }?.contentOrNull)
+                .copy(numbers = prim("numbers")?.takeIf { !it.isString }?.contentOrNull == "true")
         }
 
         private val full = Json { encodeDefaults = true }

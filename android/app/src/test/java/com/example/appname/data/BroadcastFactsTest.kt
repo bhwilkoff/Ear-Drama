@@ -55,6 +55,22 @@ class BroadcastFactsTest {
         g["kinds"]!!.jsonArray.map { it.jsonObject }.forEach { c -> assertEquals(c.text("want"), kindLine(c.text("kind"))) }
     }
 
+    // MEASURES (feature): pressing a run in a show's history opens that run's broadcasts and no others
+    // IF RED (2): fix before merging; the count beside a row would not be the list it opens
+    // SEEN RED: android/app/src/main/java/com/example/appname/data/GrammarRules.kt: `if (run.unaired?.contains(id) == true) return false` -> ``
+    // SEEN RED: android/app/src/main/java/com/example/appname/data/GrammarRules.kt: `RUN_DAYS[day.dayOfWeek.value - 1] in run.days` -> `day.year > 0`
+    @Test fun `a history run holds the episodes of its own days`() {
+        golden()["runEpisodes"]!!.jsonArray.map { it.jsonObject }.forEach { c ->
+            val dated = c["episodes"]!!.jsonArray.map { it.jsonObject }
+            val got = c["runs"]!!.jsonArray.map { r ->
+                val run = Json.decodeFromString(BroadcastRun.serializer(), r.toString())
+                dated.filter { inRun(run, it.text("id")!!, it.text("date")) }.map { it.text("id") }
+            }
+            val want = c["want"]!!.jsonArray.map { w -> w.jsonArray.map { it.jsonPrimitive.content } }
+            assertEquals(c.text("name"), want, got)
+        }
+    }
+
     private fun open(columns: Boolean): CatalogDatabase {
         val file = CatalogFixture.build(tmp.root)
         if (columns) {

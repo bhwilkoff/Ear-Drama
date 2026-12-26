@@ -55,7 +55,7 @@ class ReadCoreTest {
             locked = o["locked"]?.jsonPrimitive?.boolean ?: false, ended = o["ended"]?.jsonPrimitive?.boolean ?: false,
             owner = str(o["owner"]), ownerName = str(o["owner_name"]),
             recorded = o["recorded"]?.jsonPrimitive?.boolean ?: false,
-            soundBy = str(o["sound_by"]), pads = strings(o["pads"]),
+            soundBy = str(o["sound_by"]), pads = strings(o["pads"]), everyone = strings(o["everyone"]),
         )
     }
 
@@ -89,7 +89,8 @@ class ReadCoreTest {
                     put("part", JsonPrimitive(w.part))
                     put("seat", orNull(w.seat))
                     put("members", buildJsonArray { w.members.forEach { add(JsonPrimitive(it)) } })
-                    if (r.kind != "class") put("holder", orNull(w.holder))
+                    if (r.kind != "class" || w.everyone) put("holder", orNull(w.holder))
+                    if (w.everyone) put("everyone", JsonPrimitive(true))
                 }
             }
             "nextMine" -> ReadCore.nextMine(room(a[0]), cast(a[1]), member(a[2]), a[3].jsonPrimitive.content)

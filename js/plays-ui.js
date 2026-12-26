@@ -189,8 +189,10 @@ const PlaysUI = (() => {
     if (!rows.length) out.push(h.stateBox('empty', { text: 'No ear dramas yet.' }));
     else {
       const ul = h.el('ul', { class: 'play-list' });
-      // One play's productions (Library, Decision 087) share a title, so each says when it was made or last changed.
-      const when = (r) => (opts.play ? ` · ${dayFmt.format(new Date(r.local ? (r.local.created + 978307200) * 1000 : r.remote.updated_at || 0))}` : '');
+      // Productions of one play share a title, so each says when it was made (or last changed, for a shared one).
+      const madeMs = (p) => (p.created + 978307200) * 1000;
+      const when = (r) => ` · ${r.local ? S.madeLabel(madeMs(r.local), store.productions.filter(p => p.scriptID === r.local.scriptID).map(madeMs))
+        : dayFmt.format(new Date(r.remote.updated_at || 0))}`;
       for (const r of rows) {
         if (r.local) {
           const script = await store.script(r.local);
@@ -573,6 +575,7 @@ const PlaysUI = (() => {
       null, { hero: true, picture: lead });
     body.replaceChildren(...[board, h.heroCredit ? h.heroCredit(board, lead) : null].filter(Boolean),
       h.el('div', { class: 'actions actions-one actions-start ear-drama-only' }, startButton(script, h, { primary: true }), readLink(script.id),
+        h.el('button', { type: 'button', class: 'btn btn-ghost', onclick: () => PrintUI.open(script) }, 'Print'),
         typeof ReadUI !== 'undefined' ? ReadUI.startButton(script, h, isOwn(script) ? () => roomFor(script) : null) : null),
       h.el('section', { class: 'block' },
         h.el('h2', { class: 'section-header', id: 'play-parts-h' }, 'Parts'),

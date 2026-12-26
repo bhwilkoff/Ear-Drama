@@ -331,6 +331,19 @@ const Studio = (() => {
       return row;
     }
 
+    /* A group part's line with a take: the voices in it, another one, or one fewer (§2.9 rule 11a). */
+    function voices() {
+      const ph = s.phase;
+      const t = !s.run && (ph.kind === 'idle' || ph.kind === 'review') && C.isGroupPart(part) ? C.chosenTake(s.production, core.current) : null;
+      if (!t) return null;
+      const n = C.voicesIn(t).length;
+      const lid = core.current;
+      return el('div', { class: 'st-voices' },
+        n > 1 ? el('span', { class: 'caption tabular' }, `${num.format(n)} voices`) : null,
+        n < C.MAX_VOICES ? el('button', { type: 'button', class: 'btn btn-way', dataset: { act: 'add-voice' }, onclick: () => { quiet(); s.addVoice(lid); } }, 'Add a voice') : null,
+        n > 1 ? el('button', { type: 'button', class: 'btn btn-way', dataset: { act: 'remove-voice' }, onclick: () => { quiet(); s.removeVoice(lid); } }, 'Remove last voice') : null);
+    }
+
     function modes() {
       const locked = s.isBusy() || !!s.run;
       return el('div', { class: 'pl-mode st-mode', role: 'radiogroup', 'aria-label': 'Recording mode' },
@@ -347,7 +360,7 @@ const Studio = (() => {
       if (!s.started) { dock.replaceChildren(gate()); return; }
       // One take, one clock: a repaint while the microphone is open never starts the count again.
       if (ph.kind === 'listening' && ss.open !== ph) { ss.open = ph; ss.t0 = Date.now(); }
-      dock.replaceChildren(...(seat ? [] : [modes()]), ...(ph.kind === 'listening' ? shownCues() : []), status());
+      dock.replaceChildren(...(seat ? [] : [modes()]), ...(ph.kind === 'listening' ? shownCues() : []), status(), voices() || '');
       if (ph.kind === 'idle' && MicCheck.headphones === false) dock.append(el('p', { class: 'caption st-muted st-nocue' }, 'Cues are shown, not played.'));
       if (ph.kind === 'listening') {
         const out = dock.querySelector('.st-rec');
@@ -461,6 +474,7 @@ const Studio = (() => {
             el('label', { class: 'st-take-pick' },
               el('input', { type: 'radio', name: `st-take-${lid}`, checked: on, disabled: busy, onchange: () => core.choose(t) }),
               el('span', { class: 'st-take-t' }, el('span', { class: 'body-strong' }, `Take ${k + 1}`), el('span', { class: 'caption tabular st-muted' }, secs(t)),
+                t.layers ? el('span', { class: 'caption tabular st-muted' }, `${num.format(t.layers.length)} voices`) : null,
                 typeof OwnScripts !== 'undefined' && OwnScripts.wordsChanged(script, t) ? el('span', { class: 'caption st-muted' }, 'Words changed') : null),
               t.bleed ? icon('warn', 'st-flag') : null),
             el('button', { type: 'button', class: 'pl-play-dot', 'aria-label': `Play take ${k + 1}`, disabled: s.isBusy(), onclick: () => hear(t) }, icon('play')),

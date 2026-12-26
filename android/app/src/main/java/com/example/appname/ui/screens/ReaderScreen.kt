@@ -223,6 +223,7 @@ import com.example.appname.ui.EmptyAction
 import com.example.appname.ui.EmptyMessage
 import com.example.appname.ui.Haptic
 import com.example.appname.ui.LocalAppContainer
+import com.example.appname.ui.ScriptPrintMenu
 import com.example.appname.ui.LocalIsTelevision
 import com.example.appname.ui.theme.AppSemantics
 import com.example.appname.ui.rememberHaptics
@@ -747,6 +748,11 @@ private class ReaderFlow(
     val gutter: Boolean,
     /** Each script line's id, by index: what a block's owner names, for marks. */
     val ids: List<String>,
+    /** What rides outside the text column: the rule's inset and, with numbers, their margin. */
+    val inset: Int,
+    val firstNumber: Int,
+    /** Each line's first block that carries its own words, for its margin number. */
+    val numberAt: Set<Int>,
 )
 
 private data class FlowSpec(
@@ -763,7 +769,12 @@ private data class FlowSpec(
     val studioRole: String? = null,
     /** Where the page leaves room for a mark's glyph: a different set is a different layout. */
     val points: List<PointKey> = emptyList(),
+    /** The margin's room for line numbers (inside [insetPx]) and the first line's number; 0 draws none. */
+    val numberPx: Int = 0,
+    val firstNumber: Int = 0,
 )
+
+private const val NUMBER_EM = 2.6f
 
 private fun textWidth(flow: ReaderFlow, b: Blk): Int = (flow.contentPx - (b.xOffEm * flow.bodyPx).toInt()).coerceAtLeast(1)
 
@@ -784,7 +795,9 @@ private suspend fun computeFlow(
     blocks.forEachIndexed { b, blk -> if (firstBlock[blk.owner] < 0) firstBlock[blk.owner] = b }
     var last = 0
     for (i in firstBlock.indices) if (firstBlock[i] < 0) firstBlock[i] = last else last = firstBlock[i]
-    val flow0 = ReaderFlow(blocks, null, spec.per, contentPx, spec.colPx, firstBlock, bodyPx, gutter, ids)
+    val numberAt = if (spec.numberPx == 0) emptySet() else blocks.indices.filter { blocks[it].kind != Kind.Heading && blocks[it].kind != Kind.Front }
+        .groupBy { blocks[it].owner }.values.map { it.first() }.toSet()
+    val flow0 = ReaderFlow(blocks, null, spec.per, contentPx, spec.colPx, firstBlock, bodyPx, gutter, ids, spec.insetPx, spec.firstNumber, numberAt)
     if (!spec.prefs.pages) return@withContext flow0
     val measured = blocks.map { b ->
         ensureActive()
@@ -797,7 +810,7 @@ private suspend fun computeFlow(
         )
     }
     val paged = ReaderPagination.paginate(measured, script.lines.size, spec.pageHeightPx.toFloat())
-    ReaderFlow(blocks, paged, spec.per, contentPx, spec.colPx, firstBlock, bodyPx, gutter, ids)
+    ReaderFlow(blocks, paged, spec.per, contentPx, spec.colPx, firstBlock, bodyPx, gutter, ids, spec.insetPx, spec.firstNumber, numberAt)
 }
 
 // MARK: Drawing one block, whole or a page's slice of it
@@ -1179,6 +1192,12 @@ private fun DrawScope.drawHandles(geos: List<SegGeo>, sel: Sel, color: Color, r:
     }
 }
 
+/** A line's number in the margin, on the baseline of its first row: muted, and no part of the words, marks, or search. */
+private fun DrawScope.drawNumber(ink: Ink, number: Int, first: androidx.compose.ui.text.TextLayoutResult, top: Float) {
+    val label = ink.measurer.measure(number.toString(), TextStyle(fontSize = (CAPTION_EM * ink.bodyPx).toSp(), color = ink.muted))
+    drawText(label, topLeft = Offset(0f, top + first.getLineBaseline(0) - label.firstBaseline))
+}
+
 private fun DrawScope.drawSlice(
     m: Measured,
     blk: Blk,
@@ -1470,6 +1489,7 @@ private fun PageView(
                         last = seg.to >= layouts[s].text.lineCount,
                         marks = MarkLayer(if (ui.model.show) ui.model.byLine[flow.ids[b.owner]].orEmpty() else emptyList(), selRange(sel, seg.block, b.text.length), selTint),
                     )
+                    if (seg.from == 0 && seg.block in flow.numberAt) drawNumber(ink, flow.firstNumber + b.owner, layouts[s].text, seg.top)
                 }
                 if (studio?.current != null) {
                     val current = segs.filter { flow.blocks[it.block].let { b -> b.owner == studio.current && studio.mineBlk(b) } }
@@ -1578,7 +1598,7 @@ private fun rememberInk(pal: Palette, flow: ReaderFlow): Ink {
     val dark = OnAir.colors.dark
     return remember(pal, flow, glyph, mic, warn, measurer, note, wave, dark) {
         Ink(
-            pal.accent, pal.block, pal.muted, with(density) { 3.dp.toPx() }, flow.bodyPx * LINE_GAP_EM / 3, with(density) { RuleInset.toPx() },
+            pal.accent, pal.block, pal.muted, with(density) { 3.dp.toPx() }, flow.bodyPx * LINE_GAP_EM / 3, flow.inset.toFloat(),
             flow.bodyPx, glyph, warn, measurer, with(density) { 44.dp.toPx() }, pal.text, dark, note, wave, mic,
         )
     }
@@ -1633,6 +1653,7 @@ private fun ScrollBlock(
             heard = heard?.takeIf { it.line == blk.owner },
             marks = MarkLayer(if (ui.model.show) ui.model.byLine[flow.ids[blk.owner]].orEmpty() else emptyList(), selRange(sel, index, blk.text.length), selTint),
         )
+        if (index in flow.numberAt) drawNumber(ink, flow.firstNumber + blk.owner, m.text, 0f)
         if (sel != null) drawHandles(geos, sel, handleColor, handleR, 2.dp.toPx())
     }
     open?.let { (mk, r) ->
@@ -2254,9 +2275,13 @@ internal fun ReaderBody(
             val headPx = with(density) { PageHead.toPx() }
             val footPx = if (studio != null) with(density) { StudioFoot.toPx() } else 0f
             val colPx = (((constraints.maxWidth - 2 * marginPx - (per - 1) * gapPx) / per).coerceAtMost(36 * bodyPx)).toInt().coerceAtLeast(1)
+            // A reading shows the numbers always, so the leader can say one (§2.7 rule 11a).
+            val numbered = shownPrefs.numbers || room != null
+            val numberPx = if (numbered) (bodyPx * NUMBER_EM).toInt() else 0
+            val firstNumber = script.wholeScript.lines.indexOfFirst { it.id == script.lines.firstOrNull()?.id }.coerceAtLeast(0) + 1
             val spec = FlowSpec(
                 script.id, colPx, (constraints.maxHeight - headPx - vertical - footPx).toInt().coerceAtLeast(1), density.density, density.fontScale,
-                shownPrefs, dark, per, with(density) { RuleInset.toPx() }.toInt(), studio?.part?.roleName, marksModel.points,
+                shownPrefs, dark, per, with(density) { RuleInset.toPx() }.toInt() + numberPx, studio?.part?.roleName, marksModel.points, numberPx, firstNumber,
             )
             val ready = marksModel.ready
             val flow by produceState<ReaderFlow?>(null, spec, pal, ready) { if (ready) value = computeFlow(script, spec, pal, resolver, density) }
@@ -2324,7 +2349,11 @@ internal fun ReaderBody(
                     }
                     IconButton(onClick = { sheet = "contents" }) { Icon(Icons.AutoMirrored.Filled.Toc, contentDescription = "Contents") }
                     if (wide) IconButton(onClick = { sheet = "search" }) { Icon(Icons.Filled.Search, contentDescription = "Search") }
-                    IconButton(onClick = { sheet = "text" }) { Icon(Icons.Filled.FormatSize, contentDescription = "Text") }
+                    // Print is reached through Text; its menu opens under that button, not in the screen's corner.
+                    Box {
+                        IconButton(onClick = { sheet = "text" }) { Icon(Icons.Filled.FormatSize, contentDescription = "Text") }
+                        ScriptPrintMenu(script, studioTarget?.part, expanded = sheet == "print", onDismiss = { sheet = "" })
+                    }
                     if (!wide) {
                         Box {
                             IconButton(onClick = { barMenu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "More") }
@@ -2440,6 +2469,8 @@ internal fun ReaderBody(
             prefs, onPrefs = { prefs = it; store.savePrefs(it) },
             volumeKeys = volumeKeys, onVolumeKeys = { volumeKeys = it; store.volumeKeys = it },
             pagesOnly = studio != null,
+            inRoom = room != null,
+            onPrint = { sheet = "print" },
             onDismiss = { sheet = "" },
         )
     }
@@ -2849,6 +2880,9 @@ private fun TextSheet(
     volumeKeys: Boolean,
     onVolumeKeys: (Boolean) -> Unit,
     pagesOnly: Boolean,
+    /** In a reading the numbers show for everyone. */
+    inRoom: Boolean,
+    onPrint: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -2885,6 +2919,11 @@ private fun TextSheet(
                 Text("Volume keys turn pages", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                 Switch(checked = volumeKeys, onCheckedChange = onVolumeKeys)
             }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Line numbers", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                Switch(checked = prefs.numbers || inRoom, enabled = !inRoom, onCheckedChange = { onPrefs(prefs.copy(numbers = it)) })
+            }
+            TextButton(onClick = onPrint) { Text("Print") }
             Spacer(Modifier.height(Spacing.S4.dp))
         }
     }

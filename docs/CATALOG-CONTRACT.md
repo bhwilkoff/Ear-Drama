@@ -202,6 +202,19 @@ span; "Sustained" alone gives `sustaining`; a list, "Multi" or a mix gives neith
 shared its name with another production keeps only the runs covering its own broadcasts. Rows that disagree on the hour are all left out: one network ("NBC" matches NBC Red and Blue), a shared
 weekday, overlapping dates, two times. The source lists some runs twice, once by a Central clock.
 
+**A run's broadcasts** (added 2026-12-25, bible B25; additive, `schemaVersion` stays 1). Each run
+also carries `count`, the series' served episodes that belong to it, and, when `count` is above 0,
+`first`, the id of the earliest of them (by date, then id). An episode belongs to a run when its
+air date is a full `YYYY-MM-DD`, falls from `start` through `end` (a run with no end covers only
+`start`), is one of the run's `days`, and aired: an audition or rehearsal (by the same title rule
+that denies it an hour, above, which covers every `recording_kind`) is not one of its broadcasts.
+The run lists such ids that its dates and days would otherwise hold in `unaired` (absent when none),
+so `count` and the rows a client shows stay equal and no client reads titles. An undated or
+month-only episode belongs to none. This is
+the one rule a client applies to narrow a show's list to a run; it is golden-tested on every
+platform (`catalog/tests/golden/broadcast_facts.json`, `runEpisodes`). A catalog without `count`
+opens nothing: the rows stay text.
+
 The web series page carries `runs` (absent when none); Detail appends `airTime`, `airMinutes`,
 `sustaining`, `recordingKind` after `scriptId`. `manifest.json` counts `air_time`, `sustaining`,
 `recording_kind` and `seriesRuns` (web: `airTime`, `sustaining`, `recordingKind`, `seriesRuns`).

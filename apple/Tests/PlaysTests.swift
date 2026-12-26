@@ -45,14 +45,14 @@ private func line(_ id: String, _ role: String?, _ kind: ScriptLine.Kind = .spee
         : ScriptLine(id: id, kind: kind, source: text)
 }
 
-/// MOLLY 5 lines, FIBBER 3, DOC 1, one sound cue, one direction.
-private func fixtureScript() -> PlayScript {
+/// MOLLY 5 lines, FIBBER 3, DOC 1 (or `third`), one sound cue, one direction.
+private func fixtureScript(third: String = "DOC") -> PlayScript {
     let lines = [
         line("L0001", nil, .direction, "(A kitchen.)"),
         line("L0002", "FIBBER", .speech, "Well, Molly."),
         line("L0003", "MOLLY", .speech, "Yes, dearie?"),
         line("L0004", nil, .sound, "SOUND: DOOR OPENS"),
-        line("L0005", "DOC", .speech, "Anybody home?"),
+        line("L0005", third, .speech, "Anybody home?"),
         line("L0006", "MOLLY", .speech, "Come in."),
         line("L0007", "MOLLY", .speech, "Sit down."),
         line("L0008", "FIBBER", .speech, "Doc!"),
@@ -60,7 +60,7 @@ private func fixtureScript() -> PlayScript {
         line("L0010", "FIBBER", .speech, "Not for me."),
         line("L0011", "MOLLY", .speech, "Good night."),
     ]
-    let roles = ["MOLLY", "FIBBER", "DOC"].map { name in
+    let roles = ["MOLLY", "FIBBER", third].map { name in
         PlayScript.Role(name: name, lines: lines.filter { $0.role == name }.count, words: 2)
     }
     return PlayScript(id: "gut-0", revision: "r1", kind: "radio", title: "Good Grammar", authors: [],
@@ -852,6 +852,65 @@ struct CastableScriptsFileTests {
 }
 
 // MARK: - The three recording modes (owner ruling 4, D3-6)
+
+/// A crowd is several voices (PLAYS-DESIGN §2.9 rule 11a), mirrors of js/plays.test.js.
+struct CrowdTests {
+    // MEASURES (feature): Add a Voice is offered on a part that is several people and on no single person's
+    // IF RED (2): hold the merge; a crowd could not be layered, or one person's part could
+    // SEEN RED: apple/Core/Plays/PlayScript.swift: `if first.contains(head) { return true }` -> `if head.hasPrefix("all") { return true }`
+    @Test func theGroupPartGolden() throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("catalog/tests/golden/group_parts.json")
+        let g = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        #expect(Crowd.first == g["first"] as? [String])
+        #expect(Crowd.whole == g["whole"] as? [String])
+        #expect(Crowd.last == g["last"] as? [String])
+        for c in try #require(g["cases"] as? [[String: Any]]) {
+            let name = try #require(c["name"] as? String)
+            #expect(Crowd.groupPart(name) == (c["group"] as? Bool), "\(name)")
+        }
+    }
+
+    // MEASURES (feature): voices added to a crowd's line are one take, under the peak ceiling, and come off one at a time
+    // IF RED (3): stop the release; a recording would be clipped, lost, or doubled
+    // SEEN RED: apple/Core/Plays/RecordingSession.swift: `out[i] *= ceiling / peak` -> `out[i] *= 1`
+    @Test func voicesAreOneTakeAndComeOffOneAtATime() async throws {
+        let script = fixtureScript(third: "ALL")
+        let store = ProductionStore(root: temporaryRoot())
+        defer { try? FileManager.default.removeItem(at: store.root) }
+        var p = try store.create(script)
+        p = try Relay.take(.role("ALL"), performer: nil, in: p, script: script)
+        try store.save(p)
+        let s = RecordingSession(production: p, script: script, part: .role("ALL"), store: store, audio: FakeLiveAudio(leaky: false),
+                                 voice: SignatureVoice(), sleep: { _ in }, announce: {})
+        s.begin()
+        let id = p.id
+        func takes() -> [Take] { store.production(id)?.takes.filter { $0.lineID == "L0005" } ?? [] }
+        func files() -> Int { ((try? FileManager.default.contentsOfDirectory(atPath: store.takesFolder(id).path)) ?? []).count }
+        await s.record("L0005")
+        let first = try #require(takes().first)
+        await s.addVoice("L0005")
+        await s.addVoice("L0005")
+        #expect(takes().count == 1)
+        #expect(takes().first?.voices.count == 3)
+        #expect(files() == 4, "three voices and their sum")
+        #expect(takes().first?.voices.first?.file == first.file)
+        s.removeVoice("L0005")
+        #expect(takes().first?.voices.count == 2)
+        #expect(files() == 3)
+        s.removeVoice("L0005")
+        #expect(takes().first?.file == first.file)
+        #expect(takes().first?.layers == nil)
+        #expect(files() == 1)
+        for _ in 0..<9 { await s.addVoice("L0005") }
+        #expect(takes().first?.voices.count == Crowd.maxVoices)
+        s.end()
+        let loud = [Float](repeating: 0.8, count: 100)
+        let peak = BS1770.samplePeak(RecordingSession.sum([loud, loud, loud]))
+        #expect(peak <= Float(pow(10, MixTimeline.peakCeiling / 20)) + 1e-6)
+        #expect(peak > 0.85)
+    }
+}
 
 /// The mirror of "The three recording modes" block in js/plays.test.js: same names, same fixture.
 struct RecordingModeTests {

@@ -379,6 +379,10 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   of S-tier labels. On Google TV
   the hero and the dial follow tvOS-DESIGN §4.1r (focus does the work; the label never adds focus
   chrome a picture would not). Built in Round 3 V6.
+- **First screen and portraits** (device pass, 2026-12-25; WEB-DESIGN §4.2r and §6.4g rule 2 are the shared text).
+  On a phone Home's hero window is `ItemLead.heroSide` square (`PictureWindow`, face crop; the label shrinks whole), and
+  `ItemHeadBoard` draws an upright portrait with a face as a square the board's width. These replace "a picture at its
+  own shape, never cropped" for those two cases only.
 - **§4.2 Browse is Search's body** (Decision 092, 2026-11-28; was a tab). With the field empty, Search is the page below,
   unchanged, under its field and scope bar (`BrowseShows`); with words in the field it is §4.5's results narrowed by the same
   filter chips (`SearchFilterRow`, one row for both), each facet counted over the query's matches with the other facets applied
@@ -444,6 +448,13 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   length ("Download 52 episodes?", "About 640 MB."); an item whose
   episodes are all downloaded or downloading is disabled; removing a
   series' downloads asks first (iOS-DESIGN §4.3, R17). Only a clean episode (rights `clean`, Decision 071 as amended 2026-12-01) can be downloaded, as on Apple: an unclaimed one has no Download control and no caption, a series or season with no clean episode has no Download item, and a run counts and sizes only the clean ones (`DownloadRights`; earlier downloads stay listed). When the run's estimate is larger than the room left the dialog says "Not enough space: N free." with only Cancel. A failed row names its cause ("Not enough space", "Not available", "Connection lost") with a Try Again icon beside Remove, and the foot offers Try Again for all; the worker retries a dropped connection three times with exponential backoff, resuming the partial with `Range`.
+- **§4.3h A run opens its episodes** (bible B25; WEB-DESIGN §6.4d3 is the shared rule). A Broadcast
+  history row with broadcasts is a clickable row (ripple, 48 dp, `tvFocusMark` on a TV, TalkBack
+  "Show these episodes"), the count in `bodySmall` under the words, the strong weight while it is the
+  narrowing. The season chips and the season's rows give way to a heading with the row's words, the
+  count, and **All episodes** (a text button), then that run's rows; the list scrolls to the heading,
+  and on a TV focus moves to the first row, on the way in and on All episodes. All episodes returns to the season that was showing. The
+  choice is `rememberSaveable`, so it survives an episode and back. Back is not intercepted.
 - **§4.4 Episode detail**, the web's order (web §4.5): the series as a
   link, the title as a heading, the date (A full date on the episode page carries its weekday.), one facts line ("Undated" when
   there is no date, then network, sponsor, length: `detailFacts`), Play
@@ -1162,6 +1173,7 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
     - Hardware keys with a selection: H, U, /, P, B, N; Esc lets go. TalkBack:
       each mark is a custom accessibility action on its speech.
     - Export: `DataExport` adds `marks[]` (docs/EXPORT.md).
+- **§4.17a Print and line numbers** (PLAYS-DESIGN §2.17, §2.7 rule 11a). The reader's Text sheet has **Line numbers** (a switch) and **Print**; a play's page and an own script's page have **Print**. Print opens a menu (Whole script, My part, then each part) and the system print dialog. Not on a TV.
 
 - **§4.16a The December 2026 rulings on making: parts, the microphone check, Recorded, shared devices**
   (owner 2026-12-18; Decisions 097 to 100; PLAYS-DESIGN §2.13, §2.14, §2.15, §4.3, §2 rule 3b and §12.12 item 8

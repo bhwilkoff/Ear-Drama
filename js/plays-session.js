@@ -259,7 +259,7 @@ const RecordingSession = (() => {
       const work = (async () => {
         const atRate = await audio.toTakeRate(kept);
         const file = await store.writeTake(atRate, s.production, lineID);
-        const take = {
+        let take = {
           id: C.uuid(), lineID, part: over.part || part, file, created: C.now(), frames: atRate.samples.length,
           sampleRate: atRate.sampleRate, capture: over.capture || audio.capture, heard,
           peak: C.samplePeak(atRate.samples), bleed,
@@ -268,7 +268,15 @@ const RecordingSession = (() => {
         if (loudness !== null) take.loudness = loudness;
         // A performed cue may be soft on purpose (§4.7 rule 8). Clipping is counted on what was captured.
         if (take.part !== C.SOUND) fault = C.takeFault(loudness, C.clippedRuns(kept.samples));
-        mutate(p => (over.keep ? over.keep(p, take) : C.addTake(p, take)));
+        const onto = over.onto;
+        if (onto) {
+          // Another voice laid on the line's take (§2.9 rule 11a): the sum is the take, each voice's file stays.
+          take = await summed([...C.voicesIn(onto), { file, bleed }], {
+            ...take, part: onto.part, heard: { ...onto.heard, ...heard }, capture: onto.capture === 'room' ? 'room' : take.capture,
+          }, atRate.samples);
+        }
+        mutate(p => (over.keep ? over.keep(p, take) : onto ? C.replaceTake(p, onto.id, take) : C.addTake(p, take)));
+        if (onto && onto.layers) await store.removeTakeFiles(s.production.id, [onto.file]);
         s.lastTakeBleed = bleed;
         return take;
       })();
@@ -284,6 +292,65 @@ const RecordingSession = (() => {
         return null;
       }
     }
+
+    async function samplesOf(file) { return C.decodeWav(await store.readTake(s.production.id, file)).samples; }
+
+    /** `voices` as one take on `base`: written as a new file, or the one voice left, under `base`'s fields. */
+    async function summed(voices, base, last = null) {
+      const arrays = [];
+      for (const [i, v] of voices.entries()) arrays.push(last && i === voices.length - 1 ? last : await samplesOf(v.file));
+      const mix = voices.length > 1 ? C.sumVoices(arrays) : arrays[0];
+      const file = voices.length > 1 ? await store.writeTake({ samples: mix, sampleRate: base.sampleRate }, s.production, base.lineID) : voices[0].file;
+      const take = { ...base, file, frames: mix.length, peak: C.samplePeak(mix), bleed: voices.some(v => v.bleed) };
+      const loudness = C.integratedLoudness(mix, base.sampleRate);
+      if (loudness === null) delete take.loudness; else take.loudness = loudness;
+      if (voices.length > 1) take.layers = voices; else delete take.layers;
+      return take;
+    }
+
+    /** The line's chosen take when a voice may be laid on it or taken off: a group part's, with the studio at rest. */
+    function crowdTake(lineID) {
+      const t = C.chosenTake(s.production, lineID);
+      return t && C.isGroupPart(t.part) && !s.run && !s.isBusy() && !adding && !ended ? t : null;
+    }
+    let adding = false;
+
+    /**
+     * Add a voice (§2.9 rule 11a): the line recorded again, as Record does it, and laid on the chosen take.
+     * A cancelled cue or a silent microphone changes nothing.
+     */
+    s.addVoice = async (lineID) => {
+      const onto = crowdTake(lineID);
+      if (!onto || !s.started || C.voicesIn(onto).length >= C.MAX_VOICES) return;
+      adding = true;
+      cancelled = false;
+      try {
+        const cues = C.cueLines(script, lineID);
+        if (check.headphones) {
+          const { heard, bleed } = await playCues(cues, C.thresholdFor(check.floor));
+          if (ended || !s.started) return;
+          if (cancelled) { set({ kind: 'idle' }); return; }
+          await listenAndKeep(lineID, heard, bleed, { onto });
+        } else await listenShown(lineID, cues, { onto });
+        if (!ended && s.phase.kind !== 'failed') set({ kind: 'idle', lineID });
+      } finally { adding = false; onChange(s); }
+    };
+
+    /** Remove last voice: the take as it was before that voice, and the voice's file gone. */
+    s.removeVoice = async (lineID) => {
+      const onto = crowdTake(lineID);
+      if (!onto || !onto.layers) return;
+      adding = true;
+      try {
+        const voices = onto.layers.slice(0, -1);
+        const take = await summed(voices, { ...onto, id: C.uuid(), created: C.now() });
+        mutate(p => C.replaceTake(p, onto.id, take));
+        await store.removeTakeFiles(s.production.id, [onto.file, onto.layers[onto.layers.length - 1].file]);
+      } catch (e) {
+        console.error('voice', e);
+        set({ kind: 'failed', reason: 'save' });
+      } finally { adding = false; onChange(s); }
+    };
 
     /** Without headphones (§4.3 rule 7): the cue is lit, nothing sounds, and the take is `capture: "room"`. */
     async function listenShown(lineID, cues, over = {}) {

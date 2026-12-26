@@ -89,10 +89,19 @@ const ReadCore = (() => {
     return null;
   }
 
+  /** A group part the leader marked (PLAYS-DESIGN §12.3 mode 0). */
+  const isEveryone = (room, part) => (room.everyone || []).includes(part);
+
   function whoReads(room, cast, members, lineId, now) {
     const i = indexOf(cast, lineId);
     if (i < 0) return null;
     const part = cast[i][1];
+    if (isEveryone(room, part)) {
+      // Held by no one; in Record the receiving device reads it.
+      const by = room.mode === 'record' ? receiverOf(room) : null;
+      const ids = liveMembers(members, now).filter((m) => (by ? m.id === by : m.role === 'reader')).map((m) => m.id);
+      return { part, seat: null, holder: by, members: ids, everyone: true };
+    }
     if (room.kind === 'class') {
       const a = assignmentFor(room, cast, i);
       const seat = a ? a.seat : null;
@@ -106,6 +115,7 @@ const ReadCore = (() => {
 
   function holds(room, cast, member, i) {
     if (!member) return false;
+    if (isEveryone(room, cast[i][1])) return room.mode === 'record' ? member.id === receiverOf(room) : member.role === 'reader';
     if (room.kind === 'class') {
       const a = assignmentFor(room, cast, i);
       return !!a && !!member.seat && a.seat === member.seat;
@@ -174,7 +184,7 @@ const ReadCore = (() => {
       kind: snap.kind, mode: snap.mode, cursor: snap.cursor, cursor_gen: snap.cursor_gen, generation: snap.generation,
       leader: snap.leader, claims: snap.claims || {}, seats: snap.seats || [], assignments: snap.assignments || [],
       done: snap.done || [], locked: !!snap.locked, ended: !!snap.ended, recorded: !!snap.recorded,
-      owner: snap.receiver && snap.kind === 'class' ? snap.receiver : undefined,
+      owner: snap.receiver && snap.kind === 'class' ? snap.receiver : undefined, everyone: snap.everyone || [],
       sound_by: snap.sound_by || null, pads: snap.pads || [],
     };
   }
@@ -309,9 +319,10 @@ const ReadCore = (() => {
    */
   function shouldRecord(snap, cast, justDid) {
     if (!snap || snap.ended || snap.mode !== 'record' || !snap.you || snap.you.role !== 'reader') return false;
-    if (snap.you.receives) return false;
     const room = roomOf(snap);
     const i = indexOf(cast, snap.cursor);
+    // The receiving device records only in One microphone, and every Everyone line (§12.3 mode 0).
+    if (i >= 0 && snap.you.receives && !isEveryone(room, cast[i][1])) return false;
     if (i < 0 || !holds(room, cast, snap.you, i)) return false;
     if ((snap.done || []).includes(snap.cursor)) return false;
     return justDid !== snap.cursor;
@@ -338,9 +349,10 @@ const ReadCore = (() => {
       const [line, part] = cast[i];
       if (!speaking(part)) continue;
       const who = whoReads(room, cast, (snap.members || []).map((m) => ({ ...m, seen_at: m.live ? 0 : -Infinity })), line, 0);
-      const key = room.kind === 'class' ? (who.seat ? `seat:${who.seat}` : null) : (who.holder ? `member:${who.holder}` : null);
-      const state = arrived.has(line) ? 'recorded' : done.has(line) ? 'away' : key ? 'waiting' : 'open';
-      rows.push({ line, part, state, seat: who.seat || null, holder: who.holder || null });
+      const key = who.everyone ? null : room.kind === 'class' ? (who.seat ? `seat:${who.seat}` : null) : (who.holder ? `member:${who.holder}` : null);
+      // An Everyone line is recorded here, so it is never away on someone's device.
+      const state = arrived.has(line) ? 'recorded' : who.everyone ? 'waiting' : done.has(line) ? 'away' : key ? 'waiting' : 'open';
+      rows.push({ line, part, state, seat: who.seat || null, holder: who.everyone ? null : who.holder || null });
       if (key) {
         const c = counts.get(key) || { key, seat: who.seat || null, holder: who.holder || null, lines: 0, recorded: 0 };
         c.lines += 1;
@@ -396,6 +408,7 @@ const ReadCore = (() => {
     no_screen: 'Add a screen to hear them.',
     not_while_recording: 'Not while recording.',
     not_your_line: 'That line is someone else\'s.',
+    not_a_group_part: 'That part is one person.',
     school_consent_required: 'Waits for the school\'s consent.',
     confirmations_required: 'Check both boxes first.',
     reference_required: 'Name the school or district.',
@@ -543,7 +556,7 @@ const ReadCore = (() => {
 
   return {
     PROTOCOL_VERSION, CODE_ALPHABET, CODE_LENGTH, MAX_MEMBERS, MEMBER_GONE_MS, LEADER_GONE_MS, POLL_MS, MODES, SLOW_MS,
-    normalizeCode, codeFromBytes, clockOffset, canLead, partsOf, whoReads, nextMine, leaderGone, liveMembers,
+    normalizeCode, codeFromBytes, clockOffset, canLead, isEveryone, partsOf, whoReads, nextMine, leaderGone, liveMembers,
     NAME_MAX, NOTE_MAX, NOTE_WORDS, addNote, tableTime, cleanName, receiverOf, recordRefusal, leaderName, readerName, shouldRecord, settleJustDid, takeRows,
     canRemove, removable, roomOf, newer, castOf, mineIndexes, step, sceneStart, nextLine, waitingFor, refusal,
     MAX_PADS, HEARD_MS, MAX_HEARD, scenePads, screenHere, soundRefusal, pressRefusal, soundsAfter, soundState,

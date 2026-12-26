@@ -384,6 +384,12 @@ macOS-DESIGN §4.7, ANDROID-DESIGN §4.17; tvOS-DESIGN §4.13 is a read-along pa
    The words are `catalog/plays/craft-words.json` `words` (CATALOG-CONTRACT §4.2); a word with no
    sourced meaning is left out, and the app never writes one. `wordsIn` and `wordFor` are one
    rule on every platform, golden `catalog/tests/golden/script_words.json`.
+11a. **Line numbers** (bible B24). A line's number is its place in the whole script, counted
+    from 1: the same number on screen, on paper, and on every device, a scene's cut included.
+    The text settings have **Line numbers**, off by default and remembered per device. In a read
+    room they always show, and the leader has **Go to line**: a number moves the room there.
+    A number is drawn in the margin, muted, never part of the line's words, marks, or search.
+
 
 ### §2.8 Casting the device voices (Decision 076, phase S2; binding on every platform)
 
@@ -674,6 +680,24 @@ three modes) is unchanged in what the engine does; this section is where it happ
 10. **Nothing new is stored.** Takes, the chosen map and the production record are
     §6's; device voices stay live and unstored (§5); take upload and publish rules are Decisions
     072 and 073's, unchanged. The reader's position and marks stay the reader's.
+11a. **A crowd is several voices** (bible B21; walla is performed, sound §1.5).
+    - **A group part** is a speaking part whose name, lowercased, punctuation read as spaces and a
+      leading "the" dropped: starts with "all" or "both"; or is "everyone", "everybody", "omnes",
+      "crowd", "mob", "chorus", "company", or "together"; or has no "of" and ends in a plural group
+      word ("soldiers", "citizens", "voices", "people" and the rest of the list). One list, one
+      function per stack, held to `catalog/tests/golden/group_parts.json`. "ALL" and "BOTH" are;
+      "ALLAN" and "FIRST SOLDIER" are not.
+    - **Add a voice** stands under the status row when the current line is a group part's, is mine,
+      holds a chosen take, and no run, cue, or microphone is on. It records the line again (cue and
+      microphone as Record), and the new voice is laid on the chosen take: up to six times, so seven
+      voices, after which the button is absent. Beside it, from two voices up: "{n} voices" and
+      **Remove last voice** (no confirmation; Add a voice puts one back).
+    - **One take.** The voices are summed from their starts and, where the sum's peak passes -1 dBFS,
+      scaled down to it (no limiter, no normalizing). The sum is written as one take with a new id
+      that replaces the one it was built on as the line's chosen take, so the mix, sharing, consent,
+      publishing, and one file a line do not change. Each voice's own file stays on this device only,
+      and goes when the take is deleted. A voice that hears a device voice flags the take (rule 3).
+    - A cancelled cue or a microphone that hears nothing changes nothing.
 11. **A fold or a resize never stops a take** (Decision 080; owner 2026-11-16, Q4: *"Keep
     recording"*). Closing an iPhone Duo, folding an Android foldable, or resizing a window during a
     take changes the layout only: the take, a run and a cue go on, the compact dock (the script and
@@ -1002,6 +1026,9 @@ The owner, 2026-12-18, chose *"Recorded state + share-sized file"*. Audit: M10; 
    built); **Recorded**; and, once its archive job is `published`, **On archive.org** (§11.7 rule 9). The same
    word stands in the cast sheet's head board, in Record's Yours and in Library's Making rows. "Finished" is
    retired as a state.
+   **Rows of one play stay apart** (device pass, 2026-12-25): a production's row carries the day it was made after
+   the progress line ("7 of 166 lines recorded · Nov 20"), and, when another production of the same script on
+   this device was made that day, the time too ("Nov 20, 3:12 PM").
 3. **The finished block** is the first thing on a Recorded production's cast sheet, above the parts, with no
    heading: **Play** (the one ink button; it becomes **Pause**, with a scrubber that seeks freely), **Share**
    and **Save a copy**. A shared, publishable production's **Publish** follows them under §11.7's rules,
@@ -1187,6 +1214,31 @@ Same verbs, native idioms (`cross-platform-parity-discipline`).
 | Apple TV, Google TV, Fire TV, Roku | No | Play back only (research 08 §5). In phase 1 a finished play reaches a TV by AirPlay or Cast from the device that made it |
 
 ---
+
+### §2.17 Print (bible B24; binding on every platform that records)
+
+**Print** stands on a play's page, on a person's own script, and in the reader. It gives a radio
+script on paper, for a room where phones are not allowed.
+
+1. **Two things to print**: **Whole script**, or one part's **sides** (**My part** when one is
+   chosen): that part's lines, each with the line before it, whatever kind that line is.
+2. **The page is the same everywhere.** One `printPages(script, part, cast)` per language lays out
+   72 columns by 46 rows in a monospaced face, so page breaks come from the words and never from a
+   font's measure, and A4 and Letter print alike. Golden: `catalog/tests/golden/print_pages.json`.
+3. **The layout**: the line number in the first four columns; the speaker's name in capitals, a
+   colon, the words; a turned line indented. A sound or music cue starts at the margin. A stage
+   direction is indented and in parentheses. Verse keeps its lines. A blank row between lines,
+   for a pencil.
+4. **A speech never splits across pages** unless it is longer than one. A heading stays with the
+   line under it, and in sides the line before stays with mine when the two fit a page.
+5. **The first page** has the title, the authors, and the parts (sides: the one part). A cast name
+   stands beside its part only when this device holds it. Every page's foot has the title and
+   "3 of 12".
+6. **The words are the script's own** (§8 rule 2). The page adds only the punctuation of its
+   layout: the colon, and a direction's parentheses.
+7. The system's print dialog does the rest, saving a PDF included. A device that cannot print says
+   so where Print would be.
+8. No print on a TV, the car, or the watch.
 
 ## §3. Which plays can be cast today
 
@@ -2322,6 +2374,7 @@ Rules (the protocol's, `worker/src/read-protocol.js`, held on every stack by
 |---|---|---|
 | **Leader** | the teacher, the director, whoever opened the read; or a seat the teacher hands it to | moves the cursor, sets the mode, calls **Again**, locks joining, ends the read, hands the lead on and takes it back |
 | **Sound** | one reader at a time who takes it (table read and rehearse; bible B22) | presses the scene's sound pads, the shared screen plays them, **Stop** fades them (rule below) |
+| **Everyone** | not a person: a group part (§2.9 rule 11a) the leader marks in Table read or Rehearse | every reader's page treats its lines as theirs (§12.3) |
 | **Reader** | everyone else on their own device | follows the lit line, reads their own lines; in Record, records only their own |
 | **Screen** | an Apple TV, a Google TV, a projector's browser (`/read/CODE?screen`), a Mac window, an Android tablet | shows the page large: the current line, one before and two after, speaker names in part hues, the room code and how many are here; reads open parts aloud only when the leader turns on **Read open parts**, and only between takes. Never leads, holds no part, records nothing |
 
@@ -2357,6 +2410,16 @@ student. Among adults the reader present longest takes the lead after 2 minutes 
    cannot fetch a pad plays nothing and says nothing (the holder's pads still press).
 
 ### §12.3 The four modes
+
+0. **Everyone** (bible B21; R3c §4.3). In the reading's **Parts** sheet the leader turns
+   **Everyone** on for a group part (§2.9 rule 11a; the app never marks a part by itself). While the
+   room reads or rehearses, the part's lines are every reader's: lit and tinted as their own,
+   counted in "Next: you, in {n} lines", hidden by Hide my lines, and held by no one, so no screen
+   reads them as an open part. In Record **the receiving device** (§12.10 item 3) records each one
+   when the cursor reaches it, and the others wait. A claim or a casting stays and returns when
+   Everyone is turned off. It cannot be changed while the room records. Where a part is Everyone, the
+   Parts sheet says **Everyone** in place of Take. A class room has the sheet for its leader alone,
+   with group parts only. Built in the room protocol, `read-protocol.js` (`everyone` message).
 
 1. **Table read** (live, nobody records). Each reader's device follows: the page turns to
    the cursor, the current line is lit, the reader's own lines carry the I'm playing tint,

@@ -375,6 +375,53 @@ const PlaysCore = (() => {
    *  counts or reaches the mix (§5 rule 2, §8 rule 3). */
   const usableTake = (p, lineID) => { const t = chosenTake(p, lineID); return t && !t.bleed ? t : null; };
 
+  /* ---- A crowd is several voices (PLAYS-DESIGN §2.9 rule 11a) ---- */
+
+  const GROUP_FIRST = ['all', 'both'];
+  const GROUP_WHOLE = ['everyone', 'everybody', 'omnes', 'crowd', 'mob', 'chorus', 'company', 'together'];
+  const GROUP_LAST = ['attendants', 'boys', 'children', 'citizens', 'courtiers', 'girls', 'guards', 'guests', 'men', 'neighbors',
+    'others', 'peasants', 'people', 'sailors', 'servants', 'soldiers', 'townspeople', 'villagers', 'voices', 'women'];
+  /** Whether a part's name is several people ("ALL", "TWO SOLDIERS"), held to catalog/tests/golden/group_parts.json. */
+  function groupPart(name) {
+    const words = String(name || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ');
+    if (words[0] === 'the') words.shift();
+    if (!words.length || !words[0]) return false;
+    if (GROUP_FIRST.includes(words[0])) return true;
+    if (words.length === 1 && GROUP_WHOLE.includes(words[0])) return true;
+    return !words.includes('of') && GROUP_LAST.includes(words[words.length - 1]);
+  }
+  const isGroupPart = (part) => isSpeaking(part) && groupPart(roleName(part));
+
+  /** The first voice and six more. */
+  const MAX_VOICES = 7;
+  /** The voices of a take, each `{ file, bleed }`: a plain take is its own one voice. */
+  const voicesIn = (take) => take.layers || [{ file: take.file, bleed: !!take.bleed }];
+
+  /** The voices summed from their starts, scaled down only where the sum's peak passes the -1 dBFS ceiling. */
+  function sumVoices(voices) {
+    const out = new Float32Array(Math.max(0, ...voices.map(v => v.length)));
+    for (const v of voices) for (let i = 0; i < v.length; i++) out[i] += v[i];
+    let peak = 0;
+    for (const x of out) if (Math.abs(x) > peak) peak = Math.abs(x);
+    const ceiling = Math.pow(10, PEAK_CEILING / 20);
+    if (peak > ceiling) for (let i = 0; i < out.length; i++) out[i] *= ceiling / peak;
+    return out;
+  }
+
+  /** `take` in `oldID`'s place, as its line's chosen take: a line keeps one take however many voices are in it. */
+  function replaceTake(p, oldID, take, script = null) {
+    const next = clone(p);
+    const at = next.takes.findIndex(t => t.id === oldID);
+    if (at < 0) return addTake(p, take, script);
+    next.takes[at] = clone(take);
+    next.chosen[take.lineID] = take.id;
+    next.listenedThrough = false;
+    return settle(next, script);
+  }
+
+  /** The files a deleted take leaves behind: its own and each voice's. */
+  const takeFiles = (take) => [...new Set([take.file, ...(take.layers || []).map(v => v.file)])];
+
   /** A new take becomes the line's chosen one; the older takes stay (§8 rule 5). */
   function addTake(p, take, script = null) {
     const next = clone(p);
@@ -1617,7 +1664,7 @@ const PlaysCore = (() => {
   return {
     DIRECTIONS, SOUND, STANDIN, TAKE_RATE, DEFAULT_GAP, TARGET_LUFS, PEAK_CEILING,
     BLEED_LOUD_FRACTION, MIN_THRESHOLD, roomFloor, ROOM_FLOOR_FRAMES, now, uuid, clone,
-    role, roleName, isSpeaking, partTitle, linePart, pieceKind, pieceText, CUE_WORDS, cueRows, spokenText, displayName, authorName, authorLine,
+    role, roleName, isSpeaking, GROUP_FIRST, GROUP_WHOLE, GROUP_LAST, groupPart, isGroupPart, MAX_VOICES, voicesIn, sumVoices, replaceTake, takeFiles, partTitle, linePart, pieceKind, pieceText, CUE_WORDS, cueRows, spokenText, displayName, authorName, authorLine,
     WORDS_PER_MINUTE, voicesOf, minutesOf, castOf, partCountOf, VOICE_BANDS, LENGTH_BANDS, voiceBand, lengthBand, pickList, fnv1a64, todaysPlay, scenePool, todaysScene, openingOf,
     linesFor, speechLineIDs, castParts, partScenes, sharedScenes, sceneName, doubledFacts, writerFacts,
     PRODUCTION_FORMAT, now, rangeSpan, scoped, wholeOf, rangeDrifted, dropRange, rangeTitle, sameRange, migrateProduction, productionTooNew,

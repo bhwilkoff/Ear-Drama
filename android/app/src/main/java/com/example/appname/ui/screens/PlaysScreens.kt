@@ -128,6 +128,8 @@ import com.example.appname.ui.holderOf
 import com.example.appname.ui.EmptyMessage
 import com.example.appname.ui.Haptic
 import com.example.appname.ui.LocalAppContainer
+import com.example.appname.ui.ScriptPrintMenu
+import androidx.compose.material.icons.outlined.Print
 import com.example.appname.ui.LocalIsTelevision
 import com.example.appname.ui.tvFocusMark
 import com.example.appname.ui.SectionCaption
@@ -256,10 +258,12 @@ fun LazyListScope.earDramasSection(
 internal fun ProductionRow(production: Production, onOpen: () -> Unit) {
     val script = rememberCastScript(production.id)
     var confirming by remember { mutableStateOf(false) }
+    val all by LocalAppContainer.current.plays.store.productions.collectAsState()
+    val made = com.example.appname.plays.DeviceWork.made(production.created, all.filter { it.scriptID == production.scriptID }.map { it.created })
     ListItem(
         headlineContent = { Text(production.title, style = MaterialTheme.typography.titleMedium) },
         supportingContent = {
-            Text(listOfNotNull(progressLine(production, script).ifEmpty { null }, com.example.appname.plays.DeviceWork.day(production.created)).joinToString(" · "), style = MaterialTheme.typography.labelMedium)
+            Text(listOfNotNull(progressLine(production, script).ifEmpty { null }, made).joinToString(" · "), style = MaterialTheme.typography.labelMedium)
         },
         trailingContent = {
             IconButton(onClick = { confirming = true }) {
@@ -394,6 +398,11 @@ fun LazyListScope.playPage(
             ActionRow(Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S3.dp)) { fit ->
                 start()
                 if (onRead != null) FoldButton(Icons.AutoMirrored.Outlined.MenuBook, "Read", fit.folded, onRead, description = "Read ${script.title}")
+                Box {
+                    var printing by remember { mutableStateOf(false) }
+                    FoldButton(Icons.Outlined.Print, "Print", fit.folded, { printing = true }, description = "Print ${script.title}")
+                    ScriptPrintMenu(script, null, printing) { printing = false }
+                }
             }
         }
     }

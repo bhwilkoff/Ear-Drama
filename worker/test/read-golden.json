@@ -1,5 +1,5 @@
 {
- "protocol_sha256": "fc759ab96b5d93fea6176fc68092de668bab5ab6c6c852dd3020c19323f2ae89",
+ "protocol_sha256": "c2ccad226876398e358013c8e192e8ac663cfbd79db27026e31fce5d1b432141",
  "constants": {
   "PROTOCOL_VERSION": 1,
   "CODE_ALPHABET": "0123456789ABCDEFGHJKMNPQRSTVWXYZ",
@@ -12930,6 +12930,1959 @@
      }
     ],
     "done": [],
+    "server_time": 1763500001000
+   }
+  },
+  {
+   "fn": "nextMine",
+   "note": "an Everyone line is next for each reader: host",
+   "args": [
+    {
+     "v": 1,
+     "code": "ALL123",
+     "kind": "adult",
+     "script_id": "gut-1",
+     "script_revision": "r1",
+     "production_id": null,
+     "class_id": null,
+     "mode": "read",
+     "cursor": "c1",
+     "cursor_gen": 0,
+     "generation": 1,
+     "owner": "host",
+     "leader": "host",
+     "locked": false,
+     "read_open": false,
+     "owner_name": null,
+     "claims": {
+      "role:LUCY": "ann",
+      "role:TOM": "host",
+      "role:ALL": "bob"
+     },
+     "seats": [],
+     "assignments": [],
+     "done": [],
+     "ended": false,
+     "created_at": 1763500000000,
+     "touched_at": 1763500000000,
+     "everyone": [
+      "role:ALL"
+     ]
+    },
+    [
+     [
+      "c1",
+      "role:LUCY"
+     ],
+     [
+      "c2",
+      "role:ALL"
+     ],
+     [
+      "c3",
+      "role:TOM"
+     ],
+     [
+      "c4",
+      "role:ALL"
+     ]
+    ],
+    {
+     "id": "host",
+     "role": "reader",
+     "seat": null,
+     "joined_at": 1763500000000,
+     "seen_at": 1763500000000
+    },
+    "c2"
+   ],
+   "expect": {
+    "line": "c2",
+    "in": 0
+   }
+  },
+  {
+   "fn": "nextMine",
+   "note": "an Everyone line is next for each reader: ann",
+   "args": [
+    {
+     "v": 1,
+     "code": "ALL123",
+     "kind": "adult",
+     "script_id": "gut-1",
+     "script_revision": "r1",
+     "production_id": null,
+     "class_id": null,
+     "mode": "read",
+     "cursor": "c1",
+     "cursor_gen": 0,
+     "generation": 1,
+     "owner": "host",
+     "leader": "host",
+     "locked": false,
+     "read_open": false,
+     "owner_name": null,
+     "claims": {
+      "role:LUCY": "ann",
+      "role:TOM": "host",
+      "role:ALL": "bob"
+     },
+     "seats": [],
+     "assignments": [],
+     "done": [],
+     "ended": false,
+     "created_at": 1763500000000,
+     "touched_at": 1763500000000,
+     "everyone": [
+      "role:ALL"
+     ]
+    },
+    [
+     [
+      "c1",
+      "role:LUCY"
+     ],
+     [
+      "c2",
+      "role:ALL"
+     ],
+     [
+      "c3",
+      "role:TOM"
+     ],
+     [
+      "c4",
+      "role:ALL"
+     ]
+    ],
+    {
+     "id": "ann",
+     "role": "reader",
+     "seat": null,
+     "joined_at": 1763500001000,
+     "seen_at": 1763500001000
+    },
+    "c2"
+   ],
+   "expect": {
+    "line": "c2",
+    "in": 0
+   }
+  },
+  {
+   "fn": "nextMine",
+   "note": "an Everyone line is next for each reader: bob",
+   "args": [
+    {
+     "v": 1,
+     "code": "ALL123",
+     "kind": "adult",
+     "script_id": "gut-1",
+     "script_revision": "r1",
+     "production_id": null,
+     "class_id": null,
+     "mode": "read",
+     "cursor": "c1",
+     "cursor_gen": 0,
+     "generation": 1,
+     "owner": "host",
+     "leader": "host",
+     "locked": false,
+     "read_open": false,
+     "owner_name": null,
+     "claims": {
+      "role:LUCY": "ann",
+      "role:TOM": "host",
+      "role:ALL": "bob"
+     },
+     "seats": [],
+     "assignments": [],
+     "done": [],
+     "ended": false,
+     "created_at": 1763500000000,
+     "touched_at": 1763500000000,
+     "everyone": [
+      "role:ALL"
+     ]
+    },
+    [
+     [
+      "c1",
+      "role:LUCY"
+     ],
+     [
+      "c2",
+      "role:ALL"
+     ],
+     [
+      "c3",
+      "role:TOM"
+     ],
+     [
+      "c4",
+      "role:ALL"
+     ]
+    ],
+    {
+     "id": "bob",
+     "role": "reader",
+     "seat": null,
+     "joined_at": 1763500002000,
+     "seen_at": 1763500002000
+    },
+    "c2"
+   ],
+   "expect": {
+    "line": "c2",
+    "in": 0
+   }
+  },
+  {
+   "fn": "nextMine",
+   "note": "an Everyone line is next for each reader: the screen",
+   "args": [
+    {
+     "v": 1,
+     "code": "ALL123",
+     "kind": "adult",
+     "script_id": "gut-1",
+     "script_revision": "r1",
+     "production_id": null,
+     "class_id": null,
+     "mode": "read",
+     "cursor": "c1",
+     "cursor_gen": 0,
+     "generation": 1,
+     "owner": "host",
+     "leader": "host",
+     "locked": false,
+     "read_open": false,
+     "owner_name": null,
+     "claims": {
+      "role:LUCY": "ann",
+      "role:TOM": "host",
+      "role:ALL": "bob"
+     },
+     "seats": [],
+     "assignments": [],
+     "done": [],
+     "ended": false,
+     "created_at": 1763500000000,
+     "touched_at": 1763500000000,
+     "everyone": [
+      "role:ALL"
+     ]
+    },
+    [
+     [
+      "c1",
+      "role:LUCY"
+     ],
+     [
+      "c2",
+      "role:ALL"
+     ],
+     [
+      "c3",
+      "role:TOM"
+     ],
+     [
+      "c4",
+      "role:ALL"
+     ]
+    ],
+    {
+     "id": "tv",
+     "role": "screen",
+     "seat": null,
+     "joined_at": 1763500000500,
+     "seen_at": 1763500000500
+    },
+    "c2"
+   ],
+   "expect": null
+  },
+  {
+   "fn": "whoReads",
+   "note": "held by none",
+   "args": [
+    {
+     "v": 1,
+     "code": "ALL123",
+     "kind": "adult",
+     "script_id": "gut-1",
+     "script_revision": "r1",
+     "production_id": null,
+     "class_id": null,
+     "mode": "read",
+     "cursor": "c1",
+     "cursor_gen": 0,
+     "generation": 1,
+     "owner": "host",
+     "leader": "host",
+     "locked": false,
+     "read_open": false,
+     "owner_name": null,
+     "claims": {
+      "role:LUCY": "ann",
+      "role:TOM": "host",
+      "role:ALL": "bob"
+     },
+     "seats": [],
+     "assignments": [],
+     "done": [],
+     "ended": false,
+     "created_at": 1763500000000,
+     "touched_at": 1763500000000,
+     "everyone": [
+      "role:ALL"
+     ]
+    },
+    [
+     [
+      "c1",
+      "role:LUCY"
+     ],
+     [
+      "c2",
+      "role:ALL"
+     ],
+     [
+      "c3",
+      "role:TOM"
+     ],
+     [
+      "c4",
+      "role:ALL"
+     ]
+    ],
+    [
+     {
+      "id": "host",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500000000,
+      "seen_at": 1763500000000
+     },
+     {
+      "id": "ann",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500001000,
+      "seen_at": 1763500001000
+     },
+     {
+      "id": "bob",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500002000,
+      "seen_at": 1763500002000
+     },
+     {
+      "id": "tv",
+      "role": "screen",
+      "seat": null,
+      "joined_at": 1763500000500,
+      "seen_at": 1763500000500
+     }
+    ],
+    "c2",
+    1763500001000
+   ],
+   "expect": {
+    "part": "role:ALL",
+    "seat": null,
+    "holder": null,
+    "members": [
+     "host",
+     "ann",
+     "bob"
+    ],
+    "everyone": true
+   }
+  },
+  {
+   "fn": "whoReads",
+   "note": "in Record the receiving device reads it",
+   "args": [
+    {
+     "v": 1,
+     "code": "ALL123",
+     "kind": "adult",
+     "script_id": "gut-1",
+     "script_revision": "r1",
+     "production_id": null,
+     "class_id": null,
+     "mode": "record",
+     "cursor": "c1",
+     "cursor_gen": 0,
+     "generation": 1,
+     "owner": "host",
+     "leader": "host",
+     "locked": false,
+     "read_open": false,
+     "owner_name": null,
+     "claims": {
+      "role:LUCY": "ann",
+      "role:TOM": "host",
+      "role:ALL": "bob"
+     },
+     "seats": [],
+     "assignments": [],
+     "done": [],
+     "ended": false,
+     "created_at": 1763500000000,
+     "touched_at": 1763500000000,
+     "everyone": [
+      "role:ALL"
+     ]
+    },
+    [
+     [
+      "c1",
+      "role:LUCY"
+     ],
+     [
+      "c2",
+      "role:ALL"
+     ],
+     [
+      "c3",
+      "role:TOM"
+     ],
+     [
+      "c4",
+      "role:ALL"
+     ]
+    ],
+    [
+     {
+      "id": "host",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500000000,
+      "seen_at": 1763500000000
+     },
+     {
+      "id": "ann",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500001000,
+      "seen_at": 1763500001000
+     },
+     {
+      "id": "bob",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500002000,
+      "seen_at": 1763500002000
+     },
+     {
+      "id": "tv",
+      "role": "screen",
+      "seat": null,
+      "joined_at": 1763500000500,
+      "seen_at": 1763500000500
+     }
+    ],
+    "c2",
+    1763500001000
+   ],
+   "expect": {
+    "part": "role:ALL",
+    "seat": null,
+    "holder": "host",
+    "members": [
+     "host"
+    ],
+    "everyone": true
+   }
+  },
+  {
+   "fn": "whoReads",
+   "note": "a class's teacher receives it",
+   "args": [
+    {
+     "v": 1,
+     "code": "ALL123",
+     "kind": "class",
+     "script_id": "gut-1",
+     "script_revision": "r1",
+     "production_id": null,
+     "class_id": null,
+     "mode": "record",
+     "cursor": "c1",
+     "cursor_gen": 0,
+     "generation": 1,
+     "owner": "host",
+     "leader": "host",
+     "locked": false,
+     "read_open": false,
+     "owner_name": null,
+     "claims": {
+      "role:LUCY": "ann",
+      "role:TOM": "host",
+      "role:ALL": "bob"
+     },
+     "seats": [],
+     "assignments": [],
+     "done": [],
+     "ended": false,
+     "created_at": 1763500000000,
+     "touched_at": 1763500000000,
+     "everyone": [
+      "role:ALL"
+     ]
+    },
+    [
+     [
+      "c1",
+      "role:LUCY"
+     ],
+     [
+      "c2",
+      "role:ALL"
+     ],
+     [
+      "c3",
+      "role:TOM"
+     ],
+     [
+      "c4",
+      "role:ALL"
+     ]
+    ],
+    [
+     {
+      "id": "host",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500000000,
+      "seen_at": 1763500000000
+     },
+     {
+      "id": "ann",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500001000,
+      "seen_at": 1763500001000
+     },
+     {
+      "id": "bob",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500002000,
+      "seen_at": 1763500002000
+     },
+     {
+      "id": "tv",
+      "role": "screen",
+      "seat": null,
+      "joined_at": 1763500000500,
+      "seen_at": 1763500000500
+     }
+    ],
+    "c4",
+    1763500001000
+   ],
+   "expect": {
+    "part": "role:ALL",
+    "seat": null,
+    "holder": "host",
+    "members": [
+     "host"
+    ],
+    "everyone": true
+   }
+  },
+  {
+   "fn": "nextMine",
+   "note": "a reader records no Everyone line",
+   "args": [
+    {
+     "v": 1,
+     "code": "ALL123",
+     "kind": "adult",
+     "script_id": "gut-1",
+     "script_revision": "r1",
+     "production_id": null,
+     "class_id": null,
+     "mode": "record",
+     "cursor": "c1",
+     "cursor_gen": 0,
+     "generation": 1,
+     "owner": "host",
+     "leader": "host",
+     "locked": false,
+     "read_open": false,
+     "owner_name": null,
+     "claims": {
+      "role:LUCY": "ann",
+      "role:TOM": "host",
+      "role:ALL": "bob"
+     },
+     "seats": [],
+     "assignments": [],
+     "done": [],
+     "ended": false,
+     "created_at": 1763500000000,
+     "touched_at": 1763500000000,
+     "everyone": [
+      "role:ALL"
+     ]
+    },
+    [
+     [
+      "c1",
+      "role:LUCY"
+     ],
+     [
+      "c2",
+      "role:ALL"
+     ],
+     [
+      "c3",
+      "role:TOM"
+     ],
+     [
+      "c4",
+      "role:ALL"
+     ]
+    ],
+    {
+     "id": "bob",
+     "role": "reader",
+     "seat": null,
+     "joined_at": 1763500002000,
+     "seen_at": 1763500002000
+    },
+    "c2"
+   ],
+   "expect": null
+  },
+  {
+   "fn": "nextMine",
+   "note": "the receiver does",
+   "args": [
+    {
+     "v": 1,
+     "code": "ALL123",
+     "kind": "adult",
+     "script_id": "gut-1",
+     "script_revision": "r1",
+     "production_id": null,
+     "class_id": null,
+     "mode": "record",
+     "cursor": "c1",
+     "cursor_gen": 0,
+     "generation": 1,
+     "owner": "host",
+     "leader": "host",
+     "locked": false,
+     "read_open": false,
+     "owner_name": null,
+     "claims": {
+      "role:LUCY": "ann",
+      "role:TOM": "host",
+      "role:ALL": "bob"
+     },
+     "seats": [],
+     "assignments": [],
+     "done": [],
+     "ended": false,
+     "created_at": 1763500000000,
+     "touched_at": 1763500000000,
+     "everyone": [
+      "role:ALL"
+     ]
+    },
+    [
+     [
+      "c1",
+      "role:LUCY"
+     ],
+     [
+      "c2",
+      "role:ALL"
+     ],
+     [
+      "c3",
+      "role:TOM"
+     ],
+     [
+      "c4",
+      "role:ALL"
+     ]
+    ],
+    {
+     "id": "host",
+     "role": "reader",
+     "seat": null,
+     "joined_at": 1763500000000,
+     "seen_at": 1763500000000
+    },
+    "c2"
+   ],
+   "expect": {
+    "line": "c2",
+    "in": 0
+   }
+  },
+  {
+   "fn": "recordRefusal",
+   "note": "no reader sends an Everyone take",
+   "args": [
+    {
+     "v": 1,
+     "code": "ALL123",
+     "kind": "adult",
+     "script_id": "gut-1",
+     "script_revision": "r1",
+     "production_id": null,
+     "class_id": null,
+     "mode": "record",
+     "cursor": "c1",
+     "cursor_gen": 0,
+     "generation": 1,
+     "owner": "host",
+     "leader": "host",
+     "locked": false,
+     "read_open": false,
+     "owner_name": null,
+     "claims": {
+      "role:LUCY": "ann",
+      "role:TOM": "host",
+      "role:ALL": "bob"
+     },
+     "seats": [],
+     "assignments": [],
+     "done": [],
+     "ended": false,
+     "created_at": 1763500000000,
+     "touched_at": 1763500000000,
+     "everyone": [
+      "role:ALL"
+     ]
+    },
+    [
+     [
+      "c1",
+      "role:LUCY"
+     ],
+     [
+      "c2",
+      "role:ALL"
+     ],
+     [
+      "c3",
+      "role:TOM"
+     ],
+     [
+      "c4",
+      "role:ALL"
+     ]
+    ],
+    {
+     "id": "bob",
+     "role": "reader",
+     "seat": null,
+     "joined_at": 1763500002000,
+     "seen_at": 1763500002000
+    },
+    "c2"
+   ],
+   "expect": "not_your_line"
+  },
+  {
+   "fn": "applyMessage",
+   "note": "everyone role:ALL true by host, read",
+   "args": [
+    {
+     "room": {
+      "v": 1,
+      "code": "ALL123",
+      "kind": "adult",
+      "script_id": "gut-1",
+      "script_revision": "r1",
+      "production_id": null,
+      "class_id": null,
+      "mode": "read",
+      "cursor": "c1",
+      "cursor_gen": 0,
+      "generation": 1,
+      "owner": "host",
+      "leader": "host",
+      "locked": false,
+      "read_open": false,
+      "owner_name": null,
+      "claims": {
+       "role:LUCY": "ann",
+       "role:TOM": "host",
+       "role:ALL": "bob"
+      },
+      "seats": [],
+      "assignments": [],
+      "done": [],
+      "ended": false,
+      "created_at": 1763500000000,
+      "touched_at": 1763500000000
+     },
+     "cast": [
+      [
+       "c1",
+       "role:LUCY"
+      ],
+      [
+       "c2",
+       "role:ALL"
+      ],
+      [
+       "c3",
+       "role:TOM"
+      ],
+      [
+       "c4",
+       "role:ALL"
+      ]
+     ],
+     "members": [
+      {
+       "id": "host",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500000000,
+       "seen_at": 1763500000000
+      },
+      {
+       "id": "ann",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500001000,
+       "seen_at": 1763500001000
+      },
+      {
+       "id": "bob",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500002000,
+       "seen_at": 1763500002000
+      },
+      {
+       "id": "tv",
+       "role": "screen",
+       "seat": null,
+       "joined_at": 1763500000500,
+       "seen_at": 1763500000500
+      }
+     ]
+    },
+    "host",
+    {
+     "type": "everyone",
+     "part": "role:ALL",
+     "on": true
+    },
+    1763500001000
+   ],
+   "expect": {
+    "room": {
+     "v": 1,
+     "code": "ALL123",
+     "kind": "adult",
+     "script_id": "gut-1",
+     "script_revision": "r1",
+     "production_id": null,
+     "class_id": null,
+     "mode": "read",
+     "cursor": "c1",
+     "cursor_gen": 0,
+     "generation": 2,
+     "owner": "host",
+     "leader": "host",
+     "locked": false,
+     "read_open": false,
+     "owner_name": null,
+     "claims": {
+      "role:LUCY": "ann",
+      "role:TOM": "host",
+      "role:ALL": "bob"
+     },
+     "seats": [],
+     "assignments": [],
+     "done": [],
+     "ended": false,
+     "created_at": 1763500000000,
+     "touched_at": 1763500001000,
+     "everyone": [
+      "role:ALL"
+     ]
+    },
+    "members": [
+     {
+      "id": "host",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500000000,
+      "seen_at": 1763500001000
+     },
+     {
+      "id": "ann",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500001000,
+      "seen_at": 1763500001000
+     },
+     {
+      "id": "bob",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500002000,
+      "seen_at": 1763500002000
+     },
+     {
+      "id": "tv",
+      "role": "screen",
+      "seat": null,
+      "joined_at": 1763500000500,
+      "seen_at": 1763500000500
+     }
+    ],
+    "changed": true
+   }
+  },
+  {
+   "fn": "applyMessage",
+   "note": "everyone role:ALL true by ann, read",
+   "args": [
+    {
+     "room": {
+      "v": 1,
+      "code": "ALL123",
+      "kind": "adult",
+      "script_id": "gut-1",
+      "script_revision": "r1",
+      "production_id": null,
+      "class_id": null,
+      "mode": "read",
+      "cursor": "c1",
+      "cursor_gen": 0,
+      "generation": 1,
+      "owner": "host",
+      "leader": "host",
+      "locked": false,
+      "read_open": false,
+      "owner_name": null,
+      "claims": {
+       "role:LUCY": "ann",
+       "role:TOM": "host",
+       "role:ALL": "bob"
+      },
+      "seats": [],
+      "assignments": [],
+      "done": [],
+      "ended": false,
+      "created_at": 1763500000000,
+      "touched_at": 1763500000000
+     },
+     "cast": [
+      [
+       "c1",
+       "role:LUCY"
+      ],
+      [
+       "c2",
+       "role:ALL"
+      ],
+      [
+       "c3",
+       "role:TOM"
+      ],
+      [
+       "c4",
+       "role:ALL"
+      ]
+     ],
+     "members": [
+      {
+       "id": "host",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500000000,
+       "seen_at": 1763500000000
+      },
+      {
+       "id": "ann",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500001000,
+       "seen_at": 1763500001000
+      },
+      {
+       "id": "bob",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500002000,
+       "seen_at": 1763500002000
+      },
+      {
+       "id": "tv",
+       "role": "screen",
+       "seat": null,
+       "joined_at": 1763500000500,
+       "seen_at": 1763500000500
+      }
+     ]
+    },
+    "ann",
+    {
+     "type": "everyone",
+     "part": "role:ALL",
+     "on": true
+    },
+    1763500001000
+   ],
+   "expect": {
+    "error": "leader_only"
+   }
+  },
+  {
+   "fn": "applyMessage",
+   "note": "everyone role:LUCY true by host, read",
+   "args": [
+    {
+     "room": {
+      "v": 1,
+      "code": "ALL123",
+      "kind": "adult",
+      "script_id": "gut-1",
+      "script_revision": "r1",
+      "production_id": null,
+      "class_id": null,
+      "mode": "read",
+      "cursor": "c1",
+      "cursor_gen": 0,
+      "generation": 1,
+      "owner": "host",
+      "leader": "host",
+      "locked": false,
+      "read_open": false,
+      "owner_name": null,
+      "claims": {
+       "role:LUCY": "ann",
+       "role:TOM": "host",
+       "role:ALL": "bob"
+      },
+      "seats": [],
+      "assignments": [],
+      "done": [],
+      "ended": false,
+      "created_at": 1763500000000,
+      "touched_at": 1763500000000
+     },
+     "cast": [
+      [
+       "c1",
+       "role:LUCY"
+      ],
+      [
+       "c2",
+       "role:ALL"
+      ],
+      [
+       "c3",
+       "role:TOM"
+      ],
+      [
+       "c4",
+       "role:ALL"
+      ]
+     ],
+     "members": [
+      {
+       "id": "host",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500000000,
+       "seen_at": 1763500000000
+      },
+      {
+       "id": "ann",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500001000,
+       "seen_at": 1763500001000
+      },
+      {
+       "id": "bob",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500002000,
+       "seen_at": 1763500002000
+      },
+      {
+       "id": "tv",
+       "role": "screen",
+       "seat": null,
+       "joined_at": 1763500000500,
+       "seen_at": 1763500000500
+      }
+     ]
+    },
+    "host",
+    {
+     "type": "everyone",
+     "part": "role:LUCY",
+     "on": true
+    },
+    1763500001000
+   ],
+   "expect": {
+    "error": "not_a_group_part"
+   }
+  },
+  {
+   "fn": "applyMessage",
+   "note": "everyone role:ALL false by host, record",
+   "args": [
+    {
+     "room": {
+      "v": 1,
+      "code": "ALL123",
+      "kind": "adult",
+      "script_id": "gut-1",
+      "script_revision": "r1",
+      "production_id": null,
+      "class_id": null,
+      "mode": "record",
+      "cursor": "c1",
+      "cursor_gen": 0,
+      "generation": 1,
+      "owner": "host",
+      "leader": "host",
+      "locked": false,
+      "read_open": false,
+      "owner_name": null,
+      "claims": {
+       "role:LUCY": "ann",
+       "role:TOM": "host",
+       "role:ALL": "bob"
+      },
+      "seats": [],
+      "assignments": [],
+      "done": [],
+      "ended": false,
+      "created_at": 1763500000000,
+      "touched_at": 1763500000000,
+      "everyone": [
+       "role:ALL"
+      ]
+     },
+     "cast": [
+      [
+       "c1",
+       "role:LUCY"
+      ],
+      [
+       "c2",
+       "role:ALL"
+      ],
+      [
+       "c3",
+       "role:TOM"
+      ],
+      [
+       "c4",
+       "role:ALL"
+      ]
+     ],
+     "members": [
+      {
+       "id": "host",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500000000,
+       "seen_at": 1763500000000
+      },
+      {
+       "id": "ann",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500001000,
+       "seen_at": 1763500001000
+      },
+      {
+       "id": "bob",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500002000,
+       "seen_at": 1763500002000
+      },
+      {
+       "id": "tv",
+       "role": "screen",
+       "seat": null,
+       "joined_at": 1763500000500,
+       "seen_at": 1763500000500
+      }
+     ]
+    },
+    "host",
+    {
+     "type": "everyone",
+     "part": "role:ALL",
+     "on": false
+    },
+    1763500001000
+   ],
+   "expect": {
+    "error": "not_while_recording"
+   }
+  },
+  {
+   "fn": "applyMessage",
+   "note": "everyone role:ALL false by host, read",
+   "args": [
+    {
+     "room": {
+      "v": 1,
+      "code": "ALL123",
+      "kind": "adult",
+      "script_id": "gut-1",
+      "script_revision": "r1",
+      "production_id": null,
+      "class_id": null,
+      "mode": "read",
+      "cursor": "c1",
+      "cursor_gen": 0,
+      "generation": 1,
+      "owner": "host",
+      "leader": "host",
+      "locked": false,
+      "read_open": false,
+      "owner_name": null,
+      "claims": {
+       "role:LUCY": "ann",
+       "role:TOM": "host",
+       "role:ALL": "bob"
+      },
+      "seats": [],
+      "assignments": [],
+      "done": [],
+      "ended": false,
+      "created_at": 1763500000000,
+      "touched_at": 1763500000000,
+      "everyone": [
+       "role:ALL"
+      ]
+     },
+     "cast": [
+      [
+       "c1",
+       "role:LUCY"
+      ],
+      [
+       "c2",
+       "role:ALL"
+      ],
+      [
+       "c3",
+       "role:TOM"
+      ],
+      [
+       "c4",
+       "role:ALL"
+      ]
+     ],
+     "members": [
+      {
+       "id": "host",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500000000,
+       "seen_at": 1763500000000
+      },
+      {
+       "id": "ann",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500001000,
+       "seen_at": 1763500001000
+      },
+      {
+       "id": "bob",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500002000,
+       "seen_at": 1763500002000
+      },
+      {
+       "id": "tv",
+       "role": "screen",
+       "seat": null,
+       "joined_at": 1763500000500,
+       "seen_at": 1763500000500
+      }
+     ]
+    },
+    "host",
+    {
+     "type": "everyone",
+     "part": "role:ALL",
+     "on": false
+    },
+    1763500001000
+   ],
+   "expect": {
+    "room": {
+     "v": 1,
+     "code": "ALL123",
+     "kind": "adult",
+     "script_id": "gut-1",
+     "script_revision": "r1",
+     "production_id": null,
+     "class_id": null,
+     "mode": "read",
+     "cursor": "c1",
+     "cursor_gen": 0,
+     "generation": 2,
+     "owner": "host",
+     "leader": "host",
+     "locked": false,
+     "read_open": false,
+     "owner_name": null,
+     "claims": {
+      "role:LUCY": "ann",
+      "role:TOM": "host",
+      "role:ALL": "bob"
+     },
+     "seats": [],
+     "assignments": [],
+     "done": [],
+     "ended": false,
+     "created_at": 1763500000000,
+     "touched_at": 1763500001000,
+     "everyone": []
+    },
+    "members": [
+     {
+      "id": "host",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500000000,
+      "seen_at": 1763500001000
+     },
+     {
+      "id": "ann",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500001000,
+      "seen_at": 1763500001000
+     },
+     {
+      "id": "bob",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500002000,
+      "seen_at": 1763500002000
+     },
+     {
+      "id": "tv",
+      "role": "screen",
+      "seat": null,
+      "joined_at": 1763500000500,
+      "seen_at": 1763500000500
+     }
+    ],
+    "changed": true
+   }
+  },
+  {
+   "fn": "applyMessage",
+   "note": "not the receiver's line: refused",
+   "args": [
+    {
+     "room": {
+      "v": 1,
+      "code": "ALL123",
+      "kind": "adult",
+      "script_id": "gut-1",
+      "script_revision": "r1",
+      "production_id": null,
+      "class_id": null,
+      "mode": "record",
+      "cursor": "c1",
+      "cursor_gen": 0,
+      "generation": 1,
+      "owner": "host",
+      "leader": "host",
+      "locked": false,
+      "read_open": false,
+      "owner_name": null,
+      "claims": {
+       "role:LUCY": "ann",
+       "role:TOM": "host",
+       "role:ALL": "bob"
+      },
+      "seats": [],
+      "assignments": [],
+      "done": [],
+      "ended": false,
+      "created_at": 1763500000000,
+      "touched_at": 1763500000000,
+      "everyone": [
+       "role:ALL"
+      ]
+     },
+     "cast": [
+      [
+       "c1",
+       "role:LUCY"
+      ],
+      [
+       "c2",
+       "role:ALL"
+      ],
+      [
+       "c3",
+       "role:TOM"
+      ],
+      [
+       "c4",
+       "role:ALL"
+      ]
+     ],
+     "members": [
+      {
+       "id": "host",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500000000,
+       "seen_at": 1763500000000
+      },
+      {
+       "id": "ann",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500001000,
+       "seen_at": 1763500001000
+      },
+      {
+       "id": "bob",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500002000,
+       "seen_at": 1763500002000
+      },
+      {
+       "id": "tv",
+       "role": "screen",
+       "seat": null,
+       "joined_at": 1763500000500,
+       "seen_at": 1763500000500
+      }
+     ]
+    },
+    "host",
+    {
+     "type": "line-done",
+     "line": "c1",
+     "base": 0
+    },
+    1763500001000
+   ],
+   "expect": {
+    "error": "not_your_line"
+   }
+  },
+  {
+   "fn": "applyMessage",
+   "note": "the receiver ends an Everyone line",
+   "args": [
+    {
+     "room": {
+      "v": 1,
+      "code": "ALL123",
+      "kind": "adult",
+      "script_id": "gut-1",
+      "script_revision": "r1",
+      "production_id": null,
+      "class_id": null,
+      "mode": "record",
+      "cursor": "c2",
+      "cursor_gen": 0,
+      "generation": 1,
+      "owner": "host",
+      "leader": "host",
+      "locked": false,
+      "read_open": false,
+      "owner_name": null,
+      "claims": {},
+      "seats": [],
+      "assignments": [],
+      "done": [],
+      "ended": false,
+      "created_at": 1763500000000,
+      "touched_at": 1763500000000,
+      "everyone": [
+       "role:ALL"
+      ]
+     },
+     "cast": [
+      [
+       "c1",
+       "role:LUCY"
+      ],
+      [
+       "c2",
+       "role:ALL"
+      ],
+      [
+       "c3",
+       "role:TOM"
+      ],
+      [
+       "c4",
+       "role:ALL"
+      ]
+     ],
+     "members": [
+      {
+       "id": "host",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500000000,
+       "seen_at": 1763500000000
+      },
+      {
+       "id": "ann",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500001000,
+       "seen_at": 1763500001000
+      },
+      {
+       "id": "bob",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500002000,
+       "seen_at": 1763500002000
+      },
+      {
+       "id": "tv",
+       "role": "screen",
+       "seat": null,
+       "joined_at": 1763500000500,
+       "seen_at": 1763500000500
+      }
+     ]
+    },
+    "host",
+    {
+     "type": "line-done",
+     "line": "c2",
+     "base": 0
+    },
+    1763500001000
+   ],
+   "expect": {
+    "room": {
+     "v": 1,
+     "code": "ALL123",
+     "kind": "adult",
+     "script_id": "gut-1",
+     "script_revision": "r1",
+     "production_id": null,
+     "class_id": null,
+     "mode": "record",
+     "cursor": "c4",
+     "cursor_gen": 1,
+     "generation": 2,
+     "owner": "host",
+     "leader": "host",
+     "locked": false,
+     "read_open": false,
+     "owner_name": null,
+     "claims": {},
+     "seats": [],
+     "assignments": [],
+     "done": [
+      "c2"
+     ],
+     "ended": false,
+     "created_at": 1763500000000,
+     "touched_at": 1763500001000,
+     "everyone": [
+      "role:ALL"
+     ]
+    },
+    "members": [
+     {
+      "id": "host",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500000000,
+      "seen_at": 1763500001000
+     },
+     {
+      "id": "ann",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500001000,
+      "seen_at": 1763500001000
+     },
+     {
+      "id": "bob",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500002000,
+      "seen_at": 1763500002000
+     },
+     {
+      "id": "tv",
+      "role": "screen",
+      "seat": null,
+      "joined_at": 1763500000500,
+      "seen_at": 1763500000500
+     }
+    ],
+    "changed": true
+   }
+  },
+  {
+   "fn": "applyMessage",
+   "note": "an Everyone line is not skipped though nobody claimed it",
+   "args": [
+    {
+     "room": {
+      "v": 1,
+      "code": "ALL123",
+      "kind": "adult",
+      "script_id": "gut-1",
+      "script_revision": "r1",
+      "production_id": null,
+      "class_id": null,
+      "mode": "record",
+      "cursor": "c1",
+      "cursor_gen": 0,
+      "generation": 1,
+      "owner": "host",
+      "leader": "host",
+      "locked": false,
+      "read_open": false,
+      "owner_name": null,
+      "claims": {
+       "role:LUCY": "ann"
+      },
+      "seats": [],
+      "assignments": [],
+      "done": [],
+      "ended": false,
+      "created_at": 1763500000000,
+      "touched_at": 1763500000000,
+      "everyone": [
+       "role:ALL"
+      ]
+     },
+     "cast": [
+      [
+       "c1",
+       "role:LUCY"
+      ],
+      [
+       "c2",
+       "role:ALL"
+      ],
+      [
+       "c3",
+       "role:TOM"
+      ],
+      [
+       "c4",
+       "role:ALL"
+      ]
+     ],
+     "members": [
+      {
+       "id": "host",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500000000,
+       "seen_at": 1763500000000
+      },
+      {
+       "id": "ann",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500001000,
+       "seen_at": 1763500001000
+      },
+      {
+       "id": "bob",
+       "role": "reader",
+       "seat": null,
+       "joined_at": 1763500002000,
+       "seen_at": 1763500002000
+      },
+      {
+       "id": "tv",
+       "role": "screen",
+       "seat": null,
+       "joined_at": 1763500000500,
+       "seen_at": 1763500000500
+      }
+     ]
+    },
+    "ann",
+    {
+     "type": "line-done",
+     "line": "c1",
+     "base": 0
+    },
+    1763500001000
+   ],
+   "expect": {
+    "room": {
+     "v": 1,
+     "code": "ALL123",
+     "kind": "adult",
+     "script_id": "gut-1",
+     "script_revision": "r1",
+     "production_id": null,
+     "class_id": null,
+     "mode": "record",
+     "cursor": "c2",
+     "cursor_gen": 1,
+     "generation": 2,
+     "owner": "host",
+     "leader": "host",
+     "locked": false,
+     "read_open": false,
+     "owner_name": null,
+     "claims": {
+      "role:LUCY": "ann"
+     },
+     "seats": [],
+     "assignments": [],
+     "done": [
+      "c1"
+     ],
+     "ended": false,
+     "created_at": 1763500000000,
+     "touched_at": 1763500001000,
+     "everyone": [
+      "role:ALL"
+     ]
+    },
+    "members": [
+     {
+      "id": "host",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500000000,
+      "seen_at": 1763500000000
+     },
+     {
+      "id": "ann",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500001000,
+      "seen_at": 1763500001000
+     },
+     {
+      "id": "bob",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500002000,
+      "seen_at": 1763500002000
+     },
+     {
+      "id": "tv",
+      "role": "screen",
+      "seat": null,
+      "joined_at": 1763500000500,
+      "seen_at": 1763500000500
+     }
+    ],
+    "changed": true
+   }
+  },
+  {
+   "fn": "joinSnapshot",
+   "note": "the snapshot names Everyone parts",
+   "args": [
+    {
+     "v": 1,
+     "code": "ALL123",
+     "kind": "adult",
+     "script_id": "gut-1",
+     "script_revision": "r1",
+     "production_id": null,
+     "class_id": null,
+     "mode": "read",
+     "cursor": "c1",
+     "cursor_gen": 0,
+     "generation": 1,
+     "owner": "host",
+     "leader": "host",
+     "locked": false,
+     "read_open": false,
+     "owner_name": null,
+     "claims": {
+      "role:LUCY": "ann",
+      "role:TOM": "host",
+      "role:ALL": "bob"
+     },
+     "seats": [],
+     "assignments": [],
+     "done": [],
+     "ended": false,
+     "created_at": 1763500000000,
+     "touched_at": 1763500000000,
+     "everyone": [
+      "role:ALL"
+     ]
+    },
+    [
+     [
+      "c1",
+      "role:LUCY"
+     ],
+     [
+      "c2",
+      "role:ALL"
+     ],
+     [
+      "c3",
+      "role:TOM"
+     ],
+     [
+      "c4",
+      "role:ALL"
+     ]
+    ],
+    [
+     {
+      "id": "host",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500000000,
+      "seen_at": 1763500000000
+     },
+     {
+      "id": "ann",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500001000,
+      "seen_at": 1763500001000
+     },
+     {
+      "id": "bob",
+      "role": "reader",
+      "seat": null,
+      "joined_at": 1763500002000,
+      "seen_at": 1763500002000
+     },
+     {
+      "id": "tv",
+      "role": "screen",
+      "seat": null,
+      "joined_at": 1763500000500,
+      "seen_at": 1763500000500
+     }
+    ],
+    "ann",
+    1763500001000
+   ],
+   "expect": {
+    "v": 1,
+    "type": "snapshot",
+    "code": "ALL123",
+    "kind": "adult",
+    "mode": "read",
+    "script_id": "gut-1",
+    "script_revision": "r1",
+    "production_id": null,
+    "class_id": null,
+    "cursor": "c1",
+    "cursor_gen": 0,
+    "generation": 1,
+    "locked": false,
+    "ended": false,
+    "leader": "host",
+    "leader_name": null,
+    "read_open": false,
+    "waiting_for_leader": false,
+    "you": {
+     "id": "ann",
+     "role": "reader",
+     "seat": null,
+     "name": null,
+     "leads": false,
+     "owner": false,
+     "receives": false,
+     "parts": [
+      {
+       "part": "role:LUCY",
+       "from": null,
+       "to": null
+      }
+     ]
+    },
+    "next_mine": {
+     "line": "c1",
+     "in": 0
+    },
+    "reads_now": {
+     "part": "role:LUCY",
+     "seat": null,
+     "holder": "ann",
+     "members": [
+      "ann"
+     ]
+    },
+    "members": [
+     {
+      "id": "host",
+      "role": "reader",
+      "seat": null,
+      "name": null,
+      "live": true
+     },
+     {
+      "id": "ann",
+      "role": "reader",
+      "seat": null,
+      "name": null,
+      "live": true
+     },
+     {
+      "id": "bob",
+      "role": "reader",
+      "seat": null,
+      "name": null,
+      "live": true
+     },
+     {
+      "id": "tv",
+      "role": "screen",
+      "seat": null,
+      "name": null,
+      "live": true
+     }
+    ],
+    "receiver": "host",
+    "present": 4,
+    "claims": {
+     "role:LUCY": "ann",
+     "role:TOM": "host",
+     "role:ALL": "bob"
+    },
+    "seats": [],
+    "assignments": [],
+    "done": [],
+    "everyone": [
+     "role:ALL"
+    ],
     "server_time": 1763500001000
    }
   },

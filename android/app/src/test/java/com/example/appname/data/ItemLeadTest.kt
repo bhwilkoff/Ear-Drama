@@ -90,8 +90,8 @@ class ItemLeadTest {
         assertTrue("the hero's window is at most 30% of the screen", tv.height <= 162f + 0.01f)
         assertTrue("a capped plate stands beside the words", tvBeside)
         val (phone, phoneBeside) = ItemLead.hero(pic("w", 1600, 800), 390f, 800f, tv = false)
-        assertEquals(ItemLead.window(pic("w", 1600, 800), 390f), phone)
-        assertTrue("a phone's plate stays over the words", !phoneBeside)
+        assertEquals("a phone takes the square that leaves room for its actions, not the TV's cap", ItemLead.Window(200f, 200f, false), phone)
+        assertTrue("a phone's window stays over the words", !phoneBeside)
     }
 
     @Test fun anUploadTaggedTitleGivesWayToTheBroadcastDate() {
@@ -111,5 +111,29 @@ class ItemLeadTest {
         assertFalse(ItemLead.dimmed(from1942, 1942))
         assertTrue("the show's other years sit at 45 %", ItemLead.dimmed(from1943, 1942))
         assertFalse("no marked year dims nothing", ItemLead.dimmed(from1943, null))
+    }
+
+    // MEASURES (design): on a phone Home's hero window is small enough that Listen live stays above the tab bar
+    // IF RED (2): fix before merging; a tall portrait pushes both actions off the first screen
+    // SEEN RED: android/app/src/main/java/com/example/appname/data/ItemLead.kt: `if (!tv && width < BESIDE_FROM) return` -> `if (false) return`
+    // EXPECTS: docs/WEB-DESIGN.md "Both of the hero's actions stand above the tab bar without scrolling"
+    @Test fun aPhonesHeroWindowLeavesRoomForItsActions() {
+        val (frame, beside) = ItemLead.hero(pic("p", 810, 1000), 379f, 914f, tv = false)
+        assertEquals(ItemLead.Window(314f, 314f, false), frame)
+        assertFalse(beside)
+        assertEquals("a short phone keeps a readable window", 120f, ItemLead.hero(null, 343f, 640f, tv = false).first.height, 0.01f)
+    }
+
+    // MEASURES (design): a series' portrait fills its card on a phone, cropped toward the face, leaving no strip of board
+    // IF RED (2): fix before merging; a blank strip stands beside the picture
+    // SEEN RED: android/app/src/main/java/com/example/appname/data/ItemLead.kt: `return Window(width, width, false)` -> `Unit`
+    // EXPECTS: docs/WEB-DESIGN.md "a square at the board's width, cropped toward the face"
+    @Test fun aPhonesPortraitFillsTheCardTowardTheFace() {
+        val face = FaceBox(0.3f, 0.1f, 0.4f, 0.2f)
+        val art = pic("p", 800, 1000).copy(face = face)
+        assertEquals(ItemLead.Window(378f, 378f, false), ItemLead.window(art, 378f))
+        assertEquals("the face at 20% of the height puts the crop at the top", 0f, ItemLead.headCrop(art)!!, 0.001f)
+        assertEquals("a face low in the picture moves the crop down", 1f, ItemLead.headCrop(art.copy(face = FaceBox(0.3f, 0.8f, 0.4f, 0.2f)))!!, 0.001f)
+        assertNull("control: no face, no crop", ItemLead.headCrop(pic("p", 800, 1000)))
     }
 }

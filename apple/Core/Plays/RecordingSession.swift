@@ -216,7 +216,7 @@ final class RecordingSession {
     /// Opens the microphone on a line until it ends (or Stop) and keeps the line window as a new take.
     /// The stand-ins held for the bleed check are released here, win or lose.
     private func listenAndKeep(_ lineID: String, heard: [String: String], part takePart: PartID? = nil,
-                               capture takeCapture: Take.Capture? = nil,
+                               capture takeCapture: Take.Capture? = nil, onto: Take? = nil,
                                keep: ((Production, Take) -> Production)? = nil) async -> Take? {
         let before = losses
         await announce()
@@ -254,12 +254,23 @@ final class RecordingSession {
         do {
             let take = try store.withTakeWrite(production.id) {
                 let file = try store.writeTake(kept, production: production, lineID: lineID)
-                let take = Take(id: UUID().uuidString, lineID: lineID, part: takePart ?? part, file: file, created: .now,
+                var take = Take(id: UUID().uuidString, lineID: lineID, part: takePart ?? part, file: file, created: .now,
                                 frames: kept.samples.count, sampleRate: kept.sampleRate,
                                 capture: takeCapture ?? (headphones ? .direct : .room), heard: heard,
                                 loudness: BS1770.integratedLoudness(kept.samples, sampleRate: kept.sampleRate),
                                 peak: BS1770.samplePeak(kept.samples), bleed: bleed)
-                if let keep { mutate { $0 = keep($0, take) } } else { mutate { $0.add(take) } }
+                if let onto {
+                    // Another voice laid on the line's take (§2.9 rule 11a): the sum is the take, each voice's file stays.
+                    var base = Take(id: take.id, lineID: lineID, part: onto.part, file: take.file, created: take.created,
+                                    frames: take.frames, sampleRate: take.sampleRate,
+                                    capture: onto.capture == .room ? .room : take.capture,
+                                    heard: onto.heard.merging(heard) { $1 }, loudness: nil, peak: 0, bleed: false)
+                    base.cue = onto.cue
+                    take = try summed(onto.voices + [TakeLayer(file: file, bleed: bleed)], base: base, last: kept.samples)
+                }
+                let made = take
+                if let keep { mutate { $0 = keep($0, made) } } else if let onto { mutate { $0.replace(onto.id, with: made) } } else { mutate { $0.add(made) } }
+                if let onto, onto.layers != nil { store.removeTakeFiles(production.id, [onto.file]) }
                 lastTakeBleed = bleed
                 // A performed cue may be soft on purpose (§4.7 rule 8).
                 if take.part != .sound, notice == nil {
@@ -271,6 +282,77 @@ final class RecordingSession {
         } catch {
             phase = .failed(error.localizedDescription)
             return nil
+        }
+    }
+
+    // MARK: A crowd is several voices (PLAYS-DESIGN §2.9 rule 11a)
+
+    /// `voices` as one take on `base`: written as a new file, or the one voice left, under `base`'s fields.
+    private func summed(_ voices: [TakeLayer], base: Take, last: [Float]? = nil) throws -> Take {
+        let arrays = try voices.enumerated().map { i, v in
+            if let last, i == voices.count - 1 { return last }
+            return try TakeAudio.read(store.takesFolder(production.id).appending(path: v.file)).samples
+        }
+        let mix = voices.count > 1 ? RecordingSession.sum(arrays) : arrays[0]
+        let file = voices.count > 1
+            ? try store.writeTake(MicrophoneCapture(samples: mix, sampleRate: base.sampleRate), production: production, lineID: base.lineID)
+            : voices[0].file
+        var take = Take(id: base.id, lineID: base.lineID, part: base.part, file: file, created: base.created, frames: mix.count,
+                        sampleRate: base.sampleRate, capture: base.capture, heard: base.heard,
+                        loudness: BS1770.integratedLoudness(mix, sampleRate: base.sampleRate),
+                        peak: BS1770.samplePeak(mix), bleed: voices.contains { $0.bleed })
+        take.cue = base.cue
+        take.layers = voices.count > 1 ? voices : nil
+        return take
+    }
+
+    /// The voices summed from their starts, scaled down only where the sum's peak passes the -1 dBFS ceiling.
+    nonisolated static func sum(_ voices: [[Float]]) -> [Float] {
+        var out = [Float](repeating: 0, count: voices.map(\.count).max() ?? 0)
+        for voice in voices {
+            for (i, x) in voice.enumerated() { out[i] += x }
+        }
+        let peak = BS1770.samplePeak(out)
+        let ceiling = Float(pow(10, MixTimeline.peakCeiling / 20))
+        if peak > ceiling { for i in out.indices { out[i] *= ceiling / peak } }
+        return out
+    }
+
+    /// The line's chosen take when a voice may be laid on it or taken off: a group part's, with the studio at rest.
+    private func crowdTake(_ lineID: String) -> Take? {
+        guard started, !ended, !isBusy, !capturingOwn, run == nil,
+              let take = production.chosenTake(for: lineID), take.part.isGroup else { return nil }
+        return take
+    }
+
+    /// Add a Voice: the line recorded again, as Record does it, and laid on the chosen take. A cancelled cue or a
+    /// silent microphone changes nothing.
+    func addVoice(_ lineID: String) async {
+        guard let onto = crowdTake(lineID), onto.voices.count < Crowd.maxVoices, !heldElsewhere() else { return }
+        heldStandIns = []
+        cancelled = false
+        notice = nil
+        let heard = await playCues(Relay.cueLines(before: lineID, in: script, runUp: false), aloud: headphones, live: { !ended && !cancelled })
+        guard !ended else { heldStandIns = []; return }
+        guard !cancelled else { heldStandIns = []; phase = .idle; return }
+        _ = await listenAndKeep(lineID, heard: heard, onto: onto)
+        if !ended, !failed { phase = .idle }
+    }
+
+    /// Remove Last Voice: the take as it was before that voice, and the voice's file gone.
+    func removeVoice(_ lineID: String) {
+        guard let onto = crowdTake(lineID), let layers = onto.layers, layers.count > 1 else { return }
+        do {
+            try store.withTakeWrite(production.id) {
+                let base = Take(id: UUID().uuidString, lineID: onto.lineID, part: onto.part, file: onto.file, created: .now,
+                                frames: onto.frames, sampleRate: onto.sampleRate, capture: onto.capture, heard: onto.heard,
+                                loudness: nil, peak: 0, bleed: false)
+                let take = try summed(Array(layers.dropLast()), base: base)
+                mutate { $0.replace(onto.id, with: take) }
+                store.removeTakeFiles(production.id, [onto.file, layers[layers.count - 1].file])
+            }
+        } catch {
+            phase = .failed(error.localizedDescription)
         }
     }
 

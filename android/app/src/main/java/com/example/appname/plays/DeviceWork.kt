@@ -94,6 +94,17 @@ object DeviceWork {
         return at.format(java.time.format.DateTimeFormatter.ofPattern("MMM d", Locale.US))
     }
 
+    /**
+     * When an ear drama's row says it was made (PLAYS-DESIGN §2.14 rule 2): the [day], and the time too when another of
+     * [sameScript] (the made times of this script's productions here, this one among them or not) fell on that day.
+     */
+    fun made(created: Double, sameScript: List<Double>, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): String? {
+        val day = day(created, zone) ?: return null
+        if (sameScript.none { it != created && day(it, zone) == day }) return day
+        val at = java.time.Instant.ofEpochMilli(((created + 978_307_200.0) * 1000).toLong()).atZone(zone)
+        return day + ", " + at.format(java.time.format.DateTimeFormatter.ofPattern("h:mm a", Locale.US))
+    }
+
     /** One item's line under its title: "Ann · 3 takes · 1.2 MB · Dec 19". */
     fun line(item: Item): String = listOfNotNull(item.maker, noun(item.takes, "take", "takes"), size(item.bytes), day(item.created)).joinToString(" · ")
 

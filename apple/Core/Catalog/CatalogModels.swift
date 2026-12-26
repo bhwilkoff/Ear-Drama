@@ -259,6 +259,11 @@ nonisolated struct BroadcastRun: Codable, Hashable, Sendable {
     let network: String
     var sponsor: String? = nil
     var sustaining: Bool? = nil
+    /// The episodes that belong to the run and the earliest of them; nil in an older catalog (§3.1a).
+    var count: Int? = nil
+    var first: String? = nil
+    /// Auditions and rehearsals dated inside the run: not among its broadcasts.
+    var unaired: [String]? = nil
 }
 
 nonisolated struct Recording: Hashable, Sendable, Identifiable {

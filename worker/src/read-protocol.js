@@ -185,6 +185,43 @@ export function cleanAssignments(raw, cast, seats) {
 }
 
 /**
+ * GROUP PARTS (PLAYS-DESIGN §2.9 rule 11a): the speaking parts that are several people. The lists are
+ * held to catalog/tests/golden/group_parts.json, as every client's are.
+ */
+export const GROUP_FIRST = ["all", "both"];
+export const GROUP_WHOLE = ["everyone", "everybody", "omnes", "crowd", "mob", "chorus", "company", "together"];
+export const GROUP_LAST = ["attendants", "boys", "children", "citizens", "courtiers", "girls", "guards", "guests", "men", "neighbors",
+  "others", "peasants", "people", "sailors", "servants", "soldiers", "townspeople", "villagers", "voices", "women"];
+
+export function groupPart(name) {
+  const words = String(name || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(" ");
+  if (words[0] === "the") words.shift();
+  if (!words.length || !words[0]) return false;
+  if (GROUP_FIRST.includes(words[0])) return true;
+  if (words.length === 1 && GROUP_WHOLE.includes(words[0])) return true;
+  return !words.includes("of") && GROUP_LAST.includes(words[words.length - 1]);
+}
+
+/**
+ * EVERYONE (PLAYS-DESIGN §12.3 mode 0). A group part the leader marked is every reader's while the room
+ * reads or rehearses; while it records, the receiving device's.
+ */
+export function isEveryone(room, part) {
+  return (room.everyone || []).includes(part);
+}
+
+function markEveryone(room, cast, memberId, msg, now) {
+  if (!canLead(room, memberId)) return { error: "leader_only" };
+  if (room.mode === "record") return { error: "not_while_recording" };
+  if (!msg || typeof msg.on !== "boolean" || typeof msg.part !== "string") return { error: "bad_message" };
+  if (!partSet(cast).has(msg.part)) return { error: "no_such_part" };
+  if (!msg.part.startsWith("role:") || !groupPart(msg.part.slice(5))) return { error: "not_a_group_part" };
+  if (isEveryone(room, msg.part) === msg.on) return { room, changed: false };
+  const everyone = msg.on ? [...(room.everyone || []), msg.part].sort() : room.everyone.filter((p) => p !== msg.part);
+  return { room: { ...room, everyone, generation: room.generation + 1, touched_at: now }, changed: true };
+}
+
+/**
  * A new room. `input` is `{ code, kind, script_id, script_revision, mode?,
  * production_id?, class_id?, seats?, assignments? }`; the transport has
  * already checked the cast against the castable manifest. The creator is the
@@ -270,6 +307,12 @@ export function whoReads(room, cast, members, lineId, now) {
   const i = indexOf(cast, lineId);
   if (i < 0) return null;
   const part = cast[i][1];
+  if (isEveryone(room, part)) {
+    // Held by no one; in Record the receiving device reads it.
+    const by = room.mode === "record" ? receiverOf(room) : null;
+    const ids = liveMembers(members, now).filter((m) => (by ? m.id === by : m.role === "reader")).map((m) => m.id);
+    return { part, seat: null, holder: by, members: ids, everyone: true };
+  }
   if (room.kind === "class") {
     const a = assignmentFor(room, cast, i);
     const seat = a ? a.seat : null;
@@ -283,6 +326,7 @@ export function whoReads(room, cast, members, lineId, now) {
 
 function holds(room, cast, member, i) {
   if (!member) return false;
+  if (isEveryone(room, cast[i][1])) return room.mode === "record" ? member.id === receiverOf(room) : member.role === "reader";
   if (room.kind === "class") {
     const a = assignmentFor(room, cast, i);
     return !!a && !!member.seat && a.seat === member.seat;
@@ -291,6 +335,7 @@ function holds(room, cast, member, i) {
 }
 
 function held(room, cast, i) {
+  if (isEveryone(room, cast[i][1])) return true;
   return room.kind === "class" ? !!assignmentFor(room, cast, i) : !!room.claims[cast[i][1]];
 }
 
@@ -605,6 +650,8 @@ export function applyMessage(world, memberId, msg, now) {
     case "pads":
     case "pad":
       return out(soundSeat(room, seen, memberId, msg, now));
+    case "everyone":
+      return out(markEveryone(room, cast, memberId, msg, now));
     case "claim":
       return out(claimInRoom(room, cast, me, msg.part));
     case "release": {
@@ -747,6 +794,7 @@ export function joinSnapshot(room, cast, members, memberId, now) {
     seats: room.seats,
     assignments: room.assignments,
     done: room.done,
+    ...((room.everyone || []).length ? { everyone: room.everyone } : {}),
     ...(room.sound_by ? { sound_by: room.sound_by, pads: room.pads || [] } : {}),
     ...((room.heard || []).some((h) => now - h.at <= HEARD_MS) ? { heard: room.heard.filter((h) => now - h.at <= HEARD_MS) } : {}),
     server_time: now,

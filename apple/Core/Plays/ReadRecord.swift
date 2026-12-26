@@ -216,6 +216,11 @@ final class ReadRoomRecorder {
 
     // MARK: Recording a line
 
+    /// An Everyone line is the receiving device's to record (PLAYS-DESIGN §12.3 mode 0).
+    private func isEveryoneLine(_ s: ReadSnapshot, _ line: String) -> Bool {
+        partOf(line).map { ReadCore.isEveryone(s.room, $0) } ?? false
+    }
+
     /// `[readdiag]` lines for the record state machine (DEBUG, APP_READ_DIAG=1): take start and end, line-done, justDid.
     private func trace(_ words: @autoclosure () -> String) {
         #if DEBUG
@@ -248,7 +253,10 @@ final class ReadRoomRecorder {
         trace("take \(line) end cursor \(now?.cursor ?? "-") gen \(now?.cursorGen ?? -1) done \(now?.done.contains(line) == true ? 1 : 0)")
         if credit {
             await creditOwn(take, snap: now)
-            if let next = ReadCore.step(cast, cursor: line, delta: 1), let now, now.cursor == line {
+            // An Everyone line ends as a reader's does, so the room goes on to the next line someone holds.
+            if let now, isEveryoneLine(now, line) {
+                try? await link.send(["type": "line-done", "line": line, "base": now.cursorGen])
+            } else if let next = ReadCore.step(cast, cursor: line, delta: 1), let now, now.cursor == line {
                 try? await link.send(["type": "cursor", "line": next, "base": now.cursorGen])
             }
         } else {
@@ -393,7 +401,7 @@ final class ReadRoomRecorder {
                     startRecording(s.cursor, credit: true)
                 }
             } else if ReadCore.shouldRecord(s, cast: cast, justDid: justDid) {
-                startRecording(s.cursor, credit: false)
+                startRecording(s.cursor, credit: s.you?.receives == true && isEveryoneLine(s, s.cursor))
             }
         }
         if !outbox.isEmpty { Task { await flush() } }

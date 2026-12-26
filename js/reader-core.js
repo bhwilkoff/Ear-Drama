@@ -29,6 +29,7 @@ const ReaderCore = (() => {
       layout: LAYOUTS.includes(p.layout) ? p.layout : 'pages',
       size,
       spacing: Object.prototype.hasOwnProperty.call(SPACING, p.spacing) ? p.spacing : 'normal',
+      ...(p.numbers === true ? { numbers: true } : {}),
     };
   }
 

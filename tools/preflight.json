@@ -110,6 +110,7 @@
     "android-radio-check.yml": "The tests that draw the radio, and the planted mistakes, run there. The other Android tests run here while mac-runner is on.",
     "android-read-frames.yml": "The tests that draw the reading screens run there. The other Android tests run here while mac-runner is on.",
     "bundle-audit.yml": "It builds the release bundle with a throwaway key. Its own rules are tested here.",
+    "apple-frames.yml": "It runs a simulator, which never runs on the owner's computer.",
     "apple-plays-check.yml": "It runs a test host that takes the screen, and 56 planted mistakes. The code compiles here first.",
     "apple-radio-check.yml": "It runs a test host that takes the screen. The code compiles here first.",
     "web-fit.yml": "All its gates take over an hour. Run the ones you touched: python3 tools/web_fit_all.py --only home,class --widths 375.",

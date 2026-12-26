@@ -8,6 +8,25 @@ import Foundation
 
 /// One part on the cast sheet: a speaking role as the script names it, or one of
 /// the two parts "like any other" (§2.2), stage directions and sound (B32 §3.1: effects and music).
+/// Which part names are several people, held to catalog/tests/golden/group_parts.json (PLAYS-DESIGN §2.9 rule 11a).
+nonisolated enum Crowd {
+    static let first = ["all", "both"]
+    static let whole = ["everyone", "everybody", "omnes", "crowd", "mob", "chorus", "company", "together"]
+    static let last = ["attendants", "boys", "children", "citizens", "courtiers", "girls", "guards", "guests", "men", "neighbors",
+                       "others", "peasants", "people", "sailors", "servants", "soldiers", "townspeople", "villagers", "voices", "women"]
+    /// The first voice and six more.
+    static let maxVoices = 7
+
+    static func groupPart(_ name: String) -> Bool {
+        var words = name.lowercased().split { !($0.isLetter || $0.isNumber) }.map(String.init)
+        if words.first == "the" { words.removeFirst() }
+        guard let head = words.first, let tail = words.last else { return false }
+        if first.contains(head) { return true }
+        if words.count == 1, whole.contains(head) { return true }
+        return !words.contains("of") && last.contains(tail)
+    }
+}
+
 nonisolated struct PartID: Hashable, Codable, Sendable, RawRepresentable, CodingKeyRepresentable, Comparable {
     let rawValue: String
     init(rawValue: String) { self.rawValue = rawValue }
@@ -19,6 +38,8 @@ nonisolated struct PartID: Hashable, Codable, Sendable, RawRepresentable, Coding
     /// The role's name as printed, or nil for the two non-speaking parts.
     var roleName: String? { rawValue.hasPrefix("role:") ? String(rawValue.dropFirst(5)) : nil }
     var isSpeaking: Bool { roleName != nil }
+    /// A part that is several people (PLAYS-DESIGN §2.9 rule 11a).
+    var isGroup: Bool { roleName.map(Crowd.groupPart) ?? false }
 
     var title: String {
         if let roleName { return roleName }

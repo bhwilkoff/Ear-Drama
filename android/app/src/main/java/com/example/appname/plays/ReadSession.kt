@@ -74,13 +74,14 @@ data class ReadSnapshot(
     @SerialName("sound_by") val soundBy: String? = null,
     val pads: List<String> = emptyList(),
     val heard: List<ReadCore.Heard> = emptyList(),
+    val everyone: List<String> = emptyList(),
 ) {
     @Serializable data class You(val id: String, val role: String, val seat: String? = null, val name: String? = null, val leads: Boolean = false, val owner: Boolean = false, val receives: Boolean = false)
     @Serializable data class Member(val id: String, val role: String, val seat: String? = null, val name: String? = null, val live: Boolean = true)
     @Serializable data class Seat(val id: String, val label: String)
     @Serializable data class AssignmentRow(val part: String, val seat: String, val from: String? = null, val to: String? = null)
     @Serializable data class NextMine(val line: String, @SerialName("in") val inLines: Int)
-    @Serializable data class ReadsNow(val part: String, val seat: String? = null, val holder: String? = null, val members: List<String> = emptyList())
+    @Serializable data class ReadsNow(val part: String, val seat: String? = null, val holder: String? = null, val members: List<String> = emptyList(), val everyone: Boolean = false)
 
     /** The room as the protocol's functions read it, rebuilt from a snapshot. */
     val room: ReadCore.Room
@@ -89,7 +90,7 @@ data class ReadSnapshot(
             seats.map { ReadCore.Seat(it.id, it.label) }, assignments.map { ReadCore.Assignment(it.part, it.seat, it.from, it.to) }, done, locked, ended,
             owner = if (kind == "class") receiver else null,
             recorded = recorded,
-            soundBy = soundBy, pads = pads,
+            soundBy = soundBy, pads = pads, everyone = everyone,
         )
 
     val meMember: ReadCore.Member? get() = you?.let { ReadCore.Member(it.id, it.role, it.seat, 0.0, serverTime) }
@@ -105,7 +106,7 @@ data class ReadSnapshot(
      */
     fun openVoiceLine(): String? = if (readOpen && !ended && readsOpenLine) cursor else null
 
-    val readsOpenLine: Boolean get() = readsNow?.let { if (kind == "class") it.seat == null else it.holder == null } ?: false
+    val readsOpenLine: Boolean get() = readsNow?.let { !it.everyone && if (kind == "class") it.seat == null else it.holder == null } ?: false
 }
 
 /** A Worker refusal or a transport failure, by the Worker's own code ([ReadCore.refusal] words it). */

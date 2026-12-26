@@ -32,7 +32,7 @@ struct ReadCoreTests {
             assignments: list("assignments") { ReadCore.Assignment(part: str($0["part"]) ?? "", seat: str($0["seat"]) ?? "", from: str($0["from"]), to: str($0["to"])) },
             done: d["done"] as? [String] ?? [], locked: d["locked"] as? Bool ?? false, ended: d["ended"] as? Bool ?? false,
             recorded: d["recorded"] as? Bool ?? false,
-            soundBy: str(d["sound_by"]), pads: d["pads"] as? [String] ?? [])
+            soundBy: str(d["sound_by"]), pads: d["pads"] as? [String] ?? [], everyone: d["everyone"] as? [String] ?? [])
     }
 
     private static func heard(_ o: Any?) -> [ReadCore.Heard] {
@@ -71,7 +71,8 @@ struct ReadCoreTests {
             let r = room(a[0])
             guard let w = ReadCore.whoReads(r, cast: cast(a[1]), members: members(a[2]), lineID: a[3] as? String ?? "", now: num(a[4])) else { return NSNull() }
             var o: [String: Any] = ["part": w.part, "seat": jsonValue(w.seat), "members": w.members]
-            if r.kind != "class" { o["holder"] = jsonValue(w.holder) }
+            if r.kind != "class" || w.everyone { o["holder"] = jsonValue(w.holder) }
+            if w.everyone { o["everyone"] = true }
             return o
         case "nextMine":
             guard let n = ReadCore.nextMine(room(a[0]), cast: cast(a[1]), member: member(a[2]), cursor: a[3] as? String ?? "") else { return NSNull() }
