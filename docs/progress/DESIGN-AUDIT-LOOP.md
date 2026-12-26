@@ -288,3 +288,10 @@ a phone and one row of 3 from 700.
 
 None of these needs the owner. Items 1, 3, 4, 5, and 6 go in the same Apple change as spec 1; check Android and the web
 for 1, 3, and 5.
+
+## Seen in the captures (1.3.28)
+
+- **Apple TV Home** (`atv/home-continue`): the Continue cards are clipped along the bottom ("57 min left" cut
+  through, empty space below), and the third card is cut mid-title at the right edge. Owner saw it, 2026-12-26.
+- **Apple TV Home**: Resume sits under the live broadcast's title, so it reads as resuming that show.
+- Audit rule for every frame: read all four edges for cut text and controls before judging anything else.
