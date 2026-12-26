@@ -1559,6 +1559,7 @@ web app follows today.
      - **With the studio**: the page's marks are drawn under the studio's
        take state and outlines; a tap on a mark opens the mark, any other
        tap on my line makes it current (`Studio.tap` runs after the marks').
+- **§4.16b Print and line numbers** (PLAYS-DESIGN §2.17, §2.7 rule 11a). The reader's Text sheet has **Line numbers** (a checkbox) and **Print**; a play's page and an own script's page have **Print**. Print opens one dialog: **Part** (Whole script, or one part, the chosen part first) and **Print**. ⌘P or Ctrl P in the reader opens it too. The printed pages are their own element, shown only to `@media print`.
 
 
 - **§4.17 Reading together: the read room** (Decision 082; PLAYS-DESIGN §12 is binding on the

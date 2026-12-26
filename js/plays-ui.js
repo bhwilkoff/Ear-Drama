@@ -573,6 +573,7 @@ const PlaysUI = (() => {
       null, { hero: true, picture: lead });
     body.replaceChildren(...[board, h.heroCredit ? h.heroCredit(board, lead) : null].filter(Boolean),
       h.el('div', { class: 'actions actions-one actions-start ear-drama-only' }, startButton(script, h, { primary: true }), readLink(script.id),
+        h.el('button', { type: 'button', class: 'btn btn-ghost', onclick: () => PrintUI.open(script) }, 'Print'),
         typeof ReadUI !== 'undefined' ? ReadUI.startButton(script, h, isOwn(script) ? () => roomFor(script) : null) : null),
       h.el('section', { class: 'block' },
         h.el('h2', { class: 'section-header', id: 'play-parts-h' }, 'Parts'),

@@ -18,7 +18,7 @@ with at least four contents entries and a part of twenty lines or more.
 Negative control: make ReaderCore.lineAtPage return the LAST line starting on the page; "the reading
 position moved when the text grew" fails.
 """
-import base64, json, os, subprocess, sys, tempfile, time
+import base64, json, os, re, subprocess, sys, tempfile, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
@@ -236,6 +236,39 @@ def main():
             if s3['sideways']: bad('Scroll scrolls sideways')
             if not s3['page'].endswith('%'): bad(f'Scroll shows no place: {s3["page"]!r}')
             shot('scroll')
+            # Line numbers, then Print (PLAYS-DESIGN §2.7 rule 11a, §2.17): the printed PDF has one sheet per page laid out.
+            ev("document.querySelector('[aria-label=Text]').click()")
+            ev("document.querySelector('input[name=rd-layout][value=pages]').click()")
+            ev("document.querySelector('dialog[open] .check input').click()")
+            shot('numbers-sheet')
+            ev("document.querySelector('dialog[open]').close()")
+            settle()
+            if ev("getComputedStyle(document.querySelector('.rd-line'), '::before').content") in (None, 'none', 'normal'): bad('Line numbers draws no number')
+            if st()['sideways']: bad('line numbers scroll the page sideways')
+            shot('numbers')
+            ev("window.print = () => {}")
+            ev("document.querySelector('[aria-label=Text]').click()")
+            ev("document.querySelector('.rd-print').click()")
+            t1 = time.time()
+            while not ev("!!document.querySelector('dialog.print-dialog[open]')") and time.time() - t1 < 5:
+                time.sleep(0.2)
+            time.sleep(0.5)
+            shot('print-dialog')
+            if not ev("(() => { const d = document.querySelector('dialog.print-dialog[open]'); return !!d && d.scrollWidth <= d.clientWidth + 1; })()"): bad('Print opens no dialog that fits')
+            for which in ('', part) if w == 375 and not dark else ():
+                if which:
+                    ev("document.querySelector('[aria-label=Text]').click()")
+                    ev("document.querySelector('.rd-print').click()")
+                    time.sleep(0.5)
+                ev(f"(() => {{ const s = document.querySelector('.print-dialog select'); s.value = {json.dumps('role:' + which if which else '')}; }})()")
+                ev("document.querySelector('.print-dialog .btn-primary').click()")
+                sheets = ev("document.querySelectorAll('#print-sheet .pp').length")
+                pdf = base64.b64decode(cdp.call('Page.printToPDF', {'preferCSSPageSize': True, 'printBackground': False}, timeout=120)['data'])
+                out = os.path.join(shots or work, f'print-{"sides" if which else "script"}.pdf')
+                open(out, 'wb').write(pdf)
+                got = len(re.findall(rb'/Type\s*/Page[^s]', pdf))
+                if not sheets or got != sheets: bad(f'{out}: {got} sheets printed for {sheets} pages laid out')
+                ev("document.body.classList.remove('printing')")
         except Exception as e:  # a blind instrument says so
             problems.append(f'{tag}: harness error {e!r}')
         finally:

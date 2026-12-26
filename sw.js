@@ -70,6 +70,8 @@ const SHELL = [
   'js/plays-ui.js',
   'js/plays-worklet.js',
   'js/reader-core.js',
+  'js/print-core.js',
+  'js/print-ui.js',
   'js/along.js',
   'js/reader.js',
   'js/read-core.js',

@@ -384,6 +384,12 @@ macOS-DESIGN §4.7, ANDROID-DESIGN §4.17; tvOS-DESIGN §4.13 is a read-along pa
    The words are `catalog/plays/craft-words.json` `words` (CATALOG-CONTRACT §4.2); a word with no
    sourced meaning is left out, and the app never writes one. `wordsIn` and `wordFor` are one
    rule on every platform, golden `catalog/tests/golden/script_words.json`.
+11a. **Line numbers** (bible B24). A line's number is its place in the whole script, counted
+    from 1: the same number on screen, on paper, and on every device, a scene's cut included.
+    The text settings have **Line numbers**, off by default and remembered per device. In a read
+    room they always show, and the leader has **Go to line**: a number moves the room there.
+    A number is drawn in the margin, muted, never part of the line's words, marks, or search.
+
 
 ### §2.8 Casting the device voices (Decision 076, phase S2; binding on every platform)
 
@@ -1205,6 +1211,31 @@ Same verbs, native idioms (`cross-platform-parity-discipline`).
 | Apple TV, Google TV, Fire TV, Roku | No | Play back only (research 08 §5). In phase 1 a finished play reaches a TV by AirPlay or Cast from the device that made it |
 
 ---
+
+### §2.17 Print (bible B24; binding on every platform that records)
+
+**Print** stands on a play's page, on a person's own script, and in the reader. It gives a radio
+script on paper, for a room where phones are not allowed.
+
+1. **Two things to print**: **Whole script**, or one part's **sides** (**My part** when one is
+   chosen): that part's lines, each with the line before it, whatever kind that line is.
+2. **The page is the same everywhere.** One `printPages(script, part, cast)` per language lays out
+   72 columns by 46 rows in a monospaced face, so page breaks come from the words and never from a
+   font's measure, and A4 and Letter print alike. Golden: `catalog/tests/golden/print_pages.json`.
+3. **The layout**: the line number in the first four columns; the speaker's name in capitals, a
+   colon, the words; a turned line indented. A sound or music cue starts at the margin. A stage
+   direction is indented and in parentheses. Verse keeps its lines. A blank row between lines,
+   for a pencil.
+4. **A speech never splits across pages** unless it is longer than one. A heading stays with the
+   line under it, and in sides the line before stays with mine when the two fit a page.
+5. **The first page** has the title, the authors, and the parts (sides: the one part). A cast name
+   stands beside its part only when this device holds it. Every page's foot has the title and
+   "3 of 12".
+6. **The words are the script's own** (§8 rule 2). The page adds only the punctuation of its
+   layout: the colon, and a direction's parentheses.
+7. The system's print dialog does the rest, saving a PDF included. A device that cannot print says
+   so where Print would be.
+8. No print on a TV, the car, or the watch.
 
 ## §3. Which plays can be cast today
 

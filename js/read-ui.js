@@ -509,6 +509,7 @@ const ReadUI = (() => {
       modeBox.replaceChildren(el('fieldset', { class: 'rd-choice rr-modes' }, el('legend', { class: 'caption' }, 'Mode'), radio('read', 'Table read'), radio('rehearse', 'Rehearse'), radio('record', 'Record')));
       menu.replaceChildren(el('summary', { class: 'btn btn-ghost' }, 'Reading'),
         el('div', { class: 'rr-menu-body' },
+          goToLine(el, script, send),
           s.mode === 'record' && rr ? el('label', { class: 'check' },
             el('input', { type: 'checkbox', checked: rr.state().oneMic, onchange: (e) => rr.setOneMic(e.currentTarget.checked) }),
             el('span', { class: 'body' }, 'Record every line here')) : null,
@@ -517,6 +518,18 @@ const ReadUI = (() => {
           el('a', { class: 'btn btn-ghost', href: `?read-room=${s.code}&screen=1`, target: '_blank', rel: 'noopener' }, 'Open the screen'),
           addScreen(el, s),
           el('button', { type: 'button', class: 'btn btn-ghost rr-end', onclick: () => { if (confirm('End the reading for everyone?')) send({ type: 'end' }); } }, 'End the reading')));
+    }
+
+    /** The leader's Go to line (§2.7 rule 11a): the number on the page moves the room there. */
+    function goToLine(el, script, send) {
+      const lines = (script.whole || script).lines;
+      const n = el('input', { type: 'number', class: 'field-input rr-goline', min: '1', max: String(lines.length), inputmode: 'numeric', 'aria-label': 'Line number' });
+      return el('form', { class: 'rr-go', onsubmit: (e) => {
+        e.preventDefault();
+        const line = lines[Number(n.value) - 1];
+        const snap = session.state().snap;
+        if (line && snap) { send({ type: 'cursor', line: line.id, base: snap.cursor_gen }); e.currentTarget.closest('details').open = false; }
+      } }, el('label', { class: 'caption' }, 'Go to line'), n, el('button', { type: 'submit', class: 'btn' }, 'Go'));
     }
 
     /** The Record row (§12.10 items 1-4): Start recording, Recording with Stop, who is reading, waiting takes, Takes. */

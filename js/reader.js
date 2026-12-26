@@ -168,7 +168,10 @@ const Reader = (() => {
       parts.length ? el('ul', { class: 'rd-front-parts' }, ...parts.map(x => el('li', { dataset: { hue: hues.get(x.id) || 'none' } }, x.title))) : null);
   }
 
+  /** A line's number is its place in the whole script (PLAYS-DESIGN §2.7 rule 11a), a scene's cut included. */
   function buildFlow(script) {
+    const whole = script.whole || script;
+    const offset = Math.max(0, whole.lines.findIndex(l => l.id === (script.lines[0] || {}).id));
     const hues = new Map();
     C.castParts(script).filter(x => C.isSpeaking(x.id)).forEach((x, i) => hues.set(x.id, C.PART_HUES[i] || 'none'));
     const roles = (script.roles || []).map(r => r.name).filter(Boolean);
@@ -191,6 +194,7 @@ const Reader = (() => {
         frag.append(el('h2', { class: 'rd-head', dataset: { level: s.level, line: s.line } }, s.title));
       }
       const n = lineNode(script, line, hues, heads, roles, namesRx);
+      n.dataset.n = String(offset + lines.length + 1);
       lines.push(n);
       frag.append(n);
     }
@@ -203,6 +207,8 @@ const Reader = (() => {
 
   function applyPrefs(st) {
     st.root.dataset.layout = st.prefs.layout;
+    // A reading shows the numbers always, so the leader can say one (§2.7 rule 11a).
+    st.root.dataset.numbers = String(!!st.prefs.numbers || st.inRoom);
     st.root.style.setProperty('--rd-scale', String(R.SIZES[st.prefs.size]));
     st.root.style.setProperty('--rd-leading', String(R.SPACING[st.prefs.spacing]));
   }
@@ -527,6 +533,8 @@ const Reader = (() => {
       larger.disabled = st.prefs.size >= R.SIZES.length - 1;
       for (const i of spacing.querySelectorAll('input')) i.checked = i.value === st.prefs.spacing;
       for (const i of lay.querySelectorAll('input')) i.checked = i.value === st.prefs.layout;
+      numbers.checked = !!st.prefs.numbers || st.inRoom;
+      numbers.disabled = st.inRoom;
     };
     function change(delta) {
       const keep = st.pos;
@@ -536,11 +544,16 @@ const Reader = (() => {
       layout(st, keep);
       paint();
     }
+    const numbers = el('input', { type: 'checkbox', onchange: () => change({ numbers: numbers.checked }) });
+    const print = el('button', { type: 'button', class: 'btn rd-print', onclick: () => { d.close(); printNow(st); } }, 'Print');
     const d = sheet('Text',
-      el('div', { class: 'rd-size' }, el('span', { class: 'caption' }, 'Size'), smaller, sizeLab, larger), spacing, lay);
+      el('div', { class: 'rd-size' }, el('span', { class: 'caption' }, 'Size'), smaller, sizeLab, larger), spacing, lay,
+      el('label', { class: 'check' }, numbers, el('span', { class: 'body' }, 'Line numbers')), print);
     d.addEventListener('toggle', () => { if (d.open) paint(); });
     return d;
   }
+
+  const printNow = (st) => PrintUI.open(st.script.whole || st.script, { part: st.part });
 
   /* ---- Voices and Hear the cast (§4.16 item 13, PLAYS-DESIGN §2.8) ---- */
 
@@ -751,6 +764,10 @@ const Reader = (() => {
   function onKey(e) {
     const st = cur;
     if (!st || !st.root.isConnected || st.root.closest('[hidden]')) return;
+    // ⌘P and Ctrl P print the script, not the screen (§4.16b).
+    if ((e.metaKey || e.ctrlKey) && !e.altKey && (e.key === 'p' || e.key === 'P') && !document.querySelector('dialog[open]')) {
+      e.preventDefault(); printNow(st); return;
+    }
     if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
     if (st.root.querySelector('dialog[open]') || document.querySelector('dialog[open]')) return;
     const t = e.target;
@@ -904,7 +921,7 @@ const Reader = (() => {
     // A production's studio reads the production's cast; the reader alone, the play's (§2.8 rule 2).
     const cast = opts.studio || (opts.along && opts.along.production) ? CastUI.castFor({ script, production: (opts.studio || opts.along).production }) : CastUI.castFor({ script });
     const st = { root, script, flow, clip, stage, heads, where, pageLab, nextBtn, hideBtn, hearBtn, recBtn, footer, side, lines, dock, prefs: prefsNow(),
-                 onRecord: opts.onRecord || null, studio: null, partSel: null,
+                 inRoom: !!opts.room, onRecord: opts.onRecord || null, studio: null, partSel: null,
                  cast, voice: StandInVoice.create({ muted: muted(), cast }), ctl: null, tr: null, hues, word: null, wordMark: null,
                  pos: at, page: 0, per: 1, unit: 1, count: 1, starts: [], ends: [], part: null, hiding: false, peeked: null, fol: R.alongFollow(), along: null, backBtn: null, marks: null };
     // Words (§2.7 rule 11): the craft words this script uses; none when the words file is not there.

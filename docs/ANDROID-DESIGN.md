@@ -1162,6 +1162,7 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
     - Hardware keys with a selection: H, U, /, P, B, N; Esc lets go. TalkBack:
       each mark is a custom accessibility action on its speech.
     - Export: `DataExport` adds `marks[]` (docs/EXPORT.md).
+- **§4.17a Print and line numbers** (PLAYS-DESIGN §2.17, §2.7 rule 11a). The reader's Text sheet has **Line numbers** (a switch) and **Print**; a play's page and an own script's page have **Print**. Print opens a menu (Whole script, My part, then each part) and the system print dialog. Not on a TV.
 
 - **§4.16a The December 2026 rulings on making: parts, the microphone check, Recorded, shared devices**
   (owner 2026-12-18; Decisions 097 to 100; PLAYS-DESIGN §2.13, §2.14, §2.15, §4.3, §2 rule 3b and §12.12 item 8

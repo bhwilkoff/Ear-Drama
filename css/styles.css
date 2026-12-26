@@ -2741,3 +2741,22 @@ span.sb-row-t { cursor: default; }
   .craft-quote, .craft-script tr { break-inside: avoid; }
   .craft-blank { break-before: page; }
 }
+
+/* Line numbers (PLAYS-DESIGN §2.7 rule 11a): in the margin, never part of the words. */
+.rd[data-numbers="true"] .rd-flow .rd-line { position: relative; padding-left: 3em; }
+.rd[data-numbers="true"] .rd-flow .rd-line::before { content: attr(data-n); position: absolute; left: 0; top: 0.15em; font-size: 0.75em; font-style: normal; font-weight: 400; color: var(--color-text-muted); font-variant-numeric: tabular-nums; user-select: none; }
+.rd-print { display: block; margin-top: var(--space-3); }
+.print-part { display: grid; gap: var(--space-1); margin-block: var(--space-3); }
+.rr-go { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.rr-goline { width: 6em; }
+
+/* Print (PLAYS-DESIGN §2.17): 72 columns in a monospaced face, one element per sheet; only paper shows it. */
+#print-sheet { display: none; }
+@media print {
+  @page { margin: 0.7in 0.75in; }
+  body.printing > :not(#print-sheet) { display: none !important; }
+  body.printing { background: #fff; display: block; height: auto; overflow: visible; }
+  body.printing #print-sheet { display: block; }
+  #print-sheet .pp { margin: 0; white-space: pre; font: 11pt/14pt "Courier New", Courier, monospace; color: #000; break-after: page; }
+  #print-sheet .pp:last-child { break-after: auto; }
+}

@@ -1157,6 +1157,7 @@ device. Audit frames: `build/qa/duo-audit/` (local).
       Hide My Lines hides a hidden line's. The notebook lists inked lines (picture, speaker, first words). Scroll
       draws none, like the typed marks. Export: `ink[]` (docs/EXPORT.md). DEBUG doors `APP_READER_INK=1`,
       `APP_READER_INK_FINGER=1` (a finger draws) and `APP_READER_INK_DEMO=1` (three stored strokes).
+- **§4.15b Print and line numbers** (PLAYS-DESIGN §2.17, §2.7 rule 11a). The Text settings have **Line Numbers** (a toggle). **Print** is a menu (Whole Script, My Part, One Part) in the reader's toolbar (inside More on a compact width), on a play's page, and on an own script's page; it opens the system print panel.
 
 - **§4.12 An ear drama** (`apple/Shared/PlaysScreens.swift`,
   `StudioViews.swift`; PLAYS-DESIGN §2, Decision 067). The play's
