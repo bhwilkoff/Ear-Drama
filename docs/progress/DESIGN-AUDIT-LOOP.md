@@ -395,3 +395,5 @@ Read by the main session: atv, gtv, iphone, pixel, web. Not yet seen: iPad, Duo,
 - F13 Web parts: Sound and Stage directions both get an "S" initial avatar.
 - F14 Google TV episode facts end in a stray separator ("57 min ·").
 - F15 Web studio panel: Record looks disabled before the microphone check.
+
+**Owner ruling, 2026-12-26: Home direction A.** Live radio leads; the last episode is one row under it. Build Spec 2's layout once `fix/cutoffs` and `fix/history-art` are in (they share files).
