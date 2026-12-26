@@ -1,7 +1,7 @@
 name: Apple phone frames
 
-# This branch only: the studio on a simulated iPhone Duo, for when the real one cannot be reached
-# (2026-12-26). GitHub's Mac only: a simulator never runs on the owner's computer.
+# This branch only: the studio's side pane on a simulated iPad, for when the open iPhone Duo cannot be
+# reached (2026-12-26; a simulated Duo would not unfold). GitHub's Mac only: a simulator never runs on the owner's computer.
 on:
   push:
     branches: ['frames/**']
@@ -14,46 +14,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  frames:
+  pane:
     runs-on: xcode-27
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
       - uses: bhwilkoff/UniversalAppTemplate/.github/actions/select-xcode@main
-      - name: Build for the Duo simulator
+      - name: Run the studio pane test on an iPad
         run: |
           set -o pipefail
           command -v xcodegen >/dev/null || brew install xcodegen
           xcodegen generate
-          xcodebuild -version
-          ID=$(xcrun simctl create duo "iPhone Duo")
-          echo "SIM=$ID" >> "$GITHUB_ENV"
-          xcodebuild build -project EarDrama.xcodeproj -scheme EarDrama -configuration Debug \
-            -destination "id=$ID" -derivedDataPath build/duo CODE_SIGNING_ALLOWED=NO -quiet
-          xcrun simctl bootstatus "$ID" -b
-          xcrun simctl install "$ID" build/duo/Build/Products/Debug-iphonesimulator/EarDrama.app
-          xcrun simctl io "$ID" enumerate | tee "$RUNNER_TEMP/displays.txt"
-      - name: Capture both screens
+          ID=$(xcrun simctl create pane "iPad Pro 13-inch (M5)")
+          xcodebuild test -project EarDrama.xcodeproj -scheme EarDramaUITests -destination "id=$ID" \
+            -only-testing:EarDramaUITests/StudioPaneUITests -resultBundlePath build/pane.xcresult \
+            CODE_SIGNING_ALLOWED=NO | tee "$RUNNER_TEMP/test.log" | grep -E "error:|Test Case|TEST " 
+      - name: Export the screenshots
+        if: ${{ !cancelled() }}
         run: |
-          out="$RUNNER_TEMP/frames"; mkdir -p "$out"; cp "$RUNNER_TEMP/displays.txt" "$out/"
-          # The simulated Duo has two screens (the first run listed them): 1 is the outer, 3 the inner.
-          both() { for d in 1 3; do xcrun simctl io "$SIM" screenshot --display="$d" "$out/$1-screen$d.png"; done; }
-          run() {
-            env SIMCTL_CHILD_APP_MUTE=1 SIMCTL_CHILD_APP_SKIP_ONBOARD=1 SIMCTL_CHILD_APP_SCRATCH=1 \
-              SIMCTL_CHILD_APP_STUDIO_STUB=1 SIMCTL_CHILD_APP_DOOR_SECONDS=900 \
-              SIMCTL_CHILD_APP_READER=gut-53388 SIMCTL_CHILD_APP_READER_PART=role:NORA \
-              SIMCTL_CHILD_APP_READER_STUDIO=1 xcrun simctl launch --terminate-running-process "$SIM" app.eardrama
-            sleep "$1"
-          }
-          run 150; both first
-          # Unfold: the outer screen off, so the app is on the inner one.
-          xcrun simctl io "$SIM" screenConfig --display=3 power on
-          xcrun simctl io "$SIM" screenConfig --display=1 power off
-          run 60; both second
+          mkdir -p "$RUNNER_TEMP/frames"
+          xcrun xcresulttool export attachments --path build/pane.xcresult --output-path "$RUNNER_TEMP/frames"
       - name: Upload frames
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: duo-frames
+          name: pane-frames
           path: ${{ runner.temp }}/frames/*
           if-no-files-found: error
