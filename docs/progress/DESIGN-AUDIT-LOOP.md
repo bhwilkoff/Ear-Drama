@@ -159,6 +159,11 @@ Not testable by an agent: folding by hand during a take. Say so in the report.
 
 ## Spec 2: what you have started takes one row on Home
 
+**Owner, 2026-12-26 (replaces the three options below):** "None of these ideas make sense. You should be using a
+design skill to design the Home Screen. You should always be able to get to what you have listened to previously
+within your play history, but at most you should surface only one or two on the Home Screen."
+So: design the whole Home screen, show it as pictures, and build after the owner has seen it.
+
 Owner: *"The continue portion of my Home Screen has 9 items and it doesn't make sense to have to scroll past them for
 the real content."*
 
@@ -283,3 +288,44 @@ a phone and one row of 3 from 700.
 
 None of these needs the owner. Items 1, 3, 4, 5, and 6 go in the same Apple change as spec 1; check Android and the web
 for 1, 3, and 5.
+
+## Seen in the captures (1.3.28)
+
+- **Apple TV Home** (`atv/home-continue`): the Continue cards are clipped along the bottom ("57 min left" cut
+  through, empty space below), and the third card is cut mid-title at the right edge. Owner saw it, 2026-12-26.
+- **Apple TV Home**: Resume sits under the live broadcast's title, so it reads as resuming that show.
+- Audit rule for every frame: read all four edges for cut text and controls before judging anything else.
+- **Apple TV Home hero, serious** (owner, 2026-12-26): no inner margin. The words start on the panel's left edge,
+  Resume's left end is sliced flat, and the dial sits flush on the right edge. Fix in 1.3.29 with the cut cards.
+  Unconfirmed cause, check first: `TenFoot_tvOS.swift` ~line 137 gives the hero's board a -200 pt horizontal
+  bleed, so it is meant to reach the screen's edges; something around it appears to clip at the content's
+  width, which would also explain the sliced Resume and possibly the clipped Continue row.
+
+## Findings from the 2026-12-26 frames (1.3.28)
+
+Read by the main session: atv, gtv, iphone, pixel, web. Not yet seen: iPad, Duo, Mac, class board, Android studio.
+
+### Broken (fix in 1.3.29)
+- F1 Google TV search says "The catalog could not be read" (`gtv/search-typed`, debug build, after a launch
+  door into search). Reproduce first.
+- F2 Google TV Now Playing opens scrolled: the art and episode title are off screen; "Up next" is an empty column.
+- F3 Web Now Playing: the Speed, Sleep, Levels, Together row is cut off at the bottom (375 and 1440).
+- F4 Apple TV clips content in a band above the bottom edge on Home, Search, Plays, Library, and Stations
+  (one cause, likely); Home's hero has no inner margin and slices Resume.
+- F5 iPhone first screens hide the primary button under the tab bar: series Play and Follow, episode Play,
+  Record's Try a Line, the play page's lower row. Heads are too tall (art fills the screen).
+
+### Wrong or confusing
+- F6 Home (owner): surface one or two started items; design the whole screen (spec 2).
+- F7 Studio on the open Duo (owner; spec 1, building).
+- F8 iPhone and Apple TV draw an "FN" placeholder for First Nighter where web and Android have its photo.
+- F9 Titles truncate: iPhone Now Playing and episode bar, Apple TV Now Playing.
+- F10 Google TV Home: Resume's Play sits outside its focus ring, and the ring cuts through the word "Resume".
+- F11 Android Resume card shows upload-style text ("Guest - James Wallace, Leon Henderson"); iPhone's
+  "Resume" heading is indented past the page title.
+
+### Polish
+- F12 Web play page: Record this, Read, Print, Read together are three button styles.
+- F13 Web parts: Sound and Stage directions both get an "S" initial avatar.
+- F14 Google TV episode facts end in a stray separator ("57 min ·").
+- F15 Web studio panel: Record looks disabled before the microphone check.
