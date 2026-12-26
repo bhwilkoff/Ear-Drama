@@ -295,3 +295,5 @@ for 1, 3, and 5.
   through, empty space below), and the third card is cut mid-title at the right edge. Owner saw it, 2026-12-26.
 - **Apple TV Home**: Resume sits under the live broadcast's title, so it reads as resuming that show.
 - Audit rule for every frame: read all four edges for cut text and controls before judging anything else.
+- **Apple TV Home hero, serious** (owner, 2026-12-26): no inner margin. The words start on the panel's left edge,
+  Resume's left end is sliced flat, and the dial sits flush on the right edge. Fix in 1.3.29 with the cut cards.
