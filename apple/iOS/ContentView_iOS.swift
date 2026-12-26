@@ -10,6 +10,7 @@ import SwiftUI
 struct ContentView_iOS: View {
     @Environment(AppStore.self) private var store
     @Environment(PlaysLibrary.self) private var plays
+    @State private var pageHeight: CGFloat = .infinity
 
     var body: some View {
         @Bindable var store = store
@@ -28,6 +29,8 @@ struct ContentView_iOS: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
+        .environment(\.pageHeight, pageHeight)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height + $0.safeAreaInsets.top + $0.safeAreaInsets.bottom } action: { pageHeight = $0 }
         .modifier(PlayerAccessory())
         .modifier(HapticFeedback_iOS())
         .modifier(PlayerPresenter())

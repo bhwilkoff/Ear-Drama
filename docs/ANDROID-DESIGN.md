@@ -1358,6 +1358,9 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   a fold, an unfold or a rotation changes the layout and never dismisses the
   player. Not built here, said in PARITY: reordering by drag in place, and the
   live lineup while listening live (the engine has no lineup to read).
+  *Amended* (audit F2, 2026-12-26): **on a TV** the picture and the episode's words stand beside the controls in one
+  scrolling column, so both are on the first screen; Up next is the button under the controls, never a pane; and the page
+  scrolls only as far as the focused control needs, so opening never lands scrolled past the picture.
 - **§5.4 The player's numbers are DECISIONS 062's** (`PlayerNumbers`):
   the sleep fade is 10 s, speeds are 0.75, 1, 1.25, 1.5, and 2, progress
   saves every 5 s and on pause, and resuming after an interruption (audio

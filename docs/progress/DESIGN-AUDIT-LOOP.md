@@ -315,6 +315,10 @@ Read by the main session: atv, gtv, iphone, pixel, web. Not yet seen: iPad, Duo,
 - F5 iPhone first screens hide the primary button under the tab bar: series Play and Follow, episode Play,
   Record's Try a Line, the play page's lower row. Heads are too tall (art fills the screen).
 
+Fixed 2026-12-26 (fix/cutoffs), each seen on the device or browser: F1 (a cancelled query was drawn as a failure),
+F2, F3 (`tools/web_fit_nowplaying.py` gates the first screen), F4 (the tab root clipped to its safe area), F5. Not
+seen: the TV player's D-pad walk; the Apple TV header row clip while an episode is loaded; iPad and Duo.
+
 ### Wrong or confusing
 - F6 Home (owner): surface one or two started items; design the whole screen (spec 2).
 - F7 Studio on the open Duo (owner; spec 1, building).

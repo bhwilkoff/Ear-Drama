@@ -16,6 +16,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bedtime
@@ -239,14 +243,13 @@ fun PlayerSheet(
         val captionCues = rememberTranscriptCues(if (LocalIsTelevision.current) captionUrl else null)
         val captionStore = remember { context.getSharedPreferences("player", android.content.Context.MODE_PRIVATE) }
         var captions by remember { mutableStateOf(captionStore.getBoolean("captions", false)) }
-        val controls: @Composable () -> Unit = {
-        val playPause = remember { FocusRequester() }
+        val tv = LocalIsTelevision.current
+        val head: @Composable () -> Unit = {
         Column(
             Modifier.fillMaxWidth().padding(horizontal = Spacing.S4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             // The top row (RADIOS-DESIGN §8.1, ANDROID-DESIGN §5.3): the transcript, Radio and Share, never player verbs.
-            val tv = LocalIsTelevision.current
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 if ((hasTranscript as? Loadable.Ready)?.value == true) {
                     IconButton(onClick = { onOpenTranscript(episode.id) }, modifier = Modifier.tvFocusMark(CircleShape)) {
@@ -291,6 +294,14 @@ fun PlayerSheet(
                 val facts = (broadcast as? Loadable.Ready)?.value
                 EventLine(listOf(airDate, airDate?.let { hourET(facts?.airTime) }, episode.network, facts?.let { backer(it.sponsor, it.sustaining) }))
             }
+        }
+        }
+        val transport: @Composable () -> Unit = {
+        val playPause = remember { FocusRequester() }
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = Spacing.S4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             val live = LocalAppContainer.current.live
             val liveDay by live.day.collectAsState()
             val liveStation by live.station.collectAsState()
@@ -356,7 +367,7 @@ fun PlayerSheet(
             ) {
                 QueueToggle(episode.id, folded = false)
             }
-            if (now.upNext.isNotEmpty() && !wide) {
+            if (now.upNext.isNotEmpty() && (!wide || tv)) {
                 var queueOpen by remember { mutableStateOf(false) }
                 TextButton(onClick = { queueOpen = true }, modifier = Modifier.tvFocusMark()) {
                     Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = null)
@@ -383,7 +394,9 @@ fun PlayerSheet(
                 }
             }
         }
+        }
         // D3-9: under the controls, each hidden when it has nothing.
+        val people: @Composable () -> Unit = {
         NowPlayingPeople(
             episode,
             onOpenPerson = onOpenPerson,
@@ -392,7 +405,23 @@ fun PlayerSheet(
             modifier = Modifier.padding(bottom = Spacing.S4.dp),
         )
         }
-        if (wide) {
+        val controls: @Composable () -> Unit = { head(); transport(); people() }
+        if (tv && wide) {
+            // §5.3: a TV's screen is short and wide, so the picture and its facts stand beside the controls and Play
+            // is on the first screen with them; Up next is a button, never an empty column. A TV's usual scroll puts
+            // the focused control 30 percent down, which pushed the picture off the top: here it moves only as far
+            // as the focused control needs.
+            @OptIn(ExperimentalFoundationApi::class)
+            CompositionLocalProvider(LocalBringIntoViewSpec provides object : BringIntoViewSpec {}) {
+                Column(Modifier.fillMaxWidth().navigationBarsPadding().verticalScroll(playerScroll)) {
+                    Row(Modifier.fillMaxWidth()) {
+                        Box(Modifier.weight(1f)) { head() }
+                        Box(Modifier.weight(1f)) { transport() }
+                    }
+                    people()
+                }
+            }
+        } else if (wide) {
             Row(Modifier.fillMaxWidth().navigationBarsPadding()) {
                 Column(Modifier.weight(1f).verticalScroll(playerScroll)) { controls() }
                 VerticalDivider()

@@ -842,6 +842,13 @@ button.rx-ctl { border-radius: 10px; cursor: pointer; }
 .lib-radio-choices { display: grid; gap: var(--space-1); margin: 0 0 var(--space-3); padding: 0 0 0 calc(20px + var(--space-2)); border: 0; }
 .lib-radio-choices label { display: flex; align-items: center; gap: var(--space-2); min-height: var(--tap); }
 .np-meta { margin: 0; text-align: left; }
+/* A short window (a small phone, a laptop): closer gaps before the picture gives up any more height (§6.4a). */
+@media (max-height: 740px) {
+  .now-playing:not(.radio-mode) .np-inner { gap: var(--space-1); padding-top: var(--space-2); }
+  .now-playing:not(.radio-mode) .np-top { margin-bottom: 0; }
+  .now-playing:not(.radio-mode) .seek { margin-top: var(--space-1); }
+  .now-playing:not(.radio-mode) .np-controls { margin: var(--space-1) 0; }
+}
 .np-series { color: var(--color-link); text-decoration: none; }
 .mini-window { flex: none; width: 40px; height: 40px; margin-right: var(--space-2); }
 .mini-window > .g-window { width: 40px; height: 40px; }

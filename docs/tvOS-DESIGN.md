@@ -475,7 +475,7 @@ The only shapes; a new one needs a new rule.
   the shell shows the content and Now Playing is the player. While an
   episode is loaded, every tab's root screen is headed by one Now
   Playing button (`NowPlayingEntry_tvOS`: the word, the title, and the
-  series), its own focus section, one press up from the first row. It is a row of its own above the root, which is clipped below it, so a scrolled page's chips never slide under it. It
+  series), its own focus section, one press up from the first row. It is a row of its own above the root, which is clipped at its top edge only, so a scrolled page's chips never slide under it. **Nothing else is clipped** (audit F4, 2026-12-26): shelves run to the screen's edges, a focused control's lift is whole, and Home's board is edge to edge as §3.0 says. With no row and no offline line, not even the top is clipped. It
   opens Now Playing on the episode as it is, never replaying it. Pushed
   screens do not carry it: Menu returns to the root, where it is. (A
   sidebar footer would hold it in one place, but

@@ -101,7 +101,12 @@ fun <T> rememberCatalogQuery(
         val db = container.catalog.awaitDb()
         value = if (db == null) Loadable.NoCatalog else try {
             Loadable.Ready(query(db)).also { ready -> memo?.let { ScreenMemo.put(it, ready) } }
-        } catch (_: Throwable) {
+        } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+            // A restarted query (new keys, new catalog) is not a failed one: caught, it drew the error over the next.
+            throw e
+        } catch (e: Throwable) {
+            // The screen only says the catalog could not be read; the cause is in logcat.
+            android.util.Log.w("EarDrama", "catalog query failed (version $dbVersion, $memo)", e)
             Loadable.Failed
         }
     }

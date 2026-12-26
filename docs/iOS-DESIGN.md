@@ -425,7 +425,9 @@ device. Audit frames: `build/qa/duo-audit/` (local).
     role name in `.caption.weight(.semibold)` over its said words, three lines
     at most, a 3 pt rule in the part's hue; verse keeps its lines,
     `OpeningSpeech.verse`; `PlayScript.opening(n:)`, else the
-    index row's `opening`); then one row that never wraps: **Try a Line**
+    index row's `opening`); then, on iPhone and iPad above the page
+    (audit F5, 2026-12-26: under four speeches it stood below the fold)
+    and on the Mac under it, one row that never wraps: **Try a Line**
     (`.borderedProminent` in ink, `mic`: the reader's Record path for the
     answering voice, the second speaker of the opening, else the second part,
     opening the studio on that part's first line with its cue underlined),
@@ -539,6 +541,11 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   **Recordings** disclosure (the default copy chosen inside). `series.gallery` draws as one row of whole, ungraded pictures at
   160 pt only from two evidenced pictures (`ItemLead.gallery`), each captioned with its credit or its source's site, linked.
   The board is one `Layout`, measured from its proposal, so it is the same height wherever it is drawn. Built in Round 3 V7.
+  **The primary action is on a phone's first screen, above the tab bar** (audit F5, 2026-12-26): under 560 pt the window is at
+  most the screen's height less 580 pt (never under 150 pt; 70 pt less while the mini player stands), keeping its shape and
+  centered (`ItemLead.headCap`). *Replaced:* the window as tall as the picture's own cap, which on an iPhone 12 put Play,
+  Follow and Record This under the tab bar. Today's Scene draws its row of buttons above the opening for the same reason
+  (§4.1).
 - **§4.3 A series page** carries Follow / Following as the toolbar's
   primary action (the web's verb and words; a plus, then a checkmark once
   followed), with the selection haptic on change. It writes

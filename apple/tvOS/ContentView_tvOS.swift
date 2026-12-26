@@ -74,9 +74,31 @@ struct ContentView_tvOS: View {
             VStack(spacing: 0) {
                 OfflineLine()
                 NowPlayingEntry_tvOS()
-                root().clipped()
+                root().modifier(ClipUnderHeader_tvOS())
             }
                 .routeDestinations_tvOS()
+        }
+    }
+}
+
+/// Scrolled content never slides under the Now Playing row or the offline line (tvOS-DESIGN §5.4). With neither there
+/// is nothing to slide under, and the page is never cut anywhere else: a root that clipped to its safe area sliced
+/// every shelf 60 pt above the bottom edge and the focused button at the margin (audit F4, 2026-12-26).
+private struct ClipUnderHeader_tvOS: ViewModifier {
+    @Environment(AudioPlayer.self) private var player
+    @Environment(CatalogStore.self) private var catalog
+
+    func body(content: Content) -> some View {
+        content.clipShape(OpenBelow(headed: player.item != nil || !catalog.isOnline))
+    }
+
+    private nonisolated struct OpenBelow: Shape {
+        let headed: Bool
+        /// Past every screen edge; the top only while nothing heads the page.
+        func path(in rect: CGRect) -> Path {
+            let far: CGFloat = 1000
+            let top = headed ? 0 : far
+            return Path(CGRect(x: rect.minX - far, y: rect.minY - top, width: rect.width + 2 * far, height: rect.height + top + far))
         }
     }
 }

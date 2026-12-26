@@ -3808,6 +3808,20 @@
       under the header) or beside a band at the right (side), whichever draws the set larger; stacked on a tie or when
       the band's contents do not fit its height. Under 240 px faded, or in forced colors, the picture returns (rule 7);
       under 240 px with the chrome shown, the set steps out until the chrome fades. */
+  /** Now Playing's first screen ends with the options row (WEB-DESIGN §6.4a): the picture gives up the height the
+      rest needs, so the row is never cut at the fold, whatever the title's lines or the window. Under 120 px it
+      stops shrinking and the dialog scrolls. */
+  function artFit() {
+    if (!np.open || np.classList.contains('radio-mode')) return;
+    const win = np.querySelector('#np-art .np-window');
+    if (!win) return;
+    win.style.width = '';
+    const row = np.querySelector('.np-options').getBoundingClientRect();
+    const box = np.getBoundingClientRect();
+    const over = Math.ceil(row.bottom + np.scrollTop - (box.top + np.clientTop + np.clientHeight));
+    const { width, height } = win.getBoundingClientRect();
+    if (over > 0 && height) win.style.width = `${Math.max(120, Math.floor(width * (height - over) / height))}px`;
+  }
   function radioRoom() { return [document.documentElement.clientWidth || window.innerWidth, window.innerHeight]; }
   function radioFit() {
     if (!radioSet.view) return;
@@ -3905,6 +3919,11 @@
     try { const p = f.call(on ? np : document); if (p && p.catch) p.catch(() => {}); } catch { /* refused without a tap */ }
   }
   window.addEventListener('resize', radioFit);
+  window.addEventListener('resize', artFit);
+  if (window.ResizeObserver) {
+    const fitter = new ResizeObserver(() => requestAnimationFrame(artFit));
+    for (const id of ['np-art', 'np-title', 'np-status', 'np-meta', 'np-cc']) fitter.observe($(id));
+  }
   new MutationObserver(() => { if (radioSet.view) { radioMount(radioSet.id); radioPaint('state'); } })
     .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   for (const q of ['(prefers-color-scheme: dark)', '(prefers-contrast: more)', '(prefers-reduced-motion: reduce)']) {
@@ -3988,6 +4007,7 @@
   $('mini-open').addEventListener('click', () => {
     np.showModal();
     radioFit();
+    artFit();
     if (radioSet.mode) { radioFullscreen(true); const c = radioChrome(); if (c) c.start(); }
     radioPaint('state');
   });

@@ -262,8 +262,14 @@ struct TodaysSceneCard: View {
     private var boardCard: some View {
         VStack(alignment: .leading, spacing: Spacing.s3) {
             head(ink: ink)
+            #if os(iOS)
+            // Try a Line stands on a phone's first screen (§4.1): the opening it reads follows the buttons.
+            buttons.environment(\.actionBoard, .some(PlayScript.boardGenre))
+            if !opening.isEmpty { page }
+            #else
             if !opening.isEmpty { page }
             buttons.environment(\.actionBoard, .some(PlayScript.boardGenre))
+            #endif
             if let error {
                 Label(error, systemImage: "exclamationmark.triangle").font(TypeRamp.caption).foregroundStyle(ink)
             }

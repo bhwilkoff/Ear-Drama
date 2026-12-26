@@ -7,6 +7,11 @@ import SwiftUI
 // same board as Home's On the air: the window at tier L across the board's top on a phone and a 320 pt column beside the
 // words from 560 pt, the words in the same order, then the strip. A picture keeps its own shape.
 
+extension EnvironmentValues {
+    /// The window's full height on an iPhone or iPad, set at the root; what a page head's height cap is measured from.
+    @Entry var pageHeight: CGFloat = .infinity
+}
+
 struct ItemHeadBoard: View {
     var kicker: AnyView? = nil
     let name: String
@@ -29,6 +34,11 @@ struct ItemHeadBoard: View {
     var customWindow: ((CGFloat) -> AnyView)? = nil
     @State private var failed = false
     @State private var loaded = false
+    @Environment(\.pageHeight) private var pageHeight
+    @Environment(AudioPlayer.self) private var player: AudioPlayer?
+
+    /// The mini player stands over the tab bar while something is loaded, so the head gives up its height too.
+    private var cap: CGFloat { ItemLead.headCap(screenHeight: pageHeight - (player?.item == nil ? 0 : 70)) }
 
     private var shown: Artwork? { failed ? nil : ItemLead.shown(art) }
     private var hasMark: Bool { cast != nil || first != nil || last != nil || !(years ?? []).isEmpty }
@@ -36,7 +46,7 @@ struct ItemHeadBoard: View {
     var body: some View {
         let ink = Color.onBoard(genre)
         VStack(alignment: .leading, spacing: Spacing.s2) {
-            ItemHeadLayout(art: customWindow == nil ? shown : nil) {
+            ItemHeadLayout(art: customWindow == nil ? shown : nil, maxHeight: cap) {
                 window
                 words(ink)
                 if hasMark { mark }
@@ -119,6 +129,7 @@ struct ItemHeadBoard: View {
 /// strip. Measured from the proposal in one pass, so the board is the same height whenever it is drawn.
 private struct ItemHeadLayout: Layout {
     let art: Artwork?
+    let maxHeight: CGFloat
 
     private struct Frame {
         let window: CGSize
@@ -130,7 +141,7 @@ private struct ItemHeadLayout: Layout {
     }
 
     private func frame(_ width: CGFloat, _ subviews: Subviews) -> (Frame, CGFloat) {
-        let win = ItemLead.window(art: art, width: width)
+        let win = ItemLead.window(art: art, width: width, maxHeight: maxHeight)
         let beside = width >= ItemLead.besideFrom
         let pad = beside ? Spacing.s6 : Spacing.s4
         let sideBySide = beside && !win.plate
