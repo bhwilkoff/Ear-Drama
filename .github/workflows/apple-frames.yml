@@ -1,10 +1,8 @@
 name: Apple phone frames
 
-# Screens of an iPhone-sized simulator, for when no real iPhone can be read (2026-12-26: a Screen Time limit
-# covered the bench phone). GitHub's Mac only: a simulator never runs on the owner's computer.
-# Push the commit to a branch named frames/<anything>, or run by hand; the frames are the run's artifact.
+# This branch only: the studio's side pane and Home's Resume row on a simulated iPad, each seen red and then green.
+# GitHub's Mac only: a simulator never runs on the owner's computer.
 on:
-  workflow_dispatch:
   push:
     branches: ['frames/**']
 
@@ -16,47 +14,46 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  frames:
-    runs-on: xcode-27  # GitHub's image with the current Xcode; 26.6 on macos-26 crashes compiling SoundStudioViews
-    timeout-minutes: 45
+  pane:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      TESTS: -only-testing:EarDramaUITests/StudioPaneUITests -only-testing:EarDramaUITests/HomeResumeUITests
     steps:
       - uses: actions/checkout@v5
       - uses: bhwilkoff/UniversalAppTemplate/.github/actions/select-xcode@main
-      - name: Build for the simulator
+      - name: Project and iPad
         run: |
-          set -o pipefail
           command -v xcodegen >/dev/null || brew install xcodegen
           xcodegen generate
-          # iPhone 16e has the iPhone 12's 390 x 844 points.
-          ID=$(xcrun simctl create frames "iPhone 16e")
-          echo "SIM=$ID" >> "$GITHUB_ENV"
-          xcodebuild build -project EarDrama.xcodeproj -scheme EarDrama -configuration Debug \
-            -destination "id=$ID" -derivedDataPath build/frames CODE_SIGNING_ALLOWED=NO -quiet
-          xcrun simctl bootstatus "$ID" -b
-          xcrun simctl install "$ID" build/frames/Build/Products/Debug-iphonesimulator/EarDrama.app
-      - name: Capture
+          echo "ID=$(xcrun simctl create pane "iPad Pro 13-inch (M5)")" >> "$GITHUB_ENV"
+      - name: Both tests must fail on a broken build
         run: |
-          out="$RUNNER_TEMP/frames"; mkdir -p "$out"
-          shot() {  # name seconds DOOR=value...
-            local name=$1 wait=$2; shift 2
-            local env=(SIMCTL_CHILD_APP_MUTE=1 SIMCTL_CHILD_APP_SKIP_ONBOARD=1)
-            for kv in "$@"; do env+=("SIMCTL_CHILD_$kv"); done
-            env "${env[@]}" xcrun simctl launch --terminate-running-process "$SIM" app.eardrama
-            sleep "$wait"
-            xcrun simctl io "$SIM" screenshot "$out/$name.png"
-          }
-          # The first launch downloads the catalog. Playing once gives Home its Resume card.
-          shot first 120
-          shot playing 120 'APP_START_ITEM=suspense|1948-11-18' APP_AUTOPLAY=1
-          shot home 25 APP_START_TAB=home
-          shot series 25 APP_START_ITEM=suspense
-          shot record 25 APP_START_TAB=record
-          shot reader 30 APP_READER=gut-844
-          shot crowd 30 APP_READER=gut-76960 APP_READER_PART=role:ALL APP_READER_STUDIO=1 APP_STUDIO_STUB=1 APP_STUDIO_PHASE=takes
+          sed -i '' '/struct PaneColumn/,/^}/ s/^ *\.padding(\.horizontal, Spacing\.s4)$//' apple/Shared/StudioViews.swift
+          sed -i '' 's/tv || width >= twoFrom ? 2 : 1/tv || width >= twoFrom ? 3 : 1/' apple/Core/Player/HomeStarted.swift
+          git diff --stat
+          rc=0
+          xcodebuild test -project EarDrama.xcodeproj -scheme EarDramaUITests -destination "id=$ID" $TESTS \
+            -resultBundlePath build/red.xcresult CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/red.log" 2>&1 || rc=$?
+          grep -E "error:|Test Case|TEST " "$RUNNER_TEMP/red.log" || true
+          test "$rc" -ne 0
+          grep -q "stands off" "$RUNNER_TEMP/red.log"
+          grep -q "cards in the row" "$RUNNER_TEMP/red.log"
+          git checkout -- apple/Shared/StudioViews.swift apple/Core/Player/HomeStarted.swift
+      - name: Both tests pass as written
+        run: |
+          set -o pipefail
+          xcodebuild test -project EarDrama.xcodeproj -scheme EarDramaUITests -destination "id=$ID" $TESTS \
+            -resultBundlePath build/pane.xcresult CODE_SIGNING_ALLOWED=NO | tee "$RUNNER_TEMP/test.log" | grep -E "error:|Test Case|TEST "
+      - name: Export the screenshots
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/frames"
+          xcrun xcresulttool export attachments --path build/pane.xcresult --output-path "$RUNNER_TEMP/frames"
       - name: Upload frames
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: phone-frames
-          path: ${{ runner.temp }}/frames/*.png
+          name: pane-frames
+          path: ${{ runner.temp }}/frames/*
           if-no-files-found: error
