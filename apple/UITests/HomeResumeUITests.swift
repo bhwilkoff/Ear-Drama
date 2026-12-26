@@ -6,7 +6,7 @@ final class HomeResumeUITests: DeviceTestCase {
     // MEASURES (design): with nine half heard, a phone shows one Resume card (a wide screen two) and History,
     // wholly above the tab bar, and no Continue list
     // IF RED (2): hold the merge; old listening comes back above everything new
-    // SEEN RED: apple/Core/Player/HomeStarted.swift: `tv || width >= twoFrom ? 2 : 1` -> `3`
+    // SEEN RED: apple/Core/Player/HomeStarted.swift: `tv || width >= twoFrom ? 2 : 1` -> `? 2 : 2` (iPhone 12)
     func testNineStartedShowOneRow() throws {
         let app = launch(["APP_START_TAB": "home", "APP_STARTED_COUNT": "9"])
         XCTAssertTrue(app.buttons["all-stations"].waitForExistence(timeout: 40), "Home's hero")

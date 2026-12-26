@@ -482,7 +482,9 @@ struct FlowLayout: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let placed = arrange(width: bounds.width, subviews: subviews)
+        // The bounds come back rounded to pixels; without the half point the last item of a line that fit when
+        // measured wraps here, over whatever stands below (Home's event line, seen on iPhone 12).
+        let placed = arrange(width: bounds.width + 0.5, subviews: subviews)
         for (subview, frame) in zip(subviews, placed.frames) {
             subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
         }
