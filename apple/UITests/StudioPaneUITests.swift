@@ -16,11 +16,11 @@ final class StudioPaneUITests: DeviceTestCase {
         let panel = app.descendants(matching: .any).matching(identifier: "studio-panel").firstMatch
         XCTAssertTrue(panel.waitForExistence(timeout: 40), "the studio pane")
         shot(app, "studio-pane")
-        // The cell is as wide as the pane; what a person sees is the card's content, 16 (the pane) and 8 (the card) in.
-        let start = panel.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Start' OR label BEGINSWITH 'Check'")).firstMatch
-        XCTAssertTrue(start.waitForExistence(timeout: 10), "the first card's button")
-        XCTAssertGreaterThanOrEqual(start.frame.minX - panel.frame.minX, 16, "the card stands off the script's side")
-        XCTAssertGreaterThanOrEqual(panel.frame.maxX - start.frame.maxX, 16, "and off the screen's edge")
+        // The panel's identifier lands on its children, so its frame is no edge to measure from. The pane runs to the
+        // screen's trailing edge, and a card's button stands 16 (the pane) and 8 (the card) in from it.
+        let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Start Recording' OR label BEGINSWITH 'Check'")).firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 10), "the first card's button")
+        XCTAssertGreaterThanOrEqual(app.windows.firstMatch.frame.maxX - button.frame.maxX, 24, "the card stands off the screen's edge")
         XCTAssertTrue(app.navigationBars.buttons["Close"].exists, "the reader keeps its toolbar")
         XCTAssertTrue(app.navigationBars.descendants(matching: .any).matching(identifier: "reader-hide").firstMatch.exists,
                       "Hide My Lines is a toolbar button")
