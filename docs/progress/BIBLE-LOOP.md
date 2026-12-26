@@ -833,3 +833,21 @@ Every screen B1 to B14, B12, B17, B18, and B20 changed was reviewed with the des
 Fixed in 1.3.24. Still open: the reader shows Gutenberg's raw `--`; Android casting edges are
 16 against 32 dp; the drama page's "View on archive.org" is muted beside blue links.
 Not seen: any of these screens on iPhone, iPad, Mac, Apple TV, Android, or Android TV.
+
+## Device pass, 2026-12-25 (1.3.25 found, 1.3.26 fixed)
+
+Seen on a Pixel 8a, an iPhone 12, the bedroom Apple TV, and the Google TV, all muted.
+
+Fixed in 1.3.26 and seen fixed on the Pixel: Home's buttons stand above the tab bar; a portrait with no
+recorded face is centered; repeat recordings show their times; the reader's Print menu opens under its
+button; a part's printed sides render with cues and page numbers.
+
+Not yet seen on a device:
+- iPhone 12: everything in 1.3.26 (a Screen Time limit covered the app from 10:46 PM).
+- B21 **Add a voice** (the Pixel's guest limit blocks a new recording); **Everyone** needs the Worker deployed.
+- B25 opening a history row (needs a catalog published with run counts).
+
+Open:
+- Google TV, debug build: a cold open of Suspense draws at about 10 s and fills at about 30 s. Time a release
+  build against the TV's 2-second rule before changing anything.
+- "Anne Morrison" and "Ann Morrison" stay two people: no alias evidence meets the rule.
