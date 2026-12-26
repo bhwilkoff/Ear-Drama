@@ -272,7 +272,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
   run gives `sustaining` and no sponsor; an episode titled "The Audition" gets no kind.
 - **Platforms:** data for all. **Owner ruling:** no.
 
-**B12. A broadcast was a night. M. After B11 publishes.** *State: built, 1.3.22*
+**B12. A broadcast was a night. M. After B11 publishes.** *State: merged, 1.3.22*
 - **A person notices:** "Tuesday, May 25, 1943 · 8:00 PM ET · CBS · Sustaining." A show's page has
   **Broadcast history**, one row per run.
 - **Craft:** C16, [history §1.4](../bible/01-history.md#14-who-paid-sponsored-and-sustaining).
@@ -353,7 +353,7 @@ for this plan: defects marked **confirmed** were seen in the code, and B2 by run
   fails on today's "On the Air."
 - **Platforms:** store listings. **Owner ruling:** the owner approves the words, as always.
 
-**B17. New to the public domain. M. On or after January 1, 2027.** *State: shelf built, absent until January 2027; the harvest and Dixon wait for the date*
+**B17. New to the public domain. M. On or after January 1, 2027.** *State: built, 1.3.23; not seen on a device*
 - **A person notices:** each January, Record has a shelf of plays that entered the public domain that year.
 - **Craft:** BIBLE §5: the rights line "moves every 1 January."
 - **Build:** harvest 1931 stage and radio plays through the existing gate (`script_rights.py`). The shelf
@@ -423,7 +423,7 @@ quoted above hold here too. Batches are ranked by what a person would notice.
 
 ### The batches, in order
 
-**B18. A finished ear drama keeps its sound. Confirmed defect. L.** *State: built 2026-12-25, waiting on the Worker's migration and deploy; not played on a device*
+**B18. A finished ear drama keeps its sound. Confirmed defect. L.** *State: built, 1.3.23; not seen on a device*
 - **A person notices:** a published ear drama plays with the storm, the door, and the music its maker
   placed. Today it is voices only, one line file after another, on every platform. The publish sheet says
   "Your own sounds stay on this device. The published play leaves them out," as if the others go. None do.
@@ -470,7 +470,7 @@ quoted above hold here too. Batches are ranked by what a person would notice.
   a gap keeps the last line; a seek back moves it; a second version gives none.
 - **Platforms:** web, iPhone, iPad, Mac, Android phone, Apple TV, Android TV, web TV. **Owner ruling:** no.
 
-**B20. The night, in order. M.** *State: built 2026-12-25 (not yet seen on a device)*
+**B20. The night, in order. M.** *State: built, 1.3.23; not seen on a device*
 - **A person notices:** an episode shows its evening as a schedule: "7:00 PM Newly Discovered Casebook of
   Sherlock Holmes," "8:30 PM Fred Allen," this episode marked in its place. A shared link reads "Sunday,
   November 7, 1948, 8:30 PM ET, NBC."
