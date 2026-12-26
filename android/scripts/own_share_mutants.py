@@ -97,8 +97,10 @@ def run(batch):
             p = ROOT / f
             files.setdefault(f, p.read_text())
             p.write_text(p.read_text().replace(a, b, 1))
-        cmd = ["nice", "-n", "15", "./gradlew", "--max-workers=2", ":app:testDebugUnitTest"] + [x for s in SUITES for x in ("--tests", f"*{s}*")]
-        subprocess.run(cmd, cwd=ROOT / "android", stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+        cmd = [sys.executable, str(ROOT / "tools/devlease.py"), "build", "--", "./gradlew", "--max-workers=2", ":app:testDebugUnitTest"] + [x for s in SUITES for x in ("--tests", f"*{s}*")]
+        done = subprocess.run(cmd, cwd=ROOT / "android", stdout=subprocess.DEVNULL)
+        if done.returncode in (75, 77):     # never ran, or was stopped: the results on disk are stale
+            sys.exit(done.returncode)
         failed = failures()
     finally:
         for f, text in files.items():

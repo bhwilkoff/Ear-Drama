@@ -13,18 +13,12 @@
 #   --unit                            (android) also run :app:testDebugUnitTest
 #
 # Exit: 0 passed, 1 a check failed, 2 usage, 3 the resource guard refused (run it in the cloud instead).
-# One local build at a time across every agent (a lock in the git common dir). Never kills a process.
-# Thresholds are env-overridable for a measurement run: LC_MAX_LOAD, LC_MIN_FREE_PCT, LC_MIN_DISK_GB.
+# A build runs through `tools/devlease.py build --`: the one build slot for this Mac, its limits, and
+# its size are all kept there. LC_WAIT_SECS (600) is how long to wait, LC_MINUTES (45) how long to run.
 cd "$(dirname "$0")/.." || exit 2
 ROOT="$(pwd)"
-MAX_LOAD="${LC_MAX_LOAD:-8}"
-MIN_FREE_PCT="${LC_MIN_FREE_PCT:-20}"
-MIN_DISK_GB="${LC_MIN_DISK_GB:-15}"
 WAIT_SECS="${LC_WAIT_SECS:-600}"
-COMMON="$(cd "$(git rev-parse --git-common-dir)" && pwd)"
-LOCK="$COMMON/localcheck.lock"
 SCRATCH="${LC_SCRATCH:-$ROOT/build/localcheck}"
-HAVE_LOCK=0
 SAMPLER_PID=""
 
 load1()    { sysctl -n vm.loadavg | tr -d '{}' | awk '{print $1}'; }
@@ -38,39 +32,9 @@ cloud_for() { case "$1" in apple) echo "gh workflow run apple-build.yml (its pul
 
 refuse() { echo "localcheck: REFUSED ($1)"; echo "localcheck: run it in the cloud instead: $(cloud_for "$2")"; exit 3; }
 
-guard() { # $1 = subcommand platform, $2 = "owned" when we hold the lock
-  local plat="$1" l f d
-  l="$(load1)"; f="$(free_pct)"; d="$(disk_gb)"
-  awk -v l="$l" -v m="$MAX_LOAD" 'BEGIN{exit !(l>m)}' && refuse "load average $l is over $MAX_LOAD" "$plat"
-  awk -v f="$f" -v m="$MIN_FREE_PCT" 'BEGIN{exit !(f<m)}' && refuse "free memory $f% is under $MIN_FREE_PCT%" "$plat"
-  awk -v d="$d" -v m="$MIN_DISK_GB" 'BEGIN{exit !(d<m)}' && refuse "free disk $d GB is under $MIN_DISK_GB GB" "$plat"
-  if [ "$plat" = apple ]; then
-    [ "$(count_proc '(^|/)xcodebuild( |$)')" -gt 0 ] && refuse "another xcodebuild is running" "$plat"
-  fi
-  if [ "$plat" = android ]; then
-    [ "$(count_proc 'gradle-wrapper\.jar|GradleWrapperMain')" -gt 0 ] && refuse "another gradle build is running" "$plat"
-  fi
-}
-
-release() {
-  [ -n "$SAMPLER_PID" ] && kill "$SAMPLER_PID" 2>/dev/null
-  if [ "$HAVE_LOCK" = 1 ]; then rm -rf "$LOCK"; HAVE_LOCK=0; fi
-}
+release() { [ -n "$SAMPLER_PID" ] && kill "$SAMPLER_PID" 2>/dev/null; }
 trap release EXIT
 trap 'exit 130' INT TERM
-
-take_lock() {
-  local waited=0 holder
-  while ! mkdir "$LOCK" 2>/dev/null; do
-    holder="$(cat "$LOCK/pid" 2>/dev/null)"
-    if [ -n "$holder" ] && ! kill -0 "$holder" 2>/dev/null; then echo "localcheck: clearing a stale lock (pid $holder is gone)"; rm -rf "$LOCK"; continue; fi
-    [ "$waited" -ge "$WAIT_SECS" ] && refuse "another local build (pid $holder: $(cat "$LOCK/what" 2>/dev/null)) held the lock for $WAIT_SECS s" "$1"
-    [ $((waited % 60)) = 0 ] && echo "localcheck: waiting for the one-at-a-time lock held by pid $holder ($(cat "$LOCK/what" 2>/dev/null)), ${waited}s of ${WAIT_SECS}s"
-    sleep 10; waited=$((waited + 10))
-  done
-  HAVE_LOCK=1
-  echo $$ > "$LOCK/pid"; echo "$1 in $ROOT" > "$LOCK/what"
-}
 
 # Peak load, lowest free memory, and the largest resident total of our own process tree, sampled every 3 s.
 start_sampler() {
@@ -166,7 +130,7 @@ run_apple() {
     case "$p" in ios) dest='generic/platform=iOS';; macos) dest='generic/platform=macOS';; tvos) dest='generic/platform=tvOS';; *) echo "unknown platform $p"; return 2;; esac
     echo "-- xcodebuild build $dest (no signing, no simulator)"
     local t0=$SECONDS
-    xcodebuild build -project EarDrama.xcodeproj -scheme EarDrama -destination "$dest" -derivedDataPath "$dd" -jobs 4 \
+    xcodebuild build -project EarDrama.xcodeproj -scheme EarDrama -destination "$dest" -derivedDataPath "$dd" -jobs "${MAC_BUILD_JOBS:-2}" \
       CODE_SIGNING_ALLOWED=NO > "$SCRATCH/build-$p.log" 2>&1
     local brc=$?
     grep -E "error:|warning:|BUILD (SUCCEEDED|FAILED)" "$SCRATCH/build-$p.log" | sort -u | tail -40
@@ -176,7 +140,7 @@ run_apple() {
   if [ "$tests" = 1 ]; then
     echo "-- xcodebuild test, macOS host, every unit test, as apple-plays-check.yml does (no simulator)"
     local t0=$SECONDS
-    xcodebuild test -project EarDrama.xcodeproj -scheme EarDrama -destination 'platform=macOS' -derivedDataPath "$dd" \
+    xcodebuild test -project EarDrama.xcodeproj -scheme EarDrama -destination 'platform=macOS' -derivedDataPath "$dd" -jobs "${MAC_BUILD_JOBS:-2}" \
       -test-timeouts-enabled YES -default-test-execution-time-allowance 120 CODE_SIGNING_ALLOWED=NO > "$SCRATCH/test.log" 2>&1
     local trc=$?
     grep -E "error:|✘|TEST (SUCCEEDED|FAILED)" "$SCRATCH/test.log" | grep -v -E "CoreData|XPC|linkd|Connection" | sort -u | tail -30
@@ -199,7 +163,7 @@ run_android() {
   fi
   # --no-daemon so it never joins (or kills) the owner's Android Studio daemon; the heap sizes are the repo's own
   # (android/gradle.properties): capping them lower ran the Kotlin compiler out of memory (measured 2026-12-20).
-  local flags=(--no-daemon --max-workers="${LC_GRADLE_WORKERS:-2}")
+  local flags=(--no-daemon --max-workers="${LC_GRADLE_WORKERS:-${MAC_BUILD_JOBS:-2}}")
   local tasks=(:app:compileDebugKotlin :app:lintRelease); [ "$unit" = 1 ] && tasks+=(:app:testDebugUnitTest)
   local t0=$SECONDS
   ( cd android && ./gradlew "${tasks[@]}" "${flags[@]}" ) > "$SCRATCH/gradle.log" 2>&1
@@ -211,6 +175,7 @@ run_android() {
 
 # ---------------------------------------------------------------- driver
 usage() { sed -n 2,17p "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+ARGS=("$@")
 cmd="$1"; shift
 PLATS=""; TESTS=0; UNIT=0
 while [ $# -gt 0 ]; do
@@ -234,11 +199,16 @@ fi
 mkdir -p "$SCRATCH"
 heavy="$(echo "$todo" | tr ' ' '\n' | grep -E '^(apple|android)$' | head -1)"
 overall=0
+if [ -n "$heavy" ] && [ -z "$LC_IN_SLOT" ]; then
+  # Run this script again inside the slot, so the builds below are sized and nothing else builds beside them.
+  LC_IN_SLOT=1 python3 tools/devlease.py build --wait "$WAIT_SECS" --minutes "${LC_MINUTES:-45}" -- bash tools/localcheck.sh "${ARGS[@]}"
+  rc=$?
+  [ $rc = 75 ] && refuse "this Mac has no room for a build" "$heavy"
+  [ $rc = 77 ] && echo "localcheck: FAILED (stopped at the time limit)" && exit 1
+  exit $rc
+fi
 if [ -n "$heavy" ]; then
   echo "localcheck: resources before"; stats
-  guard "$heavy"
-  take_lock "$todo"
-  guard "$heavy"
   T_ALL=$SECONDS
   start_sampler
 fi
