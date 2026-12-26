@@ -674,6 +674,24 @@ three modes) is unchanged in what the engine does; this section is where it happ
 10. **Nothing new is stored.** Takes, the chosen map and the production record are
     §6's; device voices stay live and unstored (§5); take upload and publish rules are Decisions
     072 and 073's, unchanged. The reader's position and marks stay the reader's.
+11a. **A crowd is several voices** (bible B21; walla is performed, sound §1.5).
+    - **A group part** is a speaking part whose name, lowercased, punctuation read as spaces and a
+      leading "the" dropped: starts with "all" or "both"; or is "everyone", "everybody", "omnes",
+      "crowd", "mob", "chorus", "company", or "together"; or has no "of" and ends in a plural group
+      word ("soldiers", "citizens", "voices", "people" and the rest of the list). One list, one
+      function per stack, held to `catalog/tests/golden/group_parts.json`. "ALL" and "BOTH" are;
+      "ALLAN" and "FIRST SOLDIER" are not.
+    - **Add a voice** stands under the status row when the current line is a group part's, is mine,
+      holds a chosen take, and no run, cue, or microphone is on. It records the line again (cue and
+      microphone as Record), and the new voice is laid on the chosen take: up to six times, so seven
+      voices, after which the button is absent. Beside it, from two voices up: "{n} voices" and
+      **Remove last voice** (no confirmation; Add a voice puts one back).
+    - **One take.** The voices are summed from their starts and, where the sum's peak passes -1 dBFS,
+      scaled down to it (no limiter, no normalizing). The sum is written as one take with a new id
+      that replaces the one it was built on as the line's chosen take, so the mix, sharing, consent,
+      publishing, and one file a line do not change. Each voice's own file stays on this device only,
+      and goes when the take is deleted. A voice that hears a device voice flags the take (rule 3).
+    - A cancelled cue or a microphone that hears nothing changes nothing.
 11. **A fold or a resize never stops a take** (Decision 080; owner 2026-11-16, Q4: *"Keep
     recording"*). Closing an iPhone Duo, folding an Android foldable, or resizing a window during a
     take changes the layout only: the take, a run and a cue go on, the compact dock (the script and
@@ -2322,6 +2340,7 @@ Rules (the protocol's, `worker/src/read-protocol.js`, held on every stack by
 |---|---|---|
 | **Leader** | the teacher, the director, whoever opened the read; or a seat the teacher hands it to | moves the cursor, sets the mode, calls **Again**, locks joining, ends the read, hands the lead on and takes it back |
 | **Sound** | one reader at a time who takes it (table read and rehearse; bible B22) | presses the scene's sound pads, the shared screen plays them, **Stop** fades them (rule below) |
+| **Everyone** | not a person: a group part (§2.9 rule 11a) the leader marks in Table read or Rehearse | every reader's page treats its lines as theirs (§12.3) |
 | **Reader** | everyone else on their own device | follows the lit line, reads their own lines; in Record, records only their own |
 | **Screen** | an Apple TV, a Google TV, a projector's browser (`/read/CODE?screen`), a Mac window, an Android tablet | shows the page large: the current line, one before and two after, speaker names in part hues, the room code and how many are here; reads open parts aloud only when the leader turns on **Read open parts**, and only between takes. Never leads, holds no part, records nothing |
 
@@ -2357,6 +2376,16 @@ student. Among adults the reader present longest takes the lead after 2 minutes 
    cannot fetch a pad plays nothing and says nothing (the holder's pads still press).
 
 ### §12.3 The four modes
+
+0. **Everyone** (bible B21; R3c §4.3). In the reading's **Parts** sheet the leader turns
+   **Everyone** on for a group part (§2.9 rule 11a; the app never marks a part by itself). While the
+   room reads or rehearses, the part's lines are every reader's: lit and tinted as their own,
+   counted in "Next: you, in {n} lines", hidden by Hide my lines, and held by no one, so no screen
+   reads them as an open part. In Record **the receiving device** (§12.10 item 3) records each one
+   when the cursor reaches it, and the others wait. A claim or a casting stays and returns when
+   Everyone is turned off. It cannot be changed while the room records. Where a part is Everyone, the
+   Parts sheet says **Everyone** in place of Take. A class room has the sheet for its leader alone,
+   with group parts only. Built in the room protocol, `read-protocol.js` (`everyone` message).
 
 1. **Table read** (live, nobody records). Each reader's device follows: the page turns to
    the cursor, the current line is lit, the reader's own lines carry the I'm playing tint,

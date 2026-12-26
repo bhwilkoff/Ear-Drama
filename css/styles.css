@@ -1430,6 +1430,7 @@ html.tv .account-row { display: none; }
 .seek:disabled, #np-speed:disabled { opacity: 0.5; }
 html.tv .np-together { display: none; }
 .np-remote[hidden], html.tv .np-remote { display: none; }
+.rr-part-acts { display: flex; align-items: center; gap: var(--space-3); margin-left: auto; }
 .agreed-list .cast-row { justify-content: space-between; align-items: center; }
 
 /* Now Playing's verbs and people (D3-9): queue and Share on one line that never wraps apart; the faces and the
@@ -1954,6 +1955,8 @@ body.reading #main-content { overflow: hidden; }
 /* Without headphones the open line's cue is shown, not played (§4.3 rule 6). */
 .st-shown { display: flex; flex-direction: column; width: 100%; max-width: 30rem; margin: 0 auto; }
 .st-shown-t { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.st-voices { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); width: 100%; max-width: 30rem; margin: 0 auto; }
+.st-voices > .tabular { margin-right: auto; }
 .st-nocue { width: 100%; max-width: 30rem; margin: 0 auto; }
 .st-sec.st-mic { flex-direction: row; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .st-gate > .st-go { flex: none; align-self: stretch; min-height: var(--tap); }

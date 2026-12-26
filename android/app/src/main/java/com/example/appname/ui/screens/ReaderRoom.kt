@@ -1,5 +1,8 @@
 package com.example.appname.ui.screens
 
+import kotlinx.serialization.json.put
+import androidx.compose.material3.Switch
+import com.example.appname.plays.Crowd
 import com.example.appname.ui.RecordButton
 import com.example.appname.ui.PrimaryButton
 import androidx.compose.foundation.background
@@ -147,7 +150,7 @@ internal fun roomFact(snap: ReadSnapshot, ended: String?): String {
     if (next != null) return next
     if (reads == null) return ""
     val seat = if (snap.kind == "class") reads.seat?.let { id -> snap.seats.firstOrNull { it.id == id }?.label } else null
-    val open = if (snap.kind == "class") reads.seat == null else reads.holder == null
+    val open = !reads.everyone && (if (snap.kind == "class") reads.seat == null else reads.holder == null)
     return listOfNotNull(PartID(reads.part).title, seat, if (open) "Open" else null).joinToString(" · ")
 }
 
@@ -291,7 +294,8 @@ internal fun RoomBar(
         }
         if (snap.mode == "record" && isReader) {
             val holdsAny = cast.indices.any { ReadCore.holds(snap.room, cast, snap.meMember, it) }
-            val records = (holdsAny && !receives) || (receives && rec.oneMic)
+            val everyoneMine = cast.indices.any { ReadCore.isEveryone(snap.room, cast[it].second) && ReadCore.holds(snap.room, cast, snap.meMember, it) }
+            val records = (holdsAny && !receives) || (receives && (rec.oneMic || everyoneMine))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 when {
                     // TalkBack speaks through the speaker the microphone hears, so it is told before the microphone opens.
@@ -310,7 +314,7 @@ internal fun RoomBar(
                     }
                     else -> {
                         val reads = snap.readsNow
-                        val held = reads != null && (if (snap.kind == "class") reads.seat != null else reads.holder != null)
+                        val held = reads != null && (reads.everyone || (if (snap.kind == "class") reads.seat != null else reads.holder != null))
                         val mineNow = snap.nextMine?.inLines == 0
                         if (held && !mineNow && snap.cursor !in snap.done) Text("Quiet while others record", style = MaterialTheme.typography.labelMedium)
                     }
@@ -340,7 +344,8 @@ internal fun RoomBar(
                     Text(if (hide) "Show my lines" else "Hide my lines", Modifier.padding(start = Spacing.S1.dp))
                 }
             }
-            if (snap.kind == "adult" && isReader) TextButton(onClick = { parts = true }) { Text("Parts") }
+            // A class's casting is the teacher's; its leader has the sheet for Everyone alone (§12.3 mode 0).
+            if (isReader && (snap.kind == "adult" || (leads && script.roles.any { Crowd.groupPart(it.name) }))) TextButton(onClick = { parts = true }) { Text("Parts") }
             if (snap.kind == "class" && leads && snap.classId != null && snap.productionId != null) {
                 val nav = LocalReadNav.current
                 TextButton(onClick = { nav.openCasting(snap.classId, snap.productionId) }) { Text("Casting") }
@@ -399,16 +404,30 @@ private fun PartsDialog(snap: ReadSnapshot, script: PlayScript, onSend: (JsonObj
         title = { Text("Parts") },
         text = {
             Column(Modifier.fillMaxWidth()) {
-                script.roles.forEach { role ->
+                val leads = snap.you?.leads == true
+                script.roles.filter { snap.kind != "class" || Crowd.groupPart(it.name) }.forEach { role ->
                     val id = PartID.role(role.name).raw
                     val holder = snap.claims[id]
+                    val everyone = ReadCore.isEveryone(snap.room, id)
+                    val marks = leads && snap.mode != "record" && Crowd.groupPart(role.name)
                     ListItem(
                         headlineContent = { Text(role.name) },
                         trailingContent = {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
+                            if (marks) {
+                                Text("Everyone", style = MaterialTheme.typography.labelMedium)
+                                Switch(
+                                    checked = everyone, onCheckedChange = { onSend(buildJsonObject { put("type", "everyone"); put("part", id); put("on", it) }) },
+                                    modifier = Modifier.semantics { contentDescription = "Everyone reads ${role.name}" },
+                                )
+                            }
                             when {
+                                everyone -> if (!marks) Text("Everyone", style = MaterialTheme.typography.labelMedium)
+                                snap.kind == "class" -> Unit
                                 holder != null && holder == snap.you?.id -> TextButton(onClick = { onSend(msg("type" to "release", "part" to id)) }) { Text("Release") }
                                 holder == null -> TextButton(onClick = { onSend(msg("type" to "claim", "part" to id)) }) { Text("Take") }
                                 else -> Text(snap.members.firstOrNull { it.id == holder }?.name ?: "Taken", style = MaterialTheme.typography.labelMedium)
+                            }
                             }
                         },
                     )

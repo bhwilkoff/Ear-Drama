@@ -97,6 +97,9 @@ const ReadRecord = (() => {
       changed();
     }
 
+    /** An Everyone line is the receiving device's to record (§12.3 mode 0). */
+    const everyoneLine = (line) => core.isEveryone(core.roomOf(snap()), partOf(line));
+
     async function record(line, { credit = false } = {}) {
       const base = snap().cursor_gen;
       st.justDid = line;
@@ -130,7 +133,9 @@ const ReadRecord = (() => {
             .catch((err) => { st.lastError = codeOf(err); changed(); });
         }
         const next = core.step(cast, line, 1);
-        if (next && now.cursor === line) session.send({ type: 'cursor', line: next, base: now.cursor_gen }).catch(() => {});
+        // An Everyone line ends as a reader's does, so the room goes on to the next line someone holds.
+        if (core.isEveryone(core.roomOf(now), partOf(line))) session.send({ type: 'line-done', line, base: now.cursor_gen }).catch(() => {});
+        else if (next && now.cursor === line) session.send({ type: 'cursor', line: next, base: now.cursor_gen }).catch(() => {});
       } else {
         st.outbox.push(take.id);
         await saveOutbox();
@@ -252,7 +257,7 @@ const ReadRecord = (() => {
           const part = partOf(s.cursor);
           if (part && plays.isSpeaking(part) && !(s.done || []).includes(s.cursor) && st.justDid !== s.cursor) record(s.cursor, { credit: true });
         } else if (core.shouldRecord(s, cast, st.justDid)) {
-          record(s.cursor);
+          record(s.cursor, { credit: !!(s.you && s.you.receives) && everyoneLine(s.cursor) });
         }
       }
       if (st.outbox.length) flush();

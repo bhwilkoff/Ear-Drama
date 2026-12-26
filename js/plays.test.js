@@ -1767,6 +1767,66 @@ test('a published drama with sound builds the maker\'s mix from the item\'s file
   eq(left.placements.map(x => x.lineID), ['L0001', 'L0002', 'L0005'], 'the removed line is silent');
 });
 
+/* ---- A crowd is several voices (PLAYS-DESIGN §2.9 rule 11a) ---- */
+
+// MEASURES (feature): Add a voice is offered on a part that is several people (ALL, BOTH, TWO SOLDIERS) and on no single person's (ALLAN, FIRST SOLDIER)
+// IF RED (2): hold the merge; a crowd could not be layered, or one person's part could
+// SEEN RED: js/plays-core.js: `if (GROUP_FIRST.includes(words[0])) return true;` -> `if (words[0].startsWith('all')) return true;`
+test('group parts: the golden every platform runs (group_parts.json)', () => {
+  const g = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'catalog', 'tests', 'golden', 'group_parts.json'), 'utf8'));
+  eq([C.GROUP_FIRST, C.GROUP_WHOLE, C.GROUP_LAST], [g.first, g.whole, g.last], 'the lists are the golden\'s');
+  eq(g.cases.filter(c => C.groupPart(c.name) !== c.group).map(c => c.name), [], 'names read wrong');
+});
+
+// MEASURES (feature): voices added to a crowd's line are heard together, never past full scale, the line still has one take, and Remove last voice takes one off
+// IF RED (3): stop the release; a recording would be clipped, lost, or doubled
+// SEEN RED: js/plays-core.js: `out[i] *= ceiling / peak;` -> `out[i] *= 1;`
+test('a crowd: three voices are one take under the ceiling, and come off one at a time', async () => {
+  const script = fixtureScript();
+  for (const l of script.lines) if (l.role === 'DOC') l.role = 'ALL';
+  script.roles = script.roles.map(r => (r.name === 'DOC' ? { ...r, name: 'ALL' } : r));
+  const backend = PlayStore.memoryBackend();
+  const store = PlayStore.open(backend);
+  await store.load();
+  let p = await store.create(script);
+  p = C.take(p, script, 'role:ALL', '');
+  await store.save(p);
+  const room = { speaker: null };
+  const audio = fakeAudio(room, false);
+  const begin = audio.beginCapture;
+  let loud = null;
+  // Every line is shouted at 0.6 of full scale, so two or more summed would pass it.
+  audio.beginCapture = (onChunk) => begin((chunk) => { loud = loud || []; onChunk(Float32Array.from(chunk, x => x * 2)); });
+  const end = audio.endCapture;
+  audio.endCapture = () => { const c = end(); return { ...c, samples: Float32Array.from(c.samples, x => x * 2) }; };
+  const s = RecordingSession.create({ production: p, script, part: 'role:ALL', store, audio, voice: signatureVoice(room), check: answered(), sleep: async () => {} });
+  await s.begin();
+  const id = 'L0005';
+  const takes = () => store.production(p.id).takes.filter(t => t.lineID === id);
+  const peakOf = async (t) => C.samplePeak(C.decodeWav(await store.readTake(p.id, t.file)).samples);
+  const files = async () => (await backend.keys(`${p.id}/takes/`)).map(k => k.split('/').pop()).sort();
+  await s.record(id);
+  const first = takes()[0];
+  await s.addVoice(id);
+  await s.addVoice(id);
+  eq([takes().length, takes()[0].id === store.production(p.id).chosen[id], C.voicesIn(takes()[0]).length], [1, true, 3], 'one take, chosen, of three voices');
+  const summed = await peakOf(takes()[0]);
+  ok(summed <= Math.pow(10, -1 / 20) + 1e-6 && summed > 0.85, `the sum peaks at the ceiling (${summed})`);
+  eq((await files()).length, 4, 'three voices and their sum are on the device');
+  eq(C.voicesIn(takes()[0])[0].file, first.file, 'the first voice is the first take\'s file');
+  const before = C.fingerprint(store.production(p.id));
+  await s.removeVoice(id);
+  eq([takes().length, C.voicesIn(takes()[0]).length, (await files()).length], [1, 2, 3], 'one voice off');
+  ok(C.fingerprint(store.production(p.id)) !== before, 'the mix is made again');
+  await s.removeVoice(id);
+  eq([takes().length, takes()[0].file, takes()[0].layers, await files()], [1, first.file, undefined, [first.file]], 'back to the first take alone');
+  for (let i = 0; i < 9; i++) await s.addVoice(id);
+  eq(C.voicesIn(takes()[0]).length, 7, 'six voices more at most');
+  await store.deleteTake(p.id, takes()[0].id);
+  eq(takes().length, 1, 'the chosen take is never deleted');
+  s.end();
+});
+
 (async () => {
   for (const [name, fn] of results) {
     const before = failures;

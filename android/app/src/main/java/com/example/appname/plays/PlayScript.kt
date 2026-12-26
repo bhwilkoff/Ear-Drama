@@ -17,6 +17,27 @@ import kotlinx.serialization.json.Json
 // summarizes, or fills in a word (§8 rule 2). The model and the file names match
 // apple/Core/Plays, so the two apps read and write the same shapes.
 
+/** Which part names are several people, held to catalog/tests/golden/group_parts.json (PLAYS-DESIGN §2.9 rule 11a). */
+object Crowd {
+    val FIRST = listOf("all", "both")
+    val WHOLE = listOf("everyone", "everybody", "omnes", "crowd", "mob", "chorus", "company", "together")
+    val LAST = listOf(
+        "attendants", "boys", "children", "citizens", "courtiers", "girls", "guards", "guests", "men", "neighbors", "others",
+        "peasants", "people", "sailors", "servants", "soldiers", "townspeople", "villagers", "voices", "women",
+    )
+    /** The first voice and six more. */
+    const val MAX_VOICES = 7
+
+    fun groupPart(name: String): Boolean {
+        var words = name.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
+        if (words.firstOrNull() == "the") words = words.drop(1)
+        val head = words.firstOrNull() ?: return false
+        if (head in FIRST) return true
+        if (words.size == 1 && head in WHOLE) return true
+        return "of" !in words && words.last() in LAST
+    }
+}
+
 /**
  * One part on the cast sheet: a speaking role as the script names it
  * (`role:NAME`), or one of the two parts "like any other" (§2.2), stage
@@ -27,6 +48,8 @@ import kotlinx.serialization.json.Json
 value class PartID(val raw: String) : Comparable<PartID> {
     val roleName: String? get() = if (raw.startsWith(ROLE)) raw.removePrefix(ROLE) else null
     val isSpeaking: Boolean get() = roleName != null
+    /** A part that is several people (PLAYS-DESIGN §2.9 rule 11a). */
+    val isGroup: Boolean get() = roleName?.let(Crowd::groupPart) == true
     val title: String get() = roleName ?: if (this == DIRECTIONS) "Stage directions" else "Sound"
 
     override fun compareTo(other: PartID): Int = raw.compareTo(other.raw)

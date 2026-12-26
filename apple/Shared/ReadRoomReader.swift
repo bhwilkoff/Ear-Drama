@@ -49,6 +49,15 @@ final class RoomReaderModel {
         return !ReadCore.mineIndexes(snap.room, cast: cast, member: snap.meMember).isEmpty
     }
 
+    /// The parts that are several people, the ones a leader may mark Everyone (PLAYS-DESIGN §12.3 mode 0).
+    var groupRoles: [String] { script.roles.map(\.name).filter(Crowd.groupPart) }
+
+    /// Whether a line marked Everyone is this device's to read: a receiving device then has a Record row.
+    var holdsEveryone: Bool {
+        guard let snap = snapshot else { return false }
+        return ReadCore.mineIndexes(snap.room, cast: cast, member: snap.meMember).contains { ReadCore.isEveryone(snap.room, cast[$0].1) }
+    }
+
     func send(_ message: [String: Any]) {
         Task { try? await session.send(message) }
     }
@@ -168,7 +177,8 @@ struct RoomBar: View {
                     .labelStyle(.iconOnly)
                     .accessibilityIdentifier("reader-hide")
             }
-            if snap.kind == "adult" && !room.isScreen && !room.leads {
+            // A class's casting is the teacher's; its leader has the sheet for Everyone alone (§12.3 mode 0).
+            if !room.isScreen && (room.leads ? !room.groupRoles.isEmpty : snap.kind == "adult") {
                 Button("Parts") { room.sheet = .parts }
             }
             Spacer(minLength: 0)
@@ -244,7 +254,7 @@ struct RoomRecordRow: View {
         let on = snap.mode == "record" && snap.you?.role == "reader"
         if on {
             let receives = room.receives
-            let records = (room.holdsAny && !receives) || (receives && recorder.oneMic)
+            let records = (room.holdsAny && !receives) || (receives && (recorder.oneMic || room.holdsEveryone))
             VStack(alignment: .leading, spacing: Spacing.s2) {
                 HStack(spacing: Spacing.s3) {
                     if recorder.recording != nil {
@@ -260,7 +270,7 @@ struct RoomRecordRow: View {
                         } label: { Label("Start Recording", systemImage: "mic.fill") }
                             .buttonStyle(.play(.record))
                             .accessibilityIdentifier("room-start-recording")
-                    } else if let r = snap.readsNow, (snap.kind == "class" ? r.seat != nil : r.holder != nil),
+                    } else if let r = snap.readsNow, r.everyone == true || (snap.kind == "class" ? r.seat != nil : r.holder != nil),
                               snap.nextMine?.in != 0, !snap.done.contains(snap.cursor) {
                         Text("Quiet while others record").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
                     }
@@ -304,16 +314,29 @@ struct RoomRecordRow: View {
 struct RoomPartsSheet: View {
     @Bindable var room: RoomReaderModel
 
+    private var names: [String] { room.snapshot?.kind == "class" ? room.groupRoles : room.script.roles.map(\.name) }
+
     var body: some View {
         NavigationStack {
             List {
-                ForEach(room.script.roles, id: \.name) { role in
-                    let id = PartID.role(role.name).rawValue
+                ForEach(names, id: \.self) { name in
+                    let id = PartID.role(name).rawValue
                     let holder = room.snapshot?.claims[id]
+                    let everyone = room.snapshot.map { ReadCore.isEveryone($0.room, id) } ?? false
+                    let marks = room.leads && room.snapshot?.mode != "record" && Crowd.groupPart(name)
                     HStack {
-                        Text(verbatim: role.name).font(TypeRamp.body)
+                        Text(verbatim: name).font(TypeRamp.body)
                         Spacer()
-                        if holder != nil, holder == room.snapshot?.you?.id {
+                        if marks {
+                            Toggle("Everyone", isOn: Binding(get: { everyone }, set: { room.send(["type": "everyone", "part": id, "on": $0]) }))
+                                .fixedSize()
+                                .accessibilityLabel("Everyone reads \(name)")
+                        }
+                        if everyone {
+                            if !marks { Text("Everyone").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted) }
+                        } else if room.snapshot?.kind == "class" {
+                            EmptyView()
+                        } else if holder != nil, holder == room.snapshot?.you?.id {
                             Button("Release") { room.send(["type": "release", "part": id]) }
                         } else if holder == nil {
                             Button("Take") { room.send(["type": "claim", "part": id]) }

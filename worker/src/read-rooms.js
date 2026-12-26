@@ -82,6 +82,7 @@ const STATUS = {
   sound_holder_only: 403,
   no_screen: 409,
   not_while_recording: 409,
+  not_a_group_part: 409,
   no_such_pair: 404,
   pair_expired: 410,
   bad_name: 422,

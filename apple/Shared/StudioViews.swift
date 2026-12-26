@@ -394,6 +394,7 @@ struct StudioControls: View {
                     .accessibilityIdentifier("studio-mode")
                 }
                 StudioStatus(model: model, compact: compact)
+                StudioVoices(model: model)
                 StudioTransport(model: model)
             } else {
                 StudioGate(model: model)
@@ -407,6 +408,40 @@ struct StudioControls: View {
             if whole { AccessibilityNotification.Announcement("\(model.part.title) recorded").post() }
         }
         .task { await model.openDoor(player: player) }
+    }
+}
+
+/// A crowd is several voices (PLAYS-DESIGN §2.9 rule 11a): under the status row on a group part's recorded line.
+private struct StudioVoices: View {
+    let model: StudioModel
+
+    private var atRest: Bool {
+        switch model.session.phase {
+        case .idle, .review: model.session.run == nil
+        default: false
+        }
+    }
+
+    var body: some View {
+        if atRest, let line = model.studio.current, let take = model.session.production.chosenTake(for: line), take.part.isGroup {
+            let n = take.voices.count
+            HStack(spacing: Spacing.s2) {
+                if n > 1 { Text(verbatim: "\(n) voices").font(TypeRamp.tabular).foregroundStyle(Color.brandTextMuted) }
+                Spacer(minLength: 0)
+                if n < Crowd.maxVoices {
+                    Button { Task { await model.session.addVoice(line) } } label: { Text("Add a Voice") }
+                        .buttonStyle(.play(.way))
+                        .fixedSize()
+                        .accessibilityIdentifier("studio-add-voice")
+                }
+                if n > 1 {
+                    Button { model.session.removeVoice(line) } label: { Text("Remove Last Voice") }
+                        .buttonStyle(.play(.way))
+                        .fixedSize()
+                        .accessibilityIdentifier("studio-remove-voice")
+                }
+            }
+        }
     }
 }
 
@@ -991,6 +1026,7 @@ private struct TakeRow: View {
                 Text(verbatim: "Take \(number)").font(TypeRamp.bodyStrong)
                 HStack(spacing: Spacing.s1) {
                     Text(verbatim: String(format: "%.1f s", take.seconds)).font(TypeRamp.tabular)
+                    if take.layers != nil { Text(verbatim: "\(take.voices.count) voices") }
                     if take.bleed {
                         Label("Re-take", systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.semanticWarning)
                     }

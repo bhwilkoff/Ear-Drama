@@ -1,5 +1,7 @@
 package com.example.appname.plays
 
+import java.io.File
+import kotlin.math.pow
 import android.content.Context
 import androidx.core.content.edit
 import java.util.UUID
@@ -7,6 +9,16 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+
+/** The voices summed from their starts, scaled down only where the sum's peak passes the -1 dBFS ceiling. */
+fun sumVoices(voices: List<FloatArray>): FloatArray {
+    val out = FloatArray(voices.maxOfOrNull { it.size } ?: 0)
+    for (v in voices) for (i in v.indices) out[i] += v[i]
+    val peak = BS1770.samplePeak(out)
+    val ceiling = 10.0.pow(MixTimeline.PEAK_CEILING / 20).toFloat()
+    if (peak > ceiling) for (i in out.indices) out[i] *= ceiling / peak
+    return out
+}
 
 /**
  * One performer recording one part (PLAYS-DESIGN §2.3-2.4) in one of the three modes of owner
@@ -191,7 +203,7 @@ class RecordingSession(
     }
 
     /** Opens the microphone on a line until it ends (or Stop), and keeps the line window as a new take; null when nothing was kept. */
-    private suspend fun listenAndKeep(lineID: String, heard: Map<String, String>, credit: PartID = part, kind: Take.Capture? = null, cue: String? = null): Take? {
+    private suspend fun listenAndKeep(lineID: String, heard: Map<String, String>, credit: PartID = part, kind: Take.Capture? = null, cue: String? = null, onto: Take? = null): Take? {
         announce()
         if (!started) return null
         val cueHeard = aloud
@@ -228,7 +240,7 @@ class RecordingSession(
         return try {
             store.takeWrite(_production.value.id) {
                 val file = store.writeTake(kept, _production.value, lineID)
-                val take = Take(
+                var take = Take(
                     id = UUID.randomUUID().toString().uppercase(),
                     lineID = lineID,
                     part = credit,
@@ -243,8 +255,21 @@ class RecordingSession(
                     bleed = bleed,
                     cue = cue,
                 )
+                if (onto != null) {
+                    // Another voice laid on the line's take (§2.9 rule 11a): the sum is the take, each voice's file stays.
+                    take = summed(
+                        onto.voices + TakeLayer(file, bleed),
+                        take.copy(part = onto.part, heard = onto.heard + take.heard, cue = onto.cue,
+                            capture = if (onto.capture == Take.Capture.Room) Take.Capture.Room else take.capture),
+                        kept.samples,
+                    )
+                }
+                val made = take
                 // A performed cue is the slot's take: kept, never a line's chosen take (B32 §3.1 item 6).
-                if (cue != null) mutate { it.copy(takes = it.takes + take, listenedThrough = false) } else mutate { it.add(take) }
+                if (cue != null) mutate { it.copy(takes = it.takes + made, listenedThrough = false) }
+                else if (onto != null) mutate { it.replace(onto.id, made) }
+                else mutate { it.add(made) }
+                if (onto?.layers != null) store.removeTakeFiles(_production.value.id, setOf(onto.file))
                 lastTakeBleed = bleed
                 // A performed cue may be soft on purpose (§4.7 rule 8).
                 if (take.part != PartID.SOUND && salvaged == null) {
@@ -281,6 +306,64 @@ class RecordingSession(
         val take = listenAndKeep(lineID, LinkedHashMap(), PartID.SOUND, null, slotID)
         if (started && _phase.value !is Phase.Failed) phaseNow = Phase.Idle
         return take
+    }
+
+    // ---- A crowd is several voices (PLAYS-DESIGN §2.9 rule 11a) ----
+
+    /** [voices] as one take on [base]: written as a new file, or the one voice left, under [base]'s fields. */
+    private fun summed(voices: List<TakeLayer>, base: Take, last: FloatArray? = null): Take {
+        val id = _production.value.id
+        val arrays = voices.mapIndexed { i, v ->
+            if (last != null && i == voices.lastIndex) last else TakeAudio.read(File(store.takesFolder(id), v.file)).first
+        }
+        val mix = if (voices.size > 1) sumVoices(arrays) else arrays[0]
+        val file = if (voices.size > 1) store.writeTake(MicrophoneCapture(mix, base.sampleRate), _production.value, base.lineID) else voices[0].file
+        return base.copy(
+            file = file, frames = mix.size, peak = BS1770.samplePeak(mix), bleed = voices.any { it.bleed },
+            loudness = BS1770.integratedLoudness(mix, base.sampleRate), layers = voices.takeIf { it.size > 1 },
+        )
+    }
+
+    /** The line's chosen take when a voice may be laid on it or taken off: a group part's, with the studio at rest. */
+    private fun crowdTake(lineID: String): Take? {
+        if (!started || isBusy || _run.value != null) return null
+        return _production.value.chosen[lineID]?.let { _production.value.take(it) }?.takeIf { it.part.isGroup }
+    }
+
+    /**
+     * Add a voice: the line recorded again, as [record] does it, and laid on the chosen take. A cancelled cue or a silent
+     * microphone changes nothing.
+     */
+    suspend fun addVoice(lineID: String) {
+        val onto = crowdTake(lineID) ?: return
+        if (onto.voices.size >= Crowd.MAX_VOICES || heldElsewhere()) return
+        val heard = LinkedHashMap<String, String>()
+        heldStandIns = ArrayList()
+        val token = ++cueToken
+        playCues(Relay.cueLines(lineID, script, false), heard) { started && token == cueToken }
+        if (!started) return
+        if (token != cueToken) {
+            heldStandIns = ArrayList()
+            phaseNow = Phase.Idle
+            return
+        }
+        listenAndKeep(lineID, heard, onto = onto)
+        if (started && _phase.value !is Phase.Failed) phaseNow = Phase.Idle
+    }
+
+    /** Remove last voice: the take as it was before that voice, and the voice's file gone. */
+    fun removeVoice(lineID: String) {
+        val onto = crowdTake(lineID) ?: return
+        val layers = onto.layers ?: return
+        try {
+            store.takeWrite(_production.value.id) {
+                val take = summed(layers.dropLast(1), onto.copy(id = UUID.randomUUID().toString().uppercase(), created = ReferenceDate.now()))
+                mutate { it.replace(onto.id, take) }
+                store.removeTakeFiles(_production.value.id, setOf(onto.file, layers.last().file))
+            }
+        } catch (e: Exception) {
+            phaseNow = Phase.Failed(e.message ?: "The take could not be saved.")
+        }
     }
 
     /** Remembers a take the run made, with the take its line had before, for Discard the run. */
