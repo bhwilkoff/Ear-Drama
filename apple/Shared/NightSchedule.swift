@@ -72,6 +72,8 @@ struct NightSchedule: View {
             Button("All of that night") { all = true }
                 .buttonStyle(.borderless)
                 .font(TypeRamp.caption)
+                .frame(minHeight: 44)
+                .contentShape(.rect)
                 .accessibilityIdentifier("that-night-all")
         }
     }
@@ -82,16 +84,17 @@ struct NightSchedule: View {
             visual: hour(row).map { .hour($0, genre: row.seriesGenre) }
                 ?? .window(row.seriesWindowArt, name: row.seriesName, genre: row.seriesGenre),
             title: row.seriesName,
-            sub: [row.title == nil ? nil : row.displayTitle, row.network],
-            length: row.durationText,
+            // The length joins the event line, where every other row of the night has it beside its Play.
+            sub: [row.title == nil ? nil : row.displayTitle, row.network] + (here ? [row.durationText] : []),
+            length: here ? nil : row.durationText,
             playLabel: "Play \(row.displayTitle)",
             onPlay: here ? nil : { PlayEpisodeAction(catalog: catalog, player: player, store: store)(row.id) },
             onOpen: here ? nil : open.map { open in { open(.episode(row.id)) } })
         if here {
             grammar
-                .padding(.leading, Spacing.s2)
-                .background(Color.brandSurfaceAlt)
-                .overlay(alignment: .leading) { Color.brandText.frame(width: 4) }
+                // The fill and its bar reach into the margin, so the hour stays in line with the hours around it.
+                .background { Color.brandSurfaceAlt.padding(.horizontal, -Spacing.s2) }
+                .overlay(alignment: .leading) { Color.brandText.frame(width: 4).offset(x: -Spacing.s2) }
                 .accessibilityElement(children: .combine)
                 .accessibilityValue("This episode")
                 .accessibilityIdentifier("that-night-this")

@@ -435,6 +435,10 @@ object SoundCore {
     fun rowFace(title: String, detail: String, ms: Double, number: Int, hidden: Boolean): Face =
         if (hidden) Face("Sound $number", clock(ms)) else Face(title, detail)
 
+    /** A pack sound's name when its pack is not here: its id in words ("Rain steady"), never the id. */
+    fun nameFromId(id: String?): String =
+        id.orEmpty().replace(Regex("-\\d+$"), "").replace('-', ' ').trim().replaceFirstChar { it.uppercase(Locale.US) }.ifEmpty { "Sound" }
+
     /** Every library sound's number while names are hidden: the pack's by category, then Mine; "p:{cue}" / "o:{own}". */
     fun hiddenOrder(cues: List<PackCue>, categories: List<Category>, own: List<String>): Map<String, Int> =
         (categories.flatMap { cat -> cues.filter { it.category == cat.id }.map { "p:${it.id}" } } + own.map { "o:$it" })

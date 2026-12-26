@@ -227,11 +227,11 @@ class SoundResolver(private val own: OwnSounds, private val pack: SoundCore.Pack
 
     fun samples(x: MixTimeline.SoundPlacement): FloatArray? = hold(x.src)?.samples
 
-    /** The name a person gave a sound, or a pack title, for a sound this device lacks (the mix names a cue by its id otherwise). */
+    /** The name a person gave a sound, or a pack title, for a sound this device lacks. */
     fun nameOf(production: Production, soundID: String): String {
         val x = production.sound?.slots.orEmpty().flatMap { it.sounds }.firstOrNull { it.id == soundID } ?: return soundID
         val k = key(x.src) ?: return soundID
         hold(x.src)
-        return titles[k] ?: x.src.cue.orEmpty()
+        return titles[k] ?: SoundCore.nameFromId(x.src.cue)
     }
 }

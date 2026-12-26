@@ -126,11 +126,26 @@ QUIET = ["--use-mock-keychain", "--password-store=basic", "--disable-background-
 LAUNCH_DEADLINE_S = 90.0
 
 
+def _stop(signum, frame):
+    raise SystemExit(128 + signum)
+
+
+def _close_on_stop():
+    """A stopped script (a timeout, a stopped task) still runs its cleanup. Chrome has its own
+    process group, so without this it outlives the script, as four did on 2026-12-25."""
+    if threading.current_thread() is not threading.main_thread():
+        return
+    for sig in (signal.SIGTERM, signal.SIGHUP):
+        if signal.getsignal(sig) == signal.SIG_DFL:
+            signal.signal(sig, _stop)
+
+
 def _launch(profile, deadline_s=LAUNCH_DEADLINE_S):
     """Headless Chrome on a fresh profile, in its own process group (so _kill can wait for every helper
     process, not only the browser). Port 0 lets Chrome pick a free port, so two sweeps never collide on one.
     Ready is Chrome's own announcement on stderr ("DevTools listening on ws://..."), then a page target
     from /json/list; a failure says which stage it reached and when."""
+    _close_on_stop()
     proc = subprocess.Popen(
         [CHROME, *NO_SANDBOX, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--mute-audio", "--autoplay-policy=user-gesture-required",
          "--no-first-run", "--no-default-browser-check", *QUIET,
@@ -138,6 +153,14 @@ def _launch(profile, deadline_s=LAUNCH_DEADLINE_S):
          "--remote-debugging-port=0", f"--user-data-dir={profile}", "about:blank"],
         stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, errors="replace",
         start_new_session=True)
+    try:
+        return _ready(proc, deadline_s)
+    except BaseException:
+        _kill(proc)
+        raise
+
+
+def _ready(proc, deadline_s):
     announced = []
     ready = threading.Event()
 
@@ -155,7 +178,6 @@ def _launch(profile, deadline_s=LAUNCH_DEADLINE_S):
         if proc.poll() is not None:
             raise RuntimeError(f"Chrome exited at launch (rc={proc.returncode})")
         if time.time() - t0 > deadline_s:
-            _kill(proc)
             raise RuntimeError(f"Chrome never announced DevTools in {deadline_s:.0f} s")
     t_ws = time.time() - t0
     port = int(urlsplit(announced[0]).port)
@@ -172,7 +194,6 @@ def _launch(profile, deadline_s=LAUNCH_DEADLINE_S):
         except (OSError, ValueError) as e:
             last = f"{type(e).__name__}: {e}"
         time.sleep(0.1)
-    _kill(proc)
     raise RuntimeError(f"Chrome announced DevTools at {t_ws:.1f} s but listed no page in {deadline_s:.0f} s ({last})")
 
 

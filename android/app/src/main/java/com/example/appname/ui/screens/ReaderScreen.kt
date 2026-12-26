@@ -2774,7 +2774,7 @@ private fun WordMeaning(word: CraftWords.Word, craft: CraftWords, modifier: Modi
         Text(
             craft.citation(word),
             Modifier.clickable(role = Role.Button) { uri.openUri(word.image) }.heightIn(min = 48.dp),
-            style = MaterialTheme.typography.bodySmall, textDecoration = TextDecoration.Underline, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall, textDecoration = TextDecoration.Underline, color = OnAir.colors.link,
         )
     }
 }

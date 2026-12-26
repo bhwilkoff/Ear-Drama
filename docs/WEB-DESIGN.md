@@ -1461,7 +1461,9 @@ web app follows today.
        file** (`<input type="file" accept="audio/*">`, up to 10 minutes and
        50 MB, stored as a 16-bit 48 kHz WAV). Export my data carries them
        (docs/EXPORT.md `ownSounds[]`). A slot whose own sound is not here
-       reads "On another device" and plays nothing.
+       reads "On another device" and plays nothing. A pack sound whose pack is
+       not here is named by its id in words ("Rain steady"), never by the id
+       (every platform, 2026-12-25).
      - **Listening**: Listen through and Listen from here play the cues at
        their anchors live, ducked while a voice entry sounds; a complete play
        renders through `PlaysCore.renderMix` with the duck. A sound the device
@@ -1917,7 +1919,8 @@ web app follows today.
 - **§4.8a The craft page** (`/craft/`, bible B15) is the one site page that teaches. Every sentence
   longer than a heading is quoted, word for word, from `catalog/plays/craft-words.json`, with the
   author, the book, the year, and a link to the page image; the script lines it prints are a cleared
-  library play's. A date row is a date, a name, a source someone opened, and **Hear it** only where the
+  library play's, a sound cue in capitals as the reader sets it
+  (PLAYS-DESIGN §2.7). A date row is a date, a name, a source someone opened, and **Hear it** only where the
   catalog serves that broadcast. The page prints (a button prints the script alone, with a blank
   numbered form). It is linked from `/schools` and the site pages' footers, never from the apps
   (owner 2026-09-26, side doors stay quiet). *Check: `tools/test_craft_page.py`.*
@@ -2561,7 +2564,8 @@ web app follows today.
   **Rehearsal** join each copy's labels, beside "Armed Forces Radio rebroadcast". **Broadcast
   history** follows About on a series page: one disclosure, closed until opened, a row per run
   ("1943 to 1947 · CBS · Thursdays, 8:00 PM ET · Roma Wines"; "Sustaining" where the network paid),
-  absent when the series has none. Now Playing's line is the episode's own: show, date, hour,
+  absent when the series has none. The years stand in a column of their own and the rest hangs beside
+  them, so a long run reads as a timetable (Apple TV sets each row on one line). Now Playing's line is the episode's own: show, date, hour,
   network, sponsor or Sustaining. A catalog without the columns draws none of it. Golden:
   `catalog/tests/golden/broadcast_facts.json` on web, Apple and Android.
 - **§6.4f Stations, Surprise, Search's people and a person's page in direction D (D3-8; owner, 2026-10-30: *"It has to look good and use native design and apis on the given platform. There is no reason to degrade one platform in order to make sure everything is uniform across all platforms."*). All from data, no copy written. **Stations**: each station is a grammar row, led by its show's window (the series' picture, else its star, else the title block of the station's name) with an event line of the series and the episode on now; Listen live stands where Play does. Tonight's slots are grammar rows on the one clock: the window, the series, an event line of the local time, the Eastern time where it differs, and the episode, the length at the right; the slot on the air takes an ink pill, "Now", in place of its length (red is Decision 064's recording and is not used for live; the ink is the token `primary`). A gap keeps its row, states why, and offers no Play. tvOS draws each station as a show tile on its genre's board, its slots as rows. **Surprise**: each pick is a head board under its section heading (an episode on its series' picture and run strip; an evening on its first slot's series, named by its date; a play on the drama board with the cast fingerprint) with one Play (the play's Start an ear drama) below, never beside. tvOS draws the play as a tile that takes no focus: the TV records nothing. **Search**: sections unchanged; a person is a grammar row with the portrait in a round window, else the monogram; a transcript hit keeps its matched line. **A person's page** is a head board (portrait or monogram, name, life years, episodes, shows, and a strip of the person's own years), a rail of show tiles carrying the person's own years and episode count in each (more than one show only), the Oldest first or Newest first control, then their episodes by series as date-block rows whose sub line is the roles. The person's years and strip come from their credited episodes only (`PersonShows` on Apple and Android, `stripOf` here; golden cases on all three). Checked by `tools/web_fit_pages.py`. The monogram checks run on two portrait-less fixture people served through the gate's stub (Mae Wells; Anne Quade, whose Q has a tail), never on whoever the live voices list ranks first: a monogram is centered on its cap height (cap top to baseline), so a tail below the baseline never counts, and the gate also fails a monogram drawn more than 2 % off its place (seen to fail with a 4 px CSS shift).

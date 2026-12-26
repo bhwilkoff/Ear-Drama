@@ -55,7 +55,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -97,6 +99,7 @@ import com.example.appname.ui.formatCount
 import com.example.appname.ui.theme.onBoardColor
 import com.example.appname.ui.partMark
 import com.example.appname.ui.playButtonColors
+import com.example.appname.ui.theme.AppSemantics
 import com.example.appname.ui.theme.OnAir
 import com.example.appname.ui.theme.Spacing
 import com.example.appname.ui.tvFocusMark
@@ -644,6 +647,7 @@ fun DramaScreen(id: String, onBack: () -> Unit, onReadAlong: (FinishedPlay, List
                 var mix by remember(play.id) { mutableStateOf<com.example.appname.plays.PlaysLibrary.DramaMix?>(null) }
                 var mixing by remember(play.id) { mutableStateOf(false) }
                 var note by remember(play.id) { mutableStateOf<String?>(null) }
+                var failed by remember(play.id) { mutableStateOf(false) }
                 val scope = androidx.compose.runtime.rememberCoroutineScope()
                 val online = com.example.appname.ui.LocalOnline.current
                 val mixHeard = mix?.takeIf { now.isPlaying && now.episode?.id == "drama:${play.id}" }?.starts?.lastOrNull { it.first <= now.positionMs }?.second
@@ -656,7 +660,8 @@ fun DramaScreen(id: String, onBack: () -> Unit, onReadAlong: (FinishedPlay, List
                             container.playback.playFile(dramaRow(play, "drama:${play.id}"), url)
                         } else if (!mixing) {
                             mixing = true
-                            note = "Preparing"
+                            failed = false
+                            note = null
                             scope.launch {
                                 try {
                                     val made = mix?.takeIf { it.file.isFile } ?: container.plays.dramaMix(play, sounded)
@@ -666,6 +671,7 @@ fun DramaScreen(id: String, onBack: () -> Unit, onReadAlong: (FinishedPlay, List
                                 } catch (e: CancellationException) {
                                     throw e
                                 } catch (e: Exception) {
+                                    failed = true
                                     note = if (online) "This ear drama could not be played." else OFFLINE_LINE
                                 } finally {
                                     mixing = false
@@ -674,6 +680,8 @@ fun DramaScreen(id: String, onBack: () -> Unit, onReadAlong: (FinishedPlay, List
                         }
                     },
                     note = note,
+                    preparing = mixing,
+                    failed = failed,
                     onPlayLines = { files ->
                         container.playback.playFiles(files.map { dramaRow(play, dramaRowId(play.id, it.seq)) }, files.map { it.url })
                         container.playback.setSpeed(com.example.appname.plays.AlongModel.savedSpeed(dramaPrefs).toFloat())
@@ -699,6 +707,9 @@ fun DramaContent(
     panel: (@Composable () -> Unit)? = null,
     script: com.example.appname.plays.PlayScript? = null,
     note: String? = null,
+    /** The mix is being made: Listen says so where it stands. */
+    preparing: Boolean = false,
+    failed: Boolean = false,
 ) {
     val uri = LocalUriHandler.current
     val named = OpenPlaysView.pageCredits(play.credits).filter { it.name.isNotBlank() }
@@ -735,11 +746,15 @@ fun DramaContent(
                                 else -> Unit
                             }
                         },
-                        enabled = note != "Preparing" && (audio is DramaAudio.Ready || audio is DramaAudio.Lines),
+                        enabled = !preparing && (audio is DramaAudio.Ready || audio is DramaAudio.Lines),
                         colors = playButtonColors(),
                     ) {
-                        Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                        Text("Listen", Modifier.padding(start = Spacing.S2.dp), maxLines = 1)
+                        if (preparing) {
+                            Text("Preparing", Modifier.semantics { liveRegion = LiveRegionMode.Polite }, maxLines = 1)
+                        } else {
+                            Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                            Text("Listen", Modifier.padding(start = Spacing.S2.dp), maxLines = 1)
+                        }
                     }
                     if (onReadAlong != null && !LocalIsTelevision.current) {
                         OutlinedButton(onClick = onReadAlong) {
@@ -754,7 +769,12 @@ fun DramaContent(
         if (panel != null) item(key = "panel") { Box(Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S3.dp)) { panel() } }
         item(key = "audio-line") {
             Column(Modifier.padding(horizontal = Spacing.S4.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S1.dp)) {
-                note?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                note?.let {
+                    Text(
+                        it, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        color = if (failed) AppSemantics.colors.error else Color.Unspecified, style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
                 if (audio is DramaAudio.Deriving) Text("The audio is still being prepared.", style = MaterialTheme.typography.bodyMedium)
                 if (audio is DramaAudio.Failed) Text("The audio could not be found.", style = MaterialTheme.typography.bodyMedium)
                 TextButton(onClick = { uri.openUri(play.archiveUrl) }) { Text("View on archive.org") }

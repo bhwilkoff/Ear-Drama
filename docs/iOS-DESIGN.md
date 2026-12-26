@@ -586,7 +586,8 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   date, hour, network, sponsor or "Sustaining", length; the hour always says **ET**. Audition and
   Rehearsal join each copy's labels in Versions; with one copy, which has no Versions list, the word
   stands as a caption above the rights line. Broadcast history is a `DisclosureGroup` after About on
-  the series page, closed, absent when empty. Now Playing and radio mode read date, hour, network,
+  the series page, closed, absent when empty, each run's years in their own column so the changes read
+  down the edge (2026-12-25). Now Playing and radio mode read date, hour, network,
   sponsor or Sustaining.
 - **§4.5 Search's results** (the words typed, §4.2) are debounced, series first (in the Sort's order, §4.2), then People (§4.13, word-prefix on
   the name, most episodes first, eight), then plays (B31 §3.3, WEB-DESIGN §4.6's plays rule, `PlaySearchSections`:

@@ -513,13 +513,22 @@ private struct StudioStatus: View {
     @ViewBuilder private var act: some View {
         if let line = model.script.lines.first(where: { $0.id == model.studio.current }), let words = ScriptReading.lineAct(line) {
             Text(verbatim: words).font(TypeRamp.bodyStrong).foregroundStyle(Color.brandText)
-                .fixedSize().accessibilityIdentifier("studio-act")
+                .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("studio-act")
         }
     }
 
+    /// The act keeps its own line: beside the meter, a notice or Again it was squeezed out of a phone's row.
     var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            row
+            act
+        }
+        .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+    }
+
+    private var row: some View {
         let session = model.session
-        Group {
+        return Group {
             switch session.phase {
             case .listening:
                 HStack(spacing: Spacing.s3) {
@@ -533,7 +542,6 @@ private struct StudioStatus: View {
                         Text("Recording")
                     }
                     StudioMeter(levels: session.levels)
-                    act
                 }
                 .font(TypeRamp.bodyStrong)
                 .foregroundStyle(StudioPalette.record)
@@ -547,7 +555,6 @@ private struct StudioStatus: View {
                         .font(TypeRamp.bodyStrong)
                         .foregroundStyle(line.flatMap { Color.genre(model.script.partHue($0.part)) } ?? Color.brandText)
                     if deviceVoice { Text("Device voice").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted) }
-                    act
                     Spacer(minLength: 0)
                 }
                 .accessibilityElement(children: .combine)
@@ -566,7 +573,6 @@ private struct StudioStatus: View {
                             .font(TypeRamp.tabular).foregroundStyle(Color.brandTextMuted)
                             .accessibilityIdentifier("studio-place")
                     }
-                    act
                     Spacer(minLength: 0)
                     if session.mode == .run, session.run == nil, let state, state.state != .none, let line = model.studio.current {
                         Button { model.again(line) } label: {

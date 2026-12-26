@@ -61,8 +61,6 @@ struct SourcePageLink<Label: View>: View {
     }
 }
 
-/// A show's About (iOS-DESIGN §4.3): the text in paragraphs, four lines until More opens it in
-/// place, then the source line, which links to the source's page.
 #if !os(tvOS)
 /// Broadcast history after About (iOS-DESIGN §4.3): closed until opened, one row per run.
 struct BroadcastHistory: View {
@@ -70,13 +68,19 @@ struct BroadcastHistory: View {
 
     var body: some View {
         DisclosureGroup {
-            VStack(alignment: .leading, spacing: Spacing.s2) {
+            // The years in their own column, the rest hanging beside them: a long run reads as a timetable.
+            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: Spacing.s3, verticalSpacing: Spacing.s2) {
                 ForEach(Array(runs.enumerated()), id: \.offset) { _, run in
-                    Text(verbatim: Grammar.runLine(run))
-                        .font(TypeRamp.body)
-                        .foregroundStyle(Color.brandText)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    let facts = Grammar.runLine(run).components(separatedBy: " \u{00B7} ")
+                    GridRow {
+                        Text(verbatim: facts[0]).monospacedDigit().fixedSize()
+                        Text(verbatim: facts.dropFirst().joined(separator: " \u{00B7} "))
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .font(TypeRamp.body)
+                    .foregroundStyle(Color.brandText)
+                    .accessibilityElement(children: .combine)
                 }
             }
             .padding(.top, Spacing.s2)
@@ -88,6 +92,8 @@ struct BroadcastHistory: View {
 }
 #endif
 
+/// A show's About (iOS-DESIGN §4.3): the text in paragraphs, four lines until More opens it in
+/// place, then the source line, which links to the source's page.
 struct SeriesAboutBlock: View {
     let about: SeriesAbout
     @State private var expanded = false

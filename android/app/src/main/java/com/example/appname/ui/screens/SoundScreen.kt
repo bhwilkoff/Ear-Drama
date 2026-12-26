@@ -463,7 +463,7 @@ private fun SoundStudio(productionId: String, script: PlayScript, onBack: () -> 
     fun titleOf(x: SoundCue, prod: Production): Pair<String, Double> = when {
         x.src.take != null -> "Performed" to (prod.take(x.src.take)?.seconds?.times(1000) ?: 0.0)
         x.src.own != null -> (plays.ownSounds.get(x.src.own)?.let { it.name to it.seconds * 1000 } ?: ("Your own sound" to 0.0))
-        else -> pack?.cues?.firstOrNull { it.id == x.src.cue }?.let { it.title to it.ms } ?: ((x.src.cue ?: "Sound") to 0.0)
+        else -> pack?.cues?.firstOrNull { it.id == x.src.cue }?.let { it.title to it.ms } ?: (SoundCore.nameFromId(x.src.cue) to 0.0)
     }
 
     fun lineLabel(id: String) = "line ${(lineAt[id] ?: 0) + 1}"

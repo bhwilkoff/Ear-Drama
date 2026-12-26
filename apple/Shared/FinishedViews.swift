@@ -247,7 +247,12 @@ struct FinishedDramaScreen: View {
                     Button {
                         if playing { listen.stop() } else { Task { await start(play) } }
                     } label: {
-                        Label(playing ? "Pause" : mine ? "Play" : "Listen", systemImage: playing ? "pause.fill" : "play.fill")
+                        // Said on the control it holds up (PLAYS-DESIGN §11.5a), never as a spinner further down.
+                        if listen.state == .preparing {
+                            Text("Preparing")
+                        } else {
+                            Label(playing ? "Pause" : mine ? "Play" : "Listen", systemImage: playing ? "pause.fill" : "play.fill")
+                        }
                     }
                     .pageAction(primary: true)
                     .disabled(listen.state == .preparing)
@@ -285,7 +290,6 @@ struct FinishedDramaScreen: View {
                     ReadAlongPanel_tvOS(lineID: lineID, deviceVoice: false, script: script).padding(.top, Spacing.s4)
                 }
                 #endif
-                if listen.state == .preparing { ProgressView() }
                 if case let .failed(line) = listen.state {
                     Label(catalog.isOnline ? line : Connectivity.offlineLine, systemImage: "exclamationmark.triangle")
                         .foregroundStyle(Color.semanticError)

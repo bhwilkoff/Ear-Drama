@@ -374,6 +374,12 @@ const SoundCore = (() => {
   /** "John S. Carlile, Production and Direction of Radio Programs, 1939, p. 316". */
   const citation = (p) => `${p.book.author}, ${p.book.title}, ${p.book.year}, ${/[–-]/.test(p.page) ? 'pp.' : 'p.'} ${p.page}`;
 
+  /** A pack sound's name when its pack is not here: its id in words ("Rain steady"), never the id. */
+  function nameFromId(id) {
+    const words = String(id || '').replace(/-\d+$/, '').split('-').join(' ').trim();
+    return words ? words[0].toUpperCase() + words.slice(1) : 'Sound';
+  }
+
   /* ---- Hide names (bible B14): a listening game on the board ---- */
 
   /** Every library sound's number while names are hidden: the pack's by category, then Mine; "c:{cue}" / "o:{own}". */
@@ -447,7 +453,7 @@ const SoundCore = (() => {
     PLACEMENTS, PLACEMENT_LABEL, ESTABLISH_MS, FADES_MS, START_STEP_MS, LICENSES, REFUSED_HOSTS, OWN_RECORD_MAX_S, OWN_FILE_MAX_S, OWN_FILE_MAX_BYTES,
     slotsOf, ensure, addSlot, setSilent, defaultPlacement, addSound, updateSound, removeSound, prune, addPerformed,
     summary, partLine, directionsLine, placementWords, placeLine, clock,
-    readManifest, licenseLabel, cueLine, megabytes, seedQuery, search, searchMine, readCraft, passageFor, citation, hiddenOrder, rowFace, sources, withoutOwn,
+    readManifest, licenseLabel, cueLine, megabytes, seedQuery, search, searchMine, readCraft, passageFor, citation, nameFromId, hiddenOrder, rowFace, sources, withoutOwn,
     listenCues, liveDuckDb, inPlace,
   };
 })();

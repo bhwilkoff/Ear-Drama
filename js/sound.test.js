@@ -292,6 +292,8 @@ test('no pack configured: the library is absent and nothing is fetched; configur
   const st2 = SoundStore.create({ backend: PlayStore.memoryBackend(), api: down.api, devices: down.devices });
   const errors = console.error; console.error = () => {};
   eq((await st2.loadPack()).status, 'error', 'unreachable: error');
+  // The board and the script still name a placed sound in words, never by its id (WEB-DESIGN §4.16 item 14a).
+  eq(['rain-steady', 'door-creak-2'].map(cue => st2.describe({ pack: 'x', cue }).title), ['Rain steady', 'Door creak'], 'a placed sound without its pack');
   console.error = errors;
 });
 

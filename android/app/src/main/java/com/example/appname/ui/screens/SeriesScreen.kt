@@ -3,8 +3,11 @@ package com.example.appname.ui.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -43,6 +46,9 @@ import com.example.appname.data.BroadcastRun
 import com.example.appname.data.DisplayVocabulary
 import com.example.appname.data.runLine
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.ListItem
@@ -215,6 +221,9 @@ fun SeriesScreen(key: String, onBack: () -> Unit, onOpenEpisode: (String) -> Uni
 /** Broadcast history after About (ANDROID-DESIGN §4.3): closed until opened, one row per run. */
 @Composable
 private fun BroadcastHistory(runs: List<BroadcastRun>) {
+    val television = LocalIsTelevision.current
+    // "1943 to 1947" in the body size, grown with the reader's text size and the TV's larger type.
+    val yearsWidth = with(LocalDensity.current) { (MaterialTheme.typography.bodyMedium.fontSize * 6.5f).toDp() }
     var open by rememberSaveable { mutableStateOf(false) }
     Column {
         ListItem(
@@ -226,11 +235,19 @@ private fun BroadcastHistory(runs: List<BroadcastRun>) {
         )
         if (open) {
             runs.forEach { run ->
-                Text(
-                    runLine(run),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S1.dp),
-                )
+                // The years in their own column, the rest hanging beside them: a long run reads as a timetable.
+                val facts = runLine(run).split(" \u00B7 ")
+                Row(
+                    // A TV scrolls by focus, so each run is a stop there.
+                    Modifier.fillMaxWidth()
+                        .then(if (television) Modifier.tvFocusMark().focusable() else Modifier)
+                        .semantics(mergeDescendants = true) {}
+                        .padding(horizontal = Spacing.S4.dp, vertical = Spacing.S1.dp),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.S3.dp),
+                ) {
+                    Text(facts.first(), Modifier.width(yearsWidth), style = MaterialTheme.typography.bodyMedium)
+                    Text(facts.drop(1).joinToString(" \u00B7 "), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                }
             }
         }
     }

@@ -826,3 +826,10 @@ Every batch above can be built without these answers, except B37, which waits fo
    people who make audio dramas. Not planned until answered.
    - (a) Yes, an optional date shown on the invitation, with no reminders. *Recommended.*
    - (b) No. People say it in their own message.
+
+## Design review, 1.3.24 (2026-12-25)
+
+Every screen B1 to B14, B12, B17, B18, and B20 changed was reviewed with the design skills.
+Fixed in 1.3.24. Still open: the reader shows Gutenberg's raw `--`; Android casting edges are
+16 against 32 dp; the drama page's "View on archive.org" is muted beside blue links.
+Not seen: any of these screens on iPhone, iPad, Mac, Apple TV, Android, or Android TV.
