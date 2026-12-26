@@ -988,6 +988,11 @@ private struct ReaderScreen: View {
                 model.doorSheet = nil
                 sheet = ReaderSheet(rawValue: door)
             }
+            // APP_READER_STUDIO: the launch door presses Record for the part it named (StudioDoor frames).
+            if app.readerDoor?.studio == true, let part = model.part {
+                app.readerDoor?.studio = false
+                Task { try? await Task.sleep(for: .seconds(1)); record(part) }
+            }
         }
         #if os(macOS)
         .popover(item: $sheet, arrowEdge: .bottom) { which in

@@ -47,7 +47,7 @@ jobs:
           }
           # The first launch downloads the catalog. Playing once gives Home its Resume card.
           shot first 120
-          shot playing 45 'APP_START_ITEM=suspense|1948-11-18' APP_AUTOPLAY=1
+          shot playing 120 'APP_START_ITEM=suspense|1948-11-18' APP_AUTOPLAY=1
           shot home 25 APP_START_TAB=home
           shot series 25 APP_START_ITEM=suspense
           shot record 25 APP_START_TAB=record
