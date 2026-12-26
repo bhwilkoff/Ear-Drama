@@ -159,6 +159,11 @@ Not testable by an agent: folding by hand during a take. Say so in the report.
 
 ## Spec 2: what you have started takes one row on Home
 
+**Owner, 2026-12-26 (replaces the three options below):** "None of these ideas make sense. You should be using a
+design skill to design the Home Screen. You should always be able to get to what you have listened to previously
+within your play history, but at most you should surface only one or two on the Home Screen."
+So: design the whole Home screen, show it as pictures, and build after the owner has seen it.
+
 Owner: *"The continue portion of my Home Screen has 9 items and it doesn't make sense to have to scroll past them for
 the real content."*
 
