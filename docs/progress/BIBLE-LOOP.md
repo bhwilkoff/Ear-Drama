@@ -448,7 +448,7 @@ quoted above hold here too. Batches are ranked by what a person would notice.
   (ask the owner before a run with sound).
 - **Platforms:** publishing on all that record; playing on those and every TV but Roku. **Owner ruling:** no.
 
-**B19. The words follow the voice. L.** *State: built; not seen on a device; ten not yet compared by ear (300 of 300 sampled have times)*
+**B19. The words follow the voice. L.** *State: built, 1.3.25; not seen on a device*
 - **A person notices:** while an episode plays, its transcript keeps the line being said lit and in view. Tap
   a line to hear it from there. A TV shows two lines under the picture.
 - **Craft:** C8, speech leads: what is said must be understood. R3e
@@ -510,7 +510,7 @@ quoted above hold here too. Batches are ranked by what a person would notice.
   ceiling and give one take id. `read-golden.json`: an Everyone line is next for each reader, held by none.
 - **Platforms:** all that record. **Owner ruling:** no.
 
-**B22. Work the sound in a reading. L.** *State: planned*
+**B22. Work the sound in a reading. L.** *State: built, 1.3.25; not seen on a device*
 - **A person notices:** someone in a table read takes **Sound** and gets big pads for this scene: thunder,
   door, bell. They press one when they hear the line, and the room hears it.
 - **Craft:** C6, [sound §1.2](../bible/03-sound.md#12-live-effects-and-recorded-discs): the sound man worked live, on cue.
