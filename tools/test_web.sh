@@ -59,6 +59,7 @@ DEFAULT_SUITES="js/api.test.js
   js/web-listen.test.js
   js/history.test.js
   js/own-share.test.js
+  js/transcript.test.js
   tools/test_tv_focus.mjs
   tools/test_no_third_party_code.mjs
   tools/test_tv_ua.mjs

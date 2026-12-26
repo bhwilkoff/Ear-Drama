@@ -537,6 +537,12 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   the episode title, then plain selectable text in `bodyMedium`, a
   sentence a line, at most 680 dp wide, fetched from archive.org when
   opened.
+- **§4.7a The words follow the voice** (B19). WEB-DESIGN §4.5a. In the route each cue is a row in a `LazyColumn`; the
+  lit row takes `surfaceContainerHighest` and a `primary` bar; a drag stops the following and **Back to the line** stands
+  at the foot; a tap plays from there through the `PlaybackEngine`. On a TV the rows are paragraphs of four lines, each a
+  D-pad stop with the focus ring; Up or Down stops the following; Select plays from the paragraph's start. **Captions**
+  is an icon toggle in the TV player's options row (the one sixth slot, over §5.3's five, and only when there are times), off by default and remembered: the line said and the next, under the
+  picture. With no times, §4.7's plain text and no Captions.
 - **§4.8 Episode rows carry two targets**: the row opens Detail ("Open
   episode") and the trailing button plays ("Play" and the title).
 - **§4.9 Ear dramas** (`docs/PLAYS-DESIGN.md` binds what it does;

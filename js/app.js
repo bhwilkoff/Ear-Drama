@@ -2515,7 +2515,8 @@
 
       // R16: the automatic transcript, only where the gate passed (the row's `transcript`
       // is null otherwise), fetched from archive.org the first time it is opened.
-      if (d.transcript) body.append(transcriptBlock(d.transcript));
+      if (d.transcript) body.append(transcriptBlock(d.transcript, d.id, heard ? (at) => Player.load({ ...card(),
+        alts: altsOf(d, 0), url: d.recordings[0].url, length: d.recordings[0].length || d.length, li: d.li, ltp: d.ltp }, { at }) : null));
       if (castBox) EarUI.door(castBox, d, playsHelpers);
 
       if (d.credits.length) {
@@ -2677,8 +2678,11 @@
           eventLine([plural(p.episodes, 'episode', 'episodes')]))));
   }
 
-  /** A disclosure that loads the text on first open; `#transcript` in the URL opens it. */
-  function transcriptBlock(url) {
+  /**
+   * A disclosure that loads the text on first open; `#transcript` in the URL opens it. With times
+   * the lines follow the voice (§4.5a); without them, or when they cannot be had, the plain text.
+   */
+  function transcriptBlock(url, id, playFrom) {
     const box = el('div', { class: 'transcript-body' });
     const details = el('details', { class: 'block transcript', id: 'transcript' },
       el('summary', { class: 'section-header' }, API.transcriptLabel), box);
@@ -2686,8 +2690,12 @@
     details.addEventListener('toggle', () => {
       if (!details.open || loaded) return;
       loaded = true;
-      load(box, () => API.transcript(url), (text) => {
-        box.append(el('div', { class: 'transcript-text body' }, API.transcriptLines(text).join('\n')));
+      load(box, async () => {
+        const cues = playFrom ? await API.transcriptCues(url).catch(() => null) : null;
+        return cues ? { cues } : { text: await API.transcript(url) };
+      }, ({ cues, text }) => {
+        box.append(cues ? TranscriptFollow.view({ cues, url, id, tv: onTV(), playFrom })
+          : el('div', { class: 'transcript-text body' }, API.transcriptLines(text).join('\n')));
       });
     });
     if (location.hash === '#transcript') {
@@ -3546,6 +3554,12 @@
   }
   Player.onChange(paintPlayer);
   Player.onChange(paintPlayButtons);
+  // Captions are a TV's. tv.js runs after this file, so whether this is one is asked when an episode loads.
+  Player.onChange(TranscriptFollow.captions({ button: $('np-captions'), box: $('np-cc'), cuesFor: async (id) => {
+    if (!onTV()) return null;
+    const d = await API.episodeDetail(id);
+    return d && d.transcript ? { url: d.transcript, cues: await API.transcriptCues(d.transcript) } : null;
+  } }));
 
   /** Now Playing's queue verb, the Detail page's own: add, or take out, the episode that is playing. */
   function paintQueueVerb(cur) {

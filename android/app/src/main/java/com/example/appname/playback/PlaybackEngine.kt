@@ -70,6 +70,8 @@ data class NowPlaying(
     val remote: Boolean = false,
     /** The sleep timer's fade gain now, 1 when none runs. */
     val fade: Float = 1f,
+    /** The copy loaded, as the catalog addresses it (a download keeps its web address): what a transcript follows. */
+    val url: String? = null,
 ) {
     /** The one line a failure shows, or null. */
     val problem: String?
@@ -732,6 +734,7 @@ class PlaybackEngine(
         val current = episodes.getOrNull(index)
         _state.value = _state.value.copy(
             episode = current,
+            url = urls.getOrNull(index),
             isPlaying = p.isPlaying,
             buffering = p.playbackState == Player.STATE_BUFFERING,
             positionMs = p.currentPosition.coerceAtLeast(0),

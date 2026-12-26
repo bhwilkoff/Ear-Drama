@@ -50,6 +50,7 @@ const SHELL = [
   'js/plays-core.js',
   'js/plays-store.js',
   'js/own-core.js',
+  'js/transcript.js',
   'js/own-store.js',
   'js/script-import.js',
   'js/device-work.js',

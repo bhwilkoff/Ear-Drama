@@ -308,6 +308,12 @@ The only shapes; a new one needs a new rule.
   the text in paragraphs of four sentences, each a focus stop, so the
   remote scrolls the text a few sentences at a time and only the
   focused paragraph is bright. Menu closes it.
+- **§4.7a The words follow the voice** (B19). WEB-DESIGN §4.5a. In the reader the paragraphs are of four lines; the one
+  holding the line said is marked with an ink bar (focus keeps its fill: two states, two marks) and scrolled into view.
+  A move of the focus stops the following; **Back to the line**, the one button above the text, returns. Select on a
+  paragraph plays from its first line. **Captions** (`captions.bubble`) is a toggle in Now Playing's options row, off by
+  default and remembered: the line said and the next, under the picture, at body size, never focusable. Two lines at
+  most, so the controls stay inside the safe area. No times: the plain reader, and no Captions.
 
 - **D3-8** (D3-8, 2026-10-30) Stations, Surprise, Search's people and a person's page follow WEB-DESIGN §6.4f in this platform's idiom: each station is a `ShowTile` on its genre's board under the card style (a focus stop; "Listening live" is a fact line), slots are `GrammarRow`s with "Now" in ink, Surprise's episode and evening are head boards with Play as the default focus, and its play is a `ShowTile` with the cast fingerprint that takes no focus (the TV records nothing). A person is a head board, a shelf of `ShowTile`s, then rows.
 - **§4.8a Stations at ten feet** (2026-11-04; replaces what disagrees in §4.8): stations are wide cards of one height. "Tonight in 19xx" is said once, by the first card; the evening under them is headed by its date, with the network, station and Year menu on that line. The evening is one shelf of wide cards in time order, each slot's time first ("7:00 PM"), the paper's own time in words at its foot ("Aired 9:00 PM ET"). A run of dead slots is one narrow quiet card that opens in place; surviving broadcasts lead the eye. The Year menu names a date where two evenings share a year.
@@ -623,7 +629,7 @@ The rights line, the transcript label, and volume leveling are as in
 - **§11.3 Now Playing fills the screen.** The phone uses a sheet, the
   Mac a transport bar, Android a bottom sheet.
 - **§11.4 Leaving a tab resets its stack.** The phone keeps each stack.
-- **§11.5 The transcript is a focus-scrolled reader in paragraphs**;
+- **§11.5 The transcript is a focus-scrolled reader in paragraphs** (followed by paragraph, §4.7a);
   elsewhere it is selectable text a sentence a line.
 - **§11.6 Seeking is by skip only** (§5.3); every other platform has a
   scrubber.

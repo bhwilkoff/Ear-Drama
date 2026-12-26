@@ -179,6 +179,7 @@ struct EarDramaApp: App {
             if let ref {
                 TranscriptWindow_macOS(ref: ref)
                     .environment(catalog)
+                    .environment(player)
                     .tint(Color.brandSecondary)
             }
         }

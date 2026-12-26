@@ -448,7 +448,7 @@ quoted above hold here too. Batches are ranked by what a person would notice.
   (ask the owner before a run with sound).
 - **Platforms:** publishing on all that record; playing on those and every TV but Roku. **Owner ruling:** no.
 
-**B19. The words follow the voice. L.** *State: planned*
+**B19. The words follow the voice. L.** *State: built; not seen on a device; ten not yet compared by ear (300 of 300 sampled have times)*
 - **A person notices:** while an episode plays, its transcript keeps the line being said lit and in view. Tap
   a line to hear it from there. A TV shows two lines under the picture.
 - **Craft:** C8, speech leads: what is said must be understood. R3e

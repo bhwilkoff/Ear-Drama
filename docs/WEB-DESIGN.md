@@ -388,6 +388,25 @@ web app follows today.
     2026-10-22 in headless Chrome from `http://127.0.0.1`: the fetch
     followed archive.org's 302 to the storage node, which answered 200,
     `access-control-allow-origin: *`, `text/plain; charset=utf-8`.
+- **§4.5a The words follow the voice** (B19; C8, speech leads; R3e: *"Timing comes from the source, never from a
+  guess"*, and Apple Music *"stops following when the person scrolls"*). The rules every platform keeps; each platform's
+  doc says only where they are drawn. Golden: `catalog/tests/golden/transcript_follow.json`.
+  1. **Times** are archive.org's `.vtt` beside the shown `.txt` (`API.transcriptCues`). Its cues are the lines. A line is
+     lit, never a word. A missing time is never guessed: with no times, or when they cannot be read, the transcript is
+     the plain text above, and no note says why. It stays "Automatic transcript" and behind its gate.
+  2. **Lit** is the last line whose start has come: a gap keeps it, a seek back moves it, before the first there is none.
+  3. **Only the copy the words were read from** (the same archive.org item and file name) is followed. On another copy
+     the text stays still and a line does nothing. Another episode, or nothing playing: nothing is lit.
+  4. **The lit line is kept in view** inside the transcript, which scrolls; the page does not. It is tinted
+     (`surface-alt`) with a `primary` bar, never color alone. The person's own scroll or swipe stops the following, and
+     **Back to the line** returns.
+  5. **A line pressed plays from its start**: a seek when this copy is on the player, else the episode's default copy.
+     The lines are one tab stop (Up, Down, Home, End, Enter). Selecting text does not play. Nothing is announced.
+  6. **On a TV** the reader is paragraphs of four lines, each a focus stop, lit and followed by paragraph; Up or Down is
+     the person's scroll. Now Playing's options row carries **Captions**, off by default and remembered: the line said
+     and the one after it, under the picture, only on the copy the words were read from. No times: no Captions. With
+     captions on the picture gives up height, and on the web TV the two lines hold at the panel's top as the remote walks
+     down.
 - **§4.6 Search** (Decision 092; December 2026 audit P12) **pages every section it counts**: People and Plays show
   8 and 30 rows and then **Show more**, and the Voices scope searches the whole people index with words in the
   field (the published most-heard list only while it is empty). It is one page: the field, then the scope bar (Shows | Voices | Ear dramas;

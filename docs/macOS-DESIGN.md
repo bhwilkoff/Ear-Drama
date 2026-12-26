@@ -182,6 +182,9 @@ only here:
     "Sort: Most downloaded" by default, in a `safeAreaBar` under the toolbar."
 - **§4.1 The transcript opens a window** from Detail, the transport bar,
   or the Controls menu (§2.2), never a sheet.
+- **§4.1c The words follow the voice** (B19). WEB-DESIGN §4.5a, rules 1 to 5, in the transcript window, drawn as
+  iOS-DESIGN §4.7a: the lit row follows while the main window plays; a scroll of the window's own stops it, with
+  **Back to the line** at the foot; a row is a button, reached and pressed by keyboard under Full Keyboard Access.
 - **§4.1r Home reads as one thing** (Decision 081, owner 2026-11-19: *"the home screen ... still reads like a long list of items that feel unrelated ... The goal is to have the home view feel more cohesive and inviting from the moment that you open the app."*; rulings: "Home: all of R3a §4.1", "label art C on every platform"). The shared rules are WEB-DESIGN §4.2r 1-8 and
   iOS-DESIGN §4.1r; the Mac differs only in being a `WidePage` (§4.0a): the hero spans the page's
   first column at tier L with the dial of genre stations under it, and rails keep the show tile's
