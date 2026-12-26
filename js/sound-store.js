@@ -241,7 +241,7 @@ const SoundStore = (() => {
     st.describe = (src, p) => {
       if (src.pack) {
         const cue = st.cue(src.cue);
-        if (!cue) return { title: src.cue, ms: 0, kind: 'effect', missing: st.pack.status === 'ready' ? 'removed' : 'pack' };
+        if (!cue) return { title: S.nameFromId(src.cue), ms: 0, kind: 'effect', missing: st.pack.status === 'ready' ? 'removed' : 'pack' };
         return { title: cue.title, ms: cue.ms, kind: cue.kind, loop: cue.loop, cue, here: st.isHere(cue) };
       }
       if (src.own) {

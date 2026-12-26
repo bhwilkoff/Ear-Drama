@@ -205,19 +205,20 @@ struct TVWideCard: View {
     var foot: String? = nil
     var badge: String? = nil
     var progress: Double? = nil
-    /// The one a list of cards is about (a schedule's own episode): a checkmark beside the top line.
+    /// The one a list of cards is about (a schedule's own episode): a bar in ink down its leading edge. Never a
+    /// checkmark, which says Played on a card.
     var marked = false
 
     var body: some View {
         let ink = Color.onBoard(genre)
         HStack(spacing: 0) {
+            if marked { ink.frame(width: 12) }
             PictureWindow(art: art, name: name, genre: genre, side: TV.wideCard.height)
             VStack(alignment: .leading, spacing: 2) {
-                if top != nil || badge != nil || marked {
+                if top != nil || badge != nil {
                     HStack(spacing: Spacing.s2) {
                         if let top { Text(verbatim: top).font(TypeRamp.caption).lineLimit(1) }
                         Spacer(minLength: 0)
-                        if marked { Image(systemName: "checkmark.circle.fill").font(TypeRamp.caption).accessibilityHidden(true) }
                         if let badge {
                             Text(verbatim: badge)
                                 .font(TypeRamp.caption.weight(.semibold))

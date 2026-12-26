@@ -2335,7 +2335,10 @@
   function historyBlock(runs) {
     if (!Array.isArray(runs) || !runs.length) return null;
     return el('details', { class: 'booklet history' }, el('summary', {}, 'Broadcast history'),
-      el('ul', { class: 'history-rows' }, ...runs.map(r => el('li', { class: 'body' }, API.runLine(r)))));
+      el('ul', { class: 'history-rows' }, ...runs.map(r => {
+        const [when, ...rest] = API.runLine(r).split(' \u00b7 ');
+        return el('li', { class: 'body' }, el('span', { class: 'tabular' }, when), ' ', el('span', {}, rest.join(' \u00b7 ')));
+      })));
   }
 
   function renderShow(r) {

@@ -6,17 +6,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Card
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,6 +26,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -125,6 +123,8 @@ private fun NightRow(row: EpisodeRow, here: Boolean, onOpen: () -> Unit, onPlay:
             opens = false,
             sub = listOf(name, row.network),
             length = length,
+            // Play's place stays empty, so the length stands in the column of the lengths around it.
+            trailing = { Spacer(Modifier.width(32.dp)) },
             description = "This episode: $spoken",
             modifier = Modifier
                 .background(MaterialTheme.colorScheme.surfaceVariant)
@@ -153,11 +153,11 @@ private fun NightCard(row: EpisodeRow, here: Boolean, onOpen: () -> Unit, modifi
             .tvFocusMark()
             .semantics { if (here) stateDescription = "This episode" },
     ) {
-        Column(Modifier.fillMaxHeight().padding(Spacing.S4.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S1.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(top, style = MaterialTheme.typography.labelMedium, maxLines = 1, modifier = Modifier.weight(1f))
-                if (here) Icon(Icons.Filled.CheckCircle, contentDescription = null)
-            }
+        // This episode's card has the row's ink bar; a check on a card says played.
+        val ink = MaterialTheme.colorScheme.onSurface
+        val mark = if (here) Modifier.drawBehind { drawRect(ink, size = Size(6.dp.toPx(), size.height)) } else Modifier
+        Column(Modifier.fillMaxSize().then(mark).padding(Spacing.S4.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S1.dp)) {
+            Text(top, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(row.seriesName, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (name != null) Text(name, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }

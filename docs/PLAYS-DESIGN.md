@@ -648,7 +648,8 @@ three modes) is unchanged in what the engine does; this section is where it happ
    distance cues, the status row also says what to do, in ink: "Step back." (off, off mike, off
    mic, off stage, within), "Come in as you speak." (coming in, fading on, approaching), or "Move
    off as you speak." (going off, fading, fading off). Filter, on phone, and telephone say
-   nothing. The row shows it while waiting, during the cue, and while recording; the first such
+   nothing. It stands on its own line under the row's place, name or meter, so a phone never cuts
+   it. The row shows it while waiting, during the cue, and while recording; the first such
    cue in the line wins. It appears nowhere else.
 7. **Wide: the script on one side, the studio on the other.** When the reader has 860 pt (px,
    dp) or more, the studio's panel stands beside the script: the current line's take list, the

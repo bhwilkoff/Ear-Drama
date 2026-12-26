@@ -452,7 +452,8 @@ const SoundStudio = (() => {
 
     /* Hide names (bible B14): a view state, off each time the board opens, never stored or scored. */
     function showNames() { ss.hide = false; ss.shown = new Set(); }
-    const hideBtn = el('button', { type: 'button', class: 'btn btn-way sb-hide', 'aria-pressed': 'false', onclick: () => { const on = !ss.hide; showNames(); ss.hide = on; paint(); } }, 'Hide names');
+    const hideBox = el('input', { type: 'checkbox', role: 'switch', class: 'mk-show-box sb-hide', onchange: () => { const on = !ss.hide; showNames(); ss.hide = on; paint(); hideBox.focus({ preventScroll: true }); } });
+    const hideRow = el('label', { class: 'sb-set' }, el('span', { class: 'body' }, 'Hide names'), hideBox);
     const masked = (key) => !!ss.hide && !ss.shown.has(key);
     const show = (key) => { ss.shown.add(key); paintResults(); };
     const numberOf = (key) => S.hiddenOrder(sounds.pack.status === 'ready' ? sounds.pack.manifest.cues : [], packCats(), sounds.mineNow()).get(key);
@@ -825,7 +826,7 @@ const SoundStudio = (() => {
         search.value = ss.q;
       }
       if (ss.cat === undefined) ss.cat = sounds.pack.status === 'none' || sounds.pack.status === 'error' ? 'mine' : null;
-      hideBtn.setAttribute('aria-pressed', String(!!ss.hide));
+      hideBox.checked = !!ss.hide;
       paintChips();
       paintResults();
       const prodNow = prod();
@@ -834,7 +835,7 @@ const SoundStudio = (() => {
         el('div', { class: 'st-head' }, el('span', { class: 'st-part sb-part' }, 'Sound'), el('span', { class: 'caption tabular st-muted' }, `${num.format(m.chosen + m.added)} of ${num.format(slots().length)}`)),
         slot ? slotHead(slot) : addSoundBtn(),
         slot && !ss.hide ? cueSection(slot) : null,
-        el('section', { class: 'st-sec sb-find' }, hideBtn, ...(ss.hide ? [] : [search, chipsRow]), results),
+        el('section', { class: 'st-sec sb-find' }, hideRow, ...(ss.hide ? [] : [search, chipsRow]), results),
         el('section', { class: 'st-sec st-acts' },
           el('button', { type: 'button', class: 'btn', disabled: busy(), onclick: () => done() }, 'Done')),
       ].filter(Boolean));

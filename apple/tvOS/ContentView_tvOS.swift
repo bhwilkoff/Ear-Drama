@@ -836,11 +836,11 @@ private struct SeriesScreen_tvOS: View {
                     SeriesAboutBlock_tvOS(about: about, title: series.name)
                 }
                 if !page.runs.isEmpty {
-                    // tvOS has no disclosure: the rows stand open, each a focus stop so the page scrolls to it.
+                    // tvOS has no disclosure: the rows stand open, each a focus stop, bright when focused, so the page scrolls to it.
                     VStack(alignment: .leading, spacing: Spacing.s2) {
                         Text("Broadcast history").font(TypeRamp.sectionHeader)
                         ForEach(Array(page.runs.enumerated()), id: \.offset) { _, run in
-                            Text(verbatim: Grammar.runLine(run)).font(TypeRamp.body).focusable()
+                            TranscriptParagraph_tvOS(text: Grammar.runLine(run))
                         }
                     }
                     .focusSection()

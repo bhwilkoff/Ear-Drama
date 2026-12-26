@@ -197,7 +197,7 @@ fun SoundBoard(model: BoardModel, act: BoardActions, modifier: Modifier = Modifi
         item(key = "find-h") { BoardHeader(if (absent) "Your sounds" else "Sounds") }
         item(key = "hide") {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = Spacing.S4.dp)
+                Modifier.fillMaxWidth().padding(horizontal = Spacing.S4.dp).heightIn(min = 48.dp)
                     .toggleable(value = hide, role = Role.Switch) { hide = it; shown = emptySet() },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -304,7 +304,7 @@ private fun CraftPassage(p: CraftWords.Passage, craft: CraftWords, modifier: Mod
         Text(
             SoundCore.citation(p, craft),
             Modifier.clickable(role = Role.Button) { uri.openUri(p.image) }.heightIn(min = 48.dp),
-            style = MaterialTheme.typography.bodySmall, textDecoration = TextDecoration.Underline, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall, textDecoration = TextDecoration.Underline, color = OnAir.colors.link,
         )
     }
 }

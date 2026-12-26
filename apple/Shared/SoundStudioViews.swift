@@ -224,7 +224,7 @@ final class SoundStudio {
     func describe(_ src: SoundSource) -> Described {
         switch src {
         case let .pack(_, id):
-            guard let c = pack.cue(id) else { return Described(title: id, ms: 0, missing: true) }
+            guard let c = pack.cue(id) else { return Described(title: SoundBoard.nameFromId(id), ms: 0, missing: true) }
             return Described(title: c.title, ms: c.ms, missing: !pack.isHere(c))
         case let .own(id, name):
             guard let o = own.sound(id) else { return Described(title: name ?? "On another device", ms: 0, missing: true) }
@@ -1142,7 +1142,7 @@ struct MissingSounds: Identifiable {
             guard let x = all.first(where: { $0.id == id }) else { return id }
             switch x.src {
             case let .own(oid, name): return plays.ownSounds.sound(oid)?.name ?? name ?? "Your sound"
-            case let .pack(_, cue): return plays.soundPack.cue(cue)?.title ?? cue
+            case let .pack(_, cue): return plays.soundPack.cue(cue)?.title ?? SoundBoard.nameFromId(cue)
             case .take: return "Your take"
             }
         }

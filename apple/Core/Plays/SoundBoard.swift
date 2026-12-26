@@ -557,6 +557,14 @@ nonisolated enum SoundBoard {
         hidden ? RowFace(name: "Sound \(number)", detail: clock(ms)) : RowFace(name: title, detail: detail)
     }
 
+    /// A pack sound's name when its pack is not here: its id in words ("Rain steady"), never the id.
+    static func nameFromId(_ id: String) -> String {
+        var parts = id.split(separator: "-")
+        if parts.count > 1, let last = parts.last, last.allSatisfy(\.isNumber) { parts.removeLast() }
+        let words = parts.joined(separator: " ")
+        return words.isEmpty ? "Sound" : words.prefix(1).uppercased() + words.dropFirst()
+    }
+
     /// Every library sound's number while names are hidden: the pack's by category, then Mine; "p:{cue}" / "o:{own}".
     static func hiddenOrder(_ cues: [PackCue], categories: [Category], own: [String]) -> [String: Int] {
         let keys = categories.flatMap { cat in cues.filter { $0.category == cat.id }.map { "p:" + $0.id } } + own.map { "o:" + $0 }

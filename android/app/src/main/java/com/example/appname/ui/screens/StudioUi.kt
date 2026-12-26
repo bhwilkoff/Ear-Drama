@@ -544,72 +544,70 @@ private fun StudioStatus(model: StudioModel, phase: Phase, mode: Mode, running: 
     val notice by session.notice.collectAsState()
     // What my current line's distance cue asks (PLAYS-DESIGN §2.9 rule 6a), in ink.
     val act = model.script.lines.firstOrNull { it.id == current }?.let(ScriptReading::lineAct)
-    val actText: @Composable () -> Unit = {
-        if (act != null) Text(act, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
-    }
-    Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S3.dp)) {
-        when {
-            phase is Phase.Failed -> Text(phase.message, style = MaterialTheme.typography.bodySmall, color = AppSemantics.colors.error)
-            model.announcing && !listening -> Text(
-                "Your line", style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
-            listening -> {
-                Box(Modifier.size(10.dp).clip(CircleShape).background(record))
-                Text(
-                    "Recording ${clock(seconds)}", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = record,
-                    modifier = Modifier.semantics { contentDescription = "Recording ${clock(seconds)}" },
+    // It keeps its own line: beside the meter, a notice or Again it was squeezed out of a phone's row.
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S3.dp)) {
+            when {
+                phase is Phase.Failed -> Text(phase.message, style = MaterialTheme.typography.bodySmall, color = AppSemantics.colors.error)
+                model.announcing && !listening -> Text(
+                    "Your line", style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
-                LevelMeter(levels.toList(), record, Modifier.weight(1f))
-                actText()
-            }
-            phase is Phase.Cue -> {
-                val line = model.script.lines.firstOrNull { it.id == phase.lineID }
-                val hue = line?.let { com.example.appname.ui.theme.genreColor(model.script.partHue(it.part), OnAir.colors.dark) }
-                Text(
-                    line?.part?.title.orEmpty(), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = hue ?: MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-                if (phase.deviceVoice) Text("Device voice", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                actText()
-            }
-            else -> {
-                val place = model.studio.place
-                val said = notice
-                if (said != null) {
+                listening -> {
+                    Box(Modifier.size(10.dp).clip(CircleShape).background(record))
                     Text(
-                        said, style = MaterialTheme.typography.bodySmall,
-                        color = if (TakeCheck.isFault(said)) MaterialTheme.colorScheme.onSurface else AppSemantics.colors.error,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        "Recording ${clock(seconds)}", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = record,
+                        modifier = Modifier.semantics { contentDescription = "Recording ${clock(seconds)}" },
                     )
-                } else if (whole) {
-                    val recorded = "${model.part.title} recorded"
-                    Text(
-                        "${place.second} of ${place.second}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite; contentDescription = recorded },
-                    )
-                } else {
-                    Text("Line ${place.first} of ${place.second}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    LevelMeter(levels.toList(), record, Modifier.weight(1f))
                 }
-                actText()
-                val state = current?.let { model.studio.lineState(it) }
-                // Run through's round control runs on from here; a line gone back to is re-taken alone.
-                if (mode == Mode.Run && !running && current != null && state != null && state.state != StudioCore.LineState.Kind.None) {
-                    OutlinedButton(
-                        onClick = { model.launch { model.again(current) } },
-                        enabled = !session.isBusy,
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = record),
-                        contentPadding = ButtonDefaults.TextButtonContentPadding,
-                        modifier = Modifier.heightIn(min = 40.dp),
-                    ) {
-                        Box(Modifier.size(8.dp).clip(CircleShape).background(record))
-                        Text("Again", Modifier.padding(start = Spacing.S2.dp), maxLines = 1, style = MaterialTheme.typography.labelMedium)
+                phase is Phase.Cue -> {
+                    val line = model.script.lines.firstOrNull { it.id == phase.lineID }
+                    val hue = line?.let { com.example.appname.ui.theme.genreColor(model.script.partHue(it.part), OnAir.colors.dark) }
+                    Text(
+                        line?.part?.title.orEmpty(), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = hue ?: MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                    if (phase.deviceVoice) Text("Device voice", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                else -> {
+                    val place = model.studio.place
+                    val said = notice
+                    if (said != null) {
+                        Text(
+                            said, style = MaterialTheme.typography.bodySmall,
+                            color = if (TakeCheck.isFault(said)) MaterialTheme.colorScheme.onSurface else AppSemantics.colors.error,
+                            modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                    } else if (whole) {
+                        val recorded = "${model.part.title} recorded"
+                        Text(
+                            "${place.second} of ${place.second}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite; contentDescription = recorded },
+                        )
+                    } else {
+                        Text("Line ${place.first} of ${place.second}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                    val state = current?.let { model.studio.lineState(it) }
+                    // Run through's round control runs on from here; a line gone back to is re-taken alone.
+                    if (mode == Mode.Run && !running && current != null && state != null && state.state != StudioCore.LineState.Kind.None) {
+                        OutlinedButton(
+                            onClick = { model.launch { model.again(current) } },
+                            enabled = !session.isBusy,
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = record),
+                            contentPadding = ButtonDefaults.TextButtonContentPadding,
+                            modifier = Modifier.heightIn(min = 40.dp),
+                        ) {
+                            Box(Modifier.size(8.dp).clip(CircleShape).background(record))
+                            Text("Again", Modifier.padding(start = Spacing.S2.dp), maxLines = 1, style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                    if (said == null) Box(Modifier.weight(1f))
+                    if (state != null) TakesButton(state, model, onClick = { onTakes(current) })
                 }
-                Box(Modifier.weight(1f))
-                if (state != null) TakesButton(state, model, onClick = { onTakes(current) })
             }
         }
+        if (act != null && phase !is Phase.Failed) Text(act, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 
