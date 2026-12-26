@@ -257,6 +257,11 @@
      "byDevice": {
       "iPhone": 2
      }
+    },
+    {
+     "date": "2026-12-25",
+     "units": 0,
+     "byDevice": {}
     }
    ],
    "total14d": 23,
@@ -340,8 +345,8 @@
     }
    },
    "skippedProductTypes": {
-    "F7": 17,
-    "F3": 6
+    "F7": 18,
+    "F3": 7
    }
   },
   "playVitals": {},
@@ -351,10 +356,14 @@
   "playUsers": {
    "daily": [],
    "byDimension": {},
-   "window": "2026-11-28..2026-12-25"
+   "window": "2026-11-29..2026-12-26"
   },
   "issues": [],
   "workflows": [
+   {
+    "severity": "FAILED",
+    "workflow": "Apple phone frames conclusion=failure"
+   },
    {
     "severity": "SILENT",
     "workflow": "Android radio check 9m, no yield line — cannot tell what it did"
@@ -370,10 +379,6 @@
    {
     "severity": "SILENT",
     "workflow": "Apple design rules 0m, no yield line — cannot tell what it did"
-   },
-   {
-    "severity": "SILENT",
-    "workflow": "Apple phone frames 16m, no yield line — cannot tell what it did"
    },
    {
     "severity": "SILENT",
@@ -429,212 +434,212 @@
   "apple_stores": {
    "ok": true,
    "note": "3 Apple platform(s)",
-   "at": "2026-12-26T14:56:34+00:00"
+   "at": "2026-12-26T23:39:07+00:00"
   },
   "apple_reviews": {
    "ok": true,
    "note": "0 review(s)",
-   "at": "2026-12-26T14:56:34+00:00"
+   "at": "2026-12-26T23:39:07+00:00"
   },
   "apple_rating": {
    "ok": true,
    "note": "5 from 1",
-   "at": "2026-12-26T14:56:34+00:00"
+   "at": "2026-12-26T23:39:08+00:00"
   },
   "apple_performance": {
    "ok": true,
    "note": "Apple has not aggregated enough device data yet",
-   "at": "2026-12-26T14:56:35+00:00"
+   "at": "2026-12-26T23:39:08+00:00"
   },
   "apple_downloads": {
    "ok": true,
-   "note": "31 first-time download(s) over 30 day(s), 4 device type(s); skipped 23 unit(s) across 2 other product type(s) ['F3', 'F7']",
-   "at": "2026-12-26T14:57:00+00:00"
+   "note": "31 first-time download(s) over 31 day(s), 4 device type(s); skipped 25 unit(s) across 2 other product type(s) ['F3', 'F7']",
+   "at": "2026-12-26T23:39:34+00:00"
   },
   "play_stores": {
    "ok": true,
    "note": "2 track(s)",
-   "at": "2026-12-26T14:57:02+00:00"
+   "at": "2026-12-26T23:39:36+00:00"
   },
   "play_reviews": {
    "ok": true,
    "note": "0 review(s) in Play's 7-day window",
-   "at": "2026-12-26T14:57:02+00:00"
+   "at": "2026-12-26T23:39:36+00:00"
   },
   "play_vitals": {
    "ok": true,
    "note": "crashRate: too few users for Play to publish a rate; userPerceivedCrashRate: too few users for Play to publish a rate; anrRate: too few users for Play to publish a rate; userPerceivedAnrRate: too few users for Play to publish a rate",
-   "at": "2026-12-26T14:57:03+00:00"
+   "at": "2026-12-26T23:39:38+00:00"
   },
   "play_crashes": {
    "ok": true,
    "note": "0 cluster(s), 0 still on build 41",
-   "at": "2026-12-26T14:57:04+00:00"
+   "at": "2026-12-26T23:39:38+00:00"
   },
   "play_users": {
    "ok": true,
    "note": "every query was accepted and returned nothing — Play withholds per-user figures below a minimum audience",
-   "at": "2026-12-26T14:57:08+00:00"
+   "at": "2026-12-26T23:39:42+00:00"
   },
   "play_reports": {
    "ok": false,
    "note": "no reports readable in the bucket — a Console grant can take hours to reach its ACLs",
-   "at": "2026-12-26T14:57:32+00:00"
+   "at": "2026-12-26T23:40:09+00:00"
   },
   "play_daily_exports": {
    "ok": false,
    "note": "no ratings or crashes exports readable",
-   "at": "2026-12-26T14:57:35+00:00"
+   "at": "2026-12-26T23:40:14+00:00"
   },
   "play_rating": {
    "ok": false,
    "note": "the Play listing carries no rating yet (Play prints none below a minimum audience)",
-   "at": "2026-12-26T14:57:36+00:00"
+   "at": "2026-12-26T23:40:14+00:00"
   },
   "play_acquisition": {
    "ok": false,
    "note": "no store-performance reports readable",
-   "at": "2026-12-26T14:57:43+00:00"
+   "at": "2026-12-26T23:40:24+00:00"
   },
   "amazon_vitals": {
    "ok": false,
    "off": true,
    "note": "not configured: set amazon.package (the Fire TV package; often the same as play.package) in ops/pulse.config.json",
-   "at": "2026-12-26T14:57:43+00:00"
+   "at": "2026-12-26T23:40:24+00:00"
   },
   "amazon_installs": {
    "ok": false,
    "off": true,
    "note": "not configured: set amazon.package (the Fire TV package; often the same as play.package) in ops/pulse.config.json",
-   "at": "2026-12-26T14:57:43+00:00"
+   "at": "2026-12-26T23:40:24+00:00"
   },
   "amazon_live": {
    "ok": false,
    "off": true,
    "note": "not configured: set amazon.package (the Fire TV package; often the same as play.package) in ops/pulse.config.json",
-   "at": "2026-12-26T14:57:43+00:00"
+   "at": "2026-12-26T23:40:24+00:00"
   },
   "roku_engagement": {
    "ok": false,
    "off": true,
    "note": "not configured: set web.ingestOrigin in ops/pulse.config.json",
-   "at": "2026-12-26T14:57:43+00:00"
+   "at": "2026-12-26T23:40:24+00:00"
   },
   "manual_stores": {
    "ok": true,
    "note": "0 declared store(s), 0 version(s) read rather than declared",
-   "at": "2026-12-26T14:57:43+00:00"
+   "at": "2026-12-26T23:40:24+00:00"
   },
   "social_program": {
    "ok": false,
    "off": true,
    "note": "not configured: no posting ledger at social/posted.json",
-   "at": "2026-12-26T14:57:43+00:00"
+   "at": "2026-12-26T23:40:24+00:00"
   },
   "social_reach": {
    "ok": false,
    "off": true,
    "note": "not configured: no social.profiles and no social credentials",
-   "at": "2026-12-26T14:57:43+00:00"
+   "at": "2026-12-26T23:40:24+00:00"
   },
   "social_replies": {
    "ok": false,
    "off": true,
    "note": "not configured: no social.profiles.bluesky and no BLUESKY_HANDLE/BLUESKY_APP_PASSWORD",
-   "at": "2026-12-26T14:57:43+00:00"
+   "at": "2026-12-26T23:40:24+00:00"
   },
   "social_liveness": {
    "ok": false,
    "off": true,
    "note": "not configured: no posting ledger at social/posted.json",
-   "at": "2026-12-26T14:57:43+00:00"
+   "at": "2026-12-26T23:40:24+00:00"
   },
   "youtube_channel": {
    "ok": false,
    "off": true,
    "note": "not configured: no social.profiles.youtube and no YOUTUBE_* credentials",
-   "at": "2026-12-26T14:57:43+00:00"
+   "at": "2026-12-26T23:40:24+00:00"
   },
   "mentions_reddit": {
    "ok": false,
    "note": "HTTP Error 404: Not Found",
-   "at": "2026-12-26T14:57:43+00:00"
+   "at": "2026-12-26T23:40:24+00:00"
   },
   "mentions_hn": {
    "ok": true,
-   "note": "0 kept of 1",
-   "at": "2026-12-26T14:57:43+00:00"
+   "note": "0 kept of 580",
+   "at": "2026-12-26T23:40:24+00:00"
   },
   "mentions_lemmy": {
    "ok": true,
    "note": "0 kept",
-   "at": "2026-12-26T14:57:45+00:00"
+   "at": "2026-12-26T23:40:30+00:00"
   },
   "mentions_news": {
    "ok": true,
    "note": "0 kept",
-   "at": "2026-12-26T14:57:45+00:00"
+   "at": "2026-12-26T23:40:30+00:00"
   },
   "mentions_bluesky": {
    "ok": false,
    "off": true,
    "note": "not configured: no social.profiles.bluesky and no BLUESKY_HANDLE/BLUESKY_APP_PASSWORD",
-   "at": "2026-12-26T14:57:45+00:00"
+   "at": "2026-12-26T23:40:30+00:00"
   },
   "mentions_mastodon": {
    "ok": false,
    "off": true,
    "note": "not configured: no social.profiles.mastodon and no MASTODON_INSTANCE/MASTODON_ACCESS_TOKEN",
-   "at": "2026-12-26T14:57:45+00:00"
+   "at": "2026-12-26T23:40:30+00:00"
   },
   "github": {
    "ok": true,
    "note": "0 star(s), 0 open issue(s), 0 from outside",
-   "at": "2026-12-26T14:57:46+00:00"
+   "at": "2026-12-26T23:40:32+00:00"
   },
   "workflows": {
    "ok": true,
-   "note": "14 finding(s), 0 urgent, across 22 workflow(s)",
-   "at": "2026-12-26T14:58:22+00:00"
+   "note": "14 finding(s), 0 urgent, across 23 workflow(s)",
+   "at": "2026-12-26T23:41:12+00:00"
   },
   "web_usage": {
    "ok": false,
    "off": true,
    "note": "not configured: set web.counterOrigin in ops/pulse.config.json",
-   "at": "2026-12-26T14:58:22+00:00"
+   "at": "2026-12-26T23:41:12+00:00"
   },
   "counter_tallies": {
    "ok": false,
    "off": true,
    "note": "not configured: set web.counterOrigin in ops/pulse.config.json",
-   "at": "2026-12-26T14:58:22+00:00"
+   "at": "2026-12-26T23:41:12+00:00"
   },
   "cloud_api_usage": {
    "ok": false,
    "off": true,
    "note": "not configured: set cloudUsage.project and cloudUsage.service in ops/pulse.config.json",
-   "at": "2026-12-26T14:58:22+00:00"
+   "at": "2026-12-26T23:41:12+00:00"
   },
   "search_console": {
    "ok": false,
    "note": "HTTP Error 403: Forbidden",
-   "at": "2026-12-26T14:58:23+00:00"
+   "at": "2026-12-26T23:41:12+00:00"
   },
   "search_index": {
    "ok": false,
    "off": true,
    "note": "not configured: set search.pagePattern in ops/pulse.config.json",
-   "at": "2026-12-26T14:58:23+00:00"
+   "at": "2026-12-26T23:41:12+00:00"
   },
   "distribution": {
    "ok": true,
    "note": "none yet",
-   "at": "2026-12-26T14:58:23+00:00"
+   "at": "2026-12-26T23:41:12+00:00"
   },
   "asks": {
    "ok": true,
    "note": "0 request(s), 0 bit(s) of praise",
-   "at": "2026-12-26T14:58:23+00:00"
+   "at": "2026-12-26T23:41:12+00:00"
   }
  },
  "stale": {},
@@ -691,7 +696,7 @@
    "urgent": 0
   }
  ],
- "generatedAt": "2026-12-26T14:58:23+00:00",
+ "generatedAt": "2026-12-26T23:41:12+00:00",
  "app": {
   "name": "Ear Drama",
   "site": "https://eardrama.org",
