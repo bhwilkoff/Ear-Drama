@@ -77,11 +77,12 @@ struct HomeOnAirSection: View {
                 now = Date()
             }
         }
-        .task(id: on?.episode.id) {
+        // The catalog's load is part of the id: Home draws from its disk copy before the catalog opens.
+        .task(id: "\(on?.episode.id ?? "")#\(catalog.loadKey)") {
             let key = on.map { GrammarSlot.seriesKey($0.episode.id) }
             heroKey = key
             guard let key, !key.isEmpty else { series = nil; return }
-            series = await catalog.series([key]).first
+            series = HomeShows.heroShow(found: await catalog.series([key]).first, previous: series, key: key)
         }
     }
 

@@ -25,6 +25,11 @@ struct ResumeCard: Equatable, Sendable {
         return ResumeCard(episode: episode, secondsLeft: length.flatMap { $0 > 0 ? $0 - e.position : nil })
     }
 
+    /// A History row's state: "Played", or the time left when it is half heard.
+    static func historyStatus(_ episode: EpisodeRow, _ e: ListeningHistory.Entry?) -> String? {
+        e?.finished == true ? "Played" : card(episode, e)?.leftText
+    }
+
     /// "42 min left", "1 hr 5 min left", "Under a minute left".
     static func leftText(_ seconds: Double) -> String {
         if seconds < 60 { return "Under a minute left" }

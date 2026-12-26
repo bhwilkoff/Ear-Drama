@@ -129,6 +129,10 @@ private struct RouteDestinations_tvOS: ViewModifier {
             }
         }
         .navigationDestination(for: SharedPlayRoute.self) { SharedPlayScreen_tvOS(route: $0) }
+        .navigationDestination(for: LibraryRoute.self) { route in
+            // History is the one Library place a TV pushes.
+            if route == .history { HistoryScreen_tvOS() }
+        }
     }
 }
 
@@ -248,9 +252,9 @@ private struct ListenScreen_tvOS: View {
                 now = Date()
             }
         }
-        .task(id: onAir?.episode.id) {
+        .task(id: "\(onAir?.episode.id ?? "")#\(catalog.loadKey)") {
             guard let key = onAir.map({ GrammarSlot.seriesKey($0.episode.id) }) else { onAirSeries = nil; return }
-            onAirSeries = await catalog.series([key]).first
+            onAirSeries = HomeShows.heroShow(found: await catalog.series([key]).first, previous: onAirSeries, key: key)
         }
         .task(id: catalog.loadKey) {
             guard catalog.state == .ready else { return }
@@ -1255,6 +1259,7 @@ private struct LibraryScreen_tvOS: View {
     @State private var earDramasShow = false
 
     private struct Key: Equatable { let ids: [String]; let queue: [String]; let load: Int }
+    private static let historyFocus = "library.history"
 
     var body: some View {
         Group {
@@ -1265,7 +1270,8 @@ private struct LibraryScreen_tvOS: View {
                         // foot. An empty part is absent; a Library with nothing heads with Browse and takes the focus
                         // (tvOS-DESIGN §7.3a).
                         let upNext = LibraryModel.upNext(started: inProgress.map(\.id), queued: queued.map(\.id))
-                        if upNext.isEmpty && following.isEmpty && !earDramasShow {
+                        let played = LaunchDoors.current.emptyLibrary ? 0 : history.entries.count
+                        if upNext.isEmpty && following.isEmpty && !earDramasShow && played == 0 {
                             EmptyState("Nothing played yet", systemImage: "books.vertical",
                                        action: .init(title: "Search") { app.selectResettingPrevious(.search) },
                                        focus: $emptyFocused)
@@ -1297,6 +1303,18 @@ private struct LibraryScreen_tvOS: View {
                             }
                         }
                         SharedEarDramasSection_tvOS(shows: $earDramasShow)
+                        if played > 0 {
+                            NavigationLink(value: LibraryRoute.history) {
+                                HStack {
+                                    Label("History", systemImage: "clock.arrow.circlepath")
+                                    Spacer()
+                                    Text(verbatim: played.formatted())
+                                }
+                                .frame(width: 560)
+                            }
+                            .focused($firstFocused, equals: Self.historyFocus)
+                            .focusSection()
+                        }
                         VStack(alignment: .leading, spacing: Spacing.s4) {
                             SectionHead(title: "Account and preferences") { EmptyView() }
                             AccountRow()
@@ -1326,7 +1344,8 @@ private struct LibraryScreen_tvOS: View {
             // §2.1a: a cold `library` link lands on the first card, or the empty state's button.
             SidebarLaunchAnchor {
                 guard let inProgress else { return }
-                if let first = inProgress.first?.id ?? queued.first?.id ?? following.first?.key {
+                if let first = inProgress.first?.id ?? queued.first?.id ?? following.first?.key
+                    ?? (history.entries.isEmpty || LaunchDoors.current.emptyLibrary ? nil : Self.historyFocus) {
                     firstFocused = first
                 } else {
                     emptyFocused = true

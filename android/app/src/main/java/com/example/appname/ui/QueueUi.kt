@@ -42,7 +42,7 @@ import kotlinx.coroutines.launch
 
 /** A long-press menu on an episode row: add or remove, and in the queue's own list, one step up or down. */
 @Composable
-fun QueueMenu(episodeId: String, open: Boolean, onDismiss: () -> Unit, inQueueList: Boolean = false, inHistory: Boolean = false) {
+fun QueueMenu(episodeId: String, open: Boolean, onDismiss: () -> Unit, inQueueList: Boolean = false, inHistory: Boolean = false, onOpenPage: (() -> Unit)? = null) {
     val container = LocalAppContainer.current
     val scope = rememberCoroutineScope()
     val undoBar = LocalUndoBar.current
@@ -52,6 +52,9 @@ fun QueueMenu(episodeId: String, open: Boolean, onDismiss: () -> Unit, inQueueLi
         if (open) value = container.user.progress(episodeId)?.takeIf { !it.finished && it.positionMs > 0 }
     }
     DropdownMenu(expanded = open, onDismissRequest = onDismiss) {
+        onOpenPage?.let { openPage ->
+            DropdownMenuItem(text = { Text("Open episode") }, onClick = { onDismiss(); openPage() })
+        }
         started?.let { p ->
             if (p.durationMs > 0) {
                 DropdownMenuItem(
@@ -63,14 +66,16 @@ fun QueueMenu(episodeId: String, open: Boolean, onDismiss: () -> Unit, inQueueLi
                     },
                 )
             }
-            DropdownMenuItem(
-                text = { Text("Remove from Continue") },
-                onClick = {
-                    onDismiss()
-                    scope.launch { container.user.forget(episodeId) }
-                    undoBar?.offer("Removed from Continue") { container.user.save(episodeId, p.positionMs, p.durationMs) }
-                },
-            )
+            if (!inHistory) {
+                DropdownMenuItem(
+                    text = { Text("Remove from Continue") },
+                    onClick = {
+                        onDismiss()
+                        scope.launch { container.user.forget(episodeId) }
+                        undoBar?.offer("Removed from Continue") { container.user.save(episodeId, p.positionMs, p.durationMs) }
+                    },
+                )
+            }
         }
         if (inHistory) {
             DropdownMenuItem(

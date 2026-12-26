@@ -172,6 +172,17 @@ class UserStore private constructor(private val connection: SQLiteConnection, pr
         select("WHERE finished = 1 AND deleted = 0 AND $EPISODE ORDER BY updated_at DESC LIMIT $limit")
     }
 
+    /** History: every episode played, half heard or finished, newest first. */
+    suspend fun history(limit: Int, offset: Int = 0): List<Progress> = read {
+        select("WHERE deleted = 0 AND $EPISODE ORDER BY updated_at DESC, episode_id LIMIT $limit OFFSET $offset")
+    }
+
+    suspend fun historyCount(): Int = read {
+        connection.prepare("SELECT COUNT(*) FROM progress WHERE deleted = 0 AND $EPISODE").use {
+            if (it.step()) it.getLong(0).toInt() else 0
+        }
+    }
+
     /** The rows to upload: those changed here since the last upload, or every row when [all] (the merge). */
     suspend fun localChanges(all: Boolean, after: Long = 0L): LocalChanges = read {
         val where = if (all) (if (after > 0) " WHERE updated_at > $after" else "") else " WHERE dirty = 1"

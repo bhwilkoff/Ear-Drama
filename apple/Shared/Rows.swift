@@ -14,6 +14,10 @@ struct EpisodeRowLabel: View {
     var note: String? = nil
     /// A transcript match's line, verbatim from the automatic transcript.
     var quote: String? = nil
+    /// A press on the row itself; without it the row's caller wraps it in a link.
+    var onOpen: (() -> Void)? = nil
+    /// History's "Played" or time left: it takes the length's place, and the words stand for the finished mark.
+    var status: String? = nil
     @Environment(ListeningHistory.self) private var history
     @Environment(CatalogStore.self) private var catalog
     @Environment(AudioPlayer.self) private var player
@@ -27,10 +31,11 @@ struct EpisodeRowLabel: View {
             title: episode.displayTitle,
             sub: showSeries ? [episode.seriesName, AirDate.medium(episode.airDate), note] : [note],
             quote: quote,
-            length: episode.durationText,
-            progress: history.progress(for: episode.id),
+            length: status ?? episode.durationText,
+            progress: history.progress(for: episode.id).flatMap { status != nil && $0 >= 1 ? nil : $0 },
             playLabel: "Play \(episode.displayTitle)",
-            onPlay: { PlayEpisodeAction(catalog: catalog, player: player, store: store)(episode.id) })
+            onPlay: { PlayEpisodeAction(catalog: catalog, player: player, store: store)(episode.id) },
+            onOpen: onOpen)
     }
 }
 

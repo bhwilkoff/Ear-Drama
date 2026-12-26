@@ -295,7 +295,7 @@ The only shapes; a new one needs a new rule.
   the query names an air date, then episodes, then **Automatic
   transcript**: each row the episode row plus the line where the words
   are said, verbatim (iOS-DESIGN §4.5).
-- **§4.6 Library** (direction B, owner 2026-11-23: *"Most people we exclusively use this app for listening, so let's do option B ..."*; replaces D3-5 and its rule that every section keeps its header and caption) is **Listening only** on a TV, as focus shelves: **Up next** (the started episodes, then the queue in order, each once; a held Select offers Remove from History or the queue menu) and **Shows you follow** (the grammar's show tiles through `.card`), then, signed in and only when there are some, **Ear dramas** (the shared productions this person is in, newest first, to listen to: §4.12), then the foot headed "Account and preferences": **Account** (§4.9), **Add a Screen** (§4.13), **About Ear Drama** (the site's pages as addresses, §4.9a). There is no Making side, no Voices, no Export, no History or Downloads on a TV. No Better voices step either (PLAYS-DESIGN §2.8 rule 13, Decision 090): the TV runs no Kokoro, so there is nothing to offer. Shared ear dramas stay listed (restored 2026-11-23, owner: they are listening content; Decision 087 item 4 stands); the TV still records and edits nothing. An empty shelf is absent, no header and no caption; a Library with nothing heads with "Nothing played yet" and Search (§7.3a). Not yet seen on a TV.
+- **§4.6 Library** (direction B, owner 2026-11-23: *"Most people we exclusively use this app for listening, so let's do option B ..."*; replaces D3-5 and its rule that every section keeps its header and caption) is **Listening only** on a TV, as focus shelves: **Up next** (the started episodes, then the queue in order, each once; a held Select offers Remove from History or the queue menu) and **Shows you follow** (the grammar's show tiles through `.card`), then, signed in and only when there are some, **Ear dramas** (the shared productions this person is in, newest first, to listen to: §4.12), then the foot headed "Account and preferences": **Account** (§4.9), **Add a Screen** (§4.13), **About Ear Drama** (the site's pages as addresses, §4.9a). After the shelves stands one **History** line with its count, pushing `HistoryScreen_tvOS`: **History lists every episode you have played, newest first, with no limit** (owner 2026-12-26, Decision 104), two 860 x 236 wide cards to a row, the time left or **Played** at the card's foot. Select plays; a held Select offers Open Episode and Remove from History, and focus goes to the neighbor; **Clear History** stands last and asks, with Cancel focused. *Replaced*: a TV had no History. There is no Making side, no Voices, no Export, and no Downloads on a TV. No Better voices step either (PLAYS-DESIGN §2.8 rule 13, Decision 090): the TV runs no Kokoro, so there is nothing to offer. Shared ear dramas stay listed (restored 2026-11-23, owner: they are listening content; Decision 087 item 4 stands); the TV still records and edits nothing. An empty shelf is absent, no header and no caption; a Library with nothing heads with "Nothing played yet" and Search (§7.3a). Not yet seen on a TV.
 - **§4.9 The account** is the foot of Library, as on iOS
   (`docs/iOS-DESIGN.md` §4.10), never a tab and never at first launch.
   The row pushes `AccountScreen_tvOS`: signed out, Sign in with Apple
@@ -526,7 +526,7 @@ The only shapes; a new one needs a new rule.
 - **§6.3 Each shelf and each action row is a `.focusSection()`**, so
   moving down lands in the next row rather than the nearest frame.
 - **§6.4 A held Select is a row's second verb** (`.contextMenu`): Remove
-  from History in Library. Android TV spells it a long press, Roku `*`.
+  from History in Library, and Open Episode in History (§4.6). Android TV spells it a long press, Roku `*`.
 
 ## §7 Type, color, and accessibility
 
@@ -663,8 +663,7 @@ voices tile; pages opened with no catalog show Try Again.
   calls unreliable on tvOS; pressed on the set 2026-11-04 it held on every page.
 - **Search's browse has only a Genre menu and the decade field**, no network or script
   (`SearchScreen_tvOS` passes `network: nil`).
-- **Library has no Played section**, and Remove from History does not
-  ask first, so focus is left to the engine afterward (§6.4).
+- Remove from History on Library's Up next does not ask first, so focus is left to the engine afterward (§6.4).
 - Search shows a spinner until the typed words are answered (December 2026, F5), and the Plays scope narrows by the words (F4).
 - **Every shared-Core item in `docs/iOS-DESIGN.md` §12** holds here too:
   the queue rule, the resume and "played" windows, the untitled

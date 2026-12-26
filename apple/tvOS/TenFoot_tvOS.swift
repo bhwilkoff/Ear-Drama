@@ -208,6 +208,7 @@ struct TVWideCard: View {
     /// The one a list of cards is about (a schedule's own episode): a bar in ink down its leading edge. Never a
     /// checkmark, which says Played on a card.
     var marked = false
+    var width = TV.wideCard.width
 
     var body: some View {
         let ink = Color.onBoard(genre)
@@ -245,7 +246,7 @@ struct TVWideCard: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .foregroundStyle(ink)
-        .frame(width: TV.wideCard.width, height: TV.wideCard.height)
+        .frame(width: width, height: TV.wideCard.height)
         .background(Color.board(genre))
     }
 }
