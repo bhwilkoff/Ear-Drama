@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   frames:
-    runs-on: macos-26
+    runs-on: xcode-27  # GitHub's image with the current Xcode; 26.6 on macos-26 crashes compiling SoundStudioViews
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
