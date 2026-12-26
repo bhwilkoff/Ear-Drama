@@ -44,7 +44,7 @@ class SameDayTest {
         val alone = g["alone"]!!
         val episodes = g["episodes"]!!.jsonArray
         val rows = episodes.map {
-            CatalogFixture.Ep(it.text("id")!!, it.text("series")!!, date, null, it.text("title"), network = it.text("network"))
+            CatalogFixture.Ep(it.text("id")!!, it.text("series")!!, date, null, it.text("title")!!, network = it.text("network"))
         } + CatalogFixture.Ep(alone.text("id")!!, alone.text("series")!!, alone.text("date"), null, "Alone")
         val file = CatalogFixture.build(tmp.root, episodes = rows)
         val c = BundledSQLiteDriver().open(file.path)
