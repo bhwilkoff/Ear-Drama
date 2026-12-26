@@ -52,7 +52,7 @@ jobs:
           shot series 25 APP_START_ITEM=suspense
           shot record 25 APP_START_TAB=record
           shot reader 30 APP_READER=gut-844
-          shot crowd 30 APP_READER=gut-76960 APP_READER_PART=ALL APP_READER_STUDIO=1 APP_STUDIO_STUB=1 APP_STUDIO_PHASE=takes
+          shot crowd 30 APP_READER=gut-76960 APP_READER_PART=role:ALL APP_READER_STUDIO=1 APP_STUDIO_STUB=1 APP_STUDIO_PHASE=takes
       - name: Upload frames
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
