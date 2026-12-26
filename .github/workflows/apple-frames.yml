@@ -1,10 +1,8 @@
 name: Apple phone frames
 
-# Screens of an iPhone-sized simulator, for when no real iPhone can be read (2026-12-26: a Screen Time limit
-# covered the bench phone). GitHub's Mac only: a simulator never runs on the owner's computer.
-# Push the commit to a branch named frames/<anything>, or run by hand; the frames are the run's artifact.
+# This branch only: the studio on a simulated iPhone Duo, for when the real one cannot be reached
+# (2026-12-26). GitHub's Mac only: a simulator never runs on the owner's computer.
 on:
-  workflow_dispatch:
   push:
     branches: ['frames/**']
 
@@ -17,46 +15,56 @@ concurrency:
 
 jobs:
   frames:
-    runs-on: xcode-27  # GitHub's image with the current Xcode; 26.6 on macos-26 crashes compiling SoundStudioViews
-    timeout-minutes: 45
+    runs-on: xcode-27
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
       - uses: bhwilkoff/UniversalAppTemplate/.github/actions/select-xcode@main
-      - name: Build for the simulator
+      - name: Build for the Duo simulator
         run: |
           set -o pipefail
           command -v xcodegen >/dev/null || brew install xcodegen
           xcodegen generate
-          # iPhone 16e has the iPhone 12's 390 x 844 points.
-          ID=$(xcrun simctl create frames "iPhone 16e")
+          xcodebuild -version
+          ID=$(xcrun simctl create duo "iPhone Duo")
           echo "SIM=$ID" >> "$GITHUB_ENV"
           xcodebuild build -project EarDrama.xcodeproj -scheme EarDrama -configuration Debug \
-            -destination "id=$ID" -derivedDataPath build/frames CODE_SIGNING_ALLOWED=NO -quiet
+            -destination "id=$ID" -derivedDataPath build/duo CODE_SIGNING_ALLOWED=NO -quiet
           xcrun simctl bootstatus "$ID" -b
-          xcrun simctl install "$ID" build/frames/Build/Products/Debug-iphonesimulator/EarDrama.app
-      - name: Capture
+          xcrun simctl install "$ID" build/duo/Build/Products/Debug-iphonesimulator/EarDrama.app
+          xcrun simctl io "$ID" enumerate | tee "$RUNNER_TEMP/displays.txt"
+      - name: Capture both screens
         run: |
-          out="$RUNNER_TEMP/frames"; mkdir -p "$out"
-          shot() {  # name seconds DOOR=value...
-            local name=$1 wait=$2; shift 2
-            local env=(SIMCTL_CHILD_APP_MUTE=1 SIMCTL_CHILD_APP_SKIP_ONBOARD=1)
-            for kv in "$@"; do env+=("SIMCTL_CHILD_$kv"); done
-            env "${env[@]}" xcrun simctl launch --terminate-running-process "$SIM" app.eardrama
-            sleep "$wait"
-            xcrun simctl io "$SIM" screenshot "$out/$name.png"
+          out="$RUNNER_TEMP/frames"; mkdir -p "$out"; cp "$RUNNER_TEMP/displays.txt" "$out/"
+          both() {  # name: each screen the simulator has; one that will not shoot is named in the log
+            xcrun simctl io "$SIM" screenshot "$out/$1.png"
+            for d in internal external 0 1 2; do
+              if ! xcrun simctl io "$SIM" screenshot --display="$d" "$out/$1-$d.png" 2>/dev/null; then
+                echo "no screen called $d"
+              fi
+            done
           }
-          # The first launch downloads the catalog. Playing once gives Home its Resume card.
-          shot first 120
-          shot playing 120 'APP_START_ITEM=suspense|1948-11-18' APP_AUTOPLAY=1
-          shot home 25 APP_START_TAB=home
-          shot series 25 APP_START_ITEM=suspense
-          shot record 25 APP_START_TAB=record
-          shot reader 30 APP_READER=gut-844
-          shot crowd 30 APP_READER=gut-76960 APP_READER_PART=role:ALL APP_READER_STUDIO=1 APP_STUDIO_STUB=1 APP_STUDIO_PHASE=takes
+          run() {
+            env SIMCTL_CHILD_APP_MUTE=1 SIMCTL_CHILD_APP_SKIP_ONBOARD=1 SIMCTL_CHILD_APP_SCRATCH=1 \
+              SIMCTL_CHILD_APP_STUDIO_STUB=1 SIMCTL_CHILD_APP_DOOR_SECONDS=900 \
+              SIMCTL_CHILD_APP_READER=gut-53388 SIMCTL_CHILD_APP_READER_PART=role:NORA \
+              SIMCTL_CHILD_APP_READER_STUDIO=1 xcrun simctl launch --terminate-running-process "$SIM" app.eardrama
+            sleep "$1"
+          }
+          run 120; both first
+          # Unfold: turn another screen on and the built-in one off, whatever the simulator calls them.
+          for d in external 1 2; do
+            if xcrun simctl io "$SIM" screenConfig --display="$d" power on; then
+              echo "turned on $d"
+              xcrun simctl io "$SIM" screenConfig --display=internal power off || echo "::warning::internal stayed on"
+              break
+            fi
+          done
+          run 40; both second
       - name: Upload frames
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: phone-frames
-          path: ${{ runner.temp }}/frames/*.png
+          name: duo-frames
+          path: ${{ runner.temp }}/frames/*
           if-no-files-found: error
