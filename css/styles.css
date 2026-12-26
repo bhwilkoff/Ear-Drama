@@ -698,7 +698,7 @@ a.g-face:hover .g-face-name { text-decoration: underline; }
 /* The fill reaches past the column so its picture and words stay in line with the other rows; the
    length keeps the place it has beside a Play button. */
 .night-here { background: var(--color-surface-alt); box-shadow: inset 4px 0 0 var(--color-text);
-  margin-inline: calc(-1 * var(--space-3)); padding-inline: var(--space-3); }
+  margin-left: calc(-1 * var(--space-3)); margin-right: calc(-1 * var(--space-3)); padding-left: var(--space-3); padding-right: var(--space-3); }
 .night-here > .g-len { margin-right: calc(44px + var(--space-2)); }
 /* Search's transcript match: the line as said, verbatim (WEB-DESIGN §4.6). */
 .ep-quote { margin-top: var(--space-1); color: var(--color-text); font-style: italic; overflow-wrap: anywhere; }

@@ -205,7 +205,7 @@ html.tv .night-list {
   gap: 24px;
   overflow-x: auto;
   padding: 16px;
-  margin-inline: -16px;
+  margin-left: -16px; margin-right: -16px;
   scrollbar-width: none;
 }
 html.tv .night-list .ep-row {
