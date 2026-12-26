@@ -2763,10 +2763,10 @@ span.sb-row-t { cursor: default; }
 /* Print (PLAYS-DESIGN §2.17): 72 columns in a monospaced face, one element per sheet; only paper shows it. */
 #print-sheet { display: none; }
 @media print {
-  @page { margin: 0.7in 0.75in; }
+  /* One @page for the whole site (the seat cards' 12mm): a script's 0.7in by 0.75in margin is padding here. */
   body.printing > :not(#print-sheet) { display: none !important; }
   body.printing { background: #fff; display: block; height: auto; overflow: visible; }
   body.printing #print-sheet { display: block; }
-  #print-sheet .pp { margin: 0; white-space: pre; font: 11pt/14pt "Courier New", Courier, monospace; color: #000; break-after: page; }
+  #print-sheet .pp { margin: 0; white-space: pre; font: 11pt/14pt "Courier New", Courier, monospace; color: #000; break-after: page; padding: calc(0.7in - 12mm) calc(0.75in - 12mm); }
   #print-sheet .pp:last-child { break-after: auto; }
 }
