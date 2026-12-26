@@ -88,4 +88,14 @@ class DeviceWorkTest {
         assertEquals("Dec 31", DeviceWork.day(made, java.time.ZoneOffset.ofHours(-5)))
         assertEquals("control: no date known", null, DeviceWork.day(0.0))
     }
+
+    // MEASURES (feature): two recordings of one play made the same day are told apart on their rows by the time
+    // IF RED (2): fix before merging; a person cannot tell which recording to open or delete
+    // SEEN RED: android/app/src/main/java/com/example/appname/plays/DeviceWork.kt: `return day + ", " + at.format` -> `return day ?: at.format`
+    @Test fun `repeat recordings of one play say their time`() {
+        val zone = java.time.ZoneOffset.UTC
+        val noon = 788_961_600.0 // 2026-01-01T12:00:00Z as seconds since 2001-01-01
+        assertEquals("Jan 1, 12:00 PM", DeviceWork.made(noon, listOf(noon, noon + 3600), zone))
+        assertEquals("control: alone that day, the day says enough", "Jan 1", DeviceWork.made(noon, listOf(noon, noon + 86_400), zone))
+    }
 }

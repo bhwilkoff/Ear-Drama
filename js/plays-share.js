@@ -547,6 +547,14 @@ const PlaysShare = (() => {
    * Library's Ear dramas (Decision 068): this browser's productions, then the
    * shared ones this person is in that this browser has not opened yet, newest first.
    */
+  /** When an ear drama's row says it was made (PLAYS-DESIGN §2.14 rule 2): the day, and the time too when
+      another of `sameScript` (Unix ms) fell on that day. */
+  function madeLabel(ms, sameScript, timeZone) {
+    const fmt = (t, o) => new Intl.DateTimeFormat('en-US', { timeZone, ...o }).format(new Date(t));
+    const day = (t) => fmt(t, { month: 'short', day: 'numeric', year: 'numeric' });
+    const d = day(ms);
+    return (sameScript || []).some(t => t !== ms && day(t) === d) ? `${d}, ${fmt(ms, { hour: 'numeric', minute: '2-digit' }).replace(/\u202f/g, ' ')}` : d;
+  }
   function libraryRows(store, remote) {
     const rows = store.productions.map(p => ({ local: p, pid: (store.share(p.id) || {}).pid || null }))
       .filter(r => r.pid || !C.isEmptyProduction(r.local));
@@ -709,6 +717,6 @@ const PlaysShare = (() => {
 
   return {
     consentBlocks, PUBLISH_WAITS, archiveStatus, canPublishAgain, changeableLines, published, ownParts, canPublish, publishPlay, performers, needsMyConsent, waitingOn, agreeToPublish, castSheet, soundToPublish, sendFiles, isMine, uploadsOpen, canClaim, unvoiced, complete, mirror, follow, pending, metaOf,
-    upload, mergedChosen, missingHere, inStep, bringHome, receivedTake, share, makeBody, sendScript, sendOrUndo, passes, isOwnId, ownState, publishable, neverPublishes, fits, scriptOf, forgetFetched, reconcileOwed, scriptLine, join, localFor, scriptFor, libraryRows, inviteLink, inviteToken, pendingInvite, holdInvite, pickAudio, line,
+    upload, mergedChosen, missingHere, inStep, bringHome, receivedTake, share, makeBody, sendScript, sendOrUndo, passes, isOwnId, ownState, publishable, neverPublishes, fits, scriptOf, forgetFetched, reconcileOwed, scriptLine, join, localFor, scriptFor, libraryRows, madeLabel, inviteLink, inviteToken, pendingInvite, holdInvite, pickAudio, line,
   };
 })();

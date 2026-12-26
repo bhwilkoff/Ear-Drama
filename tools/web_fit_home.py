@@ -120,6 +120,14 @@ JS = r"""(() => {
       const col = root.getBoundingClientRect().width;
       if (board > col * 0.6) bad.push(`Today's scene is a full-width slab: its board is ${Math.round(board)} of ${Math.round(col)} px`);
     }
+    // First screen on a phone (§4.2r, device pass 2026-12-25): both hero actions above the tab bar, unscrolled.
+    const bar = document.querySelector('.tabbar');
+    if (innerWidth < 600 && innerHeight < 1000 && bar) {
+      const acts = [...root.querySelectorAll('.home-live-actions .btn')];
+      if (!acts.length) bad.push('no hero actions to hold to the first screen');
+      for (const b of acts) if (b.getBoundingClientRect().bottom > bar.getBoundingClientRect().top + 0.5)
+        bad.push(`a hero action is under the tab bar: ${b.textContent.trim()} ends at ${Math.round(b.getBoundingClientRect().bottom)}, bar at ${Math.round(bar.getBoundingClientRect().top)}`);
+    }
     const live = root.querySelector('.home-live');
     if (live && /(^|\s)#\s?\d+\b/.test(live.textContent)) bad.push('raw upload title in On the air: ' + live.textContent.match(/\S*\s?#\s?\d+[^·]*/)[0].slice(0, 40));
     if (%s && !root.querySelector('.home-live')) bad.push('no On the air block');
@@ -264,6 +272,12 @@ def main():
             'stations': [dict(st, slots=[sl for sl in st['slots'] if near(sl)]) for st in stations['stations']]}
     runs.append((('home-kept-offline', 'home', f'snap.html?view=home&mute=1&now={iso(evening_at)}', False, True), False, 375))
     runs.append((('home-resume-press', 'home', f'?view=home&mute=1&now={iso(day_at)}', True, True), False, 375))
+    # MEASURES (design): with Resume showing on a 375 px phone (812 tall, and 667 with a browser's bars), Listen live and All stations are visible unscrolled
+    # IF RED (2): fix before merging; the two actions of Home's lead are under the tab bar
+    # SEEN RED: css/styles.css: `max(120px, calc(100svh - 560px))` -> `100%`
+    # EXPECTS: docs/WEB-DESIGN.md "Both of the hero's actions stand above the tab bar without scrolling"
+    runs += [((f'home-first-screen-{h}', 'home', f'?view=home&mute=1&now={iso(t)}', True, True), False, 375)
+             for h, t in ((812, day_at), (812, evening_at), (667, day_at))]
     if '--only' in sys.argv:   # a prefix of the frame names, for a negative control
         runs = [r for r in runs if r[0][0].startswith(sys.argv[sys.argv.index('--only') + 1])]
     problems = 0
@@ -273,7 +287,7 @@ def main():
                          snap=snap if name == 'home-kept-offline' else None)
             fn = f'{name}-{"dark" if dark else "light"}-{w}.png'
             out = os.path.join(shots, fn) if shots else os.path.join(work, 'fit.png')
-            rec = web_run.shoot(f'http://127.0.0.1:{port}/{q}', w, 2400 if w < 600 else 1600, out,
+            rec = web_run.shoot(f'http://127.0.0.1:{port}/{q}', w, int(name.rsplit('-', 1)[1]) if name.startswith('home-first-screen') else 2400 if w < 600 else 1600, out,
                                 r'Plays' if view == 'record' else (r'On the air' if name == 'home-kept-offline' else r'Start a show'))
             if rec.get('timed_out'):
                 state['out'].append('timed out waiting')
