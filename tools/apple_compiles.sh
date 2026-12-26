@@ -15,8 +15,8 @@ warned=""
 [ $# -gt 0 ] || set -- iOS macOS tvOS
 for platform in "$@"; do
   echo "== $platform"
-  xcodebuild build -project EarDrama.xcodeproj -scheme EarDrama -destination "generic/platform=$platform" -derivedDataPath "$work/build" \
-    CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$log" | grep -E "error:|warning:|BUILD (SUCCEEDED|FAILED)" | tail -60 \
+  python3 tools/devlease.py build -- xcodebuild build -project EarDrama.xcodeproj -scheme EarDrama -destination "generic/platform=$platform" -derivedDataPath "$work/build" \
+    CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$log" | grep -E "error:|warning:|BUILD (SUCCEEDED|FAILED)|NOT RUN|STOPPED" | tail -60 \
     || failed="$failed $platform"
   # A warning in this app's own Swift is a defect: all of them, not only the last lines shown above.
   if grep -E '/apple/[^:]+:[0-9]+:[0-9]+: warning:' "$log" | sort -u; then warned="$warned $platform"; fi

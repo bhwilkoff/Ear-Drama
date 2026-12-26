@@ -93,7 +93,7 @@ EXPORT="build/${PLATFORM}-export"
 rm -rf "$ARCH" "$EXPORT"
 
 echo "[$PLATFORM] archiving…"
-xcodebuild -project "$PROJECT" -scheme "$SCHEME" \
+python3 tools/devlease.py build --minutes 60 -- xcodebuild -project "$PROJECT" -scheme "$SCHEME" \
   -configuration Release -destination "$DEST" -archivePath "$ARCH" archive \
   DEVELOPMENT_TEAM="$TEAM" -allowProvisioningUpdates "${AUTH[@]}"
 

@@ -54,9 +54,12 @@ def sync():
 def run():
     only = [f"-only-testing:EarDramaTests/{s}" for s in SUITES]
     env = dict(os.environ, DEVELOPER_DIR="/Applications/Xcode.app/Contents/Developer")
-    out = subprocess.run(["nice", "-n", "15", "xcodebuild", "test", "-scheme", "EarDrama", "-destination", "platform=macOS", "-jobs", "4",
+    done = subprocess.run([sys.executable, str(ROOT) + "/tools/devlease.py", "build", "--", "xcodebuild", "test", "-scheme", "EarDrama", "-destination", "platform=macOS",
                           "CODE_SIGNING_ALLOWED=NO", "-derivedDataPath", "/private/tmp/ed-dd-mac", *only],
-                         cwd=CLONE, env=env, capture_output=True, text=True).stdout
+                         cwd=CLONE, env=env, capture_output=True, text=True)
+    if done.returncode in (75, 77):         # never ran: not a result
+        sys.exit(done.stderr.strip())
+    out = done.stdout
     failed = re.search(r"Test run with \d+ tests? in \d+ suites? failed", out) is not None
     built = "Test run with" in out
     return built, failed, out
