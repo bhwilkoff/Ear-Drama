@@ -39,7 +39,8 @@ const C = coreFrom(CORE_SRC);
 
 /* ---- The goldens: every case of a function the client ports ---- */
 const PORTED = ['normalizeCode', 'codeFromBytes', 'clockOffset', 'canLead', 'partsOf', 'whoReads', 'nextMine', 'leaderGone',
-  'cleanName', 'receiverOf', 'recordRefusal', 'leaderName', 'canRemove'];
+  'cleanName', 'receiverOf', 'recordRefusal', 'leaderName', 'canRemove',
+  'scenePads', 'soundRefusal', 'pressRefusal', 'soundsAfter'];
 const norm = (v) => JSON.parse(JSON.stringify(v === undefined ? null : v));
 function goldenFailures(core) {
   const bad = [];
@@ -442,6 +443,57 @@ async function recorder(w, c, log) {
   });
   return { rr, store };
 }
+
+/* ---- The Sound seat (PLAYS-DESIGN §12.2) ---- */
+const SOUND_SRC = fs.readFileSync(path.join(__dirname, 'read-sound.js'), 'utf8');
+/** The SHIPPED js/read-sound.js against a pack and a player that only note what they are asked. */
+function screenRig(src = SOUND_SRC) {
+  const log = [];
+  const ctx = vm.createContext({ console, Promise, Map, PlaysCore: {}, SoundCore: {}, PlayStore: { memoryBackend: () => ({}) }, ReadCore: C,
+    SoundStore: {
+      create: () => ({ loadPack: async () => {}, cue: (id) => ({ id, loop: id === 'rain', kind: 'effect' }), fetchCue: async (c) => { log.push(`fetch ${c.id}`); return true; }, cueSamples: async (c) => c.id }),
+      player: () => ({ blocked: () => false, warm() {}, stopAll: (ms) => log.push(`stop ${ms}`), play: async (data, o) => { log.push(`play ${data}${o.loop ? ' looping' : ''}`); return { stop() {} }; } }),
+    } });
+  vm.runInContext(src, ctx, { filename: 'read-sound.js' });
+  const screen = vm.runInContext('ReadSound', ctx).screen({ el: () => ({ hidden: true }), muted: true });
+  return { screen, log, settle: () => new Promise((r) => setTimeout(r, 0)) };
+}
+
+// MEASURES (feature): the shared screen fetches a scene's pads, plays each press once, fades on Stop, and plays nothing pressed before it joined
+// IF RED (2): hold the merge; the room would hear nothing, or hear a press twice
+// SEEN RED: js/read-sound.js: `seen = h.n;` -> `void 0;`
+test('the screen plays each press once, fades on Stop, and nothing from before it joined', async () => {
+  const { screen, log, settle } = screenRig();
+  const snap = (heard, mode = 'read') => ({ mode, pads: ['door', 'rain'], heard });
+  screen.paint(snap([{ n: 1, cue: 'door' }]));
+  await settle();
+  eq(log, ['fetch door', 'fetch rain'], 'a late screen fetches and plays nothing');
+  log.length = 0;
+  screen.paint(snap([{ n: 1, cue: 'door' }, { n: 2, cue: 'rain' }]));
+  await settle();
+  screen.paint(snap([{ n: 2, cue: 'rain' }]));
+  await settle();
+  eq(log, ['play rain looping'], 'one press, one sound');
+  log.length = 0;
+  screen.paint(snap([{ n: 2, cue: 'rain' }, { n: 3, cue: null }]));
+  eq(log, ['stop 500'], 'Stop fades');
+  log.length = 0;
+  screen.paint(snap([{ n: 4, cue: 'door' }], 'record'));
+  await settle();
+  eq(log, ['stop 0'], 'nothing sounds while the room records');
+});
+
+// MEASURES (feature): Sound is offered to a reader in Table read and Rehearse, never in Record, never while another reader holds it, and knows when no screen is there
+// IF RED (2): hold the merge; pads would press into a take, or two readers would think they hold them
+// SEEN RED: js/read-core.js: `return { mine, screen: screenHere(members, 0) };` -> `return { mine, screen: true };`
+test('Sound is offered only where it can be taken, and knows whether a screen is there', () => {
+  const snap = (over = {}) => ({ kind: 'adult', mode: 'read', you: { id: 'ann', role: 'reader' },
+    members: [{ id: 'ann', role: 'reader', live: true }, { id: 'bob', role: 'reader', live: true }], ...over });
+  eq(C.soundState(snap()), { mine: false, screen: false }, 'free, no screen');
+  eq(C.soundState(snap({ sound_by: 'bob' })), null, 'held by another');
+  eq(C.soundState(snap({ mode: 'record', sound_by: 'ann' })), null, 'never in Record');
+  eq(C.soundState(snap({ sound_by: 'ann', members: [{ id: 'ann', role: 'reader', live: true }, { id: 'tv', role: 'screen', live: true }] })), { mine: true, screen: true }, 'mine, with a screen');
+});
 
 async function main() {
   const P = await import(pathToFileURL(path.join(ROOT, 'worker', 'src', 'read-protocol.js')).href);

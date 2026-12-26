@@ -175,7 +175,51 @@ const ReadCore = (() => {
       leader: snap.leader, claims: snap.claims || {}, seats: snap.seats || [], assignments: snap.assignments || [],
       done: snap.done || [], locked: !!snap.locked, ended: !!snap.ended, recorded: !!snap.recorded,
       owner: snap.receiver && snap.kind === 'class' ? snap.receiver : undefined,
+      sound_by: snap.sound_by || null, pads: snap.pads || [],
     };
+  }
+
+  /* ---- The Sound seat (PLAYS-DESIGN §12.2, the protocol's own, golden-checked) ---- */
+
+  const MAX_PADS = 12;
+  const HEARD_MS = 10 * 1000;
+  const MAX_HEARD = 8;
+  const CUE_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
+  function scenePads(placed, added) {
+    const out = [];
+    for (const id of [...placed, ...added]) {
+      if (typeof id !== 'string' || !CUE_ID.test(id) || out.includes(id)) continue;
+      out.push(id);
+      if (out.length === MAX_PADS) break;
+    }
+    return out;
+  }
+  const screenHere = (members, now) => liveMembers(members, now).some((m) => m.role === 'screen');
+  function soundRefusal(room, members, memberId, now) {
+    if (room.ended) return 'room_ended';
+    if (room.mode === 'record') return 'not_while_recording';
+    const me = members.find((m) => m.id === memberId);
+    if (!me || me.role !== 'reader') return 'readers_only';
+    if (room.sound_by && room.sound_by !== memberId && isLive(members.find((m) => m.id === room.sound_by), now)) return 'sound_taken';
+    return null;
+  }
+  function pressRefusal(room, members, memberId, cue, now) {
+    if (room.ended) return 'room_ended';
+    if (room.mode === 'record') return 'not_while_recording';
+    if (!memberId || room.sound_by !== memberId) return 'sound_holder_only';
+    if (!screenHere(members, now)) return 'no_screen';
+    if (cue !== null && !(room.pads || []).includes(cue)) return 'bad_pads';
+    return null;
+  }
+  const soundsAfter = (heard, seen) => (heard || []).filter((h) => h.n > seen);
+
+  /** What this device draws for Sound from a snapshot: null (nothing), or `{ mine, screen }`. */
+  function soundState(snap) {
+    if (!snap || snap.ended || !snap.you || snap.you.role !== 'reader') return null;
+    const members = (snap.members || []).map((m) => ({ ...m, seen_at: m.live ? 0 : -Infinity }));
+    const mine = snap.sound_by === snap.you.id;
+    if (mine ? snap.mode === 'record' : soundRefusal(roomOf(snap), members, snap.you.id, 0)) return null;
+    return { mine, screen: screenHere(members, 0) };
   }
 
   /** A snapshot replaces the one in hand only when it is as new or newer (a slow poll never rewinds the cursor). */
@@ -347,6 +391,10 @@ const ReadCore = (() => {
     no_such_pair: 'No screen shows that code.',
     pair_expired: 'That code has expired.',
     not_recording: 'The reading is not recording.',
+    sound_taken: 'Someone has Sound.',
+    sound_holder_only: 'Take Sound first.',
+    no_screen: 'Add a screen to hear them.',
+    not_while_recording: 'Not while recording.',
     not_your_line: 'That line is someone else\'s.',
     school_consent_required: 'Waits for the school\'s consent.',
     confirmations_required: 'Check both boxes first.',
@@ -498,6 +546,7 @@ const ReadCore = (() => {
     normalizeCode, codeFromBytes, clockOffset, canLead, partsOf, whoReads, nextMine, leaderGone, liveMembers,
     NAME_MAX, NOTE_MAX, NOTE_WORDS, addNote, tableTime, cleanName, receiverOf, recordRefusal, leaderName, readerName, shouldRecord, settleJustDid, takeRows,
     canRemove, removable, roomOf, newer, castOf, mineIndexes, step, sceneStart, nextLine, waitingFor, refusal,
+    MAX_PADS, HEARD_MS, MAX_HEARD, scenePads, screenHere, soundRefusal, pressRefusal, soundsAfter, soundState,
     partFacts, seatTotals, covered, fillEvenly, seatsWithoutLines, shareLines, sceneRanges, toWire, cleanPin, cardPages,
   };
 })();

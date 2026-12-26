@@ -80,6 +80,7 @@ const SHELL = [
   'js/relay-core.js',
   'js/relay-watch.js',
   'js/parts-ui.js',
+  'js/read-sound.js',
   'js/read-ui.js',
   'js/class-ui.js',
   'js/own-ui.js',
