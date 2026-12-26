@@ -1,5 +1,6 @@
 package com.example.appname.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,6 +20,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
@@ -40,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.appname.data.BroadcastRun
@@ -58,6 +61,7 @@ import com.example.appname.navigation.Route
 import com.example.appname.navigation.SiteLinks
 import com.example.appname.ui.AboutBlock
 import com.example.appname.ui.ActionRow
+import com.example.appname.ui.LocalBoardInk
 import com.example.appname.ui.PlayButton
 import com.example.appname.ui.ClaimTvFocus
 import com.example.appname.ui.EmptyMessage
@@ -170,8 +174,9 @@ fun SeriesScreen(key: String, onBack: () -> Unit, onOpenEpisode: (String) -> Uni
                 EmptyMessage("This series is not in the catalog.", Modifier.padding(padding))
                 return@LoadableContent
             }
-            // On a TV the D-pad starts on the first episode (§9.2); Follow and the seasons are above it.
+            // On a TV the D-pad starts on Play, under the show's head (§9.2); a return or a picked season starts on a row.
             val firstRow = remember { FocusRequester() }
+            val headPlay = remember { FocusRequester() }
             val every = (everyEpisode as? Loadable.Ready)?.value.orEmpty()
             val opens = remember(seriesPage, every) { seriesPage.runs.map { runEpisodes(it, every) } }
             val narrowed = openRun?.takeIf { opens.getOrNull(it)?.isNotEmpty() == true }
@@ -186,13 +191,14 @@ fun SeriesScreen(key: String, onBack: () -> Unit, onOpenEpisode: (String) -> Uni
             // On a TV the first episode sits below the head: a lazy row that is not composed cannot take focus, and
             // focus stayed on the rail. It is scrolled to before the claim, on a first visit with the head above kept.
             val isTv = LocalIsTelevision.current
+            val onPlayFirst = isTv && narrowed == null && !pickedAny && (left == null || claimId != left)
             LaunchedEffect(claimId, narrowed) {
                 val at = rows.indexOfFirst { it.id == claimId }
-                if (at >= 0 && (isTv || (left != null && claimId == left))) {
+                if (at >= 0 && !onPlayFirst && (isTv || (left != null && claimId == left))) {
                     list.scrollToItem(headItems + at, if (claimId == left) 0 else -list.layoutInfo.viewportSize.height / 2)
                 }
             }
-            ClaimTvFocus(firstRow, claimId to narrowed)
+            ClaimTvFocus(if (onPlayFirst) headPlay else firstRow, claimId to narrowed)
             // A run opened from the history: its heading comes to the top (on a TV focus, above, does the moving).
             LaunchedEffect(narrowed) {
                 if (narrowed != null && !isTv) list.animateScrollToItem(headItems - 1)
@@ -201,7 +207,7 @@ fun SeriesScreen(key: String, onBack: () -> Unit, onOpenEpisode: (String) -> Uni
                 LazyColumn(Modifier.widthIn(max = 720.dp).fillMaxSize(), state = list, contentPadding = padding) {
                     // §4.3: the web's Follow and Following; the store is the one sync carries (§2.3).
                     val on = (following as? Loadable.Ready)?.value == true
-                    seriesHead(series, on, seriesPage.runs, opens, narrowed, { openRun = it }, onOpenGenre = onOpenGenre, onPlay = rows.firstOrNull()?.let { first -> { container.playback.play(first) } }) {
+                    seriesHead(series, on, seriesPage.runs, opens, narrowed, { openRun = it }, onOpenGenre = onOpenGenre, onPlay = rows.firstOrNull()?.let { first -> { container.playback.play(first) } }, playFocus = headPlay) {
                         haptics(Haptic.Selection)
                         scope.launch { container.user.setFollowing(seriesKey, !on) }
                     }
@@ -312,11 +318,40 @@ fun seriesHeadItems(series: SeriesRow, seasons: Boolean, runs: Boolean = false):
     1 + (if (series.aboutText != null) 1 else 0) + (if (runs) 1 else 0) + (if (ItemLead.gallery(series.gallery, series.lead).isNotEmpty()) 1 else 0) + (if (seasons) 1 else 0)
 
 /** The series page down to the pictures row: the head board, its credit, the one button row, About, the gallery. */
-fun LazyListScope.seriesHead(series: SeriesRow, following: Boolean, runs: List<BroadcastRun> = emptyList(), opens: List<List<EpisodeRow>> = emptyList(), selectedRun: Int? = null, onOpenRun: (Int) -> Unit = {}, onOpenGenre: (String) -> Unit = {}, onPlay: (() -> Unit)? = null, toggle: () -> Unit) {
+fun LazyListScope.seriesHead(series: SeriesRow, following: Boolean, runs: List<BroadcastRun> = emptyList(), opens: List<List<EpisodeRow>> = emptyList(), selectedRun: Int? = null, onOpenRun: (Int) -> Unit = {}, onOpenGenre: (String) -> Unit = {}, onPlay: (() -> Unit)? = null, playFocus: FocusRequester? = null, toggle: () -> Unit) {
     item(key = "head") {
         val genreKey = series.genre
         val genreName = genreKey?.let { DisplayVocabulary.genreName(it) }
         val rest = series.network.orEmpty()
+        // A TV's head board fills the screen, so its buttons stand inside it, beside the picture, as an episode's do (R11).
+        val tv = LocalIsTelevision.current
+        val buttons: @Composable (Modifier) -> Unit = { place ->
+            // §4.3: the web's Follow and Following; the store is the one sync carries (§2.3).
+            val ink = LocalBoardInk.current
+            ActionRow(place) { fit ->
+                val grow = Modifier.weight(1f).tvFocusMark()
+                if (onPlay != null) {
+                    PlayButton("Play", onPlay, Modifier.weight(1f).then(if (playFocus != null) Modifier.focusRequester(playFocus) else Modifier))
+                }
+                if (following) {
+                    FilledTonalButton(onClick = toggle, modifier = grow) {
+                        Icon(Icons.Filled.Check, contentDescription = null)
+                        Text("Following", Modifier.padding(start = Spacing.S2.dp), maxLines = 1)
+                    }
+                } else {
+                    OutlinedButton(
+                        onClick = toggle,
+                        modifier = grow,
+                        colors = if (ink.isSpecified) ButtonDefaults.outlinedButtonColors(contentColor = ink) else ButtonDefaults.outlinedButtonColors(),
+                        border = if (ink.isSpecified) BorderStroke(1.dp, ink) else ButtonDefaults.outlinedButtonBorder(),
+                    ) {
+                        Icon(Icons.Filled.Add, contentDescription = null)
+                        Text("Follow", Modifier.padding(start = Spacing.S2.dp), maxLines = 1)
+                    }
+                }
+                ShareButton(series.name, SiteLinks.series(series.key), fit.folded)
+            }
+        }
         Column(Modifier.revealWhole()) {
             ItemHeadBoard(
                 name = series.name,
@@ -332,27 +367,10 @@ fun LazyListScope.seriesHead(series: SeriesRow, following: Boolean, runs: List<B
                 first = series.firstDate,
                 last = series.lastDate,
                 years = series.yearCounts,
+                actions = if (tv) ({ buttons(Modifier) }) else null,
             )
             HeadCredit(series.lead, Modifier.padding(horizontal = Spacing.S4.dp))
-            // §4.3: the web's Follow and Following; the store is the one sync carries (§2.3).
-            ActionRow(Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S3.dp)) { fit ->
-                val grow = Modifier.weight(1f).tvFocusMark()
-                if (onPlay != null) {
-                    PlayButton("Play", onPlay, Modifier.weight(1f))
-                }
-                if (following) {
-                    FilledTonalButton(onClick = toggle, modifier = grow) {
-                        Icon(Icons.Filled.Check, contentDescription = null)
-                        Text("Following", Modifier.padding(start = Spacing.S2.dp), maxLines = 1)
-                    }
-                } else {
-                    OutlinedButton(onClick = toggle, modifier = grow) {
-                        Icon(Icons.Filled.Add, contentDescription = null)
-                        Text("Follow", Modifier.padding(start = Spacing.S2.dp), maxLines = 1)
-                    }
-                }
-                ShareButton(series.name, SiteLinks.series(series.key), fit.folded)
-            }
+            if (!tv) buttons(Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S3.dp))
         }
     }
     if (series.aboutText != null) {

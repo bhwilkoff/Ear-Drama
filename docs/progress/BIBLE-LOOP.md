@@ -859,3 +859,7 @@ Open:
 - Worker deployed and catalog published. On the Pixel, a history row opens its broadcasts (Suspense 1943,
   two episodes). The phone held the old catalog until its daily check was due.
 - 1.3.27: the opened run's heading stands apart from the history above it (Android).
+- 1.3.28: on a TV the series page opened scrolled past its head onto the first episode. It now opens on the
+  head with Play focused, the buttons inside the board (seen on the Google TV; Down and Up work).
+- TV timing, optimized build, cold process: app drawn about 2.5 s after launch, the series page about 2.5 s
+  later, with a spinner. Over the 2 s rule by a little on a cold start. Open.
