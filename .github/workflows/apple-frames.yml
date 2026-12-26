@@ -36,14 +36,8 @@ jobs:
       - name: Capture both screens
         run: |
           out="$RUNNER_TEMP/frames"; mkdir -p "$out"; cp "$RUNNER_TEMP/displays.txt" "$out/"
-          both() {  # name: each screen the simulator has; one that will not shoot is named in the log
-            xcrun simctl io "$SIM" screenshot "$out/$1.png"
-            for d in internal external 0 1 2; do
-              if ! xcrun simctl io "$SIM" screenshot --display="$d" "$out/$1-$d.png" 2>/dev/null; then
-                echo "no screen called $d"
-              fi
-            done
-          }
+          # The simulated Duo has two screens (the first run listed them): 1 is the outer, 3 the inner.
+          both() { for d in 1 3; do xcrun simctl io "$SIM" screenshot --display="$d" "$out/$1-screen$d.png"; done; }
           run() {
             env SIMCTL_CHILD_APP_MUTE=1 SIMCTL_CHILD_APP_SKIP_ONBOARD=1 SIMCTL_CHILD_APP_SCRATCH=1 \
               SIMCTL_CHILD_APP_STUDIO_STUB=1 SIMCTL_CHILD_APP_DOOR_SECONDS=900 \
@@ -51,16 +45,11 @@ jobs:
               SIMCTL_CHILD_APP_READER_STUDIO=1 xcrun simctl launch --terminate-running-process "$SIM" app.eardrama
             sleep "$1"
           }
-          run 120; both first
-          # Unfold: turn another screen on and the built-in one off, whatever the simulator calls them.
-          for d in external 1 2; do
-            if xcrun simctl io "$SIM" screenConfig --display="$d" power on; then
-              echo "turned on $d"
-              xcrun simctl io "$SIM" screenConfig --display=internal power off || echo "::warning::internal stayed on"
-              break
-            fi
-          done
-          run 40; both second
+          run 150; both first
+          # Unfold: the outer screen off, so the app is on the inner one.
+          xcrun simctl io "$SIM" screenConfig --display=3 power on
+          xcrun simctl io "$SIM" screenConfig --display=1 power off
+          run 60; both second
       - name: Upload frames
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
