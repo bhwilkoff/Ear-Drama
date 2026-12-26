@@ -94,7 +94,10 @@ nonisolated struct ReaderStyle: Equatable, Sendable {
     var scale: Double
     /// Line height as a multiple of the type size.
     var leading: Double
+    /// The first line's number when the margin shows numbers (§2.7 rule 11a): its place in the whole script. Nil: none.
+    var firstNumber: Int? = nil
 
+    var numberWidth: CGFloat { firstNumber == nil ? 0 : (size * 2.6).rounded() }
     var size: CGFloat { (base * CGFloat(scale)).rounded(.toNearestOrEven) }
 }
 
@@ -159,6 +162,8 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
     let contd: [Int: ReaderContd]
     /// Whether the speaker's name stands in a gutter beside the words (a page of 30 em or more).
     let gutter: Bool
+    /// Where each line's own words begin in the string, for its margin number.
+    private let numberAt: [Int]
     /// The studio's part (its role name): its speeches never split across pages (PLAYS-DESIGN §2.9), and the page
     /// keeps `footRoom` below the text so the current line's outline is never clipped.
     let keepRole: String?
@@ -192,6 +197,7 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
         self.hueByRole = hueByRole
         self.contd = contd
         self.gutter = gutter
+        self.numberAt = textLocations
         self.keepRole = keepRole
         func pageOf(_ offset: Int) -> Int {
             var lo = 0, hi = pages.count - 1
@@ -230,7 +236,8 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
         let size = style.size
         let lineHeight = (size * CGFloat(style.leading)).rounded()
         let textWidth = pageSize.width - 2 * inset
-        let gutterOn = pageSize.width / size >= PlayPage.gutterMinEm
+        let numberW = style.numberWidth
+        let gutterOn = (pageSize.width - numberW) / size >= PlayPage.gutterMinEm
         let gutterW = size * 8.5
         let col = size * 9.5
         let gap = size * 0.7
@@ -264,11 +271,11 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
             p.maximumLineHeight = h
             p.paragraphSpacingBefore = before
             p.paragraphSpacing = after
-            p.firstLineHeadIndent = first
-            p.headIndent = head
+            p.firstLineHeadIndent = numberW + first
+            p.headIndent = numberW + head
             p.alignment = align
             p.lineBreakMode = .byWordWrapping
-            if !tabs.isEmpty { p.tabStops = tabs.map { NSTextTab(textAlignment: .left, location: $0, options: [:]) } }
+            if !tabs.isEmpty { p.tabStops = tabs.map { NSTextTab(textAlignment: .left, location: numberW + $0, options: [:]) } }
             return p
         }
 
@@ -954,7 +961,7 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
                 NSAttributedString.Key(kCTForegroundColorAttributeName as String): theme.muted,
             ]))
             let ctLine = CTLineCreateWithAttributedString(s)
-            cg.textPosition = CGPoint(x: gutter ? style.size * 9.5 : 0, y: pageSize.height + 8)
+            cg.textPosition = CGPoint(x: style.numberWidth + (gutter ? style.size * 9.5 : 0), y: pageSize.height + 8)
             CTLineDraw(ctLine, cg)
         }
 
@@ -988,6 +995,22 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
             cg.fill(rect)
             cg.setFillColor(c)
             cg.fill(CGRect(x: rect.minX, y: rect.minY, width: 3, height: rect.height))
+        }
+
+        // Line numbers, on the first printed row of each line's own words.
+        if let first = style.firstNumber {
+            for (i, line) in lines.enumerated() {
+                let r = CTLineGetStringRange(line)
+                guard r.length > 0 else { continue }
+                let index = lineIndex(at: r.location + r.length - 1)
+                guard numberAt.indices.contains(index), numberAt[index] >= r.location, numberAt[index] < r.location + r.length else { continue }
+                let label = CTLineCreateWithAttributedString(NSAttributedString(string: String(first + index), attributes: [
+                    .font: ReaderFonts.sans(style.size * 0.75),
+                    NSAttributedString.Key(kCTForegroundColorAttributeName as String): theme.muted,
+                ]))
+                cg.textPosition = CGPoint(x: 0, y: origins[i].y)
+                CTLineDraw(label, cg)
+            }
         }
 
         // The studio's current line: outlined in ink, dashed record red while its cue plays, solid while the microphone is open.

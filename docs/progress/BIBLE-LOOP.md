@@ -544,7 +544,7 @@ quoted above hold here too. Batches are ranked by what a person would notice.
   snapshot holds none. Look at all eight at 375 px, light and dark.
 - **Platforms:** all that record. **Owner ruling:** no.
 
-**B24. Print the script, or just my part. L.** *State: planned*
+**B24. Print the script, or just my part. L.** *State: built; not seen on a device or on paper*
 - **A person notices:** **Print** on a play or on my own script gives a radio script: numbered lines, names in
   capitals, sound cues at the margin. **My part** gives only my lines, each with the line before it. "Take it
   from line 214" works, because the reader and the room show the same numbers.

@@ -128,6 +128,8 @@ import com.example.appname.ui.holderOf
 import com.example.appname.ui.EmptyMessage
 import com.example.appname.ui.Haptic
 import com.example.appname.ui.LocalAppContainer
+import com.example.appname.ui.ScriptPrintMenu
+import androidx.compose.material.icons.outlined.Print
 import com.example.appname.ui.LocalIsTelevision
 import com.example.appname.ui.tvFocusMark
 import com.example.appname.ui.SectionCaption
@@ -394,6 +396,11 @@ fun LazyListScope.playPage(
             ActionRow(Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S3.dp)) { fit ->
                 start()
                 if (onRead != null) FoldButton(Icons.AutoMirrored.Outlined.MenuBook, "Read", fit.folded, onRead, description = "Read ${script.title}")
+                Box {
+                    var printing by remember { mutableStateOf(false) }
+                    FoldButton(Icons.Outlined.Print, "Print", fit.folded, { printing = true }, description = "Print ${script.title}")
+                    ScriptPrintMenu(script, null, printing) { printing = false }
+                }
             }
         }
     }

@@ -64,7 +64,7 @@ final class ReaderModel {
             guard prefs != oldValue else { return }
             ReaderStore.save(prefs)
             if prefs.layout == .scroll { scroll.scrollTo(id: script.lines[position].id, anchor: .top) }
-            if prefs.layout != oldValue.layout || prefs.size != oldValue.size || prefs.spacing != oldValue.spacing { relayout() }
+            if prefs.layout != oldValue.layout || prefs.size != oldValue.size || prefs.spacing != oldValue.spacing || prefs.numbers != oldValue.numbers { relayout() }
         }
     }
     /// The line kept through every re-layout: the first showing on the page, or the one last gone to.
@@ -98,7 +98,15 @@ final class ReaderModel {
     var along: AlongModel?
     /// The read room this reader follows (PLAYS-DESIGN §12.5, §12.10): its cursor is the line lit and turned to (the
     /// read-along's seam), its claims or seat ranges are my lines, its bar and Record row are the reader's chrome.
-    var room: RoomReaderModel?
+    var room: RoomReaderModel? {
+        didSet { if (room == nil) != (oldValue == nil) { relayout() } }
+    }
+    /// A reading shows the numbers always, so the leader can say one (§2.7 rule 11a).
+    var showsNumbers: Bool { prefs.numbers || room != nil }
+    var firstNumber: Int { (script.whole.lines.firstIndex { $0.id == script.lines.first?.id } ?? 0) + 1 }
+    /// The names Print sets beside the parts, set by the view that has the store.
+    @ObservationIgnored var printCast: [PartID: String] = [:]
+    func printScript() { ScriptPrinter.print(script, part: part, cast: printCast) }
     /// The room's lines that are mine (any part or range), and the cursor's line index.
     private(set) var roomMine: Set<Int>?
     private(set) var roomCursor: Int?
@@ -247,7 +255,7 @@ final class ReaderModel {
         build?.cancel()
         kick?.cancel()
         let per = ReaderMath.perSpread(area.width)
-        let style = ReaderStyle(base: base, scale: prefs.scale, leading: prefs.lineHeight)
+        let style = ReaderStyle(base: base, scale: prefs.scale, leading: prefs.lineHeight, firstNumber: showsNumbers ? firstNumber : nil)
         let width = min(((area.width - 2 * Self.margin - CGFloat(per - 1) * Self.gutter) / CGFloat(per)).rounded(.down), style.size * 36)
         let keep = studio?.part.roleName
         let foot = keep == nil ? 0 : ReaderLayout.footRoom
@@ -962,6 +970,7 @@ private struct ReaderScreen: View {
         }
         #endif
         .onAppear {
+            model.printCast = ScriptPrinter.cast(for: model.script.whole, plays: plays)
             if app.readerDoor?.studio == true, studio == nil, let part = model.part {
                 app.readerDoor?.studio = false
                 record(part)
@@ -1025,12 +1034,14 @@ private struct ReaderScreen: View {
             }
             if studio == nil, !compact {
                 Button { sheet = .marks } label: { Label("Marks", systemImage: "bookmark") }
+                ScriptPrintMenu(script: model.script, part: model.part)
             }
             if studio == nil, compact {
                 Menu {
                     Button { sheet = .search } label: { Label("Search", systemImage: "magnifyingglass") }
                     Button { sheet = .voices } label: { Label("Voices", systemImage: "person.wave.2") }
                     Button { sheet = .marks } label: { Label("Marks", systemImage: "bookmark") }
+                    ScriptPrintMenu(script: model.script, part: model.part)
                 } label: { Label("More", systemImage: "ellipsis.circle") }
                     .accessibilityIdentifier("reader-more")
             }
@@ -1049,6 +1060,7 @@ private struct ReaderScreen: View {
                 .keyboardShortcut("f", modifiers: .command)
             Button { sheet = .text } label: { Label("Text", systemImage: "textformat.size") }
             Button { sheet = .voices } label: { Label("Voices", systemImage: "person.wave.2") }
+            ScriptPrintMenu(script: model.script, part: model.part)
         }
         #endif
     }
@@ -1499,8 +1511,23 @@ private struct ReaderLineView: View {
     private var gap: CGFloat { size * 0.7 }
 
     var body: some View {
+        if model.showsNumbers {
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                Text(verbatim: String(model.firstNumber + index))
+                    .font(TypeRamp.caption.monospacedDigit())
+                    .foregroundStyle(Color.brandTextMuted)
+                    .frame(width: size * 2.6, alignment: .leading)
+                    .accessibilityLabel("Line \(model.firstNumber + index)")
+                content
+            }
+        } else {
+            content
+        }
+    }
+
+    private var content: some View {
         let line = model.script.lines[index]
-        VStack(alignment: .leading, spacing: 0) {
+        return VStack(alignment: .leading, spacing: 0) {
             ForEach(model.structure.setAside[index] ?? []) { head in
                 heading(head.title, head.level)
             }
@@ -1967,6 +1994,8 @@ private struct ReaderTextSettings: View {
                 Text("Scroll").tag(ReaderPrefs.Layout.scroll)
             }
             .pickerStyle(.segmented)
+            Toggle("Line Numbers", isOn: model.room == nil ? $model.prefs.numbers : .constant(true))
+                .disabled(model.room != nil)
         }
         .padding(Spacing.s4)
         .frame(maxHeight: .infinity, alignment: .top)
@@ -2054,6 +2083,10 @@ struct ReaderCommands_macOS: Commands {
     @FocusedValue(\.reader) private var reader
 
     var body: some Commands {
+        // File > Print (⌘P): the focused reader's script, its sides when a part is chosen.
+        CommandGroup(replacing: .printItem) {
+            Button("Print\u{2026}") { reader?.printScript() }.keyboardShortcut("p", modifiers: .command).disabled(reader == nil)
+        }
         CommandMenu("Reader") {
             Button("Next Page") { reader?.turn(1) }.disabled(reader == nil)
             Button("Previous Page") { reader?.turn(-1) }.disabled(reader == nil)

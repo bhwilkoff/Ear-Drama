@@ -109,6 +109,8 @@ struct RoomBar: View {
     @Environment(\.openWindow) private var openWindow
     #endif
     @State private var ending = false
+    @State private var goingToLine = false
+    @State private var lineNumber = ""
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -217,6 +219,7 @@ struct RoomBar: View {
                 }
                 Toggle("Lock Joining", isOn: Binding(get: { snap.locked }, set: { room.send(["type": "lock", "locked": $0]) }))
                 Toggle("Read Open Parts", isOn: Binding(get: { snap.readOpen == true }, set: { room.send(["type": "read-open", "open": $0]) }))
+                Button("Go to Line") { lineNumber = ""; goingToLine = true }
                 Button("Add a Screen") { room.sheet = .screen }
                 Button("Open the Screen") { openScreen(snap.code) }
                 Button("End the Reading", role: .destructive) { ending = true }
@@ -227,9 +230,24 @@ struct RoomBar: View {
             Label("Reading", systemImage: "ellipsis.circle")
         }
         .accessibilityIdentifier("reading-menu")
+        .alert("Go to Line", isPresented: $goingToLine) {
+            TextField("Line number", text: $lineNumber)
+            #if os(iOS)
+                .keyboardType(.numberPad)
+            #endif
+            Button("Go") { goTo(snap) }
+            Button("Cancel", role: .cancel) {}
+        }
         .confirmationDialog("End the reading for everyone?", isPresented: $ending) {
             Button("End the Reading", role: .destructive) { room.send(["type": "end"]) }
         }
+    }
+
+    /// The number on the page moves the room there (§2.7 rule 11a).
+    private func goTo(_ snap: ReadSnapshot) {
+        let lines = room.script.whole.lines
+        guard let n = Int(lineNumber.trimmingCharacters(in: .whitespaces)), lines.indices.contains(n - 1) else { return }
+        room.send(["type": "cursor", "line": lines[n - 1].id, "base": snap.cursorGen])
     }
 
     private func openScreen(_ code: String) {

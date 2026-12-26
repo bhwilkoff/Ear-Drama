@@ -3,6 +3,10 @@ package com.example.appname.ui.screens
 import kotlinx.serialization.json.put
 import androidx.compose.material3.Switch
 import com.example.appname.plays.Crowd
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
 import com.example.appname.ui.RecordButton
 import com.example.appname.ui.PrimaryButton
 import androidx.compose.foundation.background
@@ -190,6 +194,7 @@ internal fun RoomBar(
             try { seam.session.send(m); refused = null } catch (e: CancellationException) { throw e } catch (e: ReadFailure) { if (e.code != "stale") refused = ReadCore.refusal(e.code) } catch (_: Exception) { }
         }
     }
+    var goingToLine by remember { mutableStateOf(false) }
     fun move(delta: Int) { ReadCore.step(cast, snap.cursor, delta)?.let { send(msg("type" to "cursor", "line" to it, "base" to snap.cursorGen)) } }
     fun again() {
         val starts = com.example.appname.plays.ScriptReading.sectionsOf(script)
@@ -372,6 +377,7 @@ internal fun RoomBar(
                             text = { Text(if (snap.readOpen) "Stop reading open parts" else "Read open parts") },
                             onClick = { menu = false; send(msg("type" to "read-open", "open" to !snap.readOpen)) },
                         )
+                        DropdownMenuItem(text = { Text("Go to line") }, onClick = { menu = false; goingToLine = true })
                         DropdownMenuItem(text = { Text("Open the screen") }, onClick = { menu = false; seam.onOpenScreen(snap.code) })
                         DropdownMenuItem(text = { Text("Add a screen") }, onClick = { menu = false; adding = true })
                         DropdownMenuItem(text = { Text("End the reading") }, onClick = { menu = false; ending = true })
@@ -389,6 +395,12 @@ internal fun RoomBar(
         )
     }
     if (adding) AddScreenDialog(seam, onDismiss = { adding = false })
+    if (goingToLine) {
+        GoToLineDialog(script.wholeScript.lines.size, onDismiss = { goingToLine = false }) { n ->
+            goingToLine = false
+            send(msg("type" to "cursor", "line" to script.wholeScript.lines[n - 1].id, "base" to snap.cursorGen))
+        }
+    }
     val klass = rememberRoomClassCode(snap, seam.classes)
     if (people && ended == null) {
         HereSheet(snap, klass, refused, onRemove = { send(msg("type" to "remove", "member" to it)) }, onDismiss = { people = false })
@@ -435,6 +447,26 @@ private fun PartsDialog(snap: ReadSnapshot, script: PlayScript, onSend: (JsonObj
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+    )
+}
+
+/** The number on the page moves the room there (PLAYS-DESIGN §2.7 rule 11a). */
+@Composable
+private fun GoToLineDialog(count: Int, onDismiss: () -> Unit, onGo: (Int) -> Unit) {
+    var typed by remember { mutableStateOf("") }
+    val number = typed.trim().toIntOrNull()?.takeIf { it in 1..count }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Go to line") },
+        text = {
+            OutlinedTextField(
+                value = typed, onValueChange = { typed = it.filter(Char::isDigit).take(5) }, label = { Text("Line number") }, singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Go),
+                keyboardActions = KeyboardActions(onGo = { number?.let(onGo) }),
+            )
+        },
+        confirmButton = { TextButton(enabled = number != null, onClick = { number?.let(onGo) }) { Text("Go") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }
 

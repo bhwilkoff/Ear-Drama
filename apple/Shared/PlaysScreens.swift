@@ -257,6 +257,7 @@ struct PlayPageBody: View {
                 ReadButton(scriptID: script.id)
                 // An own script is this device's: no room can read it until it is shared (PLAYS-DESIGN §13).
                 if !script.isOwn { ReadStartButton(script: script) }
+                ScriptPrintMenu(script: script).pageAction()
             }
             Text("Parts").font(TypeRamp.sectionHeader)
             PartGrid {
