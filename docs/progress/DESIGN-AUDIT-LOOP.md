@@ -297,3 +297,6 @@ for 1, 3, and 5.
 - Audit rule for every frame: read all four edges for cut text and controls before judging anything else.
 - **Apple TV Home hero, serious** (owner, 2026-12-26): no inner margin. The words start on the panel's left edge,
   Resume's left end is sliced flat, and the dial sits flush on the right edge. Fix in 1.3.29 with the cut cards.
+  Unconfirmed cause, check first: `TenFoot_tvOS.swift` ~line 137 gives the hero's board a -200 pt horizontal
+  bleed, so it is meant to reach the screen's edges; something around it appears to clip at the content's
+  width, which would also explain the sliced Resume and possibly the clipped Continue row.
