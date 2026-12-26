@@ -2349,7 +2349,11 @@ internal fun ReaderBody(
                     }
                     IconButton(onClick = { sheet = "contents" }) { Icon(Icons.AutoMirrored.Filled.Toc, contentDescription = "Contents") }
                     if (wide) IconButton(onClick = { sheet = "search" }) { Icon(Icons.Filled.Search, contentDescription = "Search") }
-                    IconButton(onClick = { sheet = "text" }) { Icon(Icons.Filled.FormatSize, contentDescription = "Text") }
+                    // Print is reached through Text; its menu opens under that button, not in the screen's corner.
+                    Box {
+                        IconButton(onClick = { sheet = "text" }) { Icon(Icons.Filled.FormatSize, contentDescription = "Text") }
+                        ScriptPrintMenu(script, studioTarget?.part, expanded = sheet == "print", onDismiss = { sheet = "" })
+                    }
                     if (!wide) {
                         Box {
                             IconButton(onClick = { barMenu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "More") }
@@ -2469,9 +2473,6 @@ internal fun ReaderBody(
             onPrint = { sheet = "print" },
             onDismiss = { sheet = "" },
         )
-    }
-    if (sheet == "print") {
-        Box { ScriptPrintMenu(script, studioTarget?.part, expanded = true, onDismiss = { sheet = "" }) }
     }
     if (castHandle != null) pickingVoice?.let { VoicePickerSheet(castHandle, script, it) { pickingVoice = null } }
     composing?.let { c ->
