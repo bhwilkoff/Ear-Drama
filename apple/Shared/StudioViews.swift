@@ -874,6 +874,37 @@ private struct ProbeCard: ViewModifier {
     }
 }
 
+/// The sheet has a title bar and pushes the voice picker. The pane beside the script has no navigation stack of its own
+/// (one beside the reader took the reader's toolbar away with it), so its picker is a sheet.
+private struct PanelChrome: ViewModifier {
+    let full: Bool
+    @Binding var picking: PartID?
+    let voices: VoiceCastModel
+    let script: PlayScript
+    let close: (() -> Void)?
+
+    func body(content: Content) -> some View {
+        if full {
+            content.sheet(item: $picking) { part in
+                NavigationStack {
+                    VoicePickerScreen(model: voices, script: script, part: part) { picking = nil }
+                        .navigationTitle(part.title)
+                        .navigationBarTitleDisplayMode(.inline)
+                }
+                .presentationDetents([.medium, .large])
+            }
+        } else {
+            content
+                .navigationTitle("Studio")
+                .navigationBarTitleDisplayMode(.inline)
+                .navigationDestination(item: $picking) { part in VoicePickerScreen(model: voices, script: script, part: part) }
+                .toolbar {
+                    if let close { ToolbarItem(placement: .confirmationAction) { Button("Done", action: close) } }
+                }
+        }
+    }
+}
+
 /// The page's margins for the studio's sheet; the pane and the inspector keep their own edges.
 struct PanelMargins: ViewModifier {
     let full: Bool
@@ -893,7 +924,6 @@ struct PaneColumn: ViewModifier {
             .padding(.horizontal, Spacing.s4)
             .scrollContentBackground(.hidden)
             .background(Color(uiColor: .systemGroupedBackground))
-            .toolbarVisibility(.hidden, for: .navigationBar)
     }
 }
 #endif
@@ -1028,12 +1058,7 @@ struct StudioPanel: View {
         // Beside the script at regular width the panel's cards began flush against the reader (iOS-DESIGN §3.6a).
         // The pane sets its own 16 pt (PaneColumn); the sheet keeps the page's margins.
         .modifier(PanelMargins(full: full))
-        .navigationTitle("Studio")
-        .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(item: $picking) { part in VoicePickerScreen(model: voices, script: model.script, part: part) }
-        .toolbar {
-            if let close { ToolbarItem(placement: .confirmationAction) { Button("Done", action: close) } }
-        }
+        .modifier(PanelChrome(full: full, picking: $picking, voices: voices, script: model.script, close: close))
         #else
         .listStyle(.sidebar)
         #endif

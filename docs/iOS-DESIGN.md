@@ -398,6 +398,8 @@ device. Audit frames: `build/qa/duo-audit/` (local).
 
 ## §4 Surfaces
 
+- **Home, direction A (Decision 105, owner 2026-12-26).** Binding over every Home rule below that says otherwise. Top to bottom: On the air; **Resume**, drawn only when something is half heard (30 s in, more than 45 s from the end, not finished): the most recently heard, one card under 700 wide, two from different shows from 700 and on a TV, with **History** beside it; the station dial; Start a show (chips Most downloaded, Under 15 min, About 30 min, An hour, then the genres); Today's scene; This day in radio; Most heard voices; Made here. It never wraps, scrolls, or grows. No door buttons. The cases every stack runs are `catalog/tests/golden/home_started.json`. Resume is `HomeResumeSection` (`HomeStarted`, `apple/Core/Player/HomeStarted.swift`); the page is a scroll view with one 16 pt left edge and an `.inlineLarge` title; the hero is `ItemLead.heroHeight`. A held press or a card's menu offers Open Episode and Remove from History.
+  *Replaced* (2026-12-26): Resume above On the air, a Continue list, and a By length row.
 - **§4.1 Home** (Decision 075; the sections and data rules are the web's
   §4.2, shared; this is the iOS idiom). A `ScrollView` of sections, the
   large title "Ear Drama" (the tab and the Mac sidebar say Home), and one toolbar item, Surprise (a `Label` with the

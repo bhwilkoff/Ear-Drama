@@ -146,6 +146,9 @@ fun OnAirBlock(
     /** The height the last Home's top block took: kept while it loads so nothing below jumps (F13). */
     reserved: Dp = 0.dp,
     onHeight: (Int) -> Unit = {},
+    onSurprise: (() -> Unit)? = null,
+    /** What stands between the hero and the dial (Resume); drawn whether or not anything is on. */
+    between: @Composable () -> Unit = {},
 ) {
     val container = LocalAppContainer.current
     val online = LocalOnline.current
@@ -192,59 +195,71 @@ fun OnAirBlock(
         }.also { if (it is LiveLoad.Ready) ScreenMemo.put(LIVE_MEMO, it) }
     }
     val state = load
+    if (state !is LiveLoad.Ready) Column {
+        LiveWaiting(state is LiveLoad.Failed, online, reserved) { attempt += 1 }
+        between()
+    }
     val on = (state as? LiveLoad.Ready)?.let { HomeLive.now(it.evening, it.stations, now) }
     val loading = state is LiveLoad.Loading
     LaunchedEffect(loading, on != null) { if (!loading) onSettled(on != null) }
     val failed = state is LiveLoad.Failed
     LaunchedEffect(failed) { if (failed) haptics(Haptic.Error) }
-    when {
-        // A TV draws the hero's box at once, kept height or a first guess, never a spinner (H10 contract 1).
-        loading -> if (LocalIsTelevision.current) {
-            Box(Modifier.fillMaxWidth().height(if (reserved > 0.dp) reserved else TV_HERO_FIRST_DP.dp).semantics { contentDescription = "Loading" })
-        } else if (reserved > 0.dp) {
-            Box(Modifier.fillMaxWidth().height(reserved), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(Modifier.semantics { contentDescription = "Loading" })
-            }
-        } else {
-            RowSpinner()
-        }
-        // Offline, the app-wide line already says so: the block leaves instead of adding a second error.
-        failed -> if (online) RowProblem("Tonight could not load.", onRetry = { attempt += 1 })
-        else -> {
-            val density = LocalDensity.current
-            val liveDay by container.live.day.collectAsState()
-            val liveStation by container.live.station.collectAsState()
-            val stations = (state as LiveLoad.Ready).stations
-            val heroKey = on?.slot?.playableEpisode?.id?.substringBefore('|')
-            LaunchedEffect(heroKey) { onHero(heroKey) }
-            val series by rememberCatalogQuery(heroKey) { db -> heroKey?.let { db.series(it) } }
-            fun tune(live: HomeLive) {
-                val tuned = live.station?.let { liveStation == it.genre } ?: (liveDay == live.evening?.day)
-                when {
-                    tuned -> container.live.pauseAndStop()
-                    live.station != null -> scope.launch {
-                        val slots = StationClock.ahead(live.station.slots, Instant.now())
-                        val details = StationClock.details(slots, container.catalog.awaitDb())
-                        container.live.tuneIn(live.station, slots, details)
-                    }
-                    else -> container.live.tuneIn(live.evening!!)
+    if (state is LiveLoad.Ready) {
+        val density = LocalDensity.current
+        val liveDay by container.live.day.collectAsState()
+        val liveStation by container.live.station.collectAsState()
+        val stations = (state as LiveLoad.Ready).stations
+        val heroKey = on?.slot?.playableEpisode?.id?.substringBefore('|')
+        LaunchedEffect(heroKey) { onHero(heroKey) }
+        val series by rememberCatalogQuery(heroKey) { db -> heroKey?.let { db.series(it) } }
+        fun tune(live: HomeLive) {
+            val tuned = live.station?.let { liveStation == it.genre } ?: (liveDay == live.evening?.day)
+            when {
+                tuned -> container.live.pauseAndStop()
+                live.station != null -> scope.launch {
+                    val slots = StationClock.ahead(live.station.slots, Instant.now())
+                    val details = StationClock.details(slots, container.catalog.awaitDb())
+                    container.live.tuneIn(live.station, slots, details)
                 }
-            }
-            Column(Modifier.onSizeChanged { onHeight(with(density) { it.height.toDp().value.toInt() }) }) {
-                if (on != null) {
-                    OnAirHero(
-                        on, now, (series as? Loadable.Ready)?.value,
-                        tuned = on.station?.let { liveStation == it.genre } ?: (liveDay == on.evening?.day),
-                        onTune = { tune(on) },
-                        onOpenStations = onOpenStations,
-                        onOpenEpisode = onOpenEpisode,
-                        liveFocus = liveFocus,
-                    )
-                }
-                val entries = remember(stations, now) { DialEntry.entries(stations, now) }
-                if (entries.isNotEmpty()) HomeDial(entries, liveStation, onTune = { e -> e.on?.let(::tune) })
+                else -> container.live.tuneIn(live.evening!!)
             }
         }
+        Column(Modifier.onSizeChanged { onHeight(with(density) { it.height.toDp().value.toInt() }) }) {
+            if (on != null) {
+                OnAirHero(
+                    on, now, (series as? Loadable.Ready)?.value,
+                    tuned = on.station?.let { liveStation == it.genre } ?: (liveDay == on.evening?.day),
+                    onTune = { tune(on) },
+                    onOpenStations = onOpenStations,
+                    onOpenEpisode = onOpenEpisode,
+                    liveFocus = liveFocus,
+                    onSurprise = onSurprise,
+                )
+            }
+            between()
+            val entries = remember(stations, now) { DialEntry.entries(stations, now) }
+            if (entries.isNotEmpty()) HomeDial(entries, liveStation, onTune = { e -> e.on?.let(::tune) })
+        }
+    }
+}
+
+/** The hero's place before there is a block: its box while loading, a problem when it failed. */
+@Composable
+private fun LiveWaiting(failed: Boolean, online: Boolean, reserved: Dp, onRetry: () -> Unit) {
+    // Offline, the app-wide line already says so: the block leaves instead of adding a second error.
+    if (failed) {
+        if (online) RowProblem("Tonight could not load.", onRetry = onRetry)
+        return
+    }
+    // A TV draws the hero's box at once, kept height or a first guess, never a spinner (H10 contract 1).
+    if (LocalIsTelevision.current) {
+        Box(Modifier.fillMaxWidth().height(if (reserved > 0.dp) reserved else TV_HERO_FIRST_DP.dp).semantics { contentDescription = "Loading" })
+    } else if (reserved > 0.dp) {
+        Box(Modifier.fillMaxWidth().height(reserved), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(Modifier.semantics { contentDescription = "Loading" })
+        }
+    } else {
+        RowSpinner()
     }
 }
 

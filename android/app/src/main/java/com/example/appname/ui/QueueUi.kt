@@ -68,11 +68,11 @@ fun QueueMenu(episodeId: String, open: Boolean, onDismiss: () -> Unit, inQueueLi
             }
             if (!inHistory) {
                 DropdownMenuItem(
-                    text = { Text("Remove from Continue") },
+                    text = { Text("Remove from Up next") },
                     onClick = {
                         onDismiss()
                         scope.launch { container.user.forget(episodeId) }
-                        undoBar?.offer("Removed from Continue") { container.user.save(episodeId, p.positionMs, p.durationMs) }
+                        undoBar?.offer("Removed from Up next") { container.user.save(episodeId, p.positionMs, p.durationMs) }
                     },
                 )
             }

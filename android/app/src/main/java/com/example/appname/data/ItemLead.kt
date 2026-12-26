@@ -19,21 +19,24 @@ object ItemLead {
     fun cappedPlate(frame: Window, width: Float): Boolean = frame.plate && width >= BESIDE_FROM && frame.width < width * PLATE_SPAN_MIN
 
     /**
-     * Home's hero: its window, and whether the words stand beside it. A TV caps a wide plate to 30% of the screen's height, so
+     * Home's hero: its window, and whether the words stand beside it. A TV caps the picture at [TV_HERO_PICTURE], so
      * the name and Listen live are drawn on the first screen and not under a full-screen picture where a focus ring cannot be seen.
      */
     fun hero(art: Artwork?, width: Float, screenHeight: Float, tv: Boolean): Pair<Window, Boolean> {
-        if (!tv && width < BESIDE_FROM) return heroSide(width, screenHeight).let { Window(it, it, false) to false }
-        val frame = window(art, width, if (tv) screenHeight * 0.3f else null)
+        if (!tv && width < BESIDE_FROM) return Window(width, heroHeight(width, screenHeight), false) to false
+        val frame = window(art, width, if (tv) TV_HERO_PICTURE else null)
         return frame to (width >= BESIDE_FROM && (!frame.plate || cappedPlate(frame, width)))
     }
 
     /** What a phone's first screen holds besides the hero's window: bars, Resume, the words, and the actions (dp). */
-    const val HERO_RESERVE = 600f
+    const val HERO_RESERVE = 605f
     const val HERO_MIN = 120f
 
-    /** The side of a phone's square hero window, so both actions stand above the tab bar (WEB-DESIGN §4.2r). */
-    fun heroSide(width: Float, screenHeight: Float): Float = minOf(width, maxOf(HERO_MIN, screenHeight - HERO_RESERVE))
+    /** A TV's hero picture, so the hero and a whole Resume row stand on the first screen (ANDROID-DESIGN §4.1). */
+    const val TV_HERO_PICTURE = 208f
+
+    /** A phone's hero window height, full width, so Resume stands above the tab bar (WEB-DESIGN §4.2r, Decision 105). */
+    fun heroHeight(width: Float, screenHeight: Float): Float = minOf(width * 2f / 3f, maxOf(HERO_MIN, screenHeight - HERO_RESERVE))
 
     /**
      * Where a square that fills a phone's page head sits down an upright picture with a face, 0 (top) to 1 (bottom); null

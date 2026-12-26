@@ -53,11 +53,4 @@ class HomeResumeTest {
         assertNull(HomeSnapshot.decode("not json"))
         assertNull(HomeSnapshot.decode(null))
     }
-
-    @Test fun `a list the card pushed down is taken back to the top, one the person scrolled is left alone`() {
-        org.junit.Assert.assertTrue(HomeResume.revealAfterArrival(1, 0))
-        org.junit.Assert.assertFalse(HomeResume.revealAfterArrival(0, 0))
-        org.junit.Assert.assertFalse(HomeResume.revealAfterArrival(1, 240))
-        org.junit.Assert.assertFalse(HomeResume.revealAfterArrival(3, 0))
-    }
 }

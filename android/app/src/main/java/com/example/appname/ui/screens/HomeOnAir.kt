@@ -1,5 +1,8 @@
 package com.example.appname.ui.screens
 
+import androidx.compose.material.icons.filled.Shuffle
+import com.example.appname.ui.LocalIsTelevision
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -29,6 +32,7 @@ import com.example.appname.ui.revealWhole
 import com.example.appname.ui.HeadWindow
 import com.example.appname.ui.PictureWindow
 import com.example.appname.data.ItemLead
+import com.example.appname.data.ItemLead.Window
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
@@ -94,6 +98,8 @@ fun OnAirHero(
     onOpenEpisode: (String) -> Unit,
     liveFocus: FocusRequester,
     modifier: Modifier = Modifier,
+    /** Surprise in the hero's actions: a TV has no title bar to hold it. */
+    onSurprise: (() -> Unit)? = null,
 ) {
     val dark = OnAir.colors.dark
     val episode = on.slot.playableEpisode ?: return
@@ -117,7 +123,11 @@ fun OnAirHero(
                 if (!beside && shown != null) {
                     PictureWindow(shown, name, genre, Modifier.size(frame.width.dp, frame.height.dp), label = label)
                 } else {
-                    HeadWindow(shown, label, false, frame, null) { failed = true }
+                    // With no picture the label's disc is drawn whole, centered, with no box around it.
+                    Box(Modifier.size(frame.width.dp, frame.height.dp), contentAlignment = Alignment.Center) {
+                        val side = if (!beside && shown == null) Window(frame.height, frame.height, false) else frame
+                        HeadWindow(shown, label, false, side, null) { failed = true }
+                    }
                 }
             }
         }
@@ -168,6 +178,11 @@ fun OnAirHero(
                         border = androidx.compose.foundation.BorderStroke(1.dp, ink.copy(alpha = 0.5f)),
                         modifier = Modifier.tvFocusMark(),
                     ) { Text("All stations", maxLines = 1) }
+                    onSurprise?.let {
+                        androidx.compose.material3.IconButton(onClick = it, modifier = Modifier.tvFocusMark(CircleShape)) {
+                            Icon(Icons.Filled.Shuffle, contentDescription = "Surprise", tint = ink)
+                        }
+                    }
                 }
             }
         }
@@ -192,6 +207,9 @@ fun OnAirHero(
  */
 @Composable
 fun HomeDial(entries: List<DialEntry>, liveStation: String?, onTune: (DialEntry) -> Unit, modifier: Modifier = Modifier) {
+    // The show playing is a phone's clutter: a wide screen shows it always, a TV under the focused station (Decision 105).
+    val tv = LocalIsTelevision.current
+    val wide = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= 600.dp
     LazyRow(
         modifier.fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp),
@@ -200,9 +218,11 @@ fun HomeDial(entries: List<DialEntry>, liveStation: String?, onTune: (DialEntry)
         items(entries, key = { it.station.genre }) { e ->
             val listening = liveStation == e.station.genre
             val name = e.station.name
+            var focused by remember { mutableStateOf(false) }
             val say = e.show?.let { "${if (listening) "Listening live to" else "Listen live to"} $name: $it" } ?: "$name: nothing on"
             Column(
                 Modifier.width(96.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.5f))
+                    .onFocusChanged { focused = it.hasFocus }
                     .tvFocusMark()
                     .then(if (e.on != null) Modifier.clickable(onClickLabel = if (listening) "Stop" else "Tune in") { onTune(e) } else Modifier)
                     .semantics(mergeDescendants = true) { contentDescription = say; selected = listening },
@@ -218,8 +238,8 @@ fun HomeDial(entries: List<DialEntry>, liveStation: String?, onTune: (DialEntry)
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,
                 )
-                Text(
-                    e.show.orEmpty(),
+                if (tv || wide) Text(
+                    if (tv && !focused) "" else e.show.orEmpty(),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

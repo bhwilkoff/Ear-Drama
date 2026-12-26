@@ -7,7 +7,11 @@ import SwiftUI
 
 // MARK: - On the air
 
-struct HomeOnAirSection: View {
+struct HomeOnAirSection<Between: View>: View {
+    /// What stands between the hero and the dial: the Resume row.
+    @ViewBuilder var between: () -> Between
+    /// Past a phone's column the dial names each station's show.
+    var wide = false
     /// The show on the air, reported so the rows under it skip it (a show at most once per Home).
     @Binding var heroKey: String?
     /// The whole screen's height, safe areas in: it bounds the hero's window on a phone.
@@ -23,7 +27,10 @@ struct HomeOnAirSection: View {
     @State private var series: SeriesRow?
     private struct Key: Hashable { let date: String; let attempt: Int }
 
-    init(heroKey: Binding<String?>, screenHeight: CGFloat = .infinity) {
+    init(heroKey: Binding<String?>, screenHeight: CGFloat = .infinity, wide: Bool = false,
+         @ViewBuilder between: @escaping () -> Between) {
+        self.between = between
+        self.wide = wide
         _heroKey = heroKey
         self.screenHeight = screenHeight
         _load = State(initialValue: OnAirLoad.kept() ?? .loading)
@@ -41,6 +48,7 @@ struct HomeOnAirSection: View {
                 PageSection {
                     ProgressView().frame(maxWidth: .infinity).gridRow()
                 }
+                between()
             case .failed:
                 PageSection {
                     VStack(alignment: .leading, spacing: Spacing.s2) {
@@ -52,14 +60,16 @@ struct HomeOnAirSection: View {
                     }
                     .gridRow(.words)
                 }
+                between()
             case let .ready(_, stations):
                 if let on {
                     PageSection { hero(on).gridRow() }
                 }
+                between()
                 let entries = DialEntry.entries(stations, now: now)
                 if !entries.isEmpty {
                     PageSection {
-                        HomeDial(entries: entries)
+                        HomeDial(entries: entries, showsShows: wide)
                             .listRowInsets(EdgeInsets())
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
@@ -132,9 +142,10 @@ struct OnAirHeroBoard: View {
         let genre = series?.genre
         let ink = Color.onBoard(genre)
         let episode = on.episode
-        let side = beside ? Self.window : ItemLead.heroSide(width: max(width, 1), screenHeight: screenHeight)
+        let side = beside ? Self.window : max(width, 1)
+        let short: CGFloat? = beside ? nil : ItemLead.heroHeight(width: max(width, 1), screenHeight: screenHeight)
         let window = PushLink(value: Route.episode(episode.id)) {
-            PictureWindow(art: series?.windowArt, name: episode.series, genre: genre, side: side, label: label)
+            PictureWindow(art: series?.windowArt, name: episode.series, genre: genre, side: side, label: label, height: short)
         }
         .buttonStyle(.plain)
         .accessibilityHidden(true)
@@ -207,6 +218,7 @@ struct OnAirHeroBoard: View {
 /// the Listen door did.
 struct HomeDial: View {
     let entries: [DialEntry]
+    var showsShows = true
     @Environment(CatalogStore.self) private var catalog
     @Environment(AudioPlayer.self) private var player
     @Environment(AppStore.self) private var store
@@ -214,7 +226,7 @@ struct HomeDial: View {
     @State private var tuning = false
 
     var body: some View {
-        DialRow(entries: entries, listening: radio.station, busy: tuning) { entry in
+        DialRow(entries: entries, listening: radio.station, busy: tuning, showsShows: showsShows) { entry in
             guard let on = entry.on else { return }
             if radio.station == entry.station.genre {
                 on.stopListening(live: radio, player: player)
@@ -236,6 +248,8 @@ struct DialRow: View {
     var busy = false
     /// False draws the stations in one unscrolled row (the render rig: ImageRenderer cannot draw a ScrollView).
     var scrolls = true
+    /// A phone shows the stations' names alone: a show's name is cut in a station's column.
+    var showsShows = true
     let tune: (DialEntry) -> Void
 
     private static let mark: CGFloat = 56
@@ -266,12 +280,16 @@ struct DialRow: View {
                 Text(verbatim: entry.station.name)
                     .font(TypeRamp.caption.weight(.semibold))
                     .foregroundStyle(on ? Color.brandSecondary : Color.brandText)
-                Text(verbatim: entry.show ?? "")
-                    .font(TypeRamp.caption)
-                    .foregroundStyle(Color.brandTextMuted)
+                    .fixedSize()
+                if showsShows {
+                    Text(verbatim: entry.show ?? "")
+                        .font(TypeRamp.caption)
+                        .foregroundStyle(Color.brandTextMuted)
+                        .frame(width: Self.column)
+                }
             }
             .lineLimit(1)
-            .frame(width: Self.column)
+            .frame(minWidth: showsShows ? Self.column : 64)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

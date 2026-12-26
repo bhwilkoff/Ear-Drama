@@ -125,8 +125,13 @@ struct PictureWindow: View {
     /// What the label draws when the window holds no picture: an episode's with its own date, a show's with
     /// its run and network; by default the show (or, in a round window, the person) from `name` and `genre`.
     var label: LabelItem? = nil
+    /// A window `side` wide and shorter than that (Home's hero on a phone): the picture keeps the face's middle, and
+    /// the label's disc is drawn whole with no box around it. Nil is the square.
+    var height: CGFloat? = nil
     @Environment(\.displayScale) private var scale
     @State private var failed = false
+
+    private var tall: CGFloat { height ?? side }
 
     private var labelItem: LabelItem {
         if var label { label.name = label.name ?? name; label.genre = label.genre ?? genre; return label }
@@ -138,7 +143,7 @@ struct PictureWindow: View {
         ZStack {
             switch fill {
             case .block:
-                TitleBlock(item: labelItem, side: side)
+                TitleBlock(item: labelItem, side: tall)
             case let .crop(r):
                 Color.printGround
                 if let art { crop(art, r) }
@@ -147,13 +152,13 @@ struct PictureWindow: View {
                 if let art { whole(art) }
             }
         }
-        .frame(width: side, height: side)
+        .frame(width: side, height: tall)
         .clipShape(round ? AnyShape(Circle()) : AnyShape(RoundedRectangle(cornerRadius: 4)))
         .overlay {
             let edge = fill == .block ? Color.onBoard(genre).opacity(0.32) : Color.printEdge
             if round {
                 Circle().strokeBorder(edge, lineWidth: 1)
-            } else {
+            } else if height == nil || fill != .block {
                 RoundedRectangle(cornerRadius: 4).strokeBorder(edge, lineWidth: 1)
             }
         }
@@ -168,15 +173,15 @@ struct PictureWindow: View {
         let size = CGSize(width: side / CGFloat(r.w), height: side / CGFloat(r.h))
         return GradedImage(url: art.url(pixels: Double(size.width * scale)), grade: Grammar.gradeOf(art)) { failed = true }
             .frame(width: size.width, height: size.height)
-            .offset(x: -CGFloat(r.x) * size.width, y: -CGFloat(r.y) * size.height)
-            .frame(width: side, height: side, alignment: .topLeading)
+            .offset(x: -CGFloat(r.x) * size.width, y: -CGFloat(r.y) * size.height - (side - tall) / 2)
+            .frame(width: side, height: tall, alignment: .topLeading)
             .clipped()
     }
 
     private func whole(_ art: Artwork) -> some View {
         GradedImage(url: art.url(pixels: Double(side * scale)), grade: Grammar.gradeOf(art)) { failed = true }
             .aspectRatio(art.drawnAspect, contentMode: .fit)
-            .padding(side * 0.06)
+            .padding(tall * 0.06)
     }
 }
 

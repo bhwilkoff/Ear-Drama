@@ -89,6 +89,9 @@ import Foundation
 ///   error under the buttons), in memory only: the stored session is not touched, so frames of the sign-in page
 ///   never sign the owner out (iOS-DESIGN §3.6d)
 ///
+/// - APP_STARTED_COUNT=<n>: the run's listening history is n half-heard episodes from different shows, kept in a
+///   scratch store; the owner's history is neither read, written, nor synced (Home's Resume row, Decision 105)
+///
 /// DEBUG-only: in a Release build `current` is always empty, so every door is a
 /// no-op in production. Doors never touch the router directly; they are posted
 /// to the AppStore inbox and consumed by RootView like any other deep link.
@@ -134,6 +137,7 @@ struct LaunchDoors: Sendable, Equatable {
     var appearance: String?
     var accountDraw: String?
     var paneDiag = false
+    var startedCount: Int?
 
     var isEmpty: Bool { self == LaunchDoors() }
 
@@ -197,7 +201,8 @@ struct LaunchDoors: Sendable, Equatable {
             radio: environment["APP_RADIO"].flatMap { $0.isEmpty ? nil : $0 },
             appearance: environment["APP_APPEARANCE"].flatMap { ["light", "dark"].contains($0) ? $0 : nil },
             accountDraw: environment["APP_ACCOUNT_DRAW"].flatMap { ["signedOut", "error"].contains($0) ? $0 : nil },
-            paneDiag: environment["APP_PANE_DIAG"] == "1"
+            paneDiag: environment["APP_PANE_DIAG"] == "1",
+            startedCount: environment["APP_STARTED_COUNT"].flatMap { Int($0) }.flatMap { $0 > 0 ? $0 : nil }
         )
     }
 

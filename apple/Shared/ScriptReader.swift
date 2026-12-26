@@ -893,7 +893,7 @@ private struct ReaderScreen: View {
     }
 
     private func pane(_ studio: StudioModel) -> some View {
-        NavigationStack { StudioPanel(model: studio, voices: model.voices, full: true).modifier(PaneColumn()) }
+        StudioPanel(model: studio, voices: model.voices, full: true).modifier(PaneColumn())
             .modifier(PaneDiag(reader: width, fold: foldActive))
             .modifier(AvoidsFold())
     }

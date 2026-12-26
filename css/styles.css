@@ -1537,9 +1537,15 @@ html.tv .lib-voices { display: none; }
 }
 .home-live-win { display: block; }
 .home-live-win > .g-window { width: 100%; border-radius: 0; }
-/* A phone's first screen holds both actions under Resume (§4.2r, device pass 2026-12-25). */
-@media (max-width: 599px) { .home-live-win > .g-window { width: min(100%, max(120px, calc(100vh - 560px))); width: min(100%, max(120px, calc(100svh - 560px))); margin: 0 auto; }
-  .home-live-win > .g-window[data-art="label"]::after, .home-live-win > .g-window[data-fill="block"]::after { box-shadow: none; } }
+/* A phone's hero window is the board's full width and short, so On the air, Resume, and the dial share the first
+   screen (§4.2r). The height does not depend on history, so Resume never moves the hero. */
+@media (max-width: 599px) {
+  .home-live-win > .g-window { width: 100%; aspect-ratio: auto; height: min(calc((100vw - 32px) * 2 / 3), max(120px, calc(100vh - 605px)));
+    height: min(calc((100vw - 32px) * 2 / 3), max(120px, calc(100svh - 605px))); }
+  .home-live-win > .g-window img { top: 0 !important; left: 0 !important; width: 100% !important; height: 100% !important; object-fit: cover; }
+  .home-live-win > .g-window[data-art="label"] { width: max(120px, min(calc((100vw - 32px) * 2 / 3), calc(100vh - 605px))); margin: 0 auto; }
+  .home-live-win > .g-window[data-art="label"]::after, .home-live-win > .g-window[data-fill="block"]::after { box-shadow: none; }
+}
 .home-live-text { min-width: 0; padding: var(--space-4); }
 .home-live .g-kicker { margin: 0 0 var(--space-2); color: inherit; }
 .home-live-name {
@@ -1564,14 +1570,31 @@ html.tv .lib-voices { display: none; }
   .home-live-actions .btn-primary { flex: none; }
 }
 .btn-live-home[aria-pressed="true"] { background: var(--color-primary); color: var(--color-on-primary); }
+/* Resume (§4.2 item 3): one row, never wrapping; the card's Play covers it, the show's name opens the episode. */
+.home-resume-block { container-type: inline-size; }
+.home-history { flex: none; min-height: var(--tap); display: inline-flex; align-items: center; margin-block: -12px; }
+.home-resume-list { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+.home-resume { position: relative; display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.home-resume > .g-window { width: 76px; }
+.home-resume .g-text { flex: 1; min-width: 0; }
+.home-resume-name { position: relative; z-index: 1; display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: inherit; text-decoration: none; }
+.home-resume-name:hover { text-decoration: underline; }
+.home-resume-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.home-resume-state { display: flex; align-items: center; gap: var(--space-2); }
+.home-resume-state > .ep-progress { flex: 1; margin-top: 0; }
+.home-resume-play { flex: none; width: var(--tap); height: var(--tap); }
+.home-resume-play::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
+/* Under 700 wide the row holds one; with room for two, one alone keeps one column's width. */
+@container (max-width: 699px) { .home-resume-list > li + li { display: none; } }
+@container (min-width: 700px) { .home-resume-list > li:only-child { width: calc(50% - var(--space-4) / 2); } }
 /* The dial (§4.2r rule 2): every genre station as a small label, one row; it scrolls on a phone. */
 .home-dial { margin: 0 0 var(--space-4); }
 .home-dial-list {
-  display: grid; grid-auto-flow: column; grid-auto-columns: 84px; gap: var(--space-2);
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(84px, max-content); gap: var(--space-2);
   margin: 0; padding: 0 0 var(--space-1); list-style: none; overflow-x: auto; scroll-snap-type: x proximity;
 }
 .home-dial-list > li { min-width: 0; scroll-snap-align: start; }
-@media (min-width: 768px) { .home-dial-list { grid-auto-flow: row; grid-template-columns: repeat(8, minmax(0, 1fr)); overflow: visible; } }
+@media (min-width: 768px) { .home-dial-list { grid-auto-flow: row; grid-template-columns: repeat(8, minmax(max-content, 1fr)); } }
 .home-dial-st {
   display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; min-width: 0; padding: var(--space-1) 0;
   border: 0; border-radius: var(--radius-card); background: none; color: var(--color-text); font: inherit; text-align: center; cursor: pointer;
@@ -1580,8 +1603,11 @@ html.tv .lib-voices { display: none; }
 .home-dial-st > .g-window { width: 56px; margin-bottom: 2px; }
 .home-dial-st[aria-pressed="true"] > .g-window { box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-text); }
 .home-dial-name { font-weight: var(--type-body-strong-weight); color: var(--color-text); }
-.home-dial-name, .home-dial-on { display: block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 1.25; }
-.home-dial-on { color: var(--color-text-muted); }
+.home-dial-on { max-width: 100%; }
+.home-dial-name, .home-dial-on { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 1.25; }
+/* The show's name never widens a column; the station's own name does, so it is never cut. */
+.home-dial-on { color: var(--color-text-muted); width: 0; min-width: 100%; }
+@media (max-width: 699px) { .home-dial-on { display: none; } }
 @media (min-width: 768px) { .home-dial-on { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; } }
 .home-chips { margin-top: 0; }
 .home-chips button { white-space: nowrap; flex: none; }

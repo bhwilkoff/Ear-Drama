@@ -14,7 +14,7 @@ final class SceneReading {
     var current: String? { listen?.current?.lineID }
 
     /// Whether this device has a voice to read with.
-    static var hasVoice: Bool { !DeviceVoices.castable().isEmpty }
+    static var hasVoice: Bool { !DeviceVoices.castable().isEmpty || !DeviceVoices.isLoaded }
 
     func start(_ opening: [OpeningSpeech], cast: VoiceCast, player: AudioPlayer) {
         stop()

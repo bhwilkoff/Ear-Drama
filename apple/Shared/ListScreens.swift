@@ -90,6 +90,10 @@ struct ListenScreen: View {
     @State private var year: Int?
     @State private var allNight = false
     @State private var screenHeight: CGFloat = .infinity
+    @State private var pageWidth: CGFloat = 0
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var size
+    #endif
     @State private var voices: [PersonRow] = []
     @State private var heroKey: String?
     @Environment(PlaysLibrary.self) private var plays
@@ -114,47 +118,38 @@ struct ListenScreen: View {
     private var selectedYear: Int? { year ?? day?.years.peak }
 
     /// A show at most once per Home (WEB-DESIGN §4.2r rule 5): each row skips the shows drawn above it, in the
-    /// order On the air, Start a show, By length, This day in radio. Continue is exempt.
-    private var rows: (start: [HomeChip], length: [HomeChip], above: Set<String>) {
-        let hero: Set<String> = heroKey.map { [$0] } ?? []
-        let start = HomeShows.chips(shelves.start, above: hero)
-        let length = HomeShows.chips(shelves.length, above: start.seen)
-        return (start.chips, length.chips, length.seen)
+    /// order On the air, Resume, Start a show, This day in radio.
+    private func rows(_ resume: [ResumeCard]) -> (start: [HomeChip], above: Set<String>) {
+        var above = Set(resume.map { $0.episode.seriesKey })
+        if let heroKey { above.insert(heroKey) }
+        let start = HomeShows.chips(shelves.start, above: above)
+        return (start.chips, start.seen)
+    }
+
+    /// A phone's margin is 16; a wider page's 24.
+    private var margin: CGFloat {
+        #if os(iOS)
+        size == .regular ? Spacing.s6 : Spacing.s4
+        #else
+        Spacing.s6
+        #endif
     }
 
     var body: some View {
-        let rows = rows
-        let shown = continuingShown
-        let resume = ResumeCard.pick(shown) { history.entry(for: $0) }
-        PageBody {
-            if let resume { HomeResumeSection(card: resume) }
-            HomeOnAirSection(heroKey: $heroKey, screenHeight: screenHeight)
-            if shown.contains(where: { $0.id != resume?.episode.id }) {
-                continuingRows(skipping: resume?.episode.id)
+        let content = pageWidth - 2 * margin
+        let resume = HomeStarted.row(continuingShown, width: content, tv: false) { history.entry(for: $0) }
+        let columns = HomeStarted.count(width: content, tv: false)
+        let rows = rows(resume)
+        WidePage(scrollMargin: margin) {
+            HomeOnAirSection(heroKey: $heroKey, screenHeight: screenHeight, wide: columns > 1) {
+                HomeResumeSection(cards: resume, columns: columns)
             }
             MadeHereSection(leading: true)
             if catalog.state == .unavailable {
                 CatalogUnavailableView()
-            } else if loaded || !rows.start.isEmpty || !rows.length.isEmpty {
+            } else if loaded || !rows.start.isEmpty {
                 HomeChipSection(title: "Start a show", chips: rows.start)
                 HomeRecordSection()
-                HomeChipSection(title: "By length", chips: rows.length)
-                if !voices.isEmpty {
-                    PageSection {
-                        VoicesShelf(voices: voices)
-                            .listRowInsets(EdgeInsets())
-                            .listRowBackground(Color.clear)
-                            .listRowSeparator(.hidden)
-                            .pageBleed()
-                        PictureCredit(arts: voices.map(\.person.art), slot: 84)
-                            .gridRow(.words)
-                    } header: {
-                        SectionHead(title: "Most heard voices") {
-                            Button("All") { store.openBrowseVoices() }
-                                .buttonStyle(.borderless)
-                        }
-                    }
-                }
                 if let day, let selected = selectedYear {
                     PageSection {
                         DayBoard(model: day, selected: Binding(get: { selected }, set: { year = $0; allNight = false }))
@@ -162,13 +157,29 @@ struct ListenScreen: View {
                     }
                     nightSection(day, selected, skipping: rows.above)
                 }
+                if !voices.isEmpty {
+                    PageSection {
+                        VoicesShelf(voices: voices)
+                            .pageBleed()
+                        PictureCredit(arts: voices.map(\.person.art), slot: 84)
+                    } header: {
+                        SectionHead(title: "Most heard voices") {
+                            Button("All") { store.openBrowseVoices() }
+                                .buttonStyle(.borderless)
+                        }
+                    }
+                }
                 MadeHereSection(leading: false)
             } else {
                 SkeletonRows(count: 3)
             }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
         .onGeometryChange(for: CGFloat.self) { $0.size.height + $0.safeAreaInsets.top + $0.safeAreaInsets.bottom } action: { screenHeight = $0 }
         .navigationTitle("Ear Drama")
+        #if os(iOS)
+        .toolbarTitleDisplayMode(.inlineLarge)
+        #endif
         // The way to Surprise (iOS-DESIGN §3.1, §4.1; macOS-DESIGN §3.1): a push, never a section.
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -191,27 +202,9 @@ struct ListenScreen: View {
         .task(id: account.isSignedIn) { if account.isSignedIn { await shared.loadOpenParts(plays: plays) } }
         .task(id: history.inProgressIDs.joined(separator: "\n") + "#\(catalog.loadKey)") {
             guard catalog.state == .ready else { return }
-            continuing = await catalog.episodes(Array(history.inProgressIDs.prefix(10)))
+            continuing = await catalog.episodes(Array(history.inProgressIDs.prefix(30)))
             HomeSnapshotStore.shared.update { $0.setRows(continuing: continuing, now: Date()) }
         }
-    }
-
-    private func continuingRows(skipping resumed: String?) -> some View {
-        let rows = ForEach(continuingShown.filter { $0.id != resumed }) { episode in
-            NavigationLink(value: Route.episode(episode.id)) {
-                EpisodeRowLabel(episode: episode, showSeries: true)
-            }
-            .playRowLink()
-            .pageRow()
-            .playContextMenu(episode.id)
-        }
-        #if os(macOS)
-        return PageRows("Continue") { rows }
-        #else
-        // V8: Home's Continue takes the heading every other Home section wears (SectionHead), not the List's
-        // small gray section title, so the first screen reads as one set of sections (open Duo, 2026-11-20).
-        return PageSection { rows } header: { SectionHead(title: "Continue") { EmptyView() } }
-        #endif
     }
 
     @ViewBuilder private func nightSection(_ day: HomeDay, _ selected: Int, skipping above: Set<String>) -> some View {
@@ -716,6 +709,9 @@ struct SeriesScreen: View {
     let key: String
     @Environment(CatalogStore.self) private var catalog
     @Environment(FollowedSeries.self) private var follows
+    @Environment(ListeningHistory.self) private var history
+    @Environment(AudioPlayer.self) private var player
+    @Environment(AppStore.self) private var store
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
@@ -760,7 +756,7 @@ struct SeriesScreen: View {
         }
     }
 
-    private func history(_ page: SeriesPage) -> some View {
+    private func historyBlock(_ page: SeriesPage) -> some View {
         BroadcastHistory(runs: page.runs, opens: page.runs.map { Grammar.runEpisodes($0, page.episodes) },
                          expanded: $historyOpen, selected: openRun, focus: $runFocus) { openRun = $0 }
     }
@@ -793,8 +789,25 @@ struct SeriesScreen: View {
     }
 
     private func actions(_ page: SeriesPage) -> some View {
-        ActionRow {
-            FollowButton(key: page.series.key).pageAction(primary: true)
+        let target = ShowPlayTarget.pick(page.episodes, playedIDs: history.playedIDs) {
+            history.resumePosition(for: $0.id, length: $0.lengthSeconds) != nil
+        }
+        return ActionRow {
+            if let target {
+                Button {
+                    if player.item?.episode.id == target.episode.id {
+                        player.togglePlayPause()
+                    } else {
+                        PlayEpisodeAction(catalog: catalog, player: player, store: store)(target.episode.id)
+                    }
+                } label: {
+                    ActionLabel(title: target.kind.rawValue, systemImage: "play.fill")
+                }
+                .pageAction(primary: true)
+                .accessibilityLabel("\(target.kind.rawValue): \(target.episode.displayTitle)")
+                .accessibilityIdentifier("show-play")
+            }
+            FollowButton(key: page.series.key).pageAction(primary: target == nil)
             ShareLink(item: SiteLinks.series(page.series.key), subject: Text(page.series.name)) {
                 ActionLabel(title: "Share", systemImage: "square.and.arrow.up")
             }
@@ -813,7 +826,7 @@ struct SeriesScreen: View {
                     .frame(maxWidth: 720, alignment: .leading)
             }
             if !page.runs.isEmpty {
-                history(page)
+                historyBlock(page)
                     .frame(maxWidth: 720, alignment: .leading)
             }
             if !gallery(page).isEmpty { SeriesGallery(pictures: gallery(page)) }
@@ -884,7 +897,7 @@ struct SeriesScreen: View {
                         .listRowBackground(Color.clear)
                 }
                 if !page.runs.isEmpty {
-                    history(page)
+                    historyBlock(page)
                         .listRowInsets(EdgeInsets(top: 0, leading: Spacing.s4, bottom: Spacing.s2, trailing: Spacing.s4))
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)

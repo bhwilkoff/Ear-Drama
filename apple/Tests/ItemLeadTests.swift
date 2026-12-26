@@ -104,11 +104,11 @@ struct ItemLeadTests {
 
     // MEASURES (design): on a phone the hero leaves room for Listen live, and a portrait with a face fills a page head
     // IF RED (2): fix before merging; the actions fall under the tab bar, or a strip of board stands beside the picture
-    // SEEN RED: apple/Core/Catalog/ItemLead.swift: `screenHeight - heroReserve` -> `screenHeight`
+    // SEEN RED: apple/Core/Catalog/ItemLead.swift: `screenHeight - heroReserve)` -> `screenHeight)`
     // EXPECTS: docs/WEB-DESIGN.md "Both of the hero's actions stand above the tab bar without scrolling"
     @Test func aPhonesFirstScreenAndItsPortraits() {
-        #expect(ItemLead.heroSide(width: 358, screenHeight: 844) == 184)
-        #expect(ItemLead.heroSide(width: 343, screenHeight: 667) == 120)
+        #expect(ItemLead.heroHeight(width: 358, screenHeight: 844) == 358.0 * 2 / 3)
+        #expect(ItemLead.heroHeight(width: 343, screenHeight: 667) == 120)
         let art = Artwork(url: URL(string: "https://upload.example/f.jpg")!, width: 800, height: 1000, face: Artwork.FaceBox(x: 0.3, y: 0.8, w: 0.4, h: 0.2))
         #expect(ItemLead.window(art: art, width: 378).size == CGSize(width: 378, height: 378))
         #expect(ItemLead.headCrop(art) == 1)

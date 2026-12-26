@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -261,7 +259,6 @@ fun RunStrip(
 }
 
 /** Facts joined by " ·", each separator kept with the fact before it, so a line never opens on a dot. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EventLine(
     facts: List<Any?>,
@@ -272,9 +269,11 @@ fun EventLine(
 ) {
     val parts = remember(facts) { eventParts(facts) }
     if (parts.isEmpty()) return
-    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(4.dp), maxLines = maxLines) {
-        parts.forEach { Text(it, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-    }
+    // One text, broken only between facts: a fact that does not fit ends in an ellipsis, never a lone separator.
+    Text(
+        parts.joinToString(" ") { it.replace(' ', '\u00a0') },
+        modifier = modifier, style = style, color = color, maxLines = maxLines, overflow = TextOverflow.Ellipsis,
+    )
 }
 
 /** A name's style on a tile or head board: L2 in Big Shoulders, one level down (L3's size) or two (L5's) for a long word. */

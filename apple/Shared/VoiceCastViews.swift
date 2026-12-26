@@ -8,9 +8,8 @@ import AVFoundation
 extension View {
     /// A voice downloaded in Settings appears on return (`availableVoicesDidChangeNotification`).
     func repaintsOnVoiceChange(_ model: VoiceCastModel) -> some View {
-        onReceive(NotificationCenter.default.publisher(for: AVSpeechSynthesizer.availableVoicesDidChangeNotification)) { _ in
-            model.refresh()
-        }
+        onReceive(NotificationCenter.default.publisher(for: DeviceVoices.loaded)) { _ in model.refresh() }
+            .onAppear { DeviceVoices.preload() }
     }
 }
 
@@ -30,7 +29,8 @@ struct VoiceChipLabel: View {
             if r.missing != nil {
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.semanticWarning)
             }
-            Text(verbatim: brief ? VoiceChipText.short(r) : VoiceChipText.title(r)).lineLimit(1)
+            // Until the voices are read there is nothing true to say about them.
+            Text(verbatim: r.none && !DeviceVoices.isLoaded ? " " : brief ? VoiceChipText.short(r) : VoiceChipText.title(r)).lineLimit(1)
             if !brief, r.isDefault, r.read { Text("Default").foregroundStyle(Color.brandTextMuted).lineLimit(1) }
             if let tuning = VoiceChipText.tuning(r) {
                 Text(verbatim: tuning).foregroundStyle(Color.brandTextMuted).lineLimit(1)

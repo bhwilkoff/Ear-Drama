@@ -864,41 +864,35 @@
     const body = $('listen-body');
     const liveBox = el('div', { class: 'home-live-box' });
     const resumeBox = el('div');
-    const contBox = el('div');
+    const dialBox = el('div');
     const startBox = el('div');
-    const lengthBox = el('div');
     const recordBox = el('div', { class: 'ear-drama-only' });
     const dayBox = el('div');
     const voicesBox = el('div');
     const madeBox = el('div', { class: 'ear-drama-only' });
     const leadBox = el('div', { class: 'ear-drama-only' });
-    // §4.2r rhythm: the hero (L) and its dial (S), Start a show (M), Today's scene (L),
-    // By length (M), voices (S), This day in radio (L), Made here (M).
-    body.replaceChildren(resumeBox, liveBox, contBox, leadBox, startBox, recordBox, lengthBox, voicesBox, dayBox, madeBox);
+    // §4.2r rhythm (Decision 105): the hero (L), Resume (S), the dial (S), Start a show (M), Today's scene (L),
+    // This day in radio (L), voices (S), Made here (M).
+    body.replaceChildren(liveBox, resumeBox, dialBox, leadBox, startBox, recordBox, dayBox, voicesBox, madeBox);
 
     // §4.2r rule 5: rows that show shows wait for the rows above them, then skip any show already drawn.
-    const resume = API.resumeCard(Store.history(), Store.positions());
-    const above = homeOrder(resume ? [resume.episode.series, resume.episode.id.split('|')[0]] : []);
+    const started = API.homeStarted(Store.history(), Store.positions(), 2);
+    const wide = onTV() || (body.clientWidth || innerWidth) >= 700;
+    const above = homeOrder(started.slice(0, wide ? 2 : 1)
+      .flatMap(({ episode: e }) => [e.series, e.id.split('|')[0]]));
     const heroStage = above.stage();
     const startStage = above.stage();
-    const lengthStage = above.stage();
     const dayStage = above.stage();
-    renderLiveBlock(liveBox, heroStage);
-    if (resume) resumeBox.append(resumeSection(resume));
-    const cont = Store.inProgress(11).filter(x => !resume || x.id !== resume.episode.id).slice(0, 10);
-    if (cont.length) {
-      contBox.append(el('section', { class: 'block', 'aria-labelledby': 'cont-h' },
-        el('h2', { class: 'section-header', id: 'cont-h' }, 'Continue'),
-        episodeList(cont, { showSeries: true })));
-    }
+    renderLiveBlock(liveBox, dialBox, heroStage);
+    if (started.length) resumeBox.append(resumeSection(started));
     const shelves = API.homeShelves();
-    homeChipRow(startBox, 'start', 'Start a show', r.p.get('start'), async () => {
+    homeChipRow(startBox, 'Start a show', r.p, async () => {
       const [s, m] = await Promise.all([shelves, API.manifest()]);
       manifest = m;
-      return s.start.map(x => ({ ...x, label: x.rule === 'mostDownloaded' ? 'Most downloaded' : genreLabel(x.genre) }));
+      const start = s.start.map(x => ({ ...x, param: 'start', label: x.rule === 'mostDownloaded' ? 'Most downloaded' : genreLabel(x.genre) }));
+      const length = s.length.map(x => ({ ...x, param: 'length', label: BAND_LABEL[x.key] }));
+      return [...start.slice(0, 1), ...length, ...start.slice(1)];
     }, startStage);
-    homeChipRow(lengthBox, 'length', 'By length', r.p.get('length'), async () =>
-      (await shelves).length.map(x => ({ ...x, label: BAND_LABEL[x.key] })), lengthStage);
     if (!onTV()) renderTodaysPlay(recordBox);
     homeRow(dayBox, null, async () => {
       const today = new Date();
@@ -958,26 +952,31 @@
     };
   }
 
-  /** Home's first row when an episode is half heard (WK-10): the show, the episode, the time left; Play continues it. */
-  function resumeSection({ episode: ep, left }) {
-    const dated = ep.date ? (ep.date.length === 10 ? fmtLongDate(ep.date) : API.mediumDate(ep.date)) : null;
-    const sub = eventLine([epTitle(ep), left === null ? null : API.resumeLeft(left)]);
-    const progress = Store.progress(ep.id);
-    const link = el('a', { class: 'ep-link g-link', href: `?item=${encodeURIComponent(ep.id)}`,
-                           'aria-label': ['Resume', ep.seriesName, epTitle(ep), left === null ? null : API.resumeLeft(left)].filter(Boolean).join(', ') },
-      pictureWindow({ key: ep.series, name: ep.seriesName }, 48, false, ep),
-      el('span', { class: 'g-text' },
-        el('span', { class: 'ep-title body-strong' }, ep.seriesName || epTitle(ep)),
-        sub ? el('span', { class: 'ep-sub' }, sub) : null,
-        progress > 0 ? el('span', { class: 'ep-progress', 'aria-hidden': 'true' },
-          el('span', { dataset: { p: String(Math.round(progress * 100)) } })) : null));
-    const row = el('li', { class: 'ep-row g-row home-resume' }, link,
-      ep.url ? el('button', { type: 'button', class: 'icon-btn icon-btn-primary g-play', 'aria-label': `Resume ${epTitle(ep)}${dated ? `, ${dated}` : ''}`,
-        onclick: () => Player.load({ ...ep, title: epTitle(ep) }) }, icon('play')) : null);
-    const ul = el('ul', { class: 'ep-list' }, row);
+  /** Home's Resume row (§4.2 item 3): one card under 700 wide, two from 700 and on a TV; it never wraps or grows.
+      A card plays from where it stopped; its show's name opens the episode; History stands at the heading's right. */
+  function resumeSection(cards) {
+    const ul = el('ul', { class: 'home-resume-list' }, ...cards.map(({ episode: ep, left }) => {
+      const href = `?item=${encodeURIComponent(ep.id)}`;
+      const name = ep.seriesName || epTitle(ep);
+      const progress = Store.progress(ep.id);
+      return el('li', { class: 'home-resume' },
+        pictureWindow({ key: ep.series, name: ep.seriesName }, 76, false, ep),
+        el('span', { class: 'g-text' },
+          el('a', { class: 'home-resume-name body-strong', href }, name),
+          el('span', { class: 'ep-sub home-resume-title' }, epTitle(ep)),
+          el('span', { class: 'home-resume-state' },
+            progress > 0 ? el('span', { class: 'ep-progress', 'aria-hidden': 'true' },
+              el('span', { dataset: { p: String(Math.round(progress * 100)) } })) : null,
+            left === null ? null : el('span', { class: 'caption tabular' }, API.resumeLeft(left)))),
+        ep.url ? el('button', { type: 'button', class: 'icon-btn icon-btn-primary home-resume-play',
+          'aria-label': ['Resume', name, epTitle(ep), left === null ? null : API.resumeLeft(left)].filter(Boolean).join(', '),
+          onclick: () => Player.load({ ...ep, title: epTitle(ep) }) }, icon('play')) : null);
+    }));
     paintProgress(ul);
-    return el('section', { class: 'block', 'aria-labelledby': 'resume-h' },
-      el('h2', { class: 'section-header', id: 'resume-h' }, 'Resume'), ul);
+    return el('section', { class: 'block home-resume-block', 'aria-labelledby': 'resume-h' },
+      el('div', { class: 'block-head' }, el('h2', { class: 'section-header', id: 'resume-h' }, 'Resume'),
+        el('a', { class: 'caption home-history', href: '?view=library&side=listen&list=history' }, 'History')),
+      ul);
   }
 
   /** An episode as a show tile with Play on it: its series' window and name, the title and length. */
@@ -992,15 +991,16 @@
     return li;
   }
 
-  /** A row of chips over a rail of first episodes: each chip a published shelf (`start=`/`length=` in the URL). */
-  function homeChipRow(box, param, title, wanted, loader, stage) {
+  /** Start a show: chips over a rail of first episodes, one chosen at a time, each a published shelf
+      (`start=`/`length=` in the URL). */
+  function homeChipRow(box, title, params, loader, stage) {
     let higher = null;   // the shows drawn above this row, as they were when it first drew
     const guarded = async () => {
       try { return await loader(); } catch (e) { stage.done(); throw e; }
     };
     homeRow(box, title, guarded, (shelves, content) => {
       if (!shelves.length) { stage.done(); return false; }
-      let on = shelves.find(s => s.key === wanted) || shelves[0];
+      let on = shelves.find(s => params.get(s.param) === s.key) || shelves[0];
       const railBox = el('div');
       const chips = shelves.length > 1 ? el('div', { class: 'segmented segmented-scroll home-chips', role: 'group', 'aria-label': title },
         ...shelves.map(s => el('button', { type: 'button', 'aria-pressed': String(s === on), onclick: (e) => {
@@ -1009,7 +1009,9 @@
           chips.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget)));
           const p = new URLSearchParams(location.search);
           p.set('view', 'home');
-          if (s === shelves[0]) p.delete(param); else p.set(param, s.key);
+          p.delete('start');
+          p.delete('length');
+          if (s !== shelves[0]) p.set(s.param, s.key);
           history.replaceState(history.state, '', `?${p}`);
           fill();
         } }, s.label))) : null;
@@ -1037,7 +1039,7 @@
   let homeLive = null;        // { box, day, stations, idx }
   let homeLiveTimer = null;
   let homeLiveSeq = 0;
-  function renderLiveBlock(box, stage) {
+  function renderLiveBlock(box, dialBox, stage) {
     clearInterval(homeLiveTimer);
     homeLive = null;
     const mine = ++homeLiveSeq;
@@ -1052,7 +1054,7 @@
     const start = (data) => {
       if (mine !== homeLiveSeq) return;
       clearInterval(homeLiveTimer);
-      homeLive = { box, ...data };
+      homeLive = { box, dialBox, ...data };
       paintLiveBlock();
       homeLiveTimer = setInterval(() => {
         if ($('view-listen').hidden || !homeLive) { clearInterval(homeLiveTimer); return; }
@@ -1098,11 +1100,12 @@
      event line, Listen live and All stations; then the dial (rule 2). */
   function paintLiveBlock() {
     if (!homeLive) return;
-    const { box, day, stations, idx } = homeLive;
+    const { box, dialBox, day, stations, idx } = homeLive;
     const now = clockNow();
     const on = onAirNow(day, stations, now);
     const dial = homeDial(stations, now);
-    if (!on) { paintInto(box, dial); return; }
+    paintInto(dialBox, dial);
+    if (!on) { paintInto(box); return; }
     const ep = on.slot.episode;
     const key = ep.id.split('|')[0];
     const show = (idx && idx.byKey.get(key)) || { key, name: ep.series };
@@ -1134,15 +1137,23 @@
     const href = `?item=${encodeURIComponent(ep.id)}`;
     paintInto(box, el('section', { class: 'home-live', 'aria-labelledby': 'live-h', dataset: { genre: show.genre || '' } },
       el('a', { class: 'home-live-win', href, tabindex: '-1', 'aria-hidden': 'true' },
-        pictureWindow(/^\d{4}$/.test(year) ? { ...show, tickYear: +year } : show, 320)),
+        heroWindow(/^\d{4}$/.test(year) ? { ...show, tickYear: +year } : show)),
       el('div', { class: 'home-live-text' },
         el('p', { class: 'g-kicker caption', id: 'live-h' }, ...kicker),
         el('a', { class: 'home-live-name', href, dataset: { step: String(API.headNameStep(show.name || ep.series)) } }, show.name || ep.series),
         eventLine([title, `${mins} min in`], 'caption home-live-event'),
         on.note ? el('p', { class: 'caption home-live-note' }, on.note) : null,
         el('div', { class: 'actions home-live-actions' }, go,
-          el('a', { class: 'btn btn-ghost', href: '?view=stations' }, 'All stations')))),
-      ...[dial].filter(Boolean));
+          el('a', { class: 'btn btn-ghost', href: '?view=stations' }, 'All stations')))));
+  }
+  /** The hero's window. On a phone it is the board's full width and short (styles.css), so the picture is cropped
+      toward the published face box. */
+  function heroWindow(show) {
+    const win = pictureWindow(show, 320);
+    const face = show.picture && show.picture.face;
+    const img = win.querySelector('img');
+    if (img && face) img.style.objectPosition = `50% ${Math.round(API.faceFocus(show.picture, 1.5) * 100)}%`;
+    return win;
   }
   /** The dial (§4.2r rule 2): every genre station as a small label on its board, its genre's name and
       the show it has on now; the label's one tick is that broadcast's year. A press tunes in. */

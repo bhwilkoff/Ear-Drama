@@ -317,6 +317,8 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   (§4.14). Top to bottom: **On the air** (an `ElevatedCard` on the board:
   tonight's slot on now, else the first genre station with a playable
   slot, as a `GrammarRow`, then **Listen live**, a filled `Button` in
+  Decision 105 (owner 2026-12-26): On the air, **Resume** (`HomeResumeRow`: one card on a phone, two from 700 dp and on a TV (376 by 142 dp, gap 16), History at the heading's right, the focus ring around the whole card), the dial, Start a show (lengths among its chips). The D-pad starts on the first Resume card, else Listen live. A held press offers Open episode and Remove from History.
+  *Replaced* (2026-12-26): Resume above On the air, a Continue list, a By length row.
   ink, and **All stations**, an `OutlinedButton` pushing `Route.Radio`;
   absent when nothing is on); **Resume** first of all (H4, walk WK-10: a card, the most recently heard episode
   that is started and not finished, with the show and the time left, one tap to continue where it stopped; absent when

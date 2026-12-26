@@ -114,6 +114,8 @@ Mac uses the same Core, so the same code holds them:
   easily"*): Home, Search, Record, Library, in `AppTab` order
   (`apple/Core/Store/AppStore.swift`), ⌘1 to ⌘4 in the Go menu (§5.5).
   Search holds Browse (§4.0).
+  Home follows Decision 105 (iOS-DESIGN §4.1): On the air, two Resume cards with History, the dial, then the rule rows.
+  *Replaced* (2026-12-26): a Continue row.
   Home is iOS-DESIGN §4.1 as a `WidePage` (§4.0a): On the air, Continue,
   then the rule rows (no doors, Decision 089).
   **Stations** is pushed in Home's stack (On the air's All Stations) and **Surprise** by Home's toolbar button (⇧⌘S in the Go

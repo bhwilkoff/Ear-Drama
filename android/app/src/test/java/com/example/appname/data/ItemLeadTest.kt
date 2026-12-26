@@ -87,10 +87,10 @@ class ItemLeadTest {
     /** A09 (Google TV, 2026-12-19): Home's hero plate filled the 540 dp screen, so Listen live took focus off screen. */
     @Test fun aTvHeroPlateLeavesRoomForItsWordsAndAPhonesDoesNot() {
         val (tv, tvBeside) = ItemLead.hero(pic("w", 1600, 800), 960f, 540f, tv = true)
-        assertTrue("the hero's window is at most 30% of the screen", tv.height <= 162f + 0.01f)
+        assertTrue("the hero's window leaves the Resume row on the screen", tv.height <= 208f + 0.01f)
         assertTrue("a capped plate stands beside the words", tvBeside)
         val (phone, phoneBeside) = ItemLead.hero(pic("w", 1600, 800), 390f, 800f, tv = false)
-        assertEquals("a phone takes the square that leaves room for its actions, not the TV's cap", ItemLead.Window(200f, 200f, false), phone)
+        assertEquals("a phone takes a full width window that leaves room for Resume, not the TV's cap", ItemLead.Window(390f, 195f, false), phone)
         assertTrue("a phone's window stays over the words", !phoneBeside)
     }
 
@@ -119,7 +119,8 @@ class ItemLeadTest {
     // EXPECTS: docs/WEB-DESIGN.md "Both of the hero's actions stand above the tab bar without scrolling"
     @Test fun aPhonesHeroWindowLeavesRoomForItsActions() {
         val (frame, beside) = ItemLead.hero(pic("p", 810, 1000), 379f, 914f, tv = false)
-        assertEquals(ItemLead.Window(314f, 314f, false), frame)
+        assertEquals("two thirds of the width", 379f * 2f / 3f, frame.height, 0.01f)
+        assertEquals(379f, frame.width, 0.01f)
         assertFalse(beside)
         assertEquals("a short phone keeps a readable window", 120f, ItemLead.hero(null, 343f, 640f, tv = false).first.height, 0.01f)
     }

@@ -187,7 +187,7 @@ private struct ListenScreen_tvOS: View {
 
     /// Where focus lands (H10 part c, tvOS-DESIGN §4.1): Resume's Play, else Listen Live; a screen offline has neither,
     /// so it is the hero's first button that is left.
-    private enum Landing: Hashable { case resume, listen, stations }
+    private enum Landing: Hashable { case resume, resumeSecond, listen, stations }
 
     /// Home from disk (H10): the evening, the stations, the Continue rows and the chips the last Home drew, there
     /// before the catalog and the network are, so the first focus is on content at once.
@@ -201,24 +201,25 @@ private struct ListenScreen_tvOS: View {
         LaunchDiag.mark("home.init snapshot=\(kept != nil) continuing=\(kept?.continuing.count ?? 0)")
     }
 
-    /// The Continue rows still in progress, most recent first.
+    /// The half-heard episodes, most recent first.
     private var continuingShown: [EpisodeRow] {
         history.inProgressIDs.compactMap { id in continuing.first { $0.id == id } }
     }
 
-    private var resumeCard: ResumeCard? { ResumeCard.pick(continuingShown) { history.entry(for: $0) } }
+    /// The Resume row: the two most recently heard half-heard episodes, from different shows (Decision 105).
+    private var resume: [ResumeCard] { HomeStarted.row(continuingShown, width: 1920, tv: true) { history.entry(for: $0) } }
 
     private var landingTarget: Landing {
         guard catalog.isOnline else { return .stations }
-        return resumeCard != nil || (onAir == nil && !continuingShown.isEmpty) ? .resume : .listen
+        return resume.isEmpty ? .listen : .resume
     }
 
-    /// A show at most once per Home (WEB-DESIGN §4.2r rule 5), in the order On the air, Start a show, By length, the night.
-    private var rows: (start: [HomeChip], length: [HomeChip], above: Set<String>) {
-        let hero: Set<String> = onAir.map { [GrammarSlot.seriesKey($0.episode.id)] } ?? []
+    /// A show at most once per Home (WEB-DESIGN §4.2r rule 5), in the order On the air, Resume, Start a show, the night.
+    private var rows: (start: [HomeChip], above: Set<String>) {
+        var hero: Set<String> = onAir.map { [GrammarSlot.seriesKey($0.episode.id)] } ?? []
+        hero.formUnion(resume.map(\.episode.seriesKey))
         let start = HomeShows.chips(shelves.start, above: hero)
-        let length = HomeShows.chips(shelves.length, above: start.seen)
-        return (start.chips, length.chips, length.seen)
+        return (start.chips, start.seen)
     }
 
     private var onAir: OnAirNow? {
@@ -236,12 +237,15 @@ private struct ListenScreen_tvOS: View {
                 ScrollView(.vertical) {
                     LazyVStack(alignment: .leading, spacing: TV.rowGap) {
                         let rows = rows
-                        hero
-                        continueShelf
-                        dial
+                        // The first screen is the hero and one row, whole: what follows starts below the glass.
+                        VStack(alignment: .leading, spacing: TV.rowGap) {
+                            hero
+                            if resume.isEmpty { dial } else { resumeShelf }
+                        }
+                        .frame(minHeight: 1020, alignment: .top)
+                        if !resume.isEmpty { dial }
                         HomeChipShelf_tvOS(title: "Start a show", chips: rows.start)
                         TodaysScene_tvOS()
-                        HomeChipShelf_tvOS(title: "By length", chips: rows.length)
                         if !voices.isEmpty {
                             TVShelf(title: "Most heard voices") {
                                 ForEach(voices) { VoiceLink(row: $0) }
@@ -290,26 +294,19 @@ private struct ListenScreen_tvOS: View {
         }
         .task(id: history.inProgressIDs.joined(separator: "\n") + "#\(catalog.loadKey)") {
             guard catalog.state == .ready else { return }
-            continuing = await catalog.episodes(Array(history.inProgressIDs.prefix(10)))
+            continuing = await catalog.episodes(Array(history.inProgressIDs.prefix(30)))
             HomeSnapshotStore.shared.update { $0.setRows(continuing: continuing, now: Date()) }
         }
     }
 
-    /// §4.1: the episode in progress, else this day's busiest year, its first show with a picture. Only when
-    /// nothing is on the air: the hero is On the air otherwise.
+    /// §4.1: with nothing on the air, this day's busiest year, its first show with a picture.
     private func lead(_ day: HomeDay?) -> HomeDay.Show? {
         guard let day, let peak = day.years.peak else { return nil }
         let shows = day.night(peak).shows
         return shows.first { $0.series.windowArt != nil } ?? shows.first
     }
 
-    private func resumeLeft(_ episode: EpisodeRow) -> String? {
-        ResumeCard.card(episode, history.entry(for: episode.id))?.leftText
-    }
-
-    /// The episode standing as the hero when nothing is on the air, so its shelf does not repeat it.
-    private var fallbackContinue: EpisodeRow? { onAir == nil ? continuingShown.first : nil }
-    private var fallbackLeadID: String? { onAir == nil && continuingShown.isEmpty ? lead(day)?.id : nil }
+    private var fallbackLeadID: String? { onAir == nil ? lead(day)?.id : nil }
 
     private func heroLabel(_ on: OnAirNow) -> LabelItem {
         var label = onAirSeries?.labelItem ?? LabelItem(kind: .series, name: on.episode.series, genre: onAirSeries?.genre)
@@ -326,10 +323,6 @@ private struct ListenScreen_tvOS: View {
                    facts: [on.minutesInText(now)],
                    genre: onAirSeries?.genre, art: onAirSeries?.windowArt, pictureName: on.episode.series,
                    years: onAirSeries?.yearCounts, clearance: TV.rootClearance, label: label) {
-                if catalog.isOnline, let resume = resumeCard {
-                    Button { play(resume.episode) } label: { Label("Resume", systemImage: "play.fill") }
-                        .focused($landing, equals: .resume)
-                }
                 if catalog.isOnline {
                     Button {
                         if listening {
@@ -353,19 +346,12 @@ private struct ListenScreen_tvOS: View {
                     .focused($landing, equals: .stations)
                 Button { app.push(Route.surprise) } label: { Label("Surprise", systemImage: "shuffle") }
             }
-        } else if let episode = continuingShown.first {
-            TVHero(kicker: "Continue", title: episode.seriesName, subtitle: episode.displayTitle,
-                   facts: [AirDate.medium(episode.airDate), resumeLeft(episode) ?? episode.durationText], genre: episode.seriesGenre,
-                   art: episode.seriesWindowArt, progress: history.progress(for: episode.id), clearance: TV.rootClearance,
-                   label: episode.labelItem()) {
-                heroActions(episode, verb: "Resume")
-            }
         } else if let show = lead(day), let day, let peak = day.years.peak {
             TVHero(kicker: "This day in radio", title: show.series.name, subtitle: show.episode.displayTitle,
                    facts: [day.nightHeading(peak), show.episode.durationText], genre: show.series.genre,
                    art: show.series.windowArt, years: show.series.yearCounts, clearance: TV.rootClearance,
                    label: show.series.labelItem) {
-                heroActions(show.episode, verb: "Play")
+                heroActions(show.episode)
             }
         } else {
             TVHero(title: "Ear Drama", genre: nil, art: nil, clearance: TV.rootClearance) {
@@ -386,23 +372,44 @@ private struct ListenScreen_tvOS: View {
         }
     }
 
-    @ViewBuilder private func heroActions(_ episode: EpisodeRow, verb: String) -> some View {
+    @ViewBuilder private func heroActions(_ episode: EpisodeRow) -> some View {
         Button { play(episode) } label: {
-            Label(verb, systemImage: "play.fill")
+            Label("Play", systemImage: "play.fill")
         }
-        .focused($landing, equals: verb == "Resume" ? .resume : .listen)
+        .focused($landing, equals: .listen)
         NavigationLink(value: Route.episode(episode.id)) { Text("Details") }
         Button { app.push(Route.stations) } label: { Label("All Stations", systemImage: "radio") }
             .focused($landing, equals: .stations)
         Button { app.push(Route.surprise) } label: { Label("Surprise", systemImage: "shuffle") }
     }
 
-    @ViewBuilder private var continueShelf: some View {
-        let rest = fallbackContinue == nil ? continuingShown : Array(continuingShown.dropFirst())
-        if !rest.isEmpty {
-            TVShelf(title: "Continue") {
-                ForEach(rest) { TVEpisodeLink(episode: $0, quote: resumeLeft($0)) }
+    /// Resume: up to two wide cards, then History. Select plays; held Select opens or removes (tvOS-DESIGN §4.1).
+    private var resumeShelf: some View {
+        TVShelf(title: "Resume") {
+            ForEach(Array(resume.enumerated()), id: \.element.episode.id) { index, card in
+                let episode = card.episode
+                Button { play(episode) } label: {
+                    TVWideCard(art: episode.seriesWindowArt, name: episode.seriesName, genre: episode.seriesGenre,
+                               top: episode.seriesName, title: episode.displayTitle, foot: card.leftText,
+                               progress: history.progress(for: episode.id))
+                }
+                .buttonStyle(.card)
+                .focused($landing, equals: index == 0 ? .resume : .resumeSecond)
+                .contextMenu {
+                    Button { app.push(Route.episode(episode.id)) } label: { Label("Open Episode", systemImage: "info.circle") }
+                    Button(role: .destructive) { history.remove(episode.id) } label: {
+                        Label("Remove from History", systemImage: "trash")
+                    }
+                }
+                .accessibilityIdentifier("home-resume")
             }
+            NavigationLink(value: LibraryRoute.history) {
+                Label("History", systemImage: "clock")
+                    .font(TypeRamp.bodyStrong)
+                    .frame(width: 360, height: TV.wideCard.height)
+            }
+            .buttonStyle(.card)
+            .accessibilityIdentifier("home-history")
         }
     }
 
@@ -426,7 +433,7 @@ private struct ListenScreen_tvOS: View {
                             VStack(spacing: Spacing.s2) {
                                 StationMark(station: entry.station, year: entry.year, side: 140)
                                 Text(verbatim: entry.station.name).font(TypeRamp.bodyStrong).lineLimit(1)
-                                Text(verbatim: entry.show ?? "").font(TypeRamp.caption).lineLimit(1)
+                                DialShow_tvOS(show: entry.show ?? "")
                             }
                             .frame(width: 240)
                             .padding(.vertical, Spacing.s3)
@@ -472,7 +479,17 @@ private struct ListenScreen_tvOS: View {
     }
 }
 
-/// Start a show and By length on the TV: a row of choices over a shelf of first-episode tiles. Press opens
+/// The show on a station, drawn under the focused one only; the line is always held, so nothing moves.
+private struct DialShow_tvOS: View {
+    let show: String
+    @Environment(\.isFocused) private var focused
+
+    var body: some View {
+        Text(verbatim: show).font(TypeRamp.caption).lineLimit(1).opacity(focused ? 1 : 0)
+    }
+}
+
+/// Start a show on the TV: a row of choices over a shelf of first-episode tiles. Press opens
 /// the episode, where Play is the first focus (tvOS-DESIGN §2.1).
 private struct HomeChipShelf_tvOS: View {
     let title: String
@@ -1457,7 +1474,8 @@ private struct NowPlaying_tvOS: View {
                         Text(item.episode.displayTitle)
                             .font(TypeRamp.sectionHeader)
                             .foregroundStyle(Color.radioInk)
-                            .lineLimit(1)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
                             .layoutPriority(1)
                         EventLine(facts: [item.episode.seriesName] + Grammar.nowPlayingFacts(item.episode))
                             .lineLimit(1)

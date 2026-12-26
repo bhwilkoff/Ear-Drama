@@ -343,3 +343,11 @@ A class room is entered with its link, or by typing the room code and then the c
 **Why:** the lists held finished episodes only (Android stopped at 100), and Apple TV had none, so a half-heard episode that left Up next could not be found.
 
 **How to apply:** read History from every entry, never the `finished` flag. Apple's local store still keeps the newest 500 entries (`ListeningHistory.capacity`, as sync carries).
+
+## 105: Home leads with live radio; what you half heard is one row under it (owner 2026-12-26)
+
+*"You should always be able to get to what you have listened to previously within your play history, but at most you should surface only one or two on the Home Screen." "It doesn't make sense to have to scroll past them for the real content."* Direction A, chosen from pictures. Amends 087 item 5 (Home's Continue) and 089's order.
+
+**Why:** a list of half-heard episodes sat between the hero and everything new.
+
+**How to apply:** On the air, then Resume (one card under 700 wide, two from 700 and on a TV, from different shows, only when something is half heard, History beside it), then the dial and the rule rows. No Continue list, no By length row (its lengths are Start a show chips), no Home button that only opens a tab. Cases: `catalog/tests/golden/home_started.json`.

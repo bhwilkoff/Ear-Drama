@@ -209,7 +209,7 @@
    *  The hero is drawn from the kept evening (js/home-snapshot.js), so it is normally there at once. Focus is
    *  never held back for it (the 2 s budget): the first content takes focus now, and for LANDING_TRIES
    *  further beats focus moves to the landing target if it arrives and the person has not pressed a key. */
-  const HOME_LANDING_SEL = '.home-resume .g-play, .btn-live-home';
+  const HOME_LANDING_SEL = '.home-resume .home-resume-play, .btn-live-home';
   const LANDING_TRIES = 8;
 
   function landingOn(pool) {

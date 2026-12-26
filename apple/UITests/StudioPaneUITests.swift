@@ -7,7 +7,6 @@ final class StudioPaneUITests: DeviceTestCase {
     // IF RED (2): hold the merge; the studio would crowd or overlap the script
     // EXPECTS: docs/PLAYS-DESIGN.md "nothing is drawn in a"
     // SEEN RED: apple/Shared/ScriptReader.swift: `if place == .pane { folio }` -> `if place == .none { folio }`
-    // Not run yet: no iPad was reachable when this was written, so it has not been seen red or green.
     func testThePaneIsAColumnWithNothingUnderTheScript() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "the pane stands from 860 pt")
         XCUIDevice.shared.orientation = .landscapeLeft
@@ -17,9 +16,12 @@ final class StudioPaneUITests: DeviceTestCase {
         let panel = app.descendants(matching: .any).matching(identifier: "studio-panel").firstMatch
         XCTAssertTrue(panel.waitForExistence(timeout: 40), "the studio pane")
         shot(app, "studio-pane")
-        let first = panel.cells.firstMatch
-        XCTAssertTrue(first.waitForExistence(timeout: 10), "the pane's first card")
-        XCTAssertGreaterThanOrEqual(first.frame.minX - panel.frame.minX, 16, "the card stands off the script's side")
+        // The cell is as wide as the pane; what a person sees is the card's content, 16 (the pane) and 8 (the card) in.
+        let start = panel.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Start' OR label BEGINSWITH 'Check'")).firstMatch
+        XCTAssertTrue(start.waitForExistence(timeout: 10), "the first card's button")
+        XCTAssertGreaterThanOrEqual(start.frame.minX - panel.frame.minX, 16, "the card stands off the script's side")
+        XCTAssertGreaterThanOrEqual(panel.frame.maxX - start.frame.maxX, 16, "and off the screen's edge")
+        XCTAssertTrue(app.navigationBars.buttons["Close"].exists, "the reader keeps its toolbar")
         XCTAssertTrue(app.navigationBars.descendants(matching: .any).matching(identifier: "reader-hide").firstMatch.exists,
                       "Hide My Lines is a toolbar button")
         let folio = app.staticTexts["reader-page-label"]

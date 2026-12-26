@@ -37,12 +37,13 @@ nonisolated enum ItemLead {
         return art
     }
 
-    /// What a phone's first screen holds besides the hero's window: bars, Resume, the words, and the actions.
-    static let heroReserve: CGFloat = 660
+    /// What a phone's first screen holds besides Home's hero window: bars, the words, the actions, Resume, and the dial.
+    static let heroReserve: CGFloat = 605
     static let heroMin: CGFloat = 120
 
-    /// The side of a phone's square hero window, so both actions stand above the tab bar (WEB-DESIGN §4.2r).
-    static func heroSide(width: CGFloat, screenHeight: CGFloat) -> CGFloat { min(width, max(heroMin, screenHeight - heroReserve)) }
+    /// The height of a phone's hero window, which is the board's full width (WEB-DESIGN §4.2r, Decision 105). It does
+    /// not depend on the history, so Resume never moves the hero.
+    static func heroHeight(width: CGFloat, screenHeight: CGFloat) -> CGFloat { min(width * 2 / 3, max(heroMin, screenHeight - heroReserve)) }
 
     /// Where a square that fills a phone's page head sits down an upright picture with a face, 0 (top) to 1 (bottom);
     /// nil when the picture is not cropped (WEB-DESIGN §6.4g rule 2; the web's `API.headCrop`).

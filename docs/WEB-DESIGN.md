@@ -139,6 +139,8 @@ web app follows today.
   - *Replaced* (2026-10-23): "Six destinations, Listen, Series, Radio,
     Plays, Search, Library (05-design-research §8, plus Plays on
     2026-10-23, as the Apple apps carry a Plays tab, Decision 059)."
+- **Home, direction A (Decision 105, owner 2026-12-26).** Binding over every Home rule below that says otherwise. Top to bottom: On the air; **Resume**, drawn only when something is half heard (30 s in, more than 45 s from the end, not finished): the most recently heard, one card under 700 wide, two from different shows from 700 and on a TV, with **History** beside it; the station dial; Start a show (chips Most downloaded, Under 15 min, About 30 min, An hour, then the genres); Today's scene; This day in radio; Most heard voices; Made here. It never wraps, scrolls, or grows. No door buttons. The cases every stack runs are `catalog/tests/golden/home_started.json`. A phone's hero window is the board's width, `min(width*2/3, max(120, screen height - 605))` tall.
+  *Replaced* (2026-12-26): a Continue list under the dial and a By length row of their own.
 - **§4.2 Home** (Decision 075; research R2 Concept B) answers what this is
   by playing it, then names the three jobs, then offers rows each filled by
   one published data rule. No sentence explains the app; no blurb; every

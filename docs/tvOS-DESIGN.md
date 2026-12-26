@@ -97,6 +97,8 @@ The common text is in `docs/WEB-DESIGN.md` and `docs/iOS-DESIGN.md`
   Line, and no Record This (Today's Scene is on Home, to hear); Search's results and Surprise show no plays, and Search shows them only as its Plays scope (§4.2; *replaced* 2026-11-26: "Browse, Search, and Surprise show no plays"). Library keeps
   the shared Ear dramas this person is in, to listen to (§4.12): that is
   all "making" means on a TV. **Home opens on what is on the air**: its
+  Decision 105 (owner 2026-12-26): the hero carries no Resume button; under it stands a **Resume** shelf of two wide cards and a **History** card, then the dial (the show under the focused station only) and Start a Show (lengths among its chips). Focus lands on the first Resume card, else Listen Live. Select plays; held Select offers Open Episode and Remove from History. With nothing on the air the hero is this day's first show with Play.
+  *Replaced* (2026-12-26): Continue under the hero and a By Length shelf.
   hero is On the air (tonight's slot on now, else the first genre station
   with a playable slot), with **Listen Live** as the default focus, then
   **All Stations** (pushes Stations, §4.8, the TV's most natural place

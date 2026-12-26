@@ -220,6 +220,22 @@ test('home and browse: the show line, the day by year, the night, the decade fie
   assertEq(API.fieldSide(49, 98), 23, 'area carries the count (the square root)');
 });
 
+// EXPECTS: docs/WEB-DESIGN.md "It never wraps, scrolls, or grows."
+// MEASURES (design): a person sees one Resume card on a phone and two on a wide screen or TV, from two shows
+// IF RED (2): hold the merge; old listening comes back above the shelves
+// SEEN RED: js/api.js: `!card || shows.has(show)` -> `!card`
+test('home: the Resume row, over the cases every stack runs (catalog/tests/golden/home_started.json, Decision 105)', () => {
+  const fs = require('node:fs');
+  const { cases } = JSON.parse(fs.readFileSync(__dirname + '/../catalog/tests/golden/home_started.json', 'utf-8'));
+  assert(cases.length > 8, 'the golden cases');
+  for (const c of cases) {
+    const history = c.started.map(x => ({ id: x.id, series: x.show, length: x.length }));
+    const positions = Object.fromEntries(c.started.map(x => [x.id, { t: x.position, d: x.length, f: x.finished }]));
+    const got = API.homeStarted(history, positions, c.tv || c.width >= 700 ? 2 : 1).map(x => x.episode.id);
+    assertEq(got.join(), c.cards.join(), c.name);
+  }
+});
+
 test('transcript fetches the URL once, as text, and never caches a failure (DECISIONS 058)', async () => {
   const real = globalThis.fetch;
   const seen = [];
