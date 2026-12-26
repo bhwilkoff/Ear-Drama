@@ -399,3 +399,8 @@ seen: the TV player's D-pad walk; the Apple TV header row clip while an episode 
 - F13 Web parts: Sound and Stage directions both get an "S" initial avatar.
 - F14 Google TV episode facts end in a stray separator ("57 min ·").
 - F15 Web studio panel: Record looks disabled before the microphone check.
+
+**Owner ruling, 2026-12-26: Home direction A.** Live radio leads; the last episode is one row under it. Build Spec 2's layout once `fix/cutoffs` and `fix/history-art` are in (they share files).
+
+- F16 The iPhone, iPad, and Mac show page has no Play or Resume button (web and Apple TV do). Build with Home direction A.
+- F1 to F5 are fixed on `fix/cutoffs` (frames read 2026-12-26). Still unseen: TV player D-pad walk, Apple TV top edge with an episode loaded, iPad, Duo.
