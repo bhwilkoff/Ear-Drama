@@ -566,6 +566,37 @@ struct DateBlock: View {
     }
 }
 
+/// The date block's shape holding the hour: "8:30" large over "PM ET".
+struct HourBlock: View {
+    let hour: String
+    let genre: String?
+    let side: CGFloat
+
+    var body: some View {
+        let ink = Color.onBoard(genre)
+        let words = hour.split(separator: " ", maxSplits: 1).map(String.init)
+        ZStack {
+            Color.board(genre)
+            VStack(spacing: 0) {
+                Text(verbatim: words.first ?? hour)
+                    .font(TypeRamp.bodyStrong)
+                    .monospacedDigit()
+                Text(verbatim: words.count > 1 ? words[1] : "")
+                    .font(TypeRamp.caption)
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .foregroundStyle(ink)
+            .padding(2)
+        }
+        .frame(width: side, height: side)
+        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .overlay { RoundedRectangle(cornerRadius: 4).strokeBorder(ink.opacity(0.32), lineWidth: 1) }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(hour)
+    }
+}
+
 /// What a row leads with.
 enum GrammarVisual {
     /// The series' window, for a list that mixes series or lists series.
@@ -576,6 +607,8 @@ enum GrammarVisual {
     case seriesKey(String, name: String)
     /// A person: the portrait in a round window, else the monogram.
     case person(Artwork?, name: String)
+    /// The hour a broadcast aired ("8:30 PM ET"), where a schedule's date block stands.
+    case hour(String, genre: String?)
 }
 
 /// A slot's episode id is `series|date`; the series key is what its window is read by.
@@ -721,6 +754,8 @@ struct GrammarRow: View {
             SeriesKeyWindow(key: key, name: name, side: visualSide)
         case let .person(art, name):
             PictureWindow(art: art, name: name, genre: nil, side: visualSide, round: true)
+        case let .hour(hour, genre):
+            HourBlock(hour: hour, genre: genre, side: visualSide)
         }
     }
 

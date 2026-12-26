@@ -213,6 +213,10 @@ interface PlaysTransport {
     suspend fun nextTake(pid: String): PickedTake?
     suspend fun choose(pid: String, takeId: String): SharedRecord
     suspend fun publish(pid: String): PublishAnswer
+    /** Publish with the production's sound (§11.5a). */
+    suspend fun publish(pid: String, sound: JsonObject): PublishAnswer = publish(pid)
+    /** One line's chosen take, or `cue:<take>`, to archive.org through the Worker. */
+    suspend fun archiveFile(pid: String, lineId: String, bytes: ByteArray) { throw PlaysException("not_found") }
     suspend fun deleteProduction(pid: String) { throw PlaysException("not_found") }
     suspend fun removeLine(pid: String, lineId: String, reason: String)
     suspend fun report(pid: String, takeId: String?, userId: String?, reason: String, note: String?)
@@ -641,6 +645,11 @@ object PlaysShare {
     private val LINES = mapOf(
         "storage_not_configured" to "Uploads are off.",
         "uploads_off" to "Uploads are off.",
+        "sounds_unreachable" to "The sounds could not be reached.",
+        "bad_sound" to "The sounds could not be published.",
+        "own_sound" to "Your own sounds stay on this device.",
+        "not_a_pack_cue" to "A sound is not in the sound library.",
+        "sound_take_missing" to "A performed sound did not send.",
         "not_open" to "This part is taken.",
         "no_such_part" to "This part is not in the play.",
         "line_is_another_part" to "This part is not yours to record.",

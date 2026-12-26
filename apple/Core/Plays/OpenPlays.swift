@@ -72,9 +72,14 @@ nonisolated struct FinishedPlay: Codable, Equatable, Sendable, Identifiable {
     var publishedAt: Int64
     /// The script revision the lines were recorded against; the item's file numbers are that revision's line places.
     var scriptRevision: String? = nil
+    /// The single read of a drama with sound (§11.5a); the list carries none of these.
+    var sound: SoundBlock? = nil
+    var cues: [PublishedSound.Cue]? = nil
+    var lines: [PublishedSound.File]? = nil
+    var performed: [PublishedSound.File]? = nil
 
     enum CodingKeys: String, CodingKey {
-        case id, title, source, credits
+        case id, title, source, credits, sound, cues, lines, performed
         case scriptRevision = "script_revision"
         case scriptID = "script_id"
         case archiveURL = "archive_url"

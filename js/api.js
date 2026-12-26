@@ -694,12 +694,16 @@ const API = (() => {
     return recs.filter(Boolean);
   }
 
+  const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+  /** A missing value goes last. */
+  const lastIfNone = (a, b) => (a === b ? 0 : !a ? 1 : !b ? -1 : byText(a, b));
+
   /**
-   * "That night on the radio" (contract §3.3b): the other surviving broadcasts on an air date, the
-   * year's `search/dates` rows for that day, capped, by series then id (the date rows carry no
-   * network, so the web cannot order by it), then read as episodes. Only a full YYYY-MM-DD has a day.
+   * "That night on the radio" (contract §3.3b): every surviving broadcast of an air date, this episode
+   * among them, by hour, then network, then show name; a broadcast with no hour follows. Read from the
+   * year's `search/dates` rows. Only a full YYYY-MM-DD has a day, and a night of one is no schedule.
    */
-  async function sameDay(date, id, limit = 12, get = getJSON) {
+  async function sameDay(date, id, get = getJSON) {
     if (typeof date !== 'string' || date.length !== 10) return [];
     let file;
     try {
@@ -708,13 +712,22 @@ const API = (() => {
       if (e.kind === 'missing') return [];
       throw e;
     }
-    const ids = rowsOf(file.fields, file.rows).filter(r => r.date === date && r.id !== id)
-      .sort((a, b) => byText(a.series, b.series) || byText(a.id, b.id)).slice(0, limit).map(r => r.id);
-    if (!ids.length) return [];
-    const eps = await episodesByIds(ids, get);
-    return ids.map(i => eps.find(e => e.id === i)).filter(Boolean);
+    const index = await get('index/series.json');
+    const names = new Map(rowsOf(index.fields, index.rows).map(r => [r.key, r.name]));
+    const rows = rowsOf(file.fields, file.rows).filter(r => r.date === date)
+      .map(r => ({ id: r.id, series: r.series, seriesName: names.get(r.series) || r.series, title: r.title,
+        date: r.date, network: r.network || null, airTime: r.airTime || null }))
+      .sort((a, b) => lastIfNone(a.airTime, b.airTime) || lastIfNone(a.network, b.network)
+        || byText(a.seriesName, b.seriesName) || byText(a.id, b.id));
+    return rows.length > 1 && rows.some(r => r.id === id) ? rows : [];
   }
-  const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+  const NIGHT_CAP = 12;
+  /** The first view of a long night: 12 rows in order, moved down only as far as this episode needs. */
+  function nightWindow(rows, id, cap = NIGHT_CAP) {
+    const at = rows.findIndex(r => r.id === id);
+    const from = at < cap ? 0 : at - cap + 1;
+    return { from, shown: rows.slice(from, from + cap), more: rows.length > cap };
+  }
 
   /**
    * Listen's shelves (contract §5.1): the manifest's `listenShelves`, in order. onThisDay runs
@@ -2124,7 +2137,7 @@ const API = (() => {
     rooms, read, plays, isOffline, offlineLine,
     DataError, dataBase, getJSON, fnv1a, shardOf, tokens, termFile, rowsOf, byDownloads, artOf, artURL, ART_STEPS, wideAspect, artAspect, artShape, cropRect, cropBlobURL,
     monogram, blockSize, nameStep, headNameStep, windowFill, eventParts, RUN_AXIS, runSpan, runBars, undatedBare, azLetter, azLetters, gradeOf, SHOW_MIN, isShow, partitionShows, decadesOf, networksOf, filterActive, browseFilter, episodeKept, sortSeries, genreOrder, dayYears, nightShows, decadeField, fieldSide, pathQuery, shareLink,
-    dropCatalog, manifest, seriesIndex, leadPicture, artRow, galleryOf, seriesLead, playLead, onAirOf, episodeFacts, hourET, runLine, kindLine, mediumDate, titleDates, looksLikeIdentifier, recordingLabel, recordingNamed, safeLink, aboutParagraphs, aboutLink, showFacts, recordingFacts, listen, thisDay, onThisDay, episodesByIds, sameDay, listenShelves, homeShelves, homeShows, resumeCard, resumeLeft, uploadTagged, placeholderTitle, LENGTH_BANDS, seriesPage, episodeDetail, showPlayTarget, arcOf,
+    dropCatalog, manifest, seriesIndex, leadPicture, artRow, galleryOf, seriesLead, playLead, onAirOf, episodeFacts, hourET, runLine, kindLine, mediumDate, titleDates, looksLikeIdentifier, recordingLabel, recordingNamed, safeLink, aboutParagraphs, aboutLink, showFacts, recordingFacts, listen, thisDay, onThisDay, episodesByIds, sameDay, nightWindow, listenShelves, homeShelves, homeShows, resumeCard, resumeLeft, uploadTagged, placeholderTitle, LENGTH_BANDS, seriesPage, episodeDetail, showPlayTarget, arcOf,
     forwarding, forwardingOf,
     searchSeries, searchEpisodeNumbers, searchDocs, rightsLine,
     personPage, lifeYears, personGroups, searchPeople, voices,

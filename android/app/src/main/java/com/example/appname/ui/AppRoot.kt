@@ -479,6 +479,7 @@ fun AppRoot(
                                     onOpenProduction = openProduction,
                                     onOpenPerson = openPerson,
                                     onCastByEar = { stack.navigateTo(Route.Ear(it)) },
+                                    onOpenEpisode = openEpisode,
                                 )
                             }
                             entry<Route.AddScript> {

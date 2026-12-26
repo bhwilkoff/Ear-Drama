@@ -285,6 +285,8 @@ nonisolated struct TakeMeta: Codable, Equatable, Sendable {
     var loudness: Double?
     /// The seat a room take is credited to (One microphone in a class room).
     var seat: String? = nil
+    /// A performed cue's slot (§11.5a).
+    var cue: String? = nil
 }
 
 /// A refusal or a failure, carrying the Worker's own code and detail.
@@ -332,6 +334,10 @@ protocol PlaysTransport {
     func nextTake(_ pid: String) async throws -> PickedTake?
     func choose(_ pid: String, takeID: String) async throws -> SharedRecord
     func publish(_ pid: String) async throws -> PublishJob
+    /// Publish with the production's sound (§11.5a).
+    func publish(_ pid: String, sound: PublishedSound.Body) async throws -> PublishJob
+    /// One line's chosen take, or `cue:<take>`, to archive.org through the Worker.
+    func archiveFile(_ pid: String, lineID: String, audio: Data, contentType: String) async throws
     func removeLine(_ pid: String, lineID: String, reason: String) async throws
     func report(_ pid: String, takeID: String?, userID: String?, reason: ReportReason, note: String?) async throws
     func block(_ userID: String) async throws
@@ -348,6 +354,8 @@ protocol PlaysTransport {
 }
 
 extension PlaysTransport {
+    func publish(_ pid: String, sound: PublishedSound.Body) async throws -> PublishJob { try await publish(pid) }
+    func archiveFile(_ pid: String, lineID: String, audio: Data, contentType: String) async throws { throw PlaysRefusal(kind: .notConfigured) }
     func reportScript(_ pid: String, reason: ReportReason, note: String?) async throws { throw PlaysRefusal(kind: .notConfigured) }
     func createOwn(_ body: OwnShare.MakeBody, displayName: String?) async throws -> SharedRecord { throw PlaysRefusal(kind: .notConfigured) }
     func putScript(_ pid: String, bytes: Data) async throws { throw PlaysRefusal(kind: .notConfigured) }
@@ -528,6 +536,10 @@ struct WorkerPlays: PlaysTransport {
 
     func publish(_ pid: String) async throws -> PublishJob {
         try decode(PublishJob.self, try await call("POST", "\(Self.at(pid))/publish", json: Empty()))
+    }
+
+    func publish(_ pid: String, sound: PublishedSound.Body) async throws -> PublishJob {
+        try decode(PublishJob.self, try await call("POST", "\(Self.at(pid))/publish", json: sound))
     }
 
     /// Publish under the teacher's own name (PLAYS-DESIGN §12.10 item 5).

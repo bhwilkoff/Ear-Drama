@@ -1096,6 +1096,27 @@ const PlaysUI = (() => {
     return ul;
   }
 
+  /** Reads the published pack's row for a cue (its source and license go with it); throws when the pack cannot be reached. */
+  function packCue() {
+    const sounds = SoundStore.create({ backend: store.backend });
+    return async (id) => {
+      await sounds.loadPack();
+      if (sounds.pack.status === 'error') throw Object.assign(new Error('sounds'), { code: 'sounds_unreachable' });
+      return sounds.cue(id);
+    };
+  }
+
+  const sending = new Set();
+  /** One sender a production at a time; a refusal is said once by the job's own line on the next visit. */
+  function sendArchive(local, script, pid) {
+    if (sending.has(pid)) return;
+    sending.add(pid);
+    S.sendFiles({ api: API.plays, store, localId: local.id, script, pid })
+      .then((code) => { if (code) h.announce(S.line({ code })); })
+      .catch((err) => console.error(err))
+      .finally(() => sending.delete(pid));
+  }
+
   /** The archive.org job in essential words (rule 9): quiet while waiting, the item's link, or the Worker's reason with Publish again. */
   function archiveLine(arch, rec, me, pid, rerender) {
     if (arch.kind === 'published') {
@@ -1210,6 +1231,8 @@ const PlaysUI = (() => {
         : `${num.format(rec.hidden_takes)} takes are hidden from you.`));
     }
     const arch = S.archiveStatus(rec);
+    // The director's device holds the takes: it sends the item's files while the job waits for them.
+    if (arch && arch.kind === 'waiting' && rec.director === me && local) sendArchive(local, script, pid);
     // An own script's reason stands with its other facts (ownBox); any other that can't be published says so here.
     if (!arch && !own && S.neverPublishes(rec) && rec.director === me) box.append(h.el('p', { class: 'caption' }, S.neverPublishes(rec)));
     if (arch) {
@@ -1240,7 +1263,7 @@ const PlaysUI = (() => {
         const pub = h.el('button', { type: 'button', class: 'btn', disabled: waiting.length > 0, onclick: async () => (await AgeGate.ask(h)) && consentSheet(c, async () => {
           pub.disabled = true;
           line.textContent = '';
-          try { await S.publishPlay({ api: API.plays, store, local, pid, consent: c }); rerender(); }
+          try { await S.publishPlay({ api: API.plays, store, local, pid, consent: c, script, rec, packCue: packCue() }); rerender(); }
           catch (err) { console.error(err); line.textContent = S.line(err); pub.disabled = false; }
         }, local) }, 'Publish');
         const agreed = h.el('ul', { class: 'cast-list agreed-list', 'aria-label': 'Agreed to publish' },
@@ -1775,6 +1798,100 @@ const PlaysUI = (() => {
   }
   async function dramaAlongFor(pid, script) { return dramaAlong(await API.plays.finishedOne(pid), script); }
 
+  /**
+   * Listen to a drama that keeps its sound (§11.5a): its line files and cues are mixed on this device as the
+   * maker's was, then played. A cue that cannot be had is named in `notHeard` and the voices play on.
+   */
+  function soundListen(d, script, notHeard) {
+    const button = h.el('button', { type: 'button', class: 'btn btn-primary' });
+    let audio = null, url = null, run = 0;
+    const paint = (on, words = null) => button.replaceChildren(svg(on ? 'stop' : 'play', 'i-inline'), words || (on ? 'Stop' : 'Play'));
+    const stop = () => {
+      run += 1;
+      delete button.dataset.busy;
+      if (audio) { audio.pause(); audio = null; }
+      if (url) { URL.revokeObjectURL(url); url = null; }
+      delete button.dataset.ready;
+      paint(false);
+    };
+    paint(false);
+    /** A browser may refuse sound once the mix has outlasted the press: the mix is kept and the next press plays it. */
+    const start = async () => {
+      try {
+        paint(true);
+        await audio.play();
+        delete button.dataset.ready;
+      } catch (err) {
+        if (err.name !== 'NotAllowedError') throw err;
+        button.dataset.ready = '1';
+        paint(false);
+      }
+    };
+    button.addEventListener('click', async () => {
+      if (button.dataset.ready) {
+        // `openPlayer` is still this one: anything else that played since would have stopped it.
+        if (typeof Player !== 'undefined') Player.pause();
+        await start();
+        return;
+      }
+      if (audio || button.dataset.busy) { stop(); return; }
+      stopOpen();
+      openPlayer = { stop };
+      if (typeof Player !== 'undefined') Player.pause();
+      const mine = ++run;
+      button.dataset.busy = '1';
+      paint(true, 'Preparing');
+      // Made inside the press, so the browser lets it sound once the mix is ready.
+      const player = new Audio();
+      player.muted = muted;
+      try {
+        const made = await dramaMix(d, script, (done, total) => { if (mine === run) paint(true, `Preparing ${Math.round((done / total) * 100)}%`); });
+        if (mine !== run) return;
+        notHeard.hidden = !made.missing.length;
+        notHeard.textContent = `Not heard: ${made.missing.join(', ')}.`;
+        url = URL.createObjectURL(made.blob);
+        audio = player;
+        audio.src = url;
+        audio.defaultPlaybackRate = ReaderCore.savedSpeed();
+        audio.preservesPitch = true;
+        audio.onended = stop;
+        await start();
+      } catch (err) {
+        console.error(err);
+        if (mine === run) { stop(); notHeard.hidden = false; notHeard.textContent = navigator.onLine === false ? 'You are offline.' : 'This ear drama could not be played.'; }
+      } finally {
+        if (mine === run) delete button.dataset.busy;
+      }
+    });
+    return button;
+  }
+
+  /** `{ blob, missing }`: the drama's mix, and the names of the sounds it lacks. */
+  async function dramaMix(d, script, onProgress) {
+    const item = String(d.archive_url).split('/').filter(Boolean).pop();
+    const read = async (file) => {
+      const resp = await fetch(`https://archive.org/download/${encodeURIComponent(item)}/${encodeURIComponent(file)}`, { signal: AbortSignal.timeout(60000) });
+      if (!resp.ok) throw new Error(`take ${resp.status}`);
+      return (await SoundStore.decodeFile(await resp.arrayBuffer())).samples;
+    };
+    const { script: cut, p } = C.dramaProduction(script, d);
+    const sounds = SoundStore.create({ backend: PlayStore.memoryBackend() });
+    const made = await sounds.prepare(p);
+    const timeline = C.buildTimeline(cut, p, { resolveSound: made.resolveSound, withoutMissing: true });
+    const blob = await C.renderMix(timeline, async (x) => {
+      const take = x.takeID || (x.src && x.src.take);
+      return take ? read(x.file) : made.loadSound(x);
+    }, LiveAudio.offlineContext, { onProgress });
+    const titles = new Map((d.cues || []).map((c) => [c.id, c.title]));
+    const missing = [];
+    for (const slot of p.sound.slots) {
+      for (const x of slot.sounds) {
+        if ((timeline.left || []).includes(x.id)) missing.push(x.src.cue ? titles.get(x.src.cue) || 'a sound' : 'a performed sound');
+      }
+    }
+    return { blob, missing };
+  }
+
   /** A finished ear drama's page: the board with its credits, Listen, and the bill. */
   async function renderDrama(body, helpers, pid) {
     h = helpers;
@@ -1806,9 +1923,19 @@ const PlaysUI = (() => {
     const acts = h.el('div', { class: 'actions' }, listen,
       h.el('button', { type: 'button', class: 'btn btn-ghost', 'aria-label': `Share ${d.title}`,
                        onclick: () => h.share(d.title, `/drama/${encodeURIComponent(d.id)}`) }, h.icon('share'), 'Share'));
+    const notHeard = h.el('p', { class: 'caption', role: 'status', hidden: true });
     const waiting = () => { if (my === token) listen.replaceChildren(h.el('span', { class: 'caption', dataset: { state: 'preparing' } }, 'The audio is still being prepared.')); };
+    const withSound = !!(d.sound && script && d.script_revision === script.revision && (d.lines || []).length);
+    if (withSound) listen.replaceChildren(soundListen(d, script, notHeard));
     archiveAudio(d.archive_url).then((file) => {
       if (my !== token) return;
+      if (withSound) {
+        dramaAlong(d, script).then((plan) => {
+          if (!plan || my !== token) return;
+          listen.append(h.el('a', { class: 'btn btn-ghost read-along', href: `?read=${encodeURIComponent(script.id)}&finished=${encodeURIComponent(d.id)}&along=1` }, 'Read along'));
+        }).catch((err) => console.error(err));
+        return;
+      }
       if (!file) { waiting(); return; }
       const button = h.el('button', { type: 'button', class: 'btn btn-primary' });
       const paint = (on) => button.replaceChildren(svg(on ? 'stop' : 'play', 'i-inline'), on ? 'Stop' : 'Play');
@@ -1831,8 +1958,8 @@ const PlaysUI = (() => {
         if (!plan || my !== token) return;
         listen.append(h.el('a', { class: 'btn btn-ghost read-along', href: `?read=${encodeURIComponent(script.id)}&finished=${encodeURIComponent(d.id)}&along=1` }, 'Read along'));
       }).catch((err) => console.error(err));
-    }).catch((err) => { console.error(err); waiting(); });
-    body.replaceChildren(...[board, acts,
+    }).catch((err) => { console.error(err); if (!withSound) waiting(); });
+    body.replaceChildren(...[board, acts, notHeard,
       d.credits && d.credits.length ? h.el('section', { class: 'block', 'aria-labelledby': 'bill-h' },
         h.el('h2', { class: 'section-header', id: 'bill-h' }, 'Credits'), billRows(script, C.pageCredits(d.credits), null, script ? authorRow(script) : null)) : null,
       d.archive_url ? h.el('p', { class: 'caption' }, h.el('a', { href: d.archive_url, target: '_blank', rel: 'noopener' }, 'View on archive.org')) : null,

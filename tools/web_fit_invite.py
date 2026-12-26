@@ -52,6 +52,17 @@ def fixtures(scripts):
         dramas.append({'id': f'd{i}', 'script_id': sid, 'title': sc['title'].strip(), 'source': sc['source'],
                        'credits': [{'part': 'role:' + r, 'name': names[(i + j) % len(names)] if j != 3 else ''} for j, r in enumerate(roles)],
                        'archive_url': f'https://archive.org/details/eardrama-d{i}', 'published_at': 1761800000000 - i * 86400000 * 9})
+    # d2 keeps its sound (PLAYS-DESIGN 11.5a): line files, a performed cue, and a pack cue the pack cannot give here.
+    d2 = dramas[2]
+    sc = next(x for x in scripts if x['id'] == d2['script_id'])
+    said = [l['id'] for l in sc['lines'] if l['kind'] == 'speech'][:3]
+    f = {'frames': 4800, 'sample_rate': 48000, 'loudness': -20, 'peak': 0.2}
+    one = {'at': 'before', 'startMs': 0, 'gainDb': 0, 'fadeInMs': 0, 'fadeOutMs': 0, 'loop': False, 'duckDb': None}
+    d2.update(script_revision=sc['revision'], lines=[{'line_id': i, 'file': f'{n:04d}-X.wav', **f} for n, i in enumerate(said, 1)],
+              performed=[{'take': 'K1', 'file': '0009-sound-k1.wav', **f}], cues=[{'id': 'doors-door-open', 'title': 'A door'}],
+              sound={'v': 1, 'lanes': {}, 'slots': [{'id': 'S1', 'line': said[0], 'piece': None, 'added': True, 'silent': False,
+                     'sounds': [{'id': 'C', 'src': {'take': 'K1'}, **one},
+                                {'id': 'B', 'src': {'pack': 'eardrama-sounds-1', 'cue': 'doors-door-open'}, **one}]}]})
     return invite, {'productions': dramas, 'next_cursor': None}
 
 
@@ -59,8 +70,15 @@ STUB = r"""(() => {
   const F = %s;
   const orig = window.fetch.bind(window);
   const json = (o, status = 200) => Promise.resolve(new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } }));
+  // A short 48 kHz tone as a take-format WAV (the browser is muted, and so is the page).
+  const wav = () => { const n = 4800, v = new DataView(new ArrayBuffer(44 + 2 * n)); const t = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+    t(0, 'RIFF'); v.setUint32(4, 36 + 2 * n, true); t(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 48000, true); v.setUint32(28, 96000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); t(36, 'data'); v.setUint32(40, 2 * n, true);
+    for (let i = 0; i < n; i++) v.setInt16(44 + 2 * i, Math.round(3000 * Math.sin(i / 20)), true); return v.buffer; };
   window.fetch = (input, init) => {
     const u = String(input && input.url ? input.url : input);
+    if (u.includes('eardrama-sounds-1')) return json({ error: 'not_found' }, 404);
+    if (u.includes('archive.org/download/eardrama-d2/')) return Promise.resolve(new Response(wav()));
     if (u.includes('archive.org/metadata/')) return u.endsWith('eardrama-d1') ? json({ files: [{ name: 'eardrama-d1_meta.xml', format: 'Metadata' }] })
       : json({ files: [{ name: 'a.wav', format: 'WAV' }, { name: 'a_64kb.mp3', format: '64Kbps MP3' }, { name: 'a.mp3', format: 'VBR MP3' }, { name: 'p.mp3', format: 'VBR MP3', private: true }] });
     if (u.includes('/v1/plays/finished/')) { const id = decodeURIComponent(u.split('/finished/')[1].split('?')[0]); const d = F.finished.productions.find(x => x.id === id); return d ? json(d) : json({ error: 'not_found' }, 404); }
@@ -120,6 +138,13 @@ CHECK = r"""(() => {
     if (!/Taking a part needs an account\./.test(t)) bad.push('Take part signed out does not say why the account is needed: ' + t.slice(0, 80));
     if (/What this device has played/.test(t)) bad.push('the sign-in sheet talks about listening at Take part (WK-06)');
   }
+  if (kind === 'drama-sound') {
+    const listen = document.querySelector('#drama-body .drama-listen .btn-primary');
+    // A scripted press gives the browser no gesture, so a made mix waits on the button for one.
+    if (!listen || !(listen.textContent.trim() === 'Stop' || listen.dataset.ready)) bad.push('the drama with sound was not mixed: ' + (listen && listen.textContent.trim()));
+    const said = [...document.querySelectorAll('#drama-body [role=status]')].map(e => e.textContent).join(' ');
+    if (!/Not heard: A door\./.test(said)) bad.push('the cue that cannot be had is not named: ' + said.slice(0, 80));
+  }
   if (kind === 'preparing' && document.querySelector('#drama-body .drama-listen .btn')) bad.push('a Play button with no file');
   if (kind === 'gone' && !/has ended/.test(document.getElementById('invite-body').textContent)) bad.push('gone not said');
   if (kind === 'dramas') {
@@ -150,6 +175,8 @@ FRAMES = [  # name, path, kind, ready, signed
     ('invite-take', '/?view=invite&mute=1', 'invite-take', r'(?s)Taking a part needs an account.*Taking a part needs an account', False),
     ('dramas', '/?view=search&scope=dramas&mute=1', 'dramas', r'Newest first', False),
     ('drama', '/?drama=d0&mute=1', 'drama', r'Play', False),
+    # The finished player mixes the line files and cues here (PLAYS-DESIGN 11.5a); Play is pressed, silently.
+    ('drama-sound', '/?drama=d2&mute=1', 'drama-sound', r'Not heard', False),
     ('drama-wait', '/?drama=d1&mute=1', 'preparing', r'still being prepared', False),
     ('home', '/?mute=1', 'home', r'New ear dramas', False),
 ]
@@ -190,6 +217,9 @@ def main():
                 # Signed out, the suggested part's Take part is pressed once it is drawn.
                 account += ("const k = setInterval(() => { const b = [...document.querySelectorAll('#invite-body .pl-part-acts .btn')]"
                             ".find(x => x.textContent.trim() === 'Take part'); if (b) { clearInterval(k); b.click(); } }, 100);")
+            if state['kind'] == 'drama-sound':
+                account += ("const p = setInterval(() => { const b = document.querySelector('#drama-body .drama-listen .btn-primary');"
+                            " if (b) { clearInterval(p); b.click(); } }, 100);")
             data = {'invite': invite, 'finished': finished, 'gone': state['kind'] == 'gone', 'signed': state['signed']}
             orig(self, 'Page.addScriptToEvaluateOnNewDocument',
                  {'source': STUB % (json.dumps(data), json.dumps(TOKEN), account)})

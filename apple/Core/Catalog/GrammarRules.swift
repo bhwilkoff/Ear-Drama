@@ -223,6 +223,13 @@ nonisolated enum Grammar {
         return "\(hour % 12 == 0 ? 12 : hour % 12):\(parts[1]) \(hour < 12 ? "AM" : "PM") ET"
     }
 
+    /// The first view of a long night (§3.3b): 12 rows in order, moved down only as far as the row at
+    /// `at` needs.
+    static func nightWindow(count: Int, at: Int, cap: Int = 12) -> Range<Int> {
+        let from = at < cap ? 0 : at - cap + 1
+        return from..<min(count, from + cap)
+    }
+
     private static let runDays = ["M", "Tu", "W", "Th", "F", "Sa", "Su"]
     private static let dayNames = ["Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays", "Sundays"]
 

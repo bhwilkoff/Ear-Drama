@@ -290,6 +290,11 @@ struct FinishedDramaScreen: View {
                     Label(catalog.isOnline ? line : Connectivity.offlineLine, systemImage: "exclamationmark.triangle")
                         .foregroundStyle(Color.semanticError)
                 }
+                if !listen.missing.isEmpty {
+                    Text(verbatim: "Not heard: \(listen.missing.joined(separator: ", ")).")
+                        .font(TypeRamp.body)
+                        .foregroundStyle(Color.brandTextMuted)
+                }
                 bill(play, script: script)
             }
             #if os(tvOS)
@@ -327,10 +332,16 @@ struct FinishedDramaScreen: View {
         #if os(tvOS)
         // The TV's panel follows the files at the read-along's speed; the phone and Mac follow in the reader.
         listen.speed = ReadAlong.savedSpeed()
-        await listen.start(archiveURL: play.archiveURL, title: play.title, script: canFollow ? script : nil, revision: play.scriptRevision)
+        await listen.start(archiveURL: play.archiveURL, title: play.title, script: canFollow ? script : nil,
+                           revision: play.scriptRevision, drama: await withSound(play))
         #else
-        await listen.start(archiveURL: play.archiveURL, title: play.title)
+        await listen.start(archiveURL: play.archiveURL, title: play.title, drama: await withSound(play))
         #endif
+    }
+
+    /// The single read carries the sound; the listing a page may have come from does not.
+    private func withSound(_ play: FinishedPlay) async -> FinishedPlay {
+        play.sound != nil ? play : (try? await WorkerOpenPlays(api: .shared).finished(id: play.id)) ?? play
     }
 
     #if os(iOS) || os(macOS)
@@ -419,6 +430,9 @@ final class FinishedListen {
     /// The script line the file playing speaks (PLAYS-DESIGN 2.11 rule 11); nil while stopped or without a line timeline.
     private(set) var lineID: String?
 
+    /// The names of the sounds the mix playing could not have (§11.5a); the voices play on.
+    private(set) var missing: [String] = []
+
     @ObservationIgnored private var watch: Task<Void, Never>?
     @ObservationIgnored private var priorSpeed: Float?
     private static var joined: [String: Joined] = [:]
@@ -440,6 +454,48 @@ final class FinishedListen {
     static func canFollow(_ play: FinishedPlay, script: PlayScript) async -> Bool {
         guard let (data, id) = try? await metadata(play.archiveURL) else { return false }
         return FinishedDramas.linePlan(metadata: data, identifier: id, script: script, revision: play.scriptRevision) != nil
+    }
+
+    /// A drama with sound (§11.5a): its files and cues mixed on this device as the maker's were, never kept past the run.
+    private func mix(_ drama: FinishedPlay, script: PlayScript, identifier: String) async throws -> (Joined, [FinishedLine], [String]) {
+        guard let (cut, production) = PublishedSound.production(script: script, drama: drama) else { throw URLError(.cannotDecodeContentData) }
+        let folder = FileManager.default.temporaryDirectory.appending(path: "drama-\(drama.id)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for take in production.takes {
+            let dest = folder.appending(path: take.file)
+            if FileManager.default.fileExists(atPath: dest.path) { continue }
+            var url = URLComponents(string: "https://archive.org/download/\(identifier)/")
+            url?.path += take.file
+            guard let src = url?.url else { throw URLError(.badURL) }
+            try await APIClient.shared.soundPackData(src).write(to: dest, options: .atomic)
+        }
+        let pack = SoundPackStore()
+        await pack.load()
+        let used = (drama.sound?.slots ?? []).flatMap(\.sounds).compactMap { if case let .pack(_, id) = $0.src { id } else { nil as String? } }
+        for category in Set(used.compactMap { pack.cue($0)?.category }) { await pack.download(category) }
+        var here: [String: (SoundBoard.PackCue, URL)] = [:]
+        for id in used {
+            if let cue = pack.cue(id), pack.isHere(cue), let url = pack.fileURL(cue) { here[id] = (cue, url) }
+        }
+        let timeline = try MixTimeline.build(script: cut, production: production, resolveSound: { src, _ in
+            guard case let .pack(_, id) = src, let (cue, _) = here[id] else { return nil }
+            return SoundInfo(key: "pack:\(id)", frames: SoundMix.msFrames(cue.ms, TakeAudio.sampleRate),
+                             kind: cue.kind == "music" ? "music" : "effect", loudness: cue.lufs, peak: cue.peak ?? 0)
+        }, withoutMissing: true)
+        let out = folder.appending(path: "mix.m4a")
+        let files = here.mapValues(\.1)
+        try await Task.detached(priority: .userInitiated) {
+            try MixRenderer.render(timeline, takesFolder: folder, to: out, loadSound: { src in
+                guard case let .pack(_, id) = src, let url = files[id] else { throw MixTimeline.Failure.missingSounds([]) }
+                return try TakeAudio.read(url).samples
+            })
+        }.value
+        let plan = timeline.placements.map { p in
+            FinishedLine(url: out, lineID: p.lineID, seq: (script.lines.firstIndex { $0.id == p.lineID } ?? 0) + 1)
+        }
+        let joined = Joined(asset: AVURLAsset(url: out), starts: timeline.placements.map { Double($0.start) / timeline.sampleRate },
+                            duration: Double(timeline.totalFrames) / timeline.sampleRate)
+        return (joined, plan, PublishedSound.missingNames(timeline.left, in: drama))
     }
 
     /// The line files joined end to end, with where each begins.
@@ -482,19 +538,35 @@ final class FinishedListen {
 
     /// Plays the item's line files in order; with `script`, the file playing names the line heard (`lineID`), and
     /// `from` starts at that line.
-    func start(archiveURL: String, title: String, script: PlayScript? = nil, revision: String? = nil, from: String? = nil) async {
+    func start(archiveURL: String, title: String, script: PlayScript? = nil, revision: String? = nil, from: String? = nil,
+               drama: FinishedPlay? = nil) async {
         guard !isActive, let player else { return }
         state = .preparing
+        missing = []
+        // A drama with sound needs its script to be mixed: the caller's, else the one its play was made from.
+        var sounded: (FinishedPlay, PlayScript)?
+        if let drama, drama.sound != nil {
+            var made = script ?? FinishedTiles.script(for: drama)
+            if made == nil { made = (try? await LibraryScripts.script(id: drama.scriptID)) ?? nil }
+            if let made, PublishedSound.production(script: made, drama: drama) != nil { sounded = (drama, made) }
+        }
         var plan: [FinishedLine] = []
         let files: [URL]
         let key: String
+        var mixed: Joined?
         do {
             guard let (data, id) = try await Self.metadata(archiveURL) else {
                 state = .failed("This recording would not play.")
                 return
             }
             key = id
-            if let script, let found = FinishedDramas.linePlan(metadata: data, identifier: id, script: script, revision: revision) {
+            if let (drama, made) = sounded {
+                let (joined, lines, left) = try await mix(drama, script: made, identifier: id)
+                mixed = joined
+                plan = lines
+                files = [joined.asset].compactMap { ($0 as? AVURLAsset)?.url }
+                missing = left
+            } else if let script, let found = FinishedDramas.linePlan(metadata: data, identifier: id, script: script, revision: revision) {
                 plan = found
                 files = found.map(\.url)
             } else {
@@ -510,7 +582,9 @@ final class FinishedListen {
         }
         let joined: Joined
         do {
-            if let known = Self.joined[key], known.starts.count == files.count {
+            if let mixed {
+                joined = mixed
+            } else if let known = Self.joined[key], known.starts.count == files.count {
                 joined = known
             } else {
                 joined = try await Self.join(files)

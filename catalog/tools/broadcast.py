@@ -129,10 +129,23 @@ def _backer(run, sponsor_runs):
     return {}
 
 
+def _disagree(a, b):
+    """True when two history rows cannot both be right: one network, a shared weekday, overlapping
+    dates, two hours. OTRRpedia lists some runs twice, once by a Central clock, and nothing says which.
+    A run that ends the day the next begins is a time change, not a disagreement."""
+    nets = {a["network"], b["network"]}
+    one_network = len(nets) == 1 or nets in ({"NBC", "NBC Red"}, {"NBC", "NBC Blue"})
+    if not (one_network and a["time"] != b["time"] and set(a["days"]) & set(b["days"])):
+        return False
+    first, last = max(a["start"], b["start"]), min(a["end"] or a["start"], b["end"] or b["start"])
+    one_day = any(r["start"] == (r["end"] or r["start"]) for r in (a, b))
+    return first < last or (one_day and first == last)
+
+
 def series_runs(runs, sponsor_runs, dates=None):
     """A series' broadcast history: its US national-network runs that name a day and a time, oldest first.
     `dates`, when given, keeps only runs that cover one of them (a series that shared its name with
-    another production)."""
+    another production). Rows that disagree on the hour (_disagree) are all left out."""
     out = []
     for r in runs:
         time = hour(r, runs)
@@ -144,6 +157,7 @@ def series_runs(runs, sponsor_runs, dates=None):
                "network": r["network"], **_backer(r, sponsor_runs)}
         if row not in out:
             out.append(row)
+    out = [a for a in out if not any(_disagree(a, b) for b in out)]
     return sorted(out, key=lambda r: (r["start"], r["end"] or "", r["days"], r["time"]))
 
 

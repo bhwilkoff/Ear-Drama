@@ -104,6 +104,28 @@ struct FindCoreTests {
         #expect(FindCore.rails(Self.rows, nil).map(\.id) == ["scenes-2"], "no collections file: the scenes rail alone")
     }
 
+    // MEASURES (function): a person sees the Published in 1931 shelf on Record only from January to March, from 2027
+    // IF RED (2): hold the merge; a play would be offered as new to the public domain before or after it is
+    // SEEN RED: apple/Core/Plays/FindCore.swift: `month <= 3, now - 96` -> `now - 96`
+    @Test func newToThePublicDomainWaitsForJanuary2027() {
+        let dated = Self.rows.enumerated().map { i, r in
+            var row = r
+            if i < 2 { row.year = 1931 }
+            return row
+        }
+        func first(_ y: Int, _ m: Int, _ list: [PlayRow]) -> FindCore.Rail? {
+            FindCore.rails(list, Self.collections, today: DateComponents(year: y, month: m)).first
+        }
+        #expect(first(2026, 12, dated)?.id != "published-1931", "December 2026: no shelf")
+        let old = Self.rows.map { r in var row = r; row.year = 1930; return row }
+        #expect(first(2026, 1, old)?.id != "published-1930", "no shelf before 2027, whatever the rows say")
+        #expect(first(2027, 1, dated)?.title == "Published in 1931" && first(2027, 1, dated)?.count == 2)
+        #expect(first(2027, 3, dated)?.id == "published-1931" && first(2027, 4, dated)?.id != "published-1931")
+        #expect(first(2028, 1, dated)?.id != "published-1932", "no play of the year: absent")
+        #expect(!FindCore.rails(dated, Self.collections).contains { $0.id == "published-1931" }, "no date (the TV): no shelf")
+        #expect(FindCore.collection(dated, Self.collections, id: "published-1931")?.plays.count == 2)
+    }
+
     @Test func aCollectionKeepsItsOrderAndThePlaysNeighbors() {
         #expect(FindCore.collection(Self.rows, Self.collections, id: "ten-minutes")?.plays.map(\.id) == ["a", "f"])
         #expect(FindCore.collection(Self.rows, Self.collections, id: "nope") == nil)

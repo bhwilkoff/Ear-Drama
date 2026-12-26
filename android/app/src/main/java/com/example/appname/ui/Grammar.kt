@@ -533,6 +533,28 @@ fun DateBlock(date: String?, num: Int?, genre: String?, modifier: Modifier = Mod
     }
 }
 
+/** The date block's shape holding the hour a broadcast aired: "8:30" large over "PM ET". */
+@Composable
+fun HourBlock(hour: String, genre: String?, modifier: Modifier = Modifier) {
+    val on = onBoard(genre)
+    val big = hour.substringBefore(' ')
+    val small = hour.substringAfter(' ', "")
+    Column(
+        modifier
+            .clip(WindowShape)
+            .background(board(genre))
+            .clearAndSetSemantics {},
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        val t = MaterialTheme.typography
+        Text(big, style = t.titleMedium, color = on, maxLines = 1, softWrap = false)
+        if (LocalDensity.current.fontScale <= 1.3f) {
+            Text(small, style = t.labelSmall, color = on, maxLines = 1, softWrap = false)
+        }
+    }
+}
+
 /**
  * The row: 64 dp at least whatever it carries, a 48 dp [visual], the title (L3), the sub line (L5,
  * muted, an event line), the length (L6) and Play (36 dp). A missing sub line centers the title in

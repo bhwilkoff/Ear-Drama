@@ -831,18 +831,20 @@ class CatalogDatabase internal constructor(private val connection: SQLiteConnect
     }
 
     /**
-     * "That night on the radio" (§3.3b): the other surviving broadcasts on an air date, capped, by
-     * network (unknown last), then series, then id. Only a full YYYY-MM-DD has a day; it rides
-     * `episodes_date`.
+     * "That night on the radio" (§3.3b): every surviving broadcast of an air date, [including] among
+     * them, by hour, then network (each unknown last), then show name. Only a full YYYY-MM-DD has a
+     * day, and a night of one is no schedule. Rides `episodes_date`.
      */
-    suspend fun sameDay(date: String?, excluding: String, limit: Int = 12): List<EpisodeRow> = read {
+    suspend fun sameDay(date: String?, including: String): List<EpisodeRow> = read {
         if (date == null || date.length != 10) return@read emptyList()
-        queryRaw(
-            "SELECT $EPISODE_COLUMNS$EPISODE_FROM WHERE e.air_date = ? AND e.id != ? " +
-                "ORDER BY e.network IS NULL, e.network, e.series_key, e.id LIMIT ?",
-            listOf(date, resolve(excluding), limit),
-            ::episodeRow,
-        )
+        val hour = if (hasBroadcast) "e.air_time" else "NULL"
+        val night = queryRaw(
+            "SELECT $EPISODE_COLUMNS, $hour$EPISODE_FROM WHERE e.air_date = ? " +
+                "ORDER BY $hour IS NULL, $hour, e.network IS NULL, e.network, s.name, e.id",
+            listOf(date),
+        ) { episodeRow(it).copy(airTime = it.textOrNull(9)) }
+        val own = resolve(including)
+        if (night.size > 1 && night.any { it.id == own }) night else emptyList()
     }
 
     /** The most heard voices (§3.3 `voices`), most episodes first; empty for a catalog without them. */

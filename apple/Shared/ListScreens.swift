@@ -882,6 +882,7 @@ struct EpisodeScreen: View {
     @State private var detail: EpisodeDetail??
     @State private var show: SeriesRow?
     @State private var castsByEar = false
+    @State private var night: [EpisodeRow] = []
 
     var body: some View {
         Group {
@@ -907,6 +908,8 @@ struct EpisodeScreen: View {
             let loaded = await catalog.episodeDetail(id)
             if let loaded { show = await catalog.series([loaded.episode.seriesKey]).first }
             detail = .some(loaded)
+            night = []
+            if let loaded { night = await catalog.sameDay(loaded.episode.airDate, including: loaded.episode.id) }
             castsByEar = false
             if let loaded { castsByEar = await EarDoor.opens(loaded, plays: plays, forwarding: catalog.forwarding) }
         }
@@ -1064,6 +1067,14 @@ struct EpisodeScreen: View {
                                 .foregroundStyle(Color.brandTextMuted)
                         }
                     }
+                }
+            }
+
+            if !night.isEmpty {
+                PageSection {
+                    NightSchedule(rows: night, current: episode.id)
+                } header: {
+                    PageSectionTitle(title: "That night on the radio")
                 }
             }
 

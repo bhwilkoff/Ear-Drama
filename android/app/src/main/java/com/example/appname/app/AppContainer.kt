@@ -119,6 +119,7 @@ class AppContainer(context: Context, scope: CoroutineScope) {
             resolver = scripts,
             wire = scriptWire,
             freezer = com.example.appname.plays.ScriptFreezer { plays.own.freeze(it) },
+            packRows = plays::packRows,
         )
     }
 

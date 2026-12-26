@@ -729,16 +729,23 @@ nonisolated final class CatalogDatabase: @unchecked Sendable {
         return PersonPage(person: person, episodes: episodes)
     }
 
-    /// "That night on the radio" (contract §3.3b): the other surviving broadcasts on an air date, capped,
-    /// by network (unknown last), then series, then id. Only a full YYYY-MM-DD has a day. It rides
-    /// `episodes_date`.
-    func sameDay(date: String?, excluding id: String, limit: Int = 12) -> [EpisodeRow] {
+    /// "That night on the radio" (contract §3.3b): every surviving broadcast of an air date, `id` among
+    /// them, by hour, then network (each unknown last), then show name. Only a full YYYY-MM-DD has a day,
+    /// and a night of one is no schedule. Rides `episodes_date`.
+    func sameDay(date: String?, including id: String) -> [EpisodeRow] {
         guard let date, date.count == 10 else { return [] }
-        return rows("""
-            SELECT \(Self.episodeColumns) FROM episodes e JOIN series s ON s.key = e.series_key
-            WHERE e.air_date = ? AND e.id != ?
-            ORDER BY e.network IS NULL, e.network, e.series_key, e.id LIMIT \(limit)
-            """, [.text(date), .text(resolve(id))], decodeEpisode)
+        let hour = hasBroadcast ? "e.air_time" : "NULL"
+        let night = rows("""
+            SELECT \(Self.episodeColumns), \(hour) FROM episodes e JOIN series s ON s.key = e.series_key
+            WHERE e.air_date = ?
+            ORDER BY \(hour) IS NULL, \(hour), e.network IS NULL, e.network, s.name, e.id
+            """, [.text(date)]) { row -> EpisodeRow in
+            var episode = decodeEpisode(row)
+            episode.broadcast = Broadcast(airTime: row.text(11), backer: nil)
+            return episode
+        }
+        let own = resolve(id)
+        return night.count > 1 && night.contains { $0.id == own } ? night : []
     }
 
     /// The most heard voices (contract §3.3 `voices`), most episodes first; empty for a catalog without them.

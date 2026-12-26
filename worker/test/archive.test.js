@@ -11,6 +11,7 @@ import { castOf, catalog, consent, flac, newTakeId, wav } from "./plays-helpers.
 import { fakeLibrary, fixturePlay } from "./library-helpers.js";
 import { castParts, isSpeaking, linesOf } from "../src/plays-relay.js";
 import MANIFEST from "../src/castable-manifest.json";
+import PACK from "../src/sound-pack.json";
 import { DELETED_PERSON } from "../src/plays.js";
 import {
   ARCHIVE_CRON,
@@ -33,7 +34,8 @@ const SECRET = "TESTIASECRET9c2e";
 const KEYS = { IA_S3_ACCESS_KEY: ACCESS, IA_S3_SECRET_KEY: SECRET };
 const ia = { ...env, ...KEYS };
 
-const small = [...catalog.scripts].sort((a, b) => a.lines.length - b.lines.length)[0];
+const fewest = [...catalog.scripts].sort((a, b) => a.lines.length - b.lines.length)[0];
+const small = fewest;
 const cast = castOf(small);
 const parts = castParts(cast).map((p) => p.id);
 const speaking = parts.filter(isSpeaking);
@@ -139,7 +141,10 @@ async function seedTake(pid, userId, line, part, { bytes = wav(4800), type = "au
 }
 
 /** A complete production of the small script: the director holds every part but one, a second performer ("Zoë") the other. */
-async function complete(label) {
+async function complete(label, small = fewest, cast = castOf(small)) {
+  const parts = castParts(cast).map((p) => p.id);
+  const speaking = parts.filter(isSpeaking);
+  const herPart = speaking[speaking.length - 1];
   const director = await person(`${label}-dir`);
   const her = await person(`${label}-her`);
   const r = await call("POST", "/v1/plays/productions", {
@@ -301,6 +306,22 @@ describe("the gate", () => {
 });
 
 describe("a first publish", () => {
+  // MEASURES (function): a listener on archive.org reads the credits in the order the voices are first heard
+  // IF RED (2): hold the merge; the item would list performers in another order than the app's own page
+  // SEEN RED: worker/src/plays-archive.js: `cast.map(([, part]) => part))];` -> `cast.map(([, part]) => part))].reverse();`
+  it("credits the parts on the item in the order they first speak, not largest first", async () => {
+    const speakers = (c) => [...new Set(c.map(([, part]) => part))].filter(isSpeaking);
+    const script = [...catalog.scripts]
+      .sort((a, b) => a.lines.length - b.lines.length)
+      .find((s) => speakers(castOf(s)).join() !== castParts(castOf(s)).map((x) => x.id).filter(isSpeaking).join());
+    const { director, p } = await complete("speaking-order", script);
+    expect((await publish(director, p.id)).status).toBe(201);
+    await runArchive(ia, Date.now(), 1000);
+    for (const res of await sendAll(director, p.id)) expect(res.status, await res.clone().text()).toBe(200);
+    const credited = fake.items.get(identifierFor(p.id)).meta.credits.split("; ").map((c) => c.split(": ")[0]);
+    expect(credited).toEqual(speakers(castOf(script)));
+  });
+
   it("makes one item, its metadata from data, one file per line in script order, derived once", async () => {
     const { director, her, p } = await complete("ok");
     expect((await publish(director, p.id)).status).toBe(201);
@@ -839,5 +860,139 @@ describe("the cron does not pick the same job again for nothing", () => {
     await reopen();
     await runArchive(ia, now + 31 * 86_400_000, 1000);
     expect(fake.requests.length).toBe(1);
+  });
+});
+
+describe("a finished ear drama keeps its sound (PLAYS-DESIGN §11.5a, bible B18)", () => {
+  const [first, second] = speakingLines;
+  const cueRow = (id) => ({
+    id,
+    title: "A door",
+    source: { name: "OpenGameArt", page: "https://opengameart.org/content/100-cc0-sfx" },
+    license: { id: "CC0-1.0", evidence: "https://opengameart.org/content/100-cc0-sfx" },
+  });
+  const pack = PACK.cues[0];
+  const sfx = (id, src, at = "before", over = {}) => ({ id, src, at, startMs: 0, gainDb: 0, fadeInMs: 0, fadeOutMs: 0, loop: false, duckDb: null, ...over });
+  const blockOf = (...sounds) => ({ v: 1, lanes: {}, slots: [{ id: "S1", line: first, piece: null, added: true, silent: false, sounds }] });
+  const publishWith = (s, pid, body) => call("POST", `/v1/plays/productions/${pid}/publish`, { token: s.access_token, envOverride: KEYS, body });
+
+  /** The director's device records a cue for the slot on `line`: a take of the Sound part. */
+  async function performCue(s, pid, line, extra = {}) {
+    const id = newTakeId();
+    const bytes = wav(2400);
+    onDevice.set(id, bytes);
+    const r = await call("PUT", `/v1/plays/productions/${pid}/takes/${id}`, {
+      token: s.access_token,
+      body: bytes,
+      envOverride: { ...KEYS, PLAY_UPLOAD_LIMITER: undefined },
+      headers: { "content-length": String(bytes.length), "x-take": JSON.stringify({ lineID: line, part: "sound", cue: "S1", frames: 2400, sampleRate: 48000, ...extra }) },
+    });
+    return { id, r };
+  }
+
+  // MEASURES (function): a person's own recording is refused by the server and nothing of it is written
+  // IF RED (3): stop the release; a person's own recording could be published
+  // SEEN RED: worker/src/plays-sound.js: `return bad(undefined, "own_sound");` -> `return bad(undefined, "not_a_pack_cue");`
+  // RUN: `sh -c 'cd worker && npx vitest run test/archive.test.js'`
+  it("refuses an own sound and writes nothing for it", async () => {
+    const { director, p } = await complete("own");
+    const r = await publishWith(director, p.id, { sound: blockOf(sfx("A", { own: "MINE-1", name: "Grandma's clock" })), cues: [] });
+    expect(r.status).toBe(422);
+    expect((await r.json()).error).toBe("own_sound");
+    expect(await job(p.id)).toBeNull();
+    await runArchive(ia, Date.now(), 1000);
+    expect(fake.requests.length).toBe(0);
+  });
+
+  // MEASURES (function): only a sound with a title, a source and a license in the pack can be published
+  // IF RED (3): stop the release; unlicensed sound would be published
+  // SEEN RED: worker/src/plays-sound.js: `if (!row) return bad(String(src.cue || "").slice(0, 80), "not_a_pack_cue");` -> `if (!row) continue;`
+  // RUN: `sh -c 'cd worker && npx vitest run test/archive.test.js'`
+  it("refuses a cue that is not in the pack, or has no license row", async () => {
+    const { director, p } = await complete("pack");
+    for (const [cue, rows] of [["a-cue-nobody-published", [cueRow("a-cue-nobody-published")]], [pack, []]]) {
+      const r = await publishWith(director, p.id, { sound: blockOf(sfx("A", { pack: "eardrama-sounds-1", cue })), cues: rows });
+      expect((await r.json()).error).toBe("not_a_pack_cue");
+    }
+    expect(await job(p.id)).toBeNull();
+  });
+
+  // MEASURES (function): a performed sound is not published until the person who made it agrees
+  // IF RED (3): stop the release; a person's recording would be published without their yes
+  // SEEN RED: worker/src/plays.js: `const heard = [...chosen, ...played];` -> `const heard = [...chosen];`
+  // RUN: `sh -c 'cd worker && npx vitest run test/archive.test.js'`
+  it("holds a performed cue until whoever made it has consented", async () => {
+    const { director, p } = await complete("cue-consent");
+    const { id, r } = await performCue(director, p.id, first, { credit: "Cy" });
+    expect(r.status, await r.clone().text()).toBe(201);
+    const refused = await publishWith(director, p.id, { sound: blockOf(sfx("A", { take: id })), cues: [] });
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toMatchObject({ error: "consent_missing", credits: ["Cy"] });
+    expect(await job(p.id)).toBeNull();
+    // The line's voice is untouched by a cue on it.
+    expect((await record(director, p.id)).chosen[first]).not.toBe(id);
+    expect((await call("POST", `/v1/plays/productions/${p.id}/choose`, { token: director.access_token, body: { take_id: id } })).status).toBe(404);
+  });
+
+  // MEASURES (function): a member who does not direct cannot add a sound to the drama
+  // IF RED (2): fix before merging; a performed cue could be taken for a line's voice
+  // SEEN RED: worker/src/plays.js: `if (!director) return problem(403, "director_only");` -> `if (!director) return problem(409, "director_only");`
+  // RUN: `sh -c 'cd worker && npx vitest run test/archive.test.js'`
+  it("only the director's device sends a performed cue", async () => {
+    const { her, p } = await complete("cue-her");
+    const { r } = await performCue(her, p.id, first);
+    expect(r.status).toBe(403);
+  });
+
+  // MEASURES (function): a published drama carries its sounds, so a listener hears them
+  // IF RED (2): fix before merging; dramas would publish as voices only
+  // SEEN RED: worker/src/plays-archive.js: `if (job.status === "published" && job.sound && !job.sound_sent) {` -> `if (job.status === "published" && job.sound && job.sound_sent) {`
+  // RUN: `sh -c 'cd worker && npx vitest run test/archive.test.js'`
+  it("sends the cue's file and sound.json, and lists what a player needs", async () => {
+    const { director, p } = await complete("sound-pub");
+    const { id, r } = await performCue(director, p.id, second);
+    expect(r.status).toBe(201);
+    const sound = blockOf(
+      sfx("A", { pack: "eardrama-sounds-1", cue: pack }),
+      sfx("B", { take: id }, "after"),
+    );
+    sound.slots[0].sounds[0].src.name = "leaked";
+    expect((await publishWith(director, p.id, { sound, cues: [cueRow(pack), cueRow(PACK.cues[1])] })).status).toBe(201);
+    await runArchive(ia, Date.now(), 1000);
+    const cueFile = (await files(p.id)).find((f) => f.line_id === `cue:${id}`);
+    expect(cueFile.name).toMatch(/^\d{4}-sound-[a-z0-9]+\.wav$/);
+    for (const res of await sendAll(director, p.id)) expect(res.status, await res.clone().text()).toBe(200);
+    await runArchive(ia, Date.now(), 1000);
+    const item = fake.items.get(identifierFor(p.id));
+    expect([...item.files.keys()]).toContain("sound.json");
+    expect([...item.files.keys()]).toContain(cueFile.name);
+    const sent = fake.puts().find((q) => q.path.endsWith("/sound.json"));
+    const written = JSON.parse(new TextDecoder().decode(sent.body));
+    expect(written.cues.map((c) => c.id)).toEqual([pack]);
+    expect(JSON.stringify(written)).not.toContain("leaked");
+    // Once is enough: a later run sends nothing.
+    const before = fake.requests.length;
+    await runArchive(ia, Date.now() + 1, 1000);
+    expect(fake.requests.length).toBe(before);
+
+    const listed = await (await call("GET", `/v1/plays/finished/${p.id}`)).json();
+    expect(listed.lines.map((l) => l.line_id).sort()).toEqual([...speakingLines].sort());
+    expect(listed.lines[0]).toMatchObject({ frames: 4800, sample_rate: 48000 });
+    expect(listed.performed).toEqual([expect.objectContaining({ take: id, file: cueFile.name, frames: 2400 })]);
+    expect(listed.sound.slots[0].sounds.map((x) => x.id)).toEqual(["A", "B"]);
+    expect(listed.credits.map((c) => c.part)).toContain("sound");
+  });
+
+  // MEASURES (function): an app from before published sound publishes and plays as it did
+  // IF RED (2): fix before merging; installed apps would get an answer they did not before
+  // SEEN RED: worker/src/plays-open.js: `if (row.sound) Object.assign(one, await soundOf(env, pid, row.sound));` -> `Object.assign(one, await soundOf(env, pid, row.sound || "{}"));`
+  // RUN: `sh -c 'cd worker && npx vitest run test/archive.test.js'`
+  it("publishes as before for an app that sends no sound", async () => {
+    const { p } = await published("silent");
+    expect(fake.items.get(identifierFor(p.id)).files.has("sound.json")).toBe(false);
+    const listed = await (await call("GET", `/v1/plays/finished/${p.id}`)).json();
+    expect(listed.sound).toBeUndefined();
+    expect(listed.lines).toBeUndefined();
+    expect((await job(p.id)).sound).toBeNull();
   });
 });

@@ -27,7 +27,8 @@ Layout (every row positional; fields are only ever appended):
     search/people/{p}.json        people, by the first two characters of each word of their name
     search/said/{p}.json          a transcript word -> delta-coded doc numbers, as search/terms, only
                                   transcripts past the gate (DECISIONS 058), words of SAID_MIN_WORD or more
-    search/dates/{yyyy}.json      that year's dated docs (the doc row and its number), oldest first
+    search/dates/{yyyy}.json      that year's dated docs (the doc row, its number,
+                                  network, and hour), oldest first
 
 Search is word-prefix, never substring (contract §3.4), tokenized as FTS5's
 unicode61 does: lowercase, diacritics folded, split on anything that is not a
@@ -99,8 +100,9 @@ PERSON_CREDIT_FIELDS = ["id", "date", "title", "num", "series", "role", "charact
 PEOPLE_FIELDS = ["id", "name", "episodes", "art"]
 DAY_FIELDS = ["id", "date", "title", "series", "length", "url", "seriesName", "li", "ltp"]
 DOC_FIELDS = ["id", "title", "date", "series"]
-# An air-date row: the doc row itself, so a date page reads one file, and its doc number to intersect words.
-DATE_FIELDS = DOC_FIELDS + ["doc"]
+# An air-date row: the doc row itself, so a date page reads one file, and its doc number to intersect words;
+# then the network and the hour (§3.1a), which order that night's schedule (§3.3b) before any shard is read.
+DATE_FIELDS = DOC_FIELDS + ["doc", "network", "airTime"]
 # The rights line, contract §5.5. Published so no client words it for itself.
 RIGHTS_LINES = P.RIGHTS_LINES
 VARIANT_LINES = {"AFRS": "Armed Forces Radio rebroadcast", "AFRTS": "Armed Forces Radio rebroadcast"}
@@ -404,7 +406,7 @@ def build(src, out, include_unclaimed=False, transcripts=None):
     years = {}
     for n, e in enumerate(docs):
         if e[2] and re.fullmatch(r"\d{4}(-\d{2}(-\d{2})?)?", e[2]):
-            years.setdefault(e[2][:4], []).append([e[0], e[5], e[2], e[1], n])
+            years.setdefault(e[2][:4], []).append([e[0], e[5], e[2], e[1], n, e[11], (ep_night.get(e[0]) or [None])[0]])
     for y, rows in years.items():
         rows.sort(key=lambda r: (r[2], r[4]))
         dump(os.path.join(out, "search", "dates", f"{y}.json"), {"fields": DATE_FIELDS, "rows": rows})

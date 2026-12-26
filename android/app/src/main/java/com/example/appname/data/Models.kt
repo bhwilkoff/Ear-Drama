@@ -153,6 +153,8 @@ data class EpisodeRow(
     /** The series' run (first and last air date), so an episode's label draws the show's arc under its date. */
     val seriesFirst: String? = null,
     val seriesLast: String? = null,
+    /** The hour it aired, "HH:MM" Eastern (§3.1a). Read only by `sameDay`, for that night's schedule. */
+    val airTime: String? = null,
 ) {
     val seriesWindowArt: Artwork? get() = seriesPicture ?: seriesFace?.art
 }

@@ -393,3 +393,9 @@ object PersonShows {
             yearCounts = yearCounts(episodes),
         )
 }
+
+/** The first view of a long night (§3.3b): 12 rows in order, moved down only as far as the row [at] needs. */
+fun nightWindow(count: Int, at: Int, cap: Int = 12): IntRange {
+    val from = if (at < cap) 0 else at - cap + 1
+    return from until minOf(count, from + cap)
+}

@@ -21,7 +21,7 @@ import kotlinx.coroutines.withContext
  * this device. It opens no audio and asks for nothing; the microphone is asked
  * for only when a performer starts recording (§2.3).
  */
-class PlaysLibrary(private val context: Context, transport: LibraryTransport? = null, soundFetch: SoundFetch? = null) {
+class PlaysLibrary(private val context: Context, transport: LibraryTransport? = null, private val soundFetch: SoundFetch? = null) {
     sealed interface State {
         data object Loading : State
         data class Ready(val scripts: List<PlayScript>) : State
@@ -176,6 +176,55 @@ class PlaysLibrary(private val context: Context, transport: LibraryTransport? = 
         }
         onProgress(1f)
         file
+    }
+
+    class DramaMix(val file: File, val starts: List<Pair<Long, String>>, val missing: List<String>)
+
+    /** The pack's rows, for the sounds a publish carries; throws when the pack cannot be reached. */
+    suspend fun packRows(): Map<String, SoundCore.PackCue> = withContext(Dispatchers.IO) {
+        val pack = (soundPack.manifest() as? SoundPack.State.Ready)?.pack ?: throw PlaysException("sounds_unreachable")
+        pack.cues.associateBy { it.id }
+    }
+
+    /**
+     * A finished ear drama with sound (PLAYS-DESIGN §11.5a): its files and cues mixed on this device as the maker's were.
+     * [starts] is where each line begins, in milliseconds. Kept in the cache, which the system may clear.
+     */
+    suspend fun dramaMix(drama: FinishedPlay, script: PlayScript): DramaMix = withContext(Dispatchers.IO) {
+        val (cut, production) = PublishedSound.production(script, drama) ?: error("no sound to mix")
+        val item = ArchivePick.itemId(drama.archiveUrl) ?: error("no item")
+        val folder = File(context.cacheDir, "drama/${drama.id}").apply { mkdirs() }
+        for (take in production.takes) {
+            val dest = File(folder, take.file)
+            if (dest.isFile) continue
+            val bytes = soundFetch?.get(ArchivePick.url(item, take.file)) ?: throw java.io.IOException("take")
+            val partial = File(folder, "${take.file}.partial")
+            partial.writeBytes(bytes)
+            check(partial.renameTo(dest))
+        }
+        val pack = (soundPack.manifest() as? SoundPack.State.Ready)?.pack
+        if (pack != null) {
+            val used = drama.sound?.slots.orEmpty().flatMap { it.sounds }.mapNotNull { it.src.cue }.toSet()
+            for (category in pack.cues.filter { it.id in used }.map { it.category }.toSet()) {
+                try { soundPack.download(pack, category) } catch (e: java.io.IOException) { /* named as not heard */ }
+            }
+        }
+        val resolver = soundResolver()
+        val timeline = MixTimeline.build(cut, production, resolveSound = resolver::info, withoutMissing = true)
+        val out = File(folder, "mix.m4a")
+        val partial = File(folder, ".mix.m4a")
+        val sink = AacMixSink(partial)
+        try {
+            MixRenderer.render(timeline, folder, sink, resolver::samples)
+            sink.finish()
+        } catch (e: Throwable) {
+            sink.abandon()
+            throw e
+        }
+        out.delete()
+        check(partial.renameTo(out))
+        val starts = timeline.placements.map { it.start * 1000L / TakeAudio.SAMPLE_RATE to it.lineID }
+        DramaMix(out, starts, PublishedSound.missingNames(timeline.left, drama))
     }
 
     /** The live cues for a listen plan (B32 4.4), or null when the production has no sound. A sound this device lacks plays nothing. */

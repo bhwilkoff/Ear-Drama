@@ -258,11 +258,87 @@ const PlaysShare = (() => {
    * version the Worker served is recorded, then the job is queued. `consent` is what
    * `GET /consent` returned for the screen just shown.
    */
-  async function publishPlay({ api, store, local, pid, consent }) {
+  async function publishPlay({ api, store, local, pid, consent, script = null, rec = null, packCue = null }) {
     if (!consent || consent.publishes !== true) throw { code: 'publish_waits' };
     await api.agree(pid, consent.version);
     if (store && local) await store.setShare(local.id, { pid, consented: consent.version });
-    return api.publish(pid);
+    const sound = local && script && rec ? await soundToPublish({ api, store, local, script, rec, pid, packCue }) : null;
+    return sound ? api.publish(pid, sound) : api.publish(pid);
+  }
+
+  /** A Worker from before published sound answers these for a performed cue's upload; the play goes out without it. */
+  const CUE_UNTAKEN = ['line_is_another_part', 'no_such_line', 'director_only'];
+
+  /**
+   * The production's sound as it publishes (PLAYS-DESIGN §11.5a): own sounds never leave the device, a performed
+   * cue is sent now as a take of the Sound part, and each pack cue carries its source and license row (`packCue`
+   * reads the manifest, and throws when it cannot be reached). `{ sound, cues }`, or null when nothing is left.
+   */
+  async function soundToPublish({ api, store, local, script, rec, pid, packCue }) {
+    const block = SoundCore.withoutOwn((store.production(local.id) || local).sound);
+    if (!block) return null;
+    const p = store.production(local.id) || local;
+    const here = new Set(C.scoped(local, script).lines.map(l => l.id));
+    const sent = new Set((rec.takes || []).map(t => t.id));
+    const cues = new Map();
+    const slots = [];
+    for (const slot of block.slots || []) {
+      if (slot.silent || !here.has(slot.line)) continue;
+      const sounds = [];
+      for (const x of slot.sounds || []) {
+        if (x.src && x.src.pack) {
+          const row = packCue ? await packCue(x.src.cue) : null;
+          if (!row) continue;
+          cues.set(row.id, row);
+          sounds.push(x);
+        } else if (x.src && x.src.take) {
+          const t = C.takeById(p, x.src.take);
+          if (!t || t.bleed) continue;
+          if (!sent.has(t.id)) {
+            try {
+              await api.upload(pid, t.id, await store.readTake(local.id, t.file), { ...metaOf(t), lineID: slot.line, part: C.SOUND, cue: slot.id });
+              sent.add(t.id);
+            } catch (e) {
+              if (e.code !== 'take_exists') { if (CUE_UNTAKEN.includes(e.code)) continue; throw e; }
+            }
+          }
+          sounds.push(x);
+        }
+      }
+      if (sounds.length) slots.push({ ...slot, sounds });
+    }
+    return slots.length ? { sound: { ...block, slots }, cues: [...cues.values()] } : null;
+  }
+
+  /**
+   * The publishing device sends each line's chosen take, and each performed cue, to archive.org one at a time
+   * (Decision 082). `not_ready` waits for the Worker to lay the item out; a file already there, or not this
+   * device's to send, is passed over. Returns null when done, or the refusal's code.
+   */
+  async function sendFiles({ api, store, localId, script, pid, wait = 60000, tries = 30, sleep = (ms) => new Promise(r => setTimeout(r, ms)) }) {
+    const p = store.production(localId);
+    if (!p) return null;
+    const todo = [];
+    for (const l of C.scoped(p, script).lines) {
+      const t = C.chosenTake(p, l.id);
+      if (t) todo.push([l.id, t]);
+    }
+    for (const t of p.takes) if (t.cue) todo.push([`cue:${t.id}`, t]);
+    for (const [name, t] of todo) {
+      let done = false;
+      for (let i = 0; i < tries && !done; i++) {
+        try {
+          await api.sendFile(pid, name, await store.readTake(localId, t.file));
+          done = true;
+        } catch (err) {
+          if (err.code === 'already_sent' || err.code === 'no_such_file' || err.code === 'not_your_take') done = true;
+          else if (err.code === 'not_ready' || err.status === 503) await sleep(wait);
+          else return err.code || 'error';
+        }
+      }
+      if (!done) return 'not_ready';
+    }
+    return null;
   }
 
   /**
@@ -507,6 +583,7 @@ const PlaysShare = (() => {
   const MP3_ORDER = ['VBR MP3', '128Kbps MP3', '64Kbps MP3', 'MP3'];
   const LINE_FILE = /^\d{3,}-/;
   const LINE_RANK = ['mp3', 'flac', 'wav'];
+  const CUE_FILE = /^\d{4}-sound-[a-z0-9]{1,8}\./;
   const extOf = (n) => (String(n).split('.').pop() || '').toLowerCase();
   function pickAudio(files, id) {
     const ok = files.filter(f => !f.private && !/(^|\/)history\//.test(f.name || '') && !/~\d+~$/.test(f.name || ''));
@@ -517,7 +594,8 @@ const PlaysShare = (() => {
       if (f) return { whole: href(f) };
     }
     const byLine = new Map();
-    for (const f of ok.filter(x => LINE_FILE.test(x.name) && LINE_RANK.includes(extOf(x.name)))) {
+    // A performed cue's file (`0042-sound-1a2b.wav`) is no line's voice.
+    for (const f of ok.filter(x => !CUE_FILE.test(x.name) && LINE_FILE.test(x.name) && LINE_RANK.includes(extOf(x.name)))) {
       const key = f.name.replace(/\.[^.]+$/, '');
       const had = byLine.get(key);
       if (!had || LINE_RANK.indexOf(extOf(f.name)) < LINE_RANK.indexOf(extOf(had.name))) byLine.set(key, f);
@@ -533,6 +611,11 @@ const PlaysShare = (() => {
   const LINES = {
     storage_not_configured: 'Uploads are off.',
     uploads_off: 'Uploads are off.',
+    sounds_unreachable: 'The sounds could not be reached.',
+    bad_sound: 'The sounds could not be published.',
+    own_sound: 'Your own sounds stay on this device.',
+    not_a_pack_cue: 'A sound is not in the sound library.',
+    sound_take_missing: 'A performed sound did not send.',
     not_open: 'This part is taken.',
     no_such_part: 'This part is not in the play.',
     line_is_another_part: 'This part is not yours to record.',
@@ -625,7 +708,7 @@ const PlaysShare = (() => {
   }
 
   return {
-    consentBlocks, PUBLISH_WAITS, archiveStatus, canPublishAgain, changeableLines, published, ownParts, canPublish, publishPlay, performers, needsMyConsent, waitingOn, agreeToPublish, castSheet, isMine, uploadsOpen, canClaim, unvoiced, complete, mirror, follow, pending, metaOf,
+    consentBlocks, PUBLISH_WAITS, archiveStatus, canPublishAgain, changeableLines, published, ownParts, canPublish, publishPlay, performers, needsMyConsent, waitingOn, agreeToPublish, castSheet, soundToPublish, sendFiles, isMine, uploadsOpen, canClaim, unvoiced, complete, mirror, follow, pending, metaOf,
     upload, mergedChosen, missingHere, inStep, bringHome, receivedTake, share, makeBody, sendScript, sendOrUndo, passes, isOwnId, ownState, publishable, neverPublishes, fits, scriptOf, forgetFetched, reconcileOwed, scriptLine, join, localFor, scriptFor, libraryRows, inviteLink, inviteToken, pendingInvite, holdInvite, pickAudio, line,
   };
 })();

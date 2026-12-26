@@ -317,6 +317,9 @@ with tempfile.TemporaryDirectory() as tmp:
     check("detail shard carries the hour, length, sustaining and kind, null where no run covers",
           [[n[fields.index(f)] for f in ("airTime", "airMinutes", "sustaining", "recordingKind")] for n in night],
           [[None] * 4, ["21:00", 30, 1, None]])
+    check("the date rows carry the network and the hour that order that night, no hour where no run covers",
+          {r[0]: r[5:] for r in load(out, "search", "dates", "1949.json")["rows"] if r[0] == "suspense|1949-09-15"},
+          {"suspense|1949-09-15": [None, "21:00"]})
     check("series page carries its broadcast history", page.get("runs"),
           [{"start": "1949-01-01", "end": "1949-12-31", "days": ["Th"], "time": "21:00", "network": "CBS",
             "sustaining": True}])

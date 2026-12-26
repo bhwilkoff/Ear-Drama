@@ -1028,6 +1028,29 @@ const PlaysCore = (() => {
     try { return !!(p && readSound(p.sound)); } catch { return true; }
   }
 
+  /**
+   * A published ear drama with sound as a production the mix reads (§11.5a): the item's line files are the chosen
+   * takes, its performed cues the Sound part's, and the published block the sound. A line taken back off the item
+   * is read as a direction, so the rest still plays in place. `drama` is the Worker's finished record.
+   */
+  function dramaProduction(script, drama) {
+    const take = (id, lineID, part, f) => ({ id, lineID, part, file: f.file, frames: f.frames, sampleRate: f.sample_rate,
+      loudness: f.loudness, peak: f.peak || 0, bleed: false });
+    const byLine = new Map((drama.lines || []).map(f => [f.line_id, f]));
+    const lines = script.lines.map(l => (l.kind === 'speech' && !byLine.has(l.id) ? { ...l, kind: 'direction' } : l));
+    const takes = [], chosen = {};
+    for (const l of lines) {
+      const f = byLine.get(l.id);
+      if (!f) continue;
+      takes.push(take(`l-${l.id}`, l.id, linePart(l), f));
+      chosen[l.id] = `l-${l.id}`;
+    }
+    const slotLine = new Map();
+    for (const s of (drama.sound && drama.sound.slots) || []) for (const x of s.sounds) if (x.src.take) slotLine.set(x.src.take, s.line);
+    for (const f of drama.performed || []) takes.push(take(f.take, slotLine.get(f.take) || '', SOUND, f));
+    return { script: { ...script, lines }, p: { id: `drama-${drama.id}`, parts: {}, takes, chosen, sound: drama.sound } };
+  }
+
   function buildTimeline(script, p, { sampleRate = TAKE_RATE, gap = DEFAULT_GAP, resolveSound = null, withoutMissing = false } = {}) {
     script = scoped(p, script);
     const missing = missingSpeech(p, script);
@@ -1604,7 +1627,7 @@ const PlaysCore = (() => {
     cueLines, sectionLevel, sectionTitle, actKey, sectionsOf, contentsOf, placeOf, lineText, fold, searchScript,
     lineIndexesOf, nextLineOf, openSpeakingParts, refusalText, listenPlan, runPlan, discardRun, PART_HUES, partHue, MODES, lengthLine, authorFacts, lifeYears,
     MixFailure, gain, buildTimeline, renderMix, micAct, lineAct,
-    SOUND_VERSION, SOUND_DEFAULTS, hasSound, readSound, msFrames, duckEnvelope, duckGains, renderSound, mixScalar,
+    SOUND_VERSION, SOUND_DEFAULTS, dramaProduction, hasSound, readSound, msFrames, duckEnvelope, duckGains, renderSound, mixScalar,
     integratedLoudness, clippedRuns, takeFault, isTakeFault, samplePeak, rms, thresholdFor, LineEndDetector, lineWindow, CueMeter, TAKE_MAX_SECONDS, DEAD_INPUT_RMS, lineOverrunSeconds, micRefusal,
     wavHeader, pcmBytes, encodeWav, decodeWav,
   };

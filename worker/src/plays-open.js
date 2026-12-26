@@ -192,7 +192,7 @@ async function finishedFrom(env, rows) {
 
 /** A production is finished once its job is published and at least one line is still on the item. */
 const FINISHED =
-  "SELECT j.production_id AS id, j.item_url, j.published_at, p.script_id, p.script_revision, p.title, p.script_row FROM play_archive_jobs j " +
+  "SELECT j.production_id AS id, j.item_url, j.published_at, j.sound, p.script_id, p.script_revision, p.title, p.script_row FROM play_archive_jobs j " +
   "JOIN play_productions p ON p.id = j.production_id WHERE j.status = 'published' AND j.item_url IS NOT NULL AND j.published_at IS NOT NULL " +
   "AND EXISTS (SELECT 1 FROM play_archive_files f WHERE f.production_id = j.production_id AND f.state IN ('pending', 'sent'))";
 
@@ -223,10 +223,32 @@ async function listFinished(url, env) {
   );
 }
 
+/**
+ * What a player needs to build a drama's timeline with its sound (PLAYS-DESIGN §11.5a): the block, the pack
+ * cues' rows, and each file the item holds now with its length and level. A line or cue taken back is absent.
+ */
+async function soundOf(env, pid, stored) {
+  const sound = JSON.parse(stored);
+  const { results } = await env.DB.prepare(
+    "SELECT f.line_id, f.name, t.id AS take_id, t.frames, t.sample_rate, t.loudness, t.peak FROM play_archive_files f " +
+      "JOIN play_takes t ON t.production_id = f.production_id AND t.id = f.take_id WHERE f.production_id = ?1 AND f.state = 'sent' ORDER BY f.seq",
+  )
+    .bind(pid)
+    .all();
+  const measured = (r) => ({ file: r.name, frames: r.frames, sample_rate: r.sample_rate, loudness: r.loudness, peak: r.peak });
+  return {
+    sound: sound.block,
+    cues: sound.cues,
+    lines: results.filter((r) => !r.line_id.startsWith("cue:")).map((r) => ({ line_id: r.line_id, ...measured(r) })),
+    performed: results.filter((r) => r.line_id.startsWith("cue:")).map((r) => ({ take: r.take_id, ...measured(r) })),
+  };
+}
+
 async function getFinished(env, pid) {
   const row = await env.DB.prepare(`${FINISHED} AND j.production_id = ?1`).bind(pid).first();
   if (!row) return problem(404, "not_found");
   const [one] = await finishedFrom(env, [row]);
+  if (row.sound) Object.assign(one, await soundOf(env, pid, row.sound));
   return json(one, 200, { "cache-control": FINISHED_CACHE });
 }
 

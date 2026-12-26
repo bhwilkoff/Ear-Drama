@@ -104,6 +104,12 @@ class PlaysApi(private val worker: WorkerApi) : PlaysTransport, ScriptWire {
 
     override suspend fun publish(pid: String): PublishAnswer = decode(HttpMethod.Post, "${at(pid)}/publish", JsonObject(emptyMap()))
 
+    override suspend fun publish(pid: String, sound: JsonObject): PublishAnswer = decode(HttpMethod.Post, "${at(pid)}/publish", sound)
+
+    override suspend fun archiveFile(pid: String, lineId: String, bytes: ByteArray) {
+        guarded { worker.callBytes(HttpMethod.Put, "${at(pid)}/archive/files/${enc(lineId)}", bytes, mapOf("content-type" to "audio/wav")) }
+    }
+
     override suspend fun deleteProduction(pid: String) {
         text(HttpMethod.Delete, at(pid))
     }

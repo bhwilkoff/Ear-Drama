@@ -60,11 +60,74 @@ enum PlaysShare {
     /// Publish after the consent screen (rule 6, Decisions 059 and 072): the agreement at the
     /// version the Worker served is recorded, then the job is queued.
     static func publish(api: any PlaysTransport, store: ProductionStore, localID: String, pid: String,
-                        consent: PlaysConsent) async throws -> PublishJob {
+                        consent: PlaysConsent, script: PlayScript? = nil, rec: SharedRecord? = nil,
+                        packRows: () async throws -> [String: PublishedSound.Cue] = { [:] }) async throws -> PublishJob {
         guard consent.publishes == true else { throw PlaysRefusal.code("publish_waits") }
         try await api.agree(pid, version: consent.version)
         try store.setShare(localID, ProductionShare(pid: pid, consented: consent.version))
+        if let script, let rec, let body = try await soundToPublish(api: api, store: store, localID: localID, pid: pid,
+                                                                    script: script, rec: rec, packRows: packRows) {
+            return try await api.publish(pid, sound: body)
+        }
         return try await api.publish(pid)
+    }
+
+    /// A Worker from before published sound answers these for a performed cue's upload; the play goes out without it.
+    static let cueUntaken: Set<String> = ["line_is_another_part", "no_such_line", "director_only"]
+
+    /// The production's sound as it publishes (§11.5a): own sounds never leave the device, each performed cue is sent
+    /// now as a take of the Sound part, and each pack cue carries its row. Nil when nothing is left.
+    static func soundToPublish(api: any PlaysTransport, store: ProductionStore, localID: String, pid: String, script: PlayScript,
+                               rec: SharedRecord, packRows: () async throws -> [String: PublishedSound.Cue]) async throws -> PublishedSound.Body? {
+        guard let p = store.production(localID), let block = p.sound, !block.slots.isEmpty else { return nil }
+        let lines = Set(script.scoped(for: p).lines.map(\.id))
+        let slots = block.slots.filter { !$0.silent && lines.contains($0.line) }
+        let cues = slots.flatMap(\.sounds)
+        let rows = cues.contains { if case .pack = $0.src { true } else { false } } ? try await packRows() : [:]
+        var sent = Set(rec.takes.map(\.id))
+        for slot in slots {
+            for s in slot.sounds {
+                guard case let .take(id) = s.src, !sent.contains(id), let t = p.take(id), !t.bleed else { continue }
+                var meta = metaOf(t)
+                meta.lineID = slot.line
+                meta.part = PartID.sound.rawValue
+                meta.cue = slot.id
+                do {
+                    try await api.upload(pid, takeID: id, audio: try store.readTake(localID, file: t.file),
+                                         contentType: contentType(t.file), meta: meta)
+                    sent.insert(id)
+                } catch let r as PlaysRefusal {
+                    if r.code == "take_exists" { sent.insert(id) } else if !cueUntaken.contains(r.code ?? "") { throw r }
+                }
+            }
+        }
+        return PublishedSound.cut(block, lines: lines, rows: rows, sent: sent)
+    }
+
+    /// The publishing device sends each line's chosen take, and each performed cue, one at a time (Decision 082).
+    /// `not_ready` waits for the Worker to lay the item out; a file already there, or not this device's to send, is
+    /// passed over. Returns the refusal's code, or nil when every file went.
+    static func sendFiles(api: any PlaysTransport, store: ProductionStore, localID: String, pid: String, script: PlayScript,
+                          waitBetween: Duration = .seconds(60), tries: Int = 30) async -> String? {
+        guard let p = store.production(localID) else { return nil }
+        var todo: [(String, Take)] = script.scoped(for: p).lines.compactMap { l in p.chosenTake(for: l.id).map { (l.id, $0) } }
+        todo += p.takes.filter { $0.cue != nil }.map { ("cue:\($0.id)", $0) }
+        for (name, take) in todo {
+            guard let bytes = try? store.readTake(localID, file: take.file) else { continue }
+            var done = false
+            for _ in 0..<tries where !done {
+                do {
+                    try await api.archiveFile(pid, lineID: name, audio: bytes, contentType: contentType(take.file))
+                    done = true
+                } catch let r as PlaysRefusal {
+                    if ["already_sent", "no_such_file", "not_your_take"].contains(r.code ?? "") { done = true }
+                    else if r.code == "not_ready" || r.status == 503 { try? await Task.sleep(for: waitBetween) }
+                    else { return r.code ?? "error" }
+                } catch { return "error" }
+            }
+            if !done { return "not_ready" }
+        }
+        return nil
     }
     #endif
 
@@ -443,6 +506,11 @@ enum PlaysShare {
     static let lines: [String: String] = [
         "storage_not_configured": "Uploads are off.",
         "uploads_off": "Uploads are off.",
+        "sounds_unreachable": "The sounds could not be reached.",
+        "bad_sound": "The sounds could not be published.",
+        "own_sound": "Your own sounds stay on this device.",
+        "not_a_pack_cue": "A sound is not in the sound library.",
+        "sound_take_missing": "A performed sound did not send.",
         "not_open": "This part is taken.",
         "no_such_part": "This part is not in the play.",
         "line_is_another_part": "This part is not yours to record.",

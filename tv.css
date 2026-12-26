@@ -196,6 +196,30 @@ html.tv .g-link {
   padding: 16px 12px;
 }
 
+/* That night on a TV is one shelf of cards, the hour first (WEB-DESIGN §6.4f). */
+html.tv .night-list {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 400px;
+  justify-content: start;
+  gap: 24px;
+  overflow-x: auto;
+  padding: 16px;
+  margin-left: -16px; margin-right: -16px;
+  scrollbar-width: none;
+}
+html.tv .night-list .ep-row {
+  flex-wrap: wrap;
+  align-content: flex-start;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+}
+html.tv .night-list .g-link { flex: 1 1 100%; flex-direction: column; align-items: flex-start; }
+html.tv .night-list .g-date { width: auto; height: auto; min-width: 112px; padding: 8px 12px; }
+html.tv .night-list .g-len { margin: 0 auto 0 12px; }
+
 html.tv .btn,
 html.tv .icon-btn { min-height: 56px; }
 html.tv .icon-btn { min-width: 56px; }

@@ -199,7 +199,8 @@ The source does mistype AM for PM, so a run gets no hour (and no history row) wh
 `series.runs` holds the US national-network runs that name a day and a time. A run names its
 `sponsor` only when the field holds one name that a dated `sponsors` run confirms inside the run's
 span; "Sustained" alone gives `sustaining`; a list, "Multi" or a mix gives neither. A series that
-shared its name with another production keeps only the runs covering its own broadcasts.
+shared its name with another production keeps only the runs covering its own broadcasts. Rows that disagree on the hour are all left out: one network ("NBC" matches NBC Red and Blue), a shared
+weekday, overlapping dates, two times. The source lists some runs twice, once by a Central clock.
 
 The web series page carries `runs` (absent when none); Detail appends `airTime`, `airMinutes`,
 `sustaining`, `recordingKind` after `scriptId`. `manifest.json` counts `air_time`, `sustaining`,
@@ -528,19 +529,23 @@ images, 2,364 people, 305 series with a star, 24,894 episodes with one.
 
 ### 3.3b Same day: "That night on the radio" is a query, not a table
 
-The other surviving broadcasts on an episode's air date need no stored data. A client runs, over the `episodes`
-table (the web: the year's `search/dates/YYYY.json` rows for the date, filtered the same way):
+The broadcasts of an episode's air date need no stored data. A client reads, over the `episodes`
+table (the web: the year's `search/dates/YYYY.json` rows for the date, which carry `network` and
+`airTime` after `doc`):
 
-    SELECT id FROM episodes WHERE air_date = ? AND id != ?
-    ORDER BY network IS NULL, network, series_key, id LIMIT ?
+    SELECT ... FROM episodes e JOIN series s ON s.key = e.series_key WHERE e.air_date = ?
+    ORDER BY e.air_time IS NULL, e.air_time, e.network IS NULL, e.network, s.name, e.id
 
-Ids only, never the episode itself, capped by the client (12 in the design), by network (unknown last), then
-series, then id; no time of day is known, so none orders it. Only served episodes exist in a projection, so a hidden
-broadcast never appears. It rides `episodes_date`: 15 microseconds a query on the 107,190-episode build. MEASURED
-2026-10-30 as a table instead: 337,810 rows (cap 12) for 49,419 dated episodes that share a day, 11.0 MB as text and
-0.68 MB deflated on a 25.5 MB download, for a result the index returns on demand; so it is not published. Only a
-full `YYYY-MM-DD` date has a day (`air_date` of 10 characters). Guarded in `tests/test_projection.py` (the plan names
-`episodes_date`; the cap, the self-exclusion and the order each have a control).
+**One order for every client** (bible B20): hour (§3.1a, Eastern), then network, then show name, then
+id; a broadcast with no hour follows, and no client invents one for it. The rows include the episode
+the page is about, which is marked in its place. A night of one broadcast is no schedule, and nothing
+is drawn. The first view is 12 rows in order, moved down only as far as this episode needs, then
+**All of that night**. A catalog without `air_time` orders by network and name. Only served episodes
+exist in a projection, so a hidden broadcast never appears. It rides `episodes_date`: 15 microseconds
+a query on the 107,190-episode build. MEASURED 2026-10-30 as a table instead: 337,810 rows (cap 12)
+for 49,419 dated episodes that share a day, 11.0 MB as text and 0.68 MB deflated on a 25.5 MB
+download, for a result the index returns on demand; so it is not published. Only a full `YYYY-MM-DD`
+date has a day (`air_date` of 10 characters). The golden night is `catalog/tests/golden/that_night.json`.
 
 ### 3.3c Hero, gallery, and where each picture came from (Round 3 V2)
 
@@ -846,8 +851,8 @@ the starting shape, Archive Watch's:
   files, 12.8 MB raw (4.7 MB gzip), the largest `co.json` at 387 KB (144 KB
   gzip).
 - `data/search/dates/{yyyy}.json`: a year's dated docs for Search's Aired
-  section, `{fields, rows}` with rows the doc row and its number (`fields.date`:
-  `id`, `title`, `date`, `series`, `doc`), oldest first. MEASURED 2026-10-27,
+  section, `{fields, rows}` with rows the doc row, its number, its network and its hour (`fields.date`:
+  `id`, `title`, `date`, `series`, `doc`, `network`, `airTime`), oldest first. MEASURED 2026-10-27,
   gate open: 53 files, 1.2 MB raw (0.25 MB gzip) before the doc rows were
   added; the publish log prints the current reading.
 - `data/search/people/{p}.json`: people for Search, filed under the term

@@ -316,6 +316,14 @@ check("history: sustaining, sponsor, and neither when mixed or stale",
       [{"sustaining": True}, {"sponsor": "Roma Wines"}, {}, {}, {}])
 check("history: US national runs with a day and a time only", BR.series_runs(
     [run(us=False), run(network="Syndicated"), run(days=()), run(time=None)], []), [])
+_nbc = dict(network="NBC", days=("Su",), start="1936-10-04", end="1942-05-31")
+check("history: one network at two hours on the same days is neither",
+      BR.series_runs([run(time="18:00", **_nbc), run(time="19:00", **{**_nbc, "network": "NBC Red", "start": "1936-10-11"})], []), [])
+check("history: a time change, another day, and another network all stay",
+      [r["time"] for r in BR.series_runs(
+          [run(time="18:00", **_nbc), run(time="19:00", **{**_nbc, "start": "1942-05-31", "end": "1944-01-01"}),
+           run(time="20:00", **{**_nbc, "days": ("F",)}), run(time="21:00", **{**_nbc, "network": "CBS"})], [])],
+      ["20:00", "18:00", "21:00", "19:00"])
 check("history: a series that shared its name keeps only runs covering its own broadcasts",
       [r["start"] for r in BR.series_runs([run(), run(start="1950-01-01", end="1950-12-31")], [], ["1943-05-25"])],
       ["1943-01-01"])
