@@ -1572,7 +1572,7 @@ html.tv .lib-voices { display: none; }
 .btn-live-home[aria-pressed="true"] { background: var(--color-primary); color: var(--color-on-primary); }
 /* Resume (§4.2 item 3): one row, never wrapping; the card's Play covers it, the show's name opens the episode. */
 .home-resume-block { container-type: inline-size; }
-.home-history { flex: none; min-height: var(--tap); display: inline-flex; align-items: center; margin-block: -12px; }
+.home-history { flex: none; min-height: var(--tap); display: inline-flex; align-items: center; margin-top: -12px; margin-bottom: -12px; }
 .home-resume-list { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
 .home-resume { position: relative; display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
 .home-resume > .g-window { width: 76px; }
