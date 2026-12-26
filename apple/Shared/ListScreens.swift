@@ -1601,10 +1601,10 @@ struct LibraryScreen: View {
     /// nothing in it is absent; a side with nothing says one sentence and Browse.
     @ViewBuilder private func listening(_ started: [EpisodeRow]) -> some View {
         let upNext = LibraryModel.upNext(started: started.map(\.id), queued: queued.map(\.id))
-        let finished = Self.emptied ? 0 : history.entries.values.filter(\.finished).count
+        let played = Self.emptied ? 0 : history.entries.count
         let held = Self.emptied ? 0 : downloads.records.count
         let shows = Self.emptied ? [] : following
-        if upNext.isEmpty && shows.isEmpty && finished == 0 && held == 0 {
+        if upNext.isEmpty && shows.isEmpty && played == 0 && held == 0 {
             Section {
                 EmptyState("Nothing played yet", systemImage: "books.vertical",
                            action: .init(title: "Search") { app.selectedTab = .search })
@@ -1619,11 +1619,11 @@ struct LibraryScreen: View {
         if !shows.isEmpty {
             Section("Shows you follow") { FollowingShelf(series: shows) }
         }
-        if finished > 0 || held > 0 {
+        if played > 0 || held > 0 {
             Section {
-                if finished > 0 {
+                if played > 0 {
                     LibraryCountLink(title: "History", systemImage: "clock.arrow.circlepath",
-                                     count: finished.formatted(), route: .history)
+                                     count: played.formatted(), route: .history)
                 }
                 if held > 0 { DownloadsRow() }
             }

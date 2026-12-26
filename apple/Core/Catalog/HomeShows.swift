@@ -46,6 +46,12 @@ nonisolated enum HomeShows {
         return t.wholeMatch(of: afterWords.ignoresCase()) != nil || t.wholeMatch(of: alone.ignoresCase()) != nil
     }
 
+    /// The hero's show after a lookup: a found show stands, and an empty answer (the catalog not yet open) keeps the
+    /// one already drawn for the same show.
+    static func heroShow(found: SeriesRow?, previous: SeriesRow?, key: String) -> SeriesRow? {
+        found ?? (previous?.key == key ? previous : nil)
+    }
+
     /// The On the air hero's line under the show's name: the title, or the broadcast's date when the title is raw.
     static func heroTitle(_ title: String?, id: String) -> String? {
         if let title, !title.isEmpty, !uploadTagged(title) { return title }

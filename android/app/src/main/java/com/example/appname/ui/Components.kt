@@ -358,6 +358,8 @@ fun EpisodeListItem(
     inQueueList: Boolean = false,
     /** Library's History: the long press also removes the row. */
     inHistory: Boolean = false,
+    /** History's row plays when pressed; its menu opens the page. */
+    onOpenPage: (() -> Unit)? = null,
     /** Search's transcript match: the line as said, verbatim from the automatic transcript. */
     quote: String? = null,
     /** A schedule's row (§3.3b): the show's name leads, over its own sub line, behind [lead] (the hour). */
@@ -375,7 +377,9 @@ fun EpisodeListItem(
     val downloaded = records[row.id]?.state == DownloadRecord.State.Downloaded
     val played = RowStatus.played(progress)
     val left = RowStatus.left(progress)
-    val length = left ?: formatLength(row.lengthSeconds)
+    // History says Played in words and draws the half-heard line; other lists keep the check.
+    val length = left ?: "Played".takeIf { inHistory && played } ?: formatLength(row.lengthSeconds)
+    val heard = progress?.takeIf { inHistory && !it.finished && it.positionMs > 0 && it.durationMs > 0 }
     val date = formatAirDate(row.airDate)
     Box {
         GrammarRow(
@@ -388,18 +392,20 @@ fun EpisodeListItem(
             modifier = modifier,
             sub = subLine ?: if (showSeries) listOf(row.seriesName, date ?: "Undated", supporting) else listOf(supporting),
             length = length,
-            played = played,
+            played = played && !inHistory,
+            progress = heard?.let { it.positionMs.toFloat() / it.durationMs },
             downloaded = downloaded,
             onPlay = onPlay,
+            openLabel = if (onOpenPage != null) "Play episode" else "Open episode",
             playDescription = "Play $title",
             description = spoken ?: listOfNotNull(
                 title, row.seriesName.takeIf { showSeries }, date ?: "Undated", supporting, length,
-                "Played".takeIf { played }, "Downloaded".takeIf { downloaded },
+                "Played".takeIf { played && !inHistory }, "Downloaded".takeIf { downloaded },
             ).joinToString(", "),
             onLongClick = { menuOpen = true },
             quote = quote,
         )
-        QueueMenu(row.id, menuOpen, { menuOpen = false }, inQueueList, inHistory)
+        QueueMenu(row.id, menuOpen, { menuOpen = false }, inQueueList, inHistory, onOpenPage)
     }
 }
 

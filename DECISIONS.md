@@ -335,3 +335,11 @@ A class room is entered with its link, or by typing the room code and then the c
 **Why:** a young class can hit the limit, and the only reset was a new class code, which voids every printed card.
 
 **How to apply:** any new client of the class page shows `pin_locked` with Unlock.
+
+## 104: History lists everything played (owner 2026-12-26)
+
+*"You should always be able to get to what you have listened to previously within your play history."* History on Apple, Apple TV, and Android lists every played episode, newest first: half heard with the time left, finished as Played. A press plays. Apple TV gains a History page, reached from Library.
+
+**Why:** the lists held finished episodes only (Android stopped at 100), and Apple TV had none, so a half-heard episode that left Up next could not be found.
+
+**How to apply:** read History from every entry, never the `finished` flag. Apple's local store still keeps the newest 500 entries (`ListeningHistory.capacity`, as sync carries).
