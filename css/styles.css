@@ -1531,7 +1531,7 @@ html.tv .lib-voices { display: none; }
 .home-live-win { display: block; }
 .home-live-win > .g-window { width: 100%; border-radius: 0; }
 /* A phone's first screen holds both actions under Resume (§4.2r, device pass 2026-12-25). */
-@media (max-width: 599px) { .home-live-win > .g-window { width: min(100%, max(120px, calc(100svh - 560px))); margin: 0 auto; }
+@media (max-width: 599px) { .home-live-win > .g-window { width: min(100%, max(120px, calc(100vh - 560px))); width: min(100%, max(120px, calc(100svh - 560px))); margin: 0 auto; }
   .home-live-win > .g-window[data-art="label"]::after, .home-live-win > .g-window[data-fill="block"]::after { box-shadow: none; } }
 .home-live-text { min-width: 0; padding: var(--space-4); }
 .home-live .g-kicker { margin: 0 0 var(--space-2); color: inherit; }
