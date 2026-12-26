@@ -671,7 +671,7 @@ a.g-face:hover .g-face-name { text-decoration: underline; }
 .history-open .history-count { grid-column: 2; color: var(--color-link); }
 .history-open[aria-pressed="true"] { font-weight: var(--type-body-strong-weight); }
 .run-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); scroll-margin-top: var(--space-6); }
-.run-head .btn { padding-inline: 0; }
+.run-head .btn { padding-left: 0; padding-right: 0; }
 .history-rows li + li { margin-top: var(--space-2); }
 
 /* The row: 64 px whatever it carries; a 48 px visual, the title, the sub line, the length, Play. */
@@ -2751,7 +2751,7 @@ span.sb-row-t { cursor: default; }
 .rd[data-numbers="true"] .rd-flow .rd-line { position: relative; padding-left: 3em; }
 .rd[data-numbers="true"] .rd-flow .rd-line::before { content: attr(data-n); position: absolute; left: 0; top: 0.15em; font-size: 0.75em; font-style: normal; font-weight: 400; color: var(--color-text-muted); font-variant-numeric: tabular-nums; user-select: none; }
 .rd-print { display: block; margin-top: var(--space-3); }
-.print-part { display: grid; gap: var(--space-1); margin-block: var(--space-3); }
+.print-part { display: grid; gap: var(--space-1); margin-top: var(--space-3); margin-bottom: var(--space-3); }
 .rr-go { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .rr-goline { width: 6em; }
 
