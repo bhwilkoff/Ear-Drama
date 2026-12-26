@@ -4,7 +4,8 @@ Two defects the owner reported on 2026-12-26, each as a spec a builder can work 
 here. Numbers marked *measured* are read off the owner's screenshot (2853 x 2007, so 951 x 669 pt at 3x) or the
 code at 1.3.28.
 
-**Status:** spec 1 needs no decision. Spec 2 waits for the owner's choice (A, B, or C, below).
+**Status:** spec 1 needs no decision. Spec 2 (Home) waits for the owner to
+pick a picture, A or B; its steps 1, 2, and 3 are plain defects and need no choice.
 
 ---
 
@@ -157,115 +158,185 @@ Not testable by an agent: folding by hand during a take. Say so in the report.
 
 ---
 
-## Spec 2: what you have started takes one row on Home
+## Spec 2: Home, designed whole
 
-Owner: *"The continue portion of my Home Screen has 9 items and it doesn't make sense to have to scroll past them for
-the real content."*
+**Owner, 2026-12-26:** *"You should be using a design skill to design the Home Screen. You should always be able to get
+to what you have listened to previously within your play history, but at most you should surface only one or two on the
+Home Screen."* And: *"it doesn't make sense to have to scroll past them for the real content."*
 
-### Today
+**The pictures** (not in the repository): `/private/tmp/claude-501/s/852872811300/scratchpad/home-design.html`. Two
+directions, each with nine half-heard episodes, and first run. **Build after the owner has picked one.** This spec is A.
 
-| Platform | Resume | Continue |
+- **A. The broadcast leads (recommended).** On the air is the hero. One **Resume** row sits under it. Your history never
+  moves anything. It keeps WEB-DESIGN §4.2r rule 1: *"One lead object. On the air (item 2) is the hero."*
+- **B. Your place leads.** The half-heard episode is the hero, and On the air is a rail of station cards. For: the
+  likeliest press is the biggest. Against: it opens on what you already know, and it breaks rule 1. See "If B".
+
+### What is wrong today, and why
+
+| Seen on 1.3.28 | Cause (read in the code; only the marked ones were also seen on a frame) |
+|---|---|
+| Nine rows of old listening before the shelves | `continuingRows` (Apple), `contBox` (web), `cont-h` (Android) *(seen)* |
+| Apple TV: hero board stops at the words, Resume sliced, cards cut at the right and bottom, Library too | `ContentView_tvOS.swift` ~77, `root().clipped()`: it clips to the safe area, so everything meant to leave the safe area is cut. Added in `cbca3df3` to keep scrolled chips from sliding under the now-playing pill |
+| Google TV: rows cut at an unseen line | `AppRoot.kt` ~332 pads the whole app by the safe area (48/27 dp), so lists scroll inside a box smaller than the screen |
+| iPhone and Apple TV: "FN" where the web has First Nighter's photo | `HomeOnAir.swift` ~80 and `ContentView_tvOS.swift` ~250 look the show up in `.task(id: episode.id)`. Home draws from its disk copy before the catalog opens, the lookup returns nothing, and it never runs again because the id lacks `catalog.loadKey`. The genre color is lost the same way (gray board, *seen*) |
+| "Resume" under First Nighter reads as resuming First Nighter | The TV hero holds the button for a different show |
+| iPhone: three left margins (16, 31, 36), rails stop 16 pt short of the glass | Home is an inset-grouped `List` |
+| A small square picture alone on a slab | `ItemLead.heroSide` draws a centered square |
+| History is not a full history | Apple and Android list **finished** episodes only (Android stops at 100). Apple TV has none. Only the web lists everything played |
+
+### Home, top to bottom
+
+| # | Row | Phone | 700 wide or more | TV |
+|---|---|---|---|---|
+| 1 | **On the air**, the hero | Picture the board's full width, words, Listen Live, All Stations | Picture left, words right | Board to the glass, words at the margin, picture right |
+| 2 | **Resume**, only when something is half heard | 1 episode, **History** at the heading's right | 2, side by side | 2 cards, then **History** |
+| 3 | The dial (genre stations) | Genre names only | Name and show, 2 lines | Names; the show under the focused one |
+| 4 | **Start a show** | Chips, then tiles | same | same |
+| 5 | **Today's scene** | One heading, 2 speeches, the play, its buttons | §4.2r's 60% board | as today |
+| 6 | **This day in radio**, titled by its date | Tiles, then the year strip | same | same |
+| 7 | **Most heard voices** | Faces | same | same |
+| 8 | **Made here** | Its present rule, which moves it up when there are enough | same | as today |
+
+- **Gone:** the Continue section, the By length row, and Resume in the TV hero.
+- **By length joins Start a show's chips:** Most downloaded, Under 15 min, About 30 min, An hour, then the genres. One
+  chip is chosen at a time. `?length=` still opens with that chip chosen, and `?start=` still works.
+- **Nothing on the air:** the hero is absent on phones and the web and Resume leads, then Start a show. On a TV the hero
+  shows this day in radio's first show with **Play**.
+- **Surprise** stays in the title bar on phones, the web, and the Mac, and stays a hero button on TVs.
+- Decision 089 holds, *"never add a button on Home that only opens a tab"*: History opens a page, not a tab.
+- Red stays for recording (Decision 064). The on-air dot is the board's own ink.
+
+### The Resume rule (replaces WEB-DESIGN §4.2 items 3 and 3b)
+
+> **3. What you have started is one row, under the hero.** **Resume** shows the most recently heard episode that is half
+> heard (30 seconds in or more, more than 45 seconds from the end, not finished): one where the page is under 700 wide,
+> two from 700 and on every TV, from two different shows. It never wraps, scrolls, or grows. **History** stands at its
+> heading's right; on Apple TV it is the row's last card. With nothing half heard the row is absent. Home has no
+> Continue section.
+
+One item: picture (76 on a phone), show, episode on up to two lines, a progress line with "57 min left", and Play (44 or
+more). The row plays. On a phone the title opens the episode; on a TV, holding Select offers Open Episode and Remove
+from History. With one item at 700 or more it keeps one column's width.
+
+**The word:** the row plays from where you stopped, so its name is Resume. "Continue" stays only in the car and on the
+watch (iOS-DESIGN R17).
+
+### History (every platform)
+
+> **History lists every episode you have played, newest first, with no limit.** A half-heard one shows its progress line
+> and the time left; a finished one says **Played**. A press plays: from where you stopped, or from the start. It is one
+> press from Home (beside Resume) and one from Library, whose count counts every row.
+
+With nothing half heard, Home has no Resume row, and Library is the way in. The empty page says "Nothing played yet".
+
+### Sizes
+
+- **Phone hero** (`ItemLead.heroSide` becomes a height): full board width, height `min(width * 2/3, max(120,
+  screenHeight - 605))`, cropped toward the published face box. 390 x 844 gives 358 x 239, with hero, Resume, and dial
+  above the tab bar. The height is the same with no history, so Resume never moves the hero. A show with no picture draws
+  its label disc whole, with no box around it.
+- **One left margin:** 16 on phones for the title, hero, headings, and rails. Rails run to the glass on the right.
+- **iPhone title:** `.toolbarTitleDisplayMode(.inlineLarge)`, which shares a line with Surprise.
+- **Apple TV, 1920 x 1080:** board 0 to 624 and to all three edges; words and picture at the 80 margin (§3.0); picture 460
+  tall; Resume cards 640 x 236, gap 40; History card 360 x 236. The first screen is the hero and one row, whole, and at
+  least the screen's height, so the next row starts below the glass.
+- **Google TV, 960 x 540 dp:** hero 244 dp tall with a 208 dp picture; cards 376 x 142 dp, gap 16; History at the
+  heading's right. No title bar on Home. The dial scrolls to the glass.
+
+### TV focus
+
+| From | Press | To |
 |---|---|---|
-| iPhone, iPad, Mac | One card, first | Up to 9 more rows, stacked (`prefix(10)`), no way to the full list |
-| Web | One card, first | Up to 10 more rows, stacked |
-| Android | One card, first | 3 rows, then "All N", which opens Library's front page. N stops at 20, the query's limit |
-| Apple TV | A button in the hero | One sideways shelf, which repeats the resumed episode |
+| Open, something half heard | | First Resume card; Select plays |
+| Open, nothing half heard | | Listen Live |
+| First Resume card | Up | Listen Live |
+| | Right, Right | Second card, History |
+| | Down | The dial |
+| | Left | The sidebar (Apple TV) or the rail (Google TV) |
+| History, episode, or player | Back | The card it was opened from |
 
-Rules it breaks: WEB-DESIGN §4.2r, *"One lead object. On the air (item 2) is the hero"*, and Decision 081's owner words:
-the home screen *"still reads like a long list of items that feel unrelated."* Library already holds the full list, **Up
-next**, on every platform (Decisions 087 and 101).
+tvOS: `.defaultFocus` and one claim guard, `.focusSection()` on the hero's buttons and on each row. Google TV: History
+is at the heading's right, so Up or Right from the second card reaches it, Up again reaches the hero's buttons, and
+Down returns to the second card; set these with `focusProperties`.
 
-### The choice (the owner's)
+### Build
 
-| | On Home | For | Against |
-|---|---|---|---|
-| **A. One row (recommended)** | Phone: the Resume card, and **All 9** beside its heading. Wide: the same one row holds two or three cards side by side. No Continue section | The real content always starts in the same place, whether you have 1 started or 50 | On a phone, the second episode you started is two taps away, not one |
-| **B. One card and one rail** | Resume, then a sideways rail of up to 6 small cards, with All 9 | Several started episodes in reach with one swipe | A second personal row, and one more rail on a page of rails |
-| **C. Three rows** | Resume, then 3 rows, then All 9 (Android today) | Least change | Still four rows of old listening before the shelves |
+Every step also loads `app-method:mobile-first-density-design` and `app-platforms:cross-platform-parity-discipline`.
+Steps 1, 2, and 3 are defects: build them now, whichever direction is chosen. `fix/cutoffs` may hold part of step 1; read
+it first.
 
-Why A: the owner's complaint is height, and A is the only choice whose height never grows. The question to ask: *"How
-much of what you've started should Home show?"* with A first.
-
-### The rule, if A
-
-Replace WEB-DESIGN §4.2 items 3 and 3b, and point to it from the four other design docs:
-
-> **3. What you have started takes one row.** Home's first row is **Resume**: the most recently heard episode that is
-> half heard (30 seconds in, more than 45 seconds from the end, not finished). Where the page is 700 wide or more the
-> row holds two, from 1320 three, the next most recent after it. It never wraps to a second row and never scrolls
-> sideways, except on Apple TV. When Up next holds more than the row shows, **All N** stands at the right of the
-> heading and opens Up next, where N is the number of episodes that page lists. With nothing half heard the row is
-> absent. Home has no Continue section.
-
-| Width | Cards | Where |
-|---|---|---|
-| Under 700 | 1 | Phones, the folded Duo, the Duo in portrait, narrow windows |
-| 700 to 1319 | 2 | The Duo open in landscape, iPads, Android tablets and wide foldables, Android TV (960 dp), the web |
-| 1320 or more | 3 | Wide Mac windows, wide browser windows, a large iPad when its page is that wide |
-| Apple TV | 6 | Its idiom is the sideways shelf: Resume stays a hero button that takes first focus; one shelf under the hero, **Continue**, holds the next 6 and skips the resumed one; its last card is **All N**, which opens Library |
-
-With fewer half-heard episodes than columns, the cards share the width equally; one alone spans it, as today. Every
-card keeps Resume's grammar: window, show, episode and time left, a progress line, and Play. The press is unchanged on
-each platform.
-
-### Build, if A
-
-Skills: `app-method:mobile-first-density-design`, `app-method:native-platform-first`,
-`app-platforms:cross-platform-parity-discipline`; then per platform `app-platforms:web-platform-patterns`,
-`app-platforms:ios-production-gotchas`, `app-platforms:macos-platform-patterns`, `app-tv:tvos-platform-patterns`,
-`app-platforms:android-production-gotchas`, and `app-tv:androidtv-compose-focus`.
-
-1. **Shared cases: `catalog/tests/golden/home_started.json` (new).** Each case has `started` (id, position, length,
-   finished; most recent first), `upNextTotal`, and `width`, then the answers `cards` (ids) and `all` (N or null).
-   Cases: nothing; one; nine at 390, 867, and 1440; one at 1440; the newest finished; the newest under 30 seconds;
-   one inside the last 45 seconds; one started with five queued (All 6); two started, two in Up next, at 867 (no All).
-2. **One function per stack, each run over that file.** `HomeStarted.row` in `apple/Core/Player/HomeStarted.swift`,
-   using `ResumeCard.card` for each episode; `API.homeStarted` in `js/api.js`, using `resumeCard`'s test; and
-   `HomeResume.row` in Kotlin. Android's half-heard rule becomes 30 seconds and 45 seconds: it now accepts any position
-   over zero.
-3. **Web, `js/app.js` `renderListen`.** Remove `contBox`. `resumeSection` takes the cards; its heading uses `block-head`
-   with the link `All N` to `?view=library&side=listen&list=upnext`; N is `upNextList(0).total`. The row is a grid of
-   one, two, or three equal columns by the page's own width (a container query in `css/styles.css`). `homeOrder` is
-   seeded with every card's show, not only the first.
-4. **iPhone, iPad, Mac: `HomeResume.swift`, `ListScreens.swift`.** Remove `continuingRows`. The section draws the cards in
-   one row by the page's measured width, never the size class. `SectionHead`'s trailing button (on the Mac, `PageRows`'
-   heading) is `All N`, which runs `store.push(LibraryRoute.upNext)`; that route is already registered in every tab. N
-   is `LibraryModel.upNext(started:queued:).count` over rows the catalog holds, and is not drawn until it is known.
-   `HomeSnapshot` keeps its ten rows and needs no new field.
-5. **Apple TV: `ContentView_tvOS.swift` `continueShelf`.** Skip `resumeCard`'s episode, cap at 6, then the All N card
-   when more remain, running `app.selectResettingPrevious(.library)`. First focus does not change (§2.1a, §4.1h).
-6. **Android and Android TV: `ListenScreen.kt`.** Remove the `cont-h` and row items and `HOME_CONTINUE`. The resume item
-   draws one row of cards. All N navigates to `Route.LibraryList("upnext")`, not the Library tab. Count without the
-   20-row limit. Move `resumeFocus` to the first card and `returnTo` / `returnFocus` to the card that was opened.
-   In `QueueUi.kt`, "Remove from Continue" and "Removed from Continue" become "Remove from Up next" and "Removed from
-   Up next" (Decision 101's word), because no heading says Continue now.
-7. **Docs.** WEB-DESIGN §4.2 items 2, 3, 3b and §4.2r rule 1; iOS-DESIGN §4.1 and §4.1r; macOS-DESIGN §3.1 and §4.0;
-   ANDROID-DESIGN §4.1 and F19; tvOS-DESIGN §4.1; each with its *Replaced* line. PARITY's Home rows. A decision quoting
-   the owner. Android Auto, CarPlay, and the watch keep **Continue** (R17): that is a car tab, not Home.
-
-**If B:** keep step 1 with one card at every width, and add a rail under On the air: the next 6, in the show tile's
-window size, All N on its heading. **If C:** Android's layout everywhere, with All N opening Up next, at most 3 rows on
-a phone and one row of 3 from 700.
+1. **Apple TV and Google TV: nothing cut.** Skills: `app-tv:tvos-platform-patterns`, `app-tv:ten-foot-detail-design`,
+   `app-tv:androidtv-compose-focus`.
+   - `ContentView_tvOS.swift`: remove `.clipped()`. Only while the now-playing pill shows, mask the top edge alone:
+     `.mask { Rectangle().padding(.horizontal, -200).padding(.bottom, -200) }`. Shelves keep `.scrollClipDisabled()`.
+   - `AppRoot.kt`: the root keeps the background and stops padding on a TV. The rail takes the safe area at its start,
+     top, and bottom; each screen's list takes 27 dp top and bottom and 48 dp at the end as `contentPadding`. This
+     touches **every** TV screen: change the shared scaffold, then read every TV frame.
+   - `Grammar.kt` `PictureWindow`: draw the title block until the picture has loaded (Google TV showed empty gray tiles).
+2. **Apple: the hero's show.** Skill: `swiftui-skills:swiftui-patterns`. In both files the task id becomes
+   `"\(episodeID)#\(catalog.loadKey)"`, and a found show is never replaced by nil. Put the choice in one function in
+   `apple/Core/Catalog/HomeShows.swift`, `heroShow(found:previous:)`, so it can be tested without a screen.
+3. **History, whole.** Skill: `app-data:catalog-experience-design`.
+   - Apple: `LibraryPlaces.swift` `HistoryScreen` and the count in `ListScreens.swift` ~1625 use every entry by
+     `updatedAt`, not `finished`.
+   - Android: `UserStore` gains `history(limit, offset)` and `historyCount()`; `LibraryListScreen`, `LibraryScreen.kt`
+     ~210 use them, 50 at a time. Empty text "Nothing played yet".
+   - Apple TV: new `HistoryScreen_tvOS`, a grid of two 860 x 236 wide cards at the 80 margin, held Select for Remove
+     from History, and **Clear History** last, which asks with Cancel focused. After a removal focus goes to the
+     neighbor. Library gains a **History** line with its count.
+   - Web: already whole; add "Played" and the time left if a row lacks them.
+4. **Shared cases:** `catalog/tests/golden/home_started.json` (new). Each case: `started` (id, show, position, length,
+   finished; newest first), `width`, `tv`, and the answer `cards`. Cases: none; one; nine at 390, 867, 1440, and TV; the
+   two newest from one show (the second card skips to the next show); newest finished; newest at 29 seconds; one 44
+   seconds from the end. One function each: `HomeStarted.row` (`apple/Core/Player/HomeStarted.swift`), `API.homeStarted`
+   (`js/api.js`), `HomeResume.row` (Kotlin, which now accepts any position over zero).
+5. **Web:** `js/app.js` `renderListen`, `css/styles.css`. Skill: `app-platforms:web-platform-patterns`. Order: liveBox,
+   resumeBox, dial, startBox, sceneBox, dayBox, voicesBox, madeBox. Remove `contBox` and `lengthBox`. Two columns by a
+   container query at 700. History links to the Library's history list. Seed `homeOrder` with the shows the row holds.
+   On a phone the dial drops its second line (it reads "First Nighte…" today).
+6. **iPhone, iPad, Mac:** `ListScreens.swift` `ListenScreen`, `HomeResume.swift`, `HomeOnAir.swift`, `PageParts.swift`.
+   Skills: `app-platforms:ios-production-gotchas`, `app-platforms:macos-platform-patterns`,
+   `swiftui-skills:swiftui-layout-components`. Home becomes a `WidePage` on every Apple platform with a 16 margin on a
+   phone; rails use `.contentMargins(.horizontal, 16, for: .scrollContent)`. Columns come from the measured width, never
+   the size class. Tiles in a rail share one height. History pushes `LibraryRoute.history`, which exists.
+7. **Apple TV Home:** `ContentView_tvOS.swift`, `TenFoot_tvOS.swift`. Skills: as step 1, and
+   `swiftui-skills:focus-engine`. Replace `continueShelf` with the Resume row; take Resume out of the hero;
+   `landingTarget` becomes the first card.
+8. **Android and Android TV:** `ListenScreen.kt`, `HomeResume.kt`. Skills: `app-platforms:android-production-gotchas`,
+   `app-tv:androidtv-compose-focus`. Order as the table; remove `cont-h`, its rows, and `HOME_CONTINUE`; the row keeps
+   `resumeFocus`, `returnTo`, and `returnFocus`. The focus ring goes around the whole card (F10). In `QueueUi.kt`,
+   "Remove from Continue" becomes "Remove from Up next" (Decision 101's word); its own "Remove from History" stays.
+9. **Docs, same change.** WEB-DESIGN §4.2 items 2, 3, 3b, 6 and §4.2r rule 1's first-screen square and order; iOS-DESIGN
+   §4.1, §4.1r, and "First screen and portraits"; macOS-DESIGN §3.1; tvOS-DESIGN §4.1, §4.1h, §4.6 ("no History") and
+   ~666 ("no Played section"); ANDROID-DESIGN §4.1, §9.2a, §9.2c, and ~1649. Each keeps a *Replaced* line. PARITY's Home and
+   History rows. One decision quoting the owner; it amends 087 item 5 (*"Home's Continue is unchanged"*) and 089's order.
 
 ### The checks that would fail
 
-1. **The shared cases,** in `js/api.test.js`, `apple/Tests/HomeStartedTests.swift`, and `HomeResumeTest.kt`. *Seen red:*
-   change the cap to 10, or drop the 30-second floor.
-2. **Web, `tools/web_fit_home.py`.** Seed nine started episodes at 375, 867, and 1440 px. Fail if the row is taller than
-   one card, if the hero's top moves by more than 2 px between one started and nine started, if any "Continue" heading
-   is on Home, or if `All 9` does not open a page listing nine. *Seen red:* on 1.3.28, which stacks eight more rows.
-   This is the check for the owner's complaint. The current "Continue does not repeat it" control is replaced by "no
-   episode twice in the row".
-3. **Android, `HomeRenderTest`.** The same nine at 390 dp and 1000 dp: the On air item directly follows the Resume row.
-   *Seen red:* on 1.3.28.
-4. **Apple, `HomeStartedUITests`,** on the iPad and iPhone 12. It needs a DEBUG door, `APP_STARTED_COUNT=9`, which draws
-   nine in-progress entries in memory only and writes nothing: a door that wrote would erase the owner's lists, which
-   has happened. Assert one `home-resume` on the iPhone and two on the iPad, on one line, and that `All 9` opens Up
-   next. *Seen red:* on 1.3.28 plus the door.
-5. **Apple TV.** Focus lands on Resume within 2 seconds, one Down reaches the shelf, and the resumed episode is not in
-   it. Read the frame.
-6. **Frames, read by a person:** iPhone 12, open Duo, iPad, Mac, Pixel, Google TV, Apple TV, and the web at 375 and
-   1440, light and dark, with nine started.
+Each is run once against 1.3.28's behavior and seen red before it counts.
+
+| # | Check | Red when |
+|---|---|---|
+| 1 | The golden cases, in `js/api.test.js`, `apple/Tests/HomeStartedTests.swift`, and `HomeResumeTest.kt` | The cap is 3, the 30-second floor is dropped, or two cards share a show |
+| 2 | `tools/web_fit_home.py`, 0, 1, and 9 half heard, at 375, 867, and 1440 | The hero's top or height moves over 2 px between them; the row is taller than one item; a "Continue" or "By length" heading is on Home; the hero is not first; History does not open nine rows; a rail stops short of the page's edge at 375; a station's name is cut |
+| 3 | `apple/Tests/HomeHeroShowTests.swift` | `heroShow` with nothing found, then First Nighter found, does not end with First Nighter; or a later empty lookup drops it |
+| 4 | History, on each stack: one half-heard, one finished, and 101 more | Either is missing, the order is wrong, or fewer than 103 are listed |
+| 5 | Android `HomeRenderTest`, nine, at 390 dp, 1000 dp, and TV | The item after On the air is not Resume, or the one after Resume is not the dial |
+| 6 | Apple UI test on the iPhone 12 and iPad, with a DEBUG door `APP_STARTED_COUNT=9` | Not one Resume item on the phone or two on the iPad; Resume's bottom is under the tab bar; the title, hero, and headings differ in left edge by over 1 pt |
+| 7 | TV focus, Apple TV and Google TV, 9 and 0 half heard | Any row of the focus table lands elsewhere, or first focus takes over 2 seconds |
+| 8 | TV edges, a frame each of Home, Search, Library, Stations, and History, at rest and three presses down | A person reading the four edges finds a letter, control, or card cut anywhere but the glass |
+
+- **The door in check 6 is in memory only.** It reads nothing from the owner's history and writes nothing: a door that
+  wrote has erased their lists before.
+- **Frames read by a person before merging:** iPhone 12, open Duo, iPad, Mac, Pixel, Google TV, Apple TV, and the web at
+  375 and 1440; light and dark; nine and none. Put each beside its picture above.
+
+### If B
+
+Steps 1 to 4 and 9 stand. The hero takes the first Resume item (two boards side by side from 700) with **Resume** and
+**History** on it; the dial becomes **On the air**, a rail of station cards with All Stations. With nothing half heard, Home is
+A's. Decision 081 rule 1 must be replaced first. TV first focus is the hero's Resume.
 
 ---
 
@@ -283,3 +354,44 @@ a phone and one row of 3 from 700.
 
 None of these needs the owner. Items 1, 3, 4, 5, and 6 go in the same Apple change as spec 1; check Android and the web
 for 1, 3, and 5.
+
+## Seen in the captures (1.3.28)
+
+- **Apple TV Home** (`atv/home-continue`): the Continue cards are clipped along the bottom ("57 min left" cut
+  through, empty space below), and the third card is cut mid-title at the right edge. Owner saw it, 2026-12-26.
+- **Apple TV Home**: Resume sits under the live broadcast's title, so it reads as resuming that show.
+- Audit rule for every frame: read all four edges for cut text and controls before judging anything else.
+- **Apple TV Home hero, serious** (owner, 2026-12-26): no inner margin. The words start on the panel's left edge,
+  Resume's left end is sliced flat, and the dial sits flush on the right edge. Fix in 1.3.29 with the cut cards.
+  Cause, read in the code and not yet run on a device: `root().clipped()` in `ContentView_tvOS.swift` ~77 (spec 2,
+  step 1). It explains the hero, the sliced Resume, the cards, and F4.
+
+## Findings from the 2026-12-26 frames (1.3.28)
+
+Read by the main session: atv, gtv, iphone, pixel, web. Not yet seen: iPad, Duo, Mac, class board, Android studio.
+
+### Broken (fix in 1.3.29)
+- F1 Google TV search says "The catalog could not be read" (`gtv/search-typed`, debug build, after a launch
+  door into search). Reproduce first.
+- F2 Google TV Now Playing opens scrolled: the art and episode title are off screen; "Up next" is an empty column.
+- F3 Web Now Playing: the Speed, Sleep, Levels, Together row is cut off at the bottom (375 and 1440).
+- F4 Apple TV clips content in a band above the bottom edge on Home, Search, Plays, Library, and Stations
+  (one cause, likely); Home's hero has no inner margin and slices Resume.
+- F5 iPhone first screens hide the primary button under the tab bar: series Play and Follow, episode Play,
+  Record's Try a Line, the play page's lower row. Heads are too tall (art fills the screen).
+
+### Wrong or confusing
+- F6 Home (owner): surface one or two started items; design the whole screen (spec 2).
+- F7 Studio on the open Duo (owner; spec 1, building).
+- F8 iPhone and Apple TV draw an "FN" placeholder for First Nighter where web and Android have its photo.
+  Cause and fix: spec 2, step 2.
+- F9 Titles truncate: iPhone Now Playing and episode bar, Apple TV Now Playing.
+- F10 Google TV Home: Resume's Play sits outside its focus ring, and the ring cuts through the word "Resume".
+- F11 Android Resume card shows upload-style text ("Guest - James Wallace, Leon Henderson"); iPhone's
+  "Resume" heading is indented past the page title.
+
+### Polish
+- F12 Web play page: Record this, Read, Print, Read together are three button styles.
+- F13 Web parts: Sound and Stage directions both get an "S" initial avatar.
+- F14 Google TV episode facts end in a stray separator ("57 min ·").
+- F15 Web studio panel: Record looks disabled before the microphone check.
