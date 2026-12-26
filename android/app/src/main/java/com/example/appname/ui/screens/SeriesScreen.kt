@@ -297,7 +297,7 @@ private fun BroadcastHistory(runs: List<BroadcastRun>, opens: List<List<EpisodeR
 /** The head of a narrowed list: the run's words, how many, and the way back (§4.3h). */
 @Composable
 private fun RunHead(run: BroadcastRun, count: Int, onAll: () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.S4.dp)) {
+    Column(Modifier.fillMaxWidth().padding(start = Spacing.S4.dp, end = Spacing.S4.dp, top = Spacing.S6.dp)) {
         Text(runLine(run), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(episodeCount(count), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
