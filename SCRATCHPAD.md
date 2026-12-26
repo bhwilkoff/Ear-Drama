@@ -111,6 +111,17 @@ the entry retire when circumstances change).
 
 ## Session log
 
+### 2026-12-26: the research bible's loop, then a device pass
+
+- **Found:** the bible (docs/progress/BIBLE-LOOP.md tracks it) was built faster than it was tried on devices;
+  the owner asked why it was not being tested.
+- **Done:** 1.3.25 to 1.3.28 on main. Worker deployed (crowd voices), catalog published (history rows open).
+  Fixed from the device pass: Home's actions above the tab bar, portraits, repeat recordings, the print menu,
+  the seat cards' two pages, the run heading, and a TV series page that opened past its head.
+- **Left:** the iPhone 12 is covered by a Screen Time limit (the owner's to lift). Not seen on a device: Add a
+  voice, Everyone in a reading, captions on Apple TV, iPad, Mac, the Sound seat. A TV's cold start reaches the
+  series page in about 5 s, over the 2 s rule.
+
 ### 2026-11-30 — Workers deploy with the Keychain's Cloudflare token
 
 Found wrangler's login expired. Added `tools/cf.sh`, which hands wrangler the owner's shared Cloudflare API token from the Keychain (`cloudflare:CLOUDFLARE_API_TOKEN`); checked with `tools/cf.sh wrangler whoami` (signed in, read-only, nothing deployed). Deploy with `tools/cf.sh wrangler deploy`. Why and how: DECISIONS 095. Left: nothing for the owner to do.
