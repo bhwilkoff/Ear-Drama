@@ -1935,8 +1935,9 @@ private struct ReaderSearch: View {
         // `.searchable` draws its field in the window's toolbar, and a popover has none: the popover held an
         // empty list and nowhere to type (parity audit, 2026-12-03). The field is the popover's own.
         VStack(spacing: 0) {
-            TextField("Search the script", text: $query, prompt: fieldPrompt("Search the script"))
-                .pageField(focused: $fieldFocused)
+            TextField("Search the script", text: $query)
+                .textFieldStyle(.roundedBorder)
+                .focused($fieldFocused)
                 .padding(Spacing.s3)
             results(found)
         }

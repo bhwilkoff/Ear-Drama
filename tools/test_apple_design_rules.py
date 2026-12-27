@@ -92,10 +92,12 @@ SYSTEM_DRAWS = {
 
 
 # Fields still in the system's rounded border, by file and how many: each screen needs a signed-in class or a live room,
-# which no launch door or fixture can show, so it is not changed until it can be pictured.
+# or is a Mac popover that an app opened in the background does not present, so it is not changed until it can be
+# pictured.
 UNPICTURED = {
     "ClassPrivacyViews.swift": 1,  # Publish: Credit name
     "ReadRoomReader.swift": 1,     # a leader's note on a take
+    "ScriptReader.swift": 1,       # the Mac reader's search popover
     "SeatPinStep.swift": 1,        # the seat card PIN
 }
 
