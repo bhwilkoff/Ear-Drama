@@ -73,8 +73,9 @@ struct ContentView_tvOS: View {
         NavigationStack(path: store.path(for: tab)) {
             VStack(spacing: 0) {
                 OfflineLine()
-                NowPlayingEntry_tvOS()
-                root().modifier(ClipUnderHeader_tvOS())
+                // Home's row rides in its hero's top clearance, so the board reaches the top of the screen.
+                if tab != .home { NowPlayingEntry_tvOS() }
+                root().modifier(ClipUnderHeader_tvOS(rowAbove: tab != .home))
             }
                 .routeDestinations_tvOS()
         }
@@ -85,11 +86,13 @@ struct ContentView_tvOS: View {
 /// is nothing to slide under, and the page is never cut anywhere else: a root that clipped to its safe area sliced
 /// every shelf 60 pt above the bottom edge and the focused button at the margin (audit F4, 2026-12-26).
 private struct ClipUnderHeader_tvOS: ViewModifier {
+    /// The Now Playing row stands over this page (every tab but Home).
+    let rowAbove: Bool
     @Environment(AudioPlayer.self) private var player
     @Environment(CatalogStore.self) private var catalog
 
     func body(content: Content) -> some View {
-        content.clipShape(OpenBelow(headed: player.item != nil || !catalog.isOnline))
+        content.clipShape(OpenBelow(headed: (rowAbove && player.item != nil) || !catalog.isOnline))
     }
 
     private nonisolated struct OpenBelow: Shape {
@@ -241,7 +244,7 @@ private struct ListenScreen_tvOS: View {
                         let rows = rows
                         // The first screen is the hero and one row, whole: what follows starts below the glass.
                         VStack(alignment: .leading, spacing: resume.isEmpty ? TV.rowGap : Spacing.s6) {
-                            hero
+                            hero.overlay(alignment: .topTrailing) { NowPlayingEntry_tvOS() }
                             if resume.isEmpty { dial } else { resumeShelf }
                         }
                         .frame(minHeight: 1020, alignment: .top)
@@ -330,8 +333,7 @@ private struct ListenScreen_tvOS: View {
                    subtitle: HomeShows.heroTitle(on.episode.title, id: on.episode.id),
                    facts: [on.minutesInText(now)],
                    genre: onAirSeries?.genre, art: onAirSeries?.windowArt, pictureName: on.episode.series,
-                   // With an episode loaded the Now Playing row heads Home (§5.4) and takes the clearance's place.
-                   years: onAirSeries?.yearCounts, clearance: player.item == nil ? TV.rootClearance : 0, label: label,
+                   years: onAirSeries?.yearCounts, clearance: TV.rootClearance, label: label,
                    pictureHeight: resume.isEmpty ? TV.heroPicture : TV.heroPictureOverShelf,
                    bottom: resume.isEmpty ? 56 : Spacing.s6) {
                 if catalog.isOnline {
