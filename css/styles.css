@@ -2188,12 +2188,16 @@ body.reading #main-content { overflow: hidden; }
 .record-acts { display: flex; align-items: center; margin-left: auto; margin-right: calc(-1 * var(--space-2)); }
 .record-acts .btn { min-width: 44px; min-height: 44px; padding: 0 var(--space-2); white-space: nowrap; }
 .record-acts [hidden], html.tv .record-acts { display: none; }
-/* On a phone the three stand in words on their own line: a lone plus did not say what it adds. */
 .record-acts[hidden] { display: none; }
 /* A row of Yours ends in a mark that says it opens. */
 #record-body [aria-labelledby="yours-h"] .play-row { position: relative; padding-right: var(--space-6); }
 #record-body [aria-labelledby="yours-h"] .play-row::after { content: "\203A"; position: absolute; right: var(--space-1); top: 50%; transform: translateY(-50%); color: var(--color-text-muted); pointer-events: none; }
-@media (max-width: 719px) { .record-acts { width: 100%; flex-wrap: wrap; margin-left: calc(-1 * var(--space-2)); } }
+/* On a phone Join and Make a class stand beside the title, one above the other when both do not fit. Add a script,
+   under Today's Scene, has its own line in words: a lone plus did not say what it adds. */
+@media (max-width: 719px) {
+  .home-head .record-acts { flex: 1 1 0; min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
+  #record-body .record-acts { width: 100%; margin-left: calc(-1 * var(--space-2)); }
+}
 .join-kinds { margin: 0 0 var(--space-4); }
 .join-kinds > div + div { margin-top: var(--space-3); }
 .join-kinds dd { margin: 0; color: var(--color-text-muted); }

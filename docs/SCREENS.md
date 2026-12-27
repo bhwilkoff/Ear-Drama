@@ -10,7 +10,7 @@ Files: apple/Shared/RecordScreen.swift, apple/Shared/TodaysScene.swift, apple/Sh
 From: Record
 For: choose a play or a scene and record it, or go on with one already started
 
-Order on a phone: Yours, Classes, Today's Scene, then Your Scripts and Add a Script (rare, so never above the scene), then the plays.
+Order on a phone: Join With a Code and Make a Class beside the title, then Yours, Classes, Today's Scene, then Your Scripts and Add a Script (rare, so never above the scene), then the plays.
 
 | Element | Who | Came to | How often | Owner |
 | --- | --- | --- | --- | --- |

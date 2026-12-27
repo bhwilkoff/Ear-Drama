@@ -988,12 +988,12 @@ web app follows today.
   B, "Record tab"). The section for making an ear drama. Not on a TV.
   The heading carries, at its right, **Join with a code**, **Make a class** and **Add a
   script** (`?view=record&add=1`, §4.21), ghost buttons at least 44 by 44, all
-  three in words at every width, the last with the plus icon: under 720 px they
-  stand on their own line under the title and wrap (2026-12-26: a lone "+" did not
-  say "Add a script"; *replaced*: the icon alone under 720 px). A text file
-  dropped on the page opens Add a script. Top to bottom:
-  **Order (2026-12-27, docs/SCREENS.md):** under 720 px **Add a script** and Your scripts stand under Today's
-  Scene, not in the heading; at 720 px and over Add a script stays in the heading.
+  in words at every width, the last with the plus icon (2026-12-26: a lone "+" did not say "Add a
+  script"). A text file dropped on the page opens Add a script.
+  **Order (2026-12-27, docs/SCREENS.md):** under 720 px Join with a code and Make a class stand beside
+  the title, one above the other when both do not fit, never on a line above Today's Scene (both are
+  rare); **Add a script** and Your scripts stand under Today's Scene, not in the heading. At 720 px and
+  over all three are in the heading. Top to bottom:
   0. **Join with a code** (Decision 106; PLAYS-DESIGN §12.1 rule 2): a button in the heading, a link to
      `?read-room=` (accessible name "Join with a code for a reading or a class"), so the button and the
      address a share card names lead to one place. That page is headed "Join" and says, before it

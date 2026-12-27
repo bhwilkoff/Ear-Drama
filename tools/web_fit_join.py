@@ -297,6 +297,8 @@ def main():
             j = box['join']
             if not j or not j['w']: bad('Record has no Join with a code')
             else:
+                title = ev("document.getElementById('record-h').getBoundingClientRect().bottom")
+                if w < 720 and j['top'] >= title: bad('Join with a code has a line of its own above Today\'s Scene, not beside the title')
                 if j['text'] != 'Join with a code': bad(f'the button reads "{j["text"]}", not "Join with a code"')
                 if j['w'] < 44 or j['h'] < 44: bad(f'Join with a code is {j["w"]} x {j["h"]} px')
                 if j['top'] < 0 or j['bottom'] > h or j['right'] > w: bad('Join with a code is not on the first screen')
