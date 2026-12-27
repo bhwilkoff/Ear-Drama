@@ -93,7 +93,8 @@ For: give each sound cue in the script a sound
 | Leave Silent | the same person | have nothing at all at this moment | some visits | |
 | Listen From Here | the same person, after adding a sound | check how it fits with the voices | some visits | |
 | Mine, with Record a Sound and Bring a File | someone who makes or has their own sounds | use a noise they already have on this computer | some visits | |
-| Hide Names | someone who wants to choose by ear | choose by ear, not by what it is called | rarely | |
+| Hide Sound Names | someone who wants to choose by ear | choose by ear, not by what it is called | rarely | |
+| Download, beside each kind of sound | someone who will be somewhere with no connection | keep those sounds on this computer | rarely | |
 
 ## Class review and publishing
 
@@ -127,6 +128,6 @@ For: find an answer about the app, or how to reach a person
 | Element | Who | Came to | How often | Owner |
 | --- | --- | --- | --- | --- |
 | The support@eardrama.org address | someone with something broken | get help from a person | most visits | |
-| The answers, under a heading for where it works, listening, recording, and your account | someone with a question others have had | find out whether it runs on their TV | many visits | |
+| The answers, plain text to read with nothing to tap, under a heading for where it works, listening, recording, and your account | someone with a question others have had | find out whether it runs on their TV | many visits | |
 | The links to Security, Take-down requests, and For schools | someone with one of those three needs | have a recording they own come off the site | rarely | |
 | The links to eardrama.org and Google Play | someone who came here first | start using it on another device | rarely | |

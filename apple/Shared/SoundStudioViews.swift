@@ -545,7 +545,7 @@ struct SoundBoardView: View {
     @Bindable var sound: SoundStudio
     var full = false
     var close: (() -> Void)?
-    /// Hide names (bible B14): a view state of this board, off each time it opens, never stored or scored.
+    /// Hide Sound Names (bible B14): a view state of this board, off each time it opens, never stored or scored.
     @State private var hide = false
     @State private var shown: Set<String> = []
 
@@ -563,10 +563,7 @@ struct SoundBoardView: View {
                     .listRowSeparator(.hidden)
             }
             if !hide { inCueSection }
-            Section {
-                Toggle("Hide Names", isOn: $hide)
-                    .accessibilityIdentifier("sound-hide-names")
-            }
+            // The Mac's search field stands above Hide Sound Names, so the toggle stands on the names it hides.
             #if os(macOS)
             if !hide { Section {
                 TextField("Search sounds", text: $sound.query, prompt: fieldPrompt("Search sounds"))
@@ -574,6 +571,10 @@ struct SoundBoardView: View {
                     .accessibilityIdentifier("sound-search")
             } }
             #endif
+            Section {
+                Toggle("Hide Sound Names", isOn: $hide)
+                    .accessibilityIdentifier("sound-hide-names")
+            }
             librarySections
             mineSection
             partSection
