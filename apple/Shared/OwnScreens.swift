@@ -405,7 +405,7 @@ struct YourScriptsSection: View {
     var body: some View {
         let rows = plays.own.rows
         if !rows.isEmpty || addRow {
-            PageRows("Your Scripts") {
+            RecordRows(title: "Your Scripts") {
                 ForEach(rows) { OwnScriptLink(row: $0).pageRow() }
                 if addRow {
                     Button { app.push(PlayRoute.addScript) } label: {

@@ -228,6 +228,9 @@ struct TodaysSceneCard: View {
     /// Home's card (WEB-DESIGN §4.2r rule 6): the drama board holds only the opening, the words and buttons stand on the
     /// page ground, beside the board once the column is wide enough and under it on a phone.
     var wide = false
+    #if os(iOS)
+    @Environment(\.verticalSizeClass) private var heightClass
+    #endif
     @Environment(PlaysLibrary.self) private var plays
     @Environment(AppStore.self) private var app
     @Environment(AudioPlayer.self) private var player
@@ -350,10 +353,20 @@ struct TodaysSceneCard: View {
         }
     }
 
+    /// A sideways phone has no height for the page-title size above the buttons.
+    private var wordsTitle: Font {
+        #if os(iOS)
+        heightClass == .compact ? TypeRamp.sectionHeader : TypeRamp.pageTitle
+        #else
+        TypeRamp.pageTitle
+        #endif
+    }
+
     private var boardTwo: some View {
-        HStack(alignment: .center, spacing: Spacing.s6) {
+        // From the top, so Try a Line stands on a sideways phone's first screen (§4.1).
+        HStack(alignment: .top, spacing: Spacing.s6) {
             VStack(alignment: .leading, spacing: Spacing.s3) {
-                head(ink: ink, title: TypeRamp.pageTitle)
+                head(ink: ink, title: wordsTitle)
                 stackedButtons.environment(\.actionBoard, .some(PlayScript.boardGenre))
                 errorLine
             }

@@ -83,6 +83,11 @@ struct RecordScreen: View {
         .searchable(text: $query, prompt: "Titles, authors, characters, lines")
         #endif
         .toolbar {
+            #if os(iOS)
+            // A phone's bar holds two word buttons, which cut the scrolled title to "Rec...": no small title there.
+            // The large title and the tab bar still say Record.
+            if compact { ToolbarItem(placement: .principal) { Color.clear.frame(width: 0, height: 0).accessibilityHidden(true) } }
+            #endif
             #if os(macOS)
             // The Mac's facets are toolbar menus (macOS-DESIGN §3.1), so the page under them is the plays alone.
             if plays.state == .ready, !plays.rows.isEmpty, !searching {
@@ -167,6 +172,20 @@ extension RecordScreen {
     }
 }
 
+/// Rows under a heading in the page's own face, as Plays has (iOS-DESIGN §6.2); the Mac's sections set their own.
+struct RecordRows<Rows: View>: View {
+    let title: String
+    @ViewBuilder let rows: () -> Rows
+
+    var body: some View {
+        #if os(macOS)
+        PageRows(title) { rows() }
+        #else
+        PageSection { rows() } header: { SectionHead(title: title) { EmptyView() } }
+        #endif
+    }
+}
+
 /// The classes this person teaches. Absent when there are none: Make a Class is in the toolbar, and a student joins by
 /// the class code under Join With a Code, with no account.
 struct ClassDoorsSection: View {
@@ -175,7 +194,7 @@ struct ClassDoorsSection: View {
 
     var body: some View {
         if account.isSignedIn, shared.classes?.teaching.isEmpty == false || shared.classRefusal != nil {
-            PageRows("Classes") { ClassDoors().pageRow() }
+            RecordRows(title: "Classes") { ClassDoors().pageRow() }
         }
     }
 }
@@ -196,7 +215,7 @@ struct YoursSection: View {
     var body: some View {
         let rows = PlaysShare.libraryRows(plays.store, remote: account.isSignedIn ? shared.remote : [])
         if seated || !rows.isEmpty {
-            PageRows("Yours") {
+            RecordRows(title: "Yours") {
                 if seated {
                     PushLink(value: Route.parts) {
                         VStack(alignment: .leading, spacing: Spacing.s1) {

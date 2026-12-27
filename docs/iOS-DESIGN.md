@@ -812,7 +812,9 @@ device. Audit frames: `build/qa/duo-audit/` (local).
 - **§4.14 Record** (Decision 075; the web's §4.15 is the shared rule). The title
   **Order (2026-12-27, docs/SCREENS.md):** Your Scripts and Add a Script are rare, so on a phone they stand under
   Today's Scene, never above it.
-  is in Big Shoulders (§6.2). **Join With a Code** (§4.19b item 1) is in the bar,
+  is in Big Shoulders (§6.2), and so is every section heading on Record. **At compact width there is no small
+  title** when scrolled (2026-12-27): two word buttons left it cut to "Rec..."; the large title and the tab say Record.
+  **Join With a Code** (§4.19b item 1) is in the bar,
   leading; **Make a Class** and **Add a Script** are one toolbar group, both
   in words at regular width. **At compact width there is no lone plus**
   (2026-12-26: it did not say what it adds, and the bar does not fit a third

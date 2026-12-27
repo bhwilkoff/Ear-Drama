@@ -82,3 +82,38 @@ For: give each sound cue in the script a sound
 | Listen From Here | the same person, after adding a sound | hear the sound in its place | some visits | |
 | Mine, with Record a Sound and Bring a File | someone who makes or has their own sounds | keep a sound to use on any cue | some visits | |
 | Hide Names | someone who wants to choose by ear | play sounds without seeing what they are called | rarely | |
+
+## Class review and publishing
+
+Files: apple/Shared/ClassReviewViews.swift, apple/Shared/ClassPrivacyViews.swift
+For: a teacher answers each student's take, and publishes finished work of a class that is 13 and over
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| A take waiting, with its seat, part, play, and line, then Play, Approve, and Again | the teacher | hear a take and accept it or ask for another | most visits | |
+| Note chips and the note field | the teacher asking for another take | say what to change; the note goes with Again only | many visits | |
+| Approved by and Record | the teacher or school | record the school's approval for the class | rarely | |
+| Credit name, the two confirmations, I agree, and Publish Under My Name | the teacher of a 13-and-over class | publish a finished ear drama under their name | rarely | |
+
+## PIN step
+
+Files: apple/Shared/SeatPinStep.swift
+For: prove a seat card is yours before any class name or list is shown
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| PIN field | a student holding a seat card | type the PIN on the card | most visits | |
+| Join | the same student | take their seat | most visits | |
+| The line under the field | the same student, when it did not work | learn why, then type again | some visits | |
+
+## Support
+
+Files: support/index.html
+For: find an answer about the app, or how to reach a person
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| Where Ear Drama works | someone choosing a device | see which devices run it | some visits | |
+| Listening | a listener with a problem | find how playback works | most visits | |
+| Reading and recording a play, with classes | someone performing, or a teacher | find how to record, or how a class joins | many visits | |
+| Your account and your information | someone asking what is kept | see what is stored and how to delete it | rarely | |

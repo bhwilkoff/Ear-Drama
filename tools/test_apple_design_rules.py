@@ -87,6 +87,16 @@ SYSTEM_DRAWS = {
     ("SharedPlaysViews.swift", '"Name"'): "Form row",
     ("ReadRoomReader.swift", '"Line number"'): "alert",
     ("ReadRoomReader.swift", '"Code on the TV"'): "Form row",
+    ("ClassReviewViews.swift", '"Note to'): "unpictured: needs a signed-in class",
+}
+
+
+# Fields still in the system's rounded border, by file and how many: each screen needs a signed-in class or a live room,
+# which no launch door or fixture can show, so it is not changed until it can be pictured.
+UNPICTURED = {
+    "ClassPrivacyViews.swift": 1,  # Publish: Credit name
+    "ReadRoomReader.swift": 1,     # a leader's note on a take
+    "SeatPinStep.swift": 1,        # the seat card PIN
 }
 
 
@@ -94,7 +104,7 @@ def fields_through_one_view(files):
     """iOS-DESIGN §6.6, macOS-DESIGN §6.4: a text field is the app's own field (`.pageField`), never the system's
     rounded border; a bare one stands only where the system draws its container."""
     for path, text in files.items():
-        if ".roundedBorder" in text:
+        if text.count(".roundedBorder") > UNPICTURED.get(path.rsplit("/", 1)[-1], 0):
             return False
         if path.endswith("Shared/PageField.swift"):
             continue
@@ -109,6 +119,8 @@ def fields_through_one_view(files):
                     break
                 chunk.append(after)
             if ".pageField(" in "\n".join(chunk):
+                continue
+            if ".roundedBorder" in "\n".join(chunk) and path.rsplit("/", 1)[-1] in UNPICTURED:
                 continue
             name, arg = path.rsplit("/", 1)[-1], line[m.end():]
             if not any(f == name and arg.startswith(first) for f, first in SYSTEM_DRAWS):

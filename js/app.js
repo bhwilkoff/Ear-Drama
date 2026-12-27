@@ -1592,7 +1592,6 @@
   }
 
   function renderRecord(r) {
-    setTitle('Record');
     const body = $('record-body');
     const yoursList = el('div');
     const yours = el('section', { class: 'block', 'aria-labelledby': 'yours-h' },
@@ -1611,6 +1610,12 @@
     const madeBox = el('div');
     const classBox = el('div');
     const whole = r.p.get('yours') === 'all';
+    // The whole list is its own page: titled Yours, with nothing to start from in its head.
+    const name = whole ? 'Yours' : 'Record';
+    setTitle(name);
+    $('record-h').textContent = name;
+    document.querySelector('#view-record .record-acts').hidden = whole;
+    yours.firstChild.classList.toggle('sr-only', whole);
     body.replaceChildren(...(whole ? [yours] : [yours, classBox, todayBox, ownBox, addSlot, madeBox, playsBox]));
     const make = $('record-class');
     make.hidden = !API.plays.available();

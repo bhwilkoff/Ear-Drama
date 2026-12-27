@@ -1018,7 +1018,8 @@ web app follows today.
      **Two rows, then All N** (2026-12-26, design review S10 and Part 2; the shared rule for
      every app, iOS-DESIGN §4.14, ANDROID-DESIGN §4.9a): Record shows the two newest; with three
      or more, one row "All N" (N every row, Your parts not counted) opens the whole list at
-     `?view=record&yours=all`, headed "Yours". Your parts stays first and is extra.
+     `?view=record&yours=all`, headed "Yours", with no buttons in its head; a row ends in a mark that
+     it opens. Your parts stays first and is extra.
      **A row says how far it got** (PLAYS-DESIGN §2.14 rule 2): its title, then "Mr. Roberts,
      12 of 40 lines" for the speaking part of the newest take, "Recorded" when the play is
      whole, or "Shared", then the day. Deleting is never a button on every row (the apps: the

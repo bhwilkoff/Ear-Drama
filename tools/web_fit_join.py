@@ -474,6 +474,8 @@ def main():
             if ev("(() => { const a = document.querySelector('#record-body .yours-all'); if (!a) return false; a.click(); return true; })()"):
                 if wait(f"[...{rows}].filter((l) => !l.textContent.startsWith('Your parts')).length === 3 && !document.querySelector('#record-body .yours-all')", 'every row behind All 3', 10):
                     if ev('location.search') != '?view=record&yours=all': bad(f'All 3 went to {ev("location.search")}')
+                    head = ev("document.getElementById('record-h').textContent + '|' + [...document.querySelectorAll('#view-record .record-acts')].filter((a) => a.getClientRects().length).length")
+                    if head != 'Yours|0': bad(f'the whole list is headed "{head}", not "Yours" with no buttons')
                     shot('yours-all')
             errs = json.loads(ev('JSON.stringify(window.__errors)'))
             if errs: bad(f'page errors: {errs}')

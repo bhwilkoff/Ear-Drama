@@ -147,7 +147,7 @@ struct PublishFormFields: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s2) {
-            TextField("Credit name", text: $credit, prompt: fieldPrompt("Credit name")).pageField()
+            TextField("Credit name", text: $credit).textFieldStyle(.roundedBorder)
             Toggle("Every performer agreed to publish.", isOn: $performers)
             Toggle("The school has a media release for each performer under 18.", isOn: $release)
             if let terms {

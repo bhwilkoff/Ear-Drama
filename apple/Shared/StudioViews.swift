@@ -60,7 +60,7 @@ final class StudioModel {
         soundPack = plays.soundPack
         let door = StudioDoor.current
         stubbed = door.stub
-        audio = door.stub ? StubLiveAudio() : EngineLiveAudio()
+        audio = door.stub ? StubLiveAudio(speaking: door.phase == "speak") : EngineLiveAudio()
         let voice: StandInVoice = door.stub ? SilentStandIn() : KokoroStandInVoice.app(cast: .production(production.id, script: script))
         session = RecordingSession(production: production, script: script, part: target.partID, store: plays.store,
                                    audio: audio, voice: voice)
@@ -291,7 +291,8 @@ enum StudioOpen {
 
 /// DEBUG doors for frames without a microphone (never in a Release build): APP_STUDIO_STUB=1 records nothing and
 /// plays nothing (a stub engine that never opens the microphone); APP_STUDIO_PHASE=listening starts a take on the
-/// current line so the recording state can be seen, `takes` opens the take list.
+/// current line so the recording state can be seen, `takes` opens the take list; with the stub, `speak` makes each take
+/// a synthetic tone, so a frame can show a production with a take and no microphone.
 struct StudioDoor {
     var stub = false
     var phase: String?
