@@ -15,7 +15,7 @@ Order on a phone: Yours, Classes, Today's Scene, then Your Scripts and Add a Scr
 | Element | Who | Came to | How often | Owner |
 | --- | --- | --- | --- | --- |
 | Today's Scene, with Try a Line, Hear It, and Read | anyone who wants to perform now and has no play in mind | act something short right now | most visits | |
-| Yours: the recordings already started, Your Parts from a class, and All | someone partway through a recording | pick up where they stopped last time | many visits | |
+| Yours: the recordings already started (each with its menu on Android), Your Parts from a class, and All | someone partway through a recording | pick up where they stopped last time | many visits | |
 | Shelves of plays and scenes, each with All, and each card's Read button | someone looking for a play that fits the people they have | look around at what else there is to perform | many visits | |
 | Search field for plays | someone who knows a title, author, character, or line | get to one they already know by name | some visits | |
 | Voices, Length, Form, Era, Sort, and Filters | someone with a set number of people or minutes | see only what suits five people and half an hour | some visits | |
@@ -42,8 +42,7 @@ For: find any recording already started, when it is not one of the two newest on
 
 | Element | Who | Came to | How often | Owner |
 | --- | --- | --- | --- | --- |
-| A row for each recording, with the part, how many lines are done, and the date | someone with three or more recordings | go on with an older one | most visits | |
-| Credits, Support, Privacy, and the other links at the foot of the web page | someone with a question about the app or the site | find out what the site keeps about them | rarely | |
+| A row for each recording, with the part, how many lines are done, and the date (and its menu on Android) | someone with three or more recordings | go on with an older one | most visits | |
 
 ## Line panels
 
