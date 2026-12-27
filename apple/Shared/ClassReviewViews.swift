@@ -46,9 +46,9 @@ struct ClassReviewRow: View {
             .buttonStyle(.bordered)
             .font(TypeRamp.caption)
             NoteChips(note: $note)
-            TextField("Note to \(seatLabel)", text: $note, axis: .vertical)
+            TextField("Note to \(seatLabel)", text: $note, prompt: fieldPrompt("Note to \(seatLabel)"), axis: .vertical)
                 .lineLimit(1...3)
-                .font(TypeRamp.caption)
+                .pageField()
                 .accessibilityLabel("Note to \(seatLabel)")
         }
         .padding(.vertical, Spacing.s1)

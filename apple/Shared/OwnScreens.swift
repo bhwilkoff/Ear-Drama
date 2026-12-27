@@ -67,14 +67,13 @@ struct OwnNameForm: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s1) {
             HStack(spacing: Spacing.s2) {
-                TextField(label, text: $text)
-                    .textFieldStyle(.roundedBorder)
+                TextField(label, text: $text, prompt: fieldPrompt(label))
+                    .pageField(focused: $focused)
                     .autocorrectionDisabled()
-                    .focused($focused)
                     .onSubmit(press)
                     .submitLabel(.done)
                     .accessibilityIdentifier("own-name")
-                Button(button, action: press).pageAction().accessibilityIdentifier("own-name-go")
+                Button(button, action: press).pageAction(height: PageField.height).accessibilityIdentifier("own-name-go")
             }
             if let refusal { OwnRefusalText(refusal) }
         }

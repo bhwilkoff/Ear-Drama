@@ -71,6 +71,58 @@ def empty_states_through_one_view(files):
     return not [p for p, t in files.items() if not p.endswith("Shared/EmptyState.swift") and rx.search(t)]
 
 
+# The bare fields, by file and first argument, each in a container the system draws (iOS-DESIGN §6.6).
+SYSTEM_DRAWS = {
+    ("OwnScreens.swift", '"Title"'): "Form row",
+    ("OwnShareViews.swift", '"Note (optional)"'): "Form row",
+    ("ReadViews.swift", '"Your name"'): "Form row",
+    ("ReadViews.swift", '"Class code"'): "Form row",
+    ("ReadViews.swift", '"Paste names'): "grouped List row",
+    ("RelayViews.swift", '"Class code"'): "grouped List row",
+    ("ClassPrivacyViews.swift", '"Approved by"'): "grouped List row",
+    ("PlaysScreens.swift", '"Your name"'): "alert",
+    ("InviteScreen.swift", '"Your name"'): "alert",
+    ("SharedPlaysViews.swift", '"Your name"'): "alert",
+    ("SharedPlaysViews.swift", '"Note"'): "Form row",
+    ("SharedPlaysViews.swift", '"Name"'): "Form row",
+    ("ReadRoomReader.swift", '"Line number"'): "alert",
+    ("ReadRoomReader.swift", '"Code on the TV"'): "Form row",
+}
+
+
+def fields_through_one_view(files):
+    """iOS-DESIGN §6.6, macOS-DESIGN §6.4: a text field is the app's own field (`.pageField`), never the system's
+    rounded border; a bare one stands only where the system draws its container."""
+    for path, text in files.items():
+        if ".roundedBorder" in text:
+            return False
+        if path.endswith("Shared/PageField.swift"):
+            continue
+        lines = text.split("\n")
+        for i, line in enumerate(lines):
+            m = re.search(r"\bTextField\(\s*", line)
+            if not m or line.lstrip().startswith("//"):
+                continue
+            chunk = [line]
+            for after in lines[i + 1:]:
+                if not after.lstrip().startswith((".", "#if", "#endif", "//")):
+                    break
+                chunk.append(after)
+            if ".pageField(" in "\n".join(chunk):
+                continue
+            name, arg = path.rsplit("/", 1)[-1], line[m.end():]
+            if not any(f == name and arg.startswith(first) for f, first in SYSTEM_DRAWS):
+                return False
+    return True
+
+
+def titles_wear_the_face(files):
+    """iOS-DESIGN §6.2: the navigation bar's titles are set once, at launch, in the bundled face."""
+    face = files.get("apple/iOS/NavigationTitleFace_iOS.swift", "")
+    calls = sum(t.count("NavigationTitleFace.install()") for t in files.values())
+    return calls == 1 and "largeTitleTextAttributes" in face and "TypeRamp.displayFontName" in face
+
+
 def casting_shows_no_line_ids(files):
     """AGENTS, raw data never shows: no view prints a casting range's ends, which are line ids."""
     return not [p for p, t in files.items() if re.search(r"\\\(\w+\.(?:from|to)\b(?!\s*[=!]=)", t)]
@@ -144,6 +196,14 @@ def main():
           swift["apple/Shared/RecordScreen.swift"].replace('.accessibilityIdentifier("make-class")', "", 1)}),
         ("empty states go through EmptyState", empty_states_through_one_view, swift,
          {**swift, "x.swift": 'ContentUnavailableView("Nothing here", systemImage: "tray")'}),
+        ("fields go through one view", fields_through_one_view, swift,
+         {**swift, "apple/Shared/JoinField.swift": swift["apple/Shared/JoinField.swift"].replace(
+             ".pageField(focused: $focused)", "", 1)}),
+        ("navigation titles wear the app's face", titles_wear_the_face, swift,
+         {**swift, "apple/iOS/NavigationTitleFace_iOS.swift":
+          swift["apple/iOS/NavigationTitleFace_iOS.swift"].replace("TypeRamp.displayFontName", '"Helvetica"')}),
+        ("no system rounded border", fields_through_one_view, swift,
+         {**swift, "x.swift": ".textFieldStyle(.roundedBorder)"}),
         ("red means recording", red_means_recording, swift,
          {**swift, "apple/Shared/ListScreens.swift":
           swift["apple/Shared/ListScreens.swift"] + "\n.tint(Color.brandRecord)"}),

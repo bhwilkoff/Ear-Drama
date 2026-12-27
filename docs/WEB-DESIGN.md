@@ -2671,6 +2671,7 @@ web app follows today.
   blank (a picture or a drawn label); no item page's h1 carries an upload's catalog number or
   identifier; the recordings disclosure is closed on load; the pictures row is absent with fewer than two.
 - **§6.5 Icons are inline SVG** (R-ICON-1); emoji are never chrome.
+- **§6.6 One text field.** **A text field is the app's own field** (owner, December 2026; DESIGN-REVIEW-1.3.30 S1; the same rule in iOS-DESIGN §6.6, macOS-DESIGN §6.4, ANDROID-DESIGN §6.5 and WEB-DESIGN §6.6): surface fill, a 1 pt controlBorder edge, the control radius (8), 48 tall (44 on the web and 32 on the Mac), body text, the prompt in textMuted. A button beside it is the same height and 8 away. Focus changes the edge to the link color at 2. A field that takes a line of text spans its column; it is not a button, so iOS-DESIGN §3.6d's 375 limit does not apply. The system's own look stays only where the system draws the container: `.searchable`, an alert, and a `Form` row. On the web it is `.field-input`; its fill moves to the surface color with the web package (DESIGN-REVIEW-1.3.30, package 5).
 
 ## §7 States, PWA, and offline
 

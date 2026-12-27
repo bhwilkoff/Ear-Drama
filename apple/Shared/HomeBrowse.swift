@@ -84,6 +84,9 @@ struct SectionHead<Trailing: View>: View {
         }
         .textCase(nil)
         .accessibilityAddTraits(.isHeader)
+        #if os(iOS)
+        .headingOnPageEdge()
+        #endif
     }
 }
 

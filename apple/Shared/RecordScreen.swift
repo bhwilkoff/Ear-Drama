@@ -21,13 +21,14 @@ struct RecordScreen: View {
     var body: some View {
         PageBody {
             if !searching {
-                PageSection { JoinField().gridRow(.words) }
+                PageSection { JoinField().gridRow(top: Spacing.s1, bottom: 0) }.pageClearSection()
                 YoursSection()
                 YourScriptsSection()
             }
             switch plays.state {
             case .loading:
                 PageSection { ProgressView().frame(maxWidth: .infinity).gridRow() } header: { SectionHead(title: "Plays") { EmptyView() } }
+                    .pageClearSection()
             case .unavailable:
                 PageSection {
                     VStack(alignment: .leading, spacing: Spacing.s2) {
@@ -41,17 +42,22 @@ struct RecordScreen: View {
                 } header: {
                     SectionHead(title: "Plays") { EmptyView() }
                 }
+                .pageClearSection()
             case .ready:
                 if !searching, let row = PlayScript.todaysScene(plays.rows, dateKey: RadioClock.localDate()) {
-                    PageSection { TodaysSceneCard(row: row).gridRow() }
+                    PageSection { TodaysSceneCard(row: row).gridRow(top: 0, bottom: 0) }.pageClearSection()
                 }
                 PlayFinderSection(query: query, search: playSearch, state: $find)
             }
             if !searching {
-                MadeHereSection()
+                MadeHereSection().pageClearSection()
                 ClassDoorsSection()
             }
         }
+        #if os(iOS)
+        .listSectionSpacing(Spacing.s6)
+        .pageOneEdge()
+        #endif
         .navigationTitle("Record")
         .navDiag("RecordScreen")
         #if os(iOS)
@@ -73,18 +79,19 @@ struct RecordScreen: View {
             }
             #endif
             // At the top, never under the plays: the grid runs to over a thousand tiles (owner, December 2026).
-            if account.status != .unavailable {
-                ToolbarItem(placement: .primaryAction) {
+            // One group beside the title (iOS-DESIGN §4.14).
+            ToolbarItemGroup(placement: .primaryAction) {
+                if account.status != .unavailable {
                     Button("Make a Class") {
                         if account.isSignedIn { makingClass = true } else { askingAccount = true }
                     }
                     .accessibilityIdentifier("make-class")
                 }
-            }
-            ToolbarItem(placement: .primaryAction) {
-                Button { app.push(PlayRoute.addScript) } label: { Label("Add a Script", systemImage: "plus") }
-                    .help("Add a Script")
-                    .accessibilityIdentifier("add-script")
+                Button { app.push(PlayRoute.addScript) } label: {
+                    Label("Add a Script", systemImage: "plus").modifier(WordsWhenWide())
+                }
+                .help("Add a Script")
+                .accessibilityIdentifier("add-script")
             }
         }
         .makeClassSheets(making: $makingClass, asking: $askingAccount)
@@ -106,6 +113,21 @@ struct RecordScreen: View {
             await plays.load()
             await playSearch.run(q, plays: plays)
         }
+    }
+}
+
+/// A toolbar label in words at regular width, its icon on a phone.
+private struct WordsWhenWide: ViewModifier {
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var size
+    #endif
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        if size == .regular { content.labelStyle(.titleOnly) } else { content.labelStyle(.iconOnly) }
+        #else
+        content.labelStyle(.titleOnly)
+        #endif
     }
 }
 

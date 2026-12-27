@@ -1935,9 +1935,8 @@ private struct ReaderSearch: View {
         // `.searchable` draws its field in the window's toolbar, and a popover has none: the popover held an
         // empty list and nowhere to type (parity audit, 2026-12-03). The field is the popover's own.
         VStack(spacing: 0) {
-            TextField("Search the script", text: $query)
-                .textFieldStyle(.roundedBorder)
-                .focused($fieldFocused)
+            TextField("Search the script", text: $query, prompt: fieldPrompt("Search the script"))
+                .pageField(focused: $fieldFocused)
                 .padding(Spacing.s3)
             results(found)
         }
@@ -2042,6 +2041,7 @@ private struct ReaderTextSettings: View {
 struct ReadButton: View {
     let scriptID: String
     var line: String?
+    var fills: Axis.Set = []
     @Environment(AppStore.self) private var app
     #if os(macOS)
     @Environment(\.openWindow) private var openWindow
@@ -2049,7 +2049,7 @@ struct ReadButton: View {
 
     var body: some View {
         Button { open() } label: { ActionLabel(title: "Read", systemImage: "book") }
-            .pageAction()
+            .pageAction(fills: fills)
             .accessibilityIdentifier("read-button")
     }
 

@@ -18,14 +18,13 @@ struct SeatPinStep: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s2) {
             HStack(spacing: Spacing.s2) {
-                TextField("PIN", text: $pin)
-                    .textFieldStyle(.roundedBorder)
+                TextField("PIN", text: $pin, prompt: fieldPrompt("PIN"))
+                    .pageField(focused: $focused)
                     #if os(iOS)
                     .keyboardType(.numberPad)
                     #endif
                     .autocorrectionDisabled()
                     .monospacedDigit()
-                    .focused($focused)
                     .onChange(of: pin) { _, typed in
                         let kept = SeatPin.field(typed)
                         if kept != typed { pin = kept }
@@ -36,7 +35,7 @@ struct SeatPinStep: View {
                 Button { go() } label: {
                     if busy { ProgressView().controlSize(.small) } else { Text("Join") }
                 }
-                .pageAction(primary: true)
+                .pageAction(primary: true, height: PageField.height)
                 .fixedSize()
                 .disabled(busy)
                 .accessibilityIdentifier("seat-pin-join")

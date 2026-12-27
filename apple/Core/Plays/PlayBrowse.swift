@@ -333,6 +333,21 @@ nonisolated extension PlayScript {
     }
 }
 
+nonisolated extension OpeningSpeech {
+    /// Whole speeches from the start, as many as `maxLines` of words hold; a later speech that would not fit is
+    /// dropped, never cut (iOS-DESIGN §4.14). The first always shows. `lines` counts one speech's words as set.
+    static func fitting(_ speeches: [OpeningSpeech], maxLines: Int, lines: (OpeningSpeech) -> Int) -> [OpeningSpeech] {
+        var out: [OpeningSpeech] = []
+        var used = 0
+        for speech in speeches {
+            used += lines(speech)
+            if !out.isEmpty && used > maxLines { break }
+            out.append(speech)
+        }
+        return out
+    }
+}
+
 nonisolated extension PlayRow {
     /// The index row's opening speeches (contract §4.1, already cut short), blanks dropped, at most `n`.
     func opening(n: Int = 4) -> [OpeningSpeech] {

@@ -36,6 +36,9 @@ struct EarDramaApp: App {
         #if os(iOS) || os(macOS)
         LaunchDoors.resetProductionsIfAsked()
         #endif
+        #if os(iOS)
+        NavigationTitleFace.install()
+        #endif
         DeviceVoices.preload()
         URLCache.shared = URLCache(memoryCapacity: 20_000_000, diskCapacity: 100_000_000)
         let store = AppStore()

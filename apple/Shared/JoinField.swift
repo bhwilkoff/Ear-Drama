@@ -17,24 +17,23 @@ struct JoinField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s2) {
             HStack(spacing: Spacing.s2) {
-                TextField("Code or link", text: $text)
-                    .textFieldStyle(.roundedBorder)
+                TextField("Code or link", text: $text, prompt: fieldPrompt("Code or link"))
+                    .pageField(focused: $focused)
                     #if os(iOS)
                     .textInputAutocapitalization(.never)
                     .keyboardType(.asciiCapable)
                     .submitLabel(.join)
                     #endif
                     .autocorrectionDisabled()
-                    .focused($focused)
                     .onSubmit { go() }
                     .accessibilityIdentifier("join-field")
                 Button("Join") { go() }
-                    .pageAction()
-                    .fixedSize()
+                    .pageAction(height: PageField.height, fills: .vertical)
+                    .fixedSize(horizontal: true, vertical: false)
                     .disabled(busy)
                     .accessibilityIdentifier("join-go")
             }
-            .frame(maxWidth: 420, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
             if let refusal {
                 Label(refusal, systemImage: "exclamationmark.triangle")
                     .font(TypeRamp.caption)

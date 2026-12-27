@@ -569,8 +569,8 @@ struct SoundBoardView: View {
             }
             #if os(macOS)
             if !hide { Section {
-                TextField("Search sounds", text: $sound.query, prompt: Text("Search sounds"))
-                    .textFieldStyle(.roundedBorder)
+                TextField("Search sounds", text: $sound.query, prompt: fieldPrompt("Search sounds"))
+                    .pageField()
                     .accessibilityIdentifier("sound-search")
             } }
             #endif

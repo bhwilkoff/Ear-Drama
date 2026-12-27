@@ -1,4 +1,9 @@
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#else
+import AppKit
+#endif
 
 // Today's Scene (Decision 079; iOS-DESIGN §4.1, macOS-DESIGN §3.1, tvOS-DESIGN §2.1; the web's sceneCard): a short play
 // for two, its opening set as a page, and the ways in. Hear It reads the opening live through the device's voices
@@ -41,12 +46,42 @@ struct ScenePage: View {
     let hue: (PartID) -> Color
     var current: String?
     var lines = 3
+    /// Whole speeches up to this many lines in all, in place of `lines` of each.
+    var maxLines: Int?
+    /// The speeches on the page, for whoever reads them aloud.
+    var onShown: (([OpeningSpeech]) -> Void)?
     /// Drawn as a page with its own ground and edge; a play's window is already the page (`PlayOpeningWindow`).
     var framed = true
+    @State private var width: CGFloat = 0
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// The speeches that show at this width.
+    static func shown(_ opening: [OpeningSpeech], maxLines: Int, width: CGFloat, typeSize: DynamicTypeSize) -> [OpeningSpeech] {
+        // The page's padding, the rule and its gap.
+        let column = width - 2 * Spacing.s4 - 12
+        guard column > 0 else { return Array(opening.prefix(1)) }
+        #if canImport(UIKit)
+        let font = UIFont.preferredFont(forTextStyle: .body, compatibleWith: UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(typeSize)))
+        let lineHeight = font.lineHeight
+        #else
+        let font = NSFont.preferredFont(forTextStyle: .body)
+        let lineHeight = NSLayoutManager().defaultLineHeight(for: font)
+        #endif
+        func count(_ words: String, _ width: CGFloat) -> Int {
+            let box = (words as NSString).boundingRect(with: CGSize(width: width, height: .greatestFiniteMagnitude),
+                                                       options: [.usesLineFragmentOrigin], attributes: [.font: font], context: nil)
+            return max(1, Int((box.height / lineHeight).rounded()))
+        }
+        return OpeningSpeech.fitting(opening, maxLines: maxLines) { speech in
+            guard let verse = speech.verse else { return count(speech.text, column) }
+            return verse.reduce(0) { $0 + count($1, column - 16) }
+        }
+    }
 
     var body: some View {
+        let speeches = maxLines.map { Self.shown(opening, maxLines: $0, width: width, typeSize: typeSize) } ?? opening
         VStack(alignment: .leading, spacing: Spacing.s2) {
-            ForEach(opening) { speech in
+            ForEach(speeches) { speech in
                 let color = hue(speech.part)
                 HStack(alignment: .top, spacing: 9) {
                     RoundedRectangle(cornerRadius: 2).fill(color).frame(width: 3)
@@ -60,7 +95,7 @@ struct ScenePage: View {
                             #endif
                         SaidText(speech: speech)
                             .font(TypeRamp.body)
-                            .lineLimit(lines)
+                            .lineLimit(maxLines == nil ? lines : nil)
                             .multilineTextAlignment(.leading)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -77,6 +112,8 @@ struct ScenePage: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(framed ? Color.printGround : .clear, in: RoundedRectangle(cornerRadius: 4))
         .overlay { if framed { RoundedRectangle(cornerRadius: 4).strokeBorder(Color.printEdge, lineWidth: 1) } }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .onChange(of: speeches.map(\.id), initial: true) { onShown?(speeches) }
         .accessibilityLabel("The opening")
     }
 }
@@ -201,8 +238,17 @@ struct TodaysSceneCard: View {
     @State private var asking = false
     @State private var trying = false
     @State private var error: String?
+    @State private var width: CGFloat = 0
+    @State private var onPage: [OpeningSpeech] = []
 
-    private var opening: [OpeningSpeech] { whole?.opening(n: 4) ?? row.opening(n: 4) }
+    /// From this much column the words stand beside the script (iOS-DESIGN §4.14).
+    private static var twoFrom: CGFloat { 700 }
+    private static var wordsColumn: CGFloat { 290 }
+    /// About 66 characters of body text a line.
+    private static var scriptMeasure: CGFloat { 560 }
+    private var two: Bool { !wide && width >= Self.twoFrom }
+
+    private var opening: [OpeningSpeech] { whole?.opening(n: wide ? 4 : 8) ?? row.opening(n: wide ? 4 : 8) }
     private var board: Color { Color.board(PlayScript.boardGenre) }
     private var ink: Color { Color.onBoard(PlayScript.boardGenre) }
 
@@ -210,6 +256,8 @@ struct TodaysSceneCard: View {
         Group {
             if wide { wideCard } else { boardCard }
         }
+        // One element of the card's size, so a test can read its edges.
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("todays-scene")
         .task(id: row.id) {
             whole = (try? await plays.script(id: row.id)) ?? nil
@@ -219,12 +267,12 @@ struct TodaysSceneCard: View {
         .sheet(isPresented: $asking) { SecondProductionSheet { Task { await tryLine() } } }
     }
 
-    private func head(ink: Color) -> some View {
+    private func head(ink: Color, title: Font = TypeRamp.sectionHeader) -> some View {
         PushLink(value: PlayRoute.script(row.id)) {
             VStack(alignment: .leading, spacing: Spacing.s1) {
                 Text("Today\u{2019}s Scene").font(TypeRamp.caption)
                 Text(verbatim: row.title)
-                    .font(TypeRamp.sectionHeader)
+                    .font(title)
                     .multilineTextAlignment(.leading)
                 EventLine(facts: [row.authorLine, row.voicesText, row.minutesText], color: ink)
             }
@@ -236,47 +284,94 @@ struct TodaysSceneCard: View {
         .accessibilityIdentifier("scene-head")
     }
 
+    private var scriptLines: Int? { wide ? nil : two ? 9 : 6 }
+
+    /// What the page shows, so Hear It reads that and no more.
     private var page: some View {
-        ScenePage(opening: opening, hue: { SceneScript.hue(whole, $0) }, current: reading.current)
+        ScenePage(opening: opening, hue: { SceneScript.hue(whole, $0) }, current: reading.current, maxLines: scriptLines) { onPage = $0 }
     }
 
     @ViewBuilder private var buttons: some View {
         ActionRow {
-            Button { Task { await tryLine() } } label: { Label("Try a Line", systemImage: "mic") }
-                .pageAction(primary: true)
-                .disabled(trying)
-                .accessibilityIdentifier("scene-try")
-            if whole != nil, !opening.isEmpty, SceneReading.hasVoice {
-                Button { hear() } label: {
-                    ActionLabel(title: reading.isRunning ? "Stop" : "Hear It",
-                                systemImage: reading.isRunning ? "stop.fill" : "speaker.wave.2")
-                }
-                .pageAction()
-                .accessibilityIdentifier("scene-hear")
-                .accessibilityAddTraits(reading.isRunning ? .isSelected : [])
-            }
+            tryButton()
+            hearButton()
             ReadButton(scriptID: row.id)
         }
     }
 
-    private var boardCard: some View {
+    /// The wide card's column: Try a Line across it, Hear It and Read halves under.
+    private var stackedButtons: some View {
+        VStack(spacing: Spacing.s2) {
+            tryButton(fills: .horizontal)
+            HStack(spacing: Spacing.s2) {
+                hearButton(fills: .horizontal)
+                ReadButton(scriptID: row.id, fills: .horizontal)
+            }
+        }
+    }
+
+    private func tryButton(fills: Axis.Set = []) -> some View {
+        Button { Task { await tryLine() } } label: { Label("Try a Line", systemImage: "mic") }
+            .pageAction(primary: true, fills: fills)
+            .disabled(trying)
+            .accessibilityIdentifier("scene-try")
+    }
+
+    @ViewBuilder private func hearButton(fills: Axis.Set = []) -> some View {
+        if whole != nil, !opening.isEmpty, SceneReading.hasVoice {
+            Button { hear() } label: {
+                ActionLabel(title: reading.isRunning ? "Stop" : "Hear It",
+                            systemImage: reading.isRunning ? "stop.fill" : "speaker.wave.2")
+            }
+            .pageAction(fills: fills)
+            .accessibilityIdentifier("scene-hear")
+            .accessibilityAddTraits(reading.isRunning ? .isSelected : [])
+        }
+    }
+
+    @ViewBuilder private var errorLine: some View {
+        if let error {
+            Label(error, systemImage: "exclamationmark.triangle").font(TypeRamp.caption).foregroundStyle(ink)
+        }
+    }
+
+    private var boardColumn: some View {
         VStack(alignment: .leading, spacing: Spacing.s3) {
             head(ink: ink)
             #if os(iOS)
             // Try a Line stands on a phone's first screen (§4.1): the opening it reads follows the buttons.
             buttons.environment(\.actionBoard, .some(PlayScript.boardGenre))
-            if !opening.isEmpty { page }
+            if !opening.isEmpty { page.frame(maxWidth: Self.scriptMeasure) }
             #else
-            if !opening.isEmpty { page }
+            if !opening.isEmpty { page.frame(maxWidth: Self.scriptMeasure) }
             buttons.environment(\.actionBoard, .some(PlayScript.boardGenre))
             #endif
-            if let error {
-                Label(error, systemImage: "exclamationmark.triangle").font(TypeRamp.caption).foregroundStyle(ink)
+            errorLine
+        }
+    }
+
+    private var boardTwo: some View {
+        HStack(alignment: .center, spacing: Spacing.s6) {
+            VStack(alignment: .leading, spacing: Spacing.s3) {
+                head(ink: ink, title: TypeRamp.pageTitle)
+                stackedButtons.environment(\.actionBoard, .some(PlayScript.boardGenre))
+                errorLine
             }
+            .frame(width: Self.wordsColumn)
+            if !opening.isEmpty { page.frame(maxWidth: Self.scriptMeasure) }
+            Spacer(minLength: 0)
+        }
+    }
+
+    private var boardCard: some View {
+        Group {
+            if two { boardTwo } else { boardColumn }
         }
         .padding(.vertical, Spacing.s4)
         .modifier(WidthPadding(compact: Spacing.s4, regular: PageRowInsets.wordsMargin))
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(board, in: RoundedRectangle(cornerRadius: Radius.card))
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 
     private var wideCard: some View {
@@ -297,7 +392,7 @@ struct TodaysSceneCard: View {
     private func hear() {
         if reading.isRunning { reading.stop(); return }
         guard let whole else { return }
-        reading.start(opening, cast: .script(whole), player: player)
+        reading.start(onPage.isEmpty ? opening : onPage, cast: .script(whole), player: player)
     }
 
     /// Try a Line: the reader's Record for the answering voice (PLAYS-DESIGN §2.9 rule 1), the studio on that part's

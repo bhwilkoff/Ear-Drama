@@ -613,9 +613,9 @@ struct MarkComposeSheet: View {
         let content = VStack(alignment: .leading, spacing: Spacing.s4) {
             Text(words).font(TypeRamp.body).lineLimit(4)
             if compose.kind == .note {
-                TextField("Note", text: $text, axis: .vertical).lineLimit(3...8).textFieldStyle(.roundedBorder).focused($focused)
+                TextField("Note", text: $text, prompt: fieldPrompt("Note"), axis: .vertical).lineLimit(3...8).pageField(focused: $focused)
             } else {
-                TextField("Label", text: $text).textFieldStyle(.roundedBorder).focused($focused)
+                TextField("Label", text: $text, prompt: fieldPrompt("Label")).pageField(focused: $focused)
                     .onChange(of: text) { _, new in if new.count > MarksCore.labelMax { text = String(new.prefix(MarksCore.labelMax)) } }
             }
             Spacer(minLength: 0)

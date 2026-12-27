@@ -571,13 +571,14 @@ struct ReadTakesContent<Foot: View>: View {
             if let take, noteFor == row.line, let pid = snap.productionID {
                 NoteChips(note: $note)
                 HStack {
-                    TextField("Note (optional)", text: $note).textFieldStyle(.roundedBorder)
+                    TextField("Note (optional)", text: $note, prompt: fieldPrompt("Note (optional)")).pageField()
                     Button("Send") {
                         let said = String(note.trimmingCharacters(in: .whitespacesAndNewlines).prefix(500))
                         if !said.isEmpty { review(pid, take, state: "again", note: said) }
                         again(snap, row.line)
                         noteFor = nil
                     }
+                    .pageAction(height: PageField.height)
                 }
             }
         }

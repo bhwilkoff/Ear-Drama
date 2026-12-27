@@ -168,6 +168,7 @@ struct PlayFinderSection: View {
     @State private var shown = Self.page
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.pageOneEdge) private var oneEdge
     #endif
 
     /// The Mac draws a page of plays at a time; a phone's list builds its rows as they scroll.
@@ -184,6 +185,7 @@ struct PlayFinderSection: View {
             } header: {
                 SectionHead(title: "Plays") { EmptyView() }
             }
+            .pageClearSection()
         } else {
             #if os(iOS)
             PageSection {
@@ -194,14 +196,16 @@ struct PlayFinderSection: View {
                 }
                 .scrollIndicators(.hidden)
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: {
-                    measured = max(0, $0 - (sizeClass == .regular ? 0 : 2 * Spacing.s4))
+                    measured = max(0, $0 - (oneEdge ? 2 * pageBarInset(sizeClass) : sizeClass == .regular ? 0 : 2 * Spacing.s4))
                 }
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
             } header: {
                 SectionHead(title: "Plays") { EmptyView() }
+                    .accessibilityIdentifier("plays-head")
             }
+            .pageClearSection()
             #endif
             if !state.isActive {
                 ForEach(FindCore.rails(rows, plays.collections, today: Calendar(identifier: .gregorian).dateComponents([.year, .month], from: .now))) { PlayRailSection(rail: $0) }
@@ -236,6 +240,7 @@ struct PlayFinderSection: View {
             SectionHead(title: FindCore.sortTitle(state.sort)) { Text(verbatim: list.count.formatted()).monospacedDigit() }
                 .accessibilityIdentifier("plays-count")
         }
+        .pageClearSection()
         .onChange(of: state) { shown = Self.page }
     }
 }
@@ -277,6 +282,7 @@ struct PlayRailSection: View {
                 }
             }
         }
+        .pageClearSection()
         .accessibilityIdentifier("play-rail-\(rail.id)")
     }
 }
@@ -477,7 +483,7 @@ struct PlaySearchSections: View {
         let s = search
         Group {
             if s.query != query.trimmingCharacters(in: .whitespaces) || s.phase == .loading {
-                PageSection { ProgressView().frame(maxWidth: .infinity).gridRow() }
+                PageSection { ProgressView().frame(maxWidth: .infinity).gridRow() }.pageClearSection()
             } else {
                 if !s.titled.isEmpty {
                     PagedPageRows(title: "Plays", items: s.titled, first: SearchPaging.playsFirst) { PlayListRow(row: $0).pageRow() }
@@ -507,6 +513,7 @@ struct PlaySearchSections: View {
                     PageSection {
                         Button("More Lines (\(FindText.plays(s.left)))") { Task { await s.more(plays: plays) } }.gridRow(.words)
                     }
+                    .pageClearSection()
                 }
                 if !s.foundAny, !s.reading, offersAdd {
                     PageSection {
@@ -517,6 +524,7 @@ struct PlaySearchSections: View {
                         }
                         .gridRow(.words)
                     }
+                    .pageClearSection()
                 }
             }
         }
