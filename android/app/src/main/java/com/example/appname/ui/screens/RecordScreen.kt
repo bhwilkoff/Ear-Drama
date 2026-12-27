@@ -1,5 +1,7 @@
 package com.example.appname.ui.screens
 
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import com.example.appname.ui.offlineLine
@@ -63,6 +65,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
 import com.example.appname.plays.PlayLibraryFeed
 import com.example.appname.plays.PlaysShare
+import com.example.appname.plays.YoursRows
 import com.example.appname.ui.EmptyAction
 import com.example.appname.ui.EmptyMessage
 import com.example.appname.ui.Haptic
@@ -114,6 +117,7 @@ fun RecordScreen(
     onOpenScenes: (Int) -> Unit = {},
     pick: PlayPick? = null,
     askJoin: Boolean = false,
+    onAllYours: () -> Unit = {},
     onJoinAsked: () -> Unit = {},
 ) {
     val container = LocalAppContainer.current
@@ -177,8 +181,8 @@ fun RecordScreen(
                         onClick = { if (account == null) container.plays.accountAsk.value = CLASS_NEEDS_ACCOUNT else makingClass = true },
                         contentPadding = tight,
                     ) { Text("Make a class") }
+                    // Under 600 dp the words do not fit beside the two others: it is a row under Your scripts, never a lone plus.
                     if (roomForWords) AddScriptButton(onAddScript)
-                    else IconButton(onClick = onAddScript) { Icon(Icons.Filled.Add, contentDescription = "Add a script") }
                 }
             },
             scrollBehavior = bar,
@@ -214,7 +218,7 @@ fun RecordScreen(
                                 modifier = Modifier.clickable { nav.openParts() },
                             )
                         }
-                        for (row in yours) {
+                        for (row in YoursRows.shown(yours)) {
                             wide("y:" + (row.local?.id ?: row.pid)) {
                                 val production = row.local
                                 val shared = row.remote
@@ -225,10 +229,13 @@ fun RecordScreen(
                                 }
                             }
                         }
+                        YoursRows.allLabel(yours.size)?.let { label -> wide("yours-all") { CountLine(label, "", onAllYours) } }
                     }
-                    if (ownRows.isNotEmpty()) {
+                    val addRow = reads && pick == null && !roomForWords
+                    if (ownRows.isNotEmpty() || addRow) {
                         wide("own-h") { SectionHeader("Your scripts") }
                         for (row in ownRows) wide("o:" + row.id) { OwnScriptRow(row, onOpen = { if (pick != null) choose(row.id) else onOpenOwn(row) }) }
+                        if (addRow) wide("add-script") { AddScriptRow(onAddScript) }
                     }
                     if (reads && pick == null) wide("class-doors") { ClassDoors() }
                     if (pick == null) wide("today") { TodaysScene(onOpenScript, onRead, onOpenStudio) }
@@ -318,4 +325,38 @@ fun PlayQueryField(query: String, onQuery: (String) -> Unit, onClear: () -> Unit
         onExpandedChange = {},
         modifier = modifier.fillMaxWidth(),
     ) {}
+}
+
+/** Add a script on a phone: a row in words at the end of Your scripts (ANDROID-DESIGN §4.9a). */
+@Composable
+internal fun AddScriptRow(onClick: () -> Unit) {
+    ListItem(
+        leadingContent = { Icon(Icons.Filled.Add, contentDescription = null) },
+        headlineContent = { Text("Add a script", style = MaterialTheme.typography.titleMedium) },
+        modifier = Modifier.clickable(onClick = onClick),
+    )
+}
+
+/** Every one of Record's Yours, behind its "All N". */
+@Composable
+fun YoursScreen(onBack: () -> Unit, onOpenProduction: (String) -> Unit) {
+    val container = LocalAppContainer.current
+    val productions by container.plays.store.productions.collectAsState()
+    val links by container.sharing.links.collectAsState()
+    val remote by container.sharing.remote.collectAsState()
+    val rows = remember(productions, links, remote) { PlaysShare.libraryRows(container.plays.store, remote) }
+    Scaffold(topBar = { BackBar(onBack, "Yours") }) { padding ->
+        if (rows.isEmpty()) {
+            EmptyMessage("No ear dramas yet.", Modifier.padding(padding))
+            return@Scaffold
+        }
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
+            items(rows, key = { "y:" + (it.local?.id ?: it.pid) }) { row ->
+                val production = row.local
+                val shared = row.remote
+                if (production != null) ProductionRow(production, onOpen = { onOpenProduction(production.id) })
+                else if (shared != null) RemoteProductionRow(shared, onOpenProduction)
+            }
+        }
+    }
 }

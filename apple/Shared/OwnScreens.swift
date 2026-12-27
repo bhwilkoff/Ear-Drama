@@ -397,13 +397,27 @@ struct AddScriptScreen: View {
 
 /// This device's own scripts: absent when there are none.
 struct YourScriptsSection: View {
+    /// Compact width: Add a Script is this section's last row, so the section is always drawn.
+    var addRow = false
     @Environment(PlaysLibrary.self) private var plays
+    @Environment(AppStore.self) private var app
 
     var body: some View {
         let rows = plays.own.rows
-        if !rows.isEmpty {
+        if !rows.isEmpty || addRow {
             PageRows("Your Scripts") {
                 ForEach(rows) { OwnScriptLink(row: $0).pageRow() }
+                if addRow {
+                    Button { app.push(PlayRoute.addScript) } label: {
+                        Label("Add a Script", systemImage: "plus")
+                            .font(TypeRamp.body)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityIdentifier("add-script")
+                    .pageRow()
+                }
             }
         }
     }

@@ -814,7 +814,15 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
 - **§4.9a Record** (Decision 075; the web's §4.15 is the shared rule;
   not on a TV). The top bar carries **Enter code** and **Make a class**
   (`TextButton`s; content description "Enter code for a reading or a class")
-  and **Add a script** (`Icons.Outlined.Add`, §4.23; with its words from 600 dp).
+  and, from 600 dp, **Add a script** with its words (`Icons.Outlined.Add`, §4.23). **Under 600 dp
+  there is no lone plus** (2026-12-26: it did not say what it adds, and "Record" with three words
+  does not fit a phone's bar): **Add a script** is the last row of **Your scripts**, a plus and
+  words, so that section is always drawn there. **Yours is two rows, then All N** (design review
+  S10 and Part 2; WEB-DESIGN §4.15 item 1 is the shared rule): Your parts first and not counted,
+  the two newest, then "All N" (N every row), which opens `Route.Yours`, headed
+  Yours. A row of one's own says how far it got, "Mr. Roberts, 12 of 40 lines" (PLAYS-DESIGN
+  §2.14 rule 2), and **delete is in the row's menu** (a More button; a destructive action never
+  repeats as a button on every row). The same row stands in Library.
   **Enter code** (Decision 106), and a `read` link with no code, open a
   `ModalBottomSheet` (`JoinSheet`, its content `JoinContent`): "Join", **A
   reading** "Read a play aloud with others. The code is six letters and

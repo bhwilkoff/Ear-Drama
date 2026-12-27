@@ -602,6 +602,22 @@ const PlaysCore = (() => {
   }
 
   /** Speaking lines with no unflagged human take. */
+  /* Record's Yours (WEB-DESIGN §4.15 item 1): rows come newest first; two, then "All N". */
+  const yoursShown = (rows) => rows.slice(0, 2);
+  const allLabel = (n) => (n > 2 ? `All ${n.toLocaleString('en-US')}` : null);
+  /** A row's line (PLAYS-DESIGN §2.14 rule 2): "Mr. Roberts, 12 of 40 lines" for the speaking part of the newest take,
+      so two of one play stay apart; with no such take, or once whole, the play's line. */
+  function rowLine(p, script) {
+    if (isComplete(p, script)) return 'Recorded';
+    const count = (have, total) => `${have.toLocaleString('en-US')} of ${total.toLocaleString('en-US')} ${total === 1 ? 'line' : 'lines'}`;
+    const cut = scoped(p, script);
+    const newest = cut.lines.filter(l => l.kind === 'speech').map(l => usableTake(p, l.id)).filter(Boolean)
+      .sort((a, b) => b.created - a.created)[0];
+    if (!newest) return `${count(speechLineIDs(cut).length - missingSpeech(p, script).length, speechLineIDs(cut).length)} recorded`;
+    const total = linesFor(cut, newest.part).length;
+    return `${partTitle(newest.part)}, ${count(total - missingLines(p, script, newest.part).length, total)}`;
+  }
+
   const missingSpeech = (p, script) => speechLineIDs(scoped(p, script)).filter(id => !usableTake(p, id));
   /** Lines of any kind whose chosen take the bleed check flagged. */
   const needsRetake = (p, script) => scoped(p, script).lines.map(l => l.id).filter(id => chosenTake(p, id)?.bleed === true);
@@ -1670,7 +1686,7 @@ const PlaysCore = (() => {
     PRODUCTION_FORMAT, now, rangeSpan, scoped, wholeOf, rangeDrifted, dropRange, rangeTitle, sameRange, migrateProduction, productionTooNew,
     newProduction, isEmptyProduction, limitHolders, secondNeedsAccount, madeHereLeads, stateOf, takeById, chosenTake, usableTake, takesFor, addTake, choose, unusedTakes, soundTakeIDs, discardUnused, deleteTake,
     fingerprint, mixFileName, stableStringify, classPlay, authorCredit, creditsOf, pageCredits,
-    Refusal, order, next, settle, take, putDown, leaveSilent, missingLines, missingSpeech, needsRetake, isComplete,
+    Refusal, order, next, settle, take, putDown, leaveSilent, missingLines, missingSpeech, needsRetake, isComplete, yoursShown, allLabel, rowLine,
     cueLines, sectionLevel, sectionTitle, actKey, sectionsOf, contentsOf, placeOf, lineText, fold, searchScript,
     lineIndexesOf, nextLineOf, openSpeakingParts, refusalText, listenPlan, runPlan, discardRun, PART_HUES, partHue, MODES, lengthLine, authorFacts, lifeYears,
     MixFailure, gain, buildTimeline, renderMix, micAct, lineAct,

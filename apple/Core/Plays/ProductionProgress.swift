@@ -23,4 +23,22 @@ nonisolated enum ProductionProgress {
         format.dateFormat = "h:mm a"
         return day + ", " + format.string(from: created)
     }
+
+    /// Record's Yours (iOS-DESIGN §4.14): rows come newest first; two, then "All N".
+    static func shown<Row>(_ rows: [Row]) -> [Row] { Array(rows.prefix(2)) }
+    static func allLabel(_ count: Int) -> String? { count > 2 ? "All \(count)" : nil }
+
+    /// A row's line (PLAYS-DESIGN §2.14 rule 2): "Mr. Roberts, 12 of 40 lines" for the speaking part of the newest
+    /// take, so two of one play stay apart; with no such take, or once whole, the play's line.
+    static func row(_ production: Production, script: PlayScript?) -> String {
+        guard let script, !Relay.isComplete(production, script) else { return line(production, script: script) }
+        let scoped = script.scoped(for: production)
+        let newest = scoped.lines.filter { $0.kind == .speech }
+            .compactMap { production.usableTake(for: $0.id) }
+            .max { $0.created < $1.created }
+        guard let part = newest?.part else { return line(production, script: script) }
+        let total = scoped.lines(for: part).count
+        let have = total - Relay.missingLines(part, in: production, script: script).count
+        return "\(part.title), \(have) of \(total) \(total == 1 ? "line" : "lines")"
+    }
 }

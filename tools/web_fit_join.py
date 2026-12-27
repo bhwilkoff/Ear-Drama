@@ -291,6 +291,7 @@ def main():
               const b = document.getElementById('record-join'); const r = b && b.getBoundingClientRect();
               return { fields: fields.length, join: r ? { w: r.width, h: r.height, top: r.top, bottom: r.bottom, right: r.right, text: b.textContent.trim() } : null }; })())"""))
             if box['fields']: bad("a text field stands above Today's Scene")
+            if not ev("(() => { const s = document.querySelector('#record-add span'); return !!s && !!s.getClientRects().length; })()"): bad('Add a script is a lone plus, with no words')
             j = box['join']
             if not j or not j['w']: bad('Record has no Enter code')
             else:
@@ -448,6 +449,30 @@ def main():
             shot('class-room-card', link2)
             hit = [x for x in json.loads(ev('JSON.stringify(window.__worker)')) if x.endswith('/v1/plays/classes/join')]
             if hit: bad('the account-based Join a class was called')
+
+            # ---- Yours: two rows, then All N; a row says which part got how far (design review S10, Part 2) ----
+            seeded = ev("""(async () => { const C = PlaysCore, st = PlayStore.open(); await st.load();
+              for (const old of [...st.productions]) await st.delete(old.id);
+              const s = (await (await fetch('/castable.json')).json()).scripts.find((x) => x.id === %s);
+              const line = s.lines.find((l) => l.kind === 'speech'), part = C.linePart(line);
+              for (let i = 0; i < 3; i++) { let p = await st.create(s);
+                p = C.addTake(p, { id: 'fit' + i, lineID: line.id, part, file: 'fit.wav', created: 8e8 + i, frames: 4800, sampleRate: 48000, capture: 'direct', heard: {}, loudness: -16, peak: 0.5, bleed: false });
+                await st.save(p); }
+              return C.partTitle(part); })()""" % json.dumps(script['id']), True)
+            go('?view=record&mute=1')
+            rows = "document.querySelectorAll('#record-body [aria-labelledby=yours-h] li')"
+            read = f"JSON.stringify([...{rows}].map((l) => l.textContent.trim()))"
+            if not wait(f"{rows}.length && document.querySelector('#record-body [aria-labelledby=yours-h] .body-strong')", 'Yours with three ear dramas', 10): return
+            time.sleep(0.5)
+            got = json.loads(ev(read))
+            made = [t for t in got if not t.startswith('Your parts')]
+            if len(made) != 3 or made[-1] != 'All 3': bad(f'Yours reads {got}, not two rows then All 3')
+            elif f'{seeded}, 1 of ' not in made[0]: bad(f'a row does not say how far its part got: {made[0]}')
+            shot('yours')
+            if ev("(() => { const a = document.querySelector('#record-body .yours-all'); if (!a) return false; a.click(); return true; })()"):
+                if wait(f"[...{rows}].filter((l) => !l.textContent.startsWith('Your parts')).length === 3 && !document.querySelector('#record-body .yours-all')", 'every row behind All 3', 10):
+                    if ev('location.search') != '?view=record&yours=all': bad(f'All 3 went to {ev("location.search")}')
+                    shot('yours-all')
             errs = json.loads(ev('JSON.stringify(window.__errors)'))
             if errs: bad(f'page errors: {errs}')
         except Exception as e:  # a blind instrument says so

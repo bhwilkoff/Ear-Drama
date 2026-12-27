@@ -418,7 +418,11 @@ fun AppRoot(
                                     onOpenScenes = { stack.navigateTo(Route.PlayScenes(it)) },
                                     askJoin = joinAsked,
                                     onJoinAsked = { joinAsked = false },
+                                    onAllYours = { stack.navigateTo(Route.Yours) },
                                 )
+                            }
+                            entry<Route.Yours> {
+                                com.example.appname.ui.screens.YoursScreen(onBack = back, onOpenProduction = openProduction)
                             }
                             entry<Route.PlayCollection> { route ->
                                 com.example.appname.ui.screens.PlayCollectionScreen(

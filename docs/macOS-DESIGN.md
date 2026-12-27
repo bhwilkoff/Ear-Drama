@@ -120,7 +120,7 @@ Mac uses the same Core, so the same code holds them:
   then the rule rows (no doors, Decision 089).
   **Stations** is pushed in Home's stack (On the air's All Stations) and **Surprise** by Home's toolbar button (⇧⌘S in the Go
   menu); neither is a sidebar section. **Record** is iOS-DESIGN §4.14 as
-  a `WidePage`: Yours, Today's Scene, the plays, Made here. Finding a play (B31 §3.7, owner 2026-11-26: *"We need to research a FAR BETTER way of searching for and finding a play that you might like to perform/record. I'd love to see themes and collections for plays and different ways of finding plays to read or record."*): the search
+  a `WidePage`: Yours (two rows, then "All N"; a row says how far it got; iOS-DESIGN §4.14, 2026-12-26; the toolbar keeps Add a Script in words), Today's Scene, the plays, Made here. Finding a play (B31 §3.7, owner 2026-11-26: *"We need to research a FAR BETTER way of searching for and finding a play that you might like to perform/record. I'd love to see themes and collections for plays and different ways of finding plays to read or record."*): the search
   field is the window's toolbar field (`.searchable`, "Titles, authors, characters, lines"); **the facets are toolbar
   menus** (Voices, Length, Form, Era, Sort, Filters; each value with its count; Filters a 420 by 520 sheet), so the
   page under them is the ways in and the grid alone, the grid a page of 60 tiles at a time with Show more; a scene

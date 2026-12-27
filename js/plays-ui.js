@@ -200,14 +200,15 @@ const PlaysUI = (() => {
       const madeMs = (p) => (p.created + 978307200) * 1000;
       const when = (r) => ` · ${r.local ? S.madeLabel(madeMs(r.local), store.productions.filter(p => p.scriptID === r.local.scriptID).map(madeMs))
         : dayFmt.format(new Date(r.remote.updated_at || 0))}`;
-      for (const r of rows) {
+      // Record shows two, then All N; the whole list is `?view=record&yours=all`.
+      for (const r of opts.two ? C.yoursShown(rows) : rows) {
         if (r.local) {
           const script = await store.script(r.local);
           if (my !== token) return;
           ul.append(h.el('li', { class: 'play-row' },
             h.el('a', { class: 'play-link', href: `?production=${encodeURIComponent(r.local.id)}` },
               h.el('span', { class: 'body-strong' }, r.local.title),
-              h.el('span', { class: 'caption' }, (r.pid ? sharedLine(r.local, script) : progressLine(r.local, script)) + when(r)))));
+              h.el('span', { class: 'caption' }, (r.pid ? sharedLine(r.local, script) : C.rowLine(r.local, script)) + when(r)))));
         } else {
           const status = h.el('span', { class: 'caption refusal', role: 'alert' });
           ul.append(h.el('li', { class: 'play-row' },
@@ -216,6 +217,8 @@ const PlaysUI = (() => {
               h.el('span', { class: 'caption' }, `Shared${when(r)}`)), status));
         }
       }
+      const all = opts.two && C.allLabel(rows.length);
+      if (all) ul.append(h.el('li', { class: 'play-row' }, h.el('a', { class: 'play-link yours-all', href: '?view=record&yours=all' }, h.el('span', { class: 'body' }, all))));
       out.push(ul);
     }
     body.replaceChildren(...out);

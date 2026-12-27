@@ -34,6 +34,7 @@ struct RouteDestinations: ViewModifier {
             case .about: AboutScreen()
             case .device: OnThisDeviceScreen()
             case let .play(key): PlayProductionsScreen(key: key)
+            case .yours: PlayProductionsScreen(key: nil)
             }
         }
         .navigationDestination(for: PlayRoute.self) { route in

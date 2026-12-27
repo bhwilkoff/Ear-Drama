@@ -26,7 +26,7 @@ final class OwnScriptUITests: DeviceTestCase {
     func testAddAScript() throws {
         let app = start(["APP_START_TAB": "record"])
         let add = button(app, "add-script")
-        XCTAssertTrue(add.waitForExistence(timeout: 30), "Add a Script in Record's bar")
+        XCTAssertTrue(add.waitForExistence(timeout: 30), "Add a Script on Record")
         shot(app, "own-1-record")
         add.tap()
         let title = app.textFields["own-title"]

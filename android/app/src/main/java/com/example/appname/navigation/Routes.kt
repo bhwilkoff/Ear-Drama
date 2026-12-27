@@ -20,6 +20,8 @@ sealed interface Route : NavKey {
     @Serializable data class LibraryList(val kind: String) : Route
     /** One play's productions, opened from Library's Making side (one row per play). */
     @Serializable data class PlayProductions(val scriptId: String) : Route
+    /** Record's Yours, every row (the "All N" behind its two). */
+    @Serializable data object Yours : Route
     @Serializable data class Series(val key: String) : Route
     @Serializable data class Episode(val id: String) : Route
     /** A person's page (`withPerson`, §4.15), pushed from Detail's credits or Search. */

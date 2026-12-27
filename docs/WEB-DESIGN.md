@@ -987,9 +987,11 @@ web app follows today.
 - **§4.15 Record** (`?view=record`, Decision 075; research R2 §3 Concept
   B, "Record tab"). The section for making an ear drama. Not on a TV.
   The heading carries, at its right, **Enter code**, **Make a class** and **Add a
-  script** (`?view=record&add=1`, §4.21), ghost buttons at least 44 by 44, the
-  last with the plus icon and, under 720 px, the icon alone (`aria-label` "Add a
-  script"); a text file dropped on the page opens Add a script. Top to bottom:
+  script** (`?view=record&add=1`, §4.21), ghost buttons at least 44 by 44, all
+  three in words at every width, the last with the plus icon: under 720 px they
+  stand on their own line under the title and wrap (2026-12-26: a lone "+" did not
+  say "Add a script"; *replaced*: the icon alone under 720 px). A text file
+  dropped on the page opens Add a script. Top to bottom:
   0. **Enter code** (Decision 106; PLAYS-DESIGN §12.1 rule 2): a button in the heading, a link to
      `?read-room=` (accessible name "Enter code for a reading or a class"), so the button and the
      address a share card names lead to one place. That page is headed "Join" and says, before it
@@ -1010,8 +1012,15 @@ web app follows today.
      *Replaced* 2026-12-26: a "Code or link" field in Record's heading.
   1. **Yours**: first **Your parts** ("From your class", a row to `?read-room=parts`, no student's
      name) when this browser holds a class seat; then this browser's productions and the shared ones it has not
-     opened (the rows Library's Making side groups by play, §4.7), newest first, each
-     row its title and "N of M lines recorded", "Recorded" or "Shared" (§4.10d item 7).
+     opened (the rows Library's Making side groups by play, §4.7), newest first.
+     **Two rows, then All N** (2026-12-26, design review S10 and Part 2; the shared rule for
+     every app, iOS-DESIGN §4.14, ANDROID-DESIGN §4.9a): Record shows the two newest; with three
+     or more, one row "All N" (N every row, Your parts not counted) opens the whole list at
+     `?view=record&yours=all`, headed "Yours". Your parts stays first and is extra.
+     **A row says how far it got** (PLAYS-DESIGN §2.14 rule 2): its title, then "Mr. Roberts,
+     12 of 40 lines" for the speaking part of the newest take, "Recorded" when the play is
+     whole, or "Shared", then the day. Deleting is never a button on every row (the apps: the
+     row's menu or swipe); the web deletes from the production's own page.
      A production with no take is never a row (Decision 079, PLAYS-DESIGN
      §2.3 rule 3a): it is deleted when the studio closes without a take and
      whenever the store loads, so "After Taps · 0 of 594" never appears,

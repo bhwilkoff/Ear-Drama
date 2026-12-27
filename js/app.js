@@ -1603,11 +1603,13 @@
     const playsBox = el('div');
     const madeBox = el('div');
     const classBox = el('div');
-    body.replaceChildren(yours, ownBox, classBox, todayBox, madeBox, playsBox);
+    const whole = r.p.get('yours') === 'all';
+    body.replaceChildren(...(whole ? [yours] : [yours, ownBox, classBox, todayBox, madeBox, playsBox]));
     const make = $('record-class');
     make.hidden = !API.plays.available();
     make.onclick = () => PlaysUI.makeClass(playsHelpers, () => PlaysUI.classDoor(classBox, playsHelpers).catch((e) => console.error('class door', e)));
-    PlaysUI.renderMine(yoursList, playsHelpers, { parts: true, onEmpty: () => yours.remove() });
+    PlaysUI.renderMine(yoursList, playsHelpers, { parts: true, two: !whole, onEmpty: () => yours.remove() });
+    if (whole) return;
     PlaysUI.classDoor(classBox, playsHelpers).catch(e => console.error('class door', e));
 
     homeRow(todayBox, null, loadScene, (scene, c) => {

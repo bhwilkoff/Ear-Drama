@@ -19,6 +19,13 @@ struct RecordScreen: View {
     @State private var seated = !HomeSeats.load().isEmpty
     @State private var joinedTo: JoinDestination?
     @Environment(AccountStore.self) private var account
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var size
+    /// A phone's bar has no room for a third word, so Add a Script is a row (iOS-DESIGN §4.14): never a lone plus.
+    private var compact: Bool { size != .regular }
+    #else
+    private var compact: Bool { false }
+    #endif
     private var searching: Bool { query.trimmingCharacters(in: .whitespaces).count >= 2 }
 
     var body: some View {
@@ -26,7 +33,7 @@ struct RecordScreen: View {
         PageBody {
             if !searching {
                 YoursSection(seated: seated)
-                YourScriptsSection()
+                YourScriptsSection(addRow: compact)
                 ClassDoorsSection()
             }
             switch plays.state {
@@ -103,11 +110,11 @@ struct RecordScreen: View {
                     }
                     .accessibilityIdentifier("make-class")
                 }
-                Button { app.push(PlayRoute.addScript) } label: {
-                    Label("Add a Script", systemImage: "plus").modifier(WordsWhenWide())
+                if !compact {
+                    Button("Add a Script") { app.push(PlayRoute.addScript) }
+                        .help("Add a Script")
+                        .accessibilityIdentifier("add-script")
                 }
-                .help("Add a Script")
-                .accessibilityIdentifier("add-script")
             }
         }
         .makeClassSheets(making: $makingClass, asking: $askingAccount)
@@ -137,21 +144,6 @@ struct RecordScreen: View {
             await plays.load()
             await playSearch.run(q, plays: plays)
         }
-    }
-}
-
-/// A toolbar label in words at regular width, its icon on a phone.
-private struct WordsWhenWide: ViewModifier {
-    #if os(iOS)
-    @Environment(\.horizontalSizeClass) private var size
-    #endif
-
-    func body(content: Content) -> some View {
-        #if os(iOS)
-        if size == .regular { content.labelStyle(.titleOnly) } else { content.labelStyle(.iconOnly) }
-        #else
-        content.labelStyle(.titleOnly)
-        #endif
     }
 }
 
@@ -216,12 +208,22 @@ struct YoursSection: View {
                     .accessibilityIdentifier("your-parts")
                     .pageRow()
                 }
-                ForEach(rows) { row in
+                ForEach(ProductionProgress.shown(rows)) { row in
                     if let production = row.local {
                         ProductionLink(production: production).pageRow()
                     } else if let remote = row.remote {
                         RemoteProductionRow(remote: remote, open: open).pageRow()
                     }
+                }
+                if let all = ProductionProgress.allLabel(rows.count) {
+                    PushLink(value: LibraryRoute.yours) {
+                        Text(verbatim: all).font(TypeRamp.body).foregroundStyle(Color.brandText)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("yours-all")
+                    .pageRow()
                 }
             }
         }

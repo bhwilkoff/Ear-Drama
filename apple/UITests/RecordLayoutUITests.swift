@@ -66,4 +66,30 @@ import XCTest
         app.buttons["join-cancel"].firstMatch.tap()
         XCTAssertTrue(bar.waitForExistence(timeout: 10), "Record as it was")
     }
+
+    // MEASURES (design): on a phone Add a Script is a row in words on the page, not a lone plus in the bar, and Yours
+    //   draws at most two ear dramas before "All N"
+    // IF RED (2): fix before merging; a newcomer cannot tell what the plus adds, or old dramas bury Today's Scene
+    // NOT SEEN RED YET: the break below has not been run on a device (a Screen Time limit covered the app).
+    // SEEN RED: apple/Shared/RecordScreen.swift: `addRow: compact` -> `addRow: false`
+    // EXPECTS: docs/iOS-DESIGN.md "there is no lone plus"
+    // RUN: TEST_RUNNER_UITEST_KEEP_STATE=1 python3 tools/ios_uitest.py --only RecordLayoutUITests
+    func testAddAScriptSaysWhatItAdds() throws {
+        let app = launch()
+        openTab(app, "Record")
+        let add = app.buttons["add-script"].firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 30), "Add a Script is not on the first screen")
+        sleep(2)
+        shot(app, "record-add-script")
+        if app.windows.firstMatch.frame.width < 600 {
+            XCTAssertFalse(app.navigationBars.buttons["add-script"].exists, "a lone plus is back in the bar")
+            XCTAssertGreaterThan(add.frame.width, 100, "Add a Script has no words")
+        }
+        let all = app.buttons["yours-all"].firstMatch
+        if all.exists {
+            all.tap()
+            XCTAssertTrue(app.navigationBars["Yours"].waitForExistence(timeout: 10), "All N did not open Yours")
+            shot(app, "record-yours-all")
+        }
+    }
 }

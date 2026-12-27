@@ -812,7 +812,16 @@ device. Audit frames: `build/qa/duo-audit/` (local).
 - **§4.14 Record** (Decision 075; the web's §4.15 is the shared rule). The title
   is in Big Shoulders (§6.2). **Enter Code** (§4.19b item 1) is in the bar,
   leading; **Make a Class** and **Add a Script** are one toolbar group, both
-  in words at regular width; on iPhone Add a Script stays its plus. The page
+  in words at regular width. **At compact width there is no lone plus**
+  (2026-12-26: it did not say what it adds, and the bar does not fit a third
+  word at 390 pt): **Add a Script** is the last row of **Your Scripts**, a
+  plus and words, so that section is always drawn there. *Replaced:* "on
+  iPhone Add a Script stays its plus". **Yours is two rows, then All N**
+  (design review S10 and Part 2; WEB-DESIGN §4.15 item 1 is the shared rule):
+  Your Parts first and not counted, the two newest, then "All N" (N every
+  row), which pushes the whole list titled Yours. A row of one's own says how
+  far it got, "Mr. Roberts, 12 of 40 lines" (PLAYS-DESIGN §2.14 rule 2);
+  Delete is the row's swipe and context menu, never a button on the row. The page
   leads with the person's own work, each absent when empty: Yours (first row
   **Your Parts**, "From your class", when the device holds a class seat, no
   student's name), Your scripts, Classes (only those taught), then Today's
