@@ -404,3 +404,6 @@ seen: the TV player's D-pad walk; the Apple TV header row clip while an episode 
 
 - F16 The iPhone, iPad, and Mac show page has no Play or Resume button (web and Apple TV do). Build with Home direction A.
 - F1 to F5 are fixed on `fix/cutoffs` (frames read 2026-12-26). Still unseen: TV player D-pad walk, Apple TV top edge with an episode loaded, iPad, Duo.
+
+- F17 Studio pane (1.3.29 branch, cloud iPad): the reader has no toolbar, so no Close and no Hide My Lines. Sent to the Home builder.
+- F18 Studio: the app freezes while listing device voices (main thread). Sent to the Home builder.
