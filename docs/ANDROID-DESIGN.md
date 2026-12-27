@@ -1116,7 +1116,7 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
       the typed words decide, else the category chip. `bodyMedium`, then the
       citation in `bodySmall`, underlined, opening the page image. No heading,
       no card. Android TV has no board.
-    - **Hide names** (2026-12-25, craft bible C11, B14; web sibling WEB-DESIGN
+    - **Hide sound names** (2026-12-25, craft bible C11, B14; web sibling WEB-DESIGN
       §4.16 item 14a). A `Switch` row above the library, off each time the board
       opens, never stored or scored. On: search, the chips and category names,
       In this cue, the quoted passage and Mine's buttons step aside; every

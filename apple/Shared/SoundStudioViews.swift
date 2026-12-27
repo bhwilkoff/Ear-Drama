@@ -557,37 +557,34 @@ struct SoundBoardView: View {
 
     var body: some View {
         List {
-            slotSection
-            if full {
-                Section { SoundControls(model: model, sound: sound, compact: false) }
-                    .listRowSeparator(.hidden)
+            Group {
+                slotSection
+                if full {
+                    Section { SoundControls(model: model, sound: sound, compact: false) }
+                        .listRowSeparator(.hidden)
+                }
+                if !hide { inCueSection }
+                // In the pane and the inspector the search field is the board's own, never the script's bar; it stands above
+                // Hide Sound Names, so the toggle stands on the names it hides.
+                if full, !hide { Section {
+                    TextField("Search sounds", text: $sound.query, prompt: fieldPrompt("Search sounds"))
+                        .pageField()
+                        .accessibilityIdentifier("sound-search")
+                }
+                .listRowSeparator(.hidden) }
+                Section {
+                    Toggle("Hide Sound Names", isOn: $hide)
+                        .accessibilityIdentifier("sound-hide-names")
+                }
+                librarySections
+                mineSection
+                partSection
             }
-            if !hide { inCueSection }
-            // The Mac's search field stands above Hide Sound Names, so the toggle stands on the names it hides.
-            #if os(macOS)
-            if !hide { Section {
-                TextField("Search sounds", text: $sound.query, prompt: fieldPrompt("Search sounds"))
-                    .pageField()
-                    .accessibilityIdentifier("sound-search")
-            } }
-            #endif
-            Section {
-                Toggle("Hide Sound Names", isOn: $hide)
-                    .accessibilityIdentifier("sound-hide-names")
-            }
-            librarySections
-            mineSection
-            partSection
+            .modifier(PanelRows(full: full))
         }
         #if os(iOS)
-        .listStyle(.insetGrouped)
-        .pageMargins()
-        .modifier(SoundSearch(query: $sound.query, on: !hide))
-        .navigationTitle("Sounds")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            if let close { ToolbarItem(placement: .confirmationAction) { Button("Done", action: close) } }
-        }
+        .modifier(PanelList(full: full))
+        .modifier(SoundChrome(full: full, query: $sound.query, searches: !hide, close: close))
         #else
         .listStyle(.sidebar)
         #endif
@@ -965,6 +962,7 @@ private struct PackRow: View {
                     Text(verbatim: cue.title).font(TypeRamp.bodyStrong).foregroundStyle(Color.brandText)
                     Text(verbatim: SoundBoard.cueLine(cue)).font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted).monospacedDigit()
                 }
+                .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             if sound.inCue(src) {
@@ -1015,15 +1013,30 @@ private struct HiddenSoundRow: View {
 }
 
 #if os(iOS)
-/// The board's search field, which steps aside while names are hidden.
-private struct SoundSearch: ViewModifier {
+/// The sheet's title, Done, and search field, which steps aside while names are hidden. In the pane the bar above is the
+/// script's, so the board adds nothing to it.
+private struct SoundChrome: ViewModifier {
+    let full: Bool
     @Binding var query: String
-    let on: Bool
+    let searches: Bool
+    let close: (() -> Void)?
+
     func body(content: Content) -> some View {
-        if on {
-            content.searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search sounds")
-        } else {
+        if full {
             content
+        } else {
+            Group {
+                if searches {
+                    content.searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search sounds")
+                } else {
+                    content
+                }
+            }
+            .navigationTitle("Sounds")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if let close { ToolbarItem(placement: .confirmationAction) { Button("Done", action: close) } }
+            }
         }
     }
 }

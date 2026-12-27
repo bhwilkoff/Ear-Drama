@@ -24,8 +24,8 @@ import devlease
 
 ENV = {"APP_PANE_DIAG": "1", "APP_STUDIO_STUB": "1", "APP_MUTE": "1", "APP_SCRATCH": "1", "APP_SKIP_ONBOARD": "1",
        "APP_READER": "gut-53388", "APP_READER_PART": "role:NORA", "APP_READER_STUDIO": "1"}
-LINE = re.compile(r"\[pane\] reader=(\d+) pane=(\d+) class=(\w+) safe=[-\d,]+ cardLead=(-?\d+) cardTrail=(-?\d+) "
-                  r"cardTop=(-?\d+) fold=(true|false)")
+LINE = re.compile(r"\[pane\] reader=(\d+) pane=(\d+) class=(\w+) safe=[-\d,]+ wordsLead=(-?\d+) "
+                  r"wordsTrail=(-?\d+) wordsMid=(-?\d+) fold=(true|false)")
 
 
 def judge(output):
@@ -33,19 +33,21 @@ def judge(output):
     found = LINE.findall(output)
     if not found:
         return 2, ["no [pane] line: the pane was not on screen, or the build has no door"]
-    reader, pane, _, lead, trail, top, fold = found[-1]
+    reader, pane, _, lead, trail, mid, fold = found[-1]
     if fold == "true":
         return 2, ["the screen is partly folded: open it flat"]
     wrong = []
     if not 340 <= int(pane) <= 380:
         wrong.append(f"the pane is {pane} of {int(reader)} pt, not 340 to 380")
-    if int(lead) < 16:
-        wrong.append(f"the first card is {lead} pt from the script's side, not 16")
-    if int(trail) < 16:
-        wrong.append(f"the first card is {trail} pt from the pane's trailing edge, not 16")
-    if int(top) > 20:
-        wrong.append(f"the first card starts {top} pt down, past 20")
-    return (1, wrong) if wrong else (0, [f"pane {pane} of {reader} pt, cards {lead} and {trail} pt in, {top} pt down"])
+    # The words, not the box around them: 1.3.29 put the box 16 in and the words flush against it.
+    if int(lead) < 24:
+        wrong.append(f"the heading's words start {lead} pt from the script's side, not 24")
+    if int(trail) < 24:
+        wrong.append(f"the heading's words end {trail} pt from the pane's trailing edge, not 24")
+    # The script's title is centered 48 down on the open Duo; the empty bar is 82 tall.
+    if int(mid) > 64:
+        wrong.append(f"the heading is centered {mid} pt down, under an empty bar and not on the title's line")
+    return (1, wrong) if wrong else (0, [f"pane {pane} of {reader} pt, words {lead} and {trail} pt in, heading {mid} pt down"])
 
 
 def main():

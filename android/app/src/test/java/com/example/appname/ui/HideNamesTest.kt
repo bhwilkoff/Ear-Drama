@@ -45,7 +45,7 @@ class HideNamesTest {
         return titles.filter { t -> all.any { t in it } }
     }
 
-    // MEASURES (feature): with Hide names on, no row says or speaks a sound's title, and Show name reveals that one row only
+    // MEASURES (feature): with Hide sound names on, no row says or speaks a sound's title, and Show name reveals that one row only
     // IF RED (2): hold the merge; the listening game would give its own answers away
     // SEEN RED: android/app/src/main/java/com/example/appname/ui/screens/SoundBoard.kt: `fun masked(key: String) = hide && key !in shown` -> `fun masked(key: String) = false`
     @Test fun `hidden names stay hidden until each is shown`() {
@@ -57,7 +57,7 @@ class HideNamesTest {
         )
         compose.setContent { AppTheme { SoundBoard(model, BoardActions()) } }
         assertTrue(named().isNotEmpty())
-        compose.onNodeWithText("Hide names").performClick()
+        compose.onNodeWithText("Hide sound names").performClick()
         compose.waitForIdle()
         assertEquals(emptyList<String>(), named())
         compose.onNodeWithContentDescription("Play Sound 2").assertExists()

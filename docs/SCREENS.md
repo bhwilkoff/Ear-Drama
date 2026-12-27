@@ -70,6 +70,26 @@ For: read a play, alone or aloud with a part
 | Contents, Search, and Text | someone looking for a place, or for larger words | go to a certain scene | some visits | |
 | Bookmark, marks, Read Together, and Print | someone working on the play with others or over days | go through it with other people in the room | rarely | |
 
+## Studio
+
+Files: apple/Shared/StudioViews.swift, apple/Shared/ScriptReader.swift, apple/Shared/SoundStudioViews.swift, js/studio.js, css/styles.css, android/app/src/main/java/com/example/appname/ui/screens/StudioUi.kt, android/app/src/main/java/com/example/appname/ui/screens/ReaderScreen.kt
+From: Record > Read > Record
+For: perform one part of a play line by line, reading from the script the whole time
+
+The script and the controls are one screen. On a phone the controls are a bar under the page, or beside it when the phone is held sideways, and the rest is a sheet; on an iPad, an open iPhone Duo, a Mac, a tablet, and a wide web page they are the column beside the page.
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| The script, with the line to say now outlined | someone performing a part | see what to say and what comes before it | most visits | |
+| Start Recording, then the round record button with the lines before and after it | the same person | get this line down in their own voice | most visits | |
+| The part's name, and how many of its lines are recorded | the same person | know how much is left | most visits | |
+| Takes of this line, each with Play, With Cue, and Delete | someone who said a line more than once | keep the best one | many visits | |
+| Listen From Here, Hear My Line, and Run-Up | someone checking or rehearsing | hear how it sounds with the others | many visits | |
+| Cast, with the voice that reads each other part | someone recording alone | have somebody to act against | some visits | |
+| Hide My Lines | someone who knows the part | say it from memory | some visits | |
+| Microphone and Device Voice Speed | someone in a new room, or who needs a slower cue | be heard clearly | rarely | |
+| Keys | someone at a keyboard | work without reaching for the screen | rarely | |
+
 ## Note
 
 Files: apple/Shared/ReaderMarks.swift

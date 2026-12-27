@@ -380,7 +380,7 @@ const SoundCore = (() => {
     return words ? words[0].toUpperCase() + words.slice(1) : 'Sound';
   }
 
-  /* ---- Hide names (bible B14): a listening game on the board ---- */
+  /* ---- Hide sound names (bible B14): a listening game on the board ---- */
 
   /** Every library sound's number while names are hidden: the pack's by category, then Mine; "c:{cue}" / "o:{own}". */
   function hiddenOrder(cues, categories, mine) {

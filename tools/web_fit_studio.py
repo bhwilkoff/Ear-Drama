@@ -216,14 +216,16 @@ def main():
                            inset: (() => { const side = document.querySelector('.st-side'), r = side.getBoundingClientRect(); if (side.hidden) return null;
                              const kids = [...side.querySelectorAll('.st-panel > *')].map(c => c.getBoundingClientRect()).filter(c => c.width > 0);
                              return kids.length ? Math.floor(Math.min(...kids.map(c => Math.min(c.left - r.left, r.right - c.right)))) : null; })(),
+                           ground: getComputedStyle(document.querySelector('.st-side')).backgroundColor, page: getComputedStyle(document.querySelector('.rd')).backgroundColor,
                            per: getComputedStyle(document.querySelector('.rd')).getPropertyValue('--rd-per').trim() }; })())"""))
                 if s['sideways']: bad(f'{where}: the page scrolls sideways')
                 if s['bar'] > 72: bad(f'{where}: the bottom bar is {s["bar"]} px tall (wraps)')
                 if any(r > 60 for r in s['rows']): bad(f'{where}: a dock row wraps {s["rows"]}')
                 if w >= 900 and not s['side']: bad(f'{where}: the panel is not beside the script at {w} px')
-                # The pane is a column (PLAYS-DESIGN §2.9 rule 7a): 360 wide, its cards 16 from both edges.
+                # The pane is the page's other column (PLAYS-DESIGN §2.9 rule 7a): 360 wide, its words 16 from both edges, one ground.
                 if w >= 1000 and s['sideW'] != 360: bad(f'{where}: the panel is {s["sideW"]} px wide, want 360')
-                if w >= 1000 and s['inset'] is not None and s['inset'] < 16: bad(f'{where}: a card is {s["inset"]} px from the panel\'s edge, want 16')
+                if w >= 1000 and s['inset'] is not None and s['inset'] < 16: bad(f'{where}: a row is {s["inset"]} px from the panel\'s edge, want 16')
+                if s['side'] and s['ground'] != s['page']: bad(f'{where}: the panel stands on {s["ground"]}, the page on {s["page"]}')
                 if w < 860 and s['side']: bad(f'{where}: the panel is beside the script at {w} px')
                 return s
 

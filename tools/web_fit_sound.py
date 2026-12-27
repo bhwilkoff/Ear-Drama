@@ -256,7 +256,7 @@ def main():
             ev("document.querySelector('.sb-results').scrollIntoView({ block: 'center' })")
             if w in (375, 1440): shot('passage')
             ev("(() => { const q = document.querySelector('.sb-q'); q.value = ''; q.dispatchEvent(new Event('input')); })()")
-            # Hide names (bible B14): no row says or speaks a title; Show name reveals that one row only; closing the board brings names back.
+            # Hide sound names (bible B14): no row says or speaks a title; Show name reveals that one row only; closing the board brings names back.
             titles = [c['title'] for c in json.loads(open(FIXTURE, encoding='utf-8').read())['cues'] if not c['title'].startswith('Planted')]
             said = """JSON.stringify([...document.querySelector('.sb-panel').querySelectorAll('*')].flatMap(n => [n.getAttribute('aria-label'), n.getAttribute('title'), n.children.length ? null : n.textContent]).filter(Boolean))"""
             ev("document.querySelector('.sb-hide').click()")

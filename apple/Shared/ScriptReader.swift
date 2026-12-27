@@ -695,7 +695,7 @@ struct ScriptReaderView: View {
                 VStack(spacing: Spacing.s3) {
                     EmptyState("This play could not be opened", systemImage: "wifi.slash")
                     Button("Try Again") { Task { await load() } }.buttonStyle(.bordered)
-                }
+                }.frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -874,10 +874,10 @@ private struct ReaderScreen: View {
         } else if let studio, place == .side {
             HStack(spacing: 0) {
                 reader
-                Divider()
-                ScrollView { StudioDock(model: studio).modifier(AvoidsFold()) }
+                Divider().ignoresSafeArea(.container, edges: .vertical)
+                ScrollView { StudioDock(model: studio, ground: .brandBackground).modifier(AvoidsFold()) }
                     .frame(width: ReaderMath.sideDockWidth)
-                    .background(Color.brandSurface)
+                    .background(Color.brandBackground)
             }
         } else {
             reader
@@ -887,7 +887,7 @@ private struct ReaderScreen: View {
     private func sideBySide(_ studio: StudioModel) -> some View {
         HStack(spacing: 0) {
             reader
-            Divider()
+            Divider().ignoresSafeArea(.container, edges: .vertical)
             pane(studio).frame(width: ReaderMath.paneWidth)
         }
     }
@@ -1135,8 +1135,15 @@ private struct ReaderScreen: View {
                 .accessibilityIdentifier("reader-hide")
             #if os(iOS)
             if !wide, !(studio.inReview) {
-                Button { studio.sheet = true } label: { Label("Studio", systemImage: "slider.horizontal.3") }
-                    .accessibilityIdentifier("studio-button")
+                Button { studio.sheet = true } label: {
+                    // Beside the dock the bar is half a phone wide: the icon alone before a broken word.
+                    ViewThatFits(in: .horizontal) {
+                        Label("Studio", systemImage: "slider.horizontal.3").lineLimit(1).fixedSize()
+                        Label("Studio", systemImage: "slider.horizontal.3").labelStyle(.iconOnly)
+                    }
+                }
+                .accessibilityLabel("Studio")
+                .accessibilityIdentifier("studio-button")
             }
             #endif
             Spacer(minLength: 0)
@@ -1152,7 +1159,16 @@ private struct ReaderScreen: View {
         .buttonStyle(.bordered)
         .padding(.horizontal, Spacing.s4)
         .padding(.vertical, Spacing.s2)
-        .background(Color.brandSurface)
+        .background(stripGround)
+    }
+
+    /// Beside the dock the strip stands on the page's ground (PLAYS-DESIGN §2.9 rule 7a).
+    private var stripGround: Color {
+        #if os(iOS)
+        place == .side ? .brandBackground : .brandSurface
+        #else
+        .brandSurface
+        #endif
     }
 
     /// Record (§2.9 rule 1): continue the part where it records, else take it, else a new production; the studio opens.

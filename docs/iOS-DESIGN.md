@@ -1128,8 +1128,8 @@ device. Audit frames: `build/qa/duo-audit/` (local).
       `Link` to the page image. No heading, no box. The Mac inspector is the
       same view; the TV has no board.
     - **Hide Sound Names** (2026-12-25, craft bible C11, B14; web sibling WEB-DESIGN
-      §4.16 item 14a). A `Toggle` above the library (on the Mac under Search sounds, directly on the names it
-      hides), off each time the board opens, never stored or scored. On: search, the chips and category names,
+      §4.16 item 14a). A `Toggle` above the library (in the pane and on the Mac under Search sounds, directly on the
+      names it hides; the pane's field is the board's own row, never the script's bar), off each time the board opens, never stored or scored. On: search, the chips and category names,
       In This Cue, the quoted passage and Mine's buttons step aside; every
       sound reads "Sound 1", "Sound 2" with only its length, VoiceOver
       included ("Play Sound 2"), and **Show Name** stands where Add stood and

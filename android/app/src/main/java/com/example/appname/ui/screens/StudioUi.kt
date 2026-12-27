@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -52,8 +53,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -820,6 +823,17 @@ fun StudioSheet(model: StudioModel, handle: CastHandle?, muted: Boolean, onPickV
     }
 }
 
+/** The pane is the page's other column: the page's own ground, behind a hairline (PLAYS-DESIGN §2.9 rule 7a). */
+@Composable
+fun StudioColumn(divided: Boolean, content: @Composable () -> Unit) {
+    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+        Row {
+            if (divided) VerticalDivider()
+            Box(Modifier.weight(1f)) { content() }
+        }
+    }
+}
+
 /**
  * Takes for the current line, the cast, Listen from here, Delete unused takes and the keys. [full] (the pane, below the
  * hinge) adds the mode, status and transport, since there is no dock there; [onDone] is that transport's Done.
@@ -853,7 +867,7 @@ fun StudioPanel(
 
     LazyColumn(modifier.fillMaxWidth().navigationBarsPadding(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = Spacing.S4.dp)) {
         item(key = "head") {
-            Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.S4.dp).padding(top = (if (full) Spacing.S4 else Spacing.S2).dp, bottom = Spacing.S2.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     model.part.title, style = MaterialTheme.typography.headlineSmall, color = hue, maxLines = 1,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { heading() },

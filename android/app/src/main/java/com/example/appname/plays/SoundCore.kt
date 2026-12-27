@@ -425,7 +425,7 @@ object SoundCore {
         return "${b.author}, ${b.title}, ${b.year}, $pages ${p.page}"
     }
 
-    // Hide names (bible B14): a listening game on the board
+    // Hide sound names (bible B14): a listening game on the board
 
     /** What a row says: its title and line, or with the name hidden its number and length only, to TalkBack too. */
     data class Face(val name: String, val detail: String) {

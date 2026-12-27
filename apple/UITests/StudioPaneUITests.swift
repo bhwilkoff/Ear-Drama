@@ -1,29 +1,134 @@
 import XCTest
 
-/// The studio beside the script on an iPad in landscape (PLAYS-DESIGN §2.9 rule 7a). Muted, the stub engine (no
-/// microphone), scratch scripts. The open Duo takes no XCUITest, so tools/studio_pane_check.py measures it there.
+/// The studio beside the script (PLAYS-DESIGN §2.9 rule 7a), on an iPad in landscape and on an open iPhone Duo's
+/// simulator. Muted, the stub engine (no microphone), scratch scripts. The owner's Duo takes no XCUITest, so
+/// tools/studio_pane_check.py measures it there.
 final class StudioPaneUITests: DeviceTestCase {
-    // MEASURES (design): on an iPad the pane's cards stand off the script, with no bar or empty heading
+    /// Opens a Duo's simulator flat. XCUIHinge is new in Xcode 27.3, so it is reached by name and the tests still build
+    /// with 27.1.
+    private func unfold() {
+        let device = XCUIDevice.shared
+        guard device.responds(to: NSSelectorFromString("hinge")), let hinge = device.value(forKey: "hinge") as? NSObject else { return }
+        // A simulator before iOS 27.3 refuses; the tests then skip, since the closed screen has no pane.
+        let mayRefuse = XCTExpectedFailure.Options()
+        mayRefuse.isStrict = false
+        XCTExpectFailure("this simulator's hinge cannot be set", options: mayRefuse) { hinge.setValue(Double.pi, forKey: "angle") }
+        sleep(3)
+    }
+
+    /// The screen in use: an open Duo's is the larger of its two.
+    private func screen() -> XCUIScreenshot {
+        XCUIScreen.screens.map { $0.screenshot() }.max { a, b in
+            a.image.size.width * a.image.size.height * a.image.scale < b.image.size.width * b.image.size.height * b.image.scale
+        } ?? XCUIScreen.main.screenshot()
+    }
+
+    private func openPane(_ part: String, dark: Bool = false) throws -> XCUIApplication {
+        unfold()
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let app = launch(["APP_READER": "gut-53388", "APP_SCRATCH": "1", "APP_STUDIO_STUB": "1", "APP_READER_STUDIO": "1",
+                          "APP_READER_PART": part, "APP_DOOR_SECONDS": "900", "APP_LANDSCAPE": "1",
+                          "APP_APPEARANCE": dark ? "dark" : "light"])
+        let close = app.buttons["Close"].firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 60), "the reader")
+        // The pane stands from 860 pt: a phone, or a closed Duo, has the dock in its place.
+        try XCTSkipUnless(app.windows.firstMatch.frame.width >= 860, "no pane at \(app.windows.firstMatch.frame.width) pt")
+        return app
+    }
+
+    override func tearDown() {
+        XCUIDevice.shared.orientation = .portrait
+        super.tearDown()
+    }
+
+    /// The rows on screen, each with the words, buttons and headings standing in it.
+    private func rows(_ app: XCUIApplication) -> [(cell: CGRect, words: [(String, CGRect)])] {
+        app.cells.allElementsBoundByIndex.filter { $0.frame.height > 0 }.compactMap { cell in
+            // A strip of chips scrolls past its row's edges on purpose; a button that is the whole row is no word.
+            guard cell.scrollViews.count == 0 else { return nil }
+            let inside = cell.staticTexts.allElementsBoundByIndex + cell.buttons.allElementsBoundByIndex
+            let words = inside.filter { $0.frame.width > 0 && $0.frame.width < cell.frame.width - 1 }.map { ($0.label, $0.frame) }
+            return words.isEmpty ? nil : (cell.frame, words)
+        }
+    }
+
+    /// One pixel of a screenshot, at a point of the screen.
+    private func pixel(_ image: UIImage, _ point: CGPoint, of screen: CGSize) -> [Int] {
+        let one = UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1), format: .init(for: .init(displayScale: 1))).image { _ in
+            let k = image.size.width / screen.width
+            image.draw(at: CGPoint(x: -(point.x * k).rounded(), y: -(point.y * k).rounded()))
+        }
+        var rgba = [UInt8](repeating: 0, count: 4)
+        let context = CGContext(data: &rgba, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        context?.draw(one.cgImage!, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return rgba.prefix(3).map(Int.init)
+    }
+
+    /// No word at the edge of what it stands on, and one ground for the script and the pane, in light and in dark.
+    private func check(_ part: String, _ name: String, also: (XCUIApplication) -> Void = { _ in }) throws {
+        var pages: [[Int]] = []
+        for dark in [false, true] {
+            let app = try openPane(part, dark: dark)
+            let window = app.windows.firstMatch.frame
+            also(app)
+            sleep(2)
+            let picture = screen()
+            let kept = XCTAttachment(screenshot: picture)
+            kept.name = "\(name)-\(dark ? "dark" : "light")"
+            kept.lifetime = .keepAlways
+            add(kept)
+            let found = rows(app)
+            XCTAssertGreaterThan(found.count, 3, "the pane's rows")
+            for row in found {
+                for (label, frame) in row.words {
+                    XCTAssertGreaterThanOrEqual(frame.minX - row.cell.minX, 15.5, "\(name): \u{201C}\(label)\u{201D} touches its row's leading edge")
+                    XCTAssertGreaterThanOrEqual(row.cell.maxX - frame.maxX, 11.5, "\(name): \u{201C}\(label)\u{201D} touches its row's trailing edge")
+                }
+            }
+            guard let first = found.first else { return }
+            let image = picture.image
+            let page = pixel(image, CGPoint(x: window.minX + 6, y: window.midY), of: window.size)
+            pages.append(page)
+            for (where_, x) in [("beside the rows", first.cell.minX - 4), ("in a row", first.cell.minX + 6)] {
+                let pane = pixel(image, CGPoint(x: x, y: first.cell.midY), of: window.size)
+                XCTAssertLessThanOrEqual(zip(page, pane).map { abs($0 - $1) }.max() ?? 255, 2,
+                                         "\(name): the pane's ground \(where_) is \(pane), the page's is \(page)")
+            }
+        }
+        XCTAssertGreaterThan(pages[0][0], 200, "the light page")
+        XCTAssertLessThan(pages[1][0], 60, "the dark page")
+    }
+
+    // MEASURES (design): the pane is the page's other column: the same ground, and no word touching the edge of its row
+    // IF RED (2): hold the merge; words are cut against a card's edge, or script and studio read as two screens
+    // EXPECTS: docs/PLAYS-DESIGN.md "the page's own ground"
+    // SEEN RED: apple/Shared/StudioViews.swift: `static let inset = Spacing.s4` -> `static let inset: CGFloat = 0`
+    func testThePaneIsTheScriptsOtherColumn() throws {
+        try check("role:NORA", "studio-pane")
+    }
+
+    // MEASURES (design): the sound board in the pane keeps the same column
+    // IF RED (2): hold the merge; the board stands in square boxes beside the script
+    // EXPECTS: docs/PLAYS-DESIGN.md "the page's own ground"
+    // SEEN RED: apple/Shared/StudioViews.swift: `.listRowBackground(Color.clear)` -> `.listRowBackground(Color(.secondarySystemGroupedBackground))`
+    func testTheSoundBoardIsTheSameColumn() throws {
+        try check("sound", "sound-pane") { app in
+            let field = app.textFields["sound-search"]
+            XCTAssertTrue(field.waitForExistence(timeout: 10), "the board's search field, in the pane")
+            XCTAssertLessThanOrEqual(field.frame.width, 340, "Search sounds stands across the script")
+        }
+    }
+
+    // MEASURES (design): the script side has no bar under it, and the reader keeps its toolbar
     // IF RED (2): hold the merge; the studio would crowd or overlap the script
     // EXPECTS: docs/PLAYS-DESIGN.md "nothing is drawn in a"
     // SEEN RED: apple/Shared/ScriptReader.swift: `if place == .pane { folio }` -> `if place == .none { folio }`
-    func testThePaneIsAColumnWithNothingUnderTheScript() throws {
-        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "the pane stands from 860 pt")
-        XCUIDevice.shared.orientation = .landscapeLeft
-        defer { XCUIDevice.shared.orientation = .portrait }
-        let app = launch(["APP_READER": "gut-53388", "APP_SCRATCH": "1", "APP_STUDIO_STUB": "1", "APP_READER_STUDIO": "1",
-                          "APP_READER_PART": "role:NORA", "APP_DOOR_SECONDS": "900"])
-        let panel = app.descendants(matching: .any).matching(identifier: "studio-panel").firstMatch
-        XCTAssertTrue(panel.waitForExistence(timeout: 40), "the studio pane")
-        shot(app, "studio-pane")
-        // The panel's identifier lands on its children, so its frame is no edge to measure from. The pane runs to the
-        // screen's trailing edge, and a card's button stands 16 (the pane) and 8 (the card) in from it.
+    func testNothingStandsUnderTheScript() throws {
+        let app = try openPane("role:NORA")
         let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Start Recording' OR label BEGINSWITH 'Check'")).firstMatch
-        XCTAssertTrue(button.waitForExistence(timeout: 10), "the first card's button")
-        XCTAssertGreaterThanOrEqual(app.windows.firstMatch.frame.maxX - button.frame.maxX, 24, "the card stands off the screen's edge")
-        XCTAssertTrue(app.navigationBars.buttons["Close"].exists, "the reader keeps its toolbar")
-        XCTAssertTrue(app.navigationBars.descendants(matching: .any).matching(identifier: "reader-hide").firstMatch.exists,
-                      "Hide My Lines is a toolbar button")
+        XCTAssertTrue(button.waitForExistence(timeout: 10), "the record button")
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "reader-hide").firstMatch.exists, "Hide My Lines is a toolbar button")
         let folio = app.staticTexts["reader-page-label"]
         XCTAssertTrue(folio.exists, "the page count")
         XCTAssertLessThanOrEqual(folio.frame.height, 30, "a folio, not a bar")

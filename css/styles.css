@@ -2033,6 +2033,8 @@ body.reading #main-content { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .st-nudge { animation: none; box-shadow: 0 0 0 3px var(--color-background), 0 0 0 8px var(--color-record); } }
 .st-hear[aria-pressed="true"] { color: var(--color-text); background: var(--color-surface-alt); }
 .rd[data-studio="wide"] .st-open { display: none; }
+/* Beside the pane there is room for the record button, its ring and its word without touching the bar's edges. */
+.rd-studio[data-studio="wide"] .rd-bottom { min-height: 72px; box-sizing: border-box; }
 /* Done beside the transport (PLAYS-DESIGN §2.13 rule 5): on a phone it takes the page count's and the mark tool's room. */
 .st-transport > .st-done { flex: none; }
 @media (max-width: 559px) { .st-whole .rd-page, .st-whole .rd-tool[aria-pressed] { display: none; } }
@@ -2049,7 +2051,7 @@ body.reading #main-content { overflow: hidden; }
 .st-h { margin: 0; font-size: var(--type-caption-size); font-weight: var(--type-body-strong-weight); letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-muted); }
 .st-words { margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--color-text-muted); }
 .st-take-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.st-take { display: flex; align-items: center; gap: var(--space-2); min-height: var(--tap); border-bottom: 1px solid var(--color-border); }
+.st-take { display: flex; align-items: center; gap: var(--space-2); min-height: var(--tap); padding: var(--space-1) 0; border-bottom: 1px solid var(--color-border); }
 .st-take-pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-2); cursor: pointer; }
 .st-take-t { display: flex; flex-direction: column; line-height: 1.25; white-space: nowrap; }
 .st-take-pick input { width: 20px; height: 20px; margin: 0; accent-color: var(--color-secondary); flex: none; }

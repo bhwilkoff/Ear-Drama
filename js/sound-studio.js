@@ -450,10 +450,10 @@ const SoundStudio = (() => {
 
     /* ---- The board ---- */
 
-    /* Hide names (bible B14): a view state, off each time the board opens, never stored or scored. */
+    /* Hide sound names (bible B14): a view state, off each time the board opens, never stored or scored. */
     function showNames() { ss.hide = false; ss.shown = new Set(); }
     const hideBox = el('input', { type: 'checkbox', role: 'switch', class: 'mk-show-box sb-hide', onchange: () => { const on = !ss.hide; showNames(); ss.hide = on; paint(); hideBox.focus({ preventScroll: true }); } });
-    const hideRow = el('label', { class: 'sb-set' }, el('span', { class: 'body' }, 'Hide names'), hideBox);
+    const hideRow = el('label', { class: 'sb-set' }, el('span', { class: 'body' }, 'Hide sound names'), hideBox);
     const masked = (key) => !!ss.hide && !ss.shown.has(key);
     const show = (key) => { ss.shown.add(key); paintResults(); };
     const numberOf = (key) => S.hiddenOrder(sounds.pack.status === 'ready' ? sounds.pack.manifest.cues : [], packCats(), sounds.mineNow()).get(key);
