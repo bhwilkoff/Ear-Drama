@@ -14,7 +14,7 @@ final class SceneReading {
     var current: String? { listen?.current?.lineID }
 
     /// Whether this device has a voice to read with.
-    static var hasVoice: Bool { !DeviceVoices.castable().isEmpty }
+    static var hasVoice: Bool { !DeviceVoices.castable().isEmpty || !DeviceVoices.isLoaded }
 
     func start(_ opening: [OpeningSpeech], cast: VoiceCast, player: AudioPlayer) {
         stop()
@@ -262,8 +262,14 @@ struct TodaysSceneCard: View {
     private var boardCard: some View {
         VStack(alignment: .leading, spacing: Spacing.s3) {
             head(ink: ink)
+            #if os(iOS)
+            // Try a Line stands on a phone's first screen (§4.1): the opening it reads follows the buttons.
+            buttons.environment(\.actionBoard, .some(PlayScript.boardGenre))
+            if !opening.isEmpty { page }
+            #else
             if !opening.isEmpty { page }
             buttons.environment(\.actionBoard, .some(PlayScript.boardGenre))
+            #endif
             if let error {
                 Label(error, systemImage: "exclamationmark.triangle").font(TypeRamp.caption).foregroundStyle(ink)
             }

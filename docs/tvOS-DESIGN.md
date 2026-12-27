@@ -97,6 +97,8 @@ The common text is in `docs/WEB-DESIGN.md` and `docs/iOS-DESIGN.md`
   Line, and no Record This (Today's Scene is on Home, to hear); Search's results and Surprise show no plays, and Search shows them only as its Plays scope (§4.2; *replaced* 2026-11-26: "Browse, Search, and Surprise show no plays"). Library keeps
   the shared Ear dramas this person is in, to listen to (§4.12): that is
   all "making" means on a TV. **Home opens on what is on the air**: its
+  Decision 105 (owner 2026-12-26): the hero carries no Resume button; under it stands a **Resume** shelf of two wide cards and a **History** card, then the dial (the show under the focused station only) and Start a Show (lengths among its chips). Focus lands on the first Resume card, else Listen Live. Select plays; held Select offers Open Episode and Remove from History. With nothing on the air the hero is this day's first show with Play. When the Resume shelf stands, the hero's window is 360 pt, not 460, so the hero and the shelf are whole on the first screen.
+  *Replaced* (2026-12-26): Continue under the hero and a By Length shelf.
   hero is On the air (tonight's slot on now, else the first genre station
   with a playable slot), with **Listen Live** as the default focus, then
   **All Stations** (pushes Stations, §4.8, the TV's most natural place
@@ -295,7 +297,7 @@ The only shapes; a new one needs a new rule.
   the query names an air date, then episodes, then **Automatic
   transcript**: each row the episode row plus the line where the words
   are said, verbatim (iOS-DESIGN §4.5).
-- **§4.6 Library** (direction B, owner 2026-11-23: *"Most people we exclusively use this app for listening, so let's do option B ..."*; replaces D3-5 and its rule that every section keeps its header and caption) is **Listening only** on a TV, as focus shelves: **Up next** (the started episodes, then the queue in order, each once; a held Select offers Remove from History or the queue menu) and **Shows you follow** (the grammar's show tiles through `.card`), then, signed in and only when there are some, **Ear dramas** (the shared productions this person is in, newest first, to listen to: §4.12), then the foot headed "Account and preferences": **Account** (§4.9), **Add a Screen** (§4.13), **About Ear Drama** (the site's pages as addresses, §4.9a). There is no Making side, no Voices, no Export, no History or Downloads on a TV. No Better voices step either (PLAYS-DESIGN §2.8 rule 13, Decision 090): the TV runs no Kokoro, so there is nothing to offer. Shared ear dramas stay listed (restored 2026-11-23, owner: they are listening content; Decision 087 item 4 stands); the TV still records and edits nothing. An empty shelf is absent, no header and no caption; a Library with nothing heads with "Nothing played yet" and Search (§7.3a). Not yet seen on a TV.
+- **§4.6 Library** (direction B, owner 2026-11-23: *"Most people we exclusively use this app for listening, so let's do option B ..."*; replaces D3-5 and its rule that every section keeps its header and caption) is **Listening only** on a TV, as focus shelves: **Up next** (the started episodes, then the queue in order, each once; a held Select offers Remove from History or the queue menu) and **Shows you follow** (the grammar's show tiles through `.card`), then, signed in and only when there are some, **Ear dramas** (the shared productions this person is in, newest first, to listen to: §4.12), then the foot headed "Account and preferences": **Account** (§4.9), **Add a Screen** (§4.13), **About Ear Drama** (the site's pages as addresses, §4.9a). After the shelves stands one **History** line with its count, pushing `HistoryScreen_tvOS`: **History lists every episode you have played, newest first, with no limit** (owner 2026-12-26, Decision 104), two 860 x 236 wide cards to a row, the time left or **Played** at the card's foot. Select plays; a held Select offers Open Episode and Remove from History, and focus goes to the neighbor; **Clear History** stands last and asks, with Cancel focused. *Replaced*: a TV had no History. There is no Making side, no Voices, no Export, and no Downloads on a TV. No Better voices step either (PLAYS-DESIGN §2.8 rule 13, Decision 090): the TV runs no Kokoro, so there is nothing to offer. Shared ear dramas stay listed (restored 2026-11-23, owner: they are listening content; Decision 087 item 4 stands); the TV still records and edits nothing. An empty shelf is absent, no header and no caption; a Library with nothing heads with "Nothing played yet" and Search (§7.3a). Not yet seen on a TV.
 - **§4.9 The account** is the foot of Library, as on iOS
   (`docs/iOS-DESIGN.md` §4.10), never a tab and never at first launch.
   The row pushes `AccountScreen_tvOS`: signed out, Sign in with Apple
@@ -475,7 +477,7 @@ The only shapes; a new one needs a new rule.
   the shell shows the content and Now Playing is the player. While an
   episode is loaded, every tab's root screen is headed by one Now
   Playing button (`NowPlayingEntry_tvOS`: the word, the title, and the
-  series), its own focus section, one press up from the first row. It is a row of its own above the root, which is clipped below it, so a scrolled page's chips never slide under it. It
+  series), its own focus section, one press up from the first row. It is a row of its own above the root, which is clipped at its top edge only, so a scrolled page's chips never slide under it. On Home it stands inside the hero's top clearance and scrolls with it, so the board reaches the top of the screen and the kicker keeps its inset; focus on the hero or the Resume shelf keeps the page at its top, so the kicker and the shelf are whole. **Nothing else is clipped** (audit F4, 2026-12-26): shelves run to the screen's edges, a focused control's lift is whole, and Home's board is edge to edge as §3.0 says. With no row and no offline line, not even the top is clipped. It
   opens Now Playing on the episode as it is, never replaying it. Pushed
   screens do not carry it: Menu returns to the root, where it is. (A
   sidebar footer would hold it in one place, but
@@ -526,7 +528,7 @@ The only shapes; a new one needs a new rule.
 - **§6.3 Each shelf and each action row is a `.focusSection()`**, so
   moving down lands in the next row rather than the nearest frame.
 - **§6.4 A held Select is a row's second verb** (`.contextMenu`): Remove
-  from History in Library. Android TV spells it a long press, Roku `*`.
+  from History in Library, and Open Episode in History (§4.6). Android TV spells it a long press, Roku `*`.
 
 ## §7 Type, color, and accessibility
 
@@ -663,8 +665,7 @@ voices tile; pages opened with no catalog show Try Again.
   calls unreliable on tvOS; pressed on the set 2026-11-04 it held on every page.
 - **Search's browse has only a Genre menu and the decade field**, no network or script
   (`SearchScreen_tvOS` passes `network: nil`).
-- **Library has no Played section**, and Remove from History does not
-  ask first, so focus is left to the engine afterward (§6.4).
+- Remove from History on Library's Up next does not ask first, so focus is left to the engine afterward (§6.4).
 - Search shows a spinner until the typed words are answered (December 2026, F5), and the Plays scope narrows by the words (F4).
 - **Every shared-Core item in `docs/iOS-DESIGN.md` §12** holds here too:
   the queue rule, the resume and "played" windows, the untitled

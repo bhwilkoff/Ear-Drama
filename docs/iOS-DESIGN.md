@@ -145,7 +145,8 @@ The common text lives in `docs/WEB-DESIGN.md` (§4.5, §5, §8) and
   §6.4d). It retires `FaceHero` (the print, the plate) and the typographic
   head on these two pages. **The series page** is `HeadBoard` (kicker: the
   genre, then the one primary network, `series.network` (V8, 2026-11-20: never the `networks` list, which put "CBS · NBC · AFRS · NBC RED" over Lux Radio Theater and "CBS, NBC" over Gunsmoke; none when the catalog names none); name; facts: the years or "Undated", then the
-  episodes; the run strip), one `ActionRow` (Follow, Share), the picture's
+  episodes; the run strip), one `ActionRow` (Resume, Play next, or Play, which keeps its word when the
+  row folds; Follow; Share), the picture's
   credit when its license asks and the window shows it, then the seasons
   and episodes as before. **The episode page** is the `HeadBoard` of its
   show (a link to the series; the show's name is the line under the
@@ -398,6 +399,8 @@ device. Audit frames: `build/qa/duo-audit/` (local).
 
 ## §4 Surfaces
 
+- **Home, direction A (Decision 105, owner 2026-12-26).** Binding over every Home rule below that says otherwise. Top to bottom: On the air; **Resume**, drawn only when something is half heard (30 s in, more than 45 s from the end, not finished): the most recently heard, one card under 700 wide, two from different shows from 700 and on a TV, with **History** beside it; the station dial; Start a show (chips Most downloaded, Under 15 min, About 30 min, An hour, then the genres); Today's scene; This day in radio; Most heard voices; Made here. It never wraps, scrolls, or grows. No door buttons. The cases every stack runs are `catalog/tests/golden/home_started.json`. Resume is `HomeResumeSection` (`HomeStarted`, `apple/Core/Player/HomeStarted.swift`); the page is a scroll view with one 16 pt left edge and an `.inlineLarge` title; the hero is `ItemLead.heroHeight`. A held press or a card's menu offers Open Episode and Remove from History.
+  *Replaced* (2026-12-26): Resume above On the air, a Continue list, and a By length row.
 - **§4.1 Home** (Decision 075; the sections and data rules are the web's
   §4.2, shared; this is the iOS idiom). A `ScrollView` of sections, the
   large title "Ear Drama" (the tab and the Mac sidebar say Home), and one toolbar item, Surprise (a `Label` with the
@@ -425,7 +428,9 @@ device. Audit frames: `build/qa/duo-audit/` (local).
     role name in `.caption.weight(.semibold)` over its said words, three lines
     at most, a 3 pt rule in the part's hue; verse keeps its lines,
     `OpeningSpeech.verse`; `PlayScript.opening(n:)`, else the
-    index row's `opening`); then one row that never wraps: **Try a Line**
+    index row's `opening`); then, on iPhone and iPad above the page
+    (audit F5, 2026-12-26: under four speeches it stood below the fold)
+    and on the Mac under it, one row that never wraps: **Try a Line**
     (`.borderedProminent` in ink, `mic`: the reader's Record path for the
     answering voice, the second speaker of the opening, else the second part,
     opening the studio on that part's first line with its cue underlined),
@@ -539,6 +544,11 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   **Recordings** disclosure (the default copy chosen inside). `series.gallery` draws as one row of whole, ungraded pictures at
   160 pt only from two evidenced pictures (`ItemLead.gallery`), each captioned with its credit or its source's site, linked.
   The board is one `Layout`, measured from its proposal, so it is the same height wherever it is drawn. Built in Round 3 V7.
+  **The primary action is on a phone's first screen, above the tab bar** (audit F5, 2026-12-26): under 560 pt the window is at
+  most the screen's height less 580 pt (never under 150 pt; 70 pt less while the mini player stands), keeping its shape and
+  centered (`ItemLead.headCap`). *Replaced:* the window as tall as the picture's own cap, which on an iPhone 12 put Play,
+  Follow and Record This under the tab bar. Today's Scene draws its row of buttons above the opening for the same reason
+  (§4.1).
 - **§4.3 A series page** carries Follow / Following as the toolbar's
   primary action (the web's verb and words; a plus, then a checkmark once
   followed), with the selection haptic on change. It writes
@@ -624,7 +634,7 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   last either way. Each credit on Detail (§4.4) is a `NavigationLink` to
   its person. No bio is written (R13). The Mac uses the same screen in
   its detail column.
-- **§4.6 Library** (direction B, owner 2026-11-23: *"Most people we exclusively use this app for listening, so let's do option B to make it easier for them to use the app that way."*; replaces D3-5's flat list and its rule that every section keeps its header and caption) is a `List` headed by a `Picker(.segmented)`, **Listening | Making**, remembered per device (`@AppStorage("ed.library.side")`, default Listening), then one foot under either side. **Listening**: **Up next** is the started episodes (the history store's in-progress ids, with their progress) then the queue in the person's order, each episode once, shown five rows deep and then "All N", which pushes `UpNextScreen` (`LibraryModel.upNext`; display only, the history and queue stores are unchanged; the queued rows keep `onMove` and swipe to remove, a started row swipes to Remove from History); **Shows you follow** is `FollowingShelf`'s show tiles (Following is not merged into Up next; Unfollow on a long press); **History** and **Downloads** are one line each with a count (Downloads adds the storage held), pushing `HistoryScreen` and the Downloads place (§4.8), never rows inline. `HistoryScreen` removes one row (swipe or context menu) and ends with **Clear History**, which asks first, says whether the clearing reaches the account's other devices, and removes every played episode and saved place (never the queue, follows, or downloads; each removal is a marker that syncs). **Making**: **Your Parts** (one line, only when this device holds a class seat), **Productions** grouped by play (`LibraryPlayGroup`: one row per play with its production count and the newest one's progress line, never nine identical rows; a play with one production opens it, a play with several pushes `PlayProductionsScreen`), and **Classes** one line per class (signed in). Make a Class is Record's (`ClassDoors`, §4.19b), not Library's; a class a person belongs to opens Your Parts. *Replaced* (2026-12-18, audit A4): "Make a Class and Join a Class are Record's (`ClassDoors`, signed in)"; the account-based Join a Class gave no seat and is gone. **An empty part is absent**: no header and no caption (`SectionCaption` is not drawn in Library). A side with nothing at all is one sentence and one button ("Nothing played yet" with Browse; "Nothing recorded yet" with Record a Play). **The foot**, headed "Account and preferences", in this order: **Account** (§4.10), **Voices** (one row stating its state, "Kokoro · 1.0×", whose tap discloses the full Voices controls in place under it, `VoicesSection`; there is no Settings page, owner 2026-11-22; `AppStore.openLibraryVoices` still lands here with Voices disclosed), **Export my data** (`ExportSection`), **About Ear Drama** (pushes `AboutScreen`: Credits, Privacy, Take-down requests, §4.10a). Listen together is a player verb on Apple (SharePlay) and has no foot row. Marks ("In 3 scripts") has no place to open on Apple yet and is not drawn. The four states: loading is the skeleton rows; an unreadable catalog is `CatalogUnavailableView` heading the list; offline is the app-wide "You are offline." line (what is on the device keeps listing). Not yet seen on every device (SCRATCHPAD lists the frames).
+- **§4.6 Library** (direction B, owner 2026-11-23: *"Most people we exclusively use this app for listening, so let's do option B to make it easier for them to use the app that way."*; replaces D3-5's flat list and its rule that every section keeps its header and caption) is a `List` headed by a `Picker(.segmented)`, **Listening | Making**, remembered per device (`@AppStorage("ed.library.side")`, default Listening), then one foot under either side. **Listening**: **Up next** is the started episodes (the history store's in-progress ids, with their progress) then the queue in the person's order, each episode once, shown five rows deep and then "All N", which pushes `UpNextScreen` (`LibraryModel.upNext`; display only, the history and queue stores are unchanged; the queued rows keep `onMove` and swipe to remove, a started row swipes to Remove from History); **Shows you follow** is `FollowingShelf`'s show tiles (Following is not merged into Up next; Unfollow on a long press); **History** and **Downloads** are one line each with a count (Downloads adds the storage held), pushing `HistoryScreen` and the Downloads place (§4.8), never rows inline. **History lists every episode you have played, newest first, with no limit** (owner 2026-12-26, Decision 104): a half-heard row says the time left in the length's place, a finished one says **Played**; a press plays, from where it stopped or from the start, and the context menu has Open Episode. The line's count counts every row. *Replaced*: History listed finished episodes only. `HistoryScreen` removes one row (swipe or context menu) and ends with **Clear History**, which asks first, says whether the clearing reaches the account's other devices, and removes every played episode and saved place (never the queue, follows, or downloads; each removal is a marker that syncs). **Making**: **Your Parts** (one line, only when this device holds a class seat), **Productions** grouped by play (`LibraryPlayGroup`: one row per play with its production count and the newest one's progress line, never nine identical rows; a play with one production opens it, a play with several pushes `PlayProductionsScreen`), and **Classes** one line per class (signed in). Make a Class is Record's (`ClassDoors`, §4.19b), not Library's; a class a person belongs to opens Your Parts. *Replaced* (2026-12-18, audit A4): "Make a Class and Join a Class are Record's (`ClassDoors`, signed in)"; the account-based Join a Class gave no seat and is gone. **An empty part is absent**: no header and no caption (`SectionCaption` is not drawn in Library). A side with nothing at all is one sentence and one button ("Nothing played yet" with Browse; "Nothing recorded yet" with Record a Play). **The foot**, headed "Account and preferences", in this order: **Account** (§4.10), **Voices** (one row stating its state, "Kokoro · 1.0×", whose tap discloses the full Voices controls in place under it, `VoicesSection`; there is no Settings page, owner 2026-11-22; `AppStore.openLibraryVoices` still lands here with Voices disclosed), **Export my data** (`ExportSection`), **About Ear Drama** (pushes `AboutScreen`: Credits, Privacy, Take-down requests, §4.10a). Listen together is a player verb on Apple (SharePlay) and has no foot row. Marks ("In 3 scripts") has no place to open on Apple yet and is not drawn. The four states: loading is the skeleton rows; an unreadable catalog is `CatalogUnavailableView` heading the list; offline is the app-wide "You are offline." line (what is on the device keeps listing). Not yet seen on every device (SCRATCHPAD lists the frames).
 - **§4.6b Better voices at first launch** (Decision 090; owner, 2026-11-26: *"Can we also ensure that the app download remains small, but that we start working on a onboarding for the app that allows for people to download the better quality voices for their chosen device?"*; PLAYS-DESIGN §2.8 rule 13 is
   binding and quoted: *"One step, skippable, never forced. A platform sheet over the app (never a page,
   a flow, or slides) headed Better voices"*). A `.sheet` on the root with
@@ -971,6 +981,10 @@ device. Audit frames: `build/qa/duo-audit/` (local).
       this becomes `ArrangementView { reader } secondary: { studio }`
       (`.split.axes(.horizontal)`, S4, behind `if #available(iOS 27.1, *)`); the
       toolbar items stay `Label`s so they move into the Duo's vertical strip.
+      **The pane's measures are PLAYS-DESIGN §2.9 rule 7a.** (*Replaced* 2026-12-26: the unsized `ArrangementView`,
+      which gave the pane 433 of the flat Duo's 867. It is used only while the screen is partly folded; flat, the
+      `HStack` with a 360 pane stands on the Duo as on an iPad. The pane's 16 is padding, not `pageMargins()`, whose
+      margin did not appear there; why is not yet measured.)
     - **Folding during a take** (Decision 080; owner 2026-11-16, Q4: *"Keep
       recording"*). Closing the Duo mid-take changes only the width: the reader
       lays out at compact width with the dock (the script, the round record
@@ -1917,7 +1931,7 @@ a seek or skip ends Listening Live (`TransportEvent.seeked`; the few seconds
 heard again after a call do not); a page opened with no catalog draws
 `CatalogUnavailableView` with Try Again (`CatalogWait`); Search never offers
 "Add a Script" (Record's finder does); Up next, History and a play's
-productions have empty states, and History follows the finished ids; Surprise
+productions have empty states, and History follows every played id; Surprise
 is a toolbar button on the Mac too; "Sign-in is not available."; Stations
 tuning takes one tap while it resolves; Level is `dial.medium`, `waveform`
 stays "sounding now"; Home's hero says "Just started" in its first minute;

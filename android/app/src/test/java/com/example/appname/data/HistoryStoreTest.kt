@@ -55,4 +55,23 @@ class HistoryStoreTest {
         val row = user.localChanges(all = false).history.single()
         assertEquals(false to 3_000L, row.deleted to row.updatedAt)
     }
+
+    // MEASURES (feature): a person finds in History the episode they left half heard and the one they finished, newest first, however many came after
+    // IF RED (3): stop the release; listening could not be found again
+    // SEEN RED: android/app/src/main/java/com/example/appname/data/UserStore.kt: `WHERE deleted = 0 AND $EPISODE ORDER BY updated_at DESC, episode_id` -> `WHERE finished = 1 AND deleted = 0 AND $EPISODE ORDER BY updated_at DESC, episode_id`
+    @Test fun `History lists half heard and finished episodes, all of them, newest first`() = runBlocking {
+        clock = 1
+        user.save("half", 100_000, 600_000)
+        clock = 2
+        user.save("done", 600_000, 600_000)
+        repeat(101) { clock = 10L + it; user.save("more-$it", 600_000, 600_000) }
+
+        val ids = generateSequence(0) { it + 50 }.map { user.let { u -> runBlocking { u.history(50, it) } } }
+            .takeWhile { it.isNotEmpty() }.flatten().map { it.episodeId }.toList()
+
+        assertEquals(103, user.historyCount())
+        assertEquals(103, ids.size)
+        assertEquals("more-100", ids.first())
+        assertEquals(listOf("done", "half"), ids.takeLast(2))
+    }
 }

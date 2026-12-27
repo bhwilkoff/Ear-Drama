@@ -858,7 +858,7 @@ fun StudioPanel(
                     model.part.title, style = MaterialTheme.typography.headlineSmall, color = hue, maxLines = 1,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { heading() },
                 )
-                Text("${studio.kept} of ${studio.mine.size}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("${studio.kept} of ${studio.mine.size} recorded", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         if (full) {

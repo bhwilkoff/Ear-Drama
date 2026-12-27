@@ -51,6 +51,21 @@ struct ItemLeadTests {
         #expect(beside.size.width == 320, "beside the words the column is the slot")
     }
 
+    /// F5 (2026-12-26): on an iPhone 12 the series, episode and play pages hid their primary button under the tab bar.
+    // MEASURES (design): Play, Follow, and Record This stand on an iPhone's first screen instead of under the tab bar
+    // IF RED (2): fix before merging; a person has to scroll to find the page's main button
+    // EXPECTS: docs/iOS-DESIGN.md "The primary action is on a phone's first screen, above the tab bar"
+    // SEEN RED: apple/Core/Catalog/ItemLead.swift: `drawn.size.height > maxHeight` -> `drawn.size.height > CGFloat.infinity`
+    @Test func aPhonesHeadGivesUpHeightSoTheButtonsStayOnTheFirstScreen() {
+        let cap = ItemLead.headCap(screenHeight: 844)
+        #expect(cap == 264)
+        let upright = ItemLead.window(art: pic("u", 600, 800), width: 358, maxHeight: cap)
+        #expect(upright.size.height == 264 && abs(upright.size.width - 198) < 0.01, "capped, at its own shape")
+        #expect(ItemLead.window(art: nil, width: 358, maxHeight: cap).size == CGSize(width: 264, height: 264), "the label too")
+        #expect(ItemLead.window(art: nil, width: 900, maxHeight: cap).size.height == 320, "control: beside the words nothing is capped")
+        #expect(ItemLead.headCap(screenHeight: 667) == ItemLead.headMin, "a small phone keeps a picture")
+    }
+
     @Test func aHeadPictureKeepsItsOwnShape() {
         let plate = ItemLead.window(art: pic("w", 1600, 800), width: 390)
         #expect(plate.plate && plate.size.width <= 390 && abs(plate.size.width / plate.size.height - 2) < 0.01, "a wide picture is a plate at its aspect")
@@ -89,11 +104,11 @@ struct ItemLeadTests {
 
     // MEASURES (design): on a phone the hero leaves room for Listen live, and a portrait with a face fills a page head
     // IF RED (2): fix before merging; the actions fall under the tab bar, or a strip of board stands beside the picture
-    // SEEN RED: apple/Core/Catalog/ItemLead.swift: `screenHeight - heroReserve` -> `screenHeight`
+    // SEEN RED: apple/Core/Catalog/ItemLead.swift: `screenHeight - heroReserve)` -> `screenHeight)`
     // EXPECTS: docs/WEB-DESIGN.md "Both of the hero's actions stand above the tab bar without scrolling"
     @Test func aPhonesFirstScreenAndItsPortraits() {
-        #expect(ItemLead.heroSide(width: 358, screenHeight: 844) == 184)
-        #expect(ItemLead.heroSide(width: 343, screenHeight: 667) == 120)
+        #expect(ItemLead.heroHeight(width: 358, screenHeight: 844) == 358.0 * 2 / 3)
+        #expect(ItemLead.heroHeight(width: 343, screenHeight: 667) == 120)
         let art = Artwork(url: URL(string: "https://upload.example/f.jpg")!, width: 800, height: 1000, face: Artwork.FaceBox(x: 0.3, y: 0.8, w: 0.4, h: 0.2))
         #expect(ItemLead.window(art: art, width: 378).size == CGSize(width: 378, height: 378))
         #expect(ItemLead.headCrop(art) == 1)

@@ -533,8 +533,68 @@ nonisolated struct SpeechSetting: Equatable, Sendable {
 // MARK: - The device's voices
 
 nonisolated enum DeviceVoices {
-    /// English, local, never a Personal Voice or a novelty voice; best first.
+    /// Posted on the main thread when the list below has been read.
+    static let loaded = Notification.Name("DeviceVoices.loaded")
+
+    private static let store = Store()
+
+    /// The device's voices, kept. Listing them can take over 5 s on a cold speech service, so the main thread never does
+    /// it: it gets an empty list and `loaded` follows.
     static func castable() -> [CastVoice] {
+        if let kept = store.voices { return kept }
+        if !Thread.isMainThread { return store.keep(list()) }
+        preload()
+        return []
+    }
+
+    /// False until the voices have been read once; a screen says nothing about voices until then.
+    static var isLoaded: Bool { store.voices != nil }
+
+    /// Reads the voices off the main thread (launch, and when the device's voices change).
+    static func preload() {
+        store.watch()
+        guard store.claim() else { return }
+        Task.detached(priority: .userInitiated) {
+            _ = store.keep(list())
+            await MainActor.run { NotificationCenter.default.post(name: loaded, object: nil) }
+        }
+    }
+
+    private final class Store: @unchecked Sendable {
+        private let lock = NSLock()
+        private var kept: [CastVoice]?
+        private var reading = false
+        private var observer: NSObjectProtocol?
+
+        var voices: [CastVoice]? { lock.withLock { kept } }
+
+        func keep(_ list: [CastVoice]) -> [CastVoice] {
+            lock.withLock { kept = list; reading = false }
+            return list
+        }
+
+        /// True for the one caller that should read.
+        func claim() -> Bool {
+            lock.withLock {
+                if reading { return false }
+                reading = true
+                return true
+            }
+        }
+
+        /// A voice downloaded in Settings: read again, keeping the old list until the new one is in.
+        func watch() {
+            lock.withLock {
+                guard observer == nil else { return }
+                observer = NotificationCenter.default.addObserver(
+                    forName: AVSpeechSynthesizer.availableVoicesDidChangeNotification, object: nil, queue: nil
+                ) { _ in DeviceVoices.preload() }
+            }
+        }
+    }
+
+    /// English, local, never a Personal Voice or a novelty voice; best first.
+    private static func list() -> [CastVoice] {
         let english = AVSpeechSynthesisVoice.speechVoices().filter {
             $0.language.hasPrefix("en")
                 && !$0.voiceTraits.contains(.isPersonalVoice)

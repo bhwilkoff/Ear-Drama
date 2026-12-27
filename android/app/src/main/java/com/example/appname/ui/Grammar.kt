@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -31,6 +29,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -260,7 +259,6 @@ fun RunStrip(
 }
 
 /** Facts joined by " ·", each separator kept with the fact before it, so a line never opens on a dot. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EventLine(
     facts: List<Any?>,
@@ -271,9 +269,11 @@ fun EventLine(
 ) {
     val parts = remember(facts) { eventParts(facts) }
     if (parts.isEmpty()) return
-    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(4.dp), maxLines = maxLines) {
-        parts.forEach { Text(it, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-    }
+    // One text, broken only between facts: a fact that does not fit ends in an ellipsis, never a lone separator.
+    Text(
+        parts.joinToString(" ") { it.replace(' ', '\u00a0') },
+        modifier = modifier, style = style, color = color, maxLines = maxLines, overflow = TextOverflow.Ellipsis,
+    )
 }
 
 /** A name's style on a tile or head board: L2 in Big Shoulders, one level down (L3's size) or two (L5's) for a long word. */
@@ -585,6 +585,8 @@ fun GrammarRow(
     trailing: (@Composable () -> Unit)? = null,
     /** False for a row that only states (a station's, a gap in the evening): no click, no focus stop. */
     opens: Boolean = true,
+    /** How far in the listener is, drawn as a line under the facts (History). */
+    progress: Float? = null,
 ) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val television = LocalIsTelevision.current
@@ -620,6 +622,15 @@ fun GrammarRow(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
                 Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 EventLine(sub)
+                if (progress != null) {
+                    // No stop dot or gap: at the first seconds they read as two dots, not a line.
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier.padding(top = Spacing.S1.dp).width(120.dp),
+                        gapSize = 0.dp,
+                        drawStopIndicator = {},
+                    )
+                }
                 if (quote != null) {
                     Text(
                         quote,

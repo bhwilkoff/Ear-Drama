@@ -1,0 +1,575 @@
+{
+ "about": "Home's Resume row (Decision 105): started is newest first; cards are the ids shown.",
+ "cases": [
+  {
+   "name": "none",
+   "started": [],
+   "width": 390,
+   "tv": false,
+   "cards": []
+  },
+  {
+   "name": "one, wide",
+   "started": [
+    {
+     "id": "show0|1945-01-01-0",
+     "show": "show0",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    }
+   ],
+   "width": 1440,
+   "tv": false,
+   "cards": [
+    "show0|1945-01-01-0"
+   ]
+  },
+  {
+   "name": "nine on a phone",
+   "started": [
+    {
+     "id": "show0|1945-01-01-0",
+     "show": "show0",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show1|1945-02-01-1",
+     "show": "show1",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show2|1945-03-01-2",
+     "show": "show2",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show3|1945-04-01-3",
+     "show": "show3",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show4|1945-05-01-4",
+     "show": "show4",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show5|1945-06-01-5",
+     "show": "show5",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show6|1945-07-01-6",
+     "show": "show6",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show7|1945-08-01-7",
+     "show": "show7",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show8|1945-09-01-8",
+     "show": "show8",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    }
+   ],
+   "width": 390,
+   "tv": false,
+   "cards": [
+    "show0|1945-01-01-0"
+   ]
+  },
+  {
+   "name": "nine on the open Duo",
+   "started": [
+    {
+     "id": "show0|1945-01-01-0",
+     "show": "show0",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show1|1945-02-01-1",
+     "show": "show1",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show2|1945-03-01-2",
+     "show": "show2",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show3|1945-04-01-3",
+     "show": "show3",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show4|1945-05-01-4",
+     "show": "show4",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show5|1945-06-01-5",
+     "show": "show5",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show6|1945-07-01-6",
+     "show": "show6",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show7|1945-08-01-7",
+     "show": "show7",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show8|1945-09-01-8",
+     "show": "show8",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    }
+   ],
+   "width": 867,
+   "tv": false,
+   "cards": [
+    "show0|1945-01-01-0",
+    "show1|1945-02-01-1"
+   ]
+  },
+  {
+   "name": "nine at 1440",
+   "started": [
+    {
+     "id": "show0|1945-01-01-0",
+     "show": "show0",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show1|1945-02-01-1",
+     "show": "show1",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show2|1945-03-01-2",
+     "show": "show2",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show3|1945-04-01-3",
+     "show": "show3",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show4|1945-05-01-4",
+     "show": "show4",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show5|1945-06-01-5",
+     "show": "show5",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show6|1945-07-01-6",
+     "show": "show6",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show7|1945-08-01-7",
+     "show": "show7",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show8|1945-09-01-8",
+     "show": "show8",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    }
+   ],
+   "width": 1440,
+   "tv": false,
+   "cards": [
+    "show0|1945-01-01-0",
+    "show1|1945-02-01-1"
+   ]
+  },
+  {
+   "name": "nine at 699",
+   "started": [
+    {
+     "id": "show0|1945-01-01-0",
+     "show": "show0",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show1|1945-02-01-1",
+     "show": "show1",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show2|1945-03-01-2",
+     "show": "show2",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show3|1945-04-01-3",
+     "show": "show3",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show4|1945-05-01-4",
+     "show": "show4",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show5|1945-06-01-5",
+     "show": "show5",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show6|1945-07-01-6",
+     "show": "show6",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show7|1945-08-01-7",
+     "show": "show7",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show8|1945-09-01-8",
+     "show": "show8",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    }
+   ],
+   "width": 699,
+   "tv": false,
+   "cards": [
+    "show0|1945-01-01-0"
+   ]
+  },
+  {
+   "name": "nine at 700",
+   "started": [
+    {
+     "id": "show0|1945-01-01-0",
+     "show": "show0",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show1|1945-02-01-1",
+     "show": "show1",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show2|1945-03-01-2",
+     "show": "show2",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show3|1945-04-01-3",
+     "show": "show3",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show4|1945-05-01-4",
+     "show": "show4",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show5|1945-06-01-5",
+     "show": "show5",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show6|1945-07-01-6",
+     "show": "show6",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show7|1945-08-01-7",
+     "show": "show7",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show8|1945-09-01-8",
+     "show": "show8",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    }
+   ],
+   "width": 700,
+   "tv": false,
+   "cards": [
+    "show0|1945-01-01-0",
+    "show1|1945-02-01-1"
+   ]
+  },
+  {
+   "name": "nine on a TV, whatever its width",
+   "started": [
+    {
+     "id": "show0|1945-01-01-0",
+     "show": "show0",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show1|1945-02-01-1",
+     "show": "show1",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show2|1945-03-01-2",
+     "show": "show2",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show3|1945-04-01-3",
+     "show": "show3",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show4|1945-05-01-4",
+     "show": "show4",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show5|1945-06-01-5",
+     "show": "show5",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show6|1945-07-01-6",
+     "show": "show6",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show7|1945-08-01-7",
+     "show": "show7",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "show8|1945-09-01-8",
+     "show": "show8",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    }
+   ],
+   "width": 540,
+   "tv": true,
+   "cards": [
+    "show0|1945-01-01-0",
+    "show1|1945-02-01-1"
+   ]
+  },
+  {
+   "name": "the two newest from one show",
+   "started": [
+    {
+     "id": "a|1945-01-01-0",
+     "show": "a",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "a|1945-02-01-1",
+     "show": "a",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "b|1945-03-01-2",
+     "show": "b",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    }
+   ],
+   "width": 1440,
+   "tv": false,
+   "cards": [
+    "a|1945-01-01-0",
+    "b|1945-03-01-2"
+   ]
+  },
+  {
+   "name": "newest finished",
+   "started": [
+    {
+     "id": "a|1945-01-01-0",
+     "show": "a",
+     "position": 0,
+     "length": 1800,
+     "finished": true
+    },
+    {
+     "id": "b|1945-02-01-1",
+     "show": "b",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    }
+   ],
+   "width": 390,
+   "tv": false,
+   "cards": [
+    "b|1945-02-01-1"
+   ]
+  },
+  {
+   "name": "newest at 29 seconds",
+   "started": [
+    {
+     "id": "a|1945-01-01-0",
+     "show": "a",
+     "position": 29,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "b|1945-02-01-1",
+     "show": "b",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    }
+   ],
+   "width": 390,
+   "tv": false,
+   "cards": [
+    "b|1945-02-01-1"
+   ]
+  },
+  {
+   "name": "newest 44 seconds from the end",
+   "started": [
+    {
+     "id": "a|1945-01-01-0",
+     "show": "a",
+     "position": 1756,
+     "length": 1800,
+     "finished": false
+    },
+    {
+     "id": "b|1945-02-01-1",
+     "show": "b",
+     "position": 600,
+     "length": 1800,
+     "finished": false
+    }
+   ],
+   "width": 390,
+   "tv": false,
+   "cards": [
+    "b|1945-02-01-1"
+   ]
+  }
+ ]
+}

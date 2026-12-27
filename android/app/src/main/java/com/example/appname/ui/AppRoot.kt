@@ -391,7 +391,7 @@ fun AppRoot(
                                     onOpenProduction = openProduction,
                                     onRead = openReader,
                                     onOpenStudio = openStudio,
-                                    onLibrary = { haptics(Haptic.Selection); selected = Tab.Library },
+                                    onHistory = { stack.navigateTo(Route.LibraryList(com.example.appname.ui.screens.LIST_HISTORY)) },
                                 )
                             }
                             entry<Route.Surprise> {

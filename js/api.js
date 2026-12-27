@@ -810,6 +810,30 @@ const API = (() => {
     }
     return null;
   }
+  /**
+   * What Home's Resume row holds (WEB-DESIGN §4.2 item 3; catalog/tests/golden/home_started.json): the most recently
+   * heard episodes still half heard, from different shows, at most `count`. `count` is 1 under 700 wide, else 2.
+   */
+  function homeStarted(history, positions, count) {
+    const out = [], shows = new Set();
+    for (const ep of history || []) {
+      if (out.length >= count) break;
+      const card = resumeCard([ep], positions);
+      const show = ep && (ep.series || String(ep.id || '').split('|')[0]);
+      if (!card || shows.has(show)) continue;
+      shows.add(show);
+      out.push(card);
+    }
+    return out;
+  }
+  /** Where a box `box` (width over height) sits down a picture taller than it, 0 (top) to 1, to keep its face. */
+  function faceFocus(art, box) {
+    const f = art && art.face;
+    if (!f || !(art.width > 0 && art.height > 0)) return 0.5;
+    const seen = art.width / art.height / box;
+    if (seen >= 1) return 0.5;
+    return Math.min(1, Math.max(0, (f.y + f.h / 2 - seen / 2) / (1 - seen)));
+  }
   /** "42 min left", "1 hr 5 min left", "Under a minute left". */
   function resumeLeft(seconds) {
     if (seconds < 60) return 'Under a minute left';
@@ -2159,7 +2183,7 @@ const API = (() => {
     rooms, read, plays, isOffline, offlineLine,
     DataError, dataBase, getJSON, fnv1a, shardOf, tokens, termFile, rowsOf, byDownloads, artOf, artURL, ART_STEPS, wideAspect, artAspect, artShape, cropRect, headCrop, cropBlobURL,
     monogram, blockSize, nameStep, headNameStep, windowFill, eventParts, RUN_AXIS, runSpan, runBars, undatedBare, azLetter, azLetters, gradeOf, SHOW_MIN, isShow, partitionShows, decadesOf, networksOf, filterActive, browseFilter, episodeKept, sortSeries, genreOrder, dayYears, nightShows, decadeField, fieldSide, pathQuery, shareLink,
-    dropCatalog, manifest, seriesIndex, leadPicture, artRow, galleryOf, seriesLead, playLead, onAirOf, episodeFacts, hourET, runLine, runEpisodes, kindLine, mediumDate, titleDates, looksLikeIdentifier, recordingLabel, recordingNamed, safeLink, aboutParagraphs, aboutLink, showFacts, recordingFacts, listen, thisDay, onThisDay, episodesByIds, sameDay, nightWindow, listenShelves, homeShelves, homeShows, resumeCard, resumeLeft, uploadTagged, placeholderTitle, LENGTH_BANDS, seriesPage, episodeDetail, showPlayTarget, arcOf,
+    dropCatalog, manifest, seriesIndex, leadPicture, artRow, galleryOf, seriesLead, playLead, onAirOf, episodeFacts, hourET, runLine, runEpisodes, kindLine, mediumDate, titleDates, looksLikeIdentifier, recordingLabel, recordingNamed, safeLink, aboutParagraphs, aboutLink, showFacts, recordingFacts, listen, thisDay, onThisDay, episodesByIds, sameDay, nightWindow, listenShelves, homeShelves, homeShows, resumeCard, homeStarted, faceFocus, resumeLeft, uploadTagged, placeholderTitle, LENGTH_BANDS, seriesPage, episodeDetail, showPlayTarget, arcOf,
     forwarding, forwardingOf,
     searchSeries, searchEpisodeNumbers, searchDocs, rightsLine,
     personPage, lifeYears, personGroups, searchPeople, voices,

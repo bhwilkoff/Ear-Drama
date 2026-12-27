@@ -65,7 +65,7 @@ import com.example.appname.ui.rememberCatalogQuery
 private data class LibraryLists(
     val queued: List<EpisodeRow>,
     val inProgress: List<Pair<EpisodeRow, Progress>>,
-    val finished: List<EpisodeRow>,
+    val played: Int,
     val following: List<SeriesRow>,
 )
 
@@ -118,7 +118,7 @@ fun LibraryScreen(
             inProgress = db.episodes(progress.map { it.episodeId }).mapNotNull { row ->
                 byId[row.id]?.let { row to it }
             }.distinctBy { it.first.id },
-            finished = db.episodes(container.user.finished().map { it.episodeId }).distinctBy { it.id },
+            played = container.user.historyCount(),
             // A followed series this catalog does not serve is kept for sync and not listed.
             following = resolveFollowing(container.user.followed()) { db.series(it) },
         )
@@ -180,9 +180,9 @@ fun LibraryScreen(
     val bar = TopAppBarDefaults.enterAlwaysScrollBehavior()
     Scaffold(modifier = Modifier.nestedScroll(bar.nestedScrollConnection), topBar = { TopAppBar(title = { Text("Library") }, scrollBehavior = bar) }) { padding ->
         LoadableContent(lists, Modifier.padding(padding)) { stored ->
-            val library = if (emptied) LibraryLists(emptyList(), emptyList(), emptyList(), emptyList()) else stored
+            val library = if (emptied) LibraryLists(emptyList(), emptyList(), 0, emptyList()) else stored
             val up = remember(library) { LibraryModel.upNext(library.inProgress, library.queued) }
-            val listeningEmpty = up.isEmpty() && library.following.isEmpty() && library.finished.isEmpty() && downloadRecords.isEmpty()
+            val listeningEmpty = up.isEmpty() && library.following.isEmpty() && library.played == 0 && downloadRecords.isEmpty()
             val makingEmpty = groups.isEmpty() && waiting.isEmpty() && !device.counts.hasWork && classRows.isEmpty()
             // On a TV the D-pad starts on the first row (§9.2), or on an empty Library's Browse (§7.1a).
             val firstRow = remember { FocusRequester() }
@@ -207,8 +207,8 @@ fun LibraryScreen(
                         }
                         n += 2
                     }
-                    if (library.finished.isNotEmpty()) {
-                        item(key = "history") { CountLine("History", library.finished.size.toString()) { onOpenList(LIST_HISTORY) } }
+                    if (library.played > 0) {
+                        item(key = "history") { CountLine("History", "%,d".format(library.played)) { onOpenList(LIST_HISTORY) } }
                         n++
                     }
                     if (downloadRecords.isNotEmpty()) {

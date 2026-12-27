@@ -317,6 +317,8 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   (§4.14). Top to bottom: **On the air** (an `ElevatedCard` on the board:
   tonight's slot on now, else the first genre station with a playable
   slot, as a `GrammarRow`, then **Listen live**, a filled `Button` in
+  Decision 105 (owner 2026-12-26): On the air, **Resume** (`HomeResumeRow`: one card on a phone, two from 700 dp and on a TV (376 by 142 dp, gap 16), History at the heading's right, the focus ring around the whole card), the dial, Start a show (lengths among its chips). The D-pad starts on the first Resume card, else Listen live. A held press offers Open episode and Remove from History. On a TV the On the air picture is never taller than 208 dp (label art and portraits too), Home does not scroll while the focused item is already whole, and the Player opens with the D-pad on Pause.
+  *Replaced* (2026-12-26): Resume above On the air, a Continue list, a By length row.
   ink, and **All stations**, an `OutlinedButton` pushing `Route.Radio`;
   absent when nothing is on); **Resume** first of all (H4, walk WK-10: a card, the most recently heard episode
   that is started and not finished, with the show and the time left, one tap to continue where it stopped; absent when
@@ -512,7 +514,7 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
     in both shows once. Five rows, then "All N" opens `Route.LibraryList("upnext")`, the whole list. **Shows you
     follow** is the shelf of the grammar's show tiles (`ShowShelf`, newest follow first; a long press offers Unfollow,
     which asks; a follow the open catalog does not serve is kept for sync and not listed). **History** is one line with
-    its count, opening `Route.LibraryList("history")`. There a row swipes away or long-presses for **Remove from History**, with Undo, and the list ends with **Clear history**, which asks first, says whether the clearing reaches the account's other devices, and removes every played episode and saved place (never the queue, follows, or downloads; each removal is a marker that syncs). **Downloads** is one line with the count and storage held,
+    its count, opening `Route.LibraryList("history")`. **History lists every episode you have played, newest first, with no limit** (owner 2026-12-26, Decision 104), read 50 at a time: a half-heard row draws its progress line and the time left, a finished one says **Played**; a press plays, and the long press has Open episode. *Replaced*: History listed finished episodes only, to 100. There a row swipes away or long-presses for **Remove from History**, with Undo, and the list ends with **Clear history**, which asks first, says whether the clearing reaches the account's other devices, and removes every played episode and saved place (never the queue, follows, or downloads; each removal is a marker that syncs). **Downloads** is one line with the count and storage held,
     opening `Route.Downloads`; the section is absent when there are none. **The Downloads place** (H5, December 2026 audit I034, I039, I040; `DownloadsScreen`), top to bottom: a storage bar (Ear Drama's downloads, everything else used, the rest free, from `StatFs`) over "N used by Ear Drama · N free"; **Wi-Fi only**, a switch, on by default (the worker asks `NetworkType.UNMETERED`; off, `CONNECTED`; `networkTypeFor`; turning it off or on restarts what is waiting under the new rule); the queue as one run (`DownloadRunState`: "3 of 12", "3 of 12 · 2 failed" or "Paused · 3 of 12", the bytes when every size is known, one progress bar, then **Pause** or **Resume** for the whole run, **Try again** for the failed, **Cancel**, which asks first); each unfinished row (a progress ring while downloading, "Waiting" or "Waiting for Wi-Fi", "Paused", or the failure's cause with a Try again icon); then **Downloaded**, newest first, each with its size, a Remove icon that removes at once and offers an **Undo** snackbar ("Removed"); **Remove all (N)** at the foot asks first ("Remove N downloads?"). Empty: "No downloads." and one button, **Find episodes**, which opens Search. A row's TalkBack state reads "Downloaded, 41 MB", "Downloading, 40 percent", "Waiting", "Paused" or "Failed, Connection lost". A run is every download asked for since nothing was on its way, plus anything unfinished or failed; Pause keeps the partial files and Resume carries on with `Range`; asking for a download while paused resumes. While a run is on its way and the notification permission is granted, one ongoing notification ("Downloads", the run's line, a progress bar, **Cancel**) shows (`DownloadRunNotifier`); without the permission, or on a TV, downloads run the same and nothing shows. **TV** is read-only: the storage line, the run's line and a rail of cards (title, series, state or size) that open the episode on a press; no Wi-Fi switch, no Remove, no Pause.
   - **Making** (not on a TV): **Waiting on you** (shared productions someone else directs with a speaking part open, as
     Home's Open parts), **Productions** grouped by play (`LibraryModel.groups`: one row per play, "9 productions ·
@@ -1029,7 +1031,9 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
     Listen from here, Delete unused takes and Microphone (*Replaced* 2026-12-18: Done with this part; the dock's
     **Done** is §4.16a item 3) in a `ModalBottomSheet`. **Expanded** (the reader holds 860 dp or more: a
     tablet, an open foldable): a `SupportingPaneScaffold` with the reader as
-    the main pane and the studio as the supporting pane; in tabletop posture
+    the main pane and the studio as the supporting pane. **The pane's rules are
+    PLAYS-DESIGN §2.9 rule 7a**: under the script is the page count alone, and
+    Hide my lines is in the top app bar. In tabletop posture
     the dock sits below the hinge (`currentWindowAdaptiveInfo().windowPosture`).
     Hardware keys and pedals: SPACE record / stop, J / K my lines, R again,
     ENTER keep.
@@ -1356,6 +1360,9 @@ The common text is in `docs/WEB-DESIGN.md` §4.5, §5, and §8 and
   a fold, an unfold or a rotation changes the layout and never dismisses the
   player. Not built here, said in PARITY: reordering by drag in place, and the
   live lineup while listening live (the engine has no lineup to read).
+  *Amended* (audit F2, 2026-12-26): **on a TV** the picture and the episode's words stand beside the controls in one
+  scrolling column, so both are on the first screen; Up next is the button under the controls, never a pane; and the page
+  scrolls only as far as the focused control needs, so opening never lands scrolled past the picture.
 - **§5.4 The player's numbers are DECISIONS 062's** (`PlayerNumbers`):
   the sleep fade is 10 s, speeds are 0.75, 1, 1.25, 1.5, and 2, progress
   saves every 5 s and on pause, and resuming after an interruption (audio

@@ -250,6 +250,19 @@ private struct OnAirFace: View {
     }
 }
 
+private struct PageScrollKey: EnvironmentKey {
+    static let defaultValue: CGFloat? = nil
+}
+
+extension EnvironmentValues {
+    /// Set on a page that is a scroll view on every Apple platform (Home, iOS-DESIGN §4.1): its margin. Sections then
+    /// stack, rows bleed by the margin, and rails start on it, so the page has one left edge.
+    var pageScrollMargin: CGFloat? {
+        get { self[PageScrollKey.self] }
+        set { self[PageScrollKey.self] = newValue }
+    }
+}
+
 #if !os(tvOS)
 // MARK: - The wide page
 
@@ -270,6 +283,8 @@ private extension EnvironmentValues {
 struct WidePage<Content: View>: View {
     /// The measure a page of reading keeps, centered; nil spans the window.
     var measure: CGFloat? = nil
+    /// The margin of a page that is a scroll view on the phone too (Home); nil is a wide page's.
+    var scrollMargin: CGFloat? = nil
     @ViewBuilder let content: () -> Content
     @State private var width: CGFloat = 0
 
@@ -283,8 +298,9 @@ struct WidePage<Content: View>: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Spacing.s6) { content() }
-                .padding(.horizontal, Spacing.s6)
+                .padding(.horizontal, scrollMargin ?? Spacing.s6)
                 .padding(.vertical, Spacing.s4)
+                .environment(\.pageScrollMargin, scrollMargin)
                 .environment(\.wideColumns, columns)
                 .frame(maxWidth: measure ?? .infinity)
                 .frame(maxWidth: .infinity)
@@ -320,11 +336,17 @@ struct PageRows<Rows: View>: View {
         self.rows = rows
     }
 
+    @Environment(\.pageScrollMargin) private var scroll
+
     var body: some View {
         #if os(macOS)
         WideSection(title: title, rows: rows)
         #else
-        Section(title, content: rows)
+        if scroll != nil {
+            WideSection(title: title, rows: rows)
+        } else {
+            Section(title, content: rows)
+        }
         #endif
     }
 }
@@ -378,15 +400,21 @@ struct PageSection<Content: View, Header: View>: View {
     @ViewBuilder let content: () -> Content
     @ViewBuilder let header: () -> Header
 
-    var body: some View {
-        #if os(macOS)
+    @Environment(\.pageScrollMargin) private var scroll
+
+    private var stacked: some View {
         VStack(alignment: .leading, spacing: Spacing.s3) {
             header()
             content()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    var body: some View {
+        #if os(macOS)
+        stacked
         #else
-        Section(content: content, header: header)
+        if scroll != nil { stacked } else { Section(content: content, header: header) }
         #endif
     }
 }
@@ -468,21 +496,33 @@ extension View {
             }
     }
 
-    /// A row in a `PageBody`: a `wideRow` on the Mac; a List draws its own elsewhere.
-    @ViewBuilder func pageRow() -> some View {
+    /// A row in a `PageBody`: a `wideRow` on the Mac and on a scrolling page; a List draws its own elsewhere.
+    func pageRow() -> some View { modifier(PageRowStyle()) }
+
+    /// A shelf that scrolls to the edge of a page, past its margin.
+    func pageBleed() -> some View { modifier(PageBleed()) }
+}
+
+private struct PageRowStyle: ViewModifier {
+    @Environment(\.pageScrollMargin) private var scroll
+
+    func body(content: Content) -> some View {
         #if os(macOS)
-        wideRow()
+        content.wideRow()
         #else
-        self
+        if scroll != nil { content.wideRow() } else { content }
         #endif
     }
+}
 
-    /// A shelf that scrolls to the edge of a `PageBody`, past the page's margin, on the Mac.
-    @ViewBuilder func pageBleed() -> some View {
+private struct PageBleed: ViewModifier {
+    @Environment(\.pageScrollMargin) private var scroll
+
+    func body(content: Content) -> some View {
         #if os(macOS)
-        padding(.horizontal, -Spacing.s6)
+        content.padding(.horizontal, -(scroll ?? Spacing.s6))
         #else
-        self
+        content.padding(.horizontal, -(scroll ?? 0))
         #endif
     }
 }
@@ -570,12 +610,13 @@ struct WidthPadding: ViewModifier {
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var size
     #endif
+    @Environment(\.pageScrollMargin) private var scroll
 
     func body(content: Content) -> some View {
         #if os(iOS)
-        content.padding(.horizontal, size == .regular ? regular : compact)
+        content.padding(.horizontal, scroll ?? (size == .regular ? regular : compact))
         #else
-        content.padding(.horizontal, compact)
+        content.padding(.horizontal, scroll ?? compact)
         #endif
     }
 }

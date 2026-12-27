@@ -494,8 +494,9 @@ const Studio = (() => {
         }
         if (c && c.bleed) box.append(el('p', { class: 'pl-warn', role: 'alert' }, icon('warn'), 'The microphone heard the device voice. Re-take this line with headphones.'));
       }
-      box.append(el('button', { type: 'button', class: 'btn btn-again st-again', dataset: { act: 'again-panel' }, disabled: !s.started || s.isBusy(),
-                                onclick: () => { sheet.close(); core.again(); } }, el('span', { class: 'dot' }), takes.length ? 'Record again' : 'Record'));
+      // Before the microphone check the gate offers it; a grayed Record beside it read as broken.
+      if (s.started) box.append(el('button', { type: 'button', class: 'btn btn-again st-again', dataset: { act: 'again-panel' }, disabled: s.isBusy(),
+                                              onclick: () => { sheet.close(); core.again(); } }, el('span', { class: 'dot' }), takes.length ? 'Record again' : 'Record'));
       return box;
     }
 

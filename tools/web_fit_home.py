@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Fit gate and frames for Home and Record (WEB-DESIGN 4.2, 4.15; Decision 075), light and dark, at 320,
-375, 390, 430 and 1440 px: Home with no history and with history (Continue leads under On the air),
-during tonight's evening and in the day (a genre station leads), and Record. Fails on a button row
-that wraps apart, a word broken inside itself, a sideways scroll, an overflowing tile name,
-an opening line that runs out sideways, a Home that drew no On the air block or no rows, or draws the doors again (Decision 089), a
-Record with no play tiles, or either page without Today's scene and its opening (2026-11-15 review).
+375, 390, 430 and 1440 px: Home with none, one, and nine half heard (On the air leads and never moves; Resume is one row under it, one card
+under 700 wide and two from 700, Decision 105), during tonight's evening and in the day, and Record. Fails on a button row
+that wraps apart, a word broken inside itself, a sideways scroll, an overflowing tile or station name, a rail that stops
+short at 375, a Continue or By length heading, a Home that drew no On the air block or no rows or draws the doors again
+(Decision 089), a Record with no play tiles, or either page without Today's scene and its opening.
 
 Reads the live catalog (network) in headless Chrome, muted; never presses Play.
 
@@ -24,9 +24,8 @@ renderListen -> "the doors are back"; set `.home-live-win > .g-window` to `width
 call `sceneCard(scene)` on Home without `{ wide: true }` -> "a full-width slab"; drop `seen.has(k)` in
 API.homeShows -> "opens on a show the row above shows" and "appears twice"; draw `epTitle(ep)` in
 On the air without `API.uploadTagged` -> "raw upload title in On the air" (home-raw-*).
-Resume (WK-10): with a half-heard episode in storage the Resume card is Home's first row, names the show and
-"20 min left", Continue does not repeat it, one press loads it muted (home-resume-press); an empty history draws no
-Resume. Controls: remove `resumeBox` from renderListen -> "no Resume"; drop the `.filter` on `cont` -> "Continue repeats".
+Resume (§4.2 item 3): the card names the show and "20 min left", one press loads it muted, and History beside it lists
+all nine (home-resume-press). Controls (Decision 105, seen 2026-12-26): see the run against the parent commit's js/app.js.
 Second (2026-11-15): delete `flex-wrap: nowrap;` from `.pl-scene-actions`; at 320 px Try a line, Hear
 it and Read wrap and "a button row wrap apart" fails (it did, before that rule).
 """
@@ -41,9 +40,13 @@ import web_fit_ports  # noqa: E402
 SERIES = [('dragnet', 'Dragnet', '1949'), ('gunsmoke', 'Gunsmoke', '1952'), ('suspense', 'Suspense', '1942')]
 EPS = [{'id': f'{k}|{y}-0{i + 1}-0{i + 1}', 'title': None, 'series': k, 'seriesName': n, 'date': f'{y}-0{i + 1}-0{i + 1}',
         'url': f'https://archive.org/download/{k}/{y}.mp3', 'length': 1800} for i, (k, n, y) in enumerate(SERIES)]
-HISTORY = {'ed.history': [dict(e, at=10**12 - i) for i, e in enumerate(EPS)],
-           'ed.positions': {e['id']: {'t': 600, 'd': 1800, 'at': 10**12 - i} for i, e in enumerate(EPS)}}
-WIDTHS = (320, 375, 390, 430, 1440)
+# Nine half-heard episodes from nine shows, newest first (Dragnet, 20 min left).
+NINE = EPS + [{**EPS[0], 'id': f'fit{i}|1945-01-0{i}', 'series': f'fit{i}', 'seriesName': f'Fit Show {i}', 'date': f'1945-01-0{i}'}
+              for i in range(1, 7)]
+def seeded(eps):
+    return {'ed.history': [dict(e, at=10**12 - i) for i, e in enumerate(eps)],
+            'ed.positions': {e['id']: {'t': 600, 'd': 1800, 'at': 10**12 - i} for i, e in enumerate(eps)}}
+WIDTHS = (320, 375, 390, 430, 867, 1440)
 
 SNAP_JS = r"""(() => {
   const bad = [];
@@ -86,6 +89,16 @@ JS = r"""(() => {
     }
   });
   if (view === 'home') {
+    const hr = root.querySelector('.home-live');
+    if (hr && scrollY === 0) bad.push('geom ' + Math.round(hr.getBoundingClientRect().top) + ' ' + Math.round(hr.getBoundingClientRect().height));
+    if (hr && root.querySelector('#listen-body').firstElementChild.firstElementChild !== hr) bad.push('the hero is not first on Home');
+    if (/^(Continue|By length)$/.test([...root.querySelectorAll('h2.section-header')].map(h => h.textContent.trim()).find(t => /^(Continue|By length)$/.test(t)) || ''))
+      bad.push('a Continue or By length heading is on Home');
+    root.querySelectorAll('.home-dial-name').forEach(n => { if (n.scrollWidth > n.clientWidth + 1) bad.push('a station name is cut: ' + n.textContent); });
+    if (innerWidth === 375) root.querySelectorAll('.g-rail').forEach(r => {
+      const b = r.getBoundingClientRect();
+      if (b.width && (b.left > 0.5 || b.right < innerWidth - 0.5)) bad.push(`a rail stops short of the page's edge: ${Math.round(b.left)} to ${Math.round(b.right)}`);
+    });
     if (root.querySelector('.home-doors')) bad.push('the doors are back');
     // §4.2r (Decision 081): the composition rules.
     const shown = (n) => n.getBoundingClientRect().width > 0;
@@ -132,19 +145,22 @@ JS = r"""(() => {
     if (live && /(^|\s)#\s?\d+\b/.test(live.textContent)) bad.push('raw upload title in On the air: ' + live.textContent.match(/\S*\s?#\s?\d+[^·]*/)[0].slice(0, 40));
     if (%s && !root.querySelector('.home-live')) bad.push('no On the air block');
     if (!root.querySelector('.g-tile')) bad.push('Home drew no tiles');
-    if (%s) {
-      if (!root.querySelector('#cont-h')) bad.push('history but no Continue');
-      const rs = root.querySelector('#resume-h');
+    const nine = %s;
+    const rs = root.querySelector('#resume-h');
+    if (nine) {
       if (!rs) bad.push('a half-heard episode but no Resume');
       else {
-        if (root.querySelector('h2.section-header') !== rs) bad.push('Resume is not the first row on Home');
-        const txt = rs.parentElement.textContent;
+        const block = rs.closest('section');
+        const cards = [...block.querySelectorAll('.home-resume')].filter(n => n.getBoundingClientRect().height > 0);
+        const want = nine === 1 || root.querySelector('#listen-body').clientWidth < 700 ? 1 : 2;
+        if (cards.length !== want) bad.push(`Resume shows ${cards.length} cards, not ${want}`);
+        if (cards.length && block.getBoundingClientRect().height > cards[0].getBoundingClientRect().height + 80) bad.push('Resume is taller than one row');
+        const txt = block.textContent;
         if (!/Dragnet/.test(txt) || !/20 min left/.test(txt)) bad.push('Resume lacks the show or the time left: ' + txt.slice(0, 60));
-        const ch = root.querySelector('#cont-h');
-        if (ch && /Dragnet/.test(ch.parentElement.textContent)) bad.push('Continue repeats the Resume episode');
-        if (root.querySelectorAll('.home-resume').length !== 1) bad.push('more than one Resume card');
+        if (!block.querySelector('a[href*="list=history"]')) bad.push('no History beside Resume');
+        if (hr && block.getBoundingClientRect().top < hr.getBoundingClientRect().bottom) bad.push('Resume is above the hero');
       }
-    } else if (root.querySelector('#resume-h')) bad.push('Resume with nothing in progress');
+    } else if (rs) bad.push('Resume with nothing in progress');
   } else if (!root.querySelector('.pl-cast, .pl-open')) bad.push('Record drew no play tiles');
   if (!root.querySelector('.pl-scene .pl-scene-sp')) bad.push('no scene card with its opening');
   if (document.querySelector('.state-problem')) bad.push('a problem state is on screen: ' + document.querySelector('.state-problem').textContent.trim().slice(0, 40));
@@ -153,13 +169,18 @@ JS = r"""(() => {
 
 PRESS = r"""(async () => {
   const bad = [];
-  const b = document.querySelector('#view-listen .home-resume .g-play');
+  const b = document.querySelector('#view-listen .home-resume .home-resume-play');
   if (!b) return JSON.stringify(['no Resume play button']);
   b.click();
   await new Promise(r => setTimeout(r, 1500));
   const a = document.getElementById('audio');
   if (!/dragnet/.test(a.currentSrc || a.src || '')) bad.push('one press did not load the resumed episode: ' + (a.currentSrc || a.src));
   if (!a.muted) bad.push('the press was audible: the audio element is not muted');
+  const h = document.querySelector('#view-listen .home-history');
+  if (h) h.click();
+  await new Promise(r => setTimeout(r, 1500));
+  const n = document.querySelectorAll('#view-library .ep-row').length;
+  if (n !== 9) bad.push(`History lists ${n} rows, not the nine played`);
   return JSON.stringify(bad);
 })()"""
 
@@ -203,7 +224,7 @@ def main():
                 "  self.send_header('content-length',str(len(body))); self.end_headers(); self.wfile.write(body)\n"
                 "S(('127.0.0.1',int(sys.argv[1])),functools.partial(H,directory=sys.argv[2])).serve_forever()\n")
     srv, port = web_fit_ports.start_server(srv_code, work, data)
-    state = {'dark': False, 'hist': False, 'view': 'home', 'live': True, 'out': []}
+    state = {'dark': False, 'hist': 0, 'view': 'home', 'live': True, 'out': []}
     orig = web_run.CDP.call
 
     def call(self, method, params=None, timeout=20):
@@ -212,7 +233,7 @@ def main():
             orig(self, 'Emulation.setEmulatedMedia', {'features': [
                 {'name': 'prefers-color-scheme', 'value': 'dark' if state['dark'] else 'light'}]})
             seed = ''.join(f"localStorage.setItem({k!r},{json.dumps(json.dumps(v))});"
-                           for k, v in HISTORY.items()) if state['hist'] else ''
+                           for k, v in seeded(NINE[:state['hist']]).items()) if state['hist'] else ''
             if state.get('snap'):
                 seed += f"localStorage.setItem('ed.home.v1',{json.dumps(json.dumps(state['snap']))});"
             orig(self, 'Page.addScriptToEvaluateOnNewDocument', {'source': seed})
@@ -232,7 +253,7 @@ def main():
             time.sleep(2.5)
             js = lambda b: 'true' if b else 'false'
             r = orig(self, 'Runtime.evaluate', {'expression': JS % (
-                json.dumps(state['view']), js(state['live']), js(state['hist'])), 'returnByValue': True})
+                json.dumps(state['view']), js(state['live']), state['hist']), 'returnByValue': True})
             state['out'] = json.loads(r['result']['value'])
             if state.get('press'):
                 p = orig(self, 'Runtime.evaluate', {'expression': PRESS, 'returnByValue': True, 'awaitPromise': True})
@@ -259,28 +280,31 @@ def main():
         day_at += datetime.timedelta(hours=1)
     iso = lambda t: t.strftime('%Y-%m-%dT%H:%M:%SZ')
     print(f'clock: evening {iso(evening_at)}, day {iso(day_at)}, zone {state["zone"]}', flush=True)
-    cases = [('home-evening', 'home', f'?view=home&mute=1&now={iso(evening_at)}', False, True),
-             ('home-day-history', 'home', f'?view=home&mute=1&now={iso(day_at)}', True, True),
-             ('record', 'record', '?view=record&mute=1', False, False)]
+    cases = [('home-evening', 'home', f'?view=home&mute=1&now={iso(evening_at)}', 0, True),
+             ('home-day', 'home', f'?view=home&mute=1&now={iso(day_at)}', 0, True),
+             ('home-day-one', 'home', f'?view=home&mute=1&now={iso(day_at)}', 1, True),
+             ('home-day-history', 'home', f'?view=home&mute=1&now={iso(day_at)}', 9, True),
+             ('record', 'record', '?view=record&mute=1', 0, False)]
     # The raw-title fixture (V5): tonight leading and a station leading, at 375 px.
-    raw_cases = [('home-raw-evening', 'home', f'fx.html?view=home&mute=1&now={iso(evening_at)}', False, True),
-                 ('home-raw-day', 'home', f'fx.html?view=home&mute=1&now={iso(day_at)}', False, True)]
+    raw_cases = [('home-raw-evening', 'home', f'fx.html?view=home&mute=1&now={iso(evening_at)}', 0, True),
+                 ('home-raw-day', 'home', f'fx.html?view=home&mute=1&now={iso(day_at)}', 0, True)]
     runs = [(c, d, w) for c in cases for d in (False, True) for w in WIDTHS] + [(c, False, 375) for c in raw_cases]
     near = lambda sl: parse(sl['utc_end']) > evening_at - datetime.timedelta(hours=2) and parse(sl['utc_start']) < evening_at + datetime.timedelta(hours=36)
     snap = {'v': 1, 'at': int(evening_at.timestamp() * 1000),
             'day': next(d for d in tonight['days'].values() if any(parse(sl['utc_start']) <= evening_at < parse(sl['utc_end']) for sl in d['slots'])),
             'stations': [dict(st, slots=[sl for sl in st['slots'] if near(sl)]) for st in stations['stations']]}
-    runs.append((('home-kept-offline', 'home', f'snap.html?view=home&mute=1&now={iso(evening_at)}', False, True), False, 375))
-    runs.append((('home-resume-press', 'home', f'?view=home&mute=1&now={iso(day_at)}', True, True), False, 375))
+    runs.append((('home-kept-offline', 'home', f'snap.html?view=home&mute=1&now={iso(evening_at)}', 0, True), False, 375))
+    runs.append((('home-resume-press', 'home', f'?view=home&mute=1&now={iso(day_at)}', 9, True), False, 375))
     # MEASURES (design): with Resume showing on a 375 px phone (812 tall, and 667 with a browser's bars), Listen live and All stations are visible unscrolled
     # IF RED (2): fix before merging; the two actions of Home's lead are under the tab bar
     # SEEN RED: css/styles.css: `max(120px, calc(100svh - 560px))` -> `100%`
     # EXPECTS: docs/WEB-DESIGN.md "Both of the hero's actions stand above the tab bar without scrolling"
-    runs += [((f'home-first-screen-{h}', 'home', f'?view=home&mute=1&now={iso(t)}', True, True), False, 375)
+    runs += [((f'home-first-screen-{h}', 'home', f'?view=home&mute=1&now={iso(t)}', 9, True), False, 375)
              for h, t in ((812, day_at), (812, evening_at), (667, day_at))]
     if '--only' in sys.argv:   # a prefix of the frame names, for a negative control
         runs = [r for r in runs if r[0][0].startswith(sys.argv[sys.argv.index('--only') + 1])]
     problems = 0
+    geom = {}   # (frame, dark, width) -> the hero's top and height, to hold them equal across histories
     try:
         for (name, view, q, hist, live), dark, w in runs:
             state.update(dark=dark, hist=hist, view=view, live=live, out=['never measured'], press=name == 'home-resume-press',
@@ -291,6 +315,13 @@ def main():
                                 r'Plays' if view == 'record' else (r'On the air' if name == 'home-kept-offline' else r'Start a show'))
             if rec.get('timed_out'):
                 state['out'].append('timed out waiting')
+            for g in [x for x in state['out'] if x.startswith('geom ')]:
+                state['out'].remove(g)
+                geom[(name, dark, w)] = tuple(map(int, g.split()[1:]))
+            for other in ('home-day', 'home-day-one'):
+                base, mine = geom.get((other, dark, w)), geom.get((name, dark, w))
+                if name == 'home-day-history' and base and mine and (abs(base[0] - mine[0]) > 2 or abs(base[1] - mine[1]) > 2):
+                    state['out'].append(f'the hero moves with history: {base} then {mine}')
             problems += len(state['out'])
             print(('FAIL ' if state['out'] else 'ok   ') + f"{name} {w} {'dark' if dark else 'light'} {state['out'] or ''}", flush=True)
     finally:

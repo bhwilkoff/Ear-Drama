@@ -150,7 +150,7 @@ struct VoicesSection: View {
                 }
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for: AVSpeechSynthesizer.availableVoicesDidChangeNotification)) { _ in revision += 1 }
+        .onReceive(NotificationCenter.default.publisher(for: DeviceVoices.loaded)) { _ in revision += 1 }
         .onAppear {
             defaults = VoiceDefaultsStore.load()
             preview.onChange = { playing = $0 }

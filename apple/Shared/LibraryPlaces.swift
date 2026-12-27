@@ -1,5 +1,12 @@
-#if os(iOS) || os(macOS)
 import SwiftUI
+
+/// Library's pushed places: the full Up next and History lists, a play's productions, About.
+enum LibraryRoute: Hashable {
+    case upNext, history, about, device
+    case play(String)
+}
+
+#if os(iOS) || os(macOS)
 
 // Library direction B's pieces (owner 2026-11-23, iOS-DESIGN §4.6): the side control's values, the pushed places behind
 // Up next, History, a play's productions and About, and the foot's Voices row.
@@ -9,12 +16,6 @@ enum LibrarySide: String, CaseIterable, Identifiable {
     case listening = "Listening", making = "Making"
     var id: String { rawValue }
     static let storageKey = "ed.library.side"
-}
-
-/// Library's pushed places: the full Up next and History lists, a play's productions, About.
-enum LibraryRoute: Hashable {
-    case upNext, history, about, device
-    case play(String)
 }
 
 /// One play's productions as one Library row: how many, and the newest one's state.
@@ -227,11 +228,13 @@ struct UpNextRows: View {
     }
 }
 
-/// Every finished episode, newest first, each removable; Clear History at the foot asks first.
+/// Every episode played, newest first, each removable; Clear History at the foot asks first. A press plays.
 struct HistoryScreen: View {
     @Environment(CatalogStore.self) private var catalog
     @Environment(ListeningHistory.self) private var history
     @Environment(AccountStore.self) private var account
+    @Environment(AudioPlayer.self) private var player
+    @Environment(AppStore.self) private var app
     @State private var played: [EpisodeRow]?
     @State private var confirmingClear = false
 
@@ -242,12 +245,17 @@ struct HistoryScreen: View {
             } else if let played {
                 List {
                     ForEach(played) { episode in
-                        NavigationLink(value: Route.episode(episode.id)) {
-                            EpisodeRowLabel(episode: episode, showSeries: true)
-                        }
-                        .playRowLink()
+                        let entry = history.entry(for: episode.id)
+                        EpisodeRowLabel(episode: episode, showSeries: true,
+                                        onOpen: { play(episode.id) },
+                                        status: ResumeCard.historyStatus(episode, entry))
                         .swipeActions { remove(episode.id) }
-                        .contextMenu { remove(episode.id) }
+                        .contextMenu {
+                            Button { app.push(Route.episode(episode.id)) } label: {
+                                Label("Open Episode", systemImage: "info.circle")
+                            }
+                            remove(episode.id)
+                        }
                     }
                     Section {
                         Button("Clear History", role: .destructive) { confirmingClear = true }
@@ -267,11 +275,13 @@ struct HistoryScreen: View {
             }
         }
         .navigationTitle("History")
-        .task(id: "\(history.entries.filter(\.value.finished).keys.sorted().joined(separator: ","))#\(catalog.loadKey)") {
-            let ids = history.entries.filter(\.value.finished)
-                .sorted { $0.value.updatedAt > $1.value.updatedAt }.map(\.key)
-            played = await catalog.episodes(ids)
+        .task(id: "\(history.playedIDs.joined(separator: ","))#\(catalog.loadKey)") {
+            played = await catalog.episodes(history.playedIDs)
         }
+    }
+
+    private func play(_ id: String) {
+        PlayEpisodeAction(catalog: catalog, player: player, store: app)(id)
     }
 
     private func remove(_ id: String) -> some View {

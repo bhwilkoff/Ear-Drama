@@ -8,6 +8,8 @@ import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import com.example.appname.ui.LocalUndoBar
@@ -180,20 +182,25 @@ private fun UpNextRow(u: LibraryModel.Up, onOpenEpisode: (String) -> Unit) {
 const val LIST_UP = "upnext"
 const val LIST_HISTORY = "history"
 
-/** A full list from Library: every Up next row, or every finished episode. */
+/** History reads its rows this many at a time. */
+private const val HISTORY_PAGE = 50
+
+/** A full list from Library: every Up next row, or every episode played. */
 @Composable
 fun LibraryListScreen(kind: String, onBack: () -> Unit, onOpenEpisode: (String) -> Unit) {
     val container = LocalAppContainer.current
     val upKind = kind == LIST_UP
-    val data by rememberCatalogQuery(watchUser = true) { db ->
+    var shown by rememberSaveable { mutableIntStateOf(HISTORY_PAGE) }
+    val data by rememberCatalogQuery(shown, watchUser = true) { db ->
         if (upKind) {
             val progress = container.user.inProgress(limit = 100)
             val byId = progress.associateBy { it.episodeId }
             val inProgress = db.episodes(progress.map { it.episodeId }).mapNotNull { row -> byId[row.id]?.let { row to it } }.distinctBy { it.first.id }
             val queued = db.episodes(container.user.queue()).distinctBy { it.id }
-            LibraryModel.upNext(inProgress, queued) to emptyList<EpisodeRow>()
+            Triple(LibraryModel.upNext(inProgress, queued), emptyList<EpisodeRow>(), false)
         } else {
-            emptyList<LibraryModel.Up>() to db.episodes(container.user.finished().map { it.episodeId }).distinctBy { it.id }
+            val rows = db.episodes(container.user.history(limit = shown).map { it.episodeId }).distinctBy { it.id }
+            Triple(emptyList<LibraryModel.Up>(), rows, container.user.historyCount() > shown)
         }
     }
     var clearing by remember { mutableStateOf(false) }
@@ -216,17 +223,19 @@ fun LibraryListScreen(kind: String, onBack: () -> Unit, onOpenEpisode: (String) 
         )
     }
     Scaffold(topBar = { BackBar(onBack, if (upKind) "Up next" else "History") }) { padding ->
-        LoadableContent(data, Modifier.padding(padding)) { (up, finished) ->
-            if (up.isEmpty() && finished.isEmpty()) {
-                EmptyMessage(if (upKind) "Nothing up next" else "Nothing finished yet", Modifier.padding(padding))
+        LoadableContent(data, Modifier.padding(padding)) { (up, played, more) ->
+            if (up.isEmpty() && played.isEmpty()) {
+                EmptyMessage(if (upKind) "Nothing up next" else "Nothing played yet", Modifier.padding(padding))
                 return@LoadableContent
             }
             LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
                 items(up, key = { "u:" + it.row.id }) { u -> UpNextRow(u, onOpenEpisode) }
-                items(finished, key = { "f:" + it.id }) { row ->
+                items(played, key = { "f:" + it.id }) { row ->
                     HistoryRow(row, scope, onOpenEpisode) { container.playback.play(it) }
                 }
-                if (finished.isNotEmpty()) {
+                // Drawn only when scrolled to, so the next rows are read as the list is.
+                if (more) item(key = "more:$shown") { LaunchedEffect(shown) { shown += HISTORY_PAGE } }
+                if (played.isNotEmpty() && !more) {
                     item(key = "clear") {
                         TextButton(onClick = { clearing = true }, modifier = Modifier.padding(horizontal = Spacing.S4.dp).tvFocusMark()) {
                             Text("Clear history")
@@ -238,7 +247,7 @@ fun LibraryListScreen(kind: String, onBack: () -> Unit, onOpenEpisode: (String) 
     }
 }
 
-/** One finished episode: swipe away or long-press to remove it from History, with Undo. */
+/** One played episode: a press plays it; swipe away or long-press to remove it from History, with Undo. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HistoryRow(row: EpisodeRow, scope: CoroutineScope, onOpen: (String) -> Unit, onPlay: (EpisodeRow) -> Unit) {
@@ -267,9 +276,10 @@ private fun HistoryRow(row: EpisodeRow, scope: CoroutineScope, onOpen: (String) 
         EpisodeListItem(
             row,
             showSeries = true,
-            onOpen = { onOpen(row.id) },
+            onOpen = { onPlay(row) },
             onPlay = { onPlay(row) },
             inHistory = true,
+            onOpenPage = { onOpen(row.id) },
             modifier = Modifier.background(MaterialTheme.colorScheme.surface),
         )
     }

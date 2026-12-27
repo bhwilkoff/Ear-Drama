@@ -665,6 +665,17 @@ three modes) is unchanged in what the engine does; this section is where it happ
    the width (two facing pages when it still holds 860). On the open iPhone Duo this is the
    reader's wide layout, later an `ArrangementView` (S4); on a Mac the window's inspector; on an
    Android tablet or open foldable a supporting pane.
+
+   **7a. The pane is a column, and the script gets the rest** (owner 2026-12-26: *"This kind of recording design is
+   almost overlapping on my iPhone Duo."*). The pane is 360 wide (340 to 380), never a share of the window. Its cards
+   stand 16 from both of its edges, so nothing in it is closer than 24 to a system control. It has no title bar: its
+   first card, headed by the part's name, starts 16 under the safe area. While the pane stands, nothing is drawn in a
+   bar under the script unless it is the transport: Hide My Lines is a toolbar button, and the page count is a folio,
+   centered at the foot on the page's own ground (a Mac window has no bottom safe area, and the web's bar is its
+   transport, so both keep theirs). A partly folded screen overrides the width: the two sides meet at the fold. The
+   current line's tint and outline are one box, and the pane's cast rows name the voice alone (§2.8 keeps the engine's
+   name in the picker). *Checks:* `tools/studio_pane_check.py` (open Duo), `StudioPaneUITests` (iPad),
+   `ScriptReadingTests`, `tools/web_fit_studio.py`.
 8. **Keys** wherever there is a keyboard: Space records, stops, or cancels the cue (in a run,
    starts or pauses); `J` / `K` my next and previous line; `R` records the current line again
    (Again in a review); Return keeps (Step's review, a run's review); the arrows and Page keys

@@ -172,6 +172,11 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
 
     /// The page's inner margin: a part's tint and its rule are drawn inside it, so no page edge clips them.
     static let inset: CGFloat = 14
+
+    /// The current line's box, tint and outline alike: inside the page's inner margin, so its stroke is never clipped.
+    static func currentBox(lo: CGFloat, hi: CGFloat, textWidth: CGFloat) -> CGRect {
+        CGRect(x: -inset + 1.5, y: lo - 5, width: textWidth + 2 * inset - 3, height: hi - lo + 10)
+    }
     /// Room above the text for a carried-over speech's head.
     static let headRoom: CGFloat = 22
     /// Room below the text in the studio, for the current line's outline.
@@ -988,13 +993,36 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
                 tints.append(Tint(lo: band.minY, hi: band.maxY, hue: role.flatMap { hueByRole[$0] } ?? -1, speech: speech))
             }
         }
+        // The studio's current line, whose outline and tint are one box (§2.9 rule 2).
+        var current: (box: CGRect, speeches: Set<Int>)?
+        if let at = marks.current, marks.role != nil || marks.mineLines != nil || marks.studioLines {
+            var lo = CGFloat.greatestFiniteMagnitude, hi = -CGFloat.greatestFiniteMagnitude
+            var speeches: Set<Int> = []
+            for (i, line) in lines.enumerated() {
+                let loc = CTLineGetStringRange(line).location
+                guard loc < string.length else { continue }
+                let attrs = string.attributes(at: loc, effectiveRange: nil)
+                guard (attrs[.edLine] as? Int) == at, marks.role == nil || (attrs[.edRole] as? String) == marks.role else { continue }
+                lo = min(lo, info[i].band.minY)
+                hi = max(hi, info[i].band.maxY)
+                if let speech = attrs[.edSpeech] as? Int { speeches.insert(speech) }
+            }
+            if lo < hi { current = (ReaderLayout.currentBox(lo: lo, hi: hi, textWidth: textWidth), speeches) }
+        }
         for t in tints {
             let c = hueColor(t.hue)
-            let rect = CGRect(x: -Self.inset, y: t.lo - 3, width: textWidth + 2 * Self.inset, height: t.hi - t.lo + 6)
+            var rect = CGRect(x: -Self.inset, y: t.lo - 3, width: textWidth + 2 * Self.inset, height: t.hi - t.lo + 6)
+            cg.saveGState()
+            if let current, current.speeches.contains(t.speech) {
+                rect = current.box
+                cg.addPath(CGPath(roundedRect: rect, cornerWidth: 6, cornerHeight: 6, transform: nil))
+                cg.clip()
+            }
             cg.setFillColor(c.copy(alpha: 0.10) ?? c)
             cg.fill(rect)
             cg.setFillColor(c)
             cg.fill(CGRect(x: rect.minX, y: rect.minY, width: 3, height: rect.height))
+            cg.restoreGState()
         }
 
         // Line numbers, on the first printed row of each line's own words.
@@ -1014,36 +1042,24 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
         }
 
         // The studio's current line: outlined in ink, dashed record red while its cue plays, solid while the microphone is open.
-        if let current = marks.current, marks.role != nil || marks.mineLines != nil || marks.studioLines {
-            var lo = CGFloat.greatestFiniteMagnitude, hi = -CGFloat.greatestFiniteMagnitude
-            for (i, line) in lines.enumerated() {
-                let loc = CTLineGetStringRange(line).location
-                guard loc < string.length else { continue }
-                let attrs = string.attributes(at: loc, effectiveRange: nil)
-                guard (attrs[.edLine] as? Int) == current, marks.role == nil || (attrs[.edRole] as? String) == marks.role else { continue }
-                lo = min(lo, info[i].band.minY)
-                hi = max(hi, info[i].band.maxY)
+        if let rect = current?.box {
+            let path = CGPath(roundedRect: rect, cornerWidth: 6, cornerHeight: 6, transform: nil)
+            cg.saveGState()
+            switch marks.outline {
+            case .ink:
+                cg.setStrokeColor(theme.ink)
+                cg.setLineWidth(1.5)
+            case .armed:
+                cg.setStrokeColor(theme.record ?? theme.ink)
+                cg.setLineWidth(2)
+                cg.setLineDash(phase: 0, lengths: [6, 4])
+            case .recording:
+                cg.setStrokeColor(theme.record ?? theme.ink)
+                cg.setLineWidth(2.5)
             }
-            if lo < hi {
-                let rect = CGRect(x: -Self.inset + 5, y: lo - 5, width: textWidth + 2 * Self.inset - 10, height: hi - lo + 10)
-                let path = CGPath(roundedRect: rect, cornerWidth: 6, cornerHeight: 6, transform: nil)
-                cg.saveGState()
-                switch marks.outline {
-                case .ink:
-                    cg.setStrokeColor(theme.ink)
-                    cg.setLineWidth(1.5)
-                case .armed:
-                    cg.setStrokeColor(theme.record ?? theme.ink)
-                    cg.setLineWidth(2)
-                    cg.setLineDash(phase: 0, lengths: [6, 4])
-                case .recording:
-                    cg.setStrokeColor(theme.record ?? theme.ink)
-                    cg.setLineWidth(2.5)
-                }
-                cg.addPath(path)
-                cg.strokePath()
-                cg.restoreGState()
-            }
+            cg.addPath(path)
+            cg.strokePath()
+            cg.restoreGState()
         }
 
         // The read-along's line: a soft ink tint across the whole line, whoever speaks it.
@@ -1130,7 +1146,9 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
                 CTRunDraw(run, cg, CFRange(location: 0, length: 0))
                 if let me = marks.role, (attrs[NSAttributedString.Key.edCueRole] as? String) == me {
                     let x0 = CTLineGetOffsetForStringIndex(line, rr.location, nil)
-                    let x1 = CTLineGetOffsetForStringIndex(line, rr.location + rr.length, nil)
+                    // Not under the space that ends a wrapped line.
+                    let shown = CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil) - CTLineGetTrailingWhitespaceWidth(line))
+                    let x1 = min(shown, CTLineGetOffsetForStringIndex(line, rr.location + rr.length, nil))
                     cg.setFillColor(hueColor((attrs[NSAttributedString.Key.edCueHue] as? Int) ?? -1))
                     cg.fill(CGRect(x: origin.x + x0, y: origin.y - desc * 0.55, width: max(0, x1 - x0), height: 2))
                 }

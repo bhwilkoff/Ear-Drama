@@ -45,6 +45,7 @@ const PlaysUI = (() => {
     headphones: 'M12 3a9 9 0 0 0-9 9v6a3 3 0 0 0 3 3h2v-8H5v-1a7 7 0 0 1 14 0v1h-3v8h2a3 3 0 0 0 3-3v-6a9 9 0 0 0-9-9z',
     mic: 'M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z',
     wave: 'M3 10h2v4H3zm4-3h2v10H7zm4-4h2v18h-2zm4 4h2v10h-2zm4 3h2v4h-2z',
+    lines: 'M4 6h16v2H4zm0 5h16v2H4zm0 5h10v2H4z',
     record: 'M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14z',
     stop: 'M7 7h10v10H7z',
     play: 'M8 5v14l11-7z',
@@ -379,7 +380,9 @@ const PlaysUI = (() => {
   function face(script, part, { who = null, voice = false, ok = false, size = '', live = false, now = false } = {}) {
     const f = h.el('span', { class: `pl-face${voice ? ' voice' : ''}${size ? ` ${size}` : ''}${live ? ' live' : ''}${now ? ' now' : ''}`,
                              dataset: { hue: hueOf(script, part) }, 'aria-hidden': 'true' });
-    if (voice) f.append(svg('wave'));
+    // Sound and the stage directions are not people: a mark, never an initial (both would be "S").
+    if (voice || part === C.SOUND) f.append(svg('wave'));
+    else if (part === C.DIRECTIONS && !who) f.append(svg('lines'));
     else f.append(((who || C.partTitle(part)).trim().charAt(0) || '?').toUpperCase());
     if (ok) f.append(h.el('span', { class: 'ok' }, svg('check')));
     return f;
@@ -573,10 +576,13 @@ const PlaysUI = (() => {
       [author ? `${script.attributed ? 'Attributed to ' : ''}${author}` : null, script.year ? String(script.year) : null,
        `${num.format(voices)}\u00a0${voices === 1 ? 'voice' : 'voices'}`, `About\u00a0${num.format(minutes)}\u00a0min`],
       null, { hero: true, picture: lead });
+    // Read together stands beside Record this in the same style as Read and Print.
+    const together = typeof ReadUI !== 'undefined' ? ReadUI.startButton(script, h, isOwn(script) ? () => roomFor(script) : null) : null;
+    together?.querySelector?.('button')?.classList.replace('btn-way', 'btn-ghost');
     body.replaceChildren(...[board, h.heroCredit ? h.heroCredit(board, lead) : null].filter(Boolean),
       h.el('div', { class: 'actions actions-one actions-start ear-drama-only' }, startButton(script, h, { primary: true }), readLink(script.id),
         h.el('button', { type: 'button', class: 'btn btn-ghost', onclick: () => PrintUI.open(script) }, 'Print'),
-        typeof ReadUI !== 'undefined' ? ReadUI.startButton(script, h, isOwn(script) ? () => roomFor(script) : null) : null),
+        together),
       h.el('section', { class: 'block' },
         h.el('h2', { class: 'section-header', id: 'play-parts-h' }, 'Parts'),
         h.el('ul', { class: 'pl-grid', 'aria-labelledby': 'play-parts-h' },

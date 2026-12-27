@@ -32,6 +32,9 @@ radio's controls and presses its power knob to see the stub toggle.
     python3 tools/web_fit_nowplaying.py --only-radios --options --shots DIR  # radio mode and the options row only
     RADIO_ART=DEST ...   # serve the published sprites placed by tools/fetch_radio_art.py DEST (else a rendered set shows only its live parts)
 
+It also opens Now Playing at 375x812, 375x667, 1440x900 and 1440x700 and fails if the options row is not whole on
+the first screen (drop the artFit() call in js/app.js: seen failing 2026-12-26).
+
 Negative controls: set `.np-verbs` to `flex-wrap: wrap` and `.np-verbs .btn` to `flex: 1 0 70%` in css/styles.css;
 the two verbs drop a line apart and this fails. For the radios: in js/app.js radioFit change `(vw - 2 * gutter)` to `vw` (the
 gutter dropped); "leaves the screen less its gutter" fails at the phone widths. Or in js/radio-mode.js drop `if (o.held()) { arm(); return; }`; "with ?a11y=1 the chrome faded" fails. Or in css/styles.css give `.radio-mode .np-radio-set:not([hidden])` `inset: 0`
@@ -306,6 +309,32 @@ def classic(b, port):
     return problems
 
 
+# The options row is on the first screen, whole, with nothing scrolled (WEB-DESIGN §6.4a; audit F3, 2026-12-26).
+FOLD = r"""(() => {
+  const d = document.getElementById('now-playing'), r = d.querySelector('.np-options').getBoundingClientRect();
+  const end = d.getBoundingClientRect().top + d.clientTop + d.clientHeight;
+  const cut = Math.round(r.bottom - Math.min(end, window.innerHeight));
+  return JSON.stringify(d.scrollTop || cut > 0 ? [`the options row is cut off by ${cut} px on the first screen`] : []);
+})()"""
+
+
+def fold(b, port, shots):
+    problems = 0
+    for w, h in ((375, 812), (375, 667), (1440, 900), (1440, 700)):
+        b.ws.call('Emulation.setDeviceMetricsOverride', {'width': w, 'height': h, 'deviceScaleFactor': 1, 'mobile': w < 500})
+        if not open_player(b, f'http://127.0.0.1:{port}/?item={ITEM}&mute=1'):
+            print(f'BLIND fold {w}x{h}: the episode page never drew')
+            problems += 1
+            continue
+        time.sleep(3)
+        out = json.loads(b.js(FOLD))
+        problems += len(out)
+        print(('FAIL ' if out else 'ok   ') + f'fold {w}x{h} {out or ""}')
+        if shots:
+            snap(b, os.path.join(shots, f'np-{w}x{h}.png'), w, h)
+    return problems
+
+
 def radios(b, port, work, shots):
     data = json.load(open(os.path.join(ROOT, 'design-radios.json')))
     art_index = json.load(open(os.path.join(ROOT, 'art', 'radios', 'render', 'index.json'))).get('radios', {}) if os.environ.get('RADIO_ART') else {}
@@ -481,6 +510,7 @@ def main():
     try:
         if '--only-radios' not in args:
             problems += classic(b, port)
+            problems += fold(b, port, shots)
         if '--radios' in args or '--only-radios' in args:
             problems += radios(b, port, work, shots)
         if '--options' in args:
