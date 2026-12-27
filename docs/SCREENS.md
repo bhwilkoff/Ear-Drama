@@ -43,6 +43,7 @@ For: find any recording already started, when it is not one of the two newest on
 | Element | Who | Came to | How often | Owner |
 | --- | --- | --- | --- | --- |
 | A row for each recording, with the part, how many lines are done, and the date (and its menu on Android) | someone with three or more recordings | go on with an older one | most visits | |
+| Credits, Support, Privacy, and the other links at the foot of the web page | someone with a question about the app or the site | find out what the site keeps about them | rarely | |
 
 ## Line panels
 
