@@ -32,4 +32,16 @@ An app's own design document wins over the shared ones. A skill named here is in
 
 ## After judging
 
+The report ends with a table: the screen, its files, the picture that was opened, and Pass, Finding, or Later. A screen
+nobody saw keeps its row, with "not seen" and why. The fleet's merge step reads the table from a comment under
+`Screens at <commit>` and checks it against the pictures that were opened. It cannot check whether the judgment was
+good, or whether the picture is the right one. That is the reader's work.
+
+What the screen is mainly for, and where a person would tap for everything else, is asked of readers who know what a
+newcomer knows (`purpose.py` in the fleet plugin), against the screen's section in `docs/SCREENS.md`. Read that section as
+the reviewer: is each row true, is each goal what that person would say, and is `From` the real way here? A quiet control
+with a plain name or a standard symbol, in the platform's place for it, is not a finding. Neither is one that needs its own
+next screen to explain it. A line of explanation added to a screen is one, unless it is a refusal, a warning, or a fact the
+person cannot find by looking.
+
 A no at level 2 or 3 holds the merge. When the same no comes back twice, it becomes a measured test with an `EXPECTS:` line, so nobody has to notice it a third time.
