@@ -1604,9 +1604,10 @@
     const madeBox = el('div');
     const classBox = el('div');
     body.replaceChildren(yours, ownBox, classBox, todayBox, madeBox, playsBox);
-    const join = ReadUI.joinForm(playsHelpers);
-    $('record-join').replaceChildren(...(join ? [join] : []));
-    PlaysUI.renderMine(yoursList, playsHelpers, { classes: false, onEmpty: () => yours.remove() });
+    const make = $('record-class');
+    make.hidden = !API.plays.available();
+    make.onclick = () => PlaysUI.makeClass(playsHelpers, () => PlaysUI.classDoor(classBox, playsHelpers).catch((e) => console.error('class door', e)));
+    PlaysUI.renderMine(yoursList, playsHelpers, { parts: true, onEmpty: () => yours.remove() });
     PlaysUI.classDoor(classBox, playsHelpers).catch(e => console.error('class door', e));
 
     homeRow(todayBox, null, loadScene, (scene, c) => {
@@ -3419,7 +3420,7 @@
     if (play) {
       const rows = el('div');
       libPage(body, 'make', 'Ear dramas', rows);
-      PlaysUI.renderMine(rows, playsHelpers, { play, classes: false }).then(() => {
+      PlaysUI.renderMine(rows, playsHelpers, { play }).then(() => {
         const t = rows.querySelector('.play-link .body-strong');
         if (my === libToken && t) $('lib-page-h').textContent = t.textContent;
       });

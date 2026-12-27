@@ -4,4 +4,4 @@
 // this file and causes targets to drift apart again.
 
 MARKETING_VERSION = 1.3.30
-CURRENT_PROJECT_VERSION = 302
+CURRENT_PROJECT_VERSION = 303

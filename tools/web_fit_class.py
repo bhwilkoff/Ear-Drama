@@ -10,8 +10,9 @@ is under 13, and a pickup that hands this device one take, once, as the real rel
 again). The catalog reads are live; the play is picked from the bundled castable scripts, never named.
 
 What it presses and asserts, per width and theme:
-  Record     signed out, Classes is drawn above the plays and Make a class opens the sign-in sheet with
-             "Classes need an account."; signed in, the class door is still above the plays.
+  Record     signed out, no Classes heading is drawn and Make a class in the head opens the sign-in sheet
+             with "Classes need an account."; signed in, a taught class is above Today's Scene and the
+             head's Make a class makes one in a dialog.
   the page   the order is the share card, Now, the plays, Review, Seats, Class; Mode offers Record; each play
              is a card with Cast and Open; the play with every line in leads with Listen through.
   a take     the take that arrives is listed with Play; after a RELOAD it still plays, from this browser's
@@ -114,6 +115,9 @@ STUB = r"""(() => {
     }
     if (p === '/v1/plays/consent') return json({ version: 'v1', text: '', uploads: true, publishes: false });
     if (p === '/v1/plays/classes' && method === 'GET') return json({ teaching: [F.klass, F.young].map((c) => ({ id: c.id, name: c.name, code: c.code, under13: c.under13, school_consent: false, ends_on: c.ends_on, deletes_on: null })), member_of: [] });
+    if (p === '/v1/plays/classes' && method === 'POST') return json({ id: 'C9', name: body.name, code: 'NEWC2345', under13: false }, 201);
+    if (p === '/v1/plays/classes/C9') return json({ ...F.klass, id: 'C9', name: 'Room 9', seats: [] });
+    if (p === '/v1/plays/classes/C9/progress') return json({ class_id: 'C9', productions: [] });
     if (p === '/v1/plays/classes/C1') return json(F.klass);
     if (p === '/v1/plays/classes/C2') return json(F.young);
     if (p === '/v1/plays/classes/C1/progress') return json({ class_id: 'C1', productions: F.progress });
@@ -300,26 +304,32 @@ def main():
                 return ev(f"(() => {{ const b = [...{within}.querySelectorAll('button, a.btn')].find(x => x.textContent.trim() === {json.dumps(text)} && !x.disabled && x.getClientRects().length); if (!b) return false; b.click(); return true; }})()")
 
             has = lambda text, within="document.getElementById('class-body')": f"[...{within}.querySelectorAll('button, a.btn')].some(b => b.textContent.trim() === {json.dumps(text)} && b.getClientRects().length)"
-            above = "(() => { const c = document.getElementById('classes-h'), g = document.querySelector('#view-record .pl-facets'); return !!c && !!g && !!(c.compareDocumentPosition(g) & 4) && c.getBoundingClientRect().top < g.getBoundingClientRect().top; })()"
+            above = "(() => { const c = document.getElementById('classes-h'), g = document.querySelector('#view-record .pl-scene'); return !!c && !!g && !!(c.compareDocumentPosition(g) & 4) && c.getBoundingClientRect().top < g.getBoundingClientRect().top; })()"
+            tap = "(() => { const b = document.getElementById('record-class'); if (!b || !b.getClientRects().length) return false; b.click(); return true; })()"
 
-            # ---- Record, signed out: the class door is there, above the plays (W05) ----
+            # ---- Record, signed out: Make a class is in the head, no empty Classes heading (W05) ----
             go('?view=record&mute=1')
             if not wait("document.querySelector('#view-record .pl-facets')", "Record's plays"): return
-            if wait("document.getElementById('classes-h')", 'Classes on Record, signed out', 8):
-                if not ev(above): bad('signed out, Classes is not above the plays')
-                shot('record-signed-out')
-                press('Make a class', "document.getElementById('view-record')")
-                if wait("[...document.querySelectorAll('dialog[open]')].some(d => d.textContent.includes('Classes need an account.'))", 'the sign-in sheet with its reason', 8):
-                    shot('record-sign-in')
-                ev("document.querySelectorAll('dialog[open]').forEach(d => d.close())")
+            settle()
+            if ev("!!document.getElementById('classes-h')"): bad('signed out, a Classes heading stands over nothing')
+            shot('record-signed-out')
+            if not ev(tap): bad('signed out, Record has no Make a class')
+            elif wait("[...document.querySelectorAll('dialog[open]')].some(d => d.textContent.includes('Classes need an account.'))", 'the sign-in sheet with its reason', 8):
+                shot('record-sign-in')
+            ev("document.querySelectorAll('dialog[open]').forEach(d => d.close())")
 
             # ---- Record, signed in ----
             ev("API.account.signIn('google', 'id-token', 'nonce').then(() => true)", True)
-            wait("document.querySelector('#view-record .class-form')", 'the class door after signing in, with no reload', 10)
+            wait("document.getElementById('classes-h')", 'the taught classes after signing in, with no reload', 10)
             go('?view=record&mute=1')
-            if not wait("document.querySelector('#view-record .class-form') && document.querySelector('#view-record .pl-facets')", 'the class door, signed in'): return
-            if not ev(above): bad('signed in, Classes is not above the plays')
+            if not wait("document.getElementById('classes-h') && document.querySelector('#view-record .pl-scene')", 'the taught classes, signed in'): return
+            if not ev(above): bad("signed in, Classes is not above Today's Scene")
             shot('record')
+            ev(tap)
+            if wait("document.querySelector('dialog.mk-class[open] .class-form input')", 'the Make a class dialog', 8):
+                shot('record-make-class')
+                ev("(() => { const f = document.querySelector('dialog.mk-class .class-form'); f.querySelector('input[type=text]').value = 'Room 9'; f.requestSubmit(); })()")
+                wait("location.search.startsWith('?class=C9') && !document.querySelector('dialog[open]')", 'the new class, opened', 8)
 
             # ---- The class page: the order of the period, the cards, a take arriving ----
             go('?class=C1&mute=1')

@@ -351,3 +351,11 @@ A class room is entered with its link, or by typing the room code and then the c
 **Why:** a list of half-heard episodes sat between the hero and everything new.
 
 **How to apply:** On the air, then Resume (one card under 700 wide, two from 700 and on a TV, from different shows, only when something is half heard, History beside it), then the dial and the rule rows. No Continue list, no By length row (its lengths are Start a show chips), no Home button that only opens a tab. Cases: `catalog/tests/golden/home_started.json`.
+
+## 106: Enter code is a button on Record, and the place it opens says what a code is (from the owner's 2026-12-26 correction)
+
+*"I still don't understand how this revision has used the design skills at all. There is no context for what a code or link is and it seems like a field that is already an afterthought even though it is the first thing on the screen."* Record's bare "Code or link" field is replaced by a button in the bar, **Enter Code** (web and Android "Enter code"), because "Join" alone does not say what. It opens one place that says what a reading and a class are, how long each code is, and who gives it, then takes either code in one labeled field. The field-first rule it replaces came from the December 2026 audit (W01, W06), not from an owner ruling; its need, that a code can be typed somewhere visible, is kept.
+
+**Why:** typing a code is rare (a link or a QR code is the usual way in) but urgent, so it is in sight as Record opens and takes none of the page from anyone else.
+
+**How to apply:** never a bare code field on a page. A place that asks for a code first says what it opens and who gives it. A class seat on the device puts Your parts first in Yours, so a class code is typed once. Never on Home (Decision 089).

@@ -132,14 +132,26 @@ const ReadUI = (() => {
     const screen = r.p.has('screen');
     document.body.classList.remove('reading');
     document.body.classList.toggle('read-screen', screen);
-    h.setTitle(screen ? 'Screen' : 'Read together');
+    h.setTitle(screen ? 'Screen' : code ? 'Read together' : 'Join');
     if (screen && raw.toLowerCase() === 'pair') { pairScreen(body, my); return; }
     if (raw.toLowerCase() === 'parts') { PartsUI.render(body, h); return; }
     if (!code) {
-      // `/read` with no code is the address a share card names: the Join field, and what was wrong with a code that is none.
-      body.replaceChildren(page(h.el('h1', { class: 'section-header rr-h', tabindex: '-1' }, 'Read together'),
+      // `/read` with no code is the address a share card names and Record's Enter code: what a code is, then the field.
+      const form = joinForm(h);
+      const kind = (name, words) => h.el('div', {}, h.el('dt', { class: 'body-strong' }, name), h.el('dd', { class: 'body' }, words));
+      const view = page(h.el('h1', { class: 'section-header rr-h', tabindex: '-1' }, form ? 'Join' : 'Read together'),
         raw && !screen ? h.el('p', { class: 'body refusal', role: 'alert' }, R.refusal('bad_code')) : null,
-        joinForm(h), h.el('a', { class: 'btn btn-ghost', href: '?read-room=parts' }, 'Your parts')));
+        form ? h.el('dl', { class: 'join-kinds' },
+          kind('A reading', 'Read a play aloud with others. The code is six letters and numbers, from whoever started it.'),
+          kind('A class', 'Open the parts you were given. The code is eight letters and numbers, from your teacher.')) : null,
+        form);
+      body.replaceChildren(view);
+      // Your parts is offered only where this device holds a seat.
+      PlaysUI.openStore().then((store) => {
+        if (my === token && PartsUI.seatKeys(store).length) view.append(h.el('a', { class: 'btn btn-ghost', href: '?read-room=parts' }, 'Your parts'));
+      }).catch((e) => console.error(e));
+      // After the router has focused the heading.
+      if (form) setTimeout(() => { if (my === token) form.querySelector('input').focus(); }, 0);
       return;
     }
     body.replaceChildren(h.stateBox('loading'));
@@ -196,27 +208,32 @@ const ReadUI = (() => {
     if (!screen && !go.disabled && (held() || {}).room === code) go.click();
   }
 
-  /* ---- The Join field (PLAYS-DESIGN §12.1 rule 2): a reading's code, a class's code, or a link ---- */
+  /* ---- Join's one field (PLAYS-DESIGN §12.1 rule 2): a reading's code, a class's code, or a link ---- */
 
-  const NOT_A_CODE = 'That is not a code or an Ear Drama link.';
+  const NOT_A_CODE = 'That is not a code. Check it and try again.';
   function joinForm(helpers) {
     h = helpers;
     if (document.documentElement.classList.contains('tv')) return null;
     const line = h.el('p', { class: 'caption refusal', role: 'alert' });
-    const input = h.el('input', { class: 'field-input join-input', type: 'text', maxlength: '300', autocomplete: 'off', autocapitalize: 'characters',
-      spellcheck: 'false', enterkeyhint: 'go', placeholder: 'Code or link', 'aria-label': 'Code or link' });
-    const go = h.el('button', { type: 'submit', class: 'btn' }, 'Join');
-    const refuse = (words) => { line.textContent = words; go.disabled = false; };
+    const input = h.el('input', { class: 'field-input join-input', id: 'join-code', type: 'text', maxlength: '300', autocomplete: 'off', autocapitalize: 'characters',
+      spellcheck: 'false', enterkeyhint: 'go' });
+    const go = h.el('button', { type: 'submit', class: 'btn btn-primary', disabled: true }, 'Join');
+    let busy = false;
+    const rest = () => { busy = false; go.disabled = !input.value.trim(); go.removeAttribute('aria-busy'); go.removeAttribute('aria-label'); go.replaceChildren('Join'); };
+    const wait = () => { busy = true; go.disabled = true; go.setAttribute('aria-busy', 'true'); go.setAttribute('aria-label', 'Join'); go.replaceChildren(h.el('span', { class: 'spinner', 'aria-hidden': 'true' })); };
+    const refuse = (words) => { line.textContent = words; rest(); };
+    input.addEventListener('input', () => { line.textContent = ''; if (!busy) rest(); });
     return h.el('form', { class: 'join-form', onsubmit: async (e) => {
       e.preventDefault();
       line.textContent = '';
+      if (busy) return;
       if (!input.value.trim()) { input.focus(); return; }
       const t = JoinCore.target(input.value, location.host);
       if (!t) return refuse(NOT_A_CODE);
       if (t.kind === 'link') { location.assign(t.href); return; }
       if (API.isOffline()) return refuse(R.refusal('offline'));
       if (!API.read.available()) return refuse(R.refusal('not_configured'));
-      go.disabled = true;
+      wait();
       try {
         if (t.kind === 'class') {
           await classWay(t.code);
@@ -233,7 +250,7 @@ const ReadUI = (() => {
         console.error(err);
         refuse(R.refusal(err.status === 404 ? 'class_not_found' : codeOf(err)));
       }
-    } }, h.el('div', { class: 'join-row' }, input, go), line);
+    } }, h.el('label', { class: 'body-strong', for: 'join-code' }, 'Code'), h.el('div', { class: 'join-row' }, input, go), line);
   }
 
   /**

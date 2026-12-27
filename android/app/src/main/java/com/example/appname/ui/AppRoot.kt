@@ -97,6 +97,7 @@ fun AppRoot(
     var voicesRequest by remember { mutableStateOf(0) }
     var playerOpen by rememberSaveable { mutableStateOf(false) }
     var incomingSearch by remember { mutableStateOf<InboxRequest.Search?>(null) }
+    var joinAsked by rememberSaveable { mutableStateOf(false) }
     var browseDramas by remember { mutableStateOf(false) }
     var browseVoices by remember { mutableStateOf(false) }
     var studioDoor by remember { mutableStateOf<InboxRequest.Read?>(null) }
@@ -191,6 +192,7 @@ fun AppRoot(
                     val record = stacks.getValue(InboxRequest.Join.tab)
                     while (record.size > 1) record.removeAt(record.lastIndex)
                     selected = InboxRequest.Join.tab
+                    joinAsked = true
                 }
                 is InboxRequest.Series -> {
                     selected = Tab.Home
@@ -414,6 +416,8 @@ fun AppRoot(
                                     onReadAt = openReaderAt,
                                     onOpenCollection = openCollection,
                                     onOpenScenes = { stack.navigateTo(Route.PlayScenes(it)) },
+                                    askJoin = joinAsked,
+                                    onJoinAsked = { joinAsked = false },
                                 )
                             }
                             entry<Route.PlayCollection> { route ->

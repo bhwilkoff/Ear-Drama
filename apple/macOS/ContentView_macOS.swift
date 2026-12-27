@@ -259,6 +259,7 @@ struct GoCommands_macOS: Commands {
                 .keyboardShortcut("s", modifiers: [.command, .shift])
             Button("Search") { store.openSearch() }
                 .keyboardShortcut("f", modifiers: .command)
+            Button("Enter Code…") { store.post(.join) }
             Button("Back") { store.goBack() }
                 .keyboardShortcut("[", modifiers: .command)
                 .disabled(!store.canGoBack)

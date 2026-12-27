@@ -10,6 +10,15 @@ import com.example.appname.plays.PlayRow
 import com.example.appname.plays.PlayCollections
 import com.example.appname.plays.FindCore
 import kotlinx.coroutines.delay
+import java.io.File
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.Alignment
@@ -104,6 +113,8 @@ fun RecordScreen(
     onOpenCollection: (String) -> Unit = {},
     onOpenScenes: (Int) -> Unit = {},
     pick: PlayPick? = null,
+    askJoin: Boolean = false,
+    onJoinAsked: () -> Unit = {},
 ) {
     val container = LocalAppContainer.current
     val productions by container.plays.store.productions.collectAsState()
@@ -135,6 +146,15 @@ fun RecordScreen(
     val haptics = rememberHaptics()
     val scope = rememberCoroutineScope()
     val reads = !LocalIsTelevision.current
+    var joining by rememberSaveable { mutableStateOf(false) }
+    // A `read` link with no code (and Enter code in the bar) opens the sheet.
+    LaunchedEffect(askJoin) { if (askJoin) { joining = reads && pick == null; onJoinAsked() } }
+    var makingClass by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    // A class seat this device holds: Your parts leads Yours, so a class code is typed once. It names nobody (W20).
+    val seated = remember(context) { reads && HomeSeats(File(context.filesDir, "home-seats.json")).load().isNotEmpty() }
+    val nav = LocalReadNav.current
+    val roomForWords = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= 600.dp
     val ownRows = rememberOwnRows().let { rows -> if (pick == null) rows else rows.filter { it.done } }
     val choose: (String) -> Unit = { id -> pick?.onPick?.invoke(id) }
     val bar = TopAppBarDefaults.enterAlwaysScrollBehavior()
@@ -149,7 +169,18 @@ fun RecordScreen(
         if (pick != null) BackBar(pick.onBack, pick.title)
         else TopAppBar(
             title = { Text("Record") },
-            actions = { if (reads) AddScriptButton(onAddScript) },
+            actions = {
+                if (reads) {
+                    val tight = PaddingValues(horizontal = Spacing.S2.dp)
+                    TextButton(onClick = { joining = true }, Modifier.semantics { contentDescription = "Enter code for a reading or a class" }, contentPadding = tight) { Text("Enter code") }
+                    TextButton(
+                        onClick = { if (account == null) container.plays.accountAsk.value = CLASS_NEEDS_ACCOUNT else makingClass = true },
+                        contentPadding = tight,
+                    ) { Text("Make a class") }
+                    if (roomForWords) AddScriptButton(onAddScript)
+                    else IconButton(onClick = onAddScript) { Icon(Icons.Filled.Add, contentDescription = "Add a script") }
+                }
+            },
             scrollBehavior = bar,
         )
     }) { padding ->
@@ -174,9 +205,15 @@ fun RecordScreen(
                         }
                         return@LazyVerticalGrid
                     }
-                    if (reads && pick == null) wide("join") { JoinField() }
-                    if (yours.isNotEmpty() && pick == null) {
+                    if ((yours.isNotEmpty() || seated) && pick == null) {
                         wide("yours-h") { SectionHeader("Yours") }
+                        if (seated) wide("parts") {
+                            ListItem(
+                                headlineContent = { Text("Your parts", style = MaterialTheme.typography.titleMedium) },
+                                supportingContent = { Text("From your class", style = MaterialTheme.typography.labelMedium) },
+                                modifier = Modifier.clickable { nav.openParts() },
+                            )
+                        }
                         for (row in yours) {
                             wide("y:" + (row.local?.id ?: row.pid)) {
                                 val production = row.local
@@ -254,6 +291,8 @@ fun RecordScreen(
             }
         }
     }
+    if (joining) JoinSheet(onDismiss = { joining = false })
+    ClassDialogs(makingClass, { makingClass = false }, scope)
 }
 
 /** Record's and Search's field (B31 §3.3): always drawn, never replaced by a page, with the prompt that names what it finds. */

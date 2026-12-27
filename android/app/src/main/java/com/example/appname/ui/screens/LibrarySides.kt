@@ -20,6 +20,7 @@ import androidx.core.content.edit
 import android.content.Context
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -342,20 +343,21 @@ fun rememberMarkedScripts(refresh: Int = 0): Int {
 }
 
 /**
- * Make a class: a door on Record, not Library (owner 2026-11-23). Drawn signed out too, where it opens the sign-in with
- * its reason. Not a TV. A student joins with the class code at Record's Join field (a seat, no account).
+ * Record's Classes: the classes this person teaches, absent when there are none. Make a class is in Record's bar; a
+ * student joins with the class code under Enter code (a seat, no account).
  */
 @Composable
 fun ClassDoors() {
     val container = LocalAppContainer.current
     val account by container.accounts.account.collectAsState()
-    if (LocalIsTelevision.current) return
-    var making by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    Row(Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp), horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
-        OutlinedButton(onClick = { if (account == null) container.plays.accountAsk.value = CLASS_NEEDS_ACCOUNT else making = true }) { Text("Make a class") }
+    val classes by container.sharing.classes.collectAsState()
+    LaunchedEffect(account?.userId) { if (account != null) runCatching { container.sharing.loadClasses() } }
+    val teaching = classes?.teaching.orEmpty()
+    if (account == null || teaching.isEmpty()) return
+    Column {
+        SectionHeader("Classes")
+        teaching.forEach { ClassItem(it) }
     }
-    ClassDialogs(making, { making = false }, scope)
 }
 
 /** The web's words for the same refusal (js/api.js `unauthorized`). */

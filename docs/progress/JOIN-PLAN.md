@@ -1,10 +1,11 @@
-# Join on Record: the design and the build plan (2026-12-26)
+# Enter code on Record: the design and the build plan (2026-12-26)
 
 Owner, 2026-12-26, on PR 95: *"I still don't understand how this revision has used the design skills at all. There is
 no context for what a code or link is and it seems like a field that is already an afterthought even though it is the
 first thing on the screen."*
 
-Not built. Build it on PR 95's branch, before that pull request merges. Apple, web, and Android; TVs stay as they are.
+The button reads **Enter Code** (web and Android "Enter code"), not "Join", because "Join" alone does not say what.
+Built on PR 95's branch. Apple, web, and Android; TVs stay as they are.
 
 ## 1. The purpose
 
@@ -24,7 +25,7 @@ Nobody has counted these; the app keeps no such numbers. By how it is built, a c
 and a reading's code only by someone who cannot scan or tap. So typing a code is **rare, but urgent**: a room is
 waiting, so Join must be in sight as Record opens, and must not take the page from everyone else.
 
-**So:** Join is a button in Record's bar. It opens a place that says what a code is before it asks for one.
+**So:** Enter Code is a button in Record's bar. It opens a place that says what a code is before it asks for one.
 
 **Four questions** (`learning-orientation-design`). It invites participation: joining is how a person reads with
 others. It gives understanding: the two sentences say what each code leads to. Nothing is automated. It is the simplest
@@ -50,18 +51,18 @@ W01 asked only for "one 'Join' entry on Record's head". Its need, that a code ca
 
 The bar holds three actions and the page leads with the person's own work.
 
-| | Join | Make a Class | Add a Script |
+| | Enter Code | Make a Class | Add a Script |
 |---|---|---|---|
 | iPhone | word, **leading** side | word, trailing | plus icon, trailing |
 | iPad, open Duo | word, leading | word, trailing | words, trailing |
-| Mac | word, first in the toolbar group; also **Go > Join…** | word | words |
+| Mac | word, first in the toolbar group; also **Go > Enter Code…** | word | words |
 | Web from 720 | ghost button | ghost button | ghost button, plus icon and words |
 | Web under 720 | ghost button | ghost button | plus icon, `aria-label` "Add a script" |
 | Android under 600 dp | `TextButton` | `TextButton` | plus `IconButton`, "Add a script" |
 | Android from 600 dp | `TextButton` | `TextButton` | as today |
 
-The label is **Join** at every width, so a teacher can say one word to a room of mixed devices. Its accessibility label
-is "Join a reading or a class".
+The label is **Enter Code** at every width, so a teacher can say the same words to a room of mixed devices. Its
+accessibility label is "Enter code for a reading or a class". The sheet's title and its primary button stay **Join**.
 
 **What leads the page**, the same on all three, each absent when empty:
 1. **Yours.** Its first row is **Your Parts** when this device holds a class seat, then the productions.
@@ -126,11 +127,11 @@ One builder, in this order. Sonnet is enough. Skills for every step: `app-method
 
 Add `app-method:architectural-decision-log`.
 
-- **DECISIONS.md**, next free number: "Join is a button on Record, and says what a code is (from the owner's
-  2026-12-26 correction)". Quote the owner above. Why: section 1. How to apply: never a bare code field on a page; a
+- **DECISIONS.md**, next free number: "Enter code is a button on Record, and the place it opens says what a code is (from the
+  owner's 2026-12-26 correction)". Quote the owner above. Why: section 1. How to apply: never a bare code field on a page; a
   place that asks for a code first says what it opens and who gives it.
 - **PLAYS-DESIGN §12.1 rule 2**: replace "**One Join field** takes every code ... It sits on Record, never on Home
-  (Decision 089), and at the address a share card names" with: "**Join** is a button in Record's bar, never on Home
+  (Decision 089), and at the address a share card names" with: "**Enter code** is a button in Record's bar, never on Home
   (Decision 089). It opens one place, also at the address a share card names, that says what a reading and a class are,
   how long each code is, and who gives it, then takes either code in one field; a pasted eardrama.org link works too."
   Keep the sentences on forgiven typing and refusals, and note what was replaced and when.
@@ -139,15 +140,15 @@ Add `app-method:architectural-decision-log`.
   §4.15 items 0, 1, and 4 and "The order is therefore", §4.17 item 1. **ANDROID-DESIGN** line 526, §4.19, §4.21a, and
   its Record section. Each gets sections 3.1 to 3.3 in its own idiom.
 - **PARITY.md** lines 236 and 251: "field" becomes the button and its place.
-- **support/index.html** line 61: "opens Record, then Make a class"; "Students open Record, then Join, and type the
-  class code." **schools/index.html** line 31 stays true.
+- **support/index.html** line 61: "opens Record, then Make a class"; "Students open Record, then Enter code, type the
+  class code, and tap their name." **schools/index.html** line 31 stays true.
 
 ### Step 2. Web
 
 Add `app-platforms:web-platform-patterns`.
 
 - `index.html` `#view-record`: replace `#record-join` and `#record-add` with one `.record-acts` holding
-  `<a id="record-join" href="?read-room=">Join</a>`, `<button id="record-class">Make a class</button>`, and
+  `<a id="record-join" href="?read-room=">Enter code</a>`, `<button id="record-class">Make a class</button>`, and
   `#record-add` with its words in a `<span>`.
 - `css/styles.css`: drop the `.record-join` rules. `.record-acts` is a flex row, each control at least 44 by 44, 8 px
   side padding, the words of Add a script hidden under 720. (Rendered in a scratch copy: fits at 320, 375, and 1440.)
@@ -177,7 +178,7 @@ Add `app-platforms:ios-production-gotchas`, `app-platforms:macos-platform-patter
   first in `.primaryAction` on the Mac. Present the sheet from `app.wantsJoin`, so the `read` link, the button, and the
   menu share one flag. Move `ClassDoorsSection` to after `YourScriptsSection`. `YoursSection` leads with Your Parts
   when `HomeSeats.load()` is not empty, read on appear, and shows for that row alone.
-- `apple/macOS/ContentView_macOS.swift` `GoCommands_macOS`: "Join…" under Search, setting the Record tab and
+- `apple/macOS/ContentView_macOS.swift` `GoCommands_macOS`: "Enter Code…" under Search, setting the Record tab and
   `wantsJoin`. No shortcut.
 - `apple/Core/Store/AppStore.swift` lines 140 and 185: the comments.
 - Run `xcodegen` after the rename.
@@ -207,28 +208,28 @@ Prove each red with the break named, then restore it.
 
 | Check | What a person would notice | The break that must turn it red |
 |---|---|---|
-| `tools/web_fit_join.py`, Record: no text field stands above Today's scene; Join is on the first screen, at least 44 by 44, and opens `?read-room=` | A bare code box leads the page again, or a room cannot find Join | Put `joinForm` back in the heading; then remove `#record-join` |
+| `tools/web_fit_join.py`, Record: no text field stands above Today's scene; Enter code is on the first screen, at least 44 by 44, and opens `?read-room=` | A bare code box leads the page again, or a room cannot find Join | Put `joinForm` back in the heading; then remove `#record-join` |
 | Same file, Join page: both descriptions come before the field, the field's accessible name is "Code", and it has focus | A code is asked for with nothing saying what it is | Remove the `<dl>` |
 | Same file: every refusal, typed-code, and class case that exists today, run from the Join page | A code stops opening its room | Change `t.kind === 'class'` |
 | Same file: with a stored seat, "Your parts" is Yours' first row and carries no student name; without one it is absent | A student types the class code again, or sees another's name | Drop the row; then print `s.label` |
 | `tools/web_fit_class.py`: signed out, `#record-class` opens the sheet with its reason and no "Classes" heading is drawn; signed in, the dialog makes a class; a taught class is above Today's scene | A teacher cannot make or find a class | Remove the handler |
-| `tools/test_apple_design_rules.py`: beside "Make a Class is at the top", Join is a toolbar item and `RecordScreen` holds no `TextField`. Point the `fields_through_one_view` control at `JoinSheet.swift` | As the first row | Move the button out of `.toolbar` |
+| `tools/test_apple_design_rules.py`: beside "Make a Class is at the top", Enter Code is a toolbar item and `RecordScreen` holds no `TextField`. Point the `fields_through_one_view` control at `JoinSheet.swift` | As the first row | Move the button out of `.toolbar` |
 | `RecordLayoutUITests`: search and Today's Scene share both edges; `join-open` is hittable; no `join-field` until it is tapped. In the sheet, `join-go` is hittable with the keyboard up, upright and in landscape | Join hides under the keyboard | Remove the compact-height order |
 | `AppReviewNewFlowsUITests`: tap `join-open` first in `testJoinReading` and `testClassSeatCards`; `testMakeClassAtTop` waits for `make-class`, not the field | The review recording stops | It fails as written today |
-| `DeepLinkTests` (`theJoinFieldAndAClassLinkDrain`): `.join` still sets `wantsJoin` on Record's root; rename it | The printed address opens nothing | Drop `wantsJoin = true` |
+| `DeepLinkTests` (`theEnterCodeLinkAndAClassLinkDrain`): `.join` still sets `wantsJoin` on Record's root; rename it | The printed address opens nothing | Drop `wantsJoin = true` |
 | `JoinCoreTest`: the refusal matches the web's; the `JoinDoor` case at line 83 has the new words | Two platforms refuse differently | Change one word |
 | `JoinRenderTest`: `join-sheet` in light and dark at 360 dp and at font scale 2, asserting the text of both descriptions and that Join is shown | Words cut off at large text | Fix the content's height at 200 dp |
 
 **To look at, not only to run.** Read every frame beside
 `/private/tmp/claude-501/s/852872811300/scratchpad/review/join.png` (now and proposed):
 - Web at 320, 375, 768, and 1440, light and dark.
-- iPhone 12 upright, scrolled so the small title shows (Join, Record, and Make a Class must not collide), in landscape,
+- iPhone 12 upright, scrolled so the small title shows (Enter Code, Record, and Make a Class must not collide), in landscape,
   and with the sheet and keyboard up. The open Duo and the iPad: nothing falls into an overflow menu.
-- Mac at its smallest window, 920 wide: Join is in the toolbar or its overflow, and in the Go menu either way.
+- Mac at its smallest window, 920 wide: Enter Code is in the toolbar or its overflow, and in the Go menu either way.
 - A phone Android render at 360 dp: the bar's title is not cut.
 
-If "Record" is cut on a 375 pt iPhone when scrolled, Make a Class takes an icon (`person.3`) at compact width; Join keeps
-its word.
+If "Record" is cut on a 375 pt iPhone when scrolled, Make a Class takes an icon (`person.3`) at compact width; Enter Code
+keeps its words.
 
 ## 6. Left out
 

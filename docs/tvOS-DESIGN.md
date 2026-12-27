@@ -443,7 +443,7 @@ The only shapes; a new one needs a new rule.
   room's link on a 168 pt white plate, and beside it the address `eardrama.org/read` over the
   code split 3 + 3 at the page-title size; no button, since nobody touches a screen. *Replaced*:
   the code alone in tabular body. The pairing screen wears no card: its code is typed on the
-  leader's device, not at that address. A TV has no Join field and does not join as a reader;
+  leader's device, not at that address. A TV has no Enter Code button and does not join as a reader;
   `read` with no code and a `#class=` fragment change nothing on a TV. Compiled in the cloud,
   not seen on an Apple TV. When the leader turns on **Read open parts**, the TV
   speaks an unheld line with the device cast, never during a take. The TV records

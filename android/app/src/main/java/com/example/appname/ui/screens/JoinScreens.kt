@@ -2,19 +2,24 @@ package com.example.appname.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -24,7 +29,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -36,9 +43,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -58,34 +69,30 @@ import com.example.appname.ui.ShareCard
 import com.example.appname.ui.ShareCardStyle
 import com.example.appname.ui.theme.Spacing
 import com.example.appname.ui.tvFocusMark
-import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-// Join (PLAYS-DESIGN §12.1 rules 2 and 2a, ANDROID-DESIGN §4.19): Record's one field for a reading's code, a class's
-// code or a pasted link, and the places a share card stands. The rules are JoinCore's; these draw them.
+// Join (PLAYS-DESIGN §12.1 rules 2 and 2a, ANDROID-DESIGN §4.19): the sheet Record's Enter code opens, for a reading's
+// code, a class's code or a pasted link, and the places a share card stands. The rules are JoinCore's; these draw them.
 
 /**
- * Record's Join field: a reading's six characters, a class's eight, or an eardrama.org link, signed in or not. What is
- * none of these, a reading nobody opened and a class nobody has are each one sentence under the field. "Your parts"
- * stands with it once this device holds a seat.
+ * Enter code: what a reading and a class are, then one field for either code, signed in or not. A pasted eardrama.org
+ * link works too. The sheet goes down before the place it names opens.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun JoinField(modifier: Modifier = Modifier) {
+fun JoinSheet(onDismiss: () -> Unit) {
     val container = LocalAppContainer.current
-    val context = LocalContext.current
     val nav = LocalReadNav.current
     val online = LocalOnline.current
     val scope = rememberCoroutineScope()
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var typed by rememberSaveable { mutableStateOf("") }
     var refusal by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
-    val focus = remember { FocusRequester() }
-    val seated = remember { HomeSeats(File(context.filesDir, "home-seats.json")).load().isNotEmpty() }
     val join: () -> Unit = join@{
+        if (typed.isBlank() || busy) return@join
         refusal = null
-        if (typed.isBlank()) { focus.requestFocus(); return@join }
-        if (busy) return@join
         busy = true
         scope.launch {
             try {
@@ -94,30 +101,93 @@ fun JoinField(modifier: Modifier = Modifier) {
                     roomAnswer = { code -> try { container.readWire.poll(code, "-"); null } catch (e: ReadFailure) { e.code } },
                     seatList = { code -> com.example.appname.plays.ReadClass.classWay(container.readClass, code) },
                 )
-                when (out) {
-                    is JoinDoor.Outcome.Refused -> refusal = out.words
-                    is JoinDoor.Outcome.Room -> { typed = ""; nav.openRoom(out.code) }
-                    JoinDoor.Outcome.Parts -> { typed = ""; nav.openParts() }
-                    is JoinDoor.Outcome.Link -> { typed = ""; nav.openLink(out.href) }
+                if (out is JoinDoor.Outcome.Refused) {
+                    refusal = out.words
+                } else {
+                    sheet.hide()
+                    when (out) {
+                        is JoinDoor.Outcome.Room -> nav.openRoom(out.code)
+                        JoinDoor.Outcome.Parts -> nav.openParts()
+                        is JoinDoor.Outcome.Link -> nav.openLink(out.href)
+                        is JoinDoor.Outcome.Refused -> Unit
+                    }
+                    onDismiss()
                 }
             } finally {
                 busy = false
             }
         }
     }
-    Column(modifier.fillMaxWidth().padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S1.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S2.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(
-                typed, { typed = it.take(300); refusal = null },
-                label = { Text("Code or link") }, singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false, imeAction = ImeAction.Go),
-                keyboardActions = KeyboardActions(onGo = { join() }),
-                modifier = Modifier.weight(1f).focusRequester(focus),
-            )
-            Button(onClick = join, enabled = !busy) { Text("Join") }
+    val short = shortWindow()
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, dragHandle = if (short) null else ({ BottomSheetDefaults.DragHandle() })) {
+        JoinContent(typed, busy, refusal, onTyped = { typed = it.take(300); refusal = null }, onJoin = join, Modifier.verticalScroll(rememberScrollState()).imePadding())
+    }
+}
+
+/** A phone on its side: the keyboard leaves about 140 dp. */
+@Composable
+private fun shortWindow(): Boolean = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } < 480.dp
+
+/**
+ * The sheet's content, stateless so a render can draw it. The field has the keyboard as it opens. In a short window the
+ * field and Join stand side by side ahead of the words, so Join is above the keyboard.
+ */
+@Composable
+internal fun JoinContent(typed: String, busy: Boolean, refusal: String?, onTyped: (String) -> Unit, onJoin: () -> Unit, modifier: Modifier = Modifier) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    val short = shortWindow()
+    val field: @Composable (Modifier) -> Unit = { m ->
+        OutlinedTextField(
+            typed, onTyped, singleLine = true,
+            label = if (short) ({ Text("Code") }) else null,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false, imeAction = ImeAction.Go),
+            keyboardActions = KeyboardActions(onGo = { onJoin() }),
+            modifier = m.focusRequester(focus).semantics { contentDescription = "Code" },
+        )
+    }
+    val button: @Composable (Modifier) -> Unit = { m ->
+        Button(
+            onClick = onJoin, enabled = !busy && typed.isNotBlank(),
+            modifier = m.testTag("join-go").semantics { if (busy) contentDescription = "Join" },
+        ) {
+            if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Join")
         }
-        refusal?.let { ErrorLine(it) }
-        if (seated) TextButton(onClick = nav.openParts) { Text("Your parts") }
+    }
+    val refused: @Composable () -> Unit = { refusal?.let { Box(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) { ErrorLine(it) } } }
+    val entry: @Composable () -> Unit = {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S2.dp)) {
+            if (short) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S3.dp), verticalAlignment = Alignment.CenterVertically) {
+                    field(Modifier.weight(1f))
+                    button(Modifier)
+                }
+                refused()
+            } else {
+                Text("Code", style = MaterialTheme.typography.titleMedium)
+                field(Modifier.fillMaxWidth())
+                refused()
+                button(Modifier.fillMaxWidth())
+            }
+        }
+    }
+    Column(
+        modifier.testTag("join-sheet").fillMaxWidth().padding(horizontal = Spacing.S4.dp).padding(bottom = Spacing.S6.dp),
+        verticalArrangement = Arrangement.spacedBy(Spacing.S4.dp),
+    ) {
+        if (short) entry()
+        Text("Join", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+        JoinKind("A reading", "Read a play aloud with others. The code is six letters and numbers, from whoever started it.")
+        JoinKind("A class", "Open the parts you were given. The code is eight letters and numbers, from your teacher.")
+        if (!short) entry()
+    }
+}
+
+@Composable
+private fun JoinKind(name: String, words: String) {
+    Column {
+        Text(name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        Text(words, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

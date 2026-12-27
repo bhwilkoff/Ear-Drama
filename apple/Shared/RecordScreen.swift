@@ -1,8 +1,8 @@
 #if os(iOS) || os(macOS)
 import SwiftUI
 
-// Record (iOS-DESIGN §4.14, macOS-DESIGN §3.1, Decision 075): the section for making an ear drama. The Join field, Yours,
-// Today's Scene (Decision 079), finding a play (B31 §3: search, facets, the ways in, the grid), then Made here. Not
+// Record (iOS-DESIGN §4.14, macOS-DESIGN §3.1, Decision 075): the section for making an ear drama. Enter Code and Make
+// a Class in the bar; Yours, your scripts, your classes, Today's Scene (Decision 079), finding a play (B31 §3: search, facets, the ways in, the grid), then Made here. Not
 // compiled for the TV: it has no microphone and records nothing (tvOS-DESIGN §2.1).
 
 struct RecordScreen: View {
@@ -15,15 +15,19 @@ struct RecordScreen: View {
     @State private var playSearch = PlaySearchModel()
     @State private var makingClass = false
     @State private var askingAccount = false
+    /// A class seat this device holds: Your Parts leads Yours.
+    @State private var seated = !HomeSeats.load().isEmpty
+    @State private var joinedTo: JoinDestination?
     @Environment(AccountStore.self) private var account
     private var searching: Bool { query.trimmingCharacters(in: .whitespaces).count >= 2 }
 
     var body: some View {
+        @Bindable var app = app
         PageBody {
             if !searching {
-                PageSection { JoinField().gridRow(top: Spacing.s1, bottom: 0) }.pageClearSection()
-                YoursSection()
+                YoursSection(seated: seated)
                 YourScriptsSection()
+                ClassDoorsSection()
             }
             switch plays.state {
             case .loading:
@@ -51,7 +55,6 @@ struct RecordScreen: View {
             }
             if !searching {
                 MadeHereSection().pageClearSection()
-                ClassDoorsSection()
             }
         }
         #if os(iOS)
@@ -78,9 +81,22 @@ struct RecordScreen: View {
                 }
             }
             #endif
+            #if os(iOS)
+            // Across the bar from Make a Class. The word says what it asks for (Decision, 2026-12-26).
+            ToolbarItem(placement: .topBarLeading) {
+                Button("Enter Code") { app.wantsJoin = true }
+                    .accessibilityLabel("Enter Code for a reading or a class")
+                    .accessibilityIdentifier("join-open")
+            }
+            #endif
             // At the top, never under the plays: the grid runs to over a thousand tiles (owner, December 2026).
             // One group beside the title (iOS-DESIGN §4.14).
             ToolbarItemGroup(placement: .primaryAction) {
+                #if os(macOS)
+                Button("Enter Code") { app.wantsJoin = true }
+                    .help("Enter a code for a reading or a class")
+                    .accessibilityIdentifier("join-open")
+                #endif
                 if account.status != .unavailable {
                     Button("Make a Class") {
                         if account.isSignedIn { makingClass = true } else { askingAccount = true }
@@ -95,6 +111,14 @@ struct RecordScreen: View {
             }
         }
         .makeClassSheets(making: $makingClass, asking: $askingAccount)
+        // The button, the menu and a `read` link share one flag. The push waits for the sheet to be down.
+        .sheet(isPresented: $app.wantsJoin, onDismiss: arrive) {
+            JoinSheet { destination in
+                joinedTo = destination
+                app.wantsJoin = false
+            }
+        }
+        .onAppear { seated = !HomeSeats.load().isEmpty }
         // A text file dropped on Record opens the page that reads it.
         .dropDestination(for: URL.self) { urls, _ in
             guard let url = urls.first, url.isFileURL else { return false }
@@ -132,6 +156,16 @@ private struct WordsWhenWide: ViewModifier {
 }
 
 extension RecordScreen {
+    private func arrive() {
+        seated = !HomeSeats.load().isEmpty
+        switch joinedTo {
+        case .route(let route): app.push(route)
+        case .link(let request): app.post(request)
+        case nil: break
+        }
+        joinedTo = nil
+    }
+
     private func dropUnoffered() {
         guard plays.state == .ready else { return }
         find.picks = FindCore.offered(find.picks, FindCore.facets(plays.facets))
@@ -139,7 +173,7 @@ extension RecordScreen {
 }
 
 /// The classes this person teaches. Absent when there are none: Make a Class is in the toolbar, and a student joins by
-/// the class code at the Join field, with no account.
+/// the class code under Enter Code, with no account.
 struct ClassDoorsSection: View {
     @Environment(AccountStore.self) private var account
     @Environment(SharedPlays.self) private var shared
@@ -154,6 +188,8 @@ struct ClassDoorsSection: View {
 /// This device's productions and the shared ones not opened here, each row "N of M lines recorded",
 /// "Finished" or "Shared". Absent when there are none: no sentence says so.
 struct YoursSection: View {
+    /// This device holds a class seat: Your Parts is the first row, so a class code is typed once. It names nobody (W20).
+    var seated = false
     @Environment(PlaysLibrary.self) private var plays
     @Environment(SharedPlays.self) private var shared
     @Environment(AccountStore.self) private var account
@@ -164,8 +200,22 @@ struct YoursSection: View {
 
     var body: some View {
         let rows = PlaysShare.libraryRows(plays.store, remote: account.isSignedIn ? shared.remote : [])
-        if !rows.isEmpty {
+        if seated || !rows.isEmpty {
             PageRows("Yours") {
+                if seated {
+                    PushLink(value: Route.parts) {
+                        VStack(alignment: .leading, spacing: Spacing.s1) {
+                            Text("Your Parts").font(TypeRamp.bodyStrong).foregroundStyle(Color.brandText)
+                            Text("From your class").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                        .accessibilityElement(children: .combine)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("your-parts")
+                    .pageRow()
+                }
                 ForEach(rows) { row in
                     if let production = row.local {
                         ProductionLink(production: production).pageRow()

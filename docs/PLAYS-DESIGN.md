@@ -2348,11 +2348,13 @@ Rules (the protocol's, `worker/src/read-protocol.js`, held on every stack by
 2. **Joining**: a six-character code (Listen Together's alphabet, read aloud the same way),
    or, for a seat, the class's own "Your class is reading" with Join. No account to read.
    At most 40 members; the 41st sees **This reading is full** (a refusal). The leader may
-   **Lock joining**. **One Join field** takes every code (December 2026 audit, W01 and W06):
-   a reading's six characters, a class's eight, or a pasted eardrama.org link; case, spaces
-   and dashes are forgiven; a string that is none of these, a reading nobody opened and a
-   class nobody has are each one sentence under the field. It sits on Record, never on Home
-   (Decision 089), and at the address a share card names. Built on the web (WEB-DESIGN §4.15
+   **Lock joining**. **Enter code** is a button
+   in Record's bar, never on Home (Decision 089). It opens one place, also at the address a
+   share card names, that says what a reading and a class are, how long each code is, and
+   who gives it, then takes either code in one field; a pasted eardrama.org link works too.
+   Case, spaces and dashes are forgiven; a string that is none of these, a reading nobody
+   opened and a class nobody has are each one sentence under the field. (*Replaced*
+   2026-12-26, Decision 106: a bare field first on Record.) Built on the web (WEB-DESIGN §4.15
    item 0), on iPhone, iPad and Mac (iOS-DESIGN §4.19b, 2026-12-18) and on Android (ANDROID-DESIGN §4.19);
    "Your class is reading" is not built on any platform, and needs the Worker to
    tell a seat which reading is its class's.
