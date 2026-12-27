@@ -84,6 +84,9 @@ if [ -f project.yml ]; then
   xcodegen generate --quiet
 fi
 
+# The app opens on this copy before its first download; no seed, no build.
+python3 tools/fetch_catalog_seed.py
+
 VERSION="$(grep -E '^MARKETING_VERSION' AppVersion.xcconfig | sed 's/.*= *//')"
 BUILD="$(grep   -E '^CURRENT_PROJECT_VERSION' AppVersion.xcconfig | sed 's/.*= *//')"
 echo "[$PLATFORM] $SCHEME $VERSION ($BUILD) | $(/usr/bin/xcodebuild -version | tr '\n' ' ') | $DEV"

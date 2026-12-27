@@ -67,6 +67,7 @@ VN="$(grep -E '^MARKETING_VERSION[[:space:]]*=' AppVersion.xcconfig | head -1 | 
 VC="$(grep -E '^\s*versionCode\s*=' "$GRADLE" | head -1 | sed -E 's/[^0-9]//g')"
 echo "Building Android $VN (versionCode $VC) …"
 
+python3 tools/fetch_catalog_seed.py
 python3 tools/devlease.py build -- ./android/gradlew -p android --quiet bundleRelease
 AAB="android/app/build/outputs/bundle/release/app-release.aab"
 [ -f "$AAB" ] || { echo "AAB not produced at $AAB"; exit 1; }

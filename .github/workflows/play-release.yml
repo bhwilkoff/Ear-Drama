@@ -152,6 +152,10 @@ jobs:
           print(f"name={mv}")
           PY
 
+      - name: Bundle the current catalog as the starter
+        if: ${{ inputs.promote == '' }}
+        run: python3 tools/fetch_catalog_seed.py
+
       - name: Build the signed bundle
         if: ${{ inputs.promote == '' }}
         working-directory: android
