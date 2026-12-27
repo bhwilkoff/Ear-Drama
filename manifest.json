@@ -1,6 +1,7 @@
 {
   "name": "Ear Drama",
   "short_name": "Ear Drama",
+  "description": "Old radio drama to hear, and new ones to make. Free, no ads.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#FFFFFF",
