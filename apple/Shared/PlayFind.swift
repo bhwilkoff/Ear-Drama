@@ -61,8 +61,7 @@ struct PlayFacetMenus: View {
         }
         if facets.contains(where: \.filter) {
             let n = facets.filter { $0.filter && state.picks[$0.key] != nil }.count
-            Button { filtersOpen = true } label: { chipLabel(n > 0 ? "Filters \u{00B7} \(n)" : "Filters", on: n > 0) }
-                .buttonStyle(.plain)
+            filtersButton(n > 0 ? "Filters \u{00B7} \(n)" : "Filters", on: n > 0)
                 .accessibilityIdentifier("play-filters")
                 .sheet(isPresented: $filtersOpen) { PlayFiltersSheet(rows: rows, facets: facets, state: $state) }
         }
@@ -70,6 +69,15 @@ struct PlayFacetMenus: View {
 
     private func pick(_ key: String) -> Binding<String> {
         Binding(get: { state.picks[key] ?? "" }, set: { state.picks[key] = $0.isEmpty ? nil : $0 })
+    }
+
+    /// A chip on the page; a plain word in the Mac's toolbar, like the menus beside it.
+    @ViewBuilder private func filtersButton(_ title: String, on: Bool) -> some View {
+        if chips {
+            Button { filtersOpen = true } label: { chipLabel(title, on: on) }.buttonStyle(.plain)
+        } else {
+            Button { filtersOpen = true } label: { Text(verbatim: title) }
+        }
     }
 
     @ViewBuilder private func chip<Content: View>(_ title: String, on: Bool, @ViewBuilder content: () -> Content) -> some View {
@@ -368,6 +376,8 @@ struct SceneCard: View {
                 if !inPlay {
                     Text(verbatim: hit.row.title).font(TypeRamp.bodyStrong).foregroundStyle(ink).lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
+                        // Clear of the Read button in the corner, which reaches past the kicker's line.
+                        .padding(.trailing, s.to == nil ? 0 : 36)
                 }
                 Text(verbatim: failure ?? FindCore.names(s.parts)).font(TypeRamp.caption).foregroundStyle(ink).lineLimit(2)
                 Spacer(minLength: 0)

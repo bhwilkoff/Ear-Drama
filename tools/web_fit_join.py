@@ -10,7 +10,7 @@ with six names, one class production. The catalog reads are live; the play is pi
 castable scripts, never named.
 
 What it presses and asserts, per width and theme:
-  Record     Enter code is a button in Record's head, at least 44 by 44, and no text field stands above
+  Record     Join with a code is a button in Record's head, at least 44 by 44, and no text field stands above
              Today's Scene; with a seat held, Your parts is Yours' first row and carries no name.
   the Join   the page `?read-room=` (the `/read` a share card names) says what a reading and a class are
   page       before one field labeled Code, which has focus; a string that is no code, a reading code nobody
@@ -282,7 +282,7 @@ def main():
             line = lambda where: f"(document.querySelector('{where} .join-form .refusal') || {{}}).textContent"
             seated = "[...document.querySelectorAll('#view-record .record-seat')]"
 
-            # ---- Record: Enter code is a button in its head, and no code field leads the page ----
+            # ---- Record: Join with a code is a button in its head, and no code field leads the page ----
             go('?view=record&mute=1')
             if not wait("document.querySelector('#view-record .pl-scene')", "Today's Scene"): return
             settle()
@@ -292,19 +292,21 @@ def main():
               return { fields: fields.length, join: r ? { w: r.width, h: r.height, top: r.top, bottom: r.bottom, right: r.right, text: b.textContent.trim() } : null }; })())"""))
             if box['fields']: bad("a text field stands above Today's Scene")
             if not ev("(() => { const s = document.querySelector('#record-add span'); return !!s && !!s.getClientRects().length; })()"): bad('Add a script is a lone plus, with no words')
+            if w < 720 and not ev("document.querySelector('#record-add').getBoundingClientRect().top > document.querySelector('#view-record .pl-scene').getBoundingClientRect().bottom"):
+                bad("Add a script stands above Today's Scene on a phone")
             j = box['join']
-            if not j or not j['w']: bad('Record has no Enter code')
+            if not j or not j['w']: bad('Record has no Join with a code')
             else:
-                if j['text'] != 'Enter code': bad(f'the button reads "{j["text"]}", not "Enter code"')
-                if j['w'] < 44 or j['h'] < 44: bad(f'Enter code is {j["w"]} x {j["h"]} px')
-                if j['top'] < 0 or j['bottom'] > h or j['right'] > w: bad('Enter code is not on the first screen')
+                if j['text'] != 'Join with a code': bad(f'the button reads "{j["text"]}", not "Join with a code"')
+                if j['w'] < 44 or j['h'] < 44: bad(f'Join with a code is {j["w"]} x {j["h"]} px')
+                if j['top'] < 0 or j['bottom'] > h or j['right'] > w: bad('Join with a code is not on the first screen')
             if ev(f"{seated}.length"): bad('Your parts is drawn with no seat on this device')
             shot('record')
             if not ev("(() => { const b = document.getElementById('record-join'); if (!b) return false; b.click(); return true; })()"): return
 
             # ---- The Join page: what a code is, then one labeled field ----
             if not wait("document.querySelector('#readroom-body .join-form input')", 'the Join page'): return
-            if ev('location.search').split('&')[0] != '?read-room=': bad(f'Enter code went to {ev("location.search")}')
+            if ev('location.search').split('&')[0] != '?read-room=': bad(f'Join with a code went to {ev("location.search")}')
             time.sleep(0.3)
             page = json.loads(ev("""JSON.stringify((() => { const i = document.querySelector('#readroom-body .join-form input'), dl = document.querySelector('#readroom-body .join-kinds');
               return { kinds: dl ? [...dl.querySelectorAll('dt')].map((n) => n.textContent) : [], before: !!dl && !!(dl.compareDocumentPosition(i) & 4),

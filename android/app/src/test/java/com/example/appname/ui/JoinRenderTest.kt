@@ -47,7 +47,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Renders Join (PLAYS-DESIGN §12.1 rules 2 and 2a): the Enter code sheet, the share card as the Here sheet sets it, the
+ * Renders Join (PLAYS-DESIGN §12.1 rules 2 and 2a): the Join with a code sheet, the share card as the Here sheet sets it, the
  * class's Show code on a phone and a tablet, the shared screen's corner on a TV, and a TV's answer to a link it cannot
  * serve, light and dark. Runs only when GRAMMAR_RENDER_DIR names a directory (android-read-frames.yml sets it).
  */

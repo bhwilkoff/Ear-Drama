@@ -136,7 +136,7 @@ const ReadUI = (() => {
     if (screen && raw.toLowerCase() === 'pair') { pairScreen(body, my); return; }
     if (raw.toLowerCase() === 'parts') { PartsUI.render(body, h); return; }
     if (!code) {
-      // `/read` with no code is the address a share card names and Record's Enter code: what a code is, then the field.
+      // `/read` with no code is the address a share card names and Record's Join with a code: what a code is, then the field.
       const form = joinForm(h);
       const kind = (name, words) => h.el('div', {}, h.el('dt', { class: 'body-strong' }, name), h.el('dd', { class: 'body' }, words));
       const view = page(h.el('h1', { class: 'section-header rr-h', tabindex: '-1' }, form ? 'Join' : 'Read together'),

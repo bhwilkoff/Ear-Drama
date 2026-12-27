@@ -136,11 +136,11 @@ def make_a_class_is_at_the_top(files):
 
 
 def enter_code_is_in_the_bar(files):
-    """iOS-DESIGN §4.14: Enter Code is a toolbar item on Record, and no code field stands on the page."""
+    """iOS-DESIGN §4.14: Join With a Code is a toolbar item on Record, and no code field stands on the page."""
     screen = files["apple/Shared/RecordScreen.swift"]
     toolbar = re.search(r"\n        \.toolbar \{\n(.*?)\n        \}\n", screen, re.S)
     bar = toolbar.group(1) if toolbar else ""
-    return '"join-open"' in bar and 'Button("Enter Code")' in bar and "TextField(" not in screen and "JoinField(" not in screen
+    return '"join-open"' in bar and 'Button("Join With a Code")' in bar and "TextField(" not in screen and "JoinField(" not in screen
 
 
 def red_means_recording(files):
@@ -202,9 +202,9 @@ def main():
         ("Make a Class is at the top of Record", make_a_class_is_at_the_top, swift,
          {**swift, "apple/Shared/RecordScreen.swift":
           swift["apple/Shared/RecordScreen.swift"].replace('.accessibilityIdentifier("make-class")', "", 1)}),
-        ("Enter Code is in Record's bar, and no code field is on the page", enter_code_is_in_the_bar, swift,
+        ("Join With a Code is in Record's bar, and no code field is on the page", enter_code_is_in_the_bar, swift,
          {**swift, "apple/Shared/RecordScreen.swift":
-          swift["apple/Shared/RecordScreen.swift"].replace('Button("Enter Code")', 'Button("Join")')}),
+          swift["apple/Shared/RecordScreen.swift"].replace('Button("Join With a Code")', 'Button("Join")')}),
         ("empty states go through EmptyState", empty_states_through_one_view, swift,
          {**swift, "x.swift": 'ContentUnavailableView("Nothing here", systemImage: "tray")'}),
         ("fields go through one view", fields_through_one_view, swift,

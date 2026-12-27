@@ -484,7 +484,7 @@ web app follows today.
     opening `&list=marks`, one row per script with marks, each opening the reader. **Classes**
     (signed in): one line per class; a class the person teaches opens its class page (§4.19), one
     they belong to opens Your parts. Make a class lives at Record's class door
-    (§4.15 item 4), not here; a class is joined by its code under Record's Enter code (§4.15 item 0).
+    (§4.15 item 4), not here; a class is joined by its code under Record's Join with a code (§4.15 item 0).
   - **Empty**: a section with nothing is **absent**, no header and no caption. A side with nothing at
     all is one sentence and one button: Listening "Episodes you start, queue or follow wait here."
     with Search (2026-12-20, Decision 101: was Browse, a place Decision 092 removed); Making "Plays you record, parts you take and classes you join wait here." with
@@ -839,7 +839,7 @@ web app follows today.
     door** (§4.15 item 4, signed in) lists each class with its code (two groups
     of four, tabular) and Make a class (name, "Under 13"). A class the person
     teaches is a link to its class page (§4.19, T3). A student joins by the
-    class code under Record's Enter code (§4.15 item 0), with no account.
+    class code under Record's Join with a code (§4.15 item 0), with no account.
 - **§4.10d The December 2026 rulings on making: parts, the microphone check, Recorded, shared devices**
   (owner 2026-12-18, "Yes" to each recommended option; Decisions 097 to 100; PLAYS-DESIGN §2.13, §2.14, §2.15,
   §4.3, §2 rule 3b and §12.12 item 8 are binding on what happens, this section on how the web draws it). Where a
@@ -986,14 +986,16 @@ web app follows today.
   section in the nav, as Detail does.
 - **§4.15 Record** (`?view=record`, Decision 075; research R2 §3 Concept
   B, "Record tab"). The section for making an ear drama. Not on a TV.
-  The heading carries, at its right, **Enter code**, **Make a class** and **Add a
+  The heading carries, at its right, **Join with a code**, **Make a class** and **Add a
   script** (`?view=record&add=1`, §4.21), ghost buttons at least 44 by 44, all
   three in words at every width, the last with the plus icon: under 720 px they
   stand on their own line under the title and wrap (2026-12-26: a lone "+" did not
   say "Add a script"; *replaced*: the icon alone under 720 px). A text file
   dropped on the page opens Add a script. Top to bottom:
-  0. **Enter code** (Decision 106; PLAYS-DESIGN §12.1 rule 2): a button in the heading, a link to
-     `?read-room=` (accessible name "Enter code for a reading or a class"), so the button and the
+  **Order (2026-12-27, docs/SCREENS.md):** under 720 px **Add a script** and Your scripts stand under Today's
+  Scene, not in the heading; at 720 px and over Add a script stays in the heading.
+  0. **Join with a code** (Decision 106; PLAYS-DESIGN §12.1 rule 2): a button in the heading, a link to
+     `?read-room=` (accessible name "Join with a code for a reading or a class"), so the button and the
      address a share card names lead to one place. That page is headed "Join" and says, before it
      asks: **A reading** "Read a play aloud with others. The code is six letters and numbers, from
      whoever started it." **A class** "Open the parts you were given. The code is eight letters and
@@ -1089,7 +1091,7 @@ web app follows today.
      or, signed out, the sign-in sheet with its reason, "Classes need an
      account.". The account-based **Join a class** is retired on the web
      (December 2026 audit W06): a student joins with the class code under
-     Enter code (item 0).
+     Join with a code (item 0).
   5. **Made here**: finished ear dramas, as Home's row (§4.2 item 10), one
      rail **above the plays** (W05), after Today's scene; the plays' grid is
      the last thing on the page because it has no end.

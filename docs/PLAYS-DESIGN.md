@@ -2350,7 +2350,7 @@ Rules (the protocol's, `worker/src/read-protocol.js`, held on every stack by
 2. **Joining**: a six-character code (Listen Together's alphabet, read aloud the same way),
    or, for a seat, the class's own "Your class is reading" with Join. No account to read.
    At most 40 members; the 41st sees **This reading is full** (a refusal). The leader may
-   **Lock joining**. **Enter code** is a button
+   **Lock joining**. **Join with a code** is a button
    in Record's bar, never on Home (Decision 089). It opens one place, also at the address a
    share card names, that says what a reading and a class are, how long each code is, and
    who gives it, then takes either code in one field; a pasted eardrama.org link works too.

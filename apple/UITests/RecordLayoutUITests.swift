@@ -2,7 +2,7 @@ import XCTest
 
 /// Record stands on one pair of edges (iOS-DESIGN §3.6b, §4.19b). Reads only; nothing is made or changed.
 @MainActor final class RecordLayoutUITests: DeviceTestCase {
-    // MEASURES (design): the title's search field and Today's Scene share a left and a right edge, Enter Code is in the
+    // MEASURES (design): the title's search field and Today's Scene share a left and a right edge, Join With a Code is in the
     //   bar and no code field is on the page; a wide screen shows the Plays heading without scrolling
     // IF RED (2): fix before merging; Record reads as ragged, or a bare code box leads it again
     // SEEN RED: apple/Shared/RecordScreen.swift: `        .pageOneEdge()` -> `` (iPhone 12, 2026-12-26: 32 and 358 against 16 and 374)
@@ -15,7 +15,7 @@ import XCTest
         let scene = app.descendants(matching: .any).matching(identifier: "todays-scene").firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 30), "the search field")
         XCTAssertTrue(scene.waitForExistence(timeout: 30), "Today's Scene")
-        XCTAssertTrue(app.buttons["join-open"].firstMatch.isHittable, "Enter Code is not on the bar")
+        XCTAssertTrue(app.buttons["join-open"].firstMatch.isHittable, "Join With a Code is not on the bar")
         XCTAssertFalse(app.textFields["join-field"].exists, "a code field stands on the page")
         sleep(2)
         shot(app, "record-edges")
@@ -28,7 +28,7 @@ import XCTest
         }
     }
 
-    // MEASURES (feature): Enter Code opens a sheet where Join can be tapped with the keyboard up, upright and sideways
+    // MEASURES (feature): Join With a Code opens a sheet where Join can be tapped with the keyboard up, upright and sideways
     // IF RED (2): fix before merging; a person in a room could not send the code
     // NOT SEEN RED YET: the break below has not been run on a device.
     // SEEN RED: apple/Shared/JoinSheet.swift: `        heightClass == .compact` -> `        false`
@@ -37,7 +37,7 @@ import XCTest
         let app = launch()
         openTab(app, "Record")
         let bar = app.buttons["join-open"].firstMatch
-        XCTAssertTrue(bar.waitForExistence(timeout: 30), "Enter Code")
+        XCTAssertTrue(bar.waitForExistence(timeout: 30), "Join With a Code")
         shot(app, "record-bar")
         app.swipeUp()
         sleep(1)

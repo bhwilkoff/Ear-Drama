@@ -7,7 +7,7 @@ enum JoinDestination {
     case link(AppStore.InboxRequest)
 }
 
-/// Enter Code (PLAYS-DESIGN §12.1 rule 2, iOS-DESIGN §4.19b, macOS-DESIGN §4.9): what a reading and a class are, then
+/// Join With a Code (PLAYS-DESIGN §12.1 rule 2, iOS-DESIGN §4.19b, macOS-DESIGN §4.9): what a reading and a class are, then
 /// one field for either code, signed out too. A pasted eardrama.org link works; the words do not say so, since a
 /// person with a link taps it. The rule is `JoinCore.target`; a refusal is one line under the field, which keeps
 /// what was typed.

@@ -344,7 +344,7 @@ fun rememberMarkedScripts(refresh: Int = 0): Int {
 
 /**
  * Record's Classes: the classes this person teaches, absent when there are none. Make a class is in Record's bar; a
- * student joins with the class code under Enter code (a seat, no account).
+ * student joins with the class code under Join with a code (a seat, no account).
  */
 @Composable
 fun ClassDoors() {

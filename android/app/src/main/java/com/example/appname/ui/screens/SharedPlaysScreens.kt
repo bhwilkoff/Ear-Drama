@@ -691,7 +691,7 @@ fun RemoteProductionRow(row: com.example.appname.plays.RemoteRow, onOpenProducti
     }
 }
 
-/** Classes (rule 10): each with its code for its teacher, and Make a class. A student joins by the class code under Record's Enter code. */
+/** Classes (rule 10): each with its code for its teacher, and Make a class. A student joins by the class code under Record's Join with a code. */
 @Composable
 fun ClassesBlock() {
     val sharing = LocalAppContainer.current.sharing

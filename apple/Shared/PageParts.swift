@@ -722,7 +722,14 @@ extension View {
     /// item starts on the words line, under the section's heading, and the strip scrolls out to the card's edges
     /// (iOS-DESIGN §3.6b). The List's row margin is UIKit's layout margin, 16 pt on a phone and 20 pt at regular
     /// width; on the box edge itself the grouped section's rounded corner clipped the first chip.
-    func railPadding() -> some View { modifier(WidthPadding(compact: Spacing.s4, regular: PageRowInsets.wordsMargin)) }
+    func railPadding() -> some View {
+        #if os(macOS)
+        // The page's own margin, which `pageBleed` takes back: any less starts a card left of its heading.
+        modifier(WidthPadding(compact: Spacing.s6, regular: Spacing.s6))
+        #else
+        modifier(WidthPadding(compact: Spacing.s4, regular: PageRowInsets.wordsMargin))
+        #endif
+    }
 
     /// A section heading of a page on one edge starts where its boxes do (§3.6b).
     func headingOnPageEdge() -> some View { modifier(HeadingEdge()) }

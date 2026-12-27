@@ -8,6 +8,8 @@ screen check reads this file before a change to a screen merges. The Owner colum
 Files: apple/Shared/RecordScreen.swift, apple/Shared/TodaysScene.swift, apple/Shared/PlayFind.swift, apple/Shared/PageParts.swift, apple/Shared/HomeBrowse.swift, apple/Shared/OwnScreens.swift, apple/Shared/PlaysScreens.swift, apple/App/EarDramaApp.swift, apple/macOS/ContentView_macOS.swift, android/app/src/main/java/com/example/appname/ui/screens/RecordScreen.kt, android/app/src/main/java/com/example/appname/ui/screens/PlaysScreens.kt, android/app/src/main/java/com/example/appname/ui/screens/LibrarySides.kt, android/app/src/main/java/com/example/appname/ui/screens/SharedPlaysScreens.kt, android/app/src/main/java/com/example/appname/ui/AppRoot.kt, css/styles.css, index.html, js/plays-ui.js
 For: choose a play or a scene and record it, or go on with one already started
 
+Order on a phone: Yours, Today's Scene, then Your Scripts and Add a Script (rare, so never above the scene), then the plays.
+
 | Element | Who | Came to | How often | Owner |
 | --- | --- | --- | --- | --- |
 | Today's Scene, with Try a Line, Hear It, and Read | anyone who wants to perform now and has no play in mind | say one line of a short scene aloud, after hearing or reading it | most visits | |
@@ -16,7 +18,7 @@ For: choose a play or a scene and record it, or go on with one already started
 | Search field for plays | someone who knows a title, author, character, or line | find that play to record | some visits | |
 | Voices, Length, Form, Era, Sort, and Filters | someone with a set number of people or minutes | narrow the plays to the ones that fit | some visits | |
 | Your Scripts and Add a Script | someone who wrote a script or has one as a file | bring in their own script, once for each script | rarely | |
-| Enter Code | someone who was given a code for a reading or a class | open that reading, or the parts their teacher gave them | rarely | |
+| Join With a Code | someone who was given a code for a reading or a class | open that reading, or the parts their teacher gave them | rarely | |
 | Make a Class | a teacher | set up a class once, so students can be given parts | rarely | |
 
 ## Join

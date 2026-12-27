@@ -43,9 +43,9 @@ final class AppReviewNewFlowsUITests: DeviceTestCase {
         return app
     }
 
-    /// Recording 1: a second person joins the reading under Enter Code, with no account.
+    /// Recording 1: a second person joins the reading under Join With a Code, with no account.
     // NOT SEEN RED YET: the break below has not been run; it needs a tour build on a bench iPhone.
-    // MEASURES (feature): a second person joins a reading by typing its code under Enter Code
+    // MEASURES (feature): a second person joins a reading by typing its code under Join With a Code
     // IF RED (2): fix before merging; readers could not join
     // SEEN RED: apple/Shared/JoinSheet.swift: `Button { go() } label: {` -> `Button { } label: {`
     // RUN: python3 tools/review_tour.py run <tour-build>/Products --test testJoinReading --env APPREVIEW_ROOM=<code from `review_tour.py host`>
@@ -56,7 +56,7 @@ final class AppReviewNewFlowsUITests: DeviceTestCase {
         mark("record")
         openTab(app, "Record")
         let open = app.buttons["join-open"].firstMatch
-        try require(open, app, "Enter Code")
+        try require(open, app, "Join With a Code")
         open.tap()
         let field = app.textFields["join-field"]
         try require(field, app, "the code field")
@@ -110,7 +110,7 @@ final class AppReviewNewFlowsUITests: DeviceTestCase {
     }
 
     /// Recording 2: a teacher makes a class, adds two names, prints the seat cards; a student takes a seat with the
-    /// class code and PIN under Enter Code. Signed out, Make a Class asks for the account: the owner confirms
+    /// class code and PIN under Join With a Code. Signed out, Make a Class asks for the account: the owner confirms
     /// Apple's sheet with Face ID, or the test is skipped. The class it makes is deleted at the end.
     // NOT SEEN RED YET: the break below has not been run; it needs a tour build on a bench iPhone.
     // MEASURES (feature): a teacher makes a class, adds names, gets Ada's seat card with a PIN, and is shown the class code
@@ -188,13 +188,13 @@ final class AppReviewNewFlowsUITests: DeviceTestCase {
         if close.exists { close.tap() } else { app.swipeDown(velocity: .fast) }
         pause()
 
-        // The student's side: the class code under Enter Code, then the card's PIN. No account is asked.
+        // The student's side: the class code under Join With a Code, then the card's PIN. No account is asked.
         mark("student")
         openTab(app, "Record")
         let back = app.navigationBars.firstMatch.buttons.element(boundBy: 0)
         let open = app.buttons["join-open"].firstMatch
         for _ in 0..<2 where !open.exists && back.exists { back.tap(); pause(1) }
-        try require(open, app, "Enter Code")
+        try require(open, app, "Join With a Code")
         open.tap()
         let field = app.textFields["join-field"]
         try require(field, app, "the code field")

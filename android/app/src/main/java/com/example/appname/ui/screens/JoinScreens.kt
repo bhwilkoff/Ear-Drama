@@ -72,11 +72,11 @@ import com.example.appname.ui.tvFocusMark
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-// Join (PLAYS-DESIGN §12.1 rules 2 and 2a, ANDROID-DESIGN §4.19): the sheet Record's Enter code opens, for a reading's
+// Join (PLAYS-DESIGN §12.1 rules 2 and 2a, ANDROID-DESIGN §4.19): the sheet Record's Join with a code opens, for a reading's
 // code, a class's code or a pasted link, and the places a share card stands. The rules are JoinCore's; these draw them.
 
 /**
- * Enter code: what a reading and a class are, then one field for either code, signed in or not. A pasted eardrama.org
+ * Join with a code: what a reading and a class are, then one field for either code, signed in or not. A pasted eardrama.org
  * link works too. The sheet goes down before the place it names opens.
  */
 @OptIn(ExperimentalMaterial3Api::class)

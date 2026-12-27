@@ -1598,13 +1598,20 @@
     const yours = el('section', { class: 'block', 'aria-labelledby': 'yours-h' },
       el('h2', { class: 'section-header', id: 'yours-h' }, 'Yours'), yoursList);
     const ownBox = el('div');
+    // Add a script is rare (docs/SCREENS.md): a phone has it under Today's Scene, a wider page in the heading.
+    const addSlot = el('div', { class: 'record-acts' });
+    const add = (renderRecord.add ||= $('record-add'));
+    const narrow = window.matchMedia('(max-width: 719px)');
+    const placeAdd = () => (narrow.matches ? addSlot : document.querySelector('#view-record .record-acts')).append(add);
+    narrow.onchange = placeAdd;
+    placeAdd();
     OwnUI.yours(playsHelpers).then((sec) => { if (sec) ownBox.replaceChildren(sec); }).catch((e) => console.error(e));
     const todayBox = el('div');
     const playsBox = el('div');
     const madeBox = el('div');
     const classBox = el('div');
     const whole = r.p.get('yours') === 'all';
-    body.replaceChildren(...(whole ? [yours] : [yours, ownBox, classBox, todayBox, madeBox, playsBox]));
+    body.replaceChildren(...(whole ? [yours] : [yours, classBox, todayBox, ownBox, addSlot, madeBox, playsBox]));
     const make = $('record-class');
     make.hidden = !API.plays.available();
     make.onclick = () => PlaysUI.makeClass(playsHelpers, () => PlaysUI.classDoor(classBox, playsHelpers).catch((e) => console.error('class door', e)));

@@ -151,7 +151,7 @@ fun RecordScreen(
     val scope = rememberCoroutineScope()
     val reads = !LocalIsTelevision.current
     var joining by rememberSaveable { mutableStateOf(false) }
-    // A `read` link with no code (and Enter code in the bar) opens the sheet.
+    // A `read` link with no code (and Join with a code in the bar) opens the sheet.
     LaunchedEffect(askJoin) { if (askJoin) { joining = reads && pick == null; onJoinAsked() } }
     var makingClass by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -176,7 +176,7 @@ fun RecordScreen(
             actions = {
                 if (reads) {
                     val tight = PaddingValues(horizontal = Spacing.S2.dp)
-                    TextButton(onClick = { joining = true }, Modifier.semantics { contentDescription = "Enter code for a reading or a class" }, contentPadding = tight) { Text("Enter code") }
+                    TextButton(onClick = { joining = true }, Modifier.semantics { contentDescription = "Join a reading or a class with a code" }, contentPadding = tight) { Text("Join with a code") }
                     TextButton(
                         onClick = { if (account == null) container.plays.accountAsk.value = CLASS_NEEDS_ACCOUNT else makingClass = true },
                         contentPadding = tight,
@@ -231,14 +231,15 @@ fun RecordScreen(
                         }
                         YoursRows.allLabel(yours.size)?.let { label -> wide("yours-all") { CountLine(label, "", onAllYours) } }
                     }
+                    if (reads && pick == null) wide("class-doors") { ClassDoors() }
+                    if (pick == null) wide("today") { TodaysScene(onOpenScript, onRead, onOpenStudio) }
+                    // Rarely used (docs/SCREENS.md), so under Today's Scene.
                     val addRow = reads && pick == null && !roomForWords
                     if (ownRows.isNotEmpty() || addRow) {
                         wide("own-h") { SectionHeader("Your scripts") }
                         for (row in ownRows) wide("o:" + row.id) { OwnScriptRow(row, onOpen = { if (pick != null) choose(row.id) else onOpenOwn(row) }) }
                         if (addRow) wide("add-script") { AddScriptRow(onAddScript) }
                     }
-                    if (reads && pick == null) wide("class-doors") { ClassDoors() }
-                    if (pick == null) wide("today") { TodaysScene(onOpenScript, onRead, onOpenStudio) }
                     wide("plays-h") { SectionHeader("Plays") }
                     when (state) {
                         PlayLibraryFeed.Rows.Loading -> wide("plays-wait") { RowSpinner() }

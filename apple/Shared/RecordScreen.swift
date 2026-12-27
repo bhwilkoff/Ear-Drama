@@ -1,7 +1,7 @@
 #if os(iOS) || os(macOS)
 import SwiftUI
 
-// Record (iOS-DESIGN §4.14, macOS-DESIGN §3.1, Decision 075): the section for making an ear drama. Enter Code and Make
+// Record (iOS-DESIGN §4.14, macOS-DESIGN §3.1, Decision 075): the section for making an ear drama. Join With a Code and Make
 // a Class in the bar; Yours, your scripts, your classes, Today's Scene (Decision 079), finding a play (B31 §3: search, facets, the ways in, the grid), then Made here. Not
 // compiled for the TV: it has no microphone and records nothing (tvOS-DESIGN §2.1).
 
@@ -33,14 +33,15 @@ struct RecordScreen: View {
         PageBody {
             if !searching {
                 YoursSection(seated: seated)
-                YourScriptsSection(addRow: compact)
                 ClassDoorsSection()
             }
             switch plays.state {
             case .loading:
+                if !searching { YourScriptsSection(addRow: compact) }
                 PageSection { ProgressView().frame(maxWidth: .infinity).gridRow() } header: { SectionHead(title: "Plays") { EmptyView() } }
                     .pageClearSection()
             case .unavailable:
+                if !searching { YourScriptsSection(addRow: compact) }
                 PageSection {
                     VStack(alignment: .leading, spacing: Spacing.s2) {
                         Label(catalog.isOnline ? "This did not load." : Connectivity.offlineLine,
@@ -58,6 +59,8 @@ struct RecordScreen: View {
                 if !searching, let row = PlayScript.todaysScene(plays.rows, dateKey: RadioClock.localDate()) {
                     PageSection { TodaysSceneCard(row: row).gridRow(top: 0, bottom: 0) }.pageClearSection()
                 }
+                // Rarely used (docs/SCREENS.md), so under Today's Scene, and above the grid, which runs past reach.
+                if !searching { YourScriptsSection(addRow: compact) }
                 PlayFinderSection(query: query, search: playSearch, state: $find)
             }
             if !searching {
@@ -91,8 +94,8 @@ struct RecordScreen: View {
             #if os(iOS)
             // Across the bar from Make a Class. The word says what it asks for (Decision, 2026-12-26).
             ToolbarItem(placement: .topBarLeading) {
-                Button("Enter Code") { app.wantsJoin = true }
-                    .accessibilityLabel("Enter Code for a reading or a class")
+                Button("Join With a Code") { app.wantsJoin = true }
+                    .accessibilityLabel("Join a reading or a class with a code")
                     .accessibilityIdentifier("join-open")
             }
             #endif
@@ -100,8 +103,8 @@ struct RecordScreen: View {
             // One group beside the title (iOS-DESIGN §4.14).
             ToolbarItemGroup(placement: .primaryAction) {
                 #if os(macOS)
-                Button("Enter Code") { app.wantsJoin = true }
-                    .help("Enter a code for a reading or a class")
+                Button("Join With a Code") { app.wantsJoin = true }
+                    .help("Join a reading or a class with a code")
                     .accessibilityIdentifier("join-open")
                 #endif
                 if account.status != .unavailable {
@@ -165,7 +168,7 @@ extension RecordScreen {
 }
 
 /// The classes this person teaches. Absent when there are none: Make a Class is in the toolbar, and a student joins by
-/// the class code under Enter Code, with no account.
+/// the class code under Join With a Code, with no account.
 struct ClassDoorsSection: View {
     @Environment(AccountStore.self) private var account
     @Environment(SharedPlays.self) private var shared

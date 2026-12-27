@@ -664,7 +664,7 @@ struct ClassDoors: View {
 extension View {
     /// Make a Class and its account sheet, hung on the page, not on the toolbar button. Make opens the new class's
     /// page. Signed out, the button asks for the account with its reason. The account-based Join a Class is retired
-    /// (December 2026 audit A4): it gave no seat; a student types the class code under Enter Code.
+    /// (December 2026 audit A4): it gave no seat; a student types the class code under Join With a Code.
     func makeClassSheets(making: Binding<Bool>, asking: Binding<Bool>) -> some View {
         modifier(MakeClassSheets(making: making, asking: asking))
     }

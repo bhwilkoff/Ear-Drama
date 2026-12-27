@@ -68,7 +68,7 @@ struct DeepLinkTests {
         #expect(parse("https://eardrama.org/parts#class=nope") == .parts)
     }
 
-    /// `read` with no code opens Record at its root with Enter Code asked for; a class's link holds its code for the names.
+    /// `read` with no code opens Record at its root with Join With a Code asked for; a class's link holds its code for the names.
     @MainActor @Test func theEnterCodeLinkAndAClassLinkDrain() {
         let store = AppStore()
         store.selectedTab = .home
