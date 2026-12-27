@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Put the published catalog where store builds pick up their starter copy.
+"""Put the published starter catalog (cleared recordings only) where store builds pick up their starter copy.
 
 Store builds ran on a fresh checkout with no database, so the app opened
 empty until its first download finished. Any doubt about the file exits
@@ -24,6 +24,8 @@ def fetch(name):
 
 def install(compressed, manifest, dest):
     """Raw DEFLATE, the format the apps download. Writes dest only when whole."""
+    if manifest.get("cleanOnly") is not True:
+        raise ValueError("the starter catalog must be the cleared-only build")
     want = manifest["sha256"]["zz"]
     got = hashlib.sha256(compressed).hexdigest()
     if got != want:
@@ -43,8 +45,8 @@ def install(compressed, manifest, dest):
 
 
 def main():
-    manifest = json.loads(fetch("manifest.json"))
-    install(fetch("ear-drama.sqlite.zz"), manifest, DEST)
+    manifest = json.loads(fetch("seed-manifest.json"))
+    install(fetch("ear-drama-seed.sqlite.zz"), manifest, DEST)
     print(f"Catalog seed: {DEST} ({DEST.stat().st_size // 1_000_000} MB)")
 
 

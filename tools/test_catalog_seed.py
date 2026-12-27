@@ -27,17 +27,23 @@ with tempfile.TemporaryDirectory() as tmp:
     blob = packed(source)
 
     dest = tmp / "out" / "seed.sqlite"
-    install(blob, {"sha256": {"zz": hashlib.sha256(blob).hexdigest()}}, dest)
+    good = {"cleanOnly": True, "sha256": {"zz": hashlib.sha256(blob).hexdigest()}}
+    install(blob, good, dest)
     assert dest.read_bytes() == source.read_bytes()
 
     other = tmp / "out" / "refused.sqlite"
-    try:
-        install(blob, {"sha256": {"zz": "0" * 64}}, other)
-    except ValueError:
-        pass
-    else:
-        raise SystemExit("a download its manifest does not vouch for was installed")
-    assert not other.exists()
+    for bad in ({**good, "sha256": {"zz": "0" * 64}}, {**good, "cleanOnly": False}):
+        try:
+            install(blob, bad, other)
+        except ValueError:
+            pass
+        else:
+            raise SystemExit("an unvouched or uncleared catalog was installed")
+        assert not other.exists()
+
+publish = (ROOT / ".github/workflows/catalog-publish.yml").read_text()
+for asset in ("ear-drama-seed.sqlite.zz", "seed-manifest.json"):
+    assert asset in publish, f"the catalog publish no longer uploads {asset}"
 
 for name in ("tools/submit-appstore.sh", ".github/workflows/play-release.yml", "tools/submit-play.sh"):
     assert "fetch_catalog_seed.py" in (ROOT / name).read_text(), f"{name} builds without the seed"
