@@ -76,7 +76,7 @@ Files: apple/Shared/StudioViews.swift, apple/Shared/ScriptReader.swift, apple/Sh
 From: Record > Read > Record
 For: perform one part of a play line by line, reading from the script the whole time
 
-The script and the controls are one screen. On a phone the controls are a bar under the page, or beside it when the phone is held sideways, and the rest is a sheet; on an iPad, an open iPhone Duo, a Mac, a tablet, and a wide web page they are the column beside the page.
+The script and the controls are one screen. On a phone the controls are a bar under the page, or beside it when an iPhone is held sideways, and the rest is a sheet. From 860 points wide (an iPad on its side, an open iPhone Duo, a Mac, an Android tablet on its side, a wide web page) they are the column beside the page.
 
 | Element | Who | Came to | How often | Owner |
 | --- | --- | --- | --- | --- |

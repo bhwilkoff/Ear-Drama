@@ -1345,7 +1345,9 @@ web app follows today.
        red; Stop while listening; Cancel, ink, while a Step or Line by line
        cue plays; "Record from here" in Run through, Pause or Stop during a
        run; each an `aria-label` and the same `title`),
-       Next, Hide my lines, and the page count. I'm playing, Next line and
+       Next, Hide my lines, and the page count. Beside the panel the bar is 84 px,
+       so the control's ring and its word stand clear of its edges (2026-12-28).
+       I'm playing, Next line and
        Hear the cast step aside (the studio's part is the part; cues play
        from the studio). Step's review replaces the transport with Again,
        With cue, Keep; a run's review with Discard the run and Keep N takes.

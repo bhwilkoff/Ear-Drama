@@ -19,7 +19,7 @@ cue (the round control: the headphones gate, room tone, a take on the slot); Don
 directions' studio, a take state at each direction's end. Then the pack absent (no library at all) and the pack
 unreachable (one line).
 
-Fails on: a sideways scroll; a bottom bar taller than 72 px or a dock row that wraps; the board scrolling sideways;
+Fails on: a sideways scroll; a bottom bar taller than 72 px (84 beside the panel) or a dock row that wraps; the board scrolling sideways;
 the panel not beside the script at 1440 px, or beside it below 860 px; a missing Sound row, ring, outline,
 category, state line or control; a planted row listed; page errors.
 
@@ -137,7 +137,7 @@ def main():
                            sheet: !!d && d.scrollWidth > d.clientWidth + 1,
                            side: !document.querySelector('.st-side').hidden }; })())"""))
                 if s['sideways']: bad(f'{where}: the page scrolls sideways')
-                if s['bar'] > 72: bad(f'{where}: the bottom bar is {s["bar"]} px tall (wraps)')
+                if s['bar'] > (84 if s['side'] else 72): bad(f'{where}: the bottom bar is {s["bar"]} px tall (wraps)')
                 if any(r > 60 for r in s['rows']): bad(f'{where}: a dock row wraps {s["rows"]}')
                 if s['sheet']: bad(f'{where}: the board scrolls sideways')
                 if w >= 900 and not s['side']: bad(f'{where}: the board is not beside the script at {w} px')

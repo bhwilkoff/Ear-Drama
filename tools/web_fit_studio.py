@@ -23,7 +23,8 @@ gone back to, re-taking that line alone and stopped by the round control.
 
 Fails on: the cast sheet's door not opening the studio; no device-voice ring (or one on my own line, or one
 with no voice name); no Listen from here in the transport; no Again in Run through for a line with a take, or a
-single Run-through take with no Stop; a sideways scroll; a bottom bar taller than 72 px or
+single Run-through take with no Stop; a sideways scroll; a bottom bar taller than 72 px (84 beside the panel), the
+record button's ring or word against that bar's edge beside the panel, or
 a dock row that wraps; any account line in the studio, or no Start recording, while signed out; the panel not beside the script at 1440 px or beside it below 860 px; a take-state
 badge missing from a line of the part; Start recording narrower than its dock; the microphone check not saying
 "Say a few words." while its buttons wait; a first session not in Step; a class seat shown the mode control,
@@ -212,6 +213,8 @@ def main():
                 s = json.loads(ev("""JSON.stringify((() => { const b = document.querySelector('.rd-bottom').getBoundingClientRect();
                   const rows = [...document.querySelectorAll('.st-status, .st-mode')].map(r => Math.round(r.getBoundingClientRect().height) - (r.querySelector('.refusal') ? Math.round(r.querySelector('.refusal').getBoundingClientRect().height) : 0));
                   return { sideways: document.documentElement.scrollWidth > innerWidth, bar: Math.round(b.height), rows,
+                           room: (() => { const r = document.querySelector('.rd-bottom .st-recwrap'); if (!r) return null;
+                             const c = r.getBoundingClientRect(); return c.height ? Math.floor(Math.min(c.top - 5 - b.top - 1, b.bottom - c.bottom)) : null; })(),
                            side: !document.querySelector('.st-side').hidden, sideW: Math.round(document.querySelector('.st-side').getBoundingClientRect().width),
                            inset: (() => { const side = document.querySelector('.st-side'), r = side.getBoundingClientRect(); if (side.hidden) return null;
                              const kids = [...side.querySelectorAll('.st-panel > *')].map(c => c.getBoundingClientRect()).filter(c => c.width > 0);
@@ -219,7 +222,9 @@ def main():
                            ground: getComputedStyle(document.querySelector('.st-side')).backgroundColor, page: getComputedStyle(document.querySelector('.rd')).backgroundColor,
                            per: getComputedStyle(document.querySelector('.rd')).getPropertyValue('--rd-per').trim() }; })())"""))
                 if s['sideways']: bad(f'{where}: the page scrolls sideways')
-                if s['bar'] > 72: bad(f'{where}: the bottom bar is {s["bar"]} px tall (wraps)')
+                if s['bar'] > (84 if s['side'] else 72): bad(f'{where}: the bottom bar is {s["bar"]} px tall (wraps)')
+                # Beside the pane the record button's ring (5 px past the button) and its word stand clear of the bar's edges.
+                if s['side'] and s['room'] is not None and s['room'] < 2: bad(f'{where}: the record button stands {s["room"]} px from the bar\'s edge, want 2')
                 if any(r > 60 for r in s['rows']): bad(f'{where}: a dock row wraps {s["rows"]}')
                 if w >= 900 and not s['side']: bad(f'{where}: the panel is not beside the script at {w} px')
                 # The pane is the page's other column (PLAYS-DESIGN §2.9 rule 7a): 360 wide, its words 16 from both edges, one ground.

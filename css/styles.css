@@ -2034,7 +2034,7 @@ body.reading #main-content { overflow: hidden; }
 .st-hear[aria-pressed="true"] { color: var(--color-text); background: var(--color-surface-alt); }
 .rd[data-studio="wide"] .st-open { display: none; }
 /* Beside the pane there is room for the record button, its ring and its word without touching the bar's edges. */
-.rd-studio[data-studio="wide"] .rd-bottom { min-height: 72px; box-sizing: border-box; }
+.rd-studio[data-studio="wide"] .rd-bottom { min-height: 84px; box-sizing: border-box; }
 /* Done beside the transport (PLAYS-DESIGN §2.13 rule 5): on a phone it takes the page count's and the mark tool's room. */
 .st-transport > .st-done { flex: none; }
 @media (max-width: 559px) { .st-whole .rd-page, .st-whole .rd-tool[aria-pressed] { display: none; } }

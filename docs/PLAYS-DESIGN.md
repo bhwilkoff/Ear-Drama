@@ -679,7 +679,7 @@ three modes) is unchanged in what the engine does; this section is where it happ
    keeps its look. While the pane stands, nothing is drawn in a
    bar under the script unless it is the transport: Hide My Lines is a toolbar button, and the page count is a folio,
    centered at the foot on the page's own ground (a Mac window has no bottom safe area, and the web's bar is its
-   transport, so both keep theirs). A phone held sideways, a closed Duo included, puts
+   transport, so both keep theirs). An iPhone held sideways, a closed Duo included, puts
    the dock beside the page in the same way: one ground, one hairline, and the bar under the page on that ground too.
    A partly folded screen overrides the width: the two sides meet at the fold. The
    current line's tint and outline are one box, and the pane's cast rows name the voice alone (§2.8 keeps the engine's
