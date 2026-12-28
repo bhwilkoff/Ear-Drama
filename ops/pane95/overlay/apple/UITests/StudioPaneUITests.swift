@@ -155,7 +155,8 @@ final class StudioPaneUITests: DeviceTestCase {
             let heading = app.descendants(matching: .any).matching(identifier: "pane-heading").firstMatch
             let chip = app.buttons["All"].firstMatch
             XCTAssertTrue(heading.waitForExistence(timeout: 10) && chip.waitForExistence(timeout: 10), "the heading, and the first kind of sound")
-            XCTAssertEqual(chip.frame.minX, heading.frame.minX, accuracy: 1, "the first kind of sound is off the pane's column")
+            // The heading's element is its whole row, so its words stand one inset (16 pt) inside it.
+            XCTAssertEqual(chip.frame.minX, heading.frame.minX + 16, accuracy: 1, "the first kind of sound is off the pane's column")
         }
     }
 
