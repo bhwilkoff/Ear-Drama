@@ -46,7 +46,7 @@ jobs:
           nohup "$ANDROID_HOME/emulator/emulator" -avd shot -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > emulator.log 2>&1 &
           timeout 300 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 emulator.log; exit 1; }
       - name: Capture
-        run: python3 ops/frames95/capture_android.py "shots/${{ matrix.name }}"
+        run: python3 ops/android95/capture_android.py "shots/${{ matrix.name }}"
       - name: Commit the pictures to this branch
         if: ${{ !cancelled() }}
         run: bash ops/frames95/keep.sh "shots/${{ matrix.name }}"

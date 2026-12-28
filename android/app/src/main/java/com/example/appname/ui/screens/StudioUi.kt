@@ -865,7 +865,8 @@ fun StudioPanel(
     val unused = studio.unused
     val keyboard = hasKeyboard()
 
-    LazyColumn(modifier.fillMaxWidth().navigationBarsPadding(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = Spacing.S4.dp)) {
+    // The page's Scaffold already holds the pane above the system's bar; twice, the list was cut short over bare ground.
+    LazyColumn(modifier.fillMaxWidth().then(if (full) Modifier else Modifier.navigationBarsPadding()), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = Spacing.S4.dp)) {
         item(key = "head") {
             Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.S4.dp).padding(top = (if (full) Spacing.S4 else Spacing.S2).dp, bottom = Spacing.S2.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -931,6 +932,8 @@ fun StudioPanel(
             }
         }
         item(key = "actions") {
+            // On the column's inset (rule 7a), as a text button that starts a row does (ANDROID-DESIGN R18a).
+            val onInset = androidx.compose.foundation.layout.PaddingValues(vertical = Spacing.S2.dp)
             Column(Modifier.padding(horizontal = Spacing.S4.dp, vertical = Spacing.S2.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S1.dp)) {
                 HorizontalDivider()
                 if (handle != null) {
@@ -939,19 +942,19 @@ fun StudioPanel(
                             if (container.playback.state.value.isPlaying) container.playback.togglePlay()
                             model.listenFromHere(scope, handle, container.plays.store, muted, onFollow) { p, plan -> container.plays.listenCues(p, model.script, plan, muted) }
                         },
-                        enabled = !session.isBusy,
+                        enabled = !session.isBusy, contentPadding = onInset,
                     ) {
                         Icon(if (model.listen != null) Icons.Filled.Stop else Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                         Text(if (model.listen != null) "Stop listening" else "Listen from here", Modifier.padding(start = Spacing.S2.dp))
                     }
                 }
                 if (unused.isNotEmpty()) {
-                    TextButton(onClick = { model.confirmingUnused = true }, enabled = !studio.locked, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+                    TextButton(onClick = { model.confirmingUnused = true }, enabled = !studio.locked, contentPadding = onInset, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
                         Icon(Icons.Filled.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
                         Text("Delete unused takes", Modifier.padding(start = Spacing.S2.dp))
                     }
                 }
-                TextButton(onClick = { model.session.end(); model.mic.reset() }, enabled = !studio.locked) {
+                TextButton(onClick = { model.session.end(); model.mic.reset() }, enabled = !studio.locked, contentPadding = onInset) {
                     Icon(Icons.Filled.Mic, contentDescription = null, modifier = Modifier.size(18.dp))
                     Text("Microphone", Modifier.padding(start = Spacing.S2.dp))
                 }
