@@ -5,14 +5,15 @@ import XCTest
 /// tools/studio_pane_check.py measures it there.
 final class StudioPaneUITests: DeviceTestCase {
     /// Opens a Duo's simulator flat. XCUIHinge is new in Xcode 27.3, so it is reached by name and the tests still build
-    /// with 27.1.
-    private func unfold() {
+    /// with 27.1. A simulator before iOS 27.3 refuses the angle, and the refusal ends the test there as a pass, even
+    /// inside XCTExpectFailure (frames run of 2026-12-27: three passes in 6 s, no picture), so it is skipped first.
+    private func unfold() throws {
         let device = XCUIDevice.shared
         guard device.responds(to: NSSelectorFromString("hinge")), let hinge = device.value(forKey: "hinge") as? NSObject else { return }
-        // A simulator before iOS 27.3 refuses; the tests then skip, since the closed screen has no pane.
-        let mayRefuse = XCTExpectedFailure.Options()
-        mayRefuse.isStrict = false
-        XCTExpectFailure("this simulator's hinge cannot be set", options: mayRefuse) { hinge.setValue(Double.pi, forKey: "angle") }
+        try XCTSkipUnless(ProcessInfo.processInfo.isOperatingSystemAtLeast(
+            OperatingSystemVersion(majorVersion: 27, minorVersion: 3, patchVersion: 0)),
+            "no pane measured: this simulator's hinge cannot be set before iOS 27.3")
+        hinge.setValue(Double.pi, forKey: "angle")
         sleep(3)
     }
 
@@ -24,7 +25,7 @@ final class StudioPaneUITests: DeviceTestCase {
     }
 
     private func openPane(_ part: String, dark: Bool = false) throws -> XCUIApplication {
-        unfold()
+        try unfold()
         XCUIDevice.shared.orientation = .landscapeLeft
         let app = launch(["APP_READER": "gut-53388", "APP_SCRATCH": "1", "APP_STUDIO_STUB": "1", "APP_READER_STUDIO": "1",
                           "APP_READER_PART": part, "APP_DOOR_SECONDS": "900", "APP_LANDSCAPE": "1",
