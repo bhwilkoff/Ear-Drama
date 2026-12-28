@@ -909,7 +909,8 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   My Lines (a `Toggle` styled as a button), and the page count.
   - **Pages by default**: the script laid out into pages by TextKit 2 at
     the current size class and Dynamic Type, shown in a horizontal paging
-    `ScrollView` (`.scrollTargetBehavior(.paging)`), a slide, never a
+    `ScrollView` (`.viewAligned(limitBehavior: .always)`: `.paging` counts
+    the side insets of a phone held sideways), a slide, never a
     curl. Two facing pages when the reader has a regular-width area of at
     least 860 pt, measured: the open Duo is 867 to 951 pt beside the strip, an 11-inch iPad in portrait 834 (iPad landscape, the open Duo, a wide window); one
     otherwise. Turns: swipe; a tap on the outer fifth of either side;

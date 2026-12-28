@@ -1278,7 +1278,9 @@ private struct ReaderScreen: View {
             }
             .scrollTargetLayout()
         }
-        .scrollTargetBehavior(.paging)
+        // Each stop is a spread's own edge. `.paging` counts whole scroll widths, side insets and all, so on a phone held
+        // sideways each page after the first stood further off center.
+        .scrollTargetBehavior(.viewAligned(limitBehavior: .always))
         .scrollPosition(id: $model.spread)
         .onScrollPhaseChange { _, phase in if phase == .interacting { model.userMoved() } }
         .scrollIndicators(.hidden)
