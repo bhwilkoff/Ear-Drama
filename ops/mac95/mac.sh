@@ -10,11 +10,13 @@ doors() {
     studio) echo "APP_READER=$PLAY APP_READER_PART=role:NORA APP_READER_STUDIO=1" ;;
     studio-take) echo "APP_READER=$PLAY APP_READER_PART=role:NORA APP_READER_STUDIO=1 APP_STUDIO_PHASE=listening" ;;
     studio-takes) echo "APP_READER=$PLAY APP_READER_PART=role:NORA APP_READER_STUDIO=1 APP_STUDIO_PHASE=takes" ;;
+    store-record) echo "APP_START_TAB=record" ;;
+    store-studio) echo "APP_READER=gut-5071 APP_READER_PART=role:CHARTERIS APP_READER_STUDIO=1" ;;
     sound) echo "APP_READER=$SOUND APP_READER_PART=sound APP_READER_STUDIO=1 APP_SOUND_DEMO=1" ;;
     sound-board) echo "APP_READER=$SOUND APP_READER_PART=sound APP_READER_STUDIO=1 APP_SOUND_DEMO=1 APP_SOUND_BOARD=1" ;;
   esac
 }
-BASE="APP_PROBE_WIDTH=${W:-} APP_MUTE=1 APP_SKIP_ONBOARD=1 APP_SCRATCH=1 APP_STUDIO_STUB=1 APP_DOOR_SECONDS=900"
+BASE="APP_PROBE_WIDTH=${W:-} APP_PROBE_HEIGHT=${H:-520} APP_MUTE=1 APP_SKIP_ONBOARD=1 APP_SCRATCH=1 APP_STUDIO_STUB=1 APP_DOOR_SECONDS=900"
 APP=$(ls -d ../pr95/build/frames/Build/Products/Debug/*.app | head -1)
 EXE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Contents/Info.plist")
 [ -x /tmp/winshot ] || swiftc -O tools/mac_window_shot.swift -o /tmp/winshot

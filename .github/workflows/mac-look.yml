@@ -4,7 +4,7 @@ name: Mac frames
 on:
   push:
     branches: ['claude/ear-drama-1-3-30-vuevrh']
-    paths: ['.github/workflows/mac-look.yml', 'ops/mac95/**']
+    paths: ['.github/workflows/mac-look.yml', 'ops/mac95/**', 'ops/store/*.swift', 'ops/store/record.sh']
 
 permissions:
   contents: write   # the pictures, to this branch
@@ -16,8 +16,11 @@ concurrency:
 jobs:
   mac:
     runs-on: xcode-27
-    timeout-minutes: 70
+    timeout-minutes: 150
     steps:
+      # These steps open windows, change the display and run simulators: never on the owner's own Mac.
+      - name: Only on GitHub's Mac
+        run: '[ "${{ runner.environment }}" = github-hosted ]'
       - uses: actions/checkout@v5
       - uses: bhwilkoff/UniversalAppTemplate/.github/actions/select-xcode@main
       - name: Build the pull request
@@ -26,7 +29,9 @@ jobs:
           command -v xcodegen >/dev/null || brew install xcodegen
           git fetch -q --depth 1 origin worktree-agent-a3d1e185d04d07978; git worktree add -q ../pr95 FETCH_HEAD; git -C ../pr95 log -1 --oneline
           cd ../pr95
-          sed -i '' 's/            .frame(minHeight: 520)$/            .frame(minWidth: ProcessInfo.processInfo.environment["APP_PROBE_WIDTH"].flatMap { Double($0) }.map { CGFloat($0) }, minHeight: 520)/' apple/macOS/ContentView_macOS.swift
+          sed -i '' 's/            .frame(minHeight: 520)$/            .frame(minWidth: ProcessInfo.processInfo.environment["APP_PROBE_WIDTH"].flatMap { Double($0) }.map { CGFloat($0) }, minHeight: ProcessInfo.processInfo.environment["APP_PROBE_HEIGHT"].flatMap { Double($0) }.map { CGFloat($0) } ?? 520)/' apple/macOS/ContentView_macOS.swift
+          sed -i '' 's/        .frame(minWidth: 920, minHeight: 560)$/        .frame(minWidth: ProcessInfo.processInfo.environment["APP_PROBE_WIDTH"].flatMap { Double($0) }.map { CGFloat($0) } ?? 920, minHeight: ProcessInfo.processInfo.environment["APP_PROBE_HEIGHT"].flatMap { Double($0) }.map { CGFloat($0) } ?? 560)/' apple/macOS/ContentView_macOS.swift
+          [ "$(grep -c APP_PROBE_WIDTH apple/macOS/ContentView_macOS.swift)" = 2 ]
           python3 - <<'PY'
           p = 'apple/Shared/StudioViews.swift'; s = open(p).read()
           a = '''struct StudioInspector: ViewModifier {
@@ -55,4 +60,22 @@ jobs:
           W=1360 LOOKS="light dark" NAMES="studio-take" bash ops/mac95/mac.sh shots/mac/state
           W=1360 LOOKS=dark NAMES="reader studio sound-board" bash ops/mac95/mac.sh shots/mac/state
           grep -h DOOR /tmp/studio-take-light.log | head -40 | tee shots/mac/state/door.txt
+          swiftc ops/store/hidpi.swift -o /tmp/hidpi && /tmp/hidpi | tee shots/mac/state/display.txt
+          W=1440 H=868 LOOKS=dark NAMES="store-record store-studio" bash ops/mac95/mac.sh shots/mac/store
           bash "$RUNNER_TEMP/frames95/keep.sh" shots/mac
+      - name: Get the iOS 27.3 runtime
+        if: ${{ !cancelled() }}
+        timeout-minutes: 30
+        run: xcrun simctl list runtimes | grep -q 'iOS 27.3' || xcodebuild -downloadPlatform iOS
+      - name: The Record page on iPhone, iPad and Duo
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          git checkout -q -f "$GITHUB_SHA"
+          cp ops/store/StoreShotUITests.swift ../pr95/apple/UITests/
+          ( cd ../pr95; xcodegen generate -q
+            xcodebuild build-for-testing -project EarDrama.xcodeproj -scheme EarDramaUITests \
+              -destination 'generic/platform=iOS Simulator' -derivedDataPath build/frames CODE_SIGNING_ALLOWED=NO -quiet )
+          for d in iphone ipad duo; do bash ops/store/record.sh "$d" shots/store; done
+          ls -la shots/store
+          bash "$RUNNER_TEMP/frames95/keep.sh" shots/store
