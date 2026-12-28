@@ -1,0 +1,1 @@
+17:33:26.359g run noninteractively, parent: 7854 (launchd_sim), args: 'log' 'show' '--last' '25m' '--style' 'compact' '--predicate' 'eventMessage CONTAINS "[page]" OR eventMessage CONTAINS "[lay]"'
