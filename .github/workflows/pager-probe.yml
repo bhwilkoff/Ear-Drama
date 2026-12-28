@@ -16,7 +16,7 @@ concurrency:
 jobs:
   pager:
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@v5
       - uses: bhwilkoff/UniversalAppTemplate/.github/actions/select-xcode@main
@@ -28,8 +28,29 @@ jobs:
           xcodegen generate
           xcodebuild build-for-testing -project EarDrama.xcodeproj -scheme EarDramaUITests \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build/frames CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Get the iOS 27.3 runtime
+        timeout-minutes: 20
+        run: xcrun simctl list runtimes | grep -q 'iOS 27.3' || xcodebuild -downloadPlatform iOS
       - name: Turn
         run: |
           cp -R ops/frames95 "$RUNNER_TEMP/"
           bash ops/pager95/pager.sh shots/pager
           bash "$RUNNER_TEMP/frames95/keep.sh" shots/pager
+  unit:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: bhwilkoff/UniversalAppTemplate/.github/actions/select-xcode@main
+      - name: The follow tests, then a control that must fail
+        run: |
+          command -v xcodegen >/dev/null || brew install xcodegen
+          cp -R ops/pager95/overlay/apple/. apple/
+          xcodegen generate
+          t() { xcodebuild test -project EarDrama.xcodeproj -scheme EarDrama -destination 'platform=macOS' -derivedDataPath build/unit \
+                 -only-testing:EarDramaTests/ReaderFollowTests CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "Test .*(passed|failed)|error:|recorded an issue|TEST" | head -40; }
+          t | tee fixed.txt
+          grep -q "TEST SUCCEEDED" fixed.txt || exit 1
+          sed -i '' 's/if keep == 0, pastFront { return opens }//' apple/Core/Plays/ScriptPagination.swift
+          t | tee control.txt
+          grep -q "TEST FAILED" control.txt || { echo "the control passed"; exit 1; }

@@ -33,4 +33,52 @@ final class PagerProbeUITests: DeviceTestCase {
     func testNow() { probe("now") }
     func testPad() { probe("pad") }
     func testAligned() { probe("aligned") }
+
+    // The first page of a script, turned: with the fix, and with the place kept as before it.
+    private func open() {
+        let device = XCUIDevice.shared
+        guard device.responds(to: NSSelectorFromString("hinge")), let hinge = device.value(forKey: "hinge") as? NSObject else { return }
+        if ProcessInfo.processInfo.isOperatingSystemAtLeast(OperatingSystemVersion(majorVersion: 27, minorVersion: 3, patchVersion: 0)) {
+            hinge.setValue(Double.pi, forKey: "angle"); sleep(3)
+        }
+    }
+
+    private func front(_ name: String, _ doors: [String: String], swipes: Int) {
+        open()
+        XCUIDevice.shared.orientation = .portrait
+        let env = ["APP_READER": "gut-53388", "APP_SCRATCH": "1", "APP_STUDIO_STUB": "1", "APP_DOOR_SECONDS": "900"]
+        let app = launch(env.merging(doors) { $1 })
+        XCTAssertTrue(app.buttons["Close"].firstMatch.waitForExistence(timeout: 60), "the reader")
+        sleep(4)
+        note(app, "front-\(name)-0-opened")
+        for _ in 0..<swipes { app.swipeLeft() }
+        note(app, "front-\(name)-1-first-page")
+        for (n, side) in [UIDeviceOrientation.landscapeLeft, .portrait, .landscapeLeft, .portrait].enumerated() {
+            XCUIDevice.shared.orientation = side
+            note(app, "front-\(name)-\(n + 2)-turned")
+        }
+        app.terminate()
+    }
+
+    func testFrontReader() {
+        front("reader-fixed", ["APP_READER_PAGE": "0"], swipes: 1)
+        front("reader-before", ["APP_READER_PAGE": "0", "APP_OLD_TURN": "1"], swipes: 1)
+    }
+    func testFrontTitle() { front("title-fixed", ["APP_READER_PAGE": "0"], swipes: 0) }
+    func testFrontStudio() {
+        front("studio-fixed", ["APP_READER_STUDIO": "1", "APP_READER_PART": "role:MRS. C"], swipes: 0)
+        front("studio-before", ["APP_READER_STUDIO": "1", "APP_READER_PART": "role:MRS. C", "APP_OLD_TURN": "1"], swipes: 0)
+    }
+    /// The studio on a phone held sideways, its hairline below the title.
+    func testSidewaysStudio() {
+        for look in ["light", "dark"] {
+            XCUIDevice.shared.orientation = .landscapeLeft
+            let app = launch(["APP_READER": "gut-53388", "APP_READER_STUDIO": "1", "APP_READER_PART": "role:NORA", "APP_SCRATCH": "1",
+                              "APP_STUDIO_STUB": "1", "APP_DOOR_SECONDS": "900", "APP_APPEARANCE": look])
+            XCTAssertTrue(app.buttons["Close"].firstMatch.waitForExistence(timeout: 60), "the reader")
+            note(app, "sideways-studio-\(look)")
+            app.terminate()
+        }
+        XCUIDevice.shared.orientation = .portrait
+    }
 }
