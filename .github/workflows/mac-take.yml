@@ -73,7 +73,7 @@ jobs:
           set -o pipefail
           git checkout -q -f "$GITHUB_SHA"
           cp ops/store/StoreShotUITests.swift ../pr95/apple/UITests/
-          ( cd ../pr95; xcodegen generate -q
+          ( cd ../pr95; git checkout -q -- apple/App apple/macOS apple/Shared/StudioViews.swift; xcodegen generate -q
             xcodebuild build-for-testing -project EarDrama.xcodeproj -scheme EarDramaUITests \
               -destination 'generic/platform=iOS Simulator' -derivedDataPath build/frames CODE_SIGNING_ALLOWED=NO -quiet )
           for d in iphone ipad duo; do bash ops/store/record.sh "$d" shots/store2; done
