@@ -91,6 +91,11 @@ Subtitle options for the owner: "Hear old radio. Make new drama" (30); "Classic 
 
 ## Screenshot captions
 
+**1.3.30, 2026-12-28:** six frames changed, because the Record page did: `01-hear-and-make` on iPhone, iPhone large,
+Duo, iPad and Mac, and `04-play-and-record` on the Mac. Only each MAKE pane is new; the LISTEN panes, captions and
+layout are the 1.3.12 set's. The new panes were captured from 1.3.30 on GitHub's simulators and GitHub's Mac, not on
+the owner's devices, with the same scene ("His Luck"). They are in both versions sent to App Review that day.
+
 **1.3.12 set, 2026-12-22:** the live 1.0.133 compositions frame for frame (seven touch frames with Stations at 5,
 Mac five with the LISTEN/MAKE pairs, Apple TV five, header and search), recaptured on Debug 1.3.12: iPhone 12 and
 iPad Pro 12.9 light, this Mac (window only) and Ben Bedroom dark, muted, make-flow doors in APP_SCRATCH; composed by
