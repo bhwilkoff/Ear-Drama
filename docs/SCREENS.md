@@ -68,7 +68,7 @@ For: read a play, alone or aloud with a part
 | Hear the Cast | someone who wants to hear it before reading | have it read aloud to them | some visits | |
 | Record | someone ready to perform | perform it and keep the result | some visits | |
 | Contents, Search, and Text | someone looking for a place, or for larger words | go to a certain scene | some visits | |
-| Bookmark, marks, Read Together, and Print | someone working on the play with others or over days | go through it with other people in the room | rarely | |
+| Voices, bookmark, marks, and Print | someone working on the play over days | keep what they worked out, and take it along on paper | rarely | |
 
 ## Studio
 
@@ -76,7 +76,7 @@ Files: apple/Shared/StudioViews.swift, apple/Shared/ScriptReader.swift, apple/Sh
 From: Record > Read > Record
 For: perform one part of a play line by line, reading from the script the whole time
 
-The script and the controls are one screen. On a phone the controls are a bar under the page, or beside it when an iPhone is held sideways, and the rest is a sheet. From 860 points wide (an iPad on its side, an open iPhone Duo, a Mac, an Android tablet on its side, a wide web page) they are the column beside the page.
+The script and the controls are one screen. On a phone the controls are a bar under the page, or beside it when an iPhone is held sideways, and the rest is a sheet. From 860 points wide (an iPad or an open iPhone Duo on its side, a Mac, an Android tablet on its side, a wide web page) they are the column beside the page.
 
 | Element | Who | Came to | How often | Owner |
 | --- | --- | --- | --- | --- |

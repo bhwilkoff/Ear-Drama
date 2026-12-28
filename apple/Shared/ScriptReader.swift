@@ -874,7 +874,8 @@ private struct ReaderScreen: View {
         } else if let studio, place == .side {
             HStack(spacing: 0) {
                 reader
-                Divider().ignoresSafeArea(.container, edges: .vertical)
+                // From under the bar: the title is centered over the page and the dock, and a line up there runs through it.
+                Divider().ignoresSafeArea(.container, edges: .bottom)
                 ScrollView { StudioDock(model: studio, ground: .brandBackground).modifier(AvoidsFold()) }
                     .frame(width: ReaderMath.sideDockWidth)
                     .background(Color.brandBackground)

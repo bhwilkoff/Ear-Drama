@@ -152,6 +152,11 @@ final class StudioPaneUITests: DeviceTestCase {
             let field = app.textFields["sound-search"]
             XCTAssertTrue(field.waitForExistence(timeout: 10), "the board's search field, in the pane")
             XCTAssertLessThanOrEqual(field.frame.width, 340, "Search sounds stands across the script")
+            let heading = app.descendants(matching: .any).matching(identifier: "pane-heading").firstMatch
+            let chip = app.buttons["All"].firstMatch
+            XCTAssertTrue(heading.waitForExistence(timeout: 10) && chip.waitForExistence(timeout: 10), "the heading, and the first kind of sound")
+            // The heading's element is its whole row, so its words stand one inset (16 pt) inside it.
+            XCTAssertEqual(chip.frame.minX, heading.frame.minX + 16, accuracy: 1, "the first kind of sound is off the pane's column")
         }
     }
 
@@ -160,8 +165,8 @@ final class StudioPaneUITests: DeviceTestCase {
     // EXPECTS: docs/PLAYS-DESIGN.md "nothing is drawn over"
     // SEEN RED: apple/Shared/StudioViews.swift: `.scrollEdgeEffectHidden(strip != nil, for: .top)` -> `.scrollEdgeEffectHidden(false, for: .top)`
     func testThePanesHeadingCanBeRead() throws {
-        // The studio's heading has words at both ends, the part and the count, and one can be lost alone.
-        for (part, ends) in [("role:NORA", 2), ("sound", 1)] {
+        // Each heading has words at both ends, the part and the count, and one can be lost alone.
+        for (part, ends) in [("role:NORA", 2), ("sound", 2)] {
             for dark in [false, true] {
                 let app = try openPane(part, dark: dark)
                 let heading = app.descendants(matching: .any).matching(identifier: "pane-heading").firstMatch

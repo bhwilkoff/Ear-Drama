@@ -567,9 +567,7 @@ struct SoundBoardView: View {
                 // In the pane and the inspector the search field is the board's own, never the script's bar; it stands above
                 // Hide Sound Names, so the toggle stands on the names it hides.
                 if full, !hide { Section {
-                    TextField("Search sounds", text: $sound.query, prompt: fieldPrompt("Search sounds"))
-                        .pageField()
-                        .accessibilityIdentifier("sound-search")
+                    searchField
                 }
                 .listRowSeparator(.hidden) }
                 Section {
@@ -594,13 +592,52 @@ struct SoundBoardView: View {
         .accessibilityIdentifier("sound-board")
     }
 
+    /// The board fills this from the cue, so the prompt seldom shows: the magnifier says what the box is.
+    private var searchField: some View {
+        TextField("Search sounds", text: $sound.query, prompt: fieldPrompt("Search sounds"))
+            .padding(.leading, Spacing.s6)
+            .padding(.trailing, sound.query.isEmpty ? 0 : Spacing.s8)
+            .pageField()
+            .accessibilityIdentifier("sound-search")
+            .overlay(alignment: .leading) {
+                Image(systemName: "magnifyingglass").font(TypeRamp.body).foregroundStyle(Color.brandTextMuted)
+                    .padding(.leading, Spacing.s2)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            .overlay(alignment: .trailing) {
+                if !sound.query.isEmpty {
+                    Button { sound.query = "" } label: { Label("Clear", systemImage: "xmark.circle.fill").labelStyle(.iconOnly) }
+                        .buttonStyle(.borderless)
+                        .foregroundStyle(Color.brandTextMuted)
+                        .frame(minWidth: PageField.height, minHeight: PageField.height)
+                        .accessibilityIdentifier("sound-search-clear")
+                }
+            }
+    }
+
     // MARK: The slot
+
+    /// The pane has no title bar (PLAYS-DESIGN §2.9 rule 7a): this is its heading, as the studio's pane has.
+    private var paneHeading: some View {
+        let done = SoundBoard.summary(sound.script, sound.production)
+        return HStack(alignment: .firstTextBaseline) {
+            Text(verbatim: model.part.title).font(TypeRamp.sectionHeader).foregroundStyle(model.hue)
+                .accessibilityAddTraits(.isHeader)
+            Spacer()
+            Text(verbatim: "\(done.chosen + done.added) of \(sound.slots.count)").font(TypeRamp.tabular).foregroundStyle(Color.brandTextMuted)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("pane-heading")
+        .listRowSeparator(.hidden)
+    }
 
     @ViewBuilder private var slotSection: some View {
         if let slot = sound.current {
             let place = sound.place
             let speaker = sound.script.lines.first { $0.id == slot.line }?.role
             Section {
+                if full { paneHeading }
                 VStack(alignment: .leading, spacing: Spacing.s1) {
                     Text(verbatim: (slot.added ? "Added \u{00B7} \(sound.lineLabel(slot.line))" : "Cue \(place.at) of \(place.of)")
                         + (speaker.map { " \u{00B7} \($0)" } ?? ""))
@@ -612,7 +649,6 @@ struct SoundBoardView: View {
                     }
                 }
                 .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("pane-heading")
                 if slot.sounds.isEmpty {
                     Toggle("Leave Silent", isOn: Binding(get: { slot.silent }, set: { sound.leaveSilent($0) }))
                         .accessibilityIdentifier("sound-silent")
@@ -620,11 +656,11 @@ struct SoundBoardView: View {
             }
         } else {
             Section {
+                if full { paneHeading }
                 #if os(macOS)
                 Text("Right-click a line to add a sound.").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
                 #else
                 Text("Hold a line to add a sound.").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
-                    .accessibilityIdentifier("pane-heading")
                 #endif
             }
         }
@@ -636,7 +672,7 @@ struct SoundBoardView: View {
         if let slot = sound.current, !slot.sounds.isEmpty {
             Section("In This Cue") {
                 ForEach(slot.sounds, id: \.id) { x in
-                    InCueRow(sound: sound, cue: x, selected: (sound.selected ?? slot.sounds.first?.id) == x.id)
+                    InCueRow(sound: sound, cue: x, selected: (sound.selected ?? slot.sounds.first?.id) == x.id, full: full)
                 }
             }
         }
@@ -676,13 +712,16 @@ struct SoundBoardView: View {
                 }
             } else if !pack.cues.isEmpty {
                 Section {
+                    // In the pane the first chip stands on the column, and the strip scrolls out to the row's edges.
+                    let edge = full ? 0 : Spacing.s3
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: Spacing.s2) {
                             chip(nil, "All")
                             ForEach(pack.manifest?.categories ?? []) { c in chip(c.id, c.title) }
                         }
                     }
-                    .listRowInsets(EdgeInsets(top: Spacing.s1, leading: Spacing.s3, bottom: Spacing.s1, trailing: Spacing.s3))
+                    .contentMargins(.horizontal, full ? PanelRows.inset : 0, for: .scrollContent)
+                    .listRowInsets(EdgeInsets(top: Spacing.s1, leading: edge, bottom: Spacing.s1, trailing: edge))
                     let found = SoundBoard.search(pack.cues, sound.query, category: sound.category)
                     if found.isEmpty, !sound.query.isEmpty {
                         noMatch
@@ -811,6 +850,8 @@ private struct InCueRow: View {
     @Bindable var sound: SoundStudio
     let cue: SoundCue
     let selected: Bool
+    /// In the pane the settings keep the pane's one inset; in a card they stand under the sound's name.
+    var full = false
 
     var body: some View {
         let d = sound.describe(cue.src)
@@ -840,7 +881,7 @@ private struct InCueRow: View {
                     .frame(minWidth: 44, minHeight: 44)
                     .accessibilityIdentifier("sound-remove")
             }
-            if selected { SoundSettings(sound: sound, cue: cue) }
+            if selected { SoundSettings(sound: sound, cue: cue).padding(.leading, full ? 0 : 28) }
         }
         .buttonStyle(.borderless)
         #if os(iOS)
@@ -931,7 +972,6 @@ private struct SoundSettings: View {
             .disabled(sound.model.session.isBusy)
             .accessibilityIdentifier("sound-hear")
         }
-        .padding(.leading, 28)
     }
 
     private func fadePicker(_ title: String, value: Double, choices: [Double], set: @escaping @MainActor @Sendable (Double) -> Void) -> some View {

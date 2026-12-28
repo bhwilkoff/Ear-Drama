@@ -672,9 +672,10 @@ three modes) is unchanged in what the engine does; this section is where it happ
    the page's own ground, with one hairline between the two and **no cards**: spacing and hairlines part its sections, so
    there is no box edge for a word to be cut against. Every heading, word and control keeps one inset from both of the
    pane's edges: 16 on the web and Android, 24 on an iPad and the Duo, where the page margin is 24 (iOS-DESIGN §3.6a).
-   It has no title bar: it is headed by the part's name, in the part's hue, and its count. Where the toolbar stands
+   It has no title bar: it is headed by the part's name, in the part's hue, and its count; the sound board's pane by
+   **Sound** and how many cues have one. Its search field shows a magnifier and a clear button, since the cue fills it in. Where the toolbar stands
    across the top, the heading starts 16 under it; where the toolbar stands in the Duo's strip, the bar over the pane is
-   empty, and the heading takes it, on the line of the script's title; nothing is drawn over it, so the empty bar's
+   empty, and the heading takes it, level with the script's title and scene; nothing is drawn over it, so the empty bar's
    scroll edge effect is off there. The Mac's inspector is the system's own pane and
    keeps its look. While the pane stands, nothing is drawn in a
    bar under the script unless it is the transport: Hide My Lines is a toolbar button, and the page count is a folio,
