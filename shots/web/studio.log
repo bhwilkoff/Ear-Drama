@@ -1,0 +1,6 @@
+script gut-49295 (730 lines), part 'POLLY' (85 lines)
+ok   375 light 
+ok   1440 light 
+ok   375 dark 
+ok   1440 dark 
+PASS: 0 problems
