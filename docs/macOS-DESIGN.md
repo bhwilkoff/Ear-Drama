@@ -303,7 +303,7 @@ only here:
      (`.fileExporter`, the save panel, `{title}.m4a` proposed). File > **Save a Copy…** (Shift-Command-S) and
      File > **Share…** are enabled in a Recorded production's window.
   5. **A second ear drama** and **Sign Out**: iOS's sheet and dialog.
-- **§4.7b One window for recording (2026-12-20, I075; replaces the earlier "bring the production's window forward")**: a production's window holds the cast sheet at its left (an `HSplitView`, 280-380 pt) and, when a part is being recorded, the reader with the studio as its inspector (§4.7) at its right; no part open shows the part's lines. Record and Take Part on the cast sheet, Record in a reader window, and a Record door elsewhere (`StudioOpen.open` hands the part to the production's window through `AppStore.studioRequest`) all land there, so a Mac never shows a cast window, a reader window and a studio window at once. Done returns the window to the part's lines and keeps it open. Closing the window with a take on finishes the take and keeps it. A finished drama's read-along (§4.7a) still opens the Studio window: it records nothing. **Recording > Run-Up** (Shift-Command-R) is in the menu with Record, Keep and Record Again.
+- **§4.7b One window for recording (2026-12-20, I075; replaces the earlier "bring the production's window forward")**: a production's window holds the cast sheet at its left (an `HSplitView`, 280-380 pt) and, when a part is being recorded, the reader with the studio as its inspector (§4.7) at its right; no part open shows the part's lines. Record and Take Part on the cast sheet, Record in a reader window, and a Record door elsewhere (`StudioOpen.open` hands the part to the production's window through `AppStore.studioRequest`) all land there, so a Mac never shows a cast window, a reader window and a studio window at once. While the studio is open the reader has no Contents column, as on iPhone and iPad (2026-12-28: cast sheet, contents, page and inspector left the page no width at the default 1360 pt, and the app quit). Done returns the window to the part's lines and keeps it open. Closing the window with a take on finishes the take and keeps it. A finished drama's read-along (§4.7a) still opens the Studio window: it records nothing. **Recording > Run-Up** (Shift-Command-R) is in the menu with Record, Keep and Record Again.
 - **§4.7a Read along** (PLAYS-DESIGN §2.11, rewritten 2026-11-23; iOS-DESIGN §4.15a is the same view and
   model): the production window's Read along is the reader reading along at once; the word heard is marked in
   the speaker's hue and the pages turn themselves; the transport is the reader's bottom bar with words (the
@@ -333,7 +333,7 @@ only here:
     setting.
   - The position is a line id per script in `UserDefaults`, kept through
     window resizes and text size changes (re-paginate, return to the line).
-  - The studio (S3) becomes the window's `.inspector`; the reader is the same.
+  - The studio (S3) becomes the window's `.inspector`; the reader is the same, less its Contents column (§4.7b).
     Specified 2026-11-14 (PLAYS-DESIGN §2.9; port spec
     `docs/research/design/R2-studio-port-brief.md`): a production's part opens
     the reader window with the studio attached; the **inspector** (`.inspector`,

@@ -812,7 +812,9 @@ private struct ReaderScreen: View {
     var body: some View {
         #if os(macOS)
         Group {
-            if model.room != nil {
+            // No contents column beside the studio, as on iPhone and iPad: with the cast sheet and the inspector it left the
+            // page no width, AppKit never finished the layout, and the app quit as a part opened (macOS-DESIGN §4.7b).
+            if model.room != nil || studio != nil {
                 reader
             } else {
                 NavigationSplitView {
