@@ -57,7 +57,7 @@ For: correct the words of one line
 
 ## Reader
 
-Files: apple/Shared/ScriptReader.swift, apple/Shared/ReaderMarks.swift, apple/Shared/ReadRoomReader.swift
+Files: apple/Shared/ScriptReader.swift, apple/Shared/ReaderMarks.swift, apple/Shared/ReadRoomReader.swift, android/app/src/main/java/com/example/appname/ui/screens/ReaderScreen.kt, js/read-ui.js
 From: Record > Read
 For: read a play, alone or aloud with a part
 
@@ -102,7 +102,7 @@ For: write a note on the words picked in a script
 
 ## Sound board
 
-Files: apple/Shared/SoundStudioViews.swift, apple/Shared/StudioViews.swift
+Files: apple/Shared/SoundStudioViews.swift, apple/Shared/StudioViews.swift, android/app/src/main/java/com/example/appname/ui/screens/SoundBoard.kt, js/sound-studio.js, css/styles.css
 From: Record > an item > Sound
 For: give each sound cue in the script a sound
 
