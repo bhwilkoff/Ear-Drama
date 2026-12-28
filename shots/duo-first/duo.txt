@@ -1,0 +1,14 @@
+Test Case '-[EarDramaUITests.PagerProbeUITests testDuoFirstPage]' started.
+[pager] duo-studio-before-0-opened: window (669.0, 951.0) page ["1 of 10"]
+[pager] duo-studio-before-1-turned: window (951.0, 669.0) page ["1 of 17"]
+[pager] duo-studio-before-2-turned: window (669.0, 951.0) page ["1 of 10"]
+[pager] duo-studio-fixed-0-opened: window (669.0, 951.0) page ["2 of 10"]
+[pager] duo-studio-fixed-1-turned: window (951.0, 669.0) page ["2 of 17"]
+[pager] duo-studio-fixed-2-turned: window (669.0, 951.0) page ["2 of 10"]
+[pager] duo-reader-before-0-opened: window (669.0, 951.0) page ["1 of 9"]
+[pager] duo-reader-before-1-turned: window (951.0, 669.0) page ["1–2 of 21"]
+[pager] duo-reader-before-2-turned: window (669.0, 951.0) page ["1 of 9"]
+[pager] duo-reader-fixed-0-opened: window (669.0, 951.0) page ["2 of 9"]
+[pager] duo-reader-fixed-1-turned: window (951.0, 669.0) page ["1–2 of 21"]
+[pager] duo-reader-fixed-2-turned: window (669.0, 951.0) page ["2 of 9"]
+Test Case '-[EarDramaUITests.PagerProbeUITests testDuoFirstPage]' passed (165.621 seconds).

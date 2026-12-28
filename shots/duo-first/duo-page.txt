@@ -1,0 +1,96 @@
+16:32:02.937n) [lay] relayout keep nil area (669.0, 782.3333333333334) base 17.0 position 0 spread -1 from ["$s8EarDrama11ReaderModelC11areaChangedyySo6CGSizeVF", "$s8EarDrama12ReaderScreen33_1FE85EAD0851BEA77246EDEE488EED46LLV9pagerCoreQrvgySo6CGSizeVcfU2_", "$s7SwiftUI11_ViewInputsVAcA01_C7OutputsVIegnr_AESgIgngr_A2cEIegnr_AFIegngr_TR", "$s7SwiftUI20GeometryActionBinderV11updateValueyyFyycfU0_TA"]
+16:32:04.965n) [lay] relayout keep nil area (669.0, 664.3333333333334) base 17.0 position 0 spread -1 from ["$s8EarDrama11ReaderModelC11areaChangedyySo6CGSizeVF", "$s8EarDrama12ReaderScreen33_1FE85EAD0851BEA77246EDEE488EED46LLV9pagerCoreQrvgySo6CGSizeVcfU2_", "$s7SwiftUI11_ViewInputsVAcA01_C7OutputsVIegnr_AESgIgngr_A2cEIegnr_AFIegngr_TR", "$s7SwiftUI20GeometryActionBinderV11updateValueyyFyycfU0_TA"]
+16:32:05.036n) [lay] relayout keep nil area (669.0, 716.3333333333334) base 17.0 position 0 spread -1 from ["$s8EarDrama11ReaderModelC11areaChangedyySo6CGSizeVF", "$s8EarDrama12ReaderScreen33_1FE85EAD0851BEA77246EDEE488EED46LLV9pagerCoreQrvgySo6CGSizeVcfU2_", "$s7SwiftUI11_ViewInputsVAcA01_C7OutputsVIegnr_AESgIgngr_A2cEIegnr_AFIegngr_TR", "$s7SwiftUI20GeometryActionBinderV11updateValueyyFyycfU0_TA"]
+16:32:05.162n) [lay] spread -1 -> 0 landing true position 0
+16:32:05.638n) [lay] spread -1 -> 0 landing true position 0
+16:32:13.429n) [lay] relayout keep nil area (951.0, 434.3333333333333) base 17.0 position 0 spread 0 from ["$s8EarDrama11ReaderModelC11areaChangedyySo6CGSizeVF", "$s8EarDrama12ReaderScreen33_1FE85EAD0851BEA77246EDEE488EED46LLV9pagerCoreQrvgySo6CGSizeVcfU2_", "$s7SwiftUI11_ViewInputsVAcA01_C7OutputsVIegnr_AESgIgngr_A2cEIegnr_AFIegngr_TR", "$s7SwiftUI20GeometryActionBinderV11updateValueyyFyycfU0_TA"]
+16:32:13.430n) [page] now 0 x 0.0 w 669.0
+16:32:13.444n) [page] now 0 x 0.0 w 951.0
+16:32:14.038n) [lay] relayout keep nil area (590.6666666666666, 530.6666666666666) base 17.0 position 0 spread 0 from ["$s8EarDrama11ReaderModelC11areaChangedyySo6CGSizeVF", "$s8EarDrama12ReaderScreen33_1FE85EAD0851BEA77246EDEE488EED46LLV9pagerCoreQrvgySo6CGSizeVcfU2_", "$s7SwiftUI11_ViewInputsVAcA01_C7OutputsVIegnr_AESgIgngr_A2cEIegnr_AFIegngr_TR", "$s7SwiftUI20GeometryActionBinderV11updateValueyyFyycfU0_TA"]
+16:32:14.039n) [page] now 0 x 0.0 w 951.0
+16:32:14.441n) [page] now 0 x 0.0 w 590.6666666666666
+16:32:14.915n) [lay] relayout keep nil area (506.66666666666663, 530.6666666666666) base 17.0 position 0 spread 0 from ["$s8EarDrama11ReaderModelC11areaChangedyySo6CGSizeVF", "$s8EarDrama12ReaderScreen33_1FE85EAD0851BEA77246EDEE488EED46LLV9pagerCoreQrvgySo6CGSizeVcfU2_", "$s7SwiftUI11_ViewInputsVAcA01_C7OutputsVIegnr_AESgIgngr_A2cEIegnr_AFIegngr_TR", "$s7SwiftUI20GeometryActionBinderV11updateValueyyFyycfU0_TA"]
+16:32:15.409n) [page] now 0 x 0.0 w 506.66666666666663
+16:32:15.978n) [page] now 0 x 0.0 w 506.66666666666663
+16:32:20.718n) [lay] relayout keep nil area (224.66666666666663, 812.6666666666666) base 17.0 position 0 spread 0 from ["$s8EarDrama11ReaderModelC11areaChangedyySo6CGSizeVF", "$s8EarDrama12ReaderScreen33_1FE85EAD0851BEA77246EDEE488EED46LLV9pagerCoreQrvgySo6CGSizeVcfU2_", "$s7SwiftUI11_ViewInputsVAcA01_C7OutputsVIegnr_AESgIgngr_A2cEIegnr_AFIegngr_TR", "$s7SwiftUI20GeometryActionBinderV11updateValueyyFyycfU0_TA"]
+16:32:20.718n) [page] now 0 x 0.0 w 506.66666666666663
+16:32:20.722n) [page] now 0 x 0.0 w 224.66666666666666
+16:32:21.281n) [lay] relayout keep nil area (585.0, 716.3333333333334) base 17.0 position 0 spread 0 from ["$s8EarDrama11ReaderModelC11areaChangedyySo6CGSizeVF", "$s8EarDrama12ReaderScreen33_1FE85EAD0851BEA77246EDEE488EED46LLV9pagerCoreQrvgySo6CGSizeVcfU2_", "$s7SwiftUI11_ViewInputsVAcA01_C7OutputsVIegnr_AESgIgngr_A2cEIegnr_AFIegngr_TR", "$s7SwiftUI20GeometryActionBinderV11updateValueyyFyycfU0_TA"]
+16:32:21.282n) [page] now 0 x 0.0 w 585.0
+16:32:21.966n) [lay] relayout keep nil area (669.0, 716.3333333333334) base 17.0 position 0 spread 0 from ["$s8EarDrama11ReaderModelC11areaChangedyySo6CGSizeVF", "$s8EarDrama12ReaderScreen33_1FE85EAD0851BEA77246EDEE488EED46LLV9pagerCoreQrvgySo6CGSizeVcfU2_", "$s7SwiftUI11_ViewInputsVAcA01_C7OutputsVIegnr_AESgIgngr_A2cEIegnr_AFIegngr_TR", "$s7SwiftUI20GeometryActionBinderV11updateValueyyFyycfU0_TA"]
+16:32:22.202n) [page] now 0 x 0.0 w 669.0
+16:32:39.635n) [lay] relayout keep nil area (669.0, 782.3333333333334) base 17.0 position 0 spread -1 from ["$s8EarDrama11ReaderModelC11areaChangedyySo6CGSizeVF", "$s8EarDrama12ReaderScreen33_1FE85EAD0851BEA77246EDEE488EED46LLV9pagerCoreQrvgySo6CGSizeVcfU2_", "$s7SwiftUI11_ViewInputsVAcA01_C7OutputsVIegnr_AESgIgngr_A2cEIegnr_AFIegngr_TR", "$s7SwiftUI20GeometryActionBinderV11updateValueyyFyycfU0_TA"]
+16:32:40.491n) [lay] spread -1 -> 0 landing true position 0
+16:32:40.610n) [lay] relayout keep nil area (669.0000000000001, 782.3333333333334) base 17.0 position 0 spread 0 from ["$s8EarDrama11ReaderModelC11areaChangedyySo6CGSizeVF", "$s8EarDrama12ReaderScreen33_1FE85EAD0851BEA77246EDEE488EED46LLV9pagerCoreQrvgySo6CGSizeVcfU2_", "$s7SwiftUI11_ViewInputsVAcA01_C7OutputsVIegnr_AESgIgngr_A2cEIegnr_AFIegngr_TR", "$s7SwiftUI20GeometryActionBinderV11updateValueyyFyycfU0_TA"]
+16:32:41.076n) [page] now 0 x 0.0 w 669.0
+16:32:41.209n) [lay] relayout keep nil area (669.0, 716.3333333333334) base 17.0 position 0 spread -1 from ["$s8EarDrama11ReaderModelC11areaChangedyySo6CGSizeVF", "$s8EarDrama12ReaderScreen33_1FE85EAD0851BEA77246EDEE488EED46LLV9pagerCoreQrvgySo6CGSizeVcfU2_", "$s7SwiftUI11_ViewInputsVAcA01_C7OutputsVIegnr_AESgIgngr_A2cEIegnr_AFIegngr_TR", "$s7SwiftUI20GeometryActionBinderV11updateValueyyFyycfU0_TA"]
+16:32:41.676n) [lay] spread -1 -> 1 landing true position 0
+16:32:41.768n) [page] now 1 x 0.0 w 669.0
+16:32:51.911n) [lay] relayout keep nil area (951.0, 434.3333333333333) base 17.0 position 0 spread 1 from ["$s8EarDrama11ReaderModelC11areaChangedyySo6CGSizeVF", "$s8EarDrama12ReaderScreen33_1FE85EAD0851BEA77246EDEE488EED46LLV9pagerCoreQrvgySo6CGSizeVcfU2_", "$s7SwiftUI11_ViewInputsVAcA01_C7OutputsVIegnr_AESgIgngr_A2cEIegnr_AFIegngr_TR", "$s7SwiftUI20GeometryActionBinderV11updateValueyyFyycfU0_TA"]
+16:32:51.912n) [page] now 1 x 0.0 w 669.0
+16:32:51.935n) [page] now 1 x 282.0 w 951.0
+16:32:51.936n) [page] now 1 x 0.0 w 951.0
+16:32:52.237n) [lay] relayout keep nil area (590.6666666666666, 530.6666666666666) base 17.0 position 0 spread 1 from ["$s8EarDrama11ReaderModelC11areaChangedyySo6CGSizeVF", "$s8EarDrama12ReaderScreen33_1FE85EAD0851BEA77246EDEE488EED46LLV9pagerCoreQrvgySo6CGSizeVcfU2_", "$s7SwiftUI11_ViewInputsVAcA01_C7OutputsVIegnr_AESgIgngr_A2cEIegnr_AFIegngr_TR", "$s7SwiftUI20GeometryActionBinderV11updateValueyyFyycfU0_TA"]
+16:32:52.238n) [page] now 1 x 951.0 w 951.0
+16:32:52.239n) [page] now 1 x 0.0 w 951.0
+16:32:52.468n) [page] now 1 x -360.33333333333326 w 590.6666666666667
+16:32:52.468n) [page] now 1 x 1.1368683772161603e-13 w 590.6666666666667
+16:32:53.029n) [lay] relayout keep nil area (506.66666666666663, 530.6666666666666) base 17.0 position 0 spread 1 from ["$s8EarDrama11ReaderModelC11areaChangedyySo6CGSizeVF", "$s8EarDrama12ReaderScreen33_1FE85EAD0851BEA77246EDEE488EED46LLV9pagerCoreQrvgySo6CGSizeVcfU2_", "$s7SwiftUI11_ViewInputsVAcA01_C7OutputsVIegnr_AESgIgngr_A2cEIegnr_AFIegngr_TR", "$s7SwiftUI20GeometryActionBinderV11updateValueyyFyycfU0_TA"]
+16:32:53.450n) [page] now 1 x -83.99999999999994 w 506.6666666666666
+16:32:53.450n) [page] now 1 x 1.7053025658242404e-13 w 506.6666666666666
+16:32:53.456n) [page] now 1 x 0.0 w 506.6666666666666
+16:32:53.884n) [page] now 1 x 0.0 w 506.6666666666666
+16:32:58.500n) [lay] relayout keep nil area (224.66666666666663, 812.6666666666666) base 17.0 position 0 spread 1 from ["$s8EarDrama11ReaderModelC11areaChangedyySo6CGSizeVF", "$s8EarDrama12ReaderScreen33_1FE85EAD0851BEA77246EDEE488EED46LLV9pagerCoreQrvgySo6CGSizeVcfU2_", "$s7SwiftUI11_ViewInputsVAcA01_C7OutputsVIegnr_AESgIgngr_A2cEIegnr_AFIegngr_TR", "$s7SwiftUI20GeometryActionBinderV11updateValueyyFyycfU0_TA"]
+16:32:58.500n) [page] now 1 x 0.0 w 506.6666666666666
+16:32:58.501n) [page] now 1 x 5.684341886080802e-14 w 506.6666666666666
+16:32:58.506n) [page] now 1 x -282.0 w 224.66666666666669
+16:32:58.507n) [page] now 1 x 5.684341886080802e-14 w 224.66666666666669
+16:32:58.518n) [page] now 1 x 2.842170943040401e-14 w 224.66666666666669
+16:32:58.885n) [lay] relayout keep nil area (585.0, 716.3333333333334) base 17.0 position 0 spread 1 from ["$s8EarDrama11ReaderModelC11areaChangedyySo6CGSizeVF", "$s8EarDrama12ReaderScreen33_1FE85EAD0851BEA77246EDEE488EED46LLV9pagerCoreQrvgySo6CGSizeVcfU2_", "$s7SwiftUI11_ViewInputsVAcA01_C7OutputsVIegnr_AESgIgngr_A2cEIegnr_AFIegngr_TR", "$s7SwiftUI20GeometryActionBinderV11updateValueyyFyycfU0_TA"]
+16:32:58.886n) [page] now 1 x 585.0 w 585.0
+16:32:58.886n) [page] now 1 x 0.0 w 585.0
+16:32:59.347n) [lay] relayout keep nil area (669.0, 716.3333333333334) base 17.0 position 0 spread 1 from ["$s8EarDrama11ReaderModelC11areaChangedyySo6CGSizeVF", "$s8EarDrama12ReaderScreen33_1FE85EAD0851BEA77246EDEE488EED46LLV9pagerCoreQrvgySo6CGSizeVcfU2_", "$s7SwiftUI11_ViewInputsVAcA01_C7OutputsVIegnr_AESgIgngr_A2cEIegnr_AFIegngr_TR", "$s7SwiftUI20GeometryActionBinderV11updateValueyyFyycfU0_TA"]
+16:32:59.603n) [page] now 1 x 84.0 w 669.0
+16:32:59.603n) [page] now 1 x 0.0 w 669.0
+16:33:16.832n) [lay] relayout keep nil area (669.0, 782.3333333333334) base 17.0 position 0 spread -1 from ["$s8EarDrama11ReaderModelC11areaChangedyySo6CGSizeVF", "$s8EarDrama12ReaderScreen33_1FE85EAD0851BEA77246EDEE488EED46LLV9pagerCoreQrvgySo6CGSizeVcfU2_", "$s7SwiftUI11_ViewInputsVAcA01_C7OutputsVIegnr_AESgIgngr_A2cEIegnr_AFIegngr_TR", "$s7SwiftUI20GeometryActionBinderV11updateValueyyFyycfU0_TA"]
+16:33:17.631n) [lay] spread -1 -> 1 landing false position 0
+16:33:17.666n) [lay] relayout keep nil area (669.0000000000001, 782.3333333333334) base 17.0 position 0 spread 1 from ["$s8EarDrama11ReaderModelC11areaChangedyySo6CGSizeVF", "$s8EarDrama12ReaderScreen33_1FE85EAD0851BEA77246EDEE488EED46LLV9pagerCoreQrvgySo6CGSizeVcfU2_", "$s7SwiftUI11_ViewInputsVAcA01_C7OutputsVIegnr_AESgIgngr_A2cEIegnr_AFIegngr_TR", "$s7SwiftUI20GeometryActionBinderV11updateValueyyFyycfU0_TA"]
+16:33:17.724n) [page] now 1 x 0.0 w 669.0
+16:33:18.200n) [lay] spread 1 -> 0 landing true position 0
+16:33:18.246n) [page] now 0 x 0.0 w 669.0
+16:33:28.940n) [lay] relayout keep nil area (951.0000000000001, 500.3333333333333) base 17.0 position 0 spread 0 from ["$s8EarDrama11ReaderModelC11areaChangedyySo6CGSizeVF", "$s8EarDrama12ReaderScreen33_1FE85EAD0851BEA77246EDEE488EED46LLV9pagerCoreQrvgySo6CGSizeVcfU2_", "$s7SwiftUI11_ViewInputsVAcA01_C7OutputsVIegnr_AESgIgngr_A2cEIegnr_AFIegngr_TR", "$s7SwiftUI20GeometryActionBinderV11updateValueyyFyycfU0_TA"]
+16:33:28.941n) [page] now 0 x 0.0 w 669.0
+16:33:28.946n) [page] now 0 x 0.0 w 951.0
+16:33:29.303n) [lay] relayout keep nil area (867.0000000000001, 500.3333333333333) base 17.0 position 0 spread 0 from ["$s8EarDrama11ReaderModelC11areaChangedyySo6CGSizeVF", "$s8EarDrama12ReaderScreen33_1FE85EAD0851BEA77246EDEE488EED46LLV9pagerCoreQrvgySo6CGSizeVcfU2_", "$s7SwiftUI11_ViewInputsVAcA01_C7OutputsVIegnr_AESgIgngr_A2cEIegnr_AFIegngr_TR", "$s7SwiftUI20GeometryActionBinderV11updateValueyyFyycfU0_TA"]
+16:33:29.692n) [page] now 0 x 0.0 w 867.0000000000001
+16:33:30.197n) [page] now 0 x 0.0 w 867.0000000000001
+16:33:34.588n) [lay] relayout keep nil area (585.0, 740.6666666666666) base 17.0 position 0 spread 0 from ["$s8EarDrama11ReaderModelC11areaChangedyySo6CGSizeVF", "$s8EarDrama12ReaderScreen33_1FE85EAD0851BEA77246EDEE488EED46LLV9pagerCoreQrvgySo6CGSizeVcfU2_", "$s7SwiftUI11_ViewInputsVAcA01_C7OutputsVIegnr_AESgIgngr_A2cEIegnr_AFIegngr_TR", "$s7SwiftUI20GeometryActionBinderV11updateValueyyFyycfU0_TA"]
+16:33:34.589n) [page] now 0 x 0.0 w 867.0000000000001
+16:33:34.594n) [page] now 0 x 0.0 w 585.0
+16:33:35.045n) [lay] relayout keep nil area (669.0000000000001, 782.3333333333334) base 17.0 position 0 spread 0 from ["$s8EarDrama11ReaderModelC11areaChangedyySo6CGSizeVF", "$s8EarDrama12ReaderScreen33_1FE85EAD0851BEA77246EDEE488EED46LLV9pagerCoreQrvgySo6CGSizeVcfU2_", "$s7SwiftUI11_ViewInputsVAcA01_C7OutputsVIegnr_AESgIgngr_A2cEIegnr_AFIegngr_TR", "$s7SwiftUI20GeometryActionBinderV11updateValueyyFyycfU0_TA"]
+16:33:35.045n) [page] now 0 x 0.0 w 585.0
+16:33:35.168n) [page] now 0 x 0.0 w 669.0
+16:33:59.776n) [lay] relayout keep nil area (669.0, 782.3333333333334) base 17.0 position 0 spread -1 from ["$s8EarDrama11ReaderModelC11areaChangedyySo6CGSizeVF", "$s8EarDrama12ReaderScreen33_1FE85EAD0851BEA77246EDEE488EED46LLV9pagerCoreQrvgySo6CGSizeVcfU2_", "$s7SwiftUI11_ViewInputsVAcA01_C7OutputsVIegnr_AESgIgngr_A2cEIegnr_AFIegngr_TR", "$s7SwiftUI20GeometryActionBinderV11updateValueyyFyycfU0_TA"]
+16:34:00.520n) [lay] spread -1 -> 1 landing false position 0
+16:34:00.579n) [lay] relayout keep nil area (669.0000000000001, 782.3333333333334) base 17.0 position 0 spread 1 from ["$s8EarDrama11ReaderModelC11areaChangedyySo6CGSizeVF", "$s8EarDrama12ReaderScreen33_1FE85EAD0851BEA77246EDEE488EED46LLV9pagerCoreQrvgySo6CGSizeVcfU2_", "$s7SwiftUI11_ViewInputsVAcA01_C7OutputsVIegnr_AESgIgngr_A2cEIegnr_AFIegngr_TR", "$s7SwiftUI20GeometryActionBinderV11updateValueyyFyycfU0_TA"]
+16:34:00.647n) [page] now 1 x 0.0 w 669.0
+16:34:09.984n) [lay] relayout keep nil area (951.0000000000001, 500.3333333333333) base 17.0 position 0 spread 1 from ["$s8EarDrama11ReaderModelC11areaChangedyySo6CGSizeVF", "$s8EarDrama12ReaderScreen33_1FE85EAD0851BEA77246EDEE488EED46LLV9pagerCoreQrvgySo6CGSizeVcfU2_", "$s7SwiftUI11_ViewInputsVAcA01_C7OutputsVIegnr_AESgIgngr_A2cEIegnr_AFIegngr_TR", "$s7SwiftUI20GeometryActionBinderV11updateValueyyFyycfU0_TA"]
+16:34:09.984n) [page] now 1 x 0.0 w 669.0
+16:34:09.990n) [page] now 1 x 282.0 w 951.0
+16:34:09.990n) [page] now 1 x 0.0 w 951.0
+16:34:10.413n) [lay] relayout keep nil area (867.0000000000001, 500.3333333333333) base 17.0 position 0 spread 1 from ["$s8EarDrama11ReaderModelC11areaChangedyySo6CGSizeVF", "$s8EarDrama12ReaderScreen33_1FE85EAD0851BEA77246EDEE488EED46LLV9pagerCoreQrvgySo6CGSizeVcfU2_", "$s7SwiftUI11_ViewInputsVAcA01_C7OutputsVIegnr_AESgIgngr_A2cEIegnr_AFIegngr_TR", "$s7SwiftUI20GeometryActionBinderV11updateValueyyFyycfU0_TA"]
+16:34:10.967n) [page] now 1 x -83.99999999999977 w 867.0000000000002
+16:34:10.967n) [page] now 1 x 1.1368683772161603e-13 w 867.0000000000002
+16:34:10.976n) [page] now 1 x 2.2737367544323206e-13 w 867.0000000000002
+16:34:11.375n) [page] now 1 x 2.2737367544323206e-13 w 867.0000000000002
+16:34:11.375n) [lay] spread 1 -> 0 landing true position 0
+16:34:11.430n) [page] now 0 x 0.0 w 867.0000000000001
+16:34:14.014n) [lay] relayout keep nil area (585.0, 740.6666666666666) base 17.0 position 0 spread 0 from ["$s8EarDrama11ReaderModelC11areaChangedyySo6CGSizeVF", "$s8EarDrama12ReaderScreen33_1FE85EAD0851BEA77246EDEE488EED46LLV9pagerCoreQrvgySo6CGSizeVcfU2_", "$s7SwiftUI11_ViewInputsVAcA01_C7OutputsVIegnr_AESgIgngr_A2cEIegnr_AFIegngr_TR", "$s7SwiftUI20GeometryActionBinderV11updateValueyyFyycfU0_TA"]
+16:34:14.014n) [page] now 0 x 0.0 w 867.0000000000001
+16:34:14.024n) [page] now 0 x 0.0 w 585.0
+16:34:14.428n) [lay] relayout keep nil area (669.0000000000001, 782.3333333333334) base 17.0 position 0 spread 0 from ["$s8EarDrama11ReaderModelC11areaChangedyySo6CGSizeVF", "$s8EarDrama12ReaderScreen33_1FE85EAD0851BEA77246EDEE488EED46LLV9pagerCoreQrvgySo6CGSizeVcfU2_", "$s7SwiftUI11_ViewInputsVAcA01_C7OutputsVIegnr_AESgIgngr_A2cEIegnr_AFIegngr_TR", "$s7SwiftUI20GeometryActionBinderV11updateValueyyFyycfU0_TA"]
+16:34:14.429n) [page] now 0 x 0.0 w 585.0
+16:34:14.539n) [page] now 0 x 0.0 w 669.0
+16:34:14.909n) [lay] spread 0 -> 1 landing true position 0
+16:34:14.936n) [page] now 1 x 0.0 w 669.0
+16:34:25.441g run noninteractively, parent: 20272 (launchd_sim), args: 'log' 'show' '--last' '25m' '--style' 'compact' '--predicate' 'eventMessage CONTAINS "[page]" OR eventMessage CONTAINS "[lay]"'

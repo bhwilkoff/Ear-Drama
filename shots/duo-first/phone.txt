@@ -1,0 +1,14 @@
+Test Case '-[EarDramaUITests.PagerProbeUITests testLongSpeech]' started.
+[pager] speech-still-1: window (844.0, 390.0) page ["9 of 37"]
+[pager] speech-still-2: window (844.0, 390.0) page ["9 of 37"]
+[pager] speech-still-3: window (844.0, 390.0) page ["9 of 37"]
+[pager] speech-still-4: window (844.0, 390.0) page ["9 of 37"]
+[pager] speech-still-5: window (844.0, 390.0) page ["9 of 37"]
+[pager] speech-still-6: window (844.0, 390.0) page ["9 of 37"]
+[pager] speech-swiped-1: window (844.0, 390.0) page ["8 of 37"]
+[pager] speech-swiped-2: window (844.0, 390.0) page ["9 of 37"]
+[pager] speech-swiped-3: window (844.0, 390.0) page ["6 of 37"]
+[pager] speech-swiped-4: window (844.0, 390.0) page ["7 of 37"]
+[pager] speech-swiped-5: window (844.0, 390.0) page ["8 of 37"]
+[pager] speech-swiped-6: window (844.0, 390.0) page ["9 of 37"]
+Test Case '-[EarDramaUITests.PagerProbeUITests testLongSpeech]' passed (113.069 seconds).
