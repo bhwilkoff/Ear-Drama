@@ -18,34 +18,44 @@ concurrency:
 
 jobs:
   frames:
-    strategy:
-      fail-fast: false
-      matrix:
-        device: [iphone, ipad, duo, mac]
+    # One Mac for every device: GitHub handed out none of four (December 28, 2026).
     runs-on: xcode-27
-    timeout-minutes: 90
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v5
       - uses: bhwilkoff/UniversalAppTemplate/.github/actions/select-xcode@main
-      - name: Build
+      - name: Build for the simulators
         run: |
           set -o pipefail
           command -v xcodegen >/dev/null || brew install xcodegen
           xcodegen generate
-          if [ "${{ matrix.device }}" = mac ]; then
-            xcodebuild -list -project EarDrama.xcodeproj | sed -n '/Schemes/,$p'
-            xcodebuild build -project EarDrama.xcodeproj -scheme EarDrama -configuration Debug \
-              -destination 'generic/platform=macOS' -derivedDataPath build/frames CODE_SIGNING_ALLOWED=NO -quiet
-          else
-            xcodebuild build-for-testing -project EarDrama.xcodeproj -scheme EarDramaUITests \
-              -destination 'generic/platform=iOS Simulator' -derivedDataPath build/frames CODE_SIGNING_ALLOWED=NO -quiet
-          fi
+          xcodebuild build-for-testing -project EarDrama.xcodeproj -scheme EarDramaUITests \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/frames CODE_SIGNING_ALLOWED=NO -quiet
       - name: Get the iOS 27.3 runtime
-        if: matrix.device == 'duo'
         timeout-minutes: 30
         run: xcrun simctl list runtimes | grep -q 'iOS 27.3' || xcodebuild -downloadPlatform iOS
-      - name: Capture
-        run: bash ops/frames95/capture-apple.sh "${{ matrix.device }}" "shots/${{ matrix.device }}"
-      - name: Commit the pictures to this branch
+      - name: Capture duo
         if: ${{ !cancelled() }}
-        run: bash ops/frames95/keep.sh "shots/${{ matrix.device }}"
+        run: |
+          cp -R ops/frames95 "$RUNNER_TEMP/tools-duo"
+          bash "$RUNNER_TEMP/tools-duo/capture-apple.sh" duo shots/duo
+          bash "$RUNNER_TEMP/tools-duo/keep.sh" shots/duo
+      - name: Capture iphone
+        if: ${{ !cancelled() }}
+        run: |
+          cp -R ops/frames95 "$RUNNER_TEMP/tools-iphone"
+          bash "$RUNNER_TEMP/tools-iphone/capture-apple.sh" iphone shots/iphone
+          bash "$RUNNER_TEMP/tools-iphone/keep.sh" shots/iphone
+      - name: Capture ipad
+        if: ${{ !cancelled() }}
+        run: |
+          cp -R ops/frames95 "$RUNNER_TEMP/tools-ipad"
+          bash "$RUNNER_TEMP/tools-ipad/capture-apple.sh" ipad shots/ipad
+          bash "$RUNNER_TEMP/tools-ipad/keep.sh" shots/ipad
+      - name: Capture mac
+        if: ${{ !cancelled() }}
+        run: |
+          xcodebuild build -project EarDrama.xcodeproj -scheme EarDrama -configuration Debug \
+            -destination 'generic/platform=macOS' -derivedDataPath build/frames CODE_SIGNING_ALLOWED=NO -quiet
+          bash ops/frames95/capture-apple.sh mac shots/mac
+          bash ops/frames95/keep.sh shots/mac
