@@ -27,6 +27,7 @@ for test in json.load(open(os.path.join(src, 'manifest.json'))):
 P
   xcrun simctl shutdown "$id"
 }
+run ipad "iPad Pro 11-inch" "^iOS" testSidewaysScreens
 run phone "iPhone 16e" "^iOS" testFrontReader testFrontTitle testFrontStudio testSidewaysStudio testNow testPad testAligned
 xcrun simctl list runtimes | grep -q 'iOS 27.3' && run duo "iPhone Duo" "^iOS 27.3" testFrontReader testFrontTitle testFrontStudio
 ls -la "$out" "$out"/*

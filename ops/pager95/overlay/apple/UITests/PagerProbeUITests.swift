@@ -81,4 +81,34 @@ final class PagerProbeUITests: DeviceTestCase {
         }
         XCUIDevice.shared.orientation = .portrait
     }
+
+    /// An iPad on its side: simctl cannot turn one, so the review's sideways pictures come from here.
+    func testSidewaysScreens() {
+        let play = ["APP_READER": "gut-53388"], nora = ["APP_READER": "gut-53388", "APP_READER_PART": "role:NORA"]
+        let studio = nora.merging(["APP_READER_STUDIO": "1"]) { $1 }
+        let sound = ["APP_READER": "gut-67583", "APP_READER_PART": "sound", "APP_READER_STUDIO": "1", "APP_SOUND_DEMO": "1"]
+        let screens: [(String, [String: String])] = [
+            ("reader", play.merging(["APP_READER_PAGE": "6"]) { $1 }), ("reader-part", nora), ("studio", studio),
+            ("studio-take", studio.merging(["APP_STUDIO_PHASE": "listening"]) { $1 }),
+            ("studio-takes", studio.merging(["APP_STUDIO_PHASE": "takes"]) { $1 }),
+            ("sound", sound), ("sound-board", sound.merging(["APP_SOUND_BOARD": "1"]) { $1 })
+        ]
+        for look in ["light", "dark"] {
+            for (name, doors) in screens {
+                XCUIDevice.shared.orientation = .landscapeLeft
+                let env = ["APP_SCRATCH": "1", "APP_STUDIO_STUB": "1", "APP_DOOR_SECONDS": "900", "APP_APPEARANCE": look]
+                let app = launch(env.merging(doors) { $1 })
+                XCTAssertTrue(app.buttons["Close"].firstMatch.waitForExistence(timeout: 60), name)
+                sleep(5)
+                let size = app.windows.firstMatch.frame.size
+                XCTAssertGreaterThan(size.width, size.height, "\(name) is sideways")
+                let kept = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+                kept.name = "ipad-\(name)-\(look)"
+                kept.lifetime = .keepAlways
+                add(kept)
+                app.terminate()
+            }
+        }
+        XCUIDevice.shared.orientation = .portrait
+    }
 }
