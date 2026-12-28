@@ -1,0 +1,6 @@
+studio-take-light 1360: alive, yes after 20 s, 182585 bytes
+studio-takes-light 1360: alive, yes after 10 s, 182523 bytes
+reader-dark 1360: alive, yes after 10 s, 155474 bytes
+studio-dark 1360: alive, yes after 10 s, 203222 bytes
+studio-take-dark 1360: alive, yes after 10 s, 203222 bytes
+sound-board-dark 1360: alive, yes after 10 s, 197744 bytes
