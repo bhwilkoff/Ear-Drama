@@ -1,0 +1,226 @@
+Timestamp               Ty Process[PID:TID]
+2026-12-28 13:48:05.098 Df EarDrama[14820:b28d] (Foundation) [turn] areaChanged (0.0, 0.0) -> (382.0, 591.3333333333334) position 0 spread -1
+2026-12-28 13:48:05.486 Df EarDrama[14820:b28d] (Foundation) [turn] areaChanged (382.0, 591.3333333333334) -> (382.0, 509.3333333333333) position 0 spread -1
+2026-12-28 13:48:05.713 Df EarDrama[14820:b28d] (Foundation) [turn] apply line 0 target 6 pages 23 per 1
+2026-12-28 13:48:05.780 Df EarDrama[14820:b28d] (Foundation) [turn] spread -1 -> 6 position 0 per 1 area (382.0, 509.3333333333333)
+2026-12-28 13:48:05.780 Df EarDrama[14820:b28d] (Foundation) [turn] position 0 -> 6 (page 6)
+2026-12-28 13:48:05.799 Df EarDrama[14820:b28d] (Foundation) [turn] spread 6 -> 6 position 0 per 1 area (382.0, 509.3333333333333)
+2026-12-28 13:48:05.799 Df EarDrama[14820:b28d] (Foundation) [turn] areaChanged (382.0, 509.3333333333333) -> (394.6666666666667, 509.3333333333333) position 0 spread 6
+2026-12-28 13:48:07.149 Df EarDrama[14820:b28d] (Foundation) [turn] apply line 6 target 3 pages 23 per 1
+2026-12-28 13:48:07.161 Df EarDrama[14820:b28d] (Foundation) [turn] spread 6 -> 3 position 6 per 1 area (394.6666666666667, 509.3333333333333)
+2026-12-28 13:48:07.176 Df EarDrama[14820:b28d] (Foundation) [turn] spread 3 -> 3 position 6 per 1 area (394.6666666666667, 509.3333333333333)
+2026-12-28 13:49:08.861 Df EarDrama[17005:c694] (Foundation) [turn] areaChanged (0.0, 0.0) -> (382.0, 591.3333333333334) position 6 spread -1
+2026-12-28 13:49:09.086 Df EarDrama[17005:c694] (Foundation) [turn] areaChanged (382.0, 591.3333333333334) -> (382.0, 509.3333333333333) position 6 spread -1
+2026-12-28 13:49:09.702 Df EarDrama[17005:c694] (Foundation) [turn] apply line 6 target 6 pages 23 per 1
+2026-12-28 13:49:09.785 Df EarDrama[17005:c694] (Foundation) [turn] spread -1 -> 6 position 6 per 1 area (382.0, 509.3333333333333)
+2026-12-28 13:49:09.812 Df EarDrama[17005:c694] (Foundation) [turn] spread 6 -> 6 position 6 per 1 area (382.0, 509.3333333333333)
+2026-12-28 13:49:09.813 Df EarDrama[17005:c694] (Foundation) [turn] areaChanged (382.0, 509.3333333333333) -> (394.6666666666667, 509.3333333333333) position 6 spread 6
+2026-12-28 13:49:10.257 Df EarDrama[17005:c694] (Foundation) [turn] apply line 6 target 3 pages 23 per 1
+2026-12-28 13:49:10.281 Df EarDrama[17005:c694] (Foundation) [turn] spread 6 -> 3 position 6 per 1 area (394.6666666666667, 509.3333333333333)
+2026-12-28 13:49:10.294 Df EarDrama[17005:c694] (Foundation) [turn] spread 3 -> 3 position 6 per 1 area (394.6666666666667, 509.3333333333333)
+2026-12-28 13:49:25.961 Df EarDrama[17454:cac7] (Foundation) [turn] areaChanged (0.0, 0.0) -> (382.0, 591.3333333333334) position 6 spread -1
+2026-12-28 13:49:26.168 Df EarDrama[17454:cac7] (Foundation) [turn] areaChanged (382.0, 591.3333333333334) -> (382.0, 509.3333333333333) position 6 spread -1
+2026-12-28 13:49:26.583 Df EarDrama[17454:cac7] (Foundation) [turn] apply line 6 target 3 pages 23 per 1
+2026-12-28 13:49:26.644 Df EarDrama[17454:cac7] (Foundation) [turn] spread -1 -> 3 position 6 per 1 area (382.0, 509.3333333333333)
+2026-12-28 13:49:26.666 Df EarDrama[17454:cac7] (Foundation) [turn] spread 3 -> 3 position 6 per 1 area (382.0, 509.3333333333333)
+2026-12-28 13:49:26.666 Df EarDrama[17454:cac7] (Foundation) [turn] areaChanged (382.0, 509.3333333333333) -> (394.6666666666667, 509.3333333333333) position 6 spread 3
+2026-12-28 13:49:27.237 Df EarDrama[17454:cac7] (Foundation) [turn] apply line 6 target 3 pages 23 per 1
+2026-12-28 13:49:27.238 Df EarDrama[17454:cac7] (Foundation) [turn] spread 3 -> 3 position 6 per 1 area (394.6666666666667, 509.3333333333333)
+2026-12-28 13:49:43.256 Df EarDrama[18168:d117] (Foundation) [turn] areaChanged (0.0, 0.0) -> (382.0, 591.3333333333334) position 6 spread -1
+2026-12-28 13:49:43.521 Df EarDrama[18168:d117] (Foundation) [turn] areaChanged (382.0, 591.3333333333334) -> (382.0, 509.3333333333333) position 6 spread -1
+2026-12-28 13:49:43.966 Df EarDrama[18168:d117] (Foundation) [turn] apply line 6 target 3 pages 23 per 1
+2026-12-28 13:49:44.025 Df EarDrama[18168:d117] (Foundation) [turn] spread -1 -> 3 position 6 per 1 area (382.0, 509.3333333333333)
+2026-12-28 13:49:44.109 Df EarDrama[18168:d117] (Foundation) [turn] spread 3 -> 3 position 6 per 1 area (382.0, 509.3333333333333)
+2026-12-28 13:49:44.109 Df EarDrama[18168:d117] (Foundation) [turn] areaChanged (382.0, 509.3333333333333) -> (394.6666666666667, 509.3333333333333) position 6 spread 3
+2026-12-28 13:49:44.587 Df EarDrama[18168:d117] (Foundation) [turn] spread -1 -> -1 position 6 per 1 area (0.0, 0.0)
+2026-12-28 13:49:44.587 Df EarDrama[18168:d117] (Foundation) [turn] areaChanged (0.0, 0.0) -> (382.0, 443.3333333333333) position 6 spread -1
+2026-12-28 13:49:45.182 Df EarDrama[18168:d117] (Foundation) [turn] apply line 6 target 3 pages 23 per 1
+2026-12-28 13:49:45.183 Df EarDrama[18168:d117] (Foundation) [turn] spread 3 -> 3 position 6 per 1 area (394.6666666666667, 509.3333333333333)
+2026-12-28 13:49:45.183 Df EarDrama[18168:d117] (Foundation) [turn] apply line 6 target 4 pages 28 per 1
+2026-12-28 13:49:45.204 Df EarDrama[18168:d117] (Foundation) [turn] spread -1 -> 4 position 6 per 1 area (382.0, 443.3333333333333)
+2026-12-28 13:49:45.227 Df EarDrama[18168:d117] (Foundation) [turn] spread 4 -> 4 position 6 per 1 area (382.0, 443.3333333333333)
+2026-12-28 13:50:01.306 Df EarDrama[19167:da03] (Foundation) [turn] areaChanged (0.0, 0.0) -> (382.0, 591.3333333333334) position 6 spread -1
+2026-12-28 13:50:01.629 Df EarDrama[19167:da03] (Foundation) [turn] areaChanged (382.0, 591.3333333333334) -> (382.0, 509.3333333333333) position 6 spread -1
+2026-12-28 13:50:02.051 Df EarDrama[19167:da03] (Foundation) [turn] apply line 6 target 3 pages 23 per 1
+2026-12-28 13:50:02.098 Df EarDrama[19167:da03] (Foundation) [turn] spread -1 -> 3 position 6 per 1 area (382.0, 509.3333333333333)
+2026-12-28 13:50:02.197 Df EarDrama[19167:da03] (Foundation) [turn] spread 3 -> 3 position 6 per 1 area (382.0, 509.3333333333333)
+2026-12-28 13:50:02.197 Df EarDrama[19167:da03] (Foundation) [turn] areaChanged (382.0, 509.3333333333333) -> (394.6666666666667, 509.3333333333333) position 6 spread 3
+2026-12-28 13:50:02.636 Df EarDrama[19167:da03] (Foundation) [turn] spread -1 -> -1 position 6 per 1 area (0.0, 0.0)
+2026-12-28 13:50:02.636 Df EarDrama[19167:da03] (Foundation) [turn] areaChanged (0.0, 0.0) -> (382.0, 443.3333333333333) position 6 spread -1
+2026-12-28 13:50:02.808 Df EarDrama[19167:da03] (Foundation) [turn] areaChanged (382.0, 443.3333333333333) -> (382.0, 348.0) position 6 spread -1
+2026-12-28 13:50:03.171 Df EarDrama[19167:da03] (Foundation) [turn] apply line 6 target 3 pages 23 per 1
+2026-12-28 13:50:03.171 Df EarDrama[19167:da03] (Foundation) [turn] spread 3 -> 3 position 6 per 1 area (394.6666666666667, 509.3333333333333)
+2026-12-28 13:50:03.455 Df EarDrama[19167:da03] (Foundation) [turn] apply line 6 target 5 pages 37 per 1
+2026-12-28 13:50:03.468 Df EarDrama[19167:da03] (Foundation) [turn] spread -1 -> 5 position 6 per 1 area (382.0, 348.0)
+2026-12-28 13:50:03.480 Df EarDrama[19167:da03] (Foundation) [turn] spread 5 -> 5 position 6 per 1 area (382.0, 348.0)
+2026-12-28 13:50:19.596 Df EarDrama[19955:e129] (Foundation) [turn] areaChanged (0.0, 0.0) -> (382.0, 591.3333333333334) position 6 spread -1
+2026-12-28 13:50:20.001 Df EarDrama[19955:e129] (Foundation) [turn] areaChanged (382.0, 591.3333333333334) -> (382.0, 509.3333333333333) position 6 spread -1
+2026-12-28 13:50:20.474 Df EarDrama[19955:e129] (Foundation) [turn] apply line 6 target 3 pages 23 per 1
+2026-12-28 13:50:20.531 Df EarDrama[19955:e129] (Foundation) [turn] spread -1 -> 3 position 6 per 1 area (382.0, 509.3333333333333)
+2026-12-28 13:50:20.637 Df EarDrama[19955:e129] (Foundation) [turn] spread 3 -> 3 position 6 per 1 area (382.0, 509.3333333333333)
+2026-12-28 13:50:20.637 Df EarDrama[19955:e129] (Foundation) [turn] areaChanged (382.0, 509.3333333333333) -> (394.6666666666667, 509.3333333333333) position 6 spread 3
+2026-12-28 13:50:21.198 Df EarDrama[19955:e129] (Foundation) [turn] spread -1 -> -1 position 6 per 1 area (0.0, 0.0)
+2026-12-28 13:50:21.199 Df EarDrama[19955:e129] (Foundation) [turn] areaChanged (0.0, 0.0) -> (382.0, 443.3333333333333) position 6 spread -1
+2026-12-28 13:50:21.305 Df EarDrama[19955:e129] (Foundation) [turn] areaChanged (382.0, 443.3333333333333) -> (382.0, 348.0) position 6 spread -1
+2026-12-28 13:50:21.830 Df EarDrama[19955:e129] (Foundation) [turn] apply line 6 target 5 pages 37 per 1
+2026-12-28 13:50:21.835 Df EarDrama[19955:e129] (Foundation) [turn] spread -1 -> 5 position 6 per 1 area (382.0, 348.0)
+2026-12-28 13:50:21.837 Df EarDrama[19955:e129] (Foundation) [turn] spread 5 -> 5 position 6 per 1 area (382.0, 348.0)
+2026-12-28 13:50:21.838 Df EarDrama[19955:e129] (Foundation) [turn] apply line 6 target 3 pages 23 per 1
+2026-12-28 13:50:21.839 Df EarDrama[19955:e129] (Foundation) [turn] spread 3 -> 3 position 6 per 1 area (394.6666666666667, 509.3333333333333)
+2026-12-28 13:50:39.436 Df EarDrama[20660:e76e] (Foundation) [turn] areaChanged (0.0, 0.0) -> (382.0, 591.3333333333334) position 0 spread -1
+2026-12-28 13:50:39.841 Df EarDrama[20660:e76e] (Foundation) [turn] areaChanged (382.0, 591.3333333333334) -> (382.0, 509.3333333333333) position 0 spread -1
+2026-12-28 13:50:42.203 Df EarDrama[20660:e76e] (Foundation) [turn] areaChanged (0.0, 0.0) -> (382.0, 387.0) position 61 spread -1
+2026-12-28 13:50:43.263 Df EarDrama[20660:e76e] (Foundation) [turn] apply line 61 target 27 pages 441 per 1
+2026-12-28 13:50:43.361 Df EarDrama[20660:e76e] (Foundation) [turn] spread -1 -> 27 position 61 per 1 area (382.0, 387.0)
+2026-12-28 13:50:43.372 Df EarDrama[20660:e76e] (Foundation) [turn] spread 27 -> 27 position 61 per 1 area (382.0, 387.0)
+2026-12-28 13:50:57.687 Df EarDrama[21153:edff] (Foundation) [turn] areaChanged (0.0, 0.0) -> (382.0, 591.3333333333334) position 61 spread -1
+2026-12-28 13:50:58.107 Df EarDrama[21153:edff] (Foundation) [turn] areaChanged (382.0, 591.3333333333334) -> (382.0, 509.3333333333333) position 61 spread -1
+2026-12-28 13:50:59.935 Df EarDrama[21153:edff] (Foundation) [turn] areaChanged (0.0, 0.0) -> (382.0, 387.0) position 61 spread -1
+2026-12-28 13:51:01.455 Df EarDrama[21153:edff] (Foundation) [turn] apply line 61 target 27 pages 441 per 1
+2026-12-28 13:51:01.538 Df EarDrama[21153:edff] (Foundation) [turn] spread -1 -> 27 position 61 per 1 area (382.0, 387.0)
+2026-12-28 13:51:01.648 Df EarDrama[21153:edff] (Foundation) [turn] spread 27 -> 27 position 61 per 1 area (382.0, 387.0)
+2026-12-28 13:51:18.510 Df EarDrama[22251:f6e5] (Foundation) [turn] areaChanged (0.0, 0.0) -> (382.0, 591.3333333333334) position 6 spread -1
+2026-12-28 13:51:18.766 Df EarDrama[22251:f6e5] (Foundation) [turn] areaChanged (382.0, 591.3333333333334) -> (382.0, 509.3333333333333) position 6 spread -1
+2026-12-28 13:51:19.250 Df EarDrama[22251:f6e5] (Foundation) [turn] apply line 6 target 6 pages 23 per 1
+2026-12-28 13:51:19.335 Df EarDrama[22251:f6e5] (Foundation) [turn] spread -1 -> 6 position 6 per 1 area (382.0, 509.3333333333333)
+2026-12-28 13:51:19.357 Df EarDrama[22251:f6e5] (Foundation) [turn] spread 6 -> 6 position 6 per 1 area (382.0, 509.3333333333333)
+2026-12-28 13:51:19.357 Df EarDrama[22251:f6e5] (Foundation) [turn] areaChanged (382.0, 509.3333333333333) -> (394.6666666666667, 509.3333333333333) position 6 spread 6
+2026-12-28 13:51:20.166 Df EarDrama[22251:f6e5] (Foundation) [turn] apply line 6 target 3 pages 23 per 1
+2026-12-28 13:51:20.189 Df EarDrama[22251:f6e5] (Foundation) [turn] spread 6 -> 3 position 6 per 1 area (394.6666666666667, 509.3333333333333)
+2026-12-28 13:51:20.204 Df EarDrama[22251:f6e5] (Foundation) [turn] spread 3 -> 3 position 6 per 1 area (394.6666666666667, 509.3333333333333)
+2026-12-28 13:51:37.905 Df EarDrama[22829:fe45] (Foundation) [turn] areaChanged (0.0, 0.0) -> (382.0, 591.3333333333334) position 6 spread -1
+2026-12-28 13:51:38.239 Df EarDrama[22829:fe45] (Foundation) [turn] areaChanged (382.0, 591.3333333333334) -> (382.0, 509.3333333333333) position 6 spread -1
+2026-12-28 13:51:38.733 Df EarDrama[22829:fe45] (Foundation) [turn] apply line 6 target 3 pages 23 per 1
+2026-12-28 13:51:38.807 Df EarDrama[22829:fe45] (Foundation) [turn] spread -1 -> 3 position 6 per 1 area (382.0, 509.3333333333333)
+2026-12-28 13:51:38.839 Df EarDrama[22829:fe45] (Foundation) [turn] spread 3 -> 3 position 6 per 1 area (382.0, 509.3333333333333)
+2026-12-28 13:51:38.840 Df EarDrama[22829:fe45] (Foundation) [turn] areaChanged (382.0, 509.3333333333333) -> (394.6666666666667, 509.3333333333333) position 6 spread 3
+2026-12-28 13:51:39.269 Df EarDrama[22829:fe45] (Foundation) [turn] apply line 6 target 3 pages 23 per 1
+2026-12-28 13:51:39.269 Df EarDrama[22829:fe45] (Foundation) [turn] spread 3 -> 3 position 6 per 1 area (394.6666666666667, 509.3333333333333)
+2026-12-28 13:51:56.054 Df EarDrama[23650:10489] (Foundation) [turn] areaChanged (0.0, 0.0) -> (382.0, 591.3333333333334) position 6 spread -1
+2026-12-28 13:51:56.426 Df EarDrama[23650:10489] (Foundation) [turn] areaChanged (382.0, 591.3333333333334) -> (382.0, 509.3333333333333) position 6 spread -1
+2026-12-28 13:51:56.864 Df EarDrama[23650:10489] (Foundation) [turn] apply line 6 target 3 pages 23 per 1
+2026-12-28 13:51:56.952 Df EarDrama[23650:10489] (Foundation) [turn] spread -1 -> 3 position 6 per 1 area (382.0, 509.3333333333333)
+2026-12-28 13:51:56.972 Df EarDrama[23650:10489] (Foundation) [turn] spread 3 -> 3 position 6 per 1 area (382.0, 509.3333333333333)
+2026-12-28 13:51:56.973 Df EarDrama[23650:10489] (Foundation) [turn] areaChanged (382.0, 509.3333333333333) -> (394.6666666666667, 509.3333333333333) position 6 spread 3
+2026-12-28 13:51:57.485 Df EarDrama[23650:10489] (Foundation) [turn] spread -1 -> -1 position 6 per 1 area (0.0, 0.0)
+2026-12-28 13:51:57.486 Df EarDrama[23650:10489] (Foundation) [turn] areaChanged (0.0, 0.0) -> (382.0, 443.3333333333333) position 6 spread -1
+2026-12-28 13:51:58.140 Df EarDrama[23650:10489] (Foundation) [turn] apply line 6 target 3 pages 23 per 1
+2026-12-28 13:51:58.140 Df EarDrama[23650:10489] (Foundation) [turn] spread 3 -> 3 position 6 per 1 area (394.6666666666667, 509.3333333333333)
+2026-12-28 13:51:58.140 Df EarDrama[23650:10489] (Foundation) [turn] apply line 6 target 4 pages 28 per 1
+2026-12-28 13:51:58.150 Df EarDrama[23650:10489] (Foundation) [turn] spread -1 -> 4 position 6 per 1 area (382.0, 443.3333333333333)
+2026-12-28 13:51:58.171 Df EarDrama[23650:10489] (Foundation) [turn] spread 4 -> 4 position 6 per 1 area (382.0, 443.3333333333333)
+2026-12-28 13:52:13.369 Df EarDrama[24176:10a50] (Foundation) [turn] areaChanged (0.0, 0.0) -> (382.0, 591.3333333333334) position 6 spread -1
+2026-12-28 13:52:13.596 Df EarDrama[24176:10a50] (Foundation) [turn] areaChanged (382.0, 591.3333333333334) -> (382.0, 509.3333333333333) position 6 spread -1
+2026-12-28 13:52:14.042 Df EarDrama[24176:10a50] (Foundation) [turn] apply line 6 target 3 pages 23 per 1
+2026-12-28 13:52:14.106 Df EarDrama[24176:10a50] (Foundation) [turn] spread -1 -> 3 position 6 per 1 area (382.0, 509.3333333333333)
+2026-12-28 13:52:14.125 Df EarDrama[24176:10a50] (Foundation) [turn] spread 3 -> 3 position 6 per 1 area (382.0, 509.3333333333333)
+2026-12-28 13:52:14.126 Df EarDrama[24176:10a50] (Foundation) [turn] areaChanged (382.0, 509.3333333333333) -> (394.6666666666667, 509.3333333333333) position 6 spread 3
+2026-12-28 13:52:14.430 Df EarDrama[24176:10a50] (Foundation) [turn] areaChanged (0.0, 0.0) -> (382.0, 501.3333333333333) position 6 spread -1
+2026-12-28 13:52:14.550 Df EarDrama[24176:10a50] (Foundation) [turn] areaChanged (382.0, 501.3333333333333) -> (382.0, 406.0) position 6 spread -1
+2026-12-28 13:52:14.594 Df EarDrama[24176:10a50] (Foundation) [turn] areaChanged (382.0, 406.0) -> (382.0, 348.0) position 6 spread -1
+2026-12-28 13:52:14.922 Df EarDrama[24176:10a50] (Foundation) [turn] apply line 6 target 5 pages 37 per 1
+2026-12-28 13:52:14.931 Df EarDrama[24176:10a50] (Foundation) [turn] spread -1 -> 5 position 6 per 1 area (382.0, 348.0)
+2026-12-28 13:52:14.947 Df EarDrama[24176:10a50] (Foundation) [turn] spread 5 -> 5 position 6 per 1 area (382.0, 348.0)
+2026-12-28 13:52:30.779 Df EarDrama[24892:11140] (Foundation) [turn] areaChanged (0.0, 0.0) -> (382.0, 591.3333333333334) position 6 spread -1
+2026-12-28 13:52:30.994 Df EarDrama[24892:11140] (Foundation) [turn] areaChanged (382.0, 591.3333333333334) -> (382.0, 509.3333333333333) position 6 spread -1
+2026-12-28 13:52:31.368 Df EarDrama[24892:11140] (Foundation) [turn] apply line 6 target 3 pages 23 per 1
+2026-12-28 13:52:31.416 Df EarDrama[24892:11140] (Foundation) [turn] spread -1 -> 3 position 6 per 1 area (382.0, 509.3333333333333)
+2026-12-28 13:52:31.436 Df EarDrama[24892:11140] (Foundation) [turn] spread 3 -> 3 position 6 per 1 area (382.0, 509.3333333333333)
+2026-12-28 13:52:31.436 Df EarDrama[24892:11140] (Foundation) [turn] areaChanged (382.0, 509.3333333333333) -> (394.6666666666667, 509.3333333333333) position 6 spread 3
+2026-12-28 13:52:31.892 Df EarDrama[24892:11140] (Foundation) [turn] areaChanged (0.0, 0.0) -> (382.0, 501.3333333333333) position 6 spread -1
+2026-12-28 13:52:31.978 Df EarDrama[24892:11140] (Foundation) [turn] areaChanged (382.0, 501.3333333333333) -> (382.0, 406.0) position 6 spread -1
+2026-12-28 13:52:32.063 Df EarDrama[24892:11140] (Foundation) [turn] areaChanged (382.0, 406.0) -> (382.0, 348.0) position 6 spread -1
+2026-12-28 13:52:32.405 Df EarDrama[24892:11140] (Foundation) [turn] apply line 6 target 5 pages 37 per 1
+2026-12-28 13:52:32.411 Df EarDrama[24892:11140] (Foundation) [turn] spread -1 -> 5 position 6 per 1 area (382.0, 348.0)
+2026-12-28 13:52:32.422 Df EarDrama[24892:11140] (Foundation) [turn] spread 5 -> 5 position 6 per 1 area (382.0, 348.0)
+2026-12-28 13:52:52.815 Df EarDrama[25648:119ca] (Foundation) [turn] areaChanged (0.0, 0.0) -> (382.0, 591.3333333333334) position 61 spread -1
+2026-12-28 13:52:53.110 Df EarDrama[25648:119ca] (Foundation) [turn] areaChanged (382.0, 591.3333333333334) -> (382.0, 509.3333333333333) position 61 spread -1
+2026-12-28 13:52:54.843 Df EarDrama[25648:119ca] (Foundation) [turn] areaChanged (0.0, 0.0) -> (382.0, 445.0) position 61 spread -1
+2026-12-28 13:52:54.933 Df EarDrama[25648:119ca] (Foundation) [turn] areaChanged (382.0, 445.0) -> (382.0, 387.0) position 61 spread -1
+2026-12-28 13:52:55.999 Df EarDrama[25648:119ca] (Foundation) [turn] apply line 61 target 27 pages 441 per 1
+2026-12-28 13:52:56.075 Df EarDrama[25648:119ca] (Foundation) [turn] spread -1 -> 27 position 61 per 1 area (382.0, 387.0)
+2026-12-28 13:52:56.086 Df EarDrama[25648:119ca] (Foundation) [turn] spread 27 -> 27 position 61 per 1 area (382.0, 387.0)
+2026-12-28 13:53:10.995 Df EarDrama[26417:12050] (Foundation) [turn] areaChanged (0.0, 0.0) -> (382.0, 591.3333333333334) position 61 spread -1
+2026-12-28 13:53:11.360 Df EarDrama[26417:12050] (Foundation) [turn] areaChanged (382.0, 591.3333333333334) -> (382.0, 509.3333333333333) position 61 spread -1
+2026-12-28 13:53:12.915 Df EarDrama[26417:12050] (Foundation) [turn] areaChanged (0.0, 0.0) -> (382.0, 445.0) position 61 spread -1
+2026-12-28 13:53:13.019 Df EarDrama[26417:12050] (Foundation) [turn] areaChanged (382.0, 445.0) -> (382.0, 387.0) position 61 spread -1
+2026-12-28 13:53:14.134 Df EarDrama[26417:12050] (Foundation) [turn] apply line 61 target 27 pages 441 per 1
+2026-12-28 13:53:14.196 Df EarDrama[26417:12050] (Foundation) [turn] spread -1 -> 27 position 61 per 1 area (382.0, 387.0)
+2026-12-28 13:53:14.321 Df EarDrama[26417:12050] (Foundation) [turn] spread 27 -> 27 position 61 per 1 area (382.0, 387.0)
+2026-12-28 13:54:17.153 Df EarDrama[26417:12050] (Foundation) [turn] areaChanged (382.0, 387.0) -> (466.0, 387.0) position 61 spread 27
+2026-12-28 13:54:43.781 Df EarDrama[28396:13651] (Foundation) [turn] areaChanged (0.0, 0.0) -> (867.0, 582.3333333333334) position 6 spread -1
+2026-12-28 13:54:44.241 Df EarDrama[28396:13651] (Foundation) [turn] areaChanged (867.0, 582.3333333333334) -> (867.0, 500.3333333333333) position 6 spread -1
+2026-12-28 13:54:45.756 Df EarDrama[28396:13651] (Foundation) [turn] apply line 6 target 6 pages 21 per 2
+2026-12-28 13:54:45.877 Df EarDrama[28396:13651] (Foundation) [turn] spread -1 -> 6 position 6 per 2 area (867.0, 500.3333333333333)
+2026-12-28 13:54:45.878 Df EarDrama[28396:13651] (Foundation) [turn] position 6 -> 18 (page 12)
+2026-12-28 13:54:45.916 Df EarDrama[28396:13651] (Foundation) [turn] spread 6 -> 6 position 6 per 2 area (867.0, 500.3333333333333)
+2026-12-28 13:54:45.917 Df EarDrama[28396:13651] (Foundation) [turn] areaChanged (867.0, 500.3333333333333) -> (867.0000000000001, 500.3333333333333) position 6 spread 6
+2026-12-28 13:54:47.593 Df EarDrama[28396:13651] (Foundation) [turn] apply line 18 target 5 pages 21 per 2
+2026-12-28 13:54:47.645 Df EarDrama[28396:13651] (Foundation) [turn] spread 6 -> 5 position 18 per 2 area (867.0000000000001, 500.3333333333333)
+2026-12-28 13:54:47.679 Df EarDrama[28396:13651] (Foundation) [turn] spread 5 -> 5 position 18 per 2 area (867.0000000000001, 500.3333333333333)
+2026-12-28 13:54:54.699 Df EarDrama[28396:13651] (Foundation) [turn] areaChanged (867.0000000000001, 500.3333333333333) -> (585.0, 762.010986328125) position 18 spread 5
+2026-12-28 13:54:56.441 Df EarDrama[28396:13651] (Foundation) [turn] areaChanged (585.0, 762.010986328125) -> (669.0, 782.3333333333334) position 18 spread 5
+2026-12-28 13:54:57.341 Df EarDrama[28396:13651] (Foundation) [turn] apply line 18 target 6 pages 9 per 1
+2026-12-28 13:54:57.388 Df EarDrama[28396:13651] (Foundation) [turn] spread 5 -> 6 position 18 per 1 area (669.0, 782.3333333333334)
+2026-12-28 13:54:57.399 Df EarDrama[28396:13651] (Foundation) [turn] spread 6 -> 6 position 18 per 1 area (669.0, 782.3333333333334)
+2026-12-28 13:55:05.154 Df EarDrama[28396:13651] (Foundation) [turn] areaChanged (669.0, 782.3333333333334) -> (951.0, 500.3333333333333) position 18 spread 6
+2026-12-28 13:55:05.643 Df EarDrama[28396:13651] (Foundation) [turn] areaChanged (951.0, 500.3333333333333) -> (867.0, 500.3333333333333) position 18 spread 6
+2026-12-28 13:55:06.794 Df EarDrama[28396:13651] (Foundation) [turn] apply line 18 target 5 pages 21 per 2
+2026-12-28 13:55:06.808 Df EarDrama[28396:13651] (Foundation) [turn] areaChanged (867.0, 500.3333333333333) -> (867.0000000000001, 500.3333333333333) position 18 spread 6
+2026-12-28 13:55:06.824 Df EarDrama[28396:13651] (Foundation) [turn] spread 6 -> 5 position 18 per 2 area (867.0000000000001, 500.3333333333333)
+2026-12-28 13:55:06.839 Df EarDrama[28396:13651] (Foundation) [turn] spread 5 -> 5 position 18 per 2 area (867.0000000000001, 500.3333333333333)
+2026-12-28 13:55:07.172 Df EarDrama[28396:13651] (Foundation) [turn] apply line 18 target 5 pages 21 per 2
+2026-12-28 13:55:07.172 Df EarDrama[28396:13651] (Foundation) [turn] spread 5 -> 5 position 18 per 2 area (867.0000000000001, 500.3333333333333)
+2026-12-28 13:55:17.815 Df EarDrama[28396:13651] (Foundation) [turn] areaChanged (867.0000000000001, 500.3333333333333) -> (585.0, 762.010986328125) position 18 spread 5
+2026-12-28 13:55:18.579 Df EarDrama[28396:13651] (Foundation) [turn] areaChanged (585.0, 762.010986328125) -> (669.0, 782.3333333333334) position 18 spread 5
+2026-12-28 13:55:19.312 Df EarDrama[28396:13651] (Foundation) [turn] apply line 18 target 6 pages 9 per 1
+2026-12-28 13:55:19.326 Df EarDrama[28396:13651] (Foundation) [turn] spread 5 -> 6 position 18 per 1 area (669.0, 782.3333333333334)
+2026-12-28 13:55:19.338 Df EarDrama[28396:13651] (Foundation) [turn] spread 6 -> 6 position 18 per 1 area (669.0, 782.3333333333334)
+2026-12-28 13:55:27.128 Df EarDrama[28396:13651] (Foundation) [turn] areaChanged (669.0, 782.3333333333334) -> (951.0, 500.3333333333333) position 18 spread 6
+2026-12-28 13:55:27.484 Df EarDrama[28396:13651] (Foundation) [turn] areaChanged (951.0, 500.3333333333333) -> (867.0, 500.3333333333333) position 18 spread 6
+2026-12-28 13:55:28.612 Df EarDrama[28396:13651] (Foundation) [turn] apply line 18 target 5 pages 21 per 2
+2026-12-28 13:55:28.621 Df EarDrama[28396:13651] (Foundation) [turn] areaChanged (867.0, 500.3333333333333) -> (867.0000000000001, 500.3333333333333) position 18 spread 6
+2026-12-28 13:55:28.633 Df EarDrama[28396:13651] (Foundation) [turn] spread 6 -> 5 position 18 per 2 area (867.0000000000001, 500.3333333333333)
+2026-12-28 13:55:28.642 Df EarDrama[28396:13651] (Foundation) [turn] spread 5 -> 5 position 18 per 2 area (867.0000000000001, 500.3333333333333)
+2026-12-28 13:55:28.915 Df EarDrama[28396:13651] (Foundation) [turn] apply line 18 target 5 pages 21 per 2
+2026-12-28 13:55:28.915 Df EarDrama[28396:13651] (Foundation) [turn] spread 5 -> 5 position 18 per 2 area (867.0000000000001, 500.3333333333333)
+2026-12-28 13:55:52.306 Df EarDrama[30630:14b4c] (Foundation) [turn] areaChanged (0.0, 0.0) -> (867.0, 582.3333333333334) position 18 spread -1
+2026-12-28 13:55:52.932 Df EarDrama[30630:14b4c] (Foundation) [turn] areaChanged (867.0, 582.3333333333334) -> (867.0, 500.3333333333333) position 18 spread -1
+2026-12-28 13:55:53.741 Df EarDrama[30630:14b4c] (Foundation) [turn] apply line 18 target 6 pages 21 per 2
+2026-12-28 13:55:53.860 Df EarDrama[30630:14b4c] (Foundation) [turn] spread -1 -> 6 position 18 per 2 area (867.0, 500.3333333333333)
+2026-12-28 13:55:53.963 Df EarDrama[30630:14b4c] (Foundation) [turn] spread 6 -> 6 position 18 per 2 area (867.0, 500.3333333333333)
+2026-12-28 13:55:53.963 Df EarDrama[30630:14b4c] (Foundation) [turn] areaChanged (867.0, 500.3333333333333) -> (867.0000000000001, 500.3333333333333) position 18 spread 6
+2026-12-28 13:55:54.144 Df EarDrama[30630:14b4c] (Foundation) [turn] areaChanged (867.0000000000001, 500.3333333333333) -> (867.0000000000001, 534.3333333333334) position 18 spread 6
+2026-12-28 13:55:54.653 Df EarDrama[30630:14b4c] (Foundation) [turn] areaChanged (0.0, 0.0) -> (506.66666666666663, 531.0) position 18 spread -1
+2026-12-28 13:55:55.992 Df EarDrama[30630:14b4c] (Foundation) [turn] apply line 18 target 12 pages 17 per 1
+2026-12-28 13:55:56.004 Df EarDrama[30630:14b4c] (Foundation) [turn] spread -1 -> 12 position 18 per 1 area (506.66666666666663, 531.0)
+2026-12-28 13:55:56.005 Df EarDrama[30630:14b4c] (Foundation) [turn] position 18 -> 26 (page 12)
+2026-12-28 13:55:56.050 Df EarDrama[30630:14b4c] (Foundation) [turn] spread 12 -> 12 position 18 per 1 area (506.66666666666663, 531.0)
+2026-12-28 13:55:56.050 Df EarDrama[30630:14b4c] (Foundation) [turn] areaChanged (506.66666666666663, 531.0) -> (506.66666666666663, 530.6666666666666) position 18 spread 12
+2026-12-28 13:55:56.862 Df EarDrama[30630:14b4c] (Foundation) [turn] apply line 26 target 12 pages 17 per 1
+2026-12-28 13:55:56.862 Df EarDrama[30630:14b4c] (Foundation) [turn] spread 12 -> 12 position 26 per 1 area (506.66666666666663, 530.6666666666666)
+2026-12-28 13:56:03.974 Df EarDrama[30630:14b4c] (Foundation) [turn] areaChanged (506.66666666666663, 530.6666666666666) -> (224.66666666666663, 812.6666666666666) position 26 spread 12
+2026-12-28 13:56:04.866 Df EarDrama[30630:14b4c] (Foundation) [turn] areaChanged (224.66666666666663, 812.6666666666666) -> (585.0000000000001, 716.3333333333334) position 26 spread 12
+2026-12-28 13:56:05.712 Df EarDrama[30630:14b4c] (Foundation) [turn] areaChanged (585.0000000000001, 716.3333333333334) -> (669.0, 716.3333333333334) position 26 spread 12
+2026-12-28 13:56:06.470 Df EarDrama[30630:14b4c] (Foundation) [turn] apply line 26 target 8 pages 11 per 1
+2026-12-28 13:56:06.506 Df EarDrama[30630:14b4c] (Foundation) [turn] spread 12 -> 8 position 26 per 1 area (669.0, 716.3333333333334)
+2026-12-28 13:56:06.520 Df EarDrama[30630:14b4c] (Foundation) [turn] spread 8 -> 8 position 26 per 1 area (669.0, 716.3333333333334)
+2026-12-28 13:56:14.116 Df EarDrama[30630:14b4c] (Foundation) [turn] areaChanged (669.0, 716.3333333333334) -> (951.0, 434.3333333333333) position 26 spread 8
+2026-12-28 13:56:14.262 Df EarDrama[30630:14b4c] (Foundation) [turn] areaChanged (951.0, 434.3333333333333) -> (590.6666666666666, 530.6666666666666) position 26 spread 8
+2026-12-28 13:56:15.004 Df EarDrama[30630:14b4c] (Foundation) [turn] areaChanged (590.6666666666666, 530.6666666666666) -> (506.66666666666663, 530.6666666666666) position 26 spread 8
+2026-12-28 13:56:16.032 Df EarDrama[30630:14b4c] (Foundation) [turn] apply line 26 target 12 pages 17 per 1
+2026-12-28 13:56:16.057 Df EarDrama[30630:14b4c] (Foundation) [turn] spread 8 -> 12 position 26 per 1 area (506.66666666666663, 530.6666666666666)
+2026-12-28 13:56:16.068 Df EarDrama[30630:14b4c] (Foundation) [turn] spread 12 -> 12 position 26 per 1 area (506.66666666666663, 530.6666666666666)
+2026-12-28 13:56:27.220 Df EarDrama[30630:14b4c] (Foundation) [turn] areaChanged (506.66666666666663, 530.6666666666666) -> (224.66666666666663, 812.6666666666666) position 26 spread 12
+2026-12-28 13:56:27.629 Df EarDrama[30630:14b4c] (Foundation) [turn] areaChanged (224.66666666666663, 812.6666666666666) -> (585.0000000000001, 716.3333333333334) position 26 spread 12
+2026-12-28 13:56:28.244 Df EarDrama[30630:14b4c] (Foundation) [turn] areaChanged (585.0000000000001, 716.3333333333334) -> (669.0, 716.3333333333334) position 26 spread 12
+2026-12-28 13:56:28.781 Df EarDrama[30630:14b4c] (Foundation) [turn] apply line 26 target 8 pages 11 per 1
+2026-12-28 13:56:28.794 Df EarDrama[30630:14b4c] (Foundation) [turn] spread 12 -> 8 position 26 per 1 area (669.0, 716.3333333333334)
+2026-12-28 13:56:28.800 Df EarDrama[30630:14b4c] (Foundation) [turn] spread 8 -> 8 position 26 per 1 area (669.0, 716.3333333333334)
+2026-12-28 13:56:36.123 Df EarDrama[30630:14b4c] (Foundation) [turn] areaChanged (669.0, 716.3333333333334) -> (951.0, 434.3333333333333) position 26 spread 8
+2026-12-28 13:56:36.225 Df EarDrama[30630:14b4c] (Foundation) [turn] areaChanged (951.0, 434.3333333333333) -> (590.6666666666666, 530.6666666666666) position 26 spread 8
+2026-12-28 13:56:36.776 Df EarDrama[30630:14b4c] (Foundation) [turn] areaChanged (590.6666666666666, 530.6666666666666) -> (506.66666666666663, 530.6666666666666) position 26 spread 8
+2026-12-28 13:56:37.739 Df EarDrama[30630:14b4c] (Foundation) [turn] apply line 26 target 12 pages 17 per 1
+2026-12-28 13:56:37.775 Df EarDrama[30630:14b4c] (Foundation) [turn] spread 8 -> 12 position 26 per 1 area (506.66666666666663, 530.6666666666666)
+2026-12-28 13:56:37.795 Df EarDrama[30630:14b4c] (Foundation) [turn] spread 12 -> 12 position 26 per 1 area (506.66666666666663, 530.6666666666666)
+2026-12-28 13:57:08.037 Df log[33260:0] [com.apple.log:] log run noninteractively, parent: 13171 (launchd_sim), args: 'log' 'show' '--last' '15m' '--style' 'compact' '--predicate' 'eventMessage CONTAINS "[turn]"'

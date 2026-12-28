@@ -1,0 +1,17 @@
+Test Case '-[EarDramaUITests.StudioPaneUITests testNothingStandsUnderTheScript]' started.
+Test Case '-[EarDramaUITests.StudioPaneUITests testNothingStandsUnderTheScript]' passed (46.467 seconds).
+Test Case '-[EarDramaUITests.StudioPaneUITests testThePaneIsTheScriptsOtherColumn]' started.
+Test Case '-[EarDramaUITests.StudioPaneUITests testThePaneIsTheScriptsOtherColumn]' passed (181.150 seconds).
+Test Case '-[EarDramaUITests.StudioPaneUITests testThePanesHeadingCanBeRead]' started.
+[heading] role:NORA light end 0: 6.891374695044094 in (515.0, 23.99999999999994, 172.0, 56.66666666666666)
+[heading] role:NORA light end 1: 6.608381673476293 in (687.0, 23.99999999999994, 172.0, 56.66666666666666)
+[heading] role:NORA dark end 0: 9.758312542776222 in (515.0, 23.99999999999994, 172.0, 56.66666666666666)
+[heading] role:NORA dark end 1: 11.046466604062237 in (687.0, 23.99999999999994, 172.0, 56.66666666666666)
+[heading] sound light end 0: 6.608381673476293 in (515.0, 23.999999999999943, 172.0, 52.0)
+[heading] sound dark end 0: 11.046466604062237 in (515.0, 23.999999999999943, 172.0, 52.0)
+Test Case '-[EarDramaUITests.StudioPaneUITests testThePanesHeadingCanBeRead]' passed (125.697 seconds).
+Test Case '-[EarDramaUITests.StudioPaneUITests testTheSoundBoardIsTheSameColumn]' started.
+Test Case '-[EarDramaUITests.StudioPaneUITests testTheSoundBoardIsTheSameColumn]' passed (227.136 seconds).
+	 Executed 4 tests, with 0 failures (0 unexpected) in 580.450 (580.480) seconds
+	 Executed 4 tests, with 0 failures (0 unexpected) in 580.450 (580.488) seconds
+	 Executed 4 tests, with 0 failures (0 unexpected) in 580.450 (580.490) seconds

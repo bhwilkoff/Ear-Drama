@@ -1,0 +1,15 @@
+Test Case '-[EarDramaUITests.TurnProbeUITests testReader]' started.
+[probe] reader-1-upright: window (669.0, 951.0) page ["7 of 9"]
+[probe] reader-2-sideways: window (951.0, 669.0) page ["11–12 of 21"]
+[probe] reader-3-upright: window (669.0, 951.0) page ["7 of 9"]
+[probe] reader-4-sideways: window (951.0, 669.0) page ["11–12 of 21"]
+Test Case '-[EarDramaUITests.TurnProbeUITests testReader]' passed (83.753 seconds).
+Test Case '-[EarDramaUITests.TurnProbeUITests testStudio]' started.
+[probe] studio-1-upright: window (669.0, 951.0) page ["9 of 11"]
+[probe] studio-2-sideways: window (951.0, 669.0) page ["13 of 17"]
+[probe] studio-3-upright: window (669.0, 951.0) page ["9 of 11"]
+[probe] studio-4-sideways: window (951.0, 669.0) page ["13 of 17"]
+Test Case '-[EarDramaUITests.TurnProbeUITests testStudio]' passed (68.834 seconds).
+	 Executed 2 tests, with 0 failures (0 unexpected) in 152.587 (152.594) seconds
+	 Executed 2 tests, with 0 failures (0 unexpected) in 152.587 (152.950) seconds
+	 Executed 2 tests, with 0 failures (0 unexpected) in 152.587 (152.957) seconds
