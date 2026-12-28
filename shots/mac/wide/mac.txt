@@ -1,0 +1,14 @@
+reader-light 1360: alive, yes after 20 s, 146697 bytes
+reader-part-light 1360: alive, yes after 10 s, 150731 bytes
+studio-light 1360: alive, yes after 10 s, 203222 bytes
+studio-take-light 1360: alive, yes after 10 s, 203226 bytes
+studio-takes-light 1360: alive, yes after 10 s, 203222 bytes
+sound-light 1360: alive, yes after 10 s, 197744 bytes
+sound-board-light 1360: alive, yes after 10 s, 197744 bytes
+reader-dark 1360: alive, yes after 10 s, 155474 bytes
+reader-part-dark 1360: alive, yes after 10 s, 150731 bytes
+studio-dark 1360: alive, yes after 10 s, 203222 bytes
+studio-take-dark 1360: alive, yes after 10 s, 203222 bytes
+studio-takes-dark 1360: alive, yes after 10 s, 203226 bytes
+sound-dark 1360: alive, yes after 10 s, 197744 bytes
+sound-board-dark 1360: alive, yes after 10 s, 197788 bytes

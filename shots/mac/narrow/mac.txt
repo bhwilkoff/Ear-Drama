@@ -1,0 +1,7 @@
+reader-light default: alive, yes after 10 s, 155474 bytes
+reader-part-light default: alive, yes after 10 s, 150731 bytes
+studio-light default: alive, yes after 10 s, 155537 bytes
+studio-take-light default: alive, yes after 10 s, 155537 bytes
+studio-takes-light default: alive, yes after 10 s, 155537 bytes
+sound-light default: alive, yes after 10 s, 152762 bytes
+sound-board-light default: alive, yes after 10 s, 152746 bytes
