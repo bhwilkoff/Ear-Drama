@@ -245,7 +245,7 @@ final class ReaderModel {
     // MARK: Layout
 
     func areaChanged(_ size: CGSize) {
-        guard size != area, size.width > 40, size.height > 40 else { return }
+        guard ReaderMath.resized(area, size), size.width > 40, size.height > 40 else { return }
         area = size
         relayout(delay: layout == nil ? 0 : 0.12)
     }

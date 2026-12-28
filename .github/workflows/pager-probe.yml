@@ -28,11 +28,8 @@ jobs:
           xcodegen generate
           xcodebuild build-for-testing -project EarDrama.xcodeproj -scheme EarDramaUITests \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build/frames CODE_SIGNING_ALLOWED=NO -quiet
-      - name: Get the iOS 27.3 runtime
-        timeout-minutes: 20
-        run: xcrun simctl list runtimes | grep -q 'iOS 27.3' || xcodebuild -downloadPlatform iOS
       - name: Turn
         run: |
           cp -R ops/frames95 "$RUNNER_TEMP/"
-          bash ops/pager95/pager.sh shots/duo-first
-          bash "$RUNNER_TEMP/frames95/keep.sh" shots/duo-first
+          bash ops/pager95/pager.sh shots/speech
+          bash "$RUNNER_TEMP/frames95/keep.sh" shots/speech

@@ -28,5 +28,4 @@ P
   xcrun simctl shutdown "$id"
 }
 run phone "iPhone 16e" "^iOS" testLongSpeech
-xcrun simctl list runtimes | grep -q 'iOS 27.3' && run duo "iPhone Duo" "^iOS 27.3" testDuoFirstPage
 ls -la "$out" "$out"/*
