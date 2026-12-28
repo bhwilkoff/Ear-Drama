@@ -46,7 +46,7 @@ jobs:
           c = '                .preferredColorScheme(Self.colorScheme(door: LaunchDoors.current.appearance))'
           assert t.count(c) == 1
           open(q, 'w').write(t.replace(c, c + '''
-                          .task { if LaunchDoors.current.appearance == "dark" { NSApp.appearance = NSAppearance(named: .darkAqua) } }'''))
+                          .task { if LaunchDoors.current.appearance == "dark" { NSApp.appearance = NSAppearance(named: .darkAqua) }; for _ in 0..<8 { NSApp.activate(ignoringOtherApps: true); try? await Task.sleep(for: .seconds(4)) } }'''))
           open(p, 'w').write(s)
           PY
           grep -c APP_PROBE_WIDTH apple/macOS/ContentView_macOS.swift
@@ -59,9 +59,11 @@ jobs:
       - name: Look
         run: |
           cp -R ops/frames95 "$RUNNER_TEMP/"
+          # As on a Mac with a trackpad: no scroll bar stands while nothing scrolls.
+          defaults write -g AppleShowScrollBars -string WhenScrolling
           W=1360 LOOKS="light dark" NAMES="studio-take" bash ops/mac95/mac.sh shots/mac/take
           grep -h DOOR /tmp/studio-take-*.log | cut -c1-200 > shots/mac/take/door.txt
-          W=1440 H=868 LOOKS=dark NAMES="store-record" bash ops/mac95/mac.sh shots/mac/take
+          W=1440 H=868 LOOKS=dark NAMES="store-record store-studio" bash ops/mac95/mac.sh shots/mac/take
           bash "$RUNNER_TEMP/frames95/keep.sh" shots/mac/take
       - name: Get the iOS 27.3 runtime
         if: ${{ !cancelled() && steps.built.outcome == 'success' }}
