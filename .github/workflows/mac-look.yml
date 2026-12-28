@@ -35,7 +35,12 @@ jobs:
           s = s.replace(a, a + '\n    @Environment(AudioPlayer.self) private var player')
           b = '.inspectorColumnWidth(min: 320, ideal: 360, max: 380)'
           assert s.count(b) == 1
-          s = s.replace(b, b + '.task { await studio.openDoor(player: player) }')
+          s = s.replace(b, b + '.task { try? await Task.sleep(for: .seconds(3)); await studio.openDoor(player: player); for i in 0..<30 { print("DOOR", i, studio.started, studio.gate, studio.session.phase, studio.isListening); fflush(stdout); try? await Task.sleep(for: .seconds(1)) } }')
+          q = 'apple/App/EarDramaApp.swift'; t = open(q).read()
+          c = '                .preferredColorScheme(Self.colorScheme(door: LaunchDoors.current.appearance))'
+          assert t.count(c) == 1
+          open(q, 'w').write(t.replace(c, c + '''
+                          .task { if LaunchDoors.current.appearance == "dark" { NSApp.appearance = NSAppearance(named: .darkAqua) } }'''))
           open(p, 'w').write(s)
           PY
           grep -c APP_PROBE_WIDTH apple/macOS/ContentView_macOS.swift
@@ -47,7 +52,7 @@ jobs:
         run: |
           cp -R ops/frames95 "$RUNNER_TEMP/"
           rm -rf shots/mac/state shots/mac/wide/*-dark.png
-          W=1360 LOOKS=light NAMES="studio-take studio-takes" bash ops/mac95/mac.sh shots/mac/state
-          defaults write -g AppleInterfaceStyle Dark
-          W=1360 LOOKS=dark NAMES="reader studio studio-take sound-board" bash ops/mac95/mac.sh shots/mac/state
+          W=1360 LOOKS="light dark" NAMES="studio-take" bash ops/mac95/mac.sh shots/mac/state
+          W=1360 LOOKS=dark NAMES="reader studio sound-board" bash ops/mac95/mac.sh shots/mac/state
+          grep -h DOOR /tmp/studio-take-light.log | head -40 | tee shots/mac/state/door.txt
           bash "$RUNNER_TEMP/frames95/keep.sh" shots/mac
