@@ -34,5 +34,5 @@ jobs:
       - name: Turn
         run: |
           cp -R ops/frames95 "$RUNNER_TEMP/"
-          bash ops/pager95/pager.sh shots/pager
-          bash "$RUNNER_TEMP/frames95/keep.sh" shots/pager
+          bash ops/pager95/pager.sh shots/duo-first
+          bash "$RUNNER_TEMP/frames95/keep.sh" shots/duo-first

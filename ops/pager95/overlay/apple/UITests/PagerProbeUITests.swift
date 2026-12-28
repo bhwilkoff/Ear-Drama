@@ -111,4 +111,29 @@ final class PagerProbeUITests: DeviceTestCase {
         }
         XCUIDevice.shared.orientation = .portrait
     }
+
+    /// An open Duo upright on the script's first page, then turned. The studio goes first: a fresh simulator has no saved place.
+    private func duo(_ name: String, _ doors: [String: String]) {
+        open()
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(3)
+        let env = ["APP_READER": "gut-53388", "APP_SCRATCH": "1", "APP_STUDIO_STUB": "1", "APP_DOOR_SECONDS": "900"]
+        let app = launch(env.merging(doors) { $1 })
+        XCTAssertTrue(app.buttons["Close"].firstMatch.waitForExistence(timeout: 60), "the reader")
+        sleep(4)
+        note(app, "duo-\(name)-0-opened")
+        for (n, side) in [UIDeviceOrientation.portrait, .landscapeLeft].enumerated() {
+            XCUIDevice.shared.orientation = side
+            note(app, "duo-\(name)-\(n + 1)-turned")
+        }
+        app.terminate()
+    }
+
+    func testDuoFirstPage() {
+        let studio = ["APP_READER_STUDIO": "1", "APP_READER_PART": "role:MRS. C"]
+        duo("studio-before", studio.merging(["APP_OLD_TURN": "1"]) { $1 })
+        duo("studio-fixed", studio)
+        duo("reader-before", ["APP_READER_PAGE": "1", "APP_OLD_TURN": "1"])
+        duo("reader-fixed", ["APP_READER_PAGE": "1"])
+    }
 }
