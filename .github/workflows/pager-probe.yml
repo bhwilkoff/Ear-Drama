@@ -1,0 +1,35 @@
+name: Pager probe
+
+# This branch only: where the reader's page stands on a phone held sideways, now and with two other pagers.
+on:
+  push:
+    branches: ['claude/ear-drama-1-3-30-vuevrh']
+    paths: ['.github/workflows/pager-probe.yml', 'ops/pager95/**']
+
+permissions:
+  contents: write   # the pictures, to this branch
+
+concurrency:
+  group: pager-probe-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pager:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: bhwilkoff/UniversalAppTemplate/.github/actions/select-xcode@main
+      - name: Build
+        run: |
+          set -o pipefail
+          command -v xcodegen >/dev/null || brew install xcodegen
+          cp -R ops/pager95/overlay/apple/. apple/
+          xcodegen generate
+          xcodebuild build-for-testing -project EarDrama.xcodeproj -scheme EarDramaUITests \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/frames CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Turn
+        run: |
+          cp -R ops/frames95 "$RUNNER_TEMP/"
+          bash ops/pager95/pager.sh shots/pager
+          bash "$RUNNER_TEMP/frames95/keep.sh" shots/pager
