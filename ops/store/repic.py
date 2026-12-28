@@ -74,10 +74,10 @@ def save(img, slot, name, note):
 
 
 for slot, f in (("iphone", "iphone"), ("iphone-large", "iphone"), ("iphone-duo", "duo"), ("ipad", "ipad")):
-    raw = f"{shots}/store/{f}-2.png"
+    raw = f"{shots}/store2/{f}-2.png"
     if os.path.exists(raw): touch(slot, raw)
     else: print("no", raw)
 for name, f in (("01-hear-and-make", "store-record-dark"), ("04-play-and-record", "store-studio-dark")):
-    raw = f"{shots}/mac/store/{f}.png"
+    raw = f"{shots}/mac/take/{f}.png"
     if os.path.exists(raw): mac(name, raw)
     else: print("no", raw)
