@@ -1,0 +1,6 @@
+Test Case '-[EarDramaUITests.StoreShotUITests testRecord]' started.
+/Users/runner/work/Ear-Drama/pr95/apple/UITests/StoreShotUITests.swift:24: error: -[EarDramaUITests.StoreShotUITests testRecord] : XCTAssertTrue failed - no Join With a Code button
+Test Case '-[EarDramaUITests.StoreShotUITests testRecord]' failed (166.024 seconds).
+	 Executed 1 test, with 1 failure (0 unexpected) in 166.024 (166.057) seconds
+	 Executed 1 test, with 1 failure (0 unexpected) in 166.024 (166.063) seconds
+	 Executed 1 test, with 1 failure (0 unexpected) in 166.024 (166.065) seconds
