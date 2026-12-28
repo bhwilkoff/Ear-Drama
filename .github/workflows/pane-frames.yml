@@ -1,0 +1,58 @@
+name: Sound pane frames
+
+# This branch only: the Sound pane as fixed for PR 95 (ops/pane95/overlay), on the open Duo, an iPad, and a Mac.
+on:
+  push:
+    branches: ['claude/ear-drama-1-3-30-vuevrh']
+    paths: ['.github/workflows/pane-frames.yml', 'ops/pane95/**']
+
+permissions:
+  contents: write   # the pictures, to this branch
+
+concurrency:
+  group: pane-frames-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pane:
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: bhwilkoff/UniversalAppTemplate/.github/actions/select-xcode@main
+      - name: Build
+        run: |
+          set -o pipefail
+          command -v xcodegen >/dev/null || brew install xcodegen
+          cp -R ops/pane95/overlay/apple/. apple/
+          xcodegen generate
+          xcodebuild build-for-testing -project EarDrama.xcodeproj -scheme EarDramaUITests \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/frames CODE_SIGNING_ALLOWED=NO -quiet
+          xcodebuild build -project EarDrama.xcodeproj -scheme EarDrama -configuration Debug \
+            -destination 'generic/platform=macOS' -derivedDataPath build/frames CODE_SIGNING_ALLOWED=NO -quiet
+          cp -R ops/frames95 ops/pane95 "$RUNNER_TEMP/"
+      - name: iPad
+        run: |
+          bash "$RUNNER_TEMP/pane95/pane.sh" ipad "$RUNNER_TEMP/shots/ipad"
+          mkdir -p shots/pane-ipad && cp -R "$RUNNER_TEMP/shots/ipad/." shots/pane-ipad/
+      - name: Mac
+        if: ${{ !cancelled() }}
+        run: bash "$RUNNER_TEMP/pane95/pane.sh" mac shots/pane-mac
+      - name: Keep the iPad and the Mac
+        if: ${{ !cancelled() }}
+        run: |
+          cp -R shots/pane-mac "$RUNNER_TEMP/pane-mac"; cp -R apple "$RUNNER_TEMP/apple-fixed"
+          bash "$RUNNER_TEMP/frames95/keep.sh" shots/pane-ipad
+          mkdir -p shots; cp -R "$RUNNER_TEMP/pane-mac" shots/; bash "$RUNNER_TEMP/frames95/keep.sh" shots/pane-mac
+          rm -rf apple; cp -R "$RUNNER_TEMP/apple-fixed" apple
+      - name: Get the iOS 27.3 runtime
+        if: ${{ !cancelled() }}
+        timeout-minutes: 30
+        run: xcrun simctl list runtimes | grep -q 'iOS 27.3' || xcodebuild -downloadPlatform iOS
+      - name: Duo
+        if: ${{ !cancelled() }}
+        run: |
+          xcodegen generate
+          bash "$RUNNER_TEMP/pane95/pane.sh" duo "$RUNNER_TEMP/shots/duo"
+          mkdir -p shots/pane-duo && cp -R "$RUNNER_TEMP/shots/duo/." shots/pane-duo/
+          bash "$RUNNER_TEMP/frames95/keep.sh" shots/pane-duo
