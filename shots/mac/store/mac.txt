@@ -1,0 +1,2 @@
+store-record-dark 1440: alive, yes after 10 s, 191302 bytes
+store-studio-dark 1440: alive, yes after 10 s, 281964 bytes

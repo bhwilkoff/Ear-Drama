@@ -1,0 +1,13 @@
+DOOR 0 true ready idle false
+DOOR 1 true ready idle false
+DOOR 2 true ready idle false
+DOOR 3 true ready idle false
+DOOR 4 true ready idle false
+DOOR 5 true ready idle false
+DOOR 6 true ready idle false
+DOOR 7 true ready idle false
+DOOR 8 true ready idle false
+DOOR 9 true ready idle false
+DOOR 10 true ready idle false
+DOOR 11 true ready idle false
+DOOR 12 true ready idle false
