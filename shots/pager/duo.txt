@@ -1,0 +1,36 @@
+Test Case '-[EarDramaUITests.PagerProbeUITests testFrontReader]' started.
+[pager] front-reader-fixed-0-opened: window (951.0, 669.0) page ["1–2 of 21"]
+[pager] front-reader-fixed-1-first-page: window (951.0, 669.0) page ["3–4 of 21"]
+[pager] front-reader-fixed-2-turned: window (669.0, 951.0) page ["2 of 9"]
+[pager] front-reader-fixed-3-turned: window (951.0, 669.0) page ["3–4 of 21"]
+[pager] front-reader-fixed-4-turned: window (669.0, 951.0) page ["2 of 9"]
+[pager] front-reader-fixed-5-turned: window (951.0, 669.0) page ["3–4 of 21"]
+[pager] front-reader-before-0-opened: window (951.0, 669.0) page ["1–2 of 21"]
+[pager] front-reader-before-1-first-page: window (951.0, 669.0) page ["3–4 of 21"]
+[pager] front-reader-before-2-turned: window (669.0, 951.0) page ["2 of 9"]
+[pager] front-reader-before-3-turned: window (951.0, 669.0) page ["3–4 of 21"]
+[pager] front-reader-before-4-turned: window (669.0, 951.0) page ["2 of 9"]
+[pager] front-reader-before-5-turned: window (951.0, 669.0) page ["3–4 of 21"]
+Test Case '-[EarDramaUITests.PagerProbeUITests testFrontReader]' passed (108.165 seconds).
+Test Case '-[EarDramaUITests.PagerProbeUITests testFrontStudio]' started.
+[pager] front-studio-fixed-0-opened: window (951.0, 669.0) page ["2 of 17"]
+[pager] front-studio-fixed-1-first-page: window (951.0, 669.0) page ["2 of 17"]
+[pager] front-studio-fixed-2-turned: window (669.0, 951.0) page ["2 of 10"]
+[pager] front-studio-fixed-3-turned: window (951.0, 669.0) page ["2 of 17"]
+[pager] front-studio-fixed-4-turned: window (669.0, 951.0) page ["2 of 10"]
+[pager] front-studio-fixed-5-turned: window (951.0, 669.0) page ["2 of 17"]
+[pager] front-studio-before-0-opened: window (951.0, 669.0) page ["2 of 17"]
+[pager] front-studio-before-1-first-page: window (951.0, 669.0) page ["2 of 17"]
+[pager] front-studio-before-2-turned: window (669.0, 951.0) page ["2 of 10"]
+[pager] front-studio-before-3-turned: window (951.0, 669.0) page ["2 of 17"]
+[pager] front-studio-before-4-turned: window (669.0, 951.0) page ["2 of 10"]
+[pager] front-studio-before-5-turned: window (951.0, 669.0) page ["2 of 17"]
+Test Case '-[EarDramaUITests.PagerProbeUITests testFrontStudio]' passed (108.599 seconds).
+Test Case '-[EarDramaUITests.PagerProbeUITests testFrontTitle]' started.
+[pager] front-title-fixed-0-opened: window (951.0, 669.0) page ["1–2 of 21"]
+[pager] front-title-fixed-1-first-page: window (951.0, 669.0) page ["1–2 of 21"]
+[pager] front-title-fixed-2-turned: window (669.0, 951.0) page ["1 of 9"]
+[pager] front-title-fixed-3-turned: window (951.0, 669.0) page ["1–2 of 21"]
+[pager] front-title-fixed-4-turned: window (669.0, 951.0) page ["1 of 9"]
+[pager] front-title-fixed-5-turned: window (951.0, 669.0) page ["1–2 of 21"]
+Test Case '-[EarDramaUITests.PagerProbeUITests testFrontTitle]' passed (53.230 seconds).

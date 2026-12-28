@@ -1,0 +1,2 @@
+Test Case '-[EarDramaUITests.PagerProbeUITests testSidewaysScreens]' started.
+Test Case '-[EarDramaUITests.PagerProbeUITests testSidewaysScreens]' passed (257.835 seconds).
