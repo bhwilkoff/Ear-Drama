@@ -1,0 +1,35 @@
+name: Mac frames
+
+# This branch only: the reader and the studio in the Mac's own window.
+on:
+  push:
+    branches: ['claude/ear-drama-1-3-30-vuevrh']
+    paths: ['.github/workflows/mac-look.yml', 'ops/mac95/**']
+
+permissions:
+  contents: write   # the pictures, to this branch
+
+concurrency:
+  group: mac-look-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mac:
+    runs-on: xcode-27
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v5
+      - uses: bhwilkoff/UniversalAppTemplate/.github/actions/select-xcode@main
+      - name: Build
+        run: |
+          set -o pipefail
+          command -v xcodegen >/dev/null || brew install xcodegen
+          cp -R ops/pager95/overlay/apple/. apple/
+          xcodegen generate
+          xcodebuild build -project EarDrama.xcodeproj -scheme EarDrama -configuration Debug \
+            -destination 'generic/platform=macOS' -derivedDataPath build/frames ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Look
+        run: |
+          cp -R ops/frames95 "$RUNNER_TEMP/"
+          bash ops/mac95/mac.sh shots/mac
+          bash "$RUNNER_TEMP/frames95/keep.sh" shots/mac
