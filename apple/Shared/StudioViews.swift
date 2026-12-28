@@ -946,7 +946,8 @@ struct PaneColumn: ViewModifier {
 #if compiler(>=6.4)
 /// On the open Duo the toolbar stands in the strip, so the bar over the pane is empty and the pane's heading takes it,
 /// on the line of the script's title. With the toolbar across the top (an iPad) its buttons are there, and the heading
-/// starts under them.
+/// starts under them. An empty bar still has its scroll edge effect, which blurs whatever stands under it, so the effect
+/// goes where the heading takes the bar.
 @available(iOS 27.1, *)
 private struct PaneHead: ViewModifier {
     @Environment(\.toolbarVerticalEdge) private var strip
@@ -955,6 +956,7 @@ private struct PaneHead: ViewModifier {
         content
             .contentMargins(.top, strip == nil ? Spacing.s4 : Spacing.s6, for: .scrollContent)
             .ignoresSafeArea(.container, edges: strip == nil ? [] : .top)
+            .scrollEdgeEffectHidden(strip != nil, for: .top)
     }
 }
 #endif
@@ -1030,6 +1032,7 @@ struct StudioPanel: View {
                         Text(verbatim: "\(studio.kept) of \(studio.mine.count) recorded").font(TypeRamp.tabular).foregroundStyle(Color.brandTextMuted)
                     }
                     .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("pane-heading")
                     #if os(iOS)
                     .modifier(ProbeHeading())
                     #endif

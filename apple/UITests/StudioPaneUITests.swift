@@ -65,17 +65,39 @@ final class StudioPaneUITests: DeviceTestCase {
         }
     }
 
-    /// One pixel of a screenshot, at a point of the screen.
-    private func pixel(_ image: UIImage, _ point: CGPoint, of screen: CGSize) -> [Int] {
-        let one = UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1), format: .init(for: .init(displayScale: 1))).image { _ in
-            let k = image.size.width / screen.width
-            image.draw(at: CGPoint(x: -(point.x * k).rounded(), y: -(point.y * k).rounded()))
+    /// A piece of a screenshot at its full resolution, `area` in points of the screen, as [red, green, blue] pixels.
+    private func pixels(_ image: UIImage, _ area: CGRect, of screen: CGSize) -> [[Int]] {
+        let k = image.size.width * image.scale / screen.width
+        let size = CGSize(width: max(1, (area.width * k).rounded()), height: max(1, (area.height * k).rounded()))
+        let piece = UIGraphicsImageRenderer(size: size, format: .init(for: .init(displayScale: 1))).image { _ in
+            image.draw(in: CGRect(x: -(area.minX * k).rounded(), y: -(area.minY * k).rounded(),
+                                  width: screen.width * k, height: screen.height * k))
         }
-        var rgba = [UInt8](repeating: 0, count: 4)
-        let context = CGContext(data: &rgba, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+        let (width, height) = (Int(size.width), Int(size.height))
+        var rgba = [UInt8](repeating: 0, count: width * height * 4)
+        let context = CGContext(data: &rgba, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
                                 space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
-        context?.draw(one.cgImage!, in: CGRect(x: 0, y: 0, width: 1, height: 1))
-        return rgba.prefix(3).map(Int.init)
+        context?.draw(piece.cgImage!, in: CGRect(origin: .zero, size: size))
+        return stride(from: 0, to: rgba.count, by: 4).map { [Int(rgba[$0]), Int(rgba[$0 + 1]), Int(rgba[$0 + 2])] }
+    }
+
+    private func pixel(_ image: UIImage, _ point: CGPoint, of screen: CGSize) -> [Int] {
+        pixels(image, CGRect(origin: point, size: .zero), of: screen)[0]
+    }
+
+    /// The WCAG contrast of the words drawn in `area` with what they stand on. Most of the area is ground, so that is
+    /// the middle pixel; the words are its hundredth that stands out most. A blur spreads the ink and lowers it.
+    private func contrast(_ image: UIImage, _ area: CGRect, of screen: CGSize) -> Double {
+        let light = pixels(image, area, of: screen).map { rgb -> Double in
+            let c = rgb.map { v -> Double in
+                let x = Double(v) / 255
+                return x <= 0.04045 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4)
+            }
+            return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+        }.sorted()
+        let ground = light[light.count / 2]
+        let ratios = light.map { (max($0, ground) + 0.05) / (min($0, ground) + 0.05) }.sorted()
+        return ratios[ratios.count * 99 / 100]
     }
 
     /// No word at the edge of what it stands on, and one ground for the script and the pane, in light and in dark.
@@ -130,6 +152,34 @@ final class StudioPaneUITests: DeviceTestCase {
             let field = app.textFields["sound-search"]
             XCTAssertTrue(field.waitForExistence(timeout: 10), "the board's search field, in the pane")
             XCTAssertLessThanOrEqual(field.frame.width, 340, "Search sounds stands across the script")
+        }
+    }
+
+    // MEASURES (design): the pane's heading, the studio's and the sound board's, stands out from its ground as text must
+    // IF RED (2): hold the merge; the pane does not say whose part it is or how much is recorded
+    // EXPECTS: docs/PLAYS-DESIGN.md "nothing is drawn over"
+    // SEEN RED: apple/Shared/StudioViews.swift: `.scrollEdgeEffectHidden(strip != nil, for: .top)` -> `.scrollEdgeEffectHidden(false, for: .top)`
+    func testThePanesHeadingCanBeRead() throws {
+        // The studio's heading has words at both ends, the part and the count, and one can be lost alone.
+        for (part, ends) in [("role:NORA", 2), ("sound", 1)] {
+            for dark in [false, true] {
+                let app = try openPane(part, dark: dark)
+                let heading = app.descendants(matching: .any).matching(identifier: "pane-heading").firstMatch
+                XCTAssertTrue(heading.waitForExistence(timeout: 10), "\(part): the pane's heading")
+                sleep(2)
+                let (picture, frame, window) = (screen(app), heading.frame, app.windows.firstMatch.frame)
+                let look = dark ? "dark" : "light"
+                let kept = XCTAttachment(screenshot: picture)
+                kept.name = "heading-\(part)-\(look)"
+                kept.lifetime = .keepAlways
+                add(kept)
+                for end in 0..<ends {
+                    let half = CGRect(x: frame.minX + CGFloat(end) * frame.width / 2, y: frame.minY, width: frame.width / 2, height: frame.height)
+                    let ratio = contrast(picture.image, half, of: window.size)
+                    print("[heading] \(part) \(look) end \(end): \(ratio) in \(half)")
+                    XCTAssertGreaterThanOrEqual(ratio, 4.5, "\(look): \u{201C}\(heading.label)\u{201D} cannot be read")
+                }
+            }
         }
     }
 

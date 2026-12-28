@@ -612,6 +612,7 @@ struct SoundBoardView: View {
                     }
                 }
                 .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("pane-heading")
                 if slot.sounds.isEmpty {
                     Toggle("Leave Silent", isOn: Binding(get: { slot.silent }, set: { sound.leaveSilent($0) }))
                         .accessibilityIdentifier("sound-silent")
@@ -623,6 +624,7 @@ struct SoundBoardView: View {
                 Text("Right-click a line to add a sound.").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
                 #else
                 Text("Hold a line to add a sound.").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
+                    .accessibilityIdentifier("pane-heading")
                 #endif
             }
         }

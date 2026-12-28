@@ -674,7 +674,8 @@ three modes) is unchanged in what the engine does; this section is where it happ
    pane's edges: 16 on the web and Android, 24 on an iPad and the Duo, where the page margin is 24 (iOS-DESIGN §3.6a).
    It has no title bar: it is headed by the part's name, in the part's hue, and its count. Where the toolbar stands
    across the top, the heading starts 16 under it; where the toolbar stands in the Duo's strip, the bar over the pane is
-   empty, and the heading takes it, on the line of the script's title. The Mac's inspector is the system's own pane and
+   empty, and the heading takes it, on the line of the script's title; nothing is drawn over it, so the empty bar's
+   scroll edge effect is off there. The Mac's inspector is the system's own pane and
    keeps its look. While the pane stands, nothing is drawn in a
    bar under the script unless it is the transport: Hide My Lines is a toolbar button, and the page count is a folio,
    centered at the foot on the page's own ground (a Mac window has no bottom safe area, and the web's bar is its
@@ -683,7 +684,7 @@ three modes) is unchanged in what the engine does; this section is where it happ
    A partly folded screen overrides the width: the two sides meet at the fold. The
    current line's tint and outline are one box, and the pane's cast rows name the voice alone (§2.8 keeps the engine's
    name in the picker). *Checks:* `StudioPaneUITests` (iPad and a simulated Duo: each word's distance from its row's
-   edges, and the two grounds, read from the picture), `tools/studio_pane_check.py` (the real Duo, open),
+   edges, the two grounds, and the heading's contrast, read from the picture), `tools/studio_pane_check.py` (the real Duo, open),
    `ScriptReadingTests`, `tools/web_fit_studio.py`.
    *Replaced* 2026-12-27: "Its cards stand 16 from both of its edges ... its first card ... starts 16 under the safe
    area." *Why:* the 16 was made by giving an inset-grouped List a zero scroll margin and padding it from outside. That
