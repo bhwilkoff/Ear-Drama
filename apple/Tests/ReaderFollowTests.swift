@@ -100,4 +100,20 @@ struct ReaderFollowTests {
         }
         #expect(checked > 1000)
     }
+
+    /// Turning a phone on the first page of a script went back to its title: line 1 owns the front. A person past the
+    /// front stays past it at every page size, on the page that holds line 1's own words and the heading over them.
+    @Test func aRelayoutNeverGoesBackToTheFront() throws {
+        for s in try Self.scripts() {
+            let st = ScriptStructure(s)
+            for size in Self.sizes {
+                let a = try ReaderLayout.build(s, structure: st, style: Self.style, pageSize: size)
+                let page = a.landingPage(keep: 0, heard: nil, word: nil, pastFront: true)
+                #expect(page > 0 && page == a.opens, "\(s.id) \(Int(size.width)): turned on the first page, it lands on page \(page + 1)")
+                #expect(a.lines(onPage: page).contains(0) && page <= a.textStarts[0], "\(s.id) \(Int(size.width)): page \(page + 1) holds line 1")
+                #expect(a.landingPage(keep: 0, heard: nil, word: nil) == 0, "control: on the front, it stays on the front")
+                #expect(a.landingPage(keep: 5, heard: nil, word: nil, pastFront: true) == a.starts[5], "any other line lands where it did")
+            }
+        }
+    }
 }

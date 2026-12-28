@@ -118,6 +118,10 @@ final class ReaderModel {
     /// A launch door's sheet and page, each taken once (DEBUG doors only).
     var doorSheet: String?
     @ObservationIgnored private var doorPage: Int?
+    /// Whether the person is past the front (the title and the parts), which line 1 owns with its own words. Set where
+    /// they go, never by a re-layout: beside the front on a wide page, the first page is still the one they were on.
+    @ObservationIgnored private var pastFront = false
+    @ObservationIgnored private var landing = false
     /// How many lines the scroller shows, so a turn in Scroll moves about a screen.
     @ObservationIgnored private var visibleCount = 8
 
@@ -205,6 +209,7 @@ final class ReaderModel {
         let saved = ReaderStore.position(for: script.id, defaults)
         let index = startLine.flatMap { structure.indexByID[$0] } ?? saved?.line.flatMap { structure.indexByID[$0] } ?? 0
         position = index
+        pastFront = startLine != nil || index > 0
         if door?.resetMarks == true { try? markStore.save(scriptID: script.id, title: nil, []) }
         let placed = MarksCore.place(script, markStore.load(script.id))
         marks = placed.placed
@@ -287,12 +292,14 @@ final class ReaderModel {
         peeked = []
         selection = nil
         selectionAnchor = nil
-        var target = ReaderMath.spreadStart(built.landingPage(keep: line, heard: heard, word: heard == nil ? nil : alongWord), per: per) / per
+        var target = ReaderMath.spreadStart(built.landingPage(keep: line, heard: heard, word: heard == nil ? nil : alongWord, pastFront: pastFront), per: per) / per
+        landing = doorPage == nil
         if let page = doorPage {
             doorPage = nil
             target = min(max(0, page), built.pageCount - 1) / per
         }
         withTransaction(Transaction(animation: nil)) { spread = target }
+        landing = false
     }
 
     var spreadCount: Int { layout.map { (max(1, $0.pageCount) + per - 1) / per } ?? 0 }
@@ -320,6 +327,7 @@ final class ReaderModel {
         guard let layout, let s = spread else { return }
         let first = s * per
         let on = first..<(first + per)
+        if !landing { pastFront = first >= layout.opens }
         if layout.starts.indices.contains(position), layout.starts[position] < on.upperBound, layout.ends[position] >= on.lowerBound { return }
         let line = ReaderMath.lineAtPage(starts: layout.starts, ends: layout.ends, page: first)
         if line >= 0 { position = line }
@@ -421,6 +429,7 @@ final class ReaderModel {
         position = index
         peeked = []
         move(toSpread: ReaderMath.spreadStart(layout.followPage(index), per: per) / per)
+        pastFront = true
         persist()
     }
 
@@ -435,8 +444,9 @@ final class ReaderModel {
         if prefs.layout == .scroll {
             scroll.scrollTo(id: script.lines[index].id, anchor: .top)
         } else if let layout {
-            move(toSpread: ReaderMath.spreadStart(layout.starts[index], per: per) / per)
+            move(toSpread: ReaderMath.spreadStart(layout.landingPage(keep: index, heard: nil, word: nil, pastFront: true), per: per) / per)
         }
+        pastFront = true
         persist()
     }
 

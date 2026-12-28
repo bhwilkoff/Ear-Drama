@@ -314,6 +314,7 @@ macOS-DESIGN §4.7, ANDROID-DESIGN §4.17; tvOS-DESIGN §4.13 is a read-along pa
 3. **The reading position is a line id**, saved per script per device with the part chosen,
    and kept through every re-layout (text size, spacing, rotation, window size): the reader
    turns to the page holding the line that was first on the page. Pages are never stored.
+   The front (title, authors, parts) is no line's: a person past it is never sent back to it.
 4. **Contents** by act and scene, from `sectionsOf` / `contentsOf` in each stack's plays
    core: a printed heading the parser set aside (the script's `sections`, contract §4.1) or
    a stage direction that is a heading (`sectionLevel`, golden cases in
