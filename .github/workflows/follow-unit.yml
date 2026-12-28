@@ -1,0 +1,39 @@
+name: Follow tests
+
+# This branch only: the reader's follow tests with the fix, then a control that must fail.
+on:
+  push:
+    branches: ['claude/ear-drama-1-3-30-vuevrh']
+    paths: ['.github/workflows/follow-unit.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: follow-unit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: bhwilkoff/UniversalAppTemplate/.github/actions/select-xcode@main
+      - name: The follow tests, then a control that must fail
+        shell: bash
+        run: |
+          command -v xcodegen >/dev/null || brew install xcodegen
+          cp -R ops/pager95/overlay/apple/. apple/
+          xcodegen generate
+          t() {
+            xcodebuild test -project EarDrama.xcodeproj -scheme EarDrama -destination 'platform=macOS' -derivedDataPath build/unit \
+              -only-testing:EarDramaTests/ReaderFollowTests CODE_SIGNING_ALLOWED=NO > "$1.log" 2>&1
+            echo "== $1"; grep -v CoreData "$1.log" | grep -E "^(✔|✘)|\*\* TEST|error: " | cut -c1-260 | sort | uniq | head -25
+            return 0
+          }
+          t fixed
+          grep -q "TEST SUCCEEDED" fixed.log || exit 1
+          sed -i '' 's/if keep == 0, pastFront { return opens }//' apple/Core/Plays/ScriptPagination.swift
+          t control
+          grep -q "aRelayoutNeverGoesBackToTheFront.*recorded an issue\|aRelayoutNeverGoesBackToTheFront() failed" control.log || { echo "the control passed"; exit 1; }
