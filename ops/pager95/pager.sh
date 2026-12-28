@@ -7,8 +7,9 @@ run() {  # name device runtime-pattern tests...
   local name=$1 device=$2 rt=$3; shift 3
   local type id only=()
   type=$(xcrun simctl list devicetypes | grep -F "$device" | tail -1 | sed -E 's/.*\((com[^)]*)\)$/\1/')
-  rt=$(xcrun simctl list runtimes | grep "$rt" | tail -1 | awk '{print $NF}')
+  rt=$(xcrun simctl list runtimes | grep "$rt" | grep -E 'iOS-[0-9]+-[0-9]+ *$' | tail -1 | awk '{print $NF}')
   id=$(xcrun simctl create "$name" "$type" "$rt")
+  [ -n "$id" ] || { xcrun simctl list runtimes; xcrun simctl list devicetypes | grep iPhone; exit 1; }
   xcrun simctl bootstatus "$id" -b
   for t in "$@"; do only+=("-only-testing:EarDramaUITests/PagerProbeUITests/$t"); done
   xcodebuild test-without-building -project EarDrama.xcodeproj -scheme EarDramaUITests -destination "id=$id" \
