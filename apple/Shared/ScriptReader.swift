@@ -84,7 +84,10 @@ final class ReaderModel {
     private(set) var per = 1
     /// The spread in view: the paging scroll's position id.
     var spread: Int? {
-        didSet { if spread != oldValue { spreadMoved() } }
+        didSet {
+            NSLog("[turn] spread %@ -> %@ position %d per %d area %@", "\(oldValue ?? -1)", "\(spread ?? -1)", position, per, "\(area)")
+            if spread != oldValue { spreadMoved() }
+        }
     }
     var scroll = ScrollPosition(idType: String.self)
     private(set) var area: CGSize = .zero
@@ -240,6 +243,7 @@ final class ReaderModel {
     // MARK: Layout
 
     func areaChanged(_ size: CGSize) {
+        NSLog("[turn] areaChanged %@ -> %@ position %d spread %@", "\(area)", "\(size)", position, "\(spread ?? -1)")
         guard size != area, size.width > 40, size.height > 40 else { return }
         area = size
         relayout(delay: layout == nil ? 0 : 0.12)
@@ -292,6 +296,7 @@ final class ReaderModel {
             doorPage = nil
             target = min(max(0, page), built.pageCount - 1) / per
         }
+        NSLog("[turn] apply line %d target %d pages %d per %d", line, target, built.pageCount, per)
         withTransaction(Transaction(animation: nil)) { spread = target }
     }
 
@@ -322,6 +327,7 @@ final class ReaderModel {
         let on = first..<(first + per)
         if layout.starts.indices.contains(position), layout.starts[position] < on.upperBound, layout.ends[position] >= on.lowerBound { return }
         let line = ReaderMath.lineAtPage(starts: layout.starts, ends: layout.ends, page: first)
+        NSLog("[turn] position %d -> %d (page %d)", position, line, first)
         if line >= 0 { position = line }
         persist()
     }

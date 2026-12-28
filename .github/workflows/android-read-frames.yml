@@ -1,66 +1,70 @@
 name: Android read frames
 
-# The Join and reading-together screens as frames from a cloud runner, so nothing builds on the owner's Mac (owner
-# 2026-11-29) and the screens are read before they are called done. The twin of android-radio-check.yml's frames step:
-# runs the render tests that only draw when GRAMMAR_RENDER_DIR is set, and uploads what they drew. ReadRenderTest's
-# three reader frames are left out: they fail on a relaxed mock's NowPlaying (ReaderScreen.kt, 2026-12-18), which is
-# the reader's to fix; add them back here when they draw.
-
+# This branch only: pictures of the Android and web screens PR 95 changed, committed to this branch under shots/.
+# main's copy of this workflow is unchanged.
 on:
-  # Not on every branch: unfinished work runs its checks where it is written (docs/BEFORE-YOU-PUSH.md).
-  pull_request:
-    paths: &paths ['android/app/src/main/java/com/example/appname/ui/ShareCard.kt',
-            'android/app/src/main/java/com/example/appname/ui/screens/JoinScreens.kt',
-            'android/app/src/main/java/com/example/appname/ui/screens/ReadScreens.kt',
-            'android/app/src/main/java/com/example/appname/ui/screens/ReaderRoom.kt',
-            'android/app/src/main/java/com/example/appname/plays/QrCore.kt',
-            'android/app/src/test/java/com/example/appname/ui/JoinRenderTest.kt',
-            'android/app/src/test/java/com/example/appname/ui/ReadRenderTest.kt',
-            '.github/workflows/android-read-frames.yml']
-  push:
-    branches: [main]
-    paths: *paths
   workflow_dispatch:
+  push:
+    branches: ['claude/ear-drama-1-3-30-vuevrh']
+    paths: ['android/**', 'js/**', 'css/**', '.github/workflows/android-read-frames.yml', 'ops/frames95/**']
+
+permissions:
+  contents: write   # the pictures, to this branch
 
 concurrency:
   group: android-read-frames-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  frames:
+  android:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: android-phone, device: pixel_7 }
+          - { name: android-tablet, device: pixel_tablet }
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    defaults:
-      run:
-        working-directory: android
+    timeout-minutes: 50
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: '17'
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v5
-        with:
-          cache-read-only: true
-      - name: Draw the frames
+        with: { cache-read-only: true }
+      - name: Build
+        working-directory: android
+        run: ./gradlew :app:assembleDebug --no-daemon -q
+      - name: Emulator
         run: |
-          set -o pipefail
-          mkdir -p "$RUNNER_TEMP/frames"
-          GRAMMAR_RENDER_DIR="$RUNNER_TEMP/frames" ./gradlew :app:testDebugUnitTest --no-daemon \
-            --tests '*JoinRenderTest' --tests '*ReadRenderTest.theSharedScreenAPaired_TvShows' --tests '*ReadRenderTest.theCastingBoard' \
-            --tests '*ReadRenderTest.theTvPairingScreen' 2>&1 | tee "$RUNNER_TEMP/test.log" \
-            | grep -E "RenderTest|BUILD|FAILED|tests completed|^e: " | tail -80
-          ls "$RUNNER_TEMP/frames"
-          test "$(ls "$RUNNER_TEMP/frames" | wc -l)" -ge 18
-      - name: Why a test failed
-        if: failure()
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          SDK=$ANDROID_HOME/cmdline-tools/latest/bin
+          IMG='system-images;android-35;google_apis;x86_64'
+          yes | "$SDK/sdkmanager" --install emulator platform-tools "$IMG" > /dev/null
+          echo no | "$SDK/avdmanager" create avd -n shot -k "$IMG" -d "${{ matrix.device }}" --force
+          nohup "$ANDROID_HOME/emulator/emulator" -avd shot -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > emulator.log 2>&1 &
+          timeout 400 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+      - name: Capture
+        run: python3 ops/frames95/capture_android.py "shots/${{ matrix.name }}"
+      - name: Commit the pictures to this branch
+        if: ${{ !cancelled() }}
+        run: bash ops/frames95/keep.sh "shots/${{ matrix.name }}"
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.12' }
+      - name: Capture
         run: |
-          grep -E "^e: " "$RUNNER_TEMP/test.log" | head -60 || true
-          grep -h -A14 "<failure" app/build/test-results/testDebugUnitTest/*Join*.xml app/build/test-results/testDebugUnitTest/*Read*.xml 2>/dev/null | head -150 || true
-      - name: Upload frames
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: android-read-frames
-          path: ${{ runner.temp }}/frames
-          if-no-files-found: warn
+          mkdir -p shots/web
+          for gate in reader studio sound; do
+            timeout 700 python3 -u tools/web_fit_$gate.py --widths 375,1440 --shots shots/web > shots/web/$gate.log 2>&1 || echo "$gate: exit $?"
+            tail -5 shots/web/$gate.log
+          done
+          ls shots/web | head -200
+      - name: Commit the pictures to this branch
+        if: ${{ !cancelled() }}
+        run: bash ops/frames95/keep.sh shots/web
