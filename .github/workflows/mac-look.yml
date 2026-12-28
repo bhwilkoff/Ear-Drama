@@ -16,7 +16,7 @@ concurrency:
 jobs:
   mac:
     runs-on: xcode-27
-    timeout-minutes: 50
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@v5
       - uses: bhwilkoff/UniversalAppTemplate/.github/actions/select-xcode@main
@@ -28,7 +28,23 @@ jobs:
           xcodegen generate
           xcodebuild build -project EarDrama.xcodeproj -scheme EarDrama -configuration Debug \
             -destination 'generic/platform=macOS' -derivedDataPath build/frames ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO -quiet
+      - name: The follow tests, then a control that must fail
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          t() {
+            xcodebuild test -project EarDrama.xcodeproj -scheme EarDrama -destination 'platform=macOS' -derivedDataPath build/unit \
+              -only-testing:EarDramaTests/ReaderFollowTests CODE_SIGNING_ALLOWED=NO > "$1.log" 2>&1
+            echo "== $1"; grep -v CoreData "$1.log" | grep -E "^(✔|✘)|\*\* TEST|error: " | cut -c1-260 | sort | uniq | head -25
+            return 0
+          }
+          t fixed
+          grep -q "TEST SUCCEEDED" fixed.log || exit 1
+          sed -i '' 's/if keep == 0, pastFront { return opens }//' apple/Core/Plays/ScriptPagination.swift
+          t control
+          grep -q "aRelayoutNeverGoesBackToTheFront.*recorded an issue\|aRelayoutNeverGoesBackToTheFront() failed" control.log || { echo "the control passed"; exit 1; }
       - name: Look
+        if: ${{ !cancelled() }}
         run: |
           cp -R ops/frames95 "$RUNNER_TEMP/"
           bash ops/mac95/mac.sh shots/mac
