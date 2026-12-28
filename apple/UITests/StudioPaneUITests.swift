@@ -41,9 +41,11 @@ final class StudioPaneUITests: DeviceTestCase {
         super.tearDown()
     }
 
-    /// The rows on screen, each with the words, buttons and headings standing in it.
+    /// The pane's rows on screen, each with the words, buttons and headings standing in it.
     private func rows(_ app: XCUIApplication) -> [(cell: CGRect, words: [(String, CGRect)])] {
-        app.cells.allElementsBoundByIndex.filter { $0.frame.height > 0 }.compactMap { cell in
+        // The script's pages are cells too, and come first: a ground sampled there can never differ from the page.
+        let middle = app.windows.firstMatch.frame.midX
+        return app.cells.allElementsBoundByIndex.filter { $0.frame.height > 0 && $0.frame.minX > middle }.compactMap { cell in
             // A strip of chips scrolls past its row's edges on purpose; a button that is the whole row is no word.
             guard cell.scrollViews.count == 0 else { return nil }
             let inside = cell.staticTexts.allElementsBoundByIndex + cell.buttons.allElementsBoundByIndex
