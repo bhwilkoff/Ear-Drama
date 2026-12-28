@@ -28,6 +28,8 @@ def touch(slot, raw):
     device, kind = sa.SLOTS[slot][0], sa.SLOTS[slot][3]
     margin, gutter, pw, top, ph = geometry(slot, name)
     img = Image.open(raw).convert("RGB")
+    if device != "iphone" and img.height > img.width:  # the simulator hands over the panel as it is built
+        img = img.rotate(90 if device == "ipad" else -90, expand=True)
     if device == "ipad":
         img = img.crop((round(img.width * sa.IPAD_SIDEBAR), sa.STATUS["ipad"]["band"], img.width, img.height))
     if device == "duo":
