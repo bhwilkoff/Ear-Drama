@@ -14,7 +14,7 @@ run() {  # name device runtime-pattern tests...
   xcodebuild test-without-building -project EarDrama.xcodeproj -scheme EarDramaUITests -destination "id=$id" \
     -derivedDataPath build/frames "${only[@]}" -resultBundlePath "/tmp/$name.xcresult" > "/tmp/$name.log" 2>&1
   grep -E "^Test Case|error:|\[pager\]" "/tmp/$name.log" > "$out/$name.txt"
-  xcrun simctl spawn "$id" log show --last 25m --style compact --predicate 'eventMessage CONTAINS "[page]"' | grep -o "\[page\].*" > "$out/$name-page.txt"
+  xcrun simctl spawn "$id" log show --last 25m --style compact --predicate 'eventMessage CONTAINS "[page]" OR eventMessage CONTAINS "[lay]"' | grep -E "\[(page|lay)\]" | cut -c12-23,60- > "$out/$name-page.txt"
   xcrun xcresulttool export attachments --path "/tmp/$name.xcresult" --output-path "/tmp/$name" > /dev/null
   python3 - "/tmp/$name" "$out/$name" <<'P'
 import json, os, re, shutil, sys
@@ -27,5 +27,6 @@ for test in json.load(open(os.path.join(src, 'manifest.json'))):
 P
   xcrun simctl shutdown "$id"
 }
+run phone "iPhone 16e" "^iOS" testLongSpeech
 xcrun simctl list runtimes | grep -q 'iOS 27.3' && run duo "iPhone Duo" "^iOS 27.3" testDuoFirstPage
 ls -la "$out" "$out"/*

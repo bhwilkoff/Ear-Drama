@@ -84,7 +84,7 @@ final class ReaderModel {
     private(set) var per = 1
     /// The spread in view: the paging scroll's position id.
     var spread: Int? {
-        didSet { if spread != oldValue { spreadMoved() } }
+        didSet { if spread != oldValue { NSLog("%@", "[lay] spread \(oldValue ?? -1) -> \(spread ?? -1) landing \(landing) position \(position)"); spreadMoved() } }
     }
     var scroll = ScrollPosition(idType: String.self)
     private(set) var area: CGSize = .zero
@@ -254,6 +254,7 @@ final class ReaderModel {
     /// position is never recomputed from the new pages, so repeated size changes do not drift backward.
     func relayout(keep: Int? = nil, delay: Double = 0) {
         guard prefs.layout == .pages, area.width > 40 else { return }
+        NSLog("%@", "[lay] relayout keep \(String(describing: keep)) area \(area) base \(base) position \(position) spread \(spread ?? -1) from \(Thread.callStackSymbols.dropFirst().prefix(4).map { $0.split(separator: " ").dropFirst(3).first.map(String.init) ?? "" })")
         let at = keep
         generation += 1
         let gen = generation
@@ -1270,8 +1271,8 @@ private struct ReaderScreen: View {
     @ViewBuilder private var pager: some View {
         switch ProcessInfo.processInfo.environment["APP_PAGER"] {
         case "pad": pagerCore.scrollTargetBehavior(.paging).padding(.horizontal, 1)
-        case "aligned": pagerCore.scrollTargetBehavior(.viewAligned(limitBehavior: .always))
-        default: pagerCore.scrollTargetBehavior(.paging)
+        case "now": pagerCore.scrollTargetBehavior(.paging)
+        default: pagerCore.scrollTargetBehavior(.viewAligned(limitBehavior: .always))
         }
     }
 

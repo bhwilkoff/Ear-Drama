@@ -136,4 +136,21 @@ final class PagerProbeUITests: DeviceTestCase {
         duo("reader-before", ["APP_READER_PAGE": "1", "APP_OLD_TURN": "1"])
         duo("reader-fixed", ["APP_READER_PAGE": "1"])
     }
+
+    /// Left alone on the fourth page of a long speech, sideways, then swiped: does the page stay?
+    func testLongSpeech() {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        for (name, doors) in [("still", ["APP_READER_PAGE": "8"]), ("swiped", ["APP_READER_PAGE": "6"])] {
+            let env = ["APP_READER": "gut-53388", "APP_READER_PART": "role:NORA", "APP_SCRATCH": "1", "APP_DOOR_SECONDS": "900"]
+            let app = launch(env.merging(doors) { $1 })
+            XCTAssertTrue(app.buttons["Close"].firstMatch.waitForExistence(timeout: 60), "the reader")
+            sleep(4)
+            for n in 1...6 {
+                if name == "swiped" { app.swipeLeft() } else { sleep(4) }
+                note(app, "speech-\(name)-\(n)")
+            }
+            app.terminate()
+        }
+        XCUIDevice.shared.orientation = .portrait
+    }
 }
