@@ -1,0 +1,35 @@
+Detected file type from extension: PNG
+Wrote screenshot to: /tmp/d1.png
+display 1: 1398 2034 
+Detected file type from extension: PNG
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=60):
+The operation couldn’t be completed. Timeout waiting for screen surfaces
+Timeout waiting for screen surfaces
+display 2: 
+Detected file type from extension: PNG
+Wrote screenshot to: /tmp/d3.png
+display 3: 2007 2853 
+Detected file type from extension: PNG
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=60):
+The operation couldn’t be completed. Timeout waiting for screen surfaces
+Timeout waiting for screen surfaces
+display 4: 
+Detected file type from extension: PNG
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=60):
+The operation couldn’t be completed. Timeout waiting for screen surfaces
+Timeout waiting for screen surfaces
+display 5: 
+Detected file type from extension: PNG
+Error: Device does not have a '6' display port
+
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=22):
+Device does not have a '6' display port
+Invalid argument
+display 6: 
+Detected file type from extension: PNG
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=22):
+Cannot choose between 2 displays. Specify one with --display:
+    --display=3  LCD-1 (primary-1) 2007x2853
+    --display=1  LCD (primary) 1398x2034
+Invalid argument
+outer: 1

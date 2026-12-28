@@ -1,0 +1,28 @@
+Test Case '-[EarDramaUITests.FoldProbeUITests testReader]' started.
+[fold] reader-01-folded: window (466.0, 678.0) page ["9 of 23"]
+[fold] reader-02-folded-sideways: window (678.0, 466.0) page ["12 of 32"]
+[fold] reader-03-folded-upright: window (466.0, 678.0) page ["9 of 23"]
+[fold] reader-04-opened: window (951.0, 669.0) page ["7–8 of 21"]
+[fold] reader-05-folded-again: window (466.0, 678.0) page ["9 of 23"]
+[fold] reader-06-opened-again: window (951.0, 669.0) page ["7–8 of 21"]
+[fold] reader-07-open-turned: window (669.0, 951.0) page ["4 of 9"]
+[fold] reader-08-folded-turned: window (678.0, 466.0) page ["12 of 32"]
+[fold] reader-09-opened-turned: window (669.0, 951.0) page ["4 of 9"]
+[fold] reader-10-half: window (669.0, 951.0) page ["4 of 9"]
+[fold] reader-11-flat: window (669.0, 951.0) page ["4 of 9"]
+[fold] reader-12-turned-twice-fast: window (669.0, 951.0) page ["4 of 9"]
+Test Case '-[EarDramaUITests.FoldProbeUITests testReader]' passed (100.183 seconds).
+Test Case '-[EarDramaUITests.FoldProbeUITests testStudio]' started.
+[fold] studio-01-folded: window (466.0, 678.0) page ["13 of 28"]
+[fold] studio-02-folded-sideways: window (678.0, 466.0) page ["24 of 63"]
+[fold] studio-03-folded-upright: window (466.0, 678.0) page ["11 of 28"]
+[fold] studio-04-opened: window (951.0, 669.0) page ["8 of 17"]
+[fold] studio-05-folded-again: window (466.0, 678.0) page ["11 of 28"]
+[fold] studio-06-opened-again: window (951.0, 669.0) page ["8 of 17"]
+[fold] studio-07-open-turned: window (669.0, 951.0) page ["6 of 11"]
+[fold] studio-08-folded-turned: window (678.0, 466.0) page ["24 of 63"]
+[fold] studio-09-opened-turned: window (669.0, 951.0) page ["6 of 11"]
+[fold] studio-10-half: window (669.0, 951.0) page ["6 of 11"]
+[fold] studio-11-flat: window (669.0, 951.0) page ["6 of 11"]
+[fold] studio-12-turned-twice-fast: window (669.0, 951.0) page ["6 of 11"]
+Test Case '-[EarDramaUITests.FoldProbeUITests testStudio]' passed (333.275 seconds).
