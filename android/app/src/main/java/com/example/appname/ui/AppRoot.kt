@@ -133,7 +133,9 @@ fun AppRoot(
                 com.example.appname.plays.StudioOpen.resolve(container.plays, script, PartID(part))
             }
         }.getOrNull()
-        stacks.getValue(Tab.Record).navigateTo(Route.Reader(door.id, door.line, resolved, resolved?.let { part }))
+        // This branch only: the Sound part's own page, for its frames.
+        if (part == com.example.appname.plays.PartID.SOUND.raw && resolved != null) stacks.getValue(Tab.Record).navigateTo(Route.Sound(resolved))
+        else stacks.getValue(Tab.Record).navigateTo(Route.Reader(door.id, door.line, resolved, resolved?.let { part }))
         studioDoor = null
     }
 

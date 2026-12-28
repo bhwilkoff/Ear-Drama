@@ -68,7 +68,7 @@ jobs:
           ls shots/web | head -200
           # The new check, seen to fail: the bar as it was.
           sed -i 's/min-height: 84px; box-sizing/min-height: 72px; box-sizing/' css/styles.css
-          timeout 300 python3 -u tools/web_fit_studio.py --widths 1440 > shots/web/control.log 2>&1; echo "control: exit $?"; grep -E "^FAIL|edge" shots/web/control.log | head -5
+          timeout 300 python3 -u tools/web_fit_studio.py --widths 1440 > shots/web/control.log 2>&1 || echo "control: exit $?"; grep -E "^FAIL|edge" shots/web/control.log | head -5
           git checkout css/styles.css
       - name: Commit the pictures to this branch
         if: ${{ !cancelled() }}
