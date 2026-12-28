@@ -20,23 +20,22 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: bhwilkoff/UniversalAppTemplate/.github/actions/select-xcode@main
-      - name: Build main and this
+      - name: Build the pull request
         run: |
           set -o pipefail
           command -v xcodegen >/dev/null || brew install xcodegen
-          git fetch -q --depth 1 origin main; git worktree add -q ../main95 FETCH_HEAD
-          sed -i '' 's/            .frame(minHeight: 520)$/            .frame(minWidth: ProcessInfo.processInfo.environment["APP_PROBE_WIDTH"].flatMap { Double($0) }.map { CGFloat($0) }, minHeight: 520)/' ../main95/apple/macOS/ContentView_macOS.swift
-          grep -c APP_PROBE_WIDTH ../main95/apple/macOS/ContentView_macOS.swift
-          cp -R ops/pager95/overlay/apple/. apple/
-          here=$PWD
-          for d in ../main95 .; do
-            [ "$d" = . ] && dd=$here/build/frames || dd=$here/build/main
-            (cd "$d" && xcodegen generate -q && xcodebuild build -project EarDrama.xcodeproj -scheme EarDrama -configuration Debug \
-              -destination 'generic/platform=macOS' -derivedDataPath "$dd" ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO -quiet)
-          done
-      - name: Widths
+          git fetch -q --depth 1 origin worktree-agent-a3d1e185d04d07978; git worktree add -q ../pr95 FETCH_HEAD; git -C ../pr95 log -1 --oneline
+          cd ../pr95
+          sed -i '' 's/            .frame(minHeight: 520)$/            .frame(minWidth: ProcessInfo.processInfo.environment["APP_PROBE_WIDTH"].flatMap { Double($0) }.map { CGFloat($0) }, minHeight: 520)/' apple/macOS/ContentView_macOS.swift
+          grep -c APP_PROBE_WIDTH apple/macOS/ContentView_macOS.swift
+          xcodegen generate -q
+          xcodebuild build -project EarDrama.xcodeproj -scheme EarDrama -configuration Debug \
+            -destination 'generic/platform=macOS' -derivedDataPath build/frames ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Look
         if: ${{ !cancelled() }}
         run: |
           cp -R ops/frames95 "$RUNNER_TEMP/"
-          bash ops/mac95/widths.sh shots/mac
+          rm -rf shots/mac
+          W=1360 bash ops/mac95/mac.sh shots/mac/wide
+          LOOKS=light bash ops/mac95/mac.sh shots/mac/narrow
           bash "$RUNNER_TEMP/frames95/keep.sh" shots/mac
