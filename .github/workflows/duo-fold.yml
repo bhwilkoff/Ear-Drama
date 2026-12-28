@@ -1,0 +1,38 @@
+name: Duo fold probe
+
+# This branch only: the folded Duo's pictures, and where the script's page goes when a Duo is folded, opened, and turned.
+on:
+  push:
+    branches: ['claude/ear-drama-1-3-30-vuevrh']
+    paths: ['.github/workflows/duo-fold.yml', 'ops/turn95/**']
+
+permissions:
+  contents: write   # the pictures, to this branch
+
+concurrency:
+  group: duo-fold-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fold:
+    runs-on: xcode-27
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v5
+      - uses: bhwilkoff/UniversalAppTemplate/.github/actions/select-xcode@main
+      - name: Build
+        run: |
+          set -o pipefail
+          command -v xcodegen >/dev/null || brew install xcodegen
+          cp ops/turn95/FoldProbeUITests.swift apple/UITests/
+          xcodegen generate
+          xcodebuild build-for-testing -project EarDrama.xcodeproj -scheme EarDramaUITests \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/frames CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Get the iOS 27.3 runtime
+        timeout-minutes: 30
+        run: xcrun simctl list runtimes | grep -q 'iOS 27.3' || xcodebuild -downloadPlatform iOS
+      - name: Fold
+        run: |
+          cp -R ops/frames95 ops/turn95 "$RUNNER_TEMP/"
+          bash "$RUNNER_TEMP/turn95/fold.sh" shots/duo-fold
+          bash "$RUNNER_TEMP/frames95/keep.sh" shots/duo-fold
