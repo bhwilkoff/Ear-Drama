@@ -16,7 +16,7 @@ concurrency:
 jobs:
   mac:
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 150
     steps:
       # These steps open windows, change the display and run simulators: never on the owner's own Mac.
       - name: Only on GitHub's Mac
@@ -50,6 +50,9 @@ jobs:
           open(p, 'w').write(s)
           PY
           grep -c APP_PROBE_WIDTH apple/macOS/ContentView_macOS.swift
+          # The scene of December 22, as in the pictures on the App Store now.
+          sed -i '' 's/todaysScene(plays.rows, dateKey: RadioClock.localDate())/todaysScene(plays.rows, dateKey: "2026-12-22")/' apple/Shared/RecordScreen.swift
+          grep -q 2026-12-22 apple/Shared/RecordScreen.swift
           xcodegen generate -q
           xcodebuild build -project EarDrama.xcodeproj -scheme EarDrama -configuration Debug \
             -destination 'generic/platform=macOS' -derivedDataPath build/frames ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO -quiet
@@ -58,4 +61,21 @@ jobs:
           cp -R ops/frames95 "$RUNNER_TEMP/"
           W=1360 LOOKS="light dark" NAMES="studio-take" bash ops/mac95/mac.sh shots/mac/take
           grep -h DOOR /tmp/studio-take-*.log | cut -c1-200 > shots/mac/take/door.txt
+          W=1440 H=868 LOOKS=dark NAMES="store-record" bash ops/mac95/mac.sh shots/mac/take
           bash "$RUNNER_TEMP/frames95/keep.sh" shots/mac/take
+      - name: Get the iOS 27.3 runtime
+        if: ${{ !cancelled() && steps.built.outcome == 'success' }}
+        timeout-minutes: 30
+        run: xcrun simctl list runtimes | grep -q 'iOS 27.3' || xcodebuild -downloadPlatform iOS
+      - name: The Record page on iPhone, iPad and Duo
+        if: ${{ !cancelled() && steps.built.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          git checkout -q -f "$GITHUB_SHA"
+          cp ops/store/StoreShotUITests.swift ../pr95/apple/UITests/
+          ( cd ../pr95; xcodegen generate -q
+            xcodebuild build-for-testing -project EarDrama.xcodeproj -scheme EarDramaUITests \
+              -destination 'generic/platform=iOS Simulator' -derivedDataPath build/frames CODE_SIGNING_ALLOWED=NO -quiet )
+          for d in iphone ipad duo; do bash ops/store/record.sh "$d" shots/store2; done
+          ls -la shots/store2
+          bash "$RUNNER_TEMP/frames95/keep.sh" shots/store2
