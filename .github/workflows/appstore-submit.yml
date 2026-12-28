@@ -31,7 +31,7 @@ on:
         required: true
         default: status
         type: choice
-        options: [status, ship, audit, list, upload]
+        options: [status, ship, audit, list, upload, withdraw]
       platform:
         description: 'Which platform(s) — audit/list/upload take one, not all'
         required: true
@@ -124,6 +124,18 @@ jobs:
           args=(status)
           if [ -n "$BUILD" ]; then args+=(--build "$BUILD"); fi
           python3 tools/asc_release.py "${args[@]}"
+
+      - name: Withdraw
+        if: inputs.mode == 'withdraw'
+        env:
+          PLATFORM: ${{ inputs.platform }}
+          VERSION: ${{ inputs.version }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          args=(--platform "$PLATFORM" --version "$VERSION")
+          if [ "$DRY_RUN" = "false" ]; then args+=(--apply); fi
+          python3 ops/store/withdraw.py "${args[@]}"
 
       - name: Ship
         if: inputs.mode == 'ship'
