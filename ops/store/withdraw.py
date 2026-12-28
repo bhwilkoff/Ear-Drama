@@ -46,6 +46,12 @@ ids = [((i.get("relationships", {}).get("appStoreVersion", {}).get("data")) or {
 print("submission holds", len(items), "item(s); the version is", "in it" if ids == [vid] else f"not alone in it: {ids}")
 if ids != [vid]:
     sys.exit("the submission holds something else; nothing changed")
+new = S.call(f"v1/builds?filter[app]={app['id']}&filter[version]=305&filter[preReleaseVersion.platform]={S.PLATFORM}"
+             "&filter[preReleaseVersion.version]=1.3.30&limit=5")["data"]
+ready = [b["attributes"].get("processingState") for b in new]
+print("1.3.30 (305):", ready or "not there")
+if ready != ["VALID"]:
+    sys.exit("its replacement is not ready; nothing changed")
 if not a.apply:
     print("would take it back from review (dry run)")
     sys.exit(0)
