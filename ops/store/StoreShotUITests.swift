@@ -1,7 +1,7 @@
 import XCTest
 
 /// The Record page as the store pictures show it: light, a new listener, the iPad on its side, the Duo open.
-final class StoreShotUITests: XCTestCase {
+final class StoreShotUITests: DeviceTestCase {
     func testRecord() throws {
         let device = XCUIDevice.shared
         if device.responds(to: NSSelectorFromString("hinge")), let hinge = device.value(forKey: "hinge") as? NSObject {
