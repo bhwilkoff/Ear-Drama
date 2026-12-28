@@ -20,37 +20,23 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: bhwilkoff/UniversalAppTemplate/.github/actions/select-xcode@main
-      - name: Build
+      - name: Build main and this
         run: |
           set -o pipefail
           command -v xcodegen >/dev/null || brew install xcodegen
+          git fetch -q --depth 1 origin main; git worktree add -q ../main95 FETCH_HEAD
+          sed -i '' 's/            .frame(minHeight: 520)$/            .frame(minWidth: ProcessInfo.processInfo.environment["APP_PROBE_WIDTH"].flatMap { Double($0) }.map { CGFloat($0) }, minHeight: 520)/' ../main95/apple/macOS/ContentView_macOS.swift
+          grep -c APP_PROBE_WIDTH ../main95/apple/macOS/ContentView_macOS.swift
           cp -R ops/pager95/overlay/apple/. apple/
-          xcodegen generate
-          xcodebuild build -project EarDrama.xcodeproj -scheme EarDrama -configuration Debug \
-            -destination 'generic/platform=macOS' -derivedDataPath build/frames ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO -quiet
-      - name: Why the studio stops
-        if: ${{ !cancelled() }}
-        timeout-minutes: 8
-        run: bash ops/mac95/crash.sh
-      - name: Look
+          here=$PWD
+          for d in ../main95 .; do
+            [ "$d" = . ] && dd=$here/build/frames || dd=$here/build/main
+            (cd "$d" && xcodegen generate -q && xcodebuild build -project EarDrama.xcodeproj -scheme EarDrama -configuration Debug \
+              -destination 'generic/platform=macOS' -derivedDataPath "$dd" ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO -quiet)
+          done
+      - name: Widths
         if: ${{ !cancelled() }}
         run: |
           cp -R ops/frames95 "$RUNNER_TEMP/"
-          bash ops/mac95/mac.sh shots/mac
+          bash ops/mac95/widths.sh shots/mac
           bash "$RUNNER_TEMP/frames95/keep.sh" shots/mac
-      - name: The follow tests, then a control that must fail
-        if: ${{ !cancelled() }}
-        shell: bash
-        run: |
-          set +e
-          t() {
-            xcodebuild test -project EarDrama.xcodeproj -scheme EarDrama -destination 'platform=macOS' -derivedDataPath build/unit \
-              -only-testing:EarDramaTests/ReaderFollowTests -only-testing:EarDramaTests/ScriptReadingTests CODE_SIGNING_ALLOWED=NO > "$1.log" 2>&1
-            echo "== $1"; grep -v CoreData "$1.log" | grep -E "^(✔|✘)|\*\* TEST|error: " | cut -c1-260 | sort | uniq | head -25
-            return 0
-          }
-          t fixed
-          grep -q "TEST SUCCEEDED" fixed.log || exit 1
-          sed -i '' 's/if keep == 0, pastFront { return opens }//' apple/Core/Plays/ScriptPagination.swift
-          t control
-          grep -q "aRelayoutNeverGoesBackToTheFront.*recorded an issue\|aRelayoutNeverGoesBackToTheFront() failed" control.log || { echo "the control passed"; exit 1; }

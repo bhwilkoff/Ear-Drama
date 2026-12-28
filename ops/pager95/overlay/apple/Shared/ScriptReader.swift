@@ -803,6 +803,8 @@ private struct ReaderScreen: View {
     @ScaledMetric(relativeTo: .body) private var body17: CGFloat = 17
     @State private var sheet: ReaderSheet?
     @State private var showContents = false
+    private var macProbe: String { ProcessInfo.processInfo.environment["APP_PROBE_FIX"] ?? "" }
+    @State private var macColumns: NavigationSplitViewVisibility = ProcessInfo.processInfo.environment["APP_PROBE_FIX"] == "closed" ? .detailOnly : .automatic
     @State private var recordFailed = false
     /// The reader holds 860 pt: the studio stands beside the script (§2.9 rule 7), measured, never the idiom.
     @State private var wide = false
@@ -813,10 +815,10 @@ private struct ReaderScreen: View {
     var body: some View {
         #if os(macOS)
         Group {
-            if model.room != nil {
+            if model.room != nil || (studio != nil && macProbe == "bare") {
                 reader
             } else {
-                NavigationSplitView {
+                NavigationSplitView(columnVisibility: $macColumns) {
                     VStack(spacing: 0) {
                         ReaderContents(model: model)
                         Divider()
