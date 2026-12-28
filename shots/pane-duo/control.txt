@@ -1,0 +1,7 @@
+Test Case '-[EarDramaUITests.StudioPaneUITests testTheSoundBoardIsTheSameColumn]' started.
+/Users/runner/work/Ear-Drama/Ear-Drama/apple/UITests/StudioPaneUITests.swift:158: error: -[EarDramaUITests.StudioPaneUITests testTheSoundBoardIsTheSameColumn] : XCTAssertEqualWithAccuracy failed: ("527.0") is not equal to ("515.0") +/- ("1.0") - the first kind of sound is off the pane's column
+/Users/runner/work/Ear-Drama/Ear-Drama/apple/UITests/StudioPaneUITests.swift:158: error: -[EarDramaUITests.StudioPaneUITests testTheSoundBoardIsTheSameColumn] : XCTAssertEqualWithAccuracy failed: ("527.0") is not equal to ("515.0") +/- ("1.0") - the first kind of sound is off the pane's column
+Test Case '-[EarDramaUITests.StudioPaneUITests testTheSoundBoardIsTheSameColumn]' failed (221.646 seconds).
+	 Executed 1 test, with 2 failures (0 unexpected) in 221.646 (221.653) seconds
+	 Executed 1 test, with 2 failures (0 unexpected) in 221.646 (221.660) seconds
+	 Executed 1 test, with 2 failures (0 unexpected) in 221.646 (221.668) seconds

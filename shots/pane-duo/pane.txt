@@ -1,0 +1,17 @@
+Test Case '-[EarDramaUITests.StudioPaneUITests testThePanesHeadingCanBeRead]' started.
+[heading] role:NORA light end 0: 6.891374695044094 in (515.0, 23.99999999999994, 172.0, 56.66666666666666)
+[heading] role:NORA light end 1: 6.608381673476293 in (687.0, 23.99999999999994, 172.0, 56.66666666666666)
+[heading] role:NORA dark end 0: 9.758312542776222 in (515.0, 23.99999999999994, 172.0, 56.66666666666666)
+[heading] role:NORA dark end 1: 11.046466604062237 in (687.0, 23.99999999999994, 172.0, 56.66666666666666)
+[heading] sound light end 0: 18.544293329636417 in (515.0, 23.99999999999994, 172.0, 56.66666666666666)
+[heading] sound light end 1: 6.608381673476293 in (687.0, 23.99999999999994, 172.0, 56.66666666666666)
+[heading] sound dark end 0: 17.12594782345085 in (515.0, 23.99999999999994, 172.0, 56.66666666666666)
+[heading] sound dark end 1: 11.046466604062237 in (687.0, 23.99999999999994, 172.0, 56.66666666666666)
+Test Case '-[EarDramaUITests.StudioPaneUITests testThePanesHeadingCanBeRead]' passed (292.802 seconds).
+Test Case '-[EarDramaUITests.StudioPaneUITests testTheSoundBoardIsTheSameColumn]' started.
+/Users/runner/work/Ear-Drama/Ear-Drama/apple/UITests/StudioPaneUITests.swift:158: error: -[EarDramaUITests.StudioPaneUITests testTheSoundBoardIsTheSameColumn] : XCTAssertEqualWithAccuracy failed: ("531.0") is not equal to ("515.0") +/- ("1.0") - the first kind of sound is off the pane's column
+/Users/runner/work/Ear-Drama/Ear-Drama/apple/UITests/StudioPaneUITests.swift:158: error: -[EarDramaUITests.StudioPaneUITests testTheSoundBoardIsTheSameColumn] : XCTAssertEqualWithAccuracy failed: ("531.0") is not equal to ("515.0") +/- ("1.0") - the first kind of sound is off the pane's column
+Test Case '-[EarDramaUITests.StudioPaneUITests testTheSoundBoardIsTheSameColumn]' failed (260.202 seconds).
+	 Executed 2 tests, with 2 failures (0 unexpected) in 553.004 (553.014) seconds
+	 Executed 2 tests, with 2 failures (0 unexpected) in 553.004 (553.023) seconds
+	 Executed 2 tests, with 2 failures (0 unexpected) in 553.004 (553.028) seconds
