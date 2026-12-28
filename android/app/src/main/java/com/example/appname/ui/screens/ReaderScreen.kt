@@ -2455,7 +2455,7 @@ internal fun ReaderBody(
                     },
                     supportingPane = {
                         AnimatedPane(Modifier.preferredWidth(StudioPaneWidth)) {
-                            Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxSize()) { panel(true) }
+                            StudioColumn(divided = !tabletop) { panel(true) }
                         }
                     },
                 )

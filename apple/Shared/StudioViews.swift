@@ -60,7 +60,7 @@ final class StudioModel {
         soundPack = plays.soundPack
         let door = StudioDoor.current
         stubbed = door.stub
-        audio = door.stub ? StubLiveAudio() : EngineLiveAudio()
+        audio = door.stub ? StubLiveAudio(speaking: door.phase == "speak") : EngineLiveAudio()
         let voice: StandInVoice = door.stub ? SilentStandIn() : KokoroStandInVoice.app(cast: .production(production.id, script: script))
         session = RecordingSession(production: production, script: script, part: target.partID, store: plays.store,
                                    audio: audio, voice: voice)
@@ -291,7 +291,8 @@ enum StudioOpen {
 
 /// DEBUG doors for frames without a microphone (never in a Release build): APP_STUDIO_STUB=1 records nothing and
 /// plays nothing (a stub engine that never opens the microphone); APP_STUDIO_PHASE=listening starts a take on the
-/// current line so the recording state can be seen, `takes` opens the take list.
+/// current line so the recording state can be seen, `takes` opens the take list; with the stub, `speak` makes each take
+/// a synthetic tone, so a frame can show a production with a take and no microphone.
 struct StudioDoor {
     var stub = false
     var phase: String?
@@ -352,6 +353,7 @@ final class SilentStandIn: StandInVoice {
 /// Under the page on a phone, the closed Duo and a narrow window (§2.9 rule 6): the mode, one status row, the transport.
 struct StudioDock: View {
     let model: StudioModel
+    var ground = Color.brandSurface
 
     var body: some View {
         VStack(spacing: Spacing.s2) {
@@ -360,7 +362,7 @@ struct StudioDock: View {
         .padding(.horizontal, Spacing.s4)
         .padding(.top, Spacing.s2)
         .frame(maxWidth: .infinity)
-        .background(Color.brandSurface)
+        .background(ground)
         .accessibilityIdentifier("studio-dock")
     }
 }
@@ -814,16 +816,17 @@ final class PaneProbe {
     var fold = false
     var pane = CGRect.zero
     var safe = EdgeInsets()
-    var card = CGRect.zero
+    /// The heading, from the part's name to the count.
+    var words = CGRect.zero
     var compact = false
     private var last = ""
 
     func report() {
-        guard pane.width > 0, card.width > 0 else { return }
+        guard pane.width > 0, words.width > 0 else { return }
         let n = { (x: CGFloat) in String(Int(x.rounded())) }
         let line = "[pane] reader=\(n(reader)) pane=\(n(pane.width)) class=\(compact ? "compact" : "regular") "
             + "safe=\(n(safe.top)),\(n(safe.leading)),\(n(safe.bottom)),\(n(safe.trailing)) "
-            + "cardLead=\(n(card.minX - pane.minX)) cardTrail=\(n(pane.maxX - card.maxX)) cardTop=\(n(card.minY - pane.minY)) fold=\(fold)"
+            + "wordsLead=\(n(words.minX - pane.minX)) wordsTrail=\(n(pane.maxX - words.maxX)) wordsMid=\(n(words.midY)) fold=\(fold)"
         guard line != last else { return }
         last = line
         print(line)
@@ -835,7 +838,7 @@ extension EnvironmentValues {
     @Entry var paneProbe: PaneProbe?
 }
 
-/// Measures the pane and hands the probe down to the panel's first card; nothing without the door.
+/// Measures the pane and hands the probe down to the panel's heading; nothing without the door.
 struct PaneDiag: ViewModifier {
     let reader: CGFloat
     let fold: Bool
@@ -857,17 +860,16 @@ struct PaneDiag: ViewModifier {
     }
 }
 
-/// The first card's own background, measured when the probe is on.
-private struct ProbeCard: ViewModifier {
+/// The heading's words, measured when the probe is on.
+private struct ProbeHeading: ViewModifier {
     @Environment(\.paneProbe) private var probe
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     func body(content: Content) -> some View {
         if let probe {
-            content.listRowBackground(Color(uiColor: .secondarySystemGroupedBackground)
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
-                    probe.card = $0; probe.compact = sizeClass == .compact; probe.report()
-                })
+            content.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
+                probe.words = $0; probe.compact = sizeClass == .compact; probe.report()
+            }
         } else {
             content
         }
@@ -905,28 +907,89 @@ private struct PanelChrome: ViewModifier {
     }
 }
 
-/// The page's margins for the studio's sheet; the pane and the inspector keep their own edges.
-struct PanelMargins: ViewModifier {
+/// The List under the studio's panel and the sound board. In the sheet it is the system's inset-grouped cards on the
+/// page's margins. In the pane it is a plain column on the page's own ground, with no card to cut (PLAYS-DESIGN §2.9
+/// rule 7a). Never give an inset-grouped List a zero scroll margin: that margin is also its rows' inset and its corners,
+/// so both go, and the words touch the edge of a square box (the owner's Duo, 2026-12-27).
+struct PanelList: ViewModifier {
     let full: Bool
 
     func body(content: Content) -> some View {
-        if full { content } else { content.pageMargins() }
+        if full {
+            content
+                .listStyle(.grouped)
+                .listSectionSpacing(.compact)
+                .contentMargins(.horizontal, 0, for: .scrollContent)
+                .scrollContentBackground(.hidden)
+        } else {
+            content.listStyle(.insetGrouped).pageMargins()
+        }
     }
 }
 
-/// The studio pane's column (PLAYS-DESIGN §2.9 rule 7a): cards 16 from both edges, the first 16 under the safe area,
-/// no title bar. The 16 is padding, so it depends on neither the size class nor the List's own margins.
+/// The studio pane's column (PLAYS-DESIGN §2.9 rule 7a): the page's ground, and every word `PanelRows.column` from both
+/// of its edges. The padding also takes the List off the safe area's edge, where it would draw under the Duo's strip.
 struct PaneColumn: ViewModifier {
     func body(content: Content) -> some View {
+        Group {
+            #if compiler(>=6.4)
+            if #available(iOS 27.1, *) { content.modifier(PaneHead()) } else { content.contentMargins(.top, Spacing.s4, for: .scrollContent) }
+            #else
+            content.contentMargins(.top, Spacing.s4, for: .scrollContent)
+            #endif
+        }
+        .padding(.horizontal, PanelRows.column - PanelRows.inset)
+        .background(Color.brandBackground)
+    }
+}
+
+#if compiler(>=6.4)
+/// On the open Duo the toolbar stands in the strip, so the bar over the pane is empty and the pane's heading takes it,
+/// level with the script's title and scene. With the toolbar across the top (an iPad) its buttons are there, and the heading
+/// starts under them. An empty bar still has its scroll edge effect, which blurs whatever stands under it, so the effect
+/// goes where the heading takes the bar.
+@available(iOS 27.1, *)
+private struct PaneHead: ViewModifier {
+    @Environment(\.toolbarVerticalEdge) private var strip
+
+    func body(content: Content) -> some View {
         content
-            .contentMargins(.horizontal, 0, for: .scrollContent)
-            .contentMargins(.top, Spacing.s4, for: .scrollContent)
-            .padding(.horizontal, Spacing.s4)
-            .scrollContentBackground(.hidden)
-            .background(Color(uiColor: .systemGroupedBackground))
+            .contentMargins(.top, strip == nil ? Spacing.s4 : Spacing.s6, for: .scrollContent)
+            .ignoresSafeArea(.container, edges: strip == nil ? [] : .top)
+            .scrollEdgeEffectHidden(strip != nil, for: .top)
     }
 }
 #endif
+#endif
+
+/// The panel's rows in the pane: no fill, and one inset for every word, heading and control. The sheet and the Mac's
+/// inspector keep the system's.
+struct PanelRows: ViewModifier {
+    /// From the pane's edge to its words, the page margin of iOS-DESIGN §3.6a, and the part of it inside a row.
+    static let column = Spacing.s6
+    static let inset = Spacing.s4
+    let full: Bool
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        if full {
+            Group {
+                if #available(iOS 26.0, *) {
+                    content.listRowInsets(.horizontal, Self.inset)
+                } else {
+                    content.listRowInsets(EdgeInsets(top: Spacing.s2, leading: Self.inset, bottom: Spacing.s2, trailing: Self.inset))
+                }
+            }
+            .listRowBackground(Color.clear)
+            .listSectionSeparator(.hidden)
+        } else {
+            content
+        }
+        #else
+        content
+        #endif
+    }
+}
 
 /// A cast row with a 44 pt voice menu is 52 pt, like the row without one.
 private struct CastRowInsets: ViewModifier {
@@ -959,105 +1022,108 @@ struct StudioPanel: View {
     private var linePanel: some View {
         let studio = model.studio
         return List {
-            Section {
-                HStack(alignment: .firstTextBaseline) {
-                    // The pane has no title bar (§2.9 rule 7a): this is its heading.
-                    Text(verbatim: model.part.title).font(TypeRamp.sectionHeader).foregroundStyle(model.hue)
-                        .accessibilityAddTraits(.isHeader)
-                    Spacer()
-                    Text(verbatim: "\(studio.kept) of \(studio.mine.count) recorded").font(TypeRamp.tabular).foregroundStyle(Color.brandTextMuted)
-                }
-                .accessibilityElement(children: .combine)
-                #if os(iOS)
-                .modifier(ProbeCard())
-                #endif
-                if full {
-                    VStack(spacing: Spacing.s2) { StudioControls(model: model, compact: false) }
-                        .listRowSeparator(.hidden)
-                }
-            }
-            takesSection
-            Section("Cast") {
-                ForEach(model.script.castParts) { part in
-                    HStack {
-                        Text(verbatim: part.title).font(TypeRamp.body).lineLimit(1)
-                        Spacer(minLength: Spacing.s2)
-                        if part.id == model.part {
-                            Text("You").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
-                        } else {
-                            chip(part.id)
-                        }
+            Group {
+                Section {
+                    HStack(alignment: .firstTextBaseline) {
+                        // The pane has no title bar (§2.9 rule 7a): this is its heading.
+                        Text(verbatim: model.part.title).font(TypeRamp.sectionHeader).foregroundStyle(model.hue)
+                            .accessibilityAddTraits(.isHeader)
+                        Spacer()
+                        Text(verbatim: "\(studio.kept) of \(studio.mine.count) recorded").font(TypeRamp.tabular).foregroundStyle(Color.brandTextMuted)
                     }
-                    .modifier(CastRowInsets())
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("pane-heading")
+                    #if os(iOS)
+                    .modifier(ProbeHeading())
+                    #endif
+                    .listRowSeparator(full ? .hidden : .automatic)
+                    if full {
+                        VStack(spacing: Spacing.s2) { StudioControls(model: model, compact: false) }
+                            .listRowSeparator(.hidden)
+                    }
                 }
-            }
-            Section {
-                Button {
-                    model.recheck(force: true)
-                    close?()
-                } label: {
-                    Label("Microphone", systemImage: "mic")
-                }
-                .disabled(model.session.isBusy)
-                .accessibilityIdentifier("studio-microphone")
-                Button {
-                    if let id = studio.current { Task { await model.session.hearItRead(id) } }
-                } label: {
-                    Label("Hear My Line", systemImage: "ear")
-                }
-                .disabled(model.session.isBusy || model.session.run != nil || studio.current == nil)
-                .accessibilityIdentifier("studio-hear-line")
-                Button {
-                    Task { await studio.runUp() }
-                } label: {
-                    Label("Run-Up", systemImage: "backward.end")
-                }
-                .disabled(model.session.isBusy || model.session.run != nil || studio.current == nil)
-                .accessibilityIdentifier("studio-run-up")
-                Picker(selection: Binding(get: { Double(model.session.standInRate) },
-                                          set: { ReadAlong.saveSpeed($0); model.session.standInRate = Float(ReadAlong.savedSpeed()) })) {
-                    ForEach(ReadAlong.speeds, id: \.self) { Text(verbatim: ReadAlong.speedLabel($0)).tag($0) }
-                } label: {
-                    Label("Device Voice Speed", systemImage: "speedometer")
-                }
-                .accessibilityIdentifier("studio-voice-speed")
-                Button {
-                    model.listenFromHere()
-                } label: {
-                    Label(model.listen.isRunning ? "Stop Listening" : "Listen From Here",
-                          systemImage: model.listen.isRunning ? "stop.fill" : "play.fill")
-                }
-                .disabled(model.session.isBusy)
-                if !studio.unused.isEmpty {
-                    // The confirmation hangs on this button (iOS-DESIGN §3.6c), not on the panel's List.
-                    Button("Delete Unused Takes", role: .destructive) { model.confirmingUnused = true }
-                        .disabled(studio.locked)
-                        .confirmationDialog(unusedTitle, isPresented: Binding(get: { model.confirmingUnused },
-                                                                              set: { model.confirmingUnused = $0 }),
-                                            titleVisibility: .visible) {
-                            Button("Delete Unused Takes", role: .destructive) { model.studio.deleteUnused() }
-                        } message: {
-                            Text("The chosen take of each line stays.")
+                takesSection
+                Section("Cast") {
+                    ForEach(model.script.castParts) { part in
+                        HStack {
+                            Text(verbatim: part.title).font(TypeRamp.body).lineLimit(1)
+                            Spacer(minLength: Spacing.s2)
+                            if part.id == model.part {
+                                Text("You").font(TypeRamp.caption).foregroundStyle(Color.brandTextMuted)
+                            } else {
+                                chip(part.id)
+                            }
                         }
+                        .modifier(CastRowInsets())
+                    }
                 }
-                if let refusal = model.refusal {
-                    Text(verbatim: refusal).font(TypeRamp.caption).foregroundStyle(Color.semanticError)
+                Section {
+                    Button {
+                        model.recheck(force: true)
+                        close?()
+                    } label: {
+                        Label("Microphone", systemImage: "mic")
+                    }
+                    .disabled(model.session.isBusy)
+                    .accessibilityIdentifier("studio-microphone")
+                    Button {
+                        if let id = studio.current { Task { await model.session.hearItRead(id) } }
+                    } label: {
+                        Label("Hear My Line", systemImage: "ear")
+                    }
+                    .disabled(model.session.isBusy || model.session.run != nil || studio.current == nil)
+                    .accessibilityIdentifier("studio-hear-line")
+                    Button {
+                        Task { await studio.runUp() }
+                    } label: {
+                        Label("Run-Up", systemImage: "backward.end")
+                    }
+                    .disabled(model.session.isBusy || model.session.run != nil || studio.current == nil)
+                    .accessibilityIdentifier("studio-run-up")
+                    Picker(selection: Binding(get: { Double(model.session.standInRate) },
+                                              set: { ReadAlong.saveSpeed($0); model.session.standInRate = Float(ReadAlong.savedSpeed()) })) {
+                        ForEach(ReadAlong.speeds, id: \.self) { Text(verbatim: ReadAlong.speedLabel($0)).tag($0) }
+                    } label: {
+                        Label("Device Voice Speed", systemImage: "speedometer")
+                    }
+                    .accessibilityIdentifier("studio-voice-speed")
+                    Button {
+                        model.listenFromHere()
+                    } label: {
+                        Label(model.listen.isRunning ? "Stop Listening" : "Listen From Here",
+                              systemImage: model.listen.isRunning ? "stop.fill" : "play.fill")
+                    }
+                    .disabled(model.session.isBusy)
+                    if !studio.unused.isEmpty {
+                        // The confirmation hangs on this button (iOS-DESIGN §3.6c), not on the panel's List.
+                        Button("Delete Unused Takes", role: .destructive) { model.confirmingUnused = true }
+                            .disabled(studio.locked)
+                            .confirmationDialog(unusedTitle, isPresented: Binding(get: { model.confirmingUnused },
+                                                                                  set: { model.confirmingUnused = $0 }),
+                                                titleVisibility: .visible) {
+                                Button("Delete Unused Takes", role: .destructive) { model.studio.deleteUnused() }
+                            } message: {
+                                Text("The chosen take of each line stays.")
+                            }
+                    }
+                    if let refusal = model.refusal {
+                        Text(verbatim: refusal).font(TypeRamp.caption).foregroundStyle(Color.semanticError)
+                    }
+                }
+                if hasKeyboard {
+                    Section("Keys") {
+                        key("Space", "Record, stop or cancel")
+                        key("J  K", "My next or previous line")
+                        key("R", "Record again")
+                        key("Return", "Keep")
+                    }
+                    .listRowSeparator(.hidden)
                 }
             }
-            if hasKeyboard {
-                Section("Keys") {
-                    key("Space", "Record, stop or cancel")
-                    key("J  K", "My next or previous line")
-                    key("R", "Record again")
-                    key("Return", "Keep")
-                }
-            }
+            .modifier(PanelRows(full: full))
         }
         #if os(iOS)
-        .listStyle(.insetGrouped)
-        // Beside the script at regular width the panel's cards began flush against the reader (iOS-DESIGN §3.6a).
-        // The pane sets its own 16 pt (PaneColumn); the sheet keeps the page's margins.
-        .modifier(PanelMargins(full: full))
+        .modifier(PanelList(full: full))
         .modifier(PanelChrome(full: full, picking: $picking, voices: voices, script: model.script, close: close))
         #else
         .listStyle(.sidebar)

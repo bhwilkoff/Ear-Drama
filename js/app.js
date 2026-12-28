@@ -1592,21 +1592,36 @@
   }
 
   function renderRecord(r) {
-    setTitle('Record');
     const body = $('record-body');
     const yoursList = el('div');
     const yours = el('section', { class: 'block', 'aria-labelledby': 'yours-h' },
       el('h2', { class: 'section-header', id: 'yours-h' }, 'Yours'), yoursList);
     const ownBox = el('div');
+    // Add a script is rare (docs/SCREENS.md): a phone has it under Today's Scene, a wider page in the heading.
+    const addSlot = el('div', { class: 'record-acts' });
+    const add = (renderRecord.add ||= $('record-add'));
+    const narrow = window.matchMedia('(max-width: 719px)');
+    const placeAdd = () => (narrow.matches ? addSlot : document.querySelector('#view-record .record-acts')).append(add);
+    narrow.onchange = placeAdd;
+    placeAdd();
     OwnUI.yours(playsHelpers).then((sec) => { if (sec) ownBox.replaceChildren(sec); }).catch((e) => console.error(e));
     const todayBox = el('div');
     const playsBox = el('div');
     const madeBox = el('div');
     const classBox = el('div');
-    body.replaceChildren(yours, ownBox, classBox, todayBox, madeBox, playsBox);
-    const join = ReadUI.joinForm(playsHelpers);
-    $('record-join').replaceChildren(...(join ? [join] : []));
-    PlaysUI.renderMine(yoursList, playsHelpers, { classes: false, onEmpty: () => yours.remove() });
+    const whole = r.p.get('yours') === 'all';
+    // The whole list is its own page: titled Yours, with nothing to start from in its head.
+    const name = whole ? 'Yours' : 'Record';
+    setTitle(name);
+    $('record-h').textContent = name;
+    document.querySelector('#view-record .record-acts').hidden = whole;
+    yours.firstChild.classList.toggle('sr-only', whole);
+    body.replaceChildren(...(whole ? [yours] : [yours, classBox, todayBox, ownBox, addSlot, madeBox, playsBox]));
+    const make = $('record-class');
+    make.hidden = !API.plays.available();
+    make.onclick = () => PlaysUI.makeClass(playsHelpers, () => PlaysUI.classDoor(classBox, playsHelpers).catch((e) => console.error('class door', e)));
+    PlaysUI.renderMine(yoursList, playsHelpers, { parts: true, two: !whole, onEmpty: () => yours.remove() });
+    if (whole) return;
     PlaysUI.classDoor(classBox, playsHelpers).catch(e => console.error('class door', e));
 
     homeRow(todayBox, null, loadScene, (scene, c) => {
@@ -3419,7 +3434,7 @@
     if (play) {
       const rows = el('div');
       libPage(body, 'make', 'Ear dramas', rows);
-      PlaysUI.renderMine(rows, playsHelpers, { play, classes: false }).then(() => {
+      PlaysUI.renderMine(rows, playsHelpers, { play }).then(() => {
         const t = rows.querySelector('.play-link .body-strong');
         if (my === libToken && t) $('lib-page-h').textContent = t.textContent;
       });

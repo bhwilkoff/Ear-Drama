@@ -314,6 +314,8 @@ macOS-DESIGN §4.7, ANDROID-DESIGN §4.17; tvOS-DESIGN §4.13 is a read-along pa
 3. **The reading position is a line id**, saved per script per device with the part chosen,
    and kept through every re-layout (text size, spacing, rotation, window size): the reader
    turns to the page holding the line that was first on the page. Pages are never stored.
+   The front (title, authors, parts) is no line's: a person past it is never sent back to it.
+   A change of size under half a point is rounding, never a re-layout.
 4. **Contents** by act and scene, from `sectionsOf` / `contentsOf` in each stack's plays
    core: a printed heading the parser set aside (the script's `sections`, contract §4.1) or
    a stage direction that is a heading (`sectionLevel`, golden cases in
@@ -666,16 +668,31 @@ three modes) is unchanged in what the engine does; this section is where it happ
    reader's wide layout, later an `ArrangementView` (S4); on a Mac the window's inspector; on an
    Android tablet or open foldable a supporting pane.
 
-   **7a. The pane is a column, and the script gets the rest** (owner 2026-12-26: *"This kind of recording design is
-   almost overlapping on my iPhone Duo."*). The pane is 360 wide (340 to 380), never a share of the window. Its cards
-   stand 16 from both of its edges, so nothing in it is closer than 24 to a system control. It has no title bar: its
-   first card, headed by the part's name, starts 16 under the safe area. While the pane stands, nothing is drawn in a
+   **7a. The script and the pane are one screen** (owner 2026-12-26: *"This kind of recording design is
+   almost overlapping on my iPhone Duo."*; 2026-12-27, of the fix for it: *"clipped and poorly designed columns"*).
+   The pane is 360 wide (340 to 380), never a share of the window, and it is the page's other column: it stands on
+   the page's own ground, with one hairline between the two and **no cards**: spacing and hairlines part its sections, so
+   there is no box edge for a word to be cut against. Every heading, word and control keeps one inset from both of the
+   pane's edges: 16 on the web and Android, 24 on an iPad and the Duo, where the page margin is 24 (iOS-DESIGN §3.6a).
+   It has no title bar: it is headed by the part's name, in the part's hue, and its count; the sound board's pane by
+   **Sound** and how many cues have one. Its search field shows a magnifier and a clear button, since the cue fills it in. Where the toolbar stands
+   across the top, the heading starts 16 under it; where the toolbar stands in the Duo's strip, the bar over the pane is
+   empty, and the heading takes it, level with the script's title and scene; nothing is drawn over it, so the empty bar's
+   scroll edge effect is off there. The Mac's inspector is the system's own pane and
+   keeps its look. While the pane stands, nothing is drawn in a
    bar under the script unless it is the transport: Hide My Lines is a toolbar button, and the page count is a folio,
    centered at the foot on the page's own ground (a Mac window has no bottom safe area, and the web's bar is its
-   transport, so both keep theirs). A partly folded screen overrides the width: the two sides meet at the fold. The
+   transport, so both keep theirs). An iPhone held sideways, a closed Duo included, puts
+   the dock beside the page in the same way: one ground, one hairline, and the bar under the page on that ground too.
+   A partly folded screen overrides the width: the two sides meet at the fold. The
    current line's tint and outline are one box, and the pane's cast rows name the voice alone (§2.8 keeps the engine's
-   name in the picker). *Checks:* `tools/studio_pane_check.py` (open Duo), `StudioPaneUITests` (iPad),
+   name in the picker). *Checks:* `StudioPaneUITests` (iPad and a simulated Duo: each word's distance from its row's
+   edges, the two grounds, and the heading's contrast, read from the picture), `tools/studio_pane_check.py` (the real Duo, open),
    `ScriptReadingTests`, `tools/web_fit_studio.py`.
+   *Replaced* 2026-12-27: "Its cards stand 16 from both of its edges ... its first card ... starts 16 under the safe
+   area." *Why:* the 16 was made by giving an inset-grouped List a zero scroll margin and padding it from outside. That
+   margin is also the List's row inset and its corners, so the cards became square and the words touched their edges,
+   on the Duo and the iPad alike. Both checks measured the card's place in the pane and passed it.
 8. **Keys** wherever there is a keyboard: Space records, stops, or cancels the cue (in a run,
    starts or pauses); `J` / `K` my next and previous line; `R` records the current line again
    (Again in a review); Return keeps (Step's review, a run's review); the arrows and Page keys
@@ -1037,8 +1054,10 @@ The owner, 2026-12-18, chose *"Recorded state + share-sized file"*. Audit: M10; 
    built); **Recorded**; and, once its archive job is `published`, **On archive.org** (§11.7 rule 9). The same
    word stands in the cast sheet's head board, in Record's Yours and in Library's Making rows. "Finished" is
    retired as a state.
-   **Rows of one play stay apart** (device pass, 2026-12-25): a production's row carries the day it was made after
-   the progress line ("7 of 166 lines recorded · Nov 20"), and, when another production of the same script on
+   **Rows of one play stay apart** (device pass, 2026-12-25; design review 2026-12-26): a production's row says how
+   far its part got, "Mr. Roberts, 12 of 40 lines", for the speaking part of its newest usable take ("Recorded" when
+   whole; the progress line when no speaking part has a take), then the day it was made
+   ("Mr. Roberts, 7 of 40 lines · Nov 20"), and, when another production of the same script on
    this device was made that day, the time too ("Nov 20, 3:12 PM").
 3. **The finished block** is the first thing on a Recorded production's cast sheet, above the parts, with no
    heading: **Play** (the one ink button; it becomes **Pause**, with a scrubber that seeks freely), **Share**
@@ -2348,11 +2367,13 @@ Rules (the protocol's, `worker/src/read-protocol.js`, held on every stack by
 2. **Joining**: a six-character code (Listen Together's alphabet, read aloud the same way),
    or, for a seat, the class's own "Your class is reading" with Join. No account to read.
    At most 40 members; the 41st sees **This reading is full** (a refusal). The leader may
-   **Lock joining**. **One Join field** takes every code (December 2026 audit, W01 and W06):
-   a reading's six characters, a class's eight, or a pasted eardrama.org link; case, spaces
-   and dashes are forgiven; a string that is none of these, a reading nobody opened and a
-   class nobody has are each one sentence under the field. It sits on Record, never on Home
-   (Decision 089), and at the address a share card names. Built on the web (WEB-DESIGN §4.15
+   **Lock joining**. **Join with a code** is a button
+   in Record's bar, never on Home (Decision 089). It opens one place, also at the address a
+   share card names, that says what a reading and a class are, how long each code is, and
+   who gives it, then takes either code in one field; a pasted eardrama.org link works too.
+   Case, spaces and dashes are forgiven; a string that is none of these, a reading nobody
+   opened and a class nobody has are each one sentence under the field. (*Replaced*
+   2026-12-26, Decision 106: a bare field first on Record.) Built on the web (WEB-DESIGN §4.15
    item 0), on iPhone, iPad and Mac (iOS-DESIGN §4.19b, 2026-12-18) and on Android (ANDROID-DESIGN §4.19);
    "Your class is reading" is not built on any platform, and needs the Worker to
    tell a seat which reading is its class's.

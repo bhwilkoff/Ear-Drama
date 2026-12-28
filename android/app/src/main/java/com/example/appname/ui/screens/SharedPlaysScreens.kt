@@ -691,7 +691,7 @@ fun RemoteProductionRow(row: com.example.appname.plays.RemoteRow, onOpenProducti
     }
 }
 
-/** Classes (rule 10): each with its code for its teacher, and Make a class. A student joins by the class code at Record's Join field. */
+/** Classes (rule 10): each with its code for its teacher, and Make a class. A student joins by the class code under Record's Join with a code. */
 @Composable
 fun ClassesBlock() {
     val sharing = LocalAppContainer.current.sharing
@@ -725,7 +725,7 @@ internal fun ClassDialogs(making: Boolean, onMakingDone: () -> Unit, scope: Coro
 }
 
 @Composable
-private fun ClassItem(row: ClassRow) {
+internal fun ClassItem(row: ClassRow) {
     val lines = listOfNotNull(
         row.code?.let { PlaysShare.classCodeDisplay(it) },
         "Waits for the school's consent".takeIf { row.under13 && row.code != null && !row.schoolConsent },

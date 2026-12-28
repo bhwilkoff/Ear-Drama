@@ -80,7 +80,7 @@ class JoinCoreTest {
         assertEquals(JoinDoor.Outcome.Refused("This reading has ended."), open("7K3M9Q", room = "room_ended"))
         assertEquals("a membership refusal means the room is there", JoinDoor.Outcome.Room("7K3M9Q"), open("7K3M9Q", room = "not_a_member"))
         assertEquals(JoinDoor.Outcome.Refused("You are offline."), open("7K3M9Q", online = false))
-        assertEquals(JoinDoor.Outcome.Refused("That is not a code or an Ear Drama link."), open("hello there"))
+        assertEquals(JoinDoor.Outcome.Refused("That is not a code. Check it and try again."), open("hello there"))
     }
 
     @Test fun `a class code goes to its names and is held, and no class is one sentence`() = runTest {

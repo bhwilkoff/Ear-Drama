@@ -71,6 +71,72 @@ def empty_states_through_one_view(files):
     return not [p for p, t in files.items() if not p.endswith("Shared/EmptyState.swift") and rx.search(t)]
 
 
+# The bare fields, by file and first argument, each in a container the system draws (iOS-DESIGN §6.6).
+SYSTEM_DRAWS = {
+    ("OwnScreens.swift", '"Title"'): "Form row",
+    ("OwnShareViews.swift", '"Note (optional)"'): "Form row",
+    ("ReadViews.swift", '"Your name"'): "Form row",
+    ("ReadViews.swift", '"Class code"'): "Form row",
+    ("ReadViews.swift", '"Paste names'): "grouped List row",
+    ("RelayViews.swift", '"Class code"'): "grouped List row",
+    ("ClassPrivacyViews.swift", '"Approved by"'): "grouped List row",
+    ("PlaysScreens.swift", '"Your name"'): "alert",
+    ("InviteScreen.swift", '"Your name"'): "alert",
+    ("SharedPlaysViews.swift", '"Your name"'): "alert",
+    ("SharedPlaysViews.swift", '"Note"'): "Form row",
+    ("SharedPlaysViews.swift", '"Name"'): "Form row",
+    ("ReadRoomReader.swift", '"Line number"'): "alert",
+    ("ReadRoomReader.swift", '"Code on the TV"'): "Form row",
+    ("ClassReviewViews.swift", '"Note to'): "unpictured: needs a signed-in class",
+}
+
+
+# Fields still in the system's rounded border, by file and how many: each screen needs a signed-in class or a live room,
+# or is a Mac popover that an app opened in the background does not present, so it is not changed until it can be
+# pictured.
+UNPICTURED = {
+    "ClassPrivacyViews.swift": 1,  # Publish: Credit name
+    "ReadRoomReader.swift": 1,     # a leader's note on a take
+    "ScriptReader.swift": 1,       # the Mac reader's search popover
+    "SeatPinStep.swift": 1,        # the seat card PIN
+}
+
+
+def fields_through_one_view(files):
+    """iOS-DESIGN §6.6, macOS-DESIGN §6.4: a text field is the app's own field (`.pageField`), never the system's
+    rounded border; a bare one stands only where the system draws its container."""
+    for path, text in files.items():
+        if text.count(".roundedBorder") > UNPICTURED.get(path.rsplit("/", 1)[-1], 0):
+            return False
+        if path.endswith("Shared/PageField.swift"):
+            continue
+        lines = text.split("\n")
+        for i, line in enumerate(lines):
+            m = re.search(r"\bTextField\(\s*", line)
+            if not m or line.lstrip().startswith("//"):
+                continue
+            chunk = [line]
+            for after in lines[i + 1:]:
+                if not after.lstrip().startswith((".", "#if", "#endif", "//")):
+                    break
+                chunk.append(after)
+            if ".pageField(" in "\n".join(chunk):
+                continue
+            if ".roundedBorder" in "\n".join(chunk) and path.rsplit("/", 1)[-1] in UNPICTURED:
+                continue
+            name, arg = path.rsplit("/", 1)[-1], line[m.end():]
+            if not any(f == name and arg.startswith(first) for f, first in SYSTEM_DRAWS):
+                return False
+    return True
+
+
+def titles_wear_the_face(files):
+    """iOS-DESIGN §6.2: the navigation bar's titles are set once, at launch, in the bundled face."""
+    face = files.get("apple/iOS/NavigationTitleFace_iOS.swift", "")
+    calls = sum(t.count("NavigationTitleFace.install()") for t in files.values())
+    return calls == 1 and "largeTitleTextAttributes" in face and "TypeRamp.displayFontName" in face
+
+
 def casting_shows_no_line_ids(files):
     """AGENTS, raw data never shows: no view prints a casting range's ends, which are line ids."""
     return not [p for p, t in files.items() if re.search(r"\\\(\w+\.(?:from|to)\b(?!\s*[=!]=)", t)]
@@ -81,6 +147,14 @@ def make_a_class_is_at_the_top(files):
     the plays, which run past a thousand."""
     toolbar = re.search(r"\n        \.toolbar \{\n(.*?)\n        \}\n", files["apple/Shared/RecordScreen.swift"], re.S)
     return bool(toolbar) and '"make-class"' in toolbar.group(1)
+
+
+def enter_code_is_in_the_bar(files):
+    """iOS-DESIGN §4.14: Join With a Code is a toolbar item on Record, and no code field stands on the page."""
+    screen = files["apple/Shared/RecordScreen.swift"]
+    toolbar = re.search(r"\n        \.toolbar \{\n(.*?)\n        \}\n", screen, re.S)
+    bar = toolbar.group(1) if toolbar else ""
+    return '"join-open"' in bar and 'Button("Join With a Code")' in bar and "TextField(" not in screen and "JoinField(" not in screen
 
 
 def red_means_recording(files):
@@ -142,8 +216,19 @@ def main():
         ("Make a Class is at the top of Record", make_a_class_is_at_the_top, swift,
          {**swift, "apple/Shared/RecordScreen.swift":
           swift["apple/Shared/RecordScreen.swift"].replace('.accessibilityIdentifier("make-class")', "", 1)}),
+        ("Join With a Code is in Record's bar, and no code field is on the page", enter_code_is_in_the_bar, swift,
+         {**swift, "apple/Shared/RecordScreen.swift":
+          swift["apple/Shared/RecordScreen.swift"].replace('Button("Join With a Code")', 'Button("Join")')}),
         ("empty states go through EmptyState", empty_states_through_one_view, swift,
          {**swift, "x.swift": 'ContentUnavailableView("Nothing here", systemImage: "tray")'}),
+        ("fields go through one view", fields_through_one_view, swift,
+         {**swift, "apple/Shared/JoinSheet.swift": swift["apple/Shared/JoinSheet.swift"].replace(
+             ".pageField(focused: $focused)", "", 1)}),
+        ("navigation titles wear the app's face", titles_wear_the_face, swift,
+         {**swift, "apple/iOS/NavigationTitleFace_iOS.swift":
+          swift["apple/iOS/NavigationTitleFace_iOS.swift"].replace("TypeRamp.displayFontName", '"Helvetica"')}),
+        ("no system rounded border", fields_through_one_view, swift,
+         {**swift, "x.swift": ".textFieldStyle(.roundedBorder)"}),
         ("red means recording", red_means_recording, swift,
          {**swift, "apple/Shared/ListScreens.swift":
           swift["apple/Shared/ListScreens.swift"] + "\n.tint(Color.brandRecord)"}),

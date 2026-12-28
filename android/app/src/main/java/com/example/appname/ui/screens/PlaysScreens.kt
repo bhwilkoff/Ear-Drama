@@ -36,7 +36,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -258,28 +257,28 @@ fun LazyListScope.earDramasSection(
 internal fun ProductionRow(production: Production, onOpen: () -> Unit) {
     val script = rememberCastScript(production.id)
     var confirming by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
     val all by LocalAppContainer.current.plays.store.productions.collectAsState()
     val made = com.example.appname.plays.DeviceWork.made(production.created, all.filter { it.scriptID == production.scriptID }.map { it.created })
     ListItem(
         headlineContent = { Text(production.title, style = MaterialTheme.typography.titleMedium) },
         supportingContent = {
-            Text(listOfNotNull(progressLine(production, script).ifEmpty { null }, made).joinToString(" · "), style = MaterialTheme.typography.labelMedium)
+            Text(listOfNotNull(script?.let { com.example.appname.plays.YoursRows.line(production, it) }, made).joinToString(" · "), style = MaterialTheme.typography.labelMedium)
         },
         trailingContent = {
-            IconButton(onClick = { confirming = true }) {
-                Icon(Icons.Outlined.Delete, contentDescription = "Delete ear drama")
+            // Delete lives in the row's menu, never a button on every row (design review S10).
+            Box {
+                IconButton(onClick = { menu = true }) {
+                    Icon(Icons.Filled.MoreVert, contentDescription = "More for ${production.title}")
+                }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(text = { Text("Delete ear drama") }, onClick = { menu = false; confirming = true })
+                }
             }
         },
         modifier = Modifier.clickable(onClickLabel = "Open ear drama", onClick = onOpen),
     )
     if (confirming) DeleteProductionDialog(production, onDismiss = { confirming = false }, onDeleted = {})
-}
-
-private fun progressLine(production: Production, script: PlayScript?): String {
-    script ?: return ""
-    if (Relay.isComplete(production, script)) return "Recorded"
-    val total = script.speechLineIDs.size
-    return "${total - Relay.missingSpeech(production, script).size} of $total lines recorded"
 }
 
 @Composable

@@ -594,6 +594,12 @@ nonisolated struct ReaderPrefs: Codable, Equatable, Sendable {
 }
 
 nonisolated enum ReaderMath {
+    /// True when the reader's area is a new size. A swipe on a phone held sideways reports 750 and 750.0000000000001 in
+    /// turn; each one laid the pages out again and sent a long speech back to its first page.
+    static func resized(_ old: CGSize, _ new: CGSize) -> Bool {
+        abs(old.width - new.width) > 0.5 || abs(old.height - new.height) > 0.5
+    }
+
     /// Text size steps, as a share of the reading body size; the third is the default.
     static let sizes: [Double] = [0.875, 0.9375, 1, 1.125, 1.25, 1.5, 1.75]
     static let defaultSize = 2

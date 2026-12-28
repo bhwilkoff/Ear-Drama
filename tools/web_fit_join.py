@@ -10,10 +10,12 @@ with six names, one class production. The catalog reads are live; the play is pi
 castable scripts, never named.
 
 What it presses and asserts, per width and theme:
-  Record     the Join field is on Record's head; a string that is no code, a reading code nobody opened and
-             a class code nobody has are each refused in place with one sentence; a reading's code typed
-             in lower case with a space reaches that reading's join page.
-  the door   `?read-room=` (the `/read` a share card names) draws the same field.
+  Record     Join with a code is a button in Record's head, at least 44 by 44, and no text field stands above
+             Today's Scene; with a seat held, Your parts is Yours' first row and carries no name.
+  the Join   the page `?read-room=` (the `/read` a share card names) says what a reading and a class are
+  page       before one field labeled Code, which has focus; a string that is no code, a reading code nobody
+             opened and a class code nobody has are each refused there with one sentence; a reading's code
+             typed in lower case with a space reaches that reading's join page.
   a class    a class room's link (`#class=`) on a device with no seat shows the class's names with no press
              and no second code, and the code leaves the address; a class code typed at Record does too.
   the leader Read together on a play: the Here sheet opens by itself with the share card (the address, the
@@ -278,20 +280,57 @@ def main():
                 if c['wide']: bad(f'{name}: the card is wider than its place')
 
             line = lambda where: f"(document.querySelector('{where} .join-form .refusal') || {{}}).textContent"
+            seated = "[...document.querySelectorAll('#view-record .record-seat')]"
 
-            # ---- Record: the Join field, its refusals, and a reading's code ----
+            # ---- Record: Join with a code is a button in its head, and no code field leads the page ----
             go('?view=record&mute=1')
-            if not wait("document.querySelector('#view-record .home-head .join-form input')", 'the Join field'): return
-            if not ev("(() => { const r = document.querySelector('#view-record .join-form').getBoundingClientRect(); return r.width > 150 && r.top < innerHeight; })()"):
-                bad('the Join field is not on screen at the top of Record')
+            if not wait("document.querySelector('#view-record .pl-scene')", "Today's Scene"): return
+            settle()
+            box = json.loads(ev("""JSON.stringify((() => { const s = document.querySelector('#view-record .pl-scene').getBoundingClientRect();
+              const fields = [...document.querySelectorAll('#view-record input:not([type=checkbox])')].filter((i) => i.getClientRects().length && i.getBoundingClientRect().top < s.top);
+              const b = document.getElementById('record-join'); const r = b && b.getBoundingClientRect();
+              return { fields: fields.length, join: r ? { w: r.width, h: r.height, top: r.top, bottom: r.bottom, right: r.right, text: b.textContent.trim() } : null }; })())"""))
+            if box['fields']: bad("a text field stands above Today's Scene")
+            if not ev("(() => { const s = document.querySelector('#record-add span'); return !!s && !!s.getClientRects().length; })()"): bad('Add a script is a lone plus, with no words')
+            if w < 720 and not ev("document.querySelector('#record-add').getBoundingClientRect().top > document.querySelector('#view-record .pl-scene').getBoundingClientRect().bottom"):
+                bad("Add a script stands above Today's Scene on a phone")
+            j = box['join']
+            if not j or not j['w']: bad('Record has no Join with a code')
+            else:
+                title = ev("document.getElementById('record-h').getBoundingClientRect().bottom")
+                if w < 720 and j['top'] >= title: bad('Join with a code has a line of its own above Today\'s Scene, not beside the title')
+                if j['text'] != 'Join with a code': bad(f'the button reads "{j["text"]}", not "Join with a code"')
+                if j['w'] < 44 or j['h'] < 44: bad(f'Join with a code is {j["w"]} x {j["h"]} px')
+                if j['top'] < 0 or j['bottom'] > h or j['right'] > w: bad('Join with a code is not on the first screen')
+            if ev(f"{seated}.length"): bad('Your parts is drawn with no seat on this device')
             shot('record')
-            for typed, words in (('hello', 'That is not a code or an Ear Drama link.'), ('7k3 m9z', 'No reading with that code.'), ('wxyz 9876', 'No class has that code.'),
-                                 ('https://example.com/read/AD47KT', 'That is not a code or an Ear Drama link.')):
-                join('#view-record', typed)
-                if not wait(f"{line('#view-record')} === {json.dumps(words)}", f'the refusal for "{typed}"', 10): return
-                if ev("document.getElementById('view-record').hidden"): bad(f'"{typed}" left Record')
+            if not ev("(() => { const b = document.getElementById('record-join'); if (!b) return false; b.click(); return true; })()"): return
+
+            # ---- The Join page: what a code is, then one labeled field ----
+            if not wait("document.querySelector('#readroom-body .join-form input')", 'the Join page'): return
+            if ev('location.search').split('&')[0] != '?read-room=': bad(f'Join with a code went to {ev("location.search")}')
+            time.sleep(0.3)
+            page = json.loads(ev("""JSON.stringify((() => { const i = document.querySelector('#readroom-body .join-form input'), dl = document.querySelector('#readroom-body .join-kinds');
+              return { kinds: dl ? [...dl.querySelectorAll('dt')].map((n) => n.textContent) : [], before: !!dl && !!(dl.compareDocumentPosition(i) & 4),
+                name: [...i.labels].map((l) => l.textContent.trim()).join(' '), shown: i.labels.length ? !!i.labels[0].getClientRects().length : false,
+                placeholder: i.getAttribute('placeholder'), focused: document.activeElement === i,
+                off: document.querySelector('#readroom-body .join-form button').disabled, parts: document.getElementById('readroom-body').textContent.includes('Your parts') }; })())"""))
+            if page['kinds'] != ['A reading', 'A class'] or not page['before']: bad(f'the two descriptions do not come before the field: {page["kinds"]}')
+            if page['name'] != 'Code' or not page['shown']: bad(f'the field is named "{page["name"]}", not a shown "Code"')
+            if page['placeholder']: bad(f'the field has a placeholder: {page["placeholder"]}')
+            if not page['focused']: bad('the field has no focus on opening')
+            if not page['off']: bad('Join is not disabled while the field is blank')
+            if page['parts']: bad('Your parts is offered with no seat on this device')
+            shot('read-door')
+            for typed, words in (('hello', 'That is not a code. Check it and try again.'), ('7k3 m9z', 'No reading with that code.'), ('wxyz 9876', 'No class has that code.'),
+                                 ('https://example.com/read/AD47KT', 'That is not a code. Check it and try again.')):
+                join('#readroom-body', typed)
+                if not wait(f"{line('#readroom-body')} === {json.dumps(words)}", f'the refusal for "{typed}"', 10): return
+                if ev("document.querySelector('#readroom-body .join-form input').value") != typed: bad(f'"{typed}" was not kept')
             shot('record-refused')
-            join('#view-record', 'ad4 7kt')
+            ev("document.querySelector('#readroom-body .join-form input').dispatchEvent(new Event('input', { bubbles: true }))")
+            if ev(line('#readroom-body')): bad('the refusal stays after an edit')
+            join('#readroom-body', 'ad4 7kt')
             if not wait(f"!document.getElementById('view-readroom').hidden && (document.querySelector('#readroom-body .rr-code') || {{}}).textContent === '{ADULT[:3]} {ADULT[3:]}'", 'the join page for the typed code'): return
             if ev('location.search') != f'?read-room={ADULT}': bad(f'the typed code went to {ev("location.search")}')
             if not ev("!!document.querySelector('#readroom-body .rr-go')"): bad('the join page has no Join')
@@ -300,7 +339,6 @@ def main():
             # ---- The door a share card names ----
             go('?read-room=&mute=1')
             if not wait("document.querySelector('#readroom-body .join-form input')", 'the Join field at /read'): return
-            shot('read-door')
 
             # ---- A class: one code, not two (W06) ----
             go(f'?read-room={CLASSROOM}&mute=1#class={CLASS_CODE}')
@@ -308,17 +346,17 @@ def main():
             if ev('location.hash'): bad(f'the class code stayed in the address: {ev("location.hash")}')
             if ev("(() => { const f = document.querySelector('#readroom-body .class-code-input'); return !!f && !!f.getClientRects().length; })()"): bad('a second code is asked for')
             shot('class-names')
-            go('?view=record&mute=1')
-            if not wait("document.querySelector('#view-record .join-form input')", 'the Join field'): return
-            join('#view-record', 'abcd 2345')
+            go('?read-room=&mute=1')
+            if not wait("document.querySelector('#readroom-body .join-form input')", 'the Join field'): return
+            join('#readroom-body', 'abcd 2345')
             if not wait("!document.getElementById('view-readroom').hidden && document.querySelectorAll('#readroom-body .rr-name').length === 6", "the class's names from a typed class code"): return
             shot('parts-names')
 
             # ---- A Seat cards class (PLAYS-DESIGN 12.4, H7): the code lists nothing; the PIN opens one seat, and only then its name ----
             ev("sessionStorage.removeItem('ed.seats'); ReadUI.holdClass(null); true")
-            go('?view=record&mute=1')
-            if not wait("document.querySelector('#view-record .join-form input')", 'the Join field'): return
-            join('#view-record', 'card 2345')
+            go('?read-room=&mute=1')
+            if not wait("document.querySelector('#readroom-body .join-form input')", 'the Join field'): return
+            join('#readroom-body', 'card 2345')
             if not wait("!document.getElementById('view-readroom').hidden && document.querySelector('#readroom-body .pin-input')", 'the PIN field from a typed card class code'): return
             alerts = "[...document.querySelectorAll('#readroom-body [role=alert]')].map((n) => n.textContent).join('|')"
             listed = ev("document.querySelectorAll('#readroom-body .rr-name').length + (document.getElementById('readroom-body').textContent.includes('Maya') ? 100 : 0)")
@@ -341,6 +379,13 @@ def main():
             if not wait("(document.querySelector('#readroom-body .parts-head .section-header') || {}).textContent === 'Maya · Room 9'", "the seat's own name, once the PIN is right"): return
             if not ev("[...document.querySelectorAll('#readroom-body .parts-head button')].some((b) => b.textContent.trim() === 'Not you')"): bad('the seat has no Not you')
             shot('cards-seat')
+            # With a seat held, Your parts is Yours' first row on Record, and names nobody (W20).
+            go('?view=record&mute=1')
+            if wait("document.querySelector('#view-record .record-seat')", 'Your parts on Record with a seat held', 10):
+                row = ev("(() => { const l = document.querySelector('#record-body [aria-labelledby=yours-h] li'); return l ? l.textContent : ''; })()")
+                if not row.startswith('Your parts'): bad(f'the first row of Yours reads "{row}", not Your parts')
+                if 'Maya' in row: bad('the Your parts row carries the name of the seat')
+                shot('record-seat')
             # A class link from a seat card asks only for the PIN.
             ev("sessionStorage.removeItem('ed.seats'); ReadUI.holdClass(null); true")
             go(f'?read-room=parts&mute=1#class={CARD_CODE}')
@@ -379,7 +424,7 @@ def main():
 
             # ---- The class: Show code, the board's Save, a class reading ----
             go('?view=record&mute=1')
-            if not wait("typeof API !== 'undefined' && document.querySelector('#view-record .join-form')", 'the app'): return
+            if not wait("typeof API !== 'undefined' && document.querySelector('#record-join')", 'the app'): return
             ev("API.account.signIn('google', 'id-token', 'nonce').then(() => true)", True)
             parts = f'{base}/parts#class={CLASS_CODE}'
             shown = f'{CLASS_CODE[:4]} {CLASS_CODE[4:]}'
@@ -408,6 +453,32 @@ def main():
             shot('class-room-card', link2)
             hit = [x for x in json.loads(ev('JSON.stringify(window.__worker)')) if x.endswith('/v1/plays/classes/join')]
             if hit: bad('the account-based Join a class was called')
+
+            # ---- Yours: two rows, then All N; a row says which part got how far (design review S10, Part 2) ----
+            seeded = ev("""(async () => { const C = PlaysCore, st = PlayStore.open(); await st.load();
+              for (const old of [...st.productions]) await st.delete(old.id);
+              const s = (await (await fetch('/castable.json')).json()).scripts.find((x) => x.id === %s);
+              const line = s.lines.find((l) => l.kind === 'speech'), part = C.linePart(line);
+              for (let i = 0; i < 3; i++) { let p = await st.create(s);
+                p = C.addTake(p, { id: 'fit' + i, lineID: line.id, part, file: 'fit.wav', created: 8e8 + i, frames: 4800, sampleRate: 48000, capture: 'direct', heard: {}, loudness: -16, peak: 0.5, bleed: false });
+                await st.save(p); }
+              return C.partTitle(part); })()""" % json.dumps(script['id']), True)
+            go('?view=record&mute=1')
+            rows = "document.querySelectorAll('#record-body [aria-labelledby=yours-h] li')"
+            read = f"JSON.stringify([...{rows}].map((l) => l.textContent.trim()))"
+            if not wait(f"{rows}.length && document.querySelector('#record-body [aria-labelledby=yours-h] .body-strong')", 'Yours with three ear dramas', 10): return
+            time.sleep(0.5)
+            got = json.loads(ev(read))
+            made = [t for t in got if not t.startswith('Your parts')]
+            if len(made) != 3 or made[-1] != 'All 3': bad(f'Yours reads {got}, not two rows then All 3')
+            elif f'{seeded}, 1 of ' not in made[0]: bad(f'a row does not say how far its part got: {made[0]}')
+            shot('yours')
+            if ev("(() => { const a = document.querySelector('#record-body .yours-all'); if (!a) return false; a.click(); return true; })()"):
+                if wait(f"[...{rows}].filter((l) => !l.textContent.startsWith('Your parts')).length === 3 && !document.querySelector('#record-body .yours-all')", 'every row behind All 3', 10):
+                    if ev('location.search') != '?view=record&yours=all': bad(f'All 3 went to {ev("location.search")}')
+                    head = ev("document.getElementById('record-h').textContent + '|' + [...document.querySelectorAll('#view-record .record-acts')].filter((a) => a.getClientRects().length).length")
+                    if head != 'Yours|0': bad(f'the whole list is headed "{head}", not "Yours" with no buttons')
+                    shot('yours-all')
             errs = json.loads(ev('JSON.stringify(window.__errors)'))
             if errs: bad(f'page errors: {errs}')
         except Exception as e:  # a blind instrument says so

@@ -1,22 +1,23 @@
 #!/usr/bin/env python3
-"""The studio pane check fails on the numbers the owner saw (an unsized pane with flush cards) and passes a column."""
+"""The studio pane check fails on the numbers the owner saw (words against the edges of a card, under an empty bar) and passes a column."""
 import unittest
 
 from studio_pane_check import judge
 
-SEEN = "[pane] reader=867 pane=433 class=regular safe=0,0,0,0 cardLead=0 cardTrail=0 cardTop=82 fold=false"
-RIGHT = "[pane] reader=867 pane=360 class=regular safe=0,0,0,0 cardLead=16 cardTrail=16 cardTop=16 fold=false"
+# Read from the owner's picture of 1.3.29: the pane's width was right, its words were not.
+SEEN = "[pane] reader=867 pane=360 class=regular safe=82,0,21,0 wordsLead=16 wordsTrail=16 wordsMid=128 fold=false"
+RIGHT = "[pane] reader=867 pane=360 class=regular safe=82,0,21,0 wordsLead=24 wordsTrail=24 wordsMid=48 fold=false"
 
 
 class Pane(unittest.TestCase):
-    # MEASURES (design): the check says the owner's screen is wrong: a half-width pane with cards flush to the script
-    # IF RED (2): hold the merge; the reported overlap could return and the Duo check would pass it
-    # EXPECTS: docs/PLAYS-DESIGN.md "stand 16 from both of its edges"
-    # SEEN RED: tools/studio_pane_check.py: `if wrong else` -> `if False else`
-    def test_the_reported_overlap_fails(self):
+    # MEASURES (design): the check says the owner's 1.3.29 screen is wrong: words cut against their card, and an empty top
+    # IF RED (2): hold the merge; the reported clipping could return and the Duo check would pass it
+    # EXPECTS: docs/PLAYS-DESIGN.md "24 on an iPad and the Duo"
+    # SEEN RED: tools/studio_pane_check.py: `int(lead) < 24` -> `int(lead) < 16`
+    def test_the_reported_clipping_fails(self):
         code, said = judge(SEEN)
         self.assertEqual(code, 1)
-        self.assertEqual(len(said), 4)
+        self.assertEqual(len(said), 3)
 
     # MEASURES (design): the pane is judged as it stands after layout settles, not on its first frame
     # IF RED (3): fix the check; it would report a settled column as broken
@@ -24,6 +25,7 @@ class Pane(unittest.TestCase):
     # SEEN RED: tools/studio_pane_check.py: `found[-1]` -> `found[0]`
     def test_a_column_passes_and_the_last_line_decides(self):
         self.assertEqual(judge(SEEN + "\n" + RIGHT)[0], 0)
+        self.assertEqual(judge(RIGHT.replace("pane=360", "pane=433"))[0], 1)
 
     # MEASURES (function): a run that read nothing, or a folded screen, never reads as a pass
     # IF RED (2): hold the merge; a device pass would be reported that did not happen

@@ -157,6 +157,8 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
     /// The page each line's own words begin on: its range also holds the front (line 1) and the headings set before
     /// it, which can stand on the page before. The read-along turns here (B29).
     let textStarts: [Int]
+    /// The page the play itself begins on, after the front: line 1 with the headings over it.
+    let opens: Int
     let hueOfLine: [Int]
     let hueByRole: [String: Int]
     let contd: [Int: ReaderContd]
@@ -190,7 +192,7 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
     var textSize: CGSize { CGSize(width: pageSize.width - 2 * Self.inset, height: pageSize.height) }
 
     private init(string: NSAttributedString, framesetter: CTFramesetter, pageSize: CGSize, style: ReaderStyle, pages: [NSRange],
-                 lineRanges: [NSRange], textLocations: [Int], hueOfLine: [Int], hueByRole: [String: Int], contd: [Int: ReaderContd],
+                 lineRanges: [NSRange], textLocations: [Int], frontEnd: Int, hueOfLine: [Int], hueByRole: [String: Int], contd: [Int: ReaderContd],
                  gutter: Bool, keepRole: String?) {
         self.string = string
         self.framesetter = framesetter
@@ -221,6 +223,7 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
         }
         starts = s
         ends = e
+        opens = pageOf(frontEnd)
         // The first printed word of the line (a speaker's name, a mark's room carry no offset), else where its own
         // runs begin.
         textStarts = zip(textLocations, lineRanges).enumerated().map { i, pair in
@@ -454,6 +457,7 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
             }
         }
 
+        let frontEnd = out.length
         pendingBreak = !script.lines.isEmpty
         for (i, line) in script.lines.enumerated() {
             if i % 256 == 0 { try Task.checkCancellation() }
@@ -647,7 +651,7 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
         }
         if pages.isEmpty { pages = [NSRange(location: 0, length: 0)] }
         return ReaderLayout(string: out, framesetter: framesetter, pageSize: pageSize, style: style, pages: pages,
-                            lineRanges: ranges, textLocations: textLocations, hueOfLine: structure.hueOfLine, hueByRole: hueByRole, contd: contd, gutter: gutterOn,
+                            lineRanges: ranges, textLocations: textLocations, frontEnd: frontEnd, hueOfLine: structure.hueOfLine, hueByRole: hueByRole, contd: contd, gutter: gutterOn,
                             keepRole: keepRole)
     }
 
@@ -673,10 +677,13 @@ nonisolated final class ReaderLayout: @unchecked Sendable {
     /// Where a re-layout lands: on the word heard (or, before one is marked, the line heard's own first page) while the
     /// read-along follows a line, else on the kept line's first page. Never the kept line's range start while a word
     /// further on is heard, or each change of page height sends the page back and the next word forward again (B29).
-    func landingPage(keep: Int, heard: Int?, word: ReadAlong.Word?) -> Int {
+    /// Line 1 owns the front, so a person past it lands where the play begins: turning an open Duo on the first page of
+    /// a script went back to its title.
+    func landingPage(keep: Int, heard: Int?, word: ReadAlong.Word?, pastFront: Bool = false) -> Int {
         if let heard, textStarts.indices.contains(heard) {
             return word.flatMap { page(ofWord: $0, line: heard) } ?? followPage(heard)
         }
+        if keep == 0, pastFront { return opens }
         return starts.indices.contains(keep) ? starts[keep] : 0
     }
 

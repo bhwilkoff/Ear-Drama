@@ -146,7 +146,7 @@ private fun secondsWords(ms: Double) = if (ms == 0.0) "0 s" else String.format(j
 fun SoundBoard(model: BoardModel, act: BoardActions, modifier: Modifier = Modifier) {
     val pack = model.pack
     val absent = pack is PackUi.Absent
-    // Hide names (bible B14): a view state of this board, off each time it opens, never stored or scored.
+    // Hide sound names (bible B14): a view state of this board, off each time it opens, never stored or scored.
     var hide by remember { mutableStateOf(false) }
     var shown by remember { mutableStateOf(setOf<String>()) }
     val mineOn = !hide && (model.category == MINE || absent)
@@ -201,7 +201,7 @@ fun SoundBoard(model: BoardModel, act: BoardActions, modifier: Modifier = Modifi
                     .toggleable(value = hide, role = Role.Switch) { hide = it; shown = emptySet() },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Hide names", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                Text("Hide sound names", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                 Switch(checked = hide, onCheckedChange = null)
             }
         }
@@ -425,7 +425,7 @@ private fun Fade(label: String, ms: Double, pick: (Int) -> Unit) {
 /** A row with its name hidden: audition, "Sound 2", its length, and Show name where Add stands. */
 @Composable
 private fun HiddenRow(face: SoundCore.Face, here: Boolean, playing: Boolean, onPlay: () -> Unit, onShow: () -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(horizontal = Spacing.S2.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(start = Spacing.S2.dp, end = Spacing.S4.dp), verticalAlignment = Alignment.CenterVertically) {
         PlayDot(playing, face.name, here, onPlay)
         Column(Modifier.weight(1f)) {
             Text(face.name, style = MaterialTheme.typography.titleMedium, color = if (here) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
@@ -455,7 +455,7 @@ private fun CategoryHead(cat: SoundCore.Category, pack: PackUi.Ready, act: Board
 
 @Composable
 private fun PackResult(cue: SoundCore.PackCue, here: Boolean, inCue: Boolean, playing: Boolean, act: BoardActions) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(horizontal = Spacing.S2.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(start = Spacing.S2.dp, end = Spacing.S4.dp), verticalAlignment = Alignment.CenterVertically) {
         PlayDot(playing, cue.title, here) { act.onAudition("p:${cue.id}") }
         Column(Modifier.weight(1f)) {
             Text(cue.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (here) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
@@ -467,7 +467,7 @@ private fun PackResult(cue: SoundCore.PackCue, here: Boolean, inCue: Boolean, pl
 
 @Composable
 private fun MineRow(s: OwnSounds.Sound, inCue: Boolean, playing: Boolean, act: BoardActions) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(horizontal = Spacing.S2.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(start = Spacing.S2.dp, end = Spacing.S4.dp), verticalAlignment = Alignment.CenterVertically) {
         PlayDot(playing, s.name, true) { act.onAudition("o:${s.id}") }
         Column(Modifier.weight(1f)) {
             Text(s.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -481,7 +481,7 @@ private fun MineRow(s: OwnSounds.Sound, inCue: Boolean, playing: Boolean, act: B
 @Composable
 private fun AddButton(inCue: Boolean, enabled: Boolean, onClick: () -> Unit) {
     if (inCue) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = Spacing.S2.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = Spacing.S2.dp)) {
             Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
             Text("In cue", Modifier.padding(start = Spacing.S1.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

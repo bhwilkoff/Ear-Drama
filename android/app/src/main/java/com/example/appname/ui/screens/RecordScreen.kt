@@ -1,5 +1,7 @@
 package com.example.appname.ui.screens
 
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import com.example.appname.ui.offlineLine
@@ -10,6 +12,15 @@ import com.example.appname.plays.PlayRow
 import com.example.appname.plays.PlayCollections
 import com.example.appname.plays.FindCore
 import kotlinx.coroutines.delay
+import java.io.File
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.Alignment
@@ -54,6 +65,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
 import com.example.appname.plays.PlayLibraryFeed
 import com.example.appname.plays.PlaysShare
+import com.example.appname.plays.YoursRows
 import com.example.appname.ui.EmptyAction
 import com.example.appname.ui.EmptyMessage
 import com.example.appname.ui.Haptic
@@ -104,6 +116,9 @@ fun RecordScreen(
     onOpenCollection: (String) -> Unit = {},
     onOpenScenes: (Int) -> Unit = {},
     pick: PlayPick? = null,
+    askJoin: Boolean = false,
+    onAllYours: () -> Unit = {},
+    onJoinAsked: () -> Unit = {},
 ) {
     val container = LocalAppContainer.current
     val productions by container.plays.store.productions.collectAsState()
@@ -135,6 +150,15 @@ fun RecordScreen(
     val haptics = rememberHaptics()
     val scope = rememberCoroutineScope()
     val reads = !LocalIsTelevision.current
+    var joining by rememberSaveable { mutableStateOf(false) }
+    // A `read` link with no code (and Join with a code in the bar) opens the sheet.
+    LaunchedEffect(askJoin) { if (askJoin) { joining = reads && pick == null; onJoinAsked() } }
+    var makingClass by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    // A class seat this device holds: Your parts leads Yours, so a class code is typed once. It names nobody (W20).
+    val seated = remember(context) { reads && HomeSeats(File(context.filesDir, "home-seats.json")).load().isNotEmpty() }
+    val nav = LocalReadNav.current
+    val roomForWords = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= 600.dp
     val ownRows = rememberOwnRows().let { rows -> if (pick == null) rows else rows.filter { it.done } }
     val choose: (String) -> Unit = { id -> pick?.onPick?.invoke(id) }
     val bar = TopAppBarDefaults.enterAlwaysScrollBehavior()
@@ -149,7 +173,18 @@ fun RecordScreen(
         if (pick != null) BackBar(pick.onBack, pick.title)
         else TopAppBar(
             title = { Text("Record") },
-            actions = { if (reads) AddScriptButton(onAddScript) },
+            actions = {
+                if (reads) {
+                    val tight = PaddingValues(horizontal = Spacing.S2.dp)
+                    TextButton(onClick = { joining = true }, Modifier.semantics { contentDescription = "Join a reading or a class with a code" }, contentPadding = tight) { Text("Join with a code") }
+                    TextButton(
+                        onClick = { if (account == null) container.plays.accountAsk.value = CLASS_NEEDS_ACCOUNT else makingClass = true },
+                        contentPadding = tight,
+                    ) { Text("Make a class") }
+                    // Under 600 dp the words do not fit beside the two others: it is a row under Your scripts, never a lone plus.
+                    if (roomForWords) AddScriptButton(onAddScript)
+                }
+            },
             scrollBehavior = bar,
         )
     }) { padding ->
@@ -174,10 +209,16 @@ fun RecordScreen(
                         }
                         return@LazyVerticalGrid
                     }
-                    if (reads && pick == null) wide("join") { JoinField() }
-                    if (yours.isNotEmpty() && pick == null) {
+                    if ((yours.isNotEmpty() || seated) && pick == null) {
                         wide("yours-h") { SectionHeader("Yours") }
-                        for (row in yours) {
+                        if (seated) wide("parts") {
+                            ListItem(
+                                headlineContent = { Text("Your parts", style = MaterialTheme.typography.titleMedium) },
+                                supportingContent = { Text("From your class", style = MaterialTheme.typography.labelMedium) },
+                                modifier = Modifier.clickable { nav.openParts() },
+                            )
+                        }
+                        for (row in YoursRows.shown(yours)) {
                             wide("y:" + (row.local?.id ?: row.pid)) {
                                 val production = row.local
                                 val shared = row.remote
@@ -188,13 +229,17 @@ fun RecordScreen(
                                 }
                             }
                         }
-                    }
-                    if (ownRows.isNotEmpty()) {
-                        wide("own-h") { SectionHeader("Your scripts") }
-                        for (row in ownRows) wide("o:" + row.id) { OwnScriptRow(row, onOpen = { if (pick != null) choose(row.id) else onOpenOwn(row) }) }
+                        YoursRows.allLabel(yours.size)?.let { label -> wide("yours-all") { CountLine(label, "", onAllYours) } }
                     }
                     if (reads && pick == null) wide("class-doors") { ClassDoors() }
                     if (pick == null) wide("today") { TodaysScene(onOpenScript, onRead, onOpenStudio) }
+                    // Rarely used (docs/SCREENS.md), so under Today's Scene.
+                    val addRow = reads && pick == null && !roomForWords
+                    if (ownRows.isNotEmpty() || addRow) {
+                        wide("own-h") { SectionHeader("Your scripts") }
+                        for (row in ownRows) wide("o:" + row.id) { OwnScriptRow(row, onOpen = { if (pick != null) choose(row.id) else onOpenOwn(row) }) }
+                        if (addRow) wide("add-script") { AddScriptRow(onAddScript) }
+                    }
                     wide("plays-h") { SectionHeader("Plays") }
                     when (state) {
                         PlayLibraryFeed.Rows.Loading -> wide("plays-wait") { RowSpinner() }
@@ -254,6 +299,8 @@ fun RecordScreen(
             }
         }
     }
+    if (joining) JoinSheet(onDismiss = { joining = false })
+    ClassDialogs(makingClass, { makingClass = false }, scope)
 }
 
 /** Record's and Search's field (B31 §3.3): always drawn, never replaced by a page, with the prompt that names what it finds. */
@@ -279,4 +326,38 @@ fun PlayQueryField(query: String, onQuery: (String) -> Unit, onClear: () -> Unit
         onExpandedChange = {},
         modifier = modifier.fillMaxWidth(),
     ) {}
+}
+
+/** Add a script on a phone: a row in words at the end of Your scripts (ANDROID-DESIGN §4.9a). */
+@Composable
+internal fun AddScriptRow(onClick: () -> Unit) {
+    ListItem(
+        leadingContent = { Icon(Icons.Filled.Add, contentDescription = null) },
+        headlineContent = { Text("Add a script", style = MaterialTheme.typography.titleMedium) },
+        modifier = Modifier.clickable(onClick = onClick),
+    )
+}
+
+/** Every one of Record's Yours, behind its "All N". */
+@Composable
+fun YoursScreen(onBack: () -> Unit, onOpenProduction: (String) -> Unit) {
+    val container = LocalAppContainer.current
+    val productions by container.plays.store.productions.collectAsState()
+    val links by container.sharing.links.collectAsState()
+    val remote by container.sharing.remote.collectAsState()
+    val rows = remember(productions, links, remote) { PlaysShare.libraryRows(container.plays.store, remote) }
+    Scaffold(topBar = { BackBar(onBack, "Yours") }) { padding ->
+        if (rows.isEmpty()) {
+            EmptyMessage("No ear dramas yet.", Modifier.padding(padding))
+            return@Scaffold
+        }
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
+            items(rows, key = { "y:" + (it.local?.id ?: it.pid) }) { row ->
+                val production = row.local
+                val shared = row.remote
+                if (production != null) ProductionRow(production, onOpen = { onOpenProduction(production.id) })
+                else if (shared != null) RemoteProductionRow(shared, onOpenProduction)
+            }
+        }
+    }
 }

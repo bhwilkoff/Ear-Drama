@@ -1013,7 +1013,8 @@ button.rx-ctl { border-radius: 10px; cursor: pointer; }
 .invite-slot:not(:empty) { margin-top: var(--space-2); }
 .invite-slot .caption { margin-top: var(--space-1); }
 .class-code { font-variant-numeric: tabular-nums; letter-spacing: 0.08em; }
-.class-form { max-width: 32rem; margin-top: var(--space-3); }
+.class-form { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-2); max-width: 32rem; }
+.class-form .check { align-self: flex-start; }
 .class-code-input { font-variant-numeric: tabular-nums; letter-spacing: 0.08em; text-transform: uppercase; }
 .read-along .take-row { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-1); }
 .read-along { list-style: none; margin-top: var(--space-3); }
@@ -2032,6 +2033,8 @@ body.reading #main-content { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .st-nudge { animation: none; box-shadow: 0 0 0 3px var(--color-background), 0 0 0 8px var(--color-record); } }
 .st-hear[aria-pressed="true"] { color: var(--color-text); background: var(--color-surface-alt); }
 .rd[data-studio="wide"] .st-open { display: none; }
+/* Beside the pane there is room for the record button, its ring and its word without touching the bar's edges. */
+.rd-studio[data-studio="wide"] .rd-bottom { min-height: 84px; box-sizing: border-box; }
 /* Done beside the transport (PLAYS-DESIGN §2.13 rule 5): on a phone it takes the page count's and the mark tool's room. */
 .st-transport > .st-done { flex: none; }
 @media (max-width: 559px) { .st-whole .rd-page, .st-whole .rd-tool[aria-pressed] { display: none; } }
@@ -2048,7 +2051,7 @@ body.reading #main-content { overflow: hidden; }
 .st-h { margin: 0; font-size: var(--type-caption-size); font-weight: var(--type-body-strong-weight); letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-muted); }
 .st-words { margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--color-text-muted); }
 .st-take-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.st-take { display: flex; align-items: center; gap: var(--space-2); min-height: var(--tap); border-bottom: 1px solid var(--color-border); }
+.st-take { display: flex; align-items: center; gap: var(--space-2); min-height: var(--tap); padding: var(--space-1) 0; border-bottom: 1px solid var(--color-border); }
 .st-take-pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-2); cursor: pointer; }
 .st-take-t { display: flex; flex-direction: column; line-height: 1.25; white-space: nowrap; }
 .st-take-pick input { width: 20px; height: 20px; margin: 0; accent-color: var(--color-secondary); flex: none; }
@@ -2182,18 +2185,31 @@ body.reading #main-content { overflow: hidden; }
 .g-tile-read svg { width: 22px; height: 22px; }
 .pl-more { height: 1px; }
 
-/* ---- The Join field (WEB-DESIGN §4.15 item 0, §4.17 item 0): a reading's code, a class's code, or a link ---- */
+/* ---- Join (WEB-DESIGN §4.15 items 0 and 1): Record's bar, and the page that says what a code is ---- */
+#view-record .home-head { flex-wrap: wrap; column-gap: var(--space-2); }
+.record-acts { display: flex; align-items: center; margin-left: auto; margin-right: calc(-1 * var(--space-2)); }
+.record-acts .btn { min-width: 44px; min-height: 44px; padding: 0 var(--space-2); white-space: nowrap; }
+.record-acts [hidden], html.tv .record-acts { display: none; }
+.record-acts[hidden] { display: none; }
+/* A row of Yours ends in a mark that says it opens. */
+#record-body [aria-labelledby="yours-h"] .play-row { position: relative; padding-right: var(--space-6); }
+#record-body [aria-labelledby="yours-h"] .play-row::after { content: "\203A"; position: absolute; right: var(--space-1); top: 50%; transform: translateY(-50%); color: var(--color-text-muted); pointer-events: none; }
+/* On a phone Join and Make a class stand beside the title, one above the other when both do not fit. Add a script,
+   under Today's Scene, has its own line in words: a lone plus did not say what it adds. */
+@media (max-width: 719px) {
+  .home-head .record-acts { flex: 1 1 0; min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
+  #record-body .record-acts { width: 100%; margin-left: calc(-1 * var(--space-2)); }
+}
+.join-kinds { margin: 0 0 var(--space-4); }
+.join-kinds > div + div { margin-top: var(--space-3); }
+.join-kinds dd { margin: 0; color: var(--color-text-muted); }
 .join-form { display: flex; flex-direction: column; gap: var(--space-1); }
 .join-row { display: flex; gap: var(--space-2); }
 .join-row .field-input { flex: 1 1 auto; width: auto; min-width: 0; }
+.join-row .btn { flex: none; min-width: 5rem; }
+.join-row .spinner { width: 18px; height: 18px; border-width: 2px; border-color: currentColor; border-top-color: transparent; }
 .join-form .refusal { margin: 0; }
 .pin-input { max-width: 8rem; letter-spacing: 0.3em; font-variant-numeric: tabular-nums; }
-#view-record .home-head { flex-wrap: wrap; }
-.record-join { order: 3; flex: 1 1 100%; }
-.record-join:empty { display: none; }
-@media (min-width: 720px) {
-  .record-join { order: 0; flex: 0 1 20rem; margin-left: auto; }
-}
 
 /* ---- The share card (WEB-DESIGN §4.17 item 9): the address, the code, a QR code of the link, Share link ---- */
 .share-card { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); text-align: center; margin-bottom: var(--space-4); }

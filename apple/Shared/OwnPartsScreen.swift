@@ -666,8 +666,7 @@ struct OwnLinePanel: View {
             TextEditor(text: $words)
                 .font(OwnLineView.words)
                 .frame(minHeight: 140)
-                .overlay { RoundedRectangle(cornerRadius: Radius.control).strokeBorder(Color.brandBorder) }
-                .focused($typing)
+                .pageField(focused: $typing)
                 .accessibilityLabel("Words")
                 .accessibilityIdentifier("own-words")
             HStack(spacing: Spacing.s2) {

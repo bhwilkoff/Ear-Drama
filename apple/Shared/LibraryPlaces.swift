@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Library's pushed places: the full Up next and History lists, a play's productions, About.
 enum LibraryRoute: Hashable {
-    case upNext, history, about, device
+    case upNext, history, about, device, yours
     case play(String)
 }
 
@@ -291,9 +291,10 @@ struct HistoryScreen: View {
     }
 }
 
-/// One play's productions, a Library place (a play with several keeps one row in Making).
+/// One play's productions, a Library place (a play with several keeps one row in Making). With no key it is every
+/// row of Record's Yours, behind its "All N".
 struct PlayProductionsScreen: View {
-    let key: String
+    let key: String?
     @Environment(PlaysLibrary.self) private var plays
     @Environment(SharedPlays.self) private var shared
     @Environment(AccountStore.self) private var account
@@ -303,14 +304,15 @@ struct PlayProductionsScreen: View {
     #endif
 
     var body: some View {
-        let group = LibraryPlayGroup.groups(PlaysShare.libraryRows(plays.store, remote: account.isSignedIn ? shared.remote : []))
-            .first { $0.key == key }
+        let all = PlaysShare.libraryRows(plays.store, remote: account.isSignedIn ? shared.remote : [])
+        let group = LibraryPlayGroup.groups(all).first { $0.key == key }
+        let rows = key == nil ? all : group?.rows ?? []
         Group {
-            if group?.rows.isEmpty ?? true {
+            if rows.isEmpty {
                 EmptyState("Nothing recorded yet", systemImage: "mic")
             } else {
                 List {
-                    ForEach(group?.rows ?? []) { row in
+                    ForEach(rows) { row in
                         if let production = row.local {
                             ProductionLink(production: production)
                         } else if let remote = row.remote {
@@ -321,7 +323,7 @@ struct PlayProductionsScreen: View {
                 .pageMargins()
             }
         }
-        .navigationTitle(group?.title ?? "")
+        .navigationTitle(key == nil ? "Yours" : group?.title ?? "")
     }
 
     private func open(_ production: Production) {

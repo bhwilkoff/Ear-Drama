@@ -128,6 +128,29 @@ function fakeOffline(channels, length, rate) {
 
 const rmsAround = (x, center, half = 2400) => C.rms(x.subarray(Math.max(0, center - half), Math.min(x.length, center + half)));
 
+/* ---- Record's Yours ---- */
+
+// MEASURES (design): a person sees their two newest ear dramas on Record, then "All N", with Today's Scene still near
+// IF RED (2): fix before merging; old dramas bury the rest of Record again
+// SEEN RED: js/plays-core.js: `rows.slice(0, 2)` -> `rows.slice(0)`
+// EXPECTS: docs/WEB-DESIGN.md "Two rows, then All N"
+test('yours is the two newest, then All N', () => {
+  eq(C.yoursShown(['a', 'b', 'c', 'd']), ['a', 'b'], 'two rows');
+  eq(C.allLabel(4), 'All 4', 'every row counted');
+  eq(C.allLabel(2), null, 'two rows need no third');
+});
+// MEASURES (feature): a row says which part was recorded last and how far it got, so two of one play can be told apart
+// IF RED (2): fix before merging; a person would open or delete the wrong one
+// SEEN RED: js/plays-core.js: `b.created - a.created)[0]` -> `a.created - b.created)[0]`
+test('a row names the part last recorded and how far it got', () => {
+  const script = fixtureScript();
+  let p = C.newProduction(script);
+  p = C.addTake(p, { ...take('t1', 'L0003', C.role('MOLLY'), 4800), created: 1 });
+  p = C.addTake(p, { ...take('t2', 'L0002', C.role('FIBBER'), 4800), created: 2 });
+  eq(C.rowLine(p, script), 'FIBBER, 1 of 3 lines', 'the newest take names the part');
+  eq(C.rowLine(complete(script), script), 'Recorded', 'a whole play');
+});
+
 /* ---- The relay ---- */
 
 test('the relay takes parts in any order, the largest suggested (C7)', () => {

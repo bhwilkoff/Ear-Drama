@@ -118,6 +118,10 @@ final class ReaderModel {
     /// A launch door's sheet and page, each taken once (DEBUG doors only).
     var doorSheet: String?
     @ObservationIgnored private var doorPage: Int?
+    /// Whether the person is past the front (the title and the parts), which line 1 owns with its own words. Set where
+    /// they go, never by a re-layout: beside the front on a wide page, the first page is still the one they were on.
+    @ObservationIgnored private var pastFront = false
+    @ObservationIgnored private var landing = false
     /// How many lines the scroller shows, so a turn in Scroll moves about a screen.
     @ObservationIgnored private var visibleCount = 8
 
@@ -205,6 +209,7 @@ final class ReaderModel {
         let saved = ReaderStore.position(for: script.id, defaults)
         let index = startLine.flatMap { structure.indexByID[$0] } ?? saved?.line.flatMap { structure.indexByID[$0] } ?? 0
         position = index
+        pastFront = startLine != nil || index > 0
         if door?.resetMarks == true { try? markStore.save(scriptID: script.id, title: nil, []) }
         let placed = MarksCore.place(script, markStore.load(script.id))
         marks = placed.placed
@@ -240,7 +245,7 @@ final class ReaderModel {
     // MARK: Layout
 
     func areaChanged(_ size: CGSize) {
-        guard size != area, size.width > 40, size.height > 40 else { return }
+        guard ReaderMath.resized(area, size), size.width > 40, size.height > 40 else { return }
         area = size
         relayout(delay: layout == nil ? 0 : 0.12)
     }
@@ -287,12 +292,14 @@ final class ReaderModel {
         peeked = []
         selection = nil
         selectionAnchor = nil
-        var target = ReaderMath.spreadStart(built.landingPage(keep: line, heard: heard, word: heard == nil ? nil : alongWord), per: per) / per
+        var target = ReaderMath.spreadStart(built.landingPage(keep: line, heard: heard, word: heard == nil ? nil : alongWord, pastFront: pastFront), per: per) / per
+        landing = doorPage == nil
         if let page = doorPage {
             doorPage = nil
             target = min(max(0, page), built.pageCount - 1) / per
         }
         withTransaction(Transaction(animation: nil)) { spread = target }
+        landing = false
     }
 
     var spreadCount: Int { layout.map { (max(1, $0.pageCount) + per - 1) / per } ?? 0 }
@@ -320,6 +327,7 @@ final class ReaderModel {
         guard let layout, let s = spread else { return }
         let first = s * per
         let on = first..<(first + per)
+        if !landing { pastFront = first >= layout.opens }
         if layout.starts.indices.contains(position), layout.starts[position] < on.upperBound, layout.ends[position] >= on.lowerBound { return }
         let line = ReaderMath.lineAtPage(starts: layout.starts, ends: layout.ends, page: first)
         if line >= 0 { position = line }
@@ -421,6 +429,7 @@ final class ReaderModel {
         position = index
         peeked = []
         move(toSpread: ReaderMath.spreadStart(layout.followPage(index), per: per) / per)
+        pastFront = true
         persist()
     }
 
@@ -435,8 +444,9 @@ final class ReaderModel {
         if prefs.layout == .scroll {
             scroll.scrollTo(id: script.lines[index].id, anchor: .top)
         } else if let layout {
-            move(toSpread: ReaderMath.spreadStart(layout.starts[index], per: per) / per)
+            move(toSpread: ReaderMath.spreadStart(layout.landingPage(keep: index, heard: nil, word: nil, pastFront: true), per: per) / per)
         }
+        pastFront = true
         persist()
     }
 
@@ -695,7 +705,7 @@ struct ScriptReaderView: View {
                 VStack(spacing: Spacing.s3) {
                     EmptyState("This play could not be opened", systemImage: "wifi.slash")
                     Button("Try Again") { Task { await load() } }.buttonStyle(.bordered)
-                }
+                }.frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -802,7 +812,9 @@ private struct ReaderScreen: View {
     var body: some View {
         #if os(macOS)
         Group {
-            if model.room != nil {
+            // No contents column beside the studio, as on iPhone and iPad: with the cast sheet and the inspector it left the
+            // page no width, AppKit never finished the layout, and the app quit as a part opened (macOS-DESIGN §4.7b).
+            if model.room != nil || studio != nil {
                 reader
             } else {
                 NavigationSplitView {
@@ -874,10 +886,11 @@ private struct ReaderScreen: View {
         } else if let studio, place == .side {
             HStack(spacing: 0) {
                 reader
-                Divider()
-                ScrollView { StudioDock(model: studio).modifier(AvoidsFold()) }
+                // From under the bar: the title is centered over the page and the dock, and a line up there runs through it.
+                Divider().ignoresSafeArea(.container, edges: .bottom)
+                ScrollView { StudioDock(model: studio, ground: .brandBackground).modifier(AvoidsFold()) }
                     .frame(width: ReaderMath.sideDockWidth)
-                    .background(Color.brandSurface)
+                    .background(Color.brandBackground)
             }
         } else {
             reader
@@ -887,7 +900,7 @@ private struct ReaderScreen: View {
     private func sideBySide(_ studio: StudioModel) -> some View {
         HStack(spacing: 0) {
             reader
-            Divider()
+            Divider().ignoresSafeArea(.container, edges: .vertical)
             pane(studio).frame(width: ReaderMath.paneWidth)
         }
     }
@@ -1135,8 +1148,15 @@ private struct ReaderScreen: View {
                 .accessibilityIdentifier("reader-hide")
             #if os(iOS)
             if !wide, !(studio.inReview) {
-                Button { studio.sheet = true } label: { Label("Studio", systemImage: "slider.horizontal.3") }
-                    .accessibilityIdentifier("studio-button")
+                Button { studio.sheet = true } label: {
+                    // Beside the dock the bar is half a phone wide: the icon alone before a broken word.
+                    ViewThatFits(in: .horizontal) {
+                        Label("Studio", systemImage: "slider.horizontal.3").lineLimit(1).fixedSize()
+                        Label("Studio", systemImage: "slider.horizontal.3").labelStyle(.iconOnly)
+                    }
+                }
+                .accessibilityLabel("Studio")
+                .accessibilityIdentifier("studio-button")
             }
             #endif
             Spacer(minLength: 0)
@@ -1152,7 +1172,16 @@ private struct ReaderScreen: View {
         .buttonStyle(.bordered)
         .padding(.horizontal, Spacing.s4)
         .padding(.vertical, Spacing.s2)
-        .background(Color.brandSurface)
+        .background(stripGround)
+    }
+
+    /// Beside the dock the strip stands on the page's ground (PLAYS-DESIGN §2.9 rule 7a).
+    private var stripGround: Color {
+        #if os(iOS)
+        place == .side ? .brandBackground : .brandSurface
+        #else
+        .brandSurface
+        #endif
     }
 
     /// Record (§2.9 rule 1): continue the part where it records, else take it, else a new production; the studio opens.
@@ -1251,7 +1280,9 @@ private struct ReaderScreen: View {
             }
             .scrollTargetLayout()
         }
-        .scrollTargetBehavior(.paging)
+        // Each stop is a spread's own edge. `.paging` counts whole scroll widths, side insets and all, so on a phone held
+        // sideways each page after the first stood further off center.
+        .scrollTargetBehavior(.viewAligned(limitBehavior: .always))
         .scrollPosition(id: $model.spread)
         .onScrollPhaseChange { _, phase in if phase == .interacting { model.userMoved() } }
         .scrollIndicators(.hidden)
@@ -2042,6 +2073,7 @@ private struct ReaderTextSettings: View {
 struct ReadButton: View {
     let scriptID: String
     var line: String?
+    var fills: Axis.Set = []
     @Environment(AppStore.self) private var app
     #if os(macOS)
     @Environment(\.openWindow) private var openWindow
@@ -2049,7 +2081,7 @@ struct ReadButton: View {
 
     var body: some View {
         Button { open() } label: { ActionLabel(title: "Read", systemImage: "book") }
-            .pageAction()
+            .pageAction(fills: fills)
             .accessibilityIdentifier("read-button")
     }
 

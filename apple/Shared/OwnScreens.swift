@@ -67,14 +67,13 @@ struct OwnNameForm: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s1) {
             HStack(spacing: Spacing.s2) {
-                TextField(label, text: $text)
-                    .textFieldStyle(.roundedBorder)
+                TextField(label, text: $text, prompt: fieldPrompt(label))
+                    .pageField(focused: $focused)
                     .autocorrectionDisabled()
-                    .focused($focused)
                     .onSubmit(press)
                     .submitLabel(.done)
                     .accessibilityIdentifier("own-name")
-                Button(button, action: press).pageAction().accessibilityIdentifier("own-name-go")
+                Button(button, action: press).pageAction(height: PageField.height).accessibilityIdentifier("own-name-go")
             }
             if let refusal { OwnRefusalText(refusal) }
         }
@@ -398,13 +397,27 @@ struct AddScriptScreen: View {
 
 /// This device's own scripts: absent when there are none.
 struct YourScriptsSection: View {
+    /// Compact width: Add a Script is this section's last row, so the section is always drawn.
+    var addRow = false
     @Environment(PlaysLibrary.self) private var plays
+    @Environment(AppStore.self) private var app
 
     var body: some View {
         let rows = plays.own.rows
-        if !rows.isEmpty {
-            PageRows("Your Scripts") {
+        if !rows.isEmpty || addRow {
+            RecordRows(title: "Your Scripts") {
                 ForEach(rows) { OwnScriptLink(row: $0).pageRow() }
+                if addRow {
+                    Button { app.push(PlayRoute.addScript) } label: {
+                        Label("Add a Script", systemImage: "plus")
+                            .font(TypeRamp.body)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityIdentifier("add-script")
+                    .pageRow()
+                }
             }
         }
     }

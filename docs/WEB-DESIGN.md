@@ -62,7 +62,7 @@ web app follows today.
   `?production={id}`, `?production={id}&part={part id}`, `?room={CODE}`
   (§4.12), which opens the Listen Together sheet over the Home view, `?read-room={CODE}` (and
   `&screen=1`) for reading together (§4.17, §4.18; the path twin `/read/{CODE}`; `?read-room=` with
-  no code, the twin of `/read`, is the Join field; a `#class={CLASS CODE}` fragment on it or on
+  no code, the twin of `/read`, is the Join page (§4.15 item 0); a `#class={CLASS CODE}` fragment on it or on
   `?read-room=parts` is held for the tab and cleared from the address), and
   `?class={id}` (`&cast={production id}`) for the class page (§4.19). Every
   older name still opens, rewritten in place (`history.replaceState`) so the
@@ -484,7 +484,7 @@ web app follows today.
     opening `&list=marks`, one row per script with marks, each opening the reader. **Classes**
     (signed in): one line per class; a class the person teaches opens its class page (§4.19), one
     they belong to opens Your parts. Make a class lives at Record's class door
-    (§4.15 item 4), not here; a class is joined by its code at Record's Join field (§4.15 item 0).
+    (§4.15 item 4), not here; a class is joined by its code under Record's Join with a code (§4.15 item 0).
   - **Empty**: a section with nothing is **absent**, no header and no caption. A side with nothing at
     all is one sentence and one button: Listening "Episodes you start, queue or follow wait here."
     with Search (2026-12-20, Decision 101: was Browse, a place Decision 092 removed); Making "Plays you record, parts you take and classes you join wait here." with
@@ -839,7 +839,7 @@ web app follows today.
     door** (§4.15 item 4, signed in) lists each class with its code (two groups
     of four, tabular) and Make a class (name, "Under 13"). A class the person
     teaches is a link to its class page (§4.19, T3). A student joins by the
-    class code at Record's Join field (§4.15 item 0), with no account.
+    class code under Record's Join with a code (§4.15 item 0), with no account.
 - **§4.10d The December 2026 rulings on making: parts, the microphone check, Recorded, shared devices**
   (owner 2026-12-18, "Yes" to each recommended option; Decisions 097 to 100; PLAYS-DESIGN §2.13, §2.14, §2.15,
   §4.3, §2 rule 3b and §12.12 item 8 are binding on what happens, this section on how the web draws it). Where a
@@ -986,24 +986,44 @@ web app follows today.
   section in the nav, as Detail does.
 - **§4.15 Record** (`?view=record`, Decision 075; research R2 §3 Concept
   B, "Record tab"). The section for making an ear drama. Not on a TV.
-  The heading carries **Add a script** (`?view=record&add=1`, §4.21), a ghost
-  button with the plus icon, at its right, as Home's Surprise is; a text file
-  dropped on the page opens the same. Top to bottom:
-  0. **Join** (December 2026 audit W01, W06; PLAYS-DESIGN §12.1 rule 2): one field in the
-     heading, "Code or link", with **Join** (`ReadUI.joinForm`, the rule in `js/join-core.js`,
-     tested by `js/join.test.js`). Beside Add a script from 720 px; its own row under the
-     heading below that. It takes a reading's code (six characters: the room is asked for
-     first, so "No reading with that code." is said here, then `?read-room={CODE}`), a class's
-     code (eight: the PIN field or the class's names at Your parts, §4.20, with no account), or a pasted
-     eardrama.org link (a reading's or a class's is opened in place; any other page of the
-     site is gone to; another site is refused). Case, spaces and dashes are forgiven.
-     Refusals, one sentence under the field, the field kept: "That is not a code or an Ear
-     Drama link.", "No reading with that code.", "This reading has ended.", "No class has
-     that code.", "You are offline." Signed out works. Absent on a TV. Never on Home
-     (Decision 089). Gate: `tools/web_fit_join.py`.
-  1. **Yours**: this browser's productions and the shared ones it has not
-     opened (the rows Library's Making side groups by play, §4.7), newest first, each
-     row its title and "N of M lines recorded", "Recorded" or "Shared" (§4.10d item 7).
+  The heading carries, at its right, **Join with a code**, **Make a class** and **Add a
+  script** (`?view=record&add=1`, §4.21), ghost buttons at least 44 by 44, all
+  in words at every width, the last with the plus icon (2026-12-26: a lone "+" did not say "Add a
+  script"). A text file dropped on the page opens Add a script.
+  **Order (2026-12-27, docs/SCREENS.md):** under 720 px Join with a code and Make a class stand beside
+  the title, one above the other when both do not fit, never on a line above Today's Scene (both are
+  rare); **Add a script** and Your scripts stand under Today's Scene, not in the heading. At 720 px and
+  over all three are in the heading. Top to bottom:
+  0. **Join with a code** (Decision 106; PLAYS-DESIGN §12.1 rule 2): a button in the heading, a link to
+     `?read-room=` (accessible name "Join with a code for a reading or a class"), so the button and the
+     address a share card names lead to one place. That page is headed "Join" and says, before it
+     asks: **A reading** "Read a play aloud with others. The code is six letters and numbers, from
+     whoever started it." **A class** "Open the parts you were given. The code is eight letters and
+     numbers, from your teacher." Then one field with the visible label **Code**, no placeholder,
+     focused on opening, and a primary **Join** beside it, disabled while the field is blank or a
+     request runs (a spinner in the button). `ReadUI.joinForm`, the rule in `js/join-core.js`,
+     tested by `js/join.test.js`. It takes a reading's code (six characters: the room is asked for
+     first, so "No reading with that code." is said here, then `?read-room={CODE}`), a class's code
+     (eight: the PIN field or the class's names at Your parts, §4.20, with no account), or a pasted
+     eardrama.org link (a reading's or a class's is opened in place; any other page of the site is
+     gone to; another site is refused). Case, spaces and dashes are forgiven. Refusals, one sentence
+     under the field, the text and focus kept, cleared on the next edit: "That is not a code. Check
+     it and try again.", "No reading with that code.", "This reading has ended.", "No class has
+     that code.", "You are offline." A "Your parts" link shows only when this browser holds a seat.
+     Signed out works. Absent on a TV. Never on Home (Decision 089). Gate: `tools/web_fit_join.py`.
+     *Replaced* 2026-12-26: a "Code or link" field in Record's heading.
+  1. **Yours**: first **Your parts** ("From your class", a row to `?read-room=parts`, no student's
+     name) when this browser holds a class seat; then this browser's productions and the shared ones it has not
+     opened (the rows Library's Making side groups by play, §4.7), newest first.
+     **Two rows, then All N** (2026-12-26, design review S10 and Part 2; the shared rule for
+     every app, iOS-DESIGN §4.14, ANDROID-DESIGN §4.9a): Record shows the two newest; with three
+     or more, one row "All N" (N every row, Your parts not counted) opens the whole list at
+     `?view=record&yours=all`, headed "Yours", with no buttons in its head; a row ends in a mark that
+     it opens. Your parts stays first and is extra.
+     **A row says how far it got** (PLAYS-DESIGN §2.14 rule 2): its title, then "Mr. Roberts,
+     12 of 40 lines" for the speaking part of the newest take, "Recorded" when the play is
+     whole, or "Shared", then the day. Deleting is never a button on every row (the apps: the
+     row's menu or swipe); the web deletes from the production's own page.
      A production with no take is never a row (Decision 079, PLAYS-DESIGN
      §2.3 rule 3a): it is deleted when the studio closes without a take and
      whenever the store loads, so "After Taps · 0 of 594" never appears,
@@ -1066,22 +1086,18 @@ web app follows today.
      the label carries the play now, and the opening stays Today's scene's.
   4. **Classes** (Decision 087 moved it here from Library), drawn **above
      Today's scene and the plays**, straight after Yours and Your scripts
-     (December 2026 audit W05: under the grid, which grows as it is scrolled,
-     it was never reached): the class door, an `h2` "Classes" (`#classes-h`),
-     each class with its code, then Make a class (name, "Under 13"), as §4.10a
-     describes. **Signed out it is still drawn**: the heading and **Make a
-     class**, which opens the sign-in sheet with its reason, "Classes need an
-     account."; signing in redraws the door in place. The
-     account-based **Join a class** is retired on the web (December 2026 audit
-     W06): it added an account to a roster the class page never shows and gave
-     no seat, so a student who used it never saw the parts their teacher cast.
-     A student joins with the class code at item 0's field. A class joined that
-     way before still lists here and in Library.
+     (December 2026 audit W05): an `h2` "Classes" (`#classes-h`) and each class
+     the person teaches with its code, absent with none and signed out. **Make
+     a class** is in the heading: it opens a `<dialog>` (name, "Under 13"),
+     or, signed out, the sign-in sheet with its reason, "Classes need an
+     account.". The account-based **Join a class** is retired on the web
+     (December 2026 audit W06): a student joins with the class code under
+     Join with a code (item 0).
   5. **Made here**: finished ear dramas, as Home's row (§4.2 item 10), one
      rail **above the plays** (W05), after Today's scene; the plays' grid is
      the last thing on the page because it has no end.
-     The order is therefore: Join, Yours, Your scripts, Classes, Today's
-     scene, Made here, Plays. Gate: `tools/web_fit_class.py`.
+     The order is therefore: Yours, Your scripts, Classes, Today's scene,
+     Made here, Plays. Gate: `tools/web_fit_class.py`.
 
   **States** (B31 §3.6): the plays load once; loading is the spinner in the Plays
   box; a failed read is "This did not load." with Try again; offline,
@@ -1329,7 +1345,9 @@ web app follows today.
        red; Stop while listening; Cancel, ink, while a Step or Line by line
        cue plays; "Record from here" in Run through, Pause or Stop during a
        run; each an `aria-label` and the same `title`),
-       Next, Hide my lines, and the page count. I'm playing, Next line and
+       Next, Hide my lines, and the page count. Beside the panel the bar is 84 px,
+       so the control's ring and its word stand clear of its edges (2026-12-28).
+       I'm playing, Next line and
        Hear the cast step aside (the studio's part is the part; cues play
        from the studio). Step's review replaces the transport with Again,
        With cue, Keep; a run's review with Discard the run and Keep N takes.
@@ -1472,7 +1490,7 @@ web app follows today.
        typed, they decide; with none, the chosen category's title. No match,
        nothing. The citation (with the page) is a link that opens the page it
        is printed on. No heading, no box, no other words.
-     - **Hide names** (2026-12-25, craft bible C11, B14). *A switch that turns the library into a listening game: play a sound, say what it is, then show its name.*
+     - **Hide sound names** (2026-12-25, craft bible C11, B14). *A switch that turns the library into a listening game: play a sound, say what it is, then show its name.*
        Off each time the board opens; never stored or scored. On: the search
        field, the category chips and their names, **In this cue**, the quoted
        passage and the Mine tools step aside; every sound of the pack and then
@@ -1581,10 +1599,9 @@ web app follows today.
      and `?read-room={CODE}` open the **join page** (`view-readroom`, lighting Record).
      `?read-room={CODE}&screen=1` (the path's `?screen`) opens the shared screen (§4.18). The
      code is normalized as the protocol says; a bad one is the refusal "That is not a reading
-     code." over the Join field. Joining takes a tap (Join), never the link alone, except a
+     code." over the two descriptions. Joining takes a tap (Join), never the link alone, except a
      class reading's link on a device with no seat (below). **`/read` with no code**
-     (`?read-room=`), the address a share card names, is the page "Read together" with the
-     Join field of §4.15 item 0 and Your parts. A class reading's link carries
+     (`?read-room=`), the address a share card names, is the page "Join" of §4.15 item 0. A class reading's link carries
      `#class={CLASS CODE}`; `ReadUI.takeClassLink` holds it for the tab (`sessionStorage`
      `ed.classCode`, with the room it came with) and clears it from the address.
   2. **The join page** (one column, 560 px max): the code large in tabular figures split 3 + 3,
@@ -2671,6 +2688,7 @@ web app follows today.
   blank (a picture or a drawn label); no item page's h1 carries an upload's catalog number or
   identifier; the recordings disclosure is closed on load; the pictures row is absent with fewer than two.
 - **§6.5 Icons are inline SVG** (R-ICON-1); emoji are never chrome.
+- **§6.6 One text field.** **A text field is the app's own field** (owner, December 2026; DESIGN-REVIEW-1.3.30 S1; the same rule in iOS-DESIGN §6.6, macOS-DESIGN §6.4, ANDROID-DESIGN §6.5 and WEB-DESIGN §6.6): surface fill, a 1 pt controlBorder edge, the control radius (8), 48 tall (44 on the web and 32 on the Mac), body text, the prompt in textMuted. A button beside it is the same height and 8 away. Focus changes the edge to the link color at 2. A field that takes a line of text spans its column; it is not a button, so iOS-DESIGN §3.6d's 375 limit does not apply. The system's own look stays only where the system draws the container: `.searchable`, an alert, and a `Form` row. On the web it is `.field-input`; its fill moves to the surface color with the web package (DESIGN-REVIEW-1.3.30, package 5).
 
 ## §7 States, PWA, and offline
 

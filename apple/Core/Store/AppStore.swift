@@ -137,7 +137,7 @@ final class AppStore {
     var wantsScriptFile = false
     /// Add a Script is asked for, and whether it is already in front.
     var wantsAddScript = false
-    /// A `read` link with no code: Record's Join field takes the keyboard once.
+    /// Record's Join With a Code sheet is up: its button, the Mac's Go menu, or a `read` link with no code.
     var wantsJoin = false
     var isAddingScript = false
     /// Casting by ear is in front: its own transport stands where the mini player would (iOS-DESIGN §4.22).
@@ -182,7 +182,7 @@ final class AppStore {
         case readPair
         /// "Your parts" (DEEP_LINKS.md `parts`): never on a TV.
         case parts
-        /// `read` with no code: Record, at its Join field. Never on a TV.
+        /// `read` with no code: Record, with Join With a Code open. Never on a TV.
         case join
         /// A class's share link (`#class={CODE}`): the class's names, in the reading it came with or at Your Parts.
         case seat(classCode: String, room: String?)
