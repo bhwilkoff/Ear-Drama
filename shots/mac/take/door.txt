@@ -1,0 +1,21 @@
+DOOR model 15168
+DOOR model 40704
+DOOR gone 15168
+DOOR 40704 0 true ready idle false
+DOOR 40704 1 true ready listening(lineID: "L0002") true
+DOOR 40704 2 true ready listening(lineID: "L0002") true
+DOOR 40704 3 true ready listening(lineID: "L0002") true
+DOOR 40704 4 true ready listening(lineID: "L0002") true
+DOOR 40704 5 true ready listening(lineID: "L0002") true
+DOOR 40704 6 true ready listening(lineID: "L0002") true
+DOOR 40704 7 true ready listening(lineID: "L0002") true
+DOOR 40704 8 true ready listening(lineID: "L0002") true
+DOOR model 17760
+DOOR model 42112
+DOOR gone 17760
+DOOR 42112 0 true ready idle false
+DOOR 42112 1 true ready listening(lineID: "L0002") true
+DOOR 42112 2 true ready listening(lineID: "L0002") true
+DOOR 42112 3 true ready listening(lineID: "L0002") true
+DOOR 42112 4 true ready listening(lineID: "L0002") true
+DOOR 42112 5 true ready listening(lineID: "L0002") true

@@ -1,0 +1,4 @@
+studio-take-light 1360: alive, yes after 10 s, 183439 bytes
+studio-take-dark 1360: alive, yes after 10 s, 190534 bytes
+store-record-dark 1440: alive, yes after 10 s, 179601 bytes
+store-studio-dark 1440: alive, yes after 10 s, 287064 bytes
