@@ -1,0 +1,61 @@
+name: Mac take
+
+# This branch only: the reader and the studio in the Mac's own window.
+on:
+  push:
+    branches: ['claude/ear-drama-1-3-30-vuevrh']
+    paths: ['.github/workflows/mac-take.yml']
+
+permissions:
+  contents: write   # the pictures, to this branch
+
+concurrency:
+  group: mac-take-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mac:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      # These steps open windows, change the display and run simulators: never on the owner's own Mac.
+      - name: Only on GitHub's Mac
+        run: '[ "${{ runner.environment }}" = github-hosted ]'
+      - uses: actions/checkout@v5
+      - uses: bhwilkoff/UniversalAppTemplate/.github/actions/select-xcode@main
+      - name: Build main
+        id: built
+        run: |
+          set -o pipefail
+          command -v xcodegen >/dev/null || brew install xcodegen
+          git fetch -q --depth 1 origin main; git worktree add -q ../pr95 FETCH_HEAD; git -C ../pr95 log -1 --oneline
+          cd ../pr95
+          sed -i '' 's/            .frame(minHeight: 520)$/            .frame(minWidth: ProcessInfo.processInfo.environment["APP_PROBE_WIDTH"].flatMap { Double($0) }.map { CGFloat($0) }, minHeight: ProcessInfo.processInfo.environment["APP_PROBE_HEIGHT"].flatMap { Double($0) }.map { CGFloat($0) } ?? 520)/' apple/macOS/ContentView_macOS.swift
+          sed -i '' 's/        .frame(minWidth: 920, minHeight: 560)$/        .frame(minWidth: ProcessInfo.processInfo.environment["APP_PROBE_WIDTH"].flatMap { Double($0) }.map { CGFloat($0) } ?? 920, minHeight: ProcessInfo.processInfo.environment["APP_PROBE_HEIGHT"].flatMap { Double($0) }.map { CGFloat($0) } ?? 560)/' apple/macOS/ContentView_macOS.swift
+          [ "$(grep -c APP_PROBE_WIDTH apple/macOS/ContentView_macOS.swift)" = 2 ]
+          python3 - <<'PY'
+          p = 'apple/Shared/StudioViews.swift'; s = open(p).read()
+          a = '''struct StudioInspector: ViewModifier {
+              let studio: StudioModel?'''.replace('\n              ', '\n    ')
+          assert s.count(a) == 1
+          s = s.replace(a, a + '\n    @Environment(AudioPlayer.self) private var player')
+          b = '.inspectorColumnWidth(min: 320, ideal: 360, max: 380)'
+          assert s.count(b) == 1
+          s = s.replace(b, b + '.task(id: ObjectIdentifier(studio)) { let who = UInt(bitPattern: ObjectIdentifier(studio)) % 100000; print("DOOR model", who); try? await Task.sleep(for: .seconds(6)); guard !Task.isCancelled else { print("DOOR gone", who); return }; await studio.openDoor(player: player); for i in 0..<30 { print("DOOR", who, i, studio.started, studio.gate, studio.session.phase, studio.isListening); fflush(stdout); try? await Task.sleep(for: .seconds(1)) } }')
+          q = 'apple/App/EarDramaApp.swift'; t = open(q).read()
+          c = '                .preferredColorScheme(Self.colorScheme(door: LaunchDoors.current.appearance))'
+          assert t.count(c) == 1
+          open(q, 'w').write(t.replace(c, c + '''
+                          .task { if LaunchDoors.current.appearance == "dark" { NSApp.appearance = NSAppearance(named: .darkAqua) } }'''))
+          open(p, 'w').write(s)
+          PY
+          grep -c APP_PROBE_WIDTH apple/macOS/ContentView_macOS.swift
+          xcodegen generate -q
+          xcodebuild build -project EarDrama.xcodeproj -scheme EarDrama -configuration Debug \
+            -destination 'generic/platform=macOS' -derivedDataPath build/frames ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Look
+        run: |
+          cp -R ops/frames95 "$RUNNER_TEMP/"
+          W=1360 LOOKS="light dark" NAMES="studio-take" bash ops/mac95/mac.sh shots/mac/take
+          grep -h DOOR /tmp/studio-take-*.log | cut -c1-200 > shots/mac/take/door.txt
+          bash "$RUNNER_TEMP/frames95/keep.sh" shots/mac/take
