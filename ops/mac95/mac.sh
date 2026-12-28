@@ -30,7 +30,7 @@ for look in ${LOOKS:-light dark}; do for name in ${NAMES:-reader reader-part stu
     /tmp/winshot "pid:$pid" "" "$out/$name-$look.png" --min-width 600 > /dev/null 2>&1
     [ "$(stat -f%z "$out/$name-$look.png" 2>/dev/null || echo 0)" -gt 60000 ] && { drawn=yes; break; }
   done
-  sleep 5; kill -0 "$pid" 2>/dev/null && live=alive || live=QUIT; /tmp/winshot "pid:$pid" "" "$out/$name-$look.png" --min-width 600 > /dev/null 2>&1
+  sleep 9; kill -0 "$pid" 2>/dev/null && live=alive || live=QUIT; /tmp/winshot "pid:$pid" "" "$out/$name-$look.png" --min-width 600 > /dev/null 2>&1
   echo "$name-$look ${W:-default}: $live, ${drawn:-not drawn} after $t s, $(stat -f%z "$out/$name-$look.png" 2>/dev/null) bytes" | tee -a "$out/mac.txt"
   if [ -z "$drawn" ] && [ ! -f "$out/sample.txt" ]; then
     sample "$pid" 3 -file /tmp/sample.txt > /dev/null 2>&1; head -120 /tmp/sample.txt > "$out/sample.txt"
@@ -40,3 +40,5 @@ for look in ${LOOKS:-light dark}; do for name in ${NAMES:-reader reader-part stu
   first=0
 done; done
 pkill -x "$EXE"; ls -la "$out"
+
+# dark by the system setting, one take on the stub engine

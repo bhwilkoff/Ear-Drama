@@ -27,6 +27,17 @@ jobs:
           git fetch -q --depth 1 origin worktree-agent-a3d1e185d04d07978; git worktree add -q ../pr95 FETCH_HEAD; git -C ../pr95 log -1 --oneline
           cd ../pr95
           sed -i '' 's/            .frame(minHeight: 520)$/            .frame(minWidth: ProcessInfo.processInfo.environment["APP_PROBE_WIDTH"].flatMap { Double($0) }.map { CGFloat($0) }, minHeight: 520)/' apple/macOS/ContentView_macOS.swift
+          python3 - <<'PY'
+          p = 'apple/Shared/StudioViews.swift'; s = open(p).read()
+          a = '''struct StudioInspector: ViewModifier {
+              let studio: StudioModel?'''.replace('\n              ', '\n    ')
+          assert s.count(a) == 1
+          s = s.replace(a, a + '\n    @Environment(AudioPlayer.self) private var player')
+          b = '.inspectorColumnWidth(min: 320, ideal: 360, max: 380)'
+          assert s.count(b) == 1
+          s = s.replace(b, b + '.task { await studio.openDoor(player: player) }')
+          open(p, 'w').write(s)
+          PY
           grep -c APP_PROBE_WIDTH apple/macOS/ContentView_macOS.swift
           xcodegen generate -q
           xcodebuild build -project EarDrama.xcodeproj -scheme EarDrama -configuration Debug \
@@ -35,7 +46,8 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           cp -R ops/frames95 "$RUNNER_TEMP/"
-          rm -rf shots/mac
-          W=1360 bash ops/mac95/mac.sh shots/mac/wide
-          LOOKS=light bash ops/mac95/mac.sh shots/mac/narrow
+          rm -rf shots/mac/state shots/mac/wide/*-dark.png
+          W=1360 LOOKS=light NAMES="studio-take studio-takes" bash ops/mac95/mac.sh shots/mac/state
+          defaults write -g AppleInterfaceStyle Dark
+          W=1360 LOOKS=dark NAMES="reader studio studio-take sound-board" bash ops/mac95/mac.sh shots/mac/state
           bash "$RUNNER_TEMP/frames95/keep.sh" shots/mac
