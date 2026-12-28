@@ -17,11 +17,20 @@ final class StudioPaneUITests: DeviceTestCase {
         sleep(3)
     }
 
-    /// The screen in use: an open Duo's is the larger of its two.
-    private func screen() -> XCUIScreenshot {
-        XCUIScreen.screens.map { $0.screenshot() }.max { a, b in
-            a.image.size.width * a.image.size.height * a.image.scale < b.image.size.width * b.image.size.height * b.image.scale
-        } ?? XCUIScreen.main.screenshot()
+    /// The screen in use. An open Duo has two, and XCUITest fails the test for a screenshot of the dark one, so
+    /// the window's own screenshot is taken there. A single screen is taken whole (a rotated window's is cut off).
+    private func screen(_ app: XCUIApplication) -> XCUIScreenshot {
+        XCUIScreen.screens.count > 1 ? app.windows.firstMatch.screenshot() : XCUIScreen.main.screenshot()
+    }
+
+    /// Sideways by what the window becomes, not by the orientation's name: an open Duo's simulator stands
+    /// portrait in Landscape Left and sideways in Portrait, the reverse of an iPad.
+    private func turnSideways(_ app: XCUIApplication) {
+        let window = app.windows.firstMatch
+        for side in [UIDeviceOrientation.portrait, .landscapeLeft] where window.frame.width <= window.frame.height {
+            XCUIDevice.shared.orientation = side
+            sleep(3)
+        }
     }
 
     private func openPane(_ part: String, dark: Bool = false) throws -> XCUIApplication {
@@ -32,6 +41,7 @@ final class StudioPaneUITests: DeviceTestCase {
                           "APP_APPEARANCE": dark ? "dark" : "light"])
         let close = app.buttons["Close"].firstMatch
         XCTAssertTrue(close.waitForExistence(timeout: 60), "the reader")
+        turnSideways(app)
         // The pane stands from 860 pt: a phone, or a closed Duo, has the dock in its place.
         try XCTSkipUnless(app.windows.firstMatch.frame.width >= 860, "no pane at \(app.windows.firstMatch.frame.width) pt")
         return app
@@ -76,7 +86,7 @@ final class StudioPaneUITests: DeviceTestCase {
             let window = app.windows.firstMatch.frame
             also(app)
             sleep(2)
-            let picture = screen()
+            let picture = screen(app)
             let kept = XCTAttachment(screenshot: picture)
             kept.name = "\(name)-\(dark ? "dark" : "light")"
             kept.lifetime = .keepAlways
