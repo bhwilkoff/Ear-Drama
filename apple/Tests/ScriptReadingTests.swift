@@ -260,6 +260,15 @@ struct ScriptReadingTests {
         #expect(ReaderMath.lineAtPage(starts: [], ends: [], page: 0) == -1)
     }
 
+    /// A swipe on an iPhone held sideways reported these two widths in turn, and each one sent a long speech back to its
+    /// first page. A real change of size still lays the pages out again.
+    @Test func aSwipesRoundingIsNoNewSize() {
+        let area = CGSize(width: 750, height: 239.33333333333334)
+        #expect(!ReaderMath.resized(area, CGSize(width: 750.0000000000001, height: 239.33333333333334)), "rounding")
+        #expect(ReaderMath.resized(area, CGSize(width: 750, height: 240)), "a taller page")
+        #expect(ReaderMath.resized(.zero, area), "the first size")
+    }
+
     @Test func turnsSpreadsSwipesTapsAndKeys() {
         let per: [Int] = [ReaderMath.perSpread(834), ReaderMath.perSpread(859), ReaderMath.perSpread(860), ReaderMath.perSpread(951), ReaderMath.perSpread(1440)]
         #expect(per == [1, 1, 2, 2, 2], "two pages from 860 pt: the open Duo (867 to 951) spreads, an 11-inch iPad in portrait does not")
