@@ -31,7 +31,7 @@ on:
         required: true
         default: status
         type: choice
-        options: [status, ship, audit, list, upload, withdraw]
+        options: [status, ship, audit, list, upload, withdraw, pictures]
       platform:
         description: 'Which platform(s) — audit/list/upload take one, not all'
         required: true
@@ -136,6 +136,18 @@ jobs:
           args=(--platform "$PLATFORM" --version "$VERSION")
           if [ "$DRY_RUN" = "false" ]; then args+=(--apply); fi
           python3 ops/store/withdraw.py "${args[@]}"
+
+      - name: Pictures
+        if: inputs.mode == 'pictures'
+        env:
+          PLATFORM: ${{ inputs.platform }}
+          VERSION: ${{ inputs.version }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          args=(--platform "$PLATFORM" --version "$VERSION")
+          if [ "$DRY_RUN" = "false" ]; then args+=(--apply); fi
+          python3 ops/store/pictures.py "${args[@]}"
 
       - name: Ship
         if: inputs.mode == 'ship'
