@@ -23,11 +23,12 @@ jobs:
         run: '[ "${{ runner.environment }}" = github-hosted ]'
       - uses: actions/checkout@v5
       - uses: bhwilkoff/UniversalAppTemplate/.github/actions/select-xcode@main
-      - name: Build the pull request
+      - name: Build main
+        id: built
         run: |
           set -o pipefail
           command -v xcodegen >/dev/null || brew install xcodegen
-          git fetch -q --depth 1 origin worktree-agent-a3d1e185d04d07978; git worktree add -q ../pr95 FETCH_HEAD; git -C ../pr95 log -1 --oneline
+          git fetch -q --depth 1 origin main; git worktree add -q ../pr95 FETCH_HEAD; git -C ../pr95 log -1 --oneline
           cd ../pr95
           sed -i '' 's/            .frame(minHeight: 520)$/            .frame(minWidth: ProcessInfo.processInfo.environment["APP_PROBE_WIDTH"].flatMap { Double($0) }.map { CGFloat($0) }, minHeight: ProcessInfo.processInfo.environment["APP_PROBE_HEIGHT"].flatMap { Double($0) }.map { CGFloat($0) } ?? 520)/' apple/macOS/ContentView_macOS.swift
           sed -i '' 's/        .frame(minWidth: 920, minHeight: 560)$/        .frame(minWidth: ProcessInfo.processInfo.environment["APP_PROBE_WIDTH"].flatMap { Double($0) }.map { CGFloat($0) } ?? 920, minHeight: ProcessInfo.processInfo.environment["APP_PROBE_HEIGHT"].flatMap { Double($0) }.map { CGFloat($0) } ?? 560)/' apple/macOS/ContentView_macOS.swift
@@ -53,7 +54,6 @@ jobs:
           xcodebuild build -project EarDrama.xcodeproj -scheme EarDrama -configuration Debug \
             -destination 'generic/platform=macOS' -derivedDataPath build/frames ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO -quiet
       - name: Look
-        if: ${{ !cancelled() }}
         run: |
           cp -R ops/frames95 "$RUNNER_TEMP/"
           rm -rf shots/mac/state shots/mac/wide/*-dark.png
@@ -64,11 +64,11 @@ jobs:
           W=1440 H=868 LOOKS=dark NAMES="store-record store-studio" bash ops/mac95/mac.sh shots/mac/store
           bash "$RUNNER_TEMP/frames95/keep.sh" shots/mac
       - name: Get the iOS 27.3 runtime
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.built.outcome == 'success' }}
         timeout-minutes: 30
         run: xcrun simctl list runtimes | grep -q 'iOS 27.3' || xcodebuild -downloadPlatform iOS
       - name: The Record page on iPhone, iPad and Duo
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.built.outcome == 'success' }}
         run: |
           set -o pipefail
           git checkout -q -f "$GITHUB_SHA"
