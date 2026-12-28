@@ -28,13 +28,24 @@ jobs:
           xcodegen generate
           xcodebuild build -project EarDrama.xcodeproj -scheme EarDrama -configuration Debug \
             -destination 'generic/platform=macOS' -derivedDataPath build/frames ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Why the studio stops
+        if: ${{ !cancelled() }}
+        timeout-minutes: 8
+        run: bash ops/mac95/crash.sh
+      - name: Look
+        if: ${{ !cancelled() }}
+        run: |
+          cp -R ops/frames95 "$RUNNER_TEMP/"
+          bash ops/mac95/mac.sh shots/mac
+          bash "$RUNNER_TEMP/frames95/keep.sh" shots/mac
       - name: The follow tests, then a control that must fail
         if: ${{ !cancelled() }}
         shell: bash
         run: |
+          set +e
           t() {
             xcodebuild test -project EarDrama.xcodeproj -scheme EarDrama -destination 'platform=macOS' -derivedDataPath build/unit \
-              -only-testing:EarDramaTests/ReaderFollowTests CODE_SIGNING_ALLOWED=NO > "$1.log" 2>&1
+              -only-testing:EarDramaTests/ReaderFollowTests -only-testing:EarDramaTests/ScriptReadingTests CODE_SIGNING_ALLOWED=NO > "$1.log" 2>&1
             echo "== $1"; grep -v CoreData "$1.log" | grep -E "^(✔|✘)|\*\* TEST|error: " | cut -c1-260 | sort | uniq | head -25
             return 0
           }
@@ -43,9 +54,3 @@ jobs:
           sed -i '' 's/if keep == 0, pastFront { return opens }//' apple/Core/Plays/ScriptPagination.swift
           t control
           grep -q "aRelayoutNeverGoesBackToTheFront.*recorded an issue\|aRelayoutNeverGoesBackToTheFront() failed" control.log || { echo "the control passed"; exit 1; }
-      - name: Look
-        if: ${{ !cancelled() }}
-        run: |
-          cp -R ops/frames95 "$RUNNER_TEMP/"
-          bash ops/mac95/mac.sh shots/mac
-          bash "$RUNNER_TEMP/frames95/keep.sh" shots/mac
