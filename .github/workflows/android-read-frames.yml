@@ -41,9 +41,10 @@ jobs:
           SDK=$ANDROID_HOME/cmdline-tools/latest/bin
           IMG='system-images;android-35;google_apis;x86_64'
           yes | "$SDK/sdkmanager" --install emulator platform-tools "$IMG" > /dev/null
+          export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p "$ANDROID_AVD_HOME"  # the two tools look in different places without it
           echo no | "$SDK/avdmanager" create avd -n shot -k "$IMG" -d "${{ matrix.device }}" --force
           nohup "$ANDROID_HOME/emulator/emulator" -avd shot -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > emulator.log 2>&1 &
-          timeout 400 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          timeout 300 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 emulator.log; exit 1; }
       - name: Capture
         run: python3 ops/frames95/capture_android.py "shots/${{ matrix.name }}"
       - name: Commit the pictures to this branch
@@ -65,6 +66,10 @@ jobs:
             tail -5 shots/web/$gate.log
           done
           ls shots/web | head -200
+          # The new check, seen to fail: the bar as it was.
+          sed -i 's/min-height: 84px; box-sizing/min-height: 72px; box-sizing/' css/styles.css
+          timeout 300 python3 -u tools/web_fit_studio.py --widths 1440 > shots/web/control.log 2>&1; echo "control: exit $?"; grep -E "^FAIL|edge" shots/web/control.log | head -5
+          git checkout css/styles.css
       - name: Commit the pictures to this branch
         if: ${{ !cancelled() }}
         run: bash ops/frames95/keep.sh shots/web
