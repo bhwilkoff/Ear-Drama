@@ -1,0 +1,368 @@
+{
+ "version": 1,
+ "app": {
+  "web": {
+   "stub": "tools/shots_web.js",
+   "network": true,
+   "views": "/?view={view}"
+  }
+ },
+ "fixture": {
+  "version": 1,
+  "now": "2026-12-19T19:30:00-05:00"
+ },
+ "never_says": [
+  "Something went wrong",
+  "Couldn't load",
+  "couldn’t load",
+  "NO SUCH SCREEN"
+ ],
+ "routes": {
+  "view listen": {
+   "web": {
+    "open": "/"
+   },
+   "expect": "ON THE AIR"
+  },
+  "view show": {
+   "web": {
+    "open": "/?series=suspense"
+   },
+   "expect": "1940.1962 . CBS"
+  },
+  "view episode": {
+   "web": {
+    "open": "/?item=suspense%7C1949-06-09"
+   },
+   "expect": "SUSPENSE.*LUNCH KIT"
+  },
+  "view person": {
+   "web": {
+    "open": "/?person=otrr%3A801"
+   },
+   "expect": "ARTHUR Q. BRYAN"
+  },
+  "view radio": {
+   "web": {
+    "open": "/?view=stations"
+   },
+   "expect": "Stations.*Tonight in"
+  },
+  "view surprise": {
+   "web": {
+    "open": "/?view=surprise"
+   },
+   "expect": "Surprise Shuffle An evening"
+  },
+  "view record": {
+   "web": {
+    "open": "/?view=record"
+   },
+   "expect": "Join with a code Make a class"
+  },
+  "view plays": {
+   "web": {
+    "open": "/?view=plays"
+   },
+   "expect": "Join with a code Make a class",
+   "same_as": "view record"
+  },
+  "view own": {
+   "web": {
+    "open": "/?view=record&add=1"
+   },
+   "expect": "Add a script Next Title"
+  },
+  "view search": {
+   "web": {
+    "open": "/?view=search"
+   },
+   "expect": "Search titles, people, and spoken words"
+  },
+  "view library": {
+   "web": {
+    "open": "/?view=library"
+   },
+   "expect": "Account and preferences"
+  },
+  "view invite": {
+   "web": {
+    "open": "/?view=invite"
+   },
+   "expect": "This invitation link is not complete"
+  },
+  "view drama": {
+   "web": {
+    "open": "/?drama=x"
+   },
+   "expect": "This ear drama is not listed"
+  },
+  "view readroom": {
+   "web": {
+    "open": "/?read-room="
+   },
+   "expect": "Read a play aloud with others"
+  },
+  "view class": {
+   "web": {
+    "open": "/?class=x"
+   },
+   "expect": "Classes need an account"
+  },
+  "view reader": {
+   "web": {
+    "open": "/?read=gut-1244"
+   },
+   "expect": "Not in the catalog|Read"
+  },
+  "page 404.html": {
+   "web": {},
+   "expect": "Go to Ear Drama"
+  },
+  "page auth/apple": {
+   "web": {},
+   "expect": "Returning to Ear Drama"
+  },
+  "page cast": {
+   "web": {},
+   "expect": "Internet Archive"
+  },
+  "page craft": {
+   "web": {},
+   "expect": "Radio craft, in its own words"
+  },
+  "page credits": {
+   "web": {},
+   "expect": "Questions, corrections, and removal requests"
+  },
+  "page delete-account": {
+   "web": {},
+   "expect": "Delete an account"
+  },
+  "page privacy": {
+   "web": {},
+   "expect": "Privacy Last updated"
+  },
+  "page schools": {
+   "web": {},
+   "expect": "Student data addendum"
+  },
+  "page security": {
+   "web": {},
+   "expect": "Vulnerability disclosure policy"
+  },
+  "page support": {
+   "web": {},
+   "expect": "A person reads it"
+  },
+  "page takedown": {
+   "web": {},
+   "expect": "Take-down requests Ear Drama plays"
+  }
+ },
+ "cannot": {},
+ "owed": [
+  "AboutScreen",
+  "AccountScreen",
+  "AccountScreen_tvOS",
+  "AccountSheet",
+  "ActivitySheet",
+  "AddScriptScreen",
+  "AgeQuestionSheet",
+  "AppRoot",
+  "BetterVoicesLink",
+  "CastSheet",
+  "CastingBoardScreen",
+  "ClassCodeDialog",
+  "ClassCodeSheet",
+  "ClassPageScreen",
+  "ClassPickScreen",
+  "ConsentSheet",
+  "ContentProvider",
+  "ContentView_macOS",
+  "ContentsSheet",
+  "ContinueScreen",
+  "ContinueView_watchOS",
+  "CueRecord",
+  "DownloadsScreen",
+  "DramaScreen",
+  "EarLinePanel",
+  "EarPage",
+  "EarScreen",
+  "EpisodeScreen",
+  "EpisodeScreen_tvOS",
+  "ExportRow",
+  "FinishedDramaScreen",
+  "HereSheet",
+  "HistoryScreen",
+  "HistoryScreen_tvOS",
+  "InvitationScreen",
+  "InviteScreen",
+  "InviteSignInSheet",
+  "ItemGenreKicker",
+  "JoinContent, entry",
+  "JoinSheet",
+  "LibraryListScreen",
+  "LibraryScreen",
+  "LibraryScreen_tvOS",
+  "ListenScreen",
+  "ListenScreen_tvOS",
+  "ListenTogetherSheet",
+  "LiveListenPanel",
+  "MainScene",
+  "MarkComposeSheet",
+  "MarkEditSheet",
+  "MarkPopover",
+  "MicCheckPanel",
+  "MiniPlayer",
+  "MiniPlayerAccessory_iOS",
+  "MiniPlayer_iOS",
+  "NotebookSheet",
+  "NowPlayingPeople",
+  "NowPlaying_tvOS",
+  "OnThisDeviceScreen",
+  "OpeningPage",
+  "OwnAddScreen",
+  "OwnBottomSheet",
+  "OwnLinePanel",
+  "OwnNameForm",
+  "OwnPartPanel",
+  "OwnPartsPage",
+  "OwnPartsPage, inspector",
+  "OwnPartsScreen",
+  "PanelPresentation, fullScreenCover",
+  "PanelPresentation, popover",
+  "PanelPresentation, sheet",
+  "PartScreen",
+  "PartsScreen",
+  "PeopleSheet",
+  "PersonScreen",
+  "PersonScreen_tvOS",
+  "PhoneOnlyScreen",
+  "PlayCollectionScreen",
+  "PlayFiltersSheet",
+  "PlayProductionsScreen",
+  "PlayScenesScreen",
+  "PlayScriptScreen",
+  "PlayerQueuePane",
+  "PlayerSheet",
+  "PlayerSheet_iOS",
+  "ProductionScreen",
+  "ProductionWindow_macOS",
+  "RadioFullScreen_macOS",
+  "RadioModePanel",
+  "RadioModeScreen",
+  "RadioMode_iOS",
+  "RadioPanel",
+  "RadioScreen",
+  "RadioScreen_tvOS",
+  "RadioWindow_macOS",
+  "ReadAlongPanel",
+  "ReadAlongPanel_tvOS",
+  "ReadPairHost",
+  "ReadPairScreen",
+  "ReadPairView",
+  "ReadRoomScreen",
+  "ReadScreenHost",
+  "ReadScreenScreen",
+  "ReadScreenView",
+  "ReadScreenWindow_macOS",
+  "ReadTakesSheet",
+  "ReaderContents",
+  "ReaderLineView",
+  "ReaderScreen",
+  "ReaderWindow_macOS",
+  "RecordScreen",
+  "ReportScriptSheet",
+  "ReportSheet",
+  "RoomPartsSheet",
+  "RoomPeopleSheet",
+  "RoomScreenSheet",
+  "RoomSoundSearch",
+  "SafariView",
+  "ScenePage",
+  "SchoolApprovalRows",
+  "ScriptReaderView",
+  "ScriptScreen",
+  "SearchScreen",
+  "SearchScreen_tvOS",
+  "SearchSheet",
+  "SeatCardsSheet",
+  "SecondProductionSheet",
+  "SeriesAboutReader_tvOS",
+  "SeriesScreen",
+  "SeriesScreen_tvOS",
+  "ShareCodeSheet_tvOS",
+  "SharedPlayScreen_tvOS",
+  "ShowGridPage",
+  "ShowTile",
+  "SignInButtons",
+  "SignInSheet",
+  "SiteLinkRows",
+  "SoundScreen",
+  "SoundStudio",
+  "StudioPanel",
+  "StudioSheet",
+  "StudioWindow_macOS",
+  "SurpriseScreen",
+  "SurpriseScreen_tvOS",
+  "TVAboutScreen",
+  "TakesSheet",
+  "TextSheet",
+  "TranscriptScreen",
+  "TranscriptScreen_tvOS",
+  "TranscriptSheet_iOS",
+  "TranscriptWindow_macOS",
+  "UpNextScreen",
+  "VoiceCast, entry",
+  "VoicePickerScreen",
+  "VoicePickerSheet",
+  "VoicePickerSheet, entry",
+  "VoicesSheet",
+  "VoicesStepSheet",
+  "WordMeaningSheet",
+  "YoursScreen",
+  "dialog ask in age-gate.js",
+  "dialog askToExit in tv.js",
+  "dialog attach in marks.js",
+  "dialog attach in marks.js, 2",
+  "dialog attach in sound-studio.js",
+  "dialog attach in studio.js",
+  "dialog board in class-ui.js",
+  "dialog board in class-ui.js, 2",
+  "dialog board in class-ui.js, 3",
+  "dialog classPage in class-ui.js",
+  "dialog consentSheet in plays-ui.js",
+  "dialog draw in ear-ui.js",
+  "dialog draw in ear-ui.js, 2",
+  "dialog draw in ear-ui.js, 3",
+  "dialog draw in ear-ui.js, 4",
+  "dialog holder in read-sound.js",
+  "dialog leave in account.js",
+  "dialog makeClass in plays-ui.js",
+  "dialog meaningSheet in reader.js",
+  "dialog now-playing",
+  "dialog one in app.js",
+  "dialog one in app.js, 2",
+  "dialog open in print-ui.js",
+  "dialog open in reader.js",
+  "dialog open in reader.js, 2",
+  "dialog open in reader.js, 3",
+  "dialog open in reader.js, 4",
+  "dialog open in together-ui.js",
+  "dialog openFilters in app.js",
+  "dialog openSheet in account.js",
+  "dialog picker in cast-ui.js",
+  "dialog refuse in age-gate.js",
+  "dialog renderParts in own-ui.js",
+  "dialog renderParts in own-ui.js, 2",
+  "dialog renderParts in own-ui.js, 3",
+  "dialog renderParts in own-ui.js, 4",
+  "dialog renderParts in own-ui.js, 5",
+  "dialog roomBar in read-ui.js",
+  "dialog roomBar in read-ui.js, 2",
+  "dialog roomBar in read-ui.js, 3",
+  "dialog roomBar in read-ui.js, 4",
+  "dialog sheet in voices-step.js"
+ ]
+}
