@@ -87,15 +87,15 @@
   },
   "view invite": {
    "web": {
-    "open": "/?view=invite"
+    "open": "/?view=invite&mute=1"
    },
-   "expect": "This invitation link is not complete"
+   "expect": "Take part.*Maya Chen|Maya Chen.*Take part"
   },
   "view drama": {
    "web": {
-    "open": "/?drama=x"
+    "open": "/?drama=d0&mute=1"
    },
-   "expect": "This ear drama is not listed"
+   "expect": "A Tender Attachment.*Sam Rivera"
   },
   "view readroom": {
    "web": {
@@ -105,9 +105,12 @@
   },
   "view class": {
    "web": {
-    "open": "/?class=x"
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.signIn().then(()=>shot.go(\"?class=C1&mute=1\"))"
+    ]
    },
-   "expect": "Classes need an account"
+   "expect": "Room 7 Radio.*Start a reading"
   },
   "view reader": {
    "web": {
@@ -158,6 +161,358 @@
   "page takedown": {
    "web": {},
    "expect": "Take-down requests Ear Drama plays"
+  },
+  "dialog now-playing": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"now-playing\")"
+    ]
+   },
+   "expect": "Match the air date"
+  },
+  "dialog one in app.js": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"sleep-menu\")"
+    ]
+   },
+   "expect": "End of this episode"
+  },
+  "dialog one in app.js, 2": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"now-playing\")"
+    ]
+   },
+   "expect": "Match the air date",
+   "same_as": "dialog now-playing"
+  },
+  "dialog openSheet in account.js": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"account\")"
+    ]
+   },
+   "expect": "Signed in with Google"
+  },
+  "dialog leave in account.js": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"sign-out\")"
+    ]
+   },
+   "expect": "Keep on this device"
+  },
+  "dialog ask in age-gate.js": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"age-ask\")"
+    ]
+   },
+   "expect": "What year were you born"
+  },
+  "dialog refuse in age-gate.js": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"age-refuse\")"
+    ]
+   },
+   "expect": "Sharing is for 13 and over"
+  },
+  "dialog openFilters in app.js": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"filters\")"
+    ]
+   },
+   "expect": "Filters Show [0-9,]+ plays"
+  },
+  "dialog picker in cast-ui.js": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"voice-picker\")"
+    ]
+   },
+   "expect": "EBEN Speed.*Pitch"
+  },
+  "dialog classPage in class-ui.js": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"class-code\")"
+    ]
+   },
+   "expect": "ABCD 2345 Share link"
+  },
+  "dialog board in class-ui.js": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"board-split\")"
+    ]
+   },
+   "expect": "ACT I.*Sam Rivera"
+  },
+  "dialog board in class-ui.js, 2": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"board-code\")"
+    ]
+   },
+   "expect": "ABCD 2345 Share link"
+  },
+  "dialog board in class-ui.js, 3": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"board-code\")"
+    ]
+   },
+   "expect": "ABCD 2345 Share link",
+   "same_as": "dialog board in class-ui.js, 2"
+  },
+  "dialog draw in ear-ui.js": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"cast-title\")"
+    ]
+   },
+   "expect": "Lunch Kit Delete"
+  },
+  "dialog draw in ear-ui.js, 2": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"cast-part\")"
+    ]
+   },
+   "expect": "New part Add"
+  },
+  "dialog draw in ear-ui.js, 4": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"cast-line\")"
+    ]
+   },
+   "expect": "story of a lunch kit.*Play from here"
+  },
+  "dialog attach in marks.js": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"mark-note\")"
+    ]
+   },
+   "expect": "^Note .*Save"
+  },
+  "dialog attach in marks.js, 2": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"notebook\")"
+    ]
+   },
+   "expect": "Select words on the page to mark them"
+  },
+  "dialog renderParts in own-ui.js": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"own-title\")"
+    ]
+   },
+   "expect": "Title Save Delete"
+  },
+  "dialog renderParts in own-ui.js, 2": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"own-new-part\")"
+    ]
+   },
+   "expect": "New part Add"
+  },
+  "dialog renderParts in own-ui.js, 3": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"own-part\")"
+    ]
+   },
+   "expect": "Rename Join to"
+  },
+  "dialog renderParts in own-ui.js, 5": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"own-line\")"
+    ]
+   },
+   "expect": "Edit words Leave out More"
+  },
+  "dialog makeClass in plays-ui.js": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"make-class\")"
+    ]
+   },
+   "expect": "Class name Under 13"
+  },
+  "dialog open in print-ui.js": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"print\")"
+    ]
+   },
+   "expect": "Print Part Whole script"
+  },
+  "dialog holder in read-sound.js": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"room-sounds\")"
+    ]
+   },
+   "expect": "Add a sound.*Door"
+  },
+  "dialog roomBar in read-ui.js": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"room-people\")"
+    ]
+   },
+   "expect": "Here.*Share link"
+  },
+  "dialog roomBar in read-ui.js, 2": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"room-parts\")"
+    ]
+   },
+   "expect": "Parts Done.*Take"
+  },
+  "dialog roomBar in read-ui.js, 3": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"room-takes\")"
+    ]
+   },
+   "expect": "Takes Done"
+  },
+  "dialog roomBar in read-ui.js, 4": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"room-people\")"
+    ]
+   },
+   "expect": "Here.*Share link",
+   "same_as": "dialog roomBar in read-ui.js"
+  },
+  "dialog meaningSheet in reader.js": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"word-meaning\")"
+    ]
+   },
+   "expect": "Something spoken aside"
+  },
+  "dialog open in reader.js": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"contents\")"
+    ]
+   },
+   "expect": "Contents ACT I"
+  },
+  "dialog open in reader.js, 2": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"search-script\")"
+    ]
+   },
+   "expect": "^Search"
+  },
+  "dialog open in reader.js, 3": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"text\")"
+    ]
+   },
+   "expect": "Line spacing"
+  },
+  "dialog open in reader.js, 4": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"voices\")"
+    ]
+   },
+   "expect": "Voices EBEN.*Default"
+  },
+  "dialog attach in sound-studio.js": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"sound-board\")"
+    ]
+   },
+   "expect": "Hide sound names|Add a sound"
+  },
+  "dialog attach in studio.js": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"studio-panel\")"
+    ]
+   },
+   "expect": "of 62 recorded"
+  },
+  "dialog open in together-ui.js": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"together\")"
+    ]
+   },
+   "expect": "Listen together Room code"
+  },
+  "dialog sheet in voices-step.js": {
+   "web": {
+    "open": "/?voices_step=1&mute=1"
+   },
+   "expect": "Better voices Downloaded voices"
+  },
+  "dialog askToExit in tv.js": {
+   "web": {
+    "open": "/?mute=1",
+    "ua": "Mozilla/5.0 (SMART-TV; LINUX; Tizen 7.0) AppleWebKit/537.36",
+    "do": [
+     "js:shot.run(\"exit\")"
+    ]
+   },
+   "expect": "Exit Ear Drama"
   }
  },
  "cannot": {},
@@ -322,47 +677,8 @@
   "VoicesStepSheet",
   "WordMeaningSheet",
   "YoursScreen",
-  "dialog ask in age-gate.js",
-  "dialog askToExit in tv.js",
-  "dialog attach in marks.js",
-  "dialog attach in marks.js, 2",
-  "dialog attach in sound-studio.js",
-  "dialog attach in studio.js",
-  "dialog board in class-ui.js",
-  "dialog board in class-ui.js, 2",
-  "dialog board in class-ui.js, 3",
-  "dialog classPage in class-ui.js",
   "dialog consentSheet in plays-ui.js",
-  "dialog draw in ear-ui.js",
-  "dialog draw in ear-ui.js, 2",
   "dialog draw in ear-ui.js, 3",
-  "dialog draw in ear-ui.js, 4",
-  "dialog holder in read-sound.js",
-  "dialog leave in account.js",
-  "dialog makeClass in plays-ui.js",
-  "dialog meaningSheet in reader.js",
-  "dialog now-playing",
-  "dialog one in app.js",
-  "dialog one in app.js, 2",
-  "dialog open in print-ui.js",
-  "dialog open in reader.js",
-  "dialog open in reader.js, 2",
-  "dialog open in reader.js, 3",
-  "dialog open in reader.js, 4",
-  "dialog open in together-ui.js",
-  "dialog openFilters in app.js",
-  "dialog openSheet in account.js",
-  "dialog picker in cast-ui.js",
-  "dialog refuse in age-gate.js",
-  "dialog renderParts in own-ui.js",
-  "dialog renderParts in own-ui.js, 2",
-  "dialog renderParts in own-ui.js, 3",
-  "dialog renderParts in own-ui.js, 4",
-  "dialog renderParts in own-ui.js, 5",
-  "dialog roomBar in read-ui.js",
-  "dialog roomBar in read-ui.js, 2",
-  "dialog roomBar in read-ui.js, 3",
-  "dialog roomBar in read-ui.js, 4",
-  "dialog sheet in voices-step.js"
+  "dialog renderParts in own-ui.js, 4"
  ]
 }
