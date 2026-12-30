@@ -235,7 +235,9 @@
       const pool = candidates();
       const landing = landingOn(pool);
       if (landing) { focusEl(landing); return; }
-      const content = pool.find(function (el) { return !isChrome(el); });
+      // A show or an episode opens on its Play, not on the genre link above its name (TVOS-PLAYBOOK).
+      const content = pool.find(function (el) { return typeof el.matches === 'function' && el.matches('.btn-play') && !isChrome(el); })
+        || pool.find(function (el) { return !isChrome(el); });
       if (content) { focusEl(content); if (atRoot()) upgradeToLanding(content, 0); return; }
       if (++tries < CLAIM_TRIES) { claimTimer = setTimeout(attempt, 100); return; }
       if (pool.length) focusEl(pool[0]);
