@@ -113,7 +113,7 @@ const ClassUI = (() => {
     const cast = r.p.get('cast');
     if (!API.account.signedIn()) {
       h.setTitle('Class');
-      body.replaceChildren(h.el('div', { class: 'state' }, h.el('p', { class: 'caption' }, WORDS.unauthorized),
+      body.replaceChildren(h.el('h1', { class: 'view-heading', tabindex: '-1' }, 'Class'), h.el('div', { class: 'state' }, h.el('p', { class: 'caption' }, WORDS.unauthorized),
         h.el('button', { type: 'button', class: 'btn', onclick: () => typeof AccountUI !== 'undefined' && AccountUI.openSheet({ reason: WORDS.unauthorized }) }, 'Sign in')));
       return;
     }

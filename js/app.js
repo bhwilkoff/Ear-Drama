@@ -3119,7 +3119,7 @@
           facts: [PlaysCore.authorLine(script),
             plural(PlaysCore.partCountOf(script), 'part', 'parts')],
           first: null, last: null }),
-          el('div', { class: 'actions' }, PlaysUI.startButton(script, playsHelpers))));
+          el('div', { class: 'actions ear-drama-only' }, PlaysUI.startButton(script, playsHelpers))));
       }
       if (!picks.children.length) { body.append(stateBox('empty', { text: 'Nothing to pick from yet.' })); return; }
       body.append(picks);

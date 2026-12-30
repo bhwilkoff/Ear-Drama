@@ -159,9 +159,21 @@ html.tv .btn { font-size: var(--tv-body); }
 
 /* The grammar of a show and the controls around it: nothing is drawn under the 24 px floor
    (tools/tv_audit_sizes.mjs). A name steps down through the same three sizes its data-step does. */
-html.tv .g-name, html.tv .g-head-name, html.tv .home-live-name { font-size: var(--tv-title); }
-html.tv .g-name[data-step="1"], html.tv .g-head-name[data-step="1"], html.tv .home-live-name[data-step="1"] { font-size: var(--tv-body-lg); }
-html.tv .g-name[data-step="2"], html.tv .g-head-name[data-step="2"], html.tv .home-live-name[data-step="2"] { font-size: var(--tv-body); }
+html.tv .g-name { font-size: var(--tv-title); }
+html.tv .g-name[data-step="1"] { font-size: var(--tv-body-lg); }
+html.tv .g-name[data-step="2"] { font-size: var(--tv-body); }
+/* What a page or the lead card is about is the largest thing on it (§4.3): it was the size of the lines under it. */
+html.tv .g-head-name { font-size: var(--tv-hero); }
+html.tv .g-head-name[data-step="1"], html.tv .home-live-name { font-size: var(--tv-title-lg); }
+html.tv .g-head-name[data-step="2"], html.tv .home-live-name[data-step] { font-size: var(--tv-title); }
+html.tv .picks .g-head-name { font-size: var(--tv-title-lg); }
+html.tv .pl-scard-title,
+html.tv .g-count { font-size: var(--tv-body-lg); }
+/* A card holds its longest word, and a date its plate, at these sizes. */
+html.tv .g-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0 24px; }
+html.tv .g-link > .g-date { width: 88px; height: 72px; }
+html.tv .g-browse.has-field { grid-template-columns: 600px minmax(0, 1fr); }
+html.tv .g-field { grid-template-columns: 150px repeat(var(--n), minmax(0, 1fr)); }
 html.tv .g-date-small,
 html.tv .g-now,
 html.tv .segmented button,

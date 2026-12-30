@@ -579,7 +579,8 @@ a.g-field-cell:hover { background: var(--color-surface-alt); }
 .g-kicker-link { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .g-kicker-link:hover { text-decoration-thickness: 2px; }
 .g-head-link { text-decoration: none; }
-.g-head-link .g-head-name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+/* The box clips at its last line, so it keeps room under it for that line's own rule. */
+.g-head-link .g-head-name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; padding-bottom: 5px; }
 .g-head-link:hover .g-head-name { text-decoration-thickness: 2px; }
 .g-head-link:hover { filter: brightness(1.06); }
 /* An item page's head (WEB-DESIGN 6.4g): Home's hero geometry. The window spans the board's top on a phone
