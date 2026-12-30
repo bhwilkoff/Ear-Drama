@@ -282,7 +282,7 @@
     'room-people': async () => { await room(); await wait('dialog.rd-sheet[open]', 'the people sheet').catch(async () => { await click('.rr-here'); await wait('dialog[open]'); }); },
     'room-parts': async () => { asAdult = true; await room(); $$('dialog[open]').forEach((d) => d.close()); await click('.rr-parts'); await wait('dialog[open]'); },
     'room-takes': async () => { await room(); $$('dialog[open]').forEach((d) => d.close()); await click('input[name=rr-mode][value=record]'); await click('.rr-takes'); await wait('dialog[open]'); },
-    'room-sounds': async () => { await room(); $$('dialog[open]').forEach((d) => d.close()); await click('.rr-sound-take'); await press('Add a sound', '.rr-sound'); await wait('dialog[aria-label="Add a sound"][open]'); },
+    'room-sounds': async () => { await room(); $$('dialog[open]').forEach((d) => d.close()); await click('.rr-sound-take'); await wait('.rr-sound .rr-pads', 'the sound pads', 15000); await press('Add a sound', '.rr-sound'); await wait('dialog[aria-label="Add a sound"][open]'); },
   };
 
   window.shot = { run: async (name) => { await wait(() => document.readyState === 'complete'); await SCENES[name](); return true; }, wait, press, click, go, signIn };
