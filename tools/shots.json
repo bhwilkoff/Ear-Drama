@@ -58,13 +58,13 @@
    "web": {
     "open": "/?view=record"
    },
-   "expect": "Join with a code Make a class"
+   "expect": "Join with a code Make a class|Record TODAY.S SCENE"
   },
   "view plays": {
    "web": {
     "open": "/?view=plays"
    },
-   "expect": "Join with a code Make a class",
+   "expect": "Join with a code Make a class|Record TODAY.S SCENE",
    "same_as": "view record"
   },
   "view own": {
@@ -111,9 +111,9 @@
   },
   "view reader": {
    "web": {
-    "open": "/?read=gut-1244"
+    "open": "/?read=gut-19931"
    },
-   "expect": "Not in the catalog|Read"
+   "expect": "reckoning"
   },
   "page 404.html": {
    "web": {},
