@@ -1,5 +1,25 @@
 {
  "version": 1,
+ "platforms": {
+  "ships": {
+   "iPhone": "App Store, live 1.3.30 (ops/pulse.json)",
+   "iPad": "The same App Store app",
+   "Duo": "The same App Store app",
+   "Mac": "App Store, live 1.2.9, a newer one in review",
+   "Apple TV": "App Store, live 1.3.29",
+   "Android phone": "Google Play production, live 1.3.13",
+   "Android tablet": "The same Play app",
+   "web": "eardrama.org"
+  },
+  "not_shipped": {
+   "Android TV": "A stub that builds (PARITY.md 3c, Decision 056)",
+   "Android watch": "Wear OS is a stub, never uploaded (PARITY.md 3c)",
+   "Apple Watch": "A stub, not run on a watch and not in the phone app (PARITY.md 3c)",
+   "TV web": "webOS and Tizen are stubs (PARITY.md 3c)",
+   "Roku": "A sideload-only stub (PARITY.md 3c)",
+   "Windows": "Not in the owner's set for 1.0 (PARITY.md); the folder is the template's shell"
+  }
+ },
  "app": {
   "web": {
    "stub": "tools/shots_web.js",
