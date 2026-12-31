@@ -7,6 +7,7 @@ they want, and never names the control. The Owner column holds only the owner's 
 ## Record
 
 Files: apple/Shared/RecordScreen.swift, apple/Shared/TodaysScene.swift, apple/Shared/PlayFind.swift, apple/Shared/PageParts.swift, apple/Shared/HomeBrowse.swift, apple/Shared/OwnScreens.swift, apple/Shared/PlaysScreens.swift, apple/App/EarDramaApp.swift, apple/macOS/ContentView_macOS.swift, android/app/src/main/java/com/example/appname/ui/screens/RecordScreen.kt, android/app/src/main/java/com/example/appname/ui/screens/PlaysScreens.kt, android/app/src/main/java/com/example/appname/ui/screens/LibrarySides.kt, android/app/src/main/java/com/example/appname/ui/screens/SharedPlaysScreens.kt, android/app/src/main/java/com/example/appname/ui/AppRoot.kt, css/styles.css, index.html, js/plays-ui.js, js/app.js, apple/Shared/ScriptReader.swift
+Views: RecordScreen, view plays
 From: Record
 For: choose a play or a scene and record it, or go on with one already started
 
@@ -48,6 +49,7 @@ For: find any recording already started, when it is not one of the two newest on
 ## Line panels
 
 Files: apple/Shared/OwnPartsScreen.swift, apple/Shared/EarScreen.swift
+Views: OwnLinePanel, EarLinePanel
 From: an item > Edit Words
 For: correct the words of one line
 
@@ -57,7 +59,8 @@ For: correct the words of one line
 
 ## Reader
 
-Files: apple/Shared/ScriptReader.swift, apple/Shared/ReaderMarks.swift, apple/Shared/ReadRoomReader.swift, android/app/src/main/java/com/example/appname/ui/screens/ReaderScreen.kt, js/read-ui.js, css/styles.css, tv.css
+Files: apple/Shared/ScriptReader.swift, apple/Shared/ReaderMarks.swift, apple/Shared/ReadRoomReader.swift, android/app/src/main/java/com/example/appname/ui/screens/ReaderScreen.kt, js/read-ui.js, css/styles.css, tv.css, apple/Core/Plays/PlayPage.swift, apple/Core/Plays/ScriptPagination.swift, js/plays-core.js
+Views: ReaderScreen, ReaderWindow_macOS, ScriptReaderView, view reader
 From: Record > Read
 For: read a play, alone or aloud with a part
 
@@ -92,7 +95,8 @@ The script and the controls are one screen. On a phone the controls are a bar un
 
 ## Note
 
-Files: apple/Shared/ReaderMarks.swift
+Files: apple/Shared/ReaderMarks.swift, apple/Shared/ScriptReader.swift
+Views: MarkComposeSheet, MarkPopover
 From: Record > Read > an item > Note
 For: write a note on the words picked in a script
 
@@ -154,8 +158,8 @@ For: find an answer about the app, or how to reach a person
 
 ## Listening home
 
-Files: index.html, js/app.js, css/styles.css, tv.css
-Views: view listen
+Files: index.html, js/app.js, css/styles.css, tv.css, apple/Shared/HomeOnAir.swift, apple/Shared/PageParts.swift, js/read-ui.js, js/plays-ui.js
+Views: view listen, view radio, ListenScreen
 From: open
 For: put on an old radio show
 
@@ -180,8 +184,8 @@ For: choose an episode of one series
 
 ## Episode
 
-Files: index.html, js/app.js, css/styles.css, tv.css
-Views: view episode
+Files: index.html, js/app.js, css/styles.css, tv.css, apple/Core/Catalog/ItemLead.swift, apple/Shared/ItemHead.swift
+Views: view episode, EpisodeScreen, EpisodeScreen_tvOS
 From: Search > an item > an item
 For: hear one broadcast
 
@@ -207,8 +211,8 @@ For: find a show, a person, or words they remember
 
 ## Surprise
 
-Files: index.html, js/app.js, css/styles.css, tv.css
-Views: view surprise
+Files: index.html, js/app.js, css/styles.css, tv.css, apple/Shared/SurpriseScreen.swift, apple/Shared/PageParts.swift
+Views: view surprise, SurpriseScreen, SurpriseScreen_tvOS
 From: Surprise
 For: be handed something to hear or perform
 
@@ -219,7 +223,7 @@ For: be handed something to hear or perform
 
 ## Class signed out
 
-Files: js/class-ui.js, js/app.js, css/styles.css, tv.css
+Files: js/class-ui.js, js/app.js, css/styles.css, tv.css, js/plays-ui.js, js/read-ui.js
 Views: view class
 From: open
 For: get to a class they run
@@ -250,3 +254,147 @@ For: play a show on the television or speaker a phone sent it to
 | --- | --- | --- | --- | --- |
 | The show | someone who sent it from their phone | hear it in the room | most visits | |
 | The credit | someone waiting for it to start | know it was received | most visits | |
+
+## Now playing
+
+Files: apple/iOS/PlayerViews_iOS.swift
+Views: PlayerSheet_iOS
+From: Search > an item > Play
+For: listen, and move around in what is playing
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| Play and pause, with back and ahead | someone listening while doing something else | stop for a moment, or hear a line again | most visits | |
+| The timeline | someone who drifted off | go back to where they lost the thread | many visits | |
+| Up next | someone with an evening ahead | see what follows, and change the order | some visits | |
+| Speed, sleep timer, and AirPlay | someone going to bed, or with a speaker | change how it plays | rarely | |
+
+## Finished drama
+
+Files: apple/Shared/FinishedViews.swift, apple/Core/Catalog/ItemLead.swift, apple/Shared/ItemHead.swift, apple/Shared/PageParts.swift, js/plays-ui.js, js/read-ui.js, js/app.js
+Views: FinishedDramaScreen, view drama
+From: Record > an item
+For: hear a drama people made, and see who is in it
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| Listen | a friend of the cast | hear what they made | most visits | |
+| The parts, with the people who read them | someone in it, or a parent | see who played whom | many visits | |
+| Share | someone proud of it | send it to family | some visits | |
+
+## Invitation
+
+Files: apple/Shared/InviteScreen.swift, apple/Shared/PageParts.swift
+Views: InviteScreen
+From: open
+For: join a drama a friend started
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| Take Part, on each part still open | someone a friend asked | agree to play somebody | most visits | |
+| Listen Through | someone deciding | hear how it sounds so far | some visits | |
+| Not Now | someone who cannot | leave without joining | rarely | |
+
+## Reading on a screen
+
+Files: apple/Core/Plays/ReadScreenView.swift, apple/Core/Plays/PlayPage.swift, apple/Core/Plays/ShareCard.swift, apple/Core/Plays/ScriptPagination.swift, js/read-ui.js
+Views: ReadScreenHost, ReadScreenView, ReadScreenWindow_macOS, ReadPairHost
+From: Record > an item > Show on This Screen
+For: put the script where a whole room can read it
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| The lines, with whose turn it is | a room reading aloud together | follow along and come in on time | most visits | |
+| The code to join | someone who came in late | get a part on their own phone | some visits | |
+| Leave | whoever set it up | put the screen back when they are done | rarely | |
+
+## Class code
+
+Files: apple/Shared/ReadViews.swift, apple/Core/Plays/ShareCard.swift
+Views: ClassCodeSheet
+From: Record > an item > Show Code
+For: let a class in without typing a link
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| The code, large enough for a room | a teacher at the front | have everyone get in at once | most visits | |
+| Share Link | a teacher with someone at home | reach a student who is not in the room | some visits | |
+| Done | the same teacher | go on with the lesson | some visits | |
+
+## Age question
+
+Files: apple/Shared/ClassPrivacyViews.swift
+Views: AgeQuestionSheet
+From: Record > Make a Class
+For: say how old they are before a voice is shared
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| Year | anyone about to share their voice | answer and get on with it | most visits | |
+| Continue | the same person | go on to what they were doing | most visits | |
+| Cancel | someone who would rather not say | go back without answering | rarely | |
+
+## Cast
+
+Files: apple/Shared/PlaysScreens.swift, apple/Core/Plays/PlayPage.swift
+Views: CastSheet, PartScreen
+From: Record > an item
+For: find a voice for every part
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| Take Part, on each part | someone with a play and some friends | pick who they will be | most visits | |
+| Invite | someone short of voices | bring in a person who is not here | many visits | |
+| Listen Through | someone partway | hear what is done so far | some visits | |
+| Read Along | someone learning the play | read it through first | some visits | |
+| Sound | someone finishing | add doors, storms, and music | rarely | |
+
+## Scenes for a few voices
+
+Files: apple/Shared/PlayFind.swift, apple/Shared/PlaysScreens.swift
+Views: PlayScenesScreen, PlayScriptScreen
+From: Record > Scenes for two voices > All
+For: find a scene that fits the people in the room
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| The scenes, with their parts and minutes | two people with ten minutes | choose something short they can both be in | most visits | |
+
+## Parts of a script
+
+Files: apple/Shared/OwnPartsScreen.swift, js/plays-core.js, js/plays-ui.js
+Views: OwnPartsPage, view own
+From: Record > Add a Script
+For: make sure each line of their own script has the right speaker
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| The script, with each line to touch | someone who brought in their own play | fix a line given to the wrong person | most visits | |
+| Parts | the same | join two spellings of one name | many visits | |
+| Next, beside the count of lines with no part | someone with a long play | get to the ones that still need them | many visits | |
+| Done | the same | go on and record it | some visits | |
+
+## Cast by ear
+
+Files: apple/Shared/EarScreen.swift, apple/Core/Catalog/ItemLead.swift
+Views: EarScreen, EarPage
+From: Search > an item > Cast by Ear
+For: say who is speaking in an old broadcast, to act it themselves
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| The transcript, with each line to touch | someone who loves a broadcast | say who said it | most visits | |
+| Play, from a line | someone unsure of a voice | hear it again before choosing | many visits | |
+| Done | someone finished | use it as a script of their own | some visits | |
+
+## Reading room
+
+Files: apple/Shared/ReadRoomReader.swift, apple/Shared/ReadViews.swift, apple/Shared/ScriptReader.swift, js/read-ui.js
+Views: ReadRoomScreen
+From: Record > Join With a Code > Join
+For: read a play aloud with people, each on their own phone
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| Your name, and Join | someone who was given a code | get in with the others | most visits | |
+| Your Parts | someone who has joined | see which lines are theirs | many visits | |

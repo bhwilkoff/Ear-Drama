@@ -973,7 +973,7 @@
    "apple": {
     "gallery": true
    },
-   "expect": "Ear drama"
+   "expect": "Credits|archive\\.org"
   },
   "ReadScreenHost": {
    "apple": {
@@ -1128,7 +1128,7 @@
      "APP_START_CAST": "suspense|1949-06-09"
     }
    },
-   "expect": "Play line|Voice|New Part|Cast by Ear|Lunch Kit"
+   "expect": "Play line|New Part|Leave Out|Hear It"
   },
   "PanelPresentation, sheet": {
    "apple": {

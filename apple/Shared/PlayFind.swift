@@ -436,8 +436,13 @@ struct PlayScenesScreen: View {
     let voices: Int
     @Environment(PlaysLibrary.self) private var plays
 
-    /// Two columns on every upright iPhone (375 pt less the margins and the gap is 165 each).
+    /// Two columns on every upright iPhone (375 pt less the margins and the gap is 165 each). The Mac's column is a card's
+    /// own width, so a title keeps the room it has on a rail.
+    #if os(macOS)
+    private static let column = SceneCard.width
+    #else
     private static let column: CGFloat = 160
+    #endif
 
     private var title: String { "Scenes for \(["", "", "two", "three", "four"][min(4, max(0, voices))]) voices" }
 

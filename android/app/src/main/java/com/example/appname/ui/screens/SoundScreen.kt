@@ -103,7 +103,6 @@ import com.example.appname.plays.LiveListen
 import com.example.appname.plays.MixSound
 import com.example.appname.plays.OwnSounds
 import com.example.appname.plays.PartID
-import com.example.appname.plays.PlayPage
 import com.example.appname.plays.PlayScript
 import com.example.appname.plays.Production
 import com.example.appname.plays.RecordingSession
@@ -173,7 +172,7 @@ private fun SoundTopBar(onBack: () -> Unit, onDone: (() -> Unit)? = null) {
 
 private fun lineWords(line: ScriptLine): String = when (line.kind) {
     ScriptLine.Kind.Speech -> line.parts.orEmpty().joinToString(" ") { it.text }
-    else -> PlayPage.plain(line.source.orEmpty())
+    else -> line.source.orEmpty()
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
