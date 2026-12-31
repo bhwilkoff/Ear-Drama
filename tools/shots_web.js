@@ -59,7 +59,13 @@
       return { id: `d${i}`, script_id: sid, title: sc.title.trim(), source: sc.source, archive_url: `https://archive.org/details/eardrama-d${i}`, published_at: NOW - i * 86400000 * 9,
         credits: sc.roles.slice(0, 6).map((r, j) => ({ part: 'role:' + r.name, name: NAMES[(i + j) % NAMES.length] })) };
     });
-    return { rec, progress, invite, dramas };
+    const cut = c.lines.filter((l) => l.kind === 'speech');
+    const whole = { id: 'P2', scriptID: c.id, scriptRevision: c.revision, title: c.title, director: 'teacher', uploads: true, reviews: {}, next: null,
+      parts: Object.fromEntries(roles.map((r) => [r, { status: 'done', performer: 'Sam Rivera', user_id: 'teacher' }])),
+      members: [{ user_id: 'teacher', display_name: 'Sam Rivera', director: true, performer: true, consented: true }],
+      takes: cut.map((l) => ({ id: `t-${l.id}`, lineID: l.id, part: partOf(l), frames: 24000, sampleRate: 24000, user_id: 'teacher' })),
+      chosen: Object.fromEntries(cut.map((l) => [l.id, `t-${l.id}`])) };
+    return { rec, progress, invite, dramas, whole };
   }
 
   /* ---- The Worker ---- */
@@ -106,6 +112,9 @@
     if (p === '/v1/plays/classes/C1/progress') return json({ class_id: 'C1', productions: d.progress });
     if (p === '/v1/plays/productions' && method === 'GET') return json({ productions: [] });
     if (p === '/v1/plays/productions/P1' && method === 'GET') return json(d.rec);
+    if (p === '/v1/plays/productions/P2' && method === 'GET') return json(d.whole);
+    if (p === '/v1/plays/productions/P2/takes/inbox') return later(20000, () => new Response(null, { status: 204 }));
+    if (p.startsWith('/v1/plays/productions/P2/takes/')) return Promise.resolve(new Response(new ArrayBuffer(44)));
     if (p === '/v1/plays/productions/P1/assign') return json({ assignments: (body.assignments || []).map((a) => ({ part: a.part, seat: a.seat, from: a.from || null, to: a.to || null })) });
     if (p === '/v1/plays/productions/P1/takes/inbox') return later(20000, () => new Response(null, { status: 204 }));
     if (p === '/v1/plays/finished') return json({ productions: d.dramas, next_cursor: null });
@@ -224,7 +233,46 @@
     return false;
   };
 
+  // Every line of a kept script or casting says it has a take, so its sheet opens the way a recorded line's does.
+  const recorded = () => {
+    const own = OwnScripts.shared();
+    // A line is given its id with its first take, so a line said to have one needs an id too.
+    const get = own.get.bind(own);
+    own.get = async (id) => {
+      const rec = await get(id);
+      if (rec) rec.doc.lines.forEach((l) => { l.id = l.id || `L${String(l.k).padStart(4, '0')}`; });
+      return rec;
+    };
+    own.takes = async (id) => (await own.get(id)).doc.lines.map((l) => l.id);
+  };
+
   const SCENES = {
+    'own-taken-line': async () => {
+      await own();
+      const back = location.search;
+      recorded(); go('?view=library&mute=1'); go(back);
+      await click('.os-list .os-line'); await wait('dialog.os-line-sheet[open] .refusal');
+    },
+    'cast-taken-line': async () => {
+      await SCENES['cast-title'](); $$('dialog[open]').forEach((d) => d.close());
+      recorded(); go('?view=library&mute=1'); go(`?cast=${EPISODE}&mute=1`);
+      await click('.ec-line'); await wait('dialog[open] .refusal');
+    },
+    // A finished ear drama the director has not published: every line has its take, so Publish asks the consent.
+    'publish': async () => {
+      await signIn();
+      const script = (await scripts()).find((x) => x.id === CLASS_PLAY);
+      const store = await PlayStore.open();
+      await store.load();
+      const made = await store.create(script);
+      await store.setShare(made.id, { pid: 'P2' });
+      go(`?production=${encodeURIComponent(made.id)}&mute=1`);
+      await press('Publish');
+      const year = await wait('.age-sheet[open] input');
+      year.value = '1984'; year.dispatchEvent(new Event('input'));
+      $('.age-sheet[open] form').requestSubmit();
+      await wait(() => $$('dialog[open]').find((d) => /CC0|cannot be taken back/.test(d.textContent)), 'the consent');
+    },
     'now-playing': async () => { go(`?item=${EPISODE}&mute=1`); await click('#view-episode .btn-primary, #episode-body .btn-primary'); await click('#mini-open'); await wait('#now-playing[open]'); },
     'sleep-menu': async () => { await SCENES['now-playing'](); $('#np-sleep').click(); await wait(() => $('#sleep-menu').matches(':popover-open')); },
     'account': async () => { await signIn(); go('?view=library&mute=1'); AccountUI.openSheet(); await wait('dialog.account-sheet[open] .facts'); },
@@ -272,7 +320,9 @@
       // Scrolling, so a direction further down can be brought into view.
       localStorage.setItem('ed.reader.prefs', JSON.stringify({ layout: 'scroll' }));
       await reader(); await press('Contents');
-      const terms = $$('dialog[open] .rd-word summary').map((s) => s.textContent.trim().toLowerCase()); $$('dialog[open]').forEach((d) => d.close());
+      // The words are read from the script after the sheet is built: wait for them, or any word would do.
+      await wait('.rd-word summary', 'the words of this script');
+      const terms = $$('.rd-word summary').map((s) => s.textContent.trim().toLowerCase()); $$('dialog[open]').forEach((d) => d.close());
       if (!await select(new RegExp(`\\b(${terms.join('|')})\\b`), '.rd-line')) throw new Error(`no line of the page says ${terms}`);
       await press('Meaning', '.mk-bar'); await wait('dialog[open] .rd-meaning');
     },

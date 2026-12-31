@@ -1204,4 +1204,9 @@ struct MissingSounds: Identifiable {
         }
     }
 }
+
+#if DEBUG && SHOTS
+/// The capture build's way to a cue's record, which only this file can make (tools/shots.json).
+@MainActor func shotsCueRecord(_ cue: SoundBoard.PackCue) -> some View { CueRecord(cue: cue) }
+#endif
 #endif
