@@ -26,7 +26,7 @@ Order on a phone: Join With a Code and Make a Class beside the title, then Yours
 
 ## Join
 
-Files: apple/Shared/JoinSheet.swift, android/app/src/main/java/com/example/appname/ui/screens/JoinScreens.kt, js/read-ui.js
+Files: apple/Shared/JoinSheet.swift, android/app/src/main/java/com/example/appname/ui/screens/JoinScreens.kt, js/read-ui.js, tv.css
 From: Record > Join With a Code
 For: turn a code someone gave you into the reading or the class parts it opens
 
@@ -57,7 +57,7 @@ For: correct the words of one line
 
 ## Reader
 
-Files: apple/Shared/ScriptReader.swift, apple/Shared/ReaderMarks.swift, apple/Shared/ReadRoomReader.swift, android/app/src/main/java/com/example/appname/ui/screens/ReaderScreen.kt, js/read-ui.js
+Files: apple/Shared/ScriptReader.swift, apple/Shared/ReaderMarks.swift, apple/Shared/ReadRoomReader.swift, android/app/src/main/java/com/example/appname/ui/screens/ReaderScreen.kt, js/read-ui.js, css/styles.css, tv.css
 From: Record > Read
 For: read a play, alone or aloud with a part
 
@@ -217,9 +217,9 @@ For: be handed something to hear or perform
 | The picks | someone who cannot decide | get one thing of each kind | most visits | |
 | Shuffle | someone the picks said nothing to | get others | many visits | |
 
-## Class, signed out
+## Class signed out
 
-Files: js/class-ui.js, js/app.js, css/styles.css
+Files: js/class-ui.js, js/app.js, css/styles.css, tv.css
 Views: view class
 From: open
 For: get to a class they run
