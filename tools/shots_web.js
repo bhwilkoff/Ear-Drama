@@ -236,7 +236,14 @@
   // Every line of a kept script or casting says it has a take, so its sheet opens the way a recorded line's does.
   const recorded = () => {
     const own = OwnScripts.shared();
-    own.takes = async (id) => (await own.get(id)).doc.lines.map((l) => l.id).filter(Boolean);
+    // A line is given its id with its first take, so a line said to have one needs an id too.
+    const get = own.get.bind(own);
+    own.get = async (id) => {
+      const rec = await get(id);
+      if (rec) rec.doc.lines.forEach((l) => { l.id = l.id || `L${String(l.k).padStart(4, '0')}`; });
+      return rec;
+    };
+    own.takes = async (id) => (await own.get(id)).doc.lines.map((l) => l.id);
   };
 
   const SCENES = {
