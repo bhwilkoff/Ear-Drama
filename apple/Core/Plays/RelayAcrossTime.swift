@@ -206,6 +206,15 @@ nonisolated protocol SeatKeyVault: Sendable {
     func forget(classID: String)
 }
 
+#if SHOTS
+/// The capture build reads no keychain (tools/shots.json): seat keys are kept in memory.
+nonisolated struct KeychainSeatVault: SeatKeyVault {
+    private static let memory = MemorySeatVault()
+    func key(forClass classID: String) -> String? { Self.memory.key(forClass: classID) }
+    func set(_ key: String, forClass classID: String) { Self.memory.set(key, forClass: classID) }
+    func forget(classID: String) { Self.memory.forget(classID: classID) }
+}
+#else
 nonisolated struct KeychainSeatVault: SeatKeyVault {
     var service = "app.eardrama.seat"
     private func query(_ classID: String) -> [String: Any] {
@@ -233,6 +242,7 @@ nonisolated struct KeychainSeatVault: SeatKeyVault {
     }
     func forget(classID: String) { SecItemDelete(query(classID) as CFDictionary) }
 }
+#endif
 
 nonisolated final class MemorySeatVault: SeatKeyVault, @unchecked Sendable {
     private let lock = NSLock()
@@ -662,20 +672,11 @@ final class RelayHub {
     @ObservationIgnored private var foreground = true
 
     init(store: ProductionStore, seatWire: any SeatWire = WorkerSeat(api: .shared), transport: any PlaysTransport = WorkerPlays(api: .shared),
-         receiver: any MemberReceiverWire = WorkerMemberReceiver(api: .shared), vault: any SeatKeyVault = RelayHub.deviceVault(),
+         receiver: any MemberReceiverWire = WorkerMemberReceiver(api: .shared), vault: any SeatKeyVault = KeychainSeatVault(),
          me: @escaping () -> String? = { APIClient.shared.storedSession()?.userId }, sleep: @escaping @Sendable (Int) async -> Void = { try? await Task.sleep(for: .milliseconds($0)) },
          online: @escaping () -> Bool = { true }) {
         self.store = store; self.seatWire = seatWire; self.transport = transport; self.receiverWire = receiver; self.vault = vault
         self.me = me; self.sleep = sleep; self.online = online
-    }
-
-    /// The seat keys' home: the keychain, or nothing kept at all in the capture build (tools/shots.json).
-    static func deviceVault() -> any SeatKeyVault {
-        #if SHOTS
-        MemorySeatVault()
-        #else
-        KeychainSeatVault()
-        #endif
     }
 
     func sender(for localID: String) -> RelaySender? {
