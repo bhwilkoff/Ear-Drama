@@ -3118,15 +3118,12 @@
       }
       if (scripts.length) {
         const script = pickOf(scripts);
-        // A TV cannot record, and tv.js marks the page a TV only after a deep link has started to draw.
-        const play = pickBox('A play', headBoard({ series: playArt(script),
+        picks.append(pickBox('A play', headBoard({ series: playArt(script),
           name: script.title, href: `?play=${encodeURIComponent(script.id)}`,
           facts: [PlaysCore.authorLine(script),
             plural(PlaysCore.partCountOf(script), 'part', 'parts')],
           first: null, last: null }),
-          el('div', { class: 'actions' }, PlaysUI.startButton(script, playsHelpers)));
-        play.classList.add('ear-drama-only');
-        picks.append(play);
+          el('div', { class: 'actions' }, PlaysUI.startButton(script, playsHelpers))));
       }
       if (!picks.children.length) { body.append(stateBox('empty', { text: 'Nothing to pick from yet.' })); return; }
       body.append(picks);
