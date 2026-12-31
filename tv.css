@@ -272,7 +272,7 @@ html.tv dialog.tv-exit {
   background: var(--tv-bg);
   color: var(--tv-text);
   border: 0;
-  /* styles.css zeroes every margin, which is what centers a modal dialog. */
+  /* styles.css zeroes every margin; `auto` gives a modal dialog back its centering. */
   margin: auto;
   padding: 48px 64px;
   text-align: center;
