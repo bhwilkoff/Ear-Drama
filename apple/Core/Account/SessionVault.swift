@@ -11,6 +11,15 @@ nonisolated protocol SessionVault: Sendable {
 
 /// The Keychain, this device only, readable after the first unlock so a
 /// background sync can refresh.
+#if SHOTS
+/// The capture build reads no keychain (tools/shots.json): its session is invented and kept in memory.
+nonisolated struct KeychainVault: SessionVault {
+    private static let memory = ShotsServer.sessionVault()
+    func load() -> WorkerSession? { Self.memory.load() }
+    func save(_ session: WorkerSession) { Self.memory.save(session) }
+    func clear() { Self.memory.clear() }
+}
+#else
 nonisolated struct KeychainVault: SessionVault {
     var service = "app.eardrama.session"
     var account = "worker"
@@ -53,6 +62,7 @@ nonisolated struct KeychainVault: SessionVault {
         SecItemDelete(query as CFDictionary)
     }
 }
+#endif
 
 /// For tests: the same contract with nothing persisted.
 nonisolated final class MemoryVault: SessionVault, @unchecked Sendable {
