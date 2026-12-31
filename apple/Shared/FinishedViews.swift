@@ -184,7 +184,10 @@ struct FinishedDramaScreen: View {
                 ProgressView()
             }
         }
+        // On the TV the board names the drama; the system's title over it said the name twice.
+        #if !os(tvOS)
         .navigationTitle(play?.title ?? "Ear drama")
+        #endif
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
