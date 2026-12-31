@@ -33,7 +33,7 @@ struct Gallery: ViewModifier {
         case "HistoryScreen": push(.library, LibraryRoute.history)
         case "OnThisDeviceScreen": push(.library, LibraryRoute.device)
         case "PlayProductionsScreen": push(.library, LibraryRoute.yours)
-        case "DownloadsScreen": push(.library, DownloadsRoute())
+        case "DownloadsScreen": push(.library, DownloadsRoute.place)
         case "PlayScenesScreen": push(.record, PlayRoute.scenes(2))
         case "PartsScreen": push(.record, Route.parts)
         default: unknown = name

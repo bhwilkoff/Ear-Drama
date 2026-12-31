@@ -48,3 +48,12 @@ jobs:
           xcodegen generate
       - name: Build iOS, macOS, and tvOS
         run: bash tools/apple_compiles.sh
+
+      # The pictures are taken from another build (tools/shots.json), with code no other build compiles: compile it here,
+      # so a mistake in it is found before the merge, not by a failed capture run.
+      - name: The screen capture build compiles for iPhone and Mac
+        run: |
+          set -o pipefail
+          for platform in iOS macOS; do
+            xcodebuild build -project EarDrama.xcodeproj -scheme EarDrama -destination "generic/platform=$platform" -derivedDataPath "$RUNNER_TEMP/shots-compile" CODE_SIGNING_ALLOWED=NO APP_ID_SUFFIX=.shots SWIFT_ACTIVE_COMPILATION_CONDITIONS='DEBUG SHOTS' 2>&1 | grep -E "error:|warning:|BUILD (SUCCEEDED|FAILED)" | tail -40
+          done
