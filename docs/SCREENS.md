@@ -374,6 +374,19 @@ For: make sure each line of their own script has the right speaker
 | Next, beside the count of lines with no part | someone with a long play | get to the ones that still need them | many visits | |
 | Done | the same | go on and record it | some visits | |
 
+## Your parts
+
+Files: apple/Shared/RelayViews.swift
+Views: PartsScreen
+From: Library > Your Parts
+For: read the lines a class gave them
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| Each part, with the lines left | a student partway | carry on with their lines | most visits | |
+| Class code and Next | a student with a code on the board | get to their own name | some visits | |
+| Their name | the same student | say which seat is theirs | some visits | |
+
 ## Cast by ear
 
 Files: apple/Shared/EarScreen.swift, apple/Core/Catalog/ItemLead.swift

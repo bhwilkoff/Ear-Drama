@@ -812,7 +812,10 @@ struct DonePartActions: View {
 private struct CastColumnRows: ViewModifier {
     let on: Bool
 
-    func body(content: Content) -> some View {
+    /// Buttons and a sentence, not a list of like rows: no hairline between them (§3.6e).
+    func body(content: Content) -> some View { inset(content).listRowSeparator(.hidden) }
+
+    @ViewBuilder private func inset(_ content: Content) -> some View {
         #if os(iOS)
         if on, #available(iOS 26.0, *) {
             content.listRowInsets(.horizontal, Spacing.s4)

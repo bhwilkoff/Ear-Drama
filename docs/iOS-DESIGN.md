@@ -370,7 +370,9 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   the divider, so the Personal Voice switch and the sign-in buttons
   touched it (`before/19-production.png`): the owner's "left column".
   The Mac's cast column keeps the same 16 pt (its plain List's rows began
-  5 pt in, 2026-12-31).
+  5 pt in, 2026-12-31). These rows are buttons and a sentence, so no hairline
+  stands between them (it began under the buttons' words and touched the
+  part cards, 2026-12-31).
 - **§3.6h A card is whole: clear rows and filled rows are never one Section**
   (B15b, 2026-11-24; every width, iPhone, iPad and Duo). An inset-grouped
   Section rounds its own first and last rows, so a filled row under clear
