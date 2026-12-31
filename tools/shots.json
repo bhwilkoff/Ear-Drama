@@ -1285,6 +1285,33 @@
    },
    "expect": "Voices",
    "same_as": "VoicePickerScreen"
+  },
+  "dialog consentSheet in plays-ui.js": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"publish\")"
+    ]
+   },
+   "expect": "CC0|cannot be taken back"
+  },
+  "dialog draw in ear-ui.js, 3": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"cast-taken-line\")"
+    ]
+   },
+   "expect": "take"
+  },
+  "dialog renderParts in own-ui.js, 4": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"own-taken-line\")"
+    ]
+   },
+   "expect": "take"
   }
  },
  "cannot": {
@@ -1380,9 +1407,6 @@
   "android:StudioPanel",
   "android:SurpriseScreen",
   "android:VoicesStepSheet",
-  "dialog consentSheet in plays-ui.js",
-  "dialog draw in ear-ui.js, 3",
-  "dialog renderParts in own-ui.js, 4",
   "android:ClassPageScreen",
   "android:CastingBoardScreen",
   "android:PlayCollectionScreen",
