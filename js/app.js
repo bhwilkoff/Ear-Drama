@@ -3067,14 +3067,15 @@
     return null;
   }
 
-  /** A published evening and its first surviving slot the catalog serves: a few draws, so the pick can be played (§4.13). */
+  /** A published evening and its first surviving slot the catalog serves: drawn until one has something to play (§4.13). */
   async function randomEvening() {
     const file = await API.tonightFile();
     const days = file ? Object.values(file.days || {}) : [];
     if (!days.length) return null;
     let day = null;
-    for (let tries = 0; tries < 6; tries++) {
-      day = pickOf(days);
+    const left = [...days];
+    while (left.length) {
+      day = left.splice(Math.floor(Math.random() * left.length), 1)[0];
       for (const s of day.slots) {
         if (!s.episode) continue;
         const d = await API.episodeDetail(s.episode.id).catch(() => null);
