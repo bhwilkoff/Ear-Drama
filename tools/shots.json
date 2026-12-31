@@ -1302,7 +1302,7 @@
      "js:shot.run(\"cast-taken-line\")"
     ]
    },
-   "expect": "take"
+   "expect": "This line has a take"
   },
   "dialog renderParts in own-ui.js, 4": {
    "web": {
@@ -1311,7 +1311,7 @@
      "js:shot.run(\"own-taken-line\")"
     ]
    },
-   "expect": "take"
+   "expect": "This line has a take"
   }
  },
  "cannot": {
