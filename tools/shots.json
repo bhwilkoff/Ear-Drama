@@ -860,22 +860,93 @@
    },
    "same_as": "RecordScreen",
    "expect": "TODAY.S SCENE|Try a Line"
+  },
+  "PartScreen": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "EBEN"
+  },
+  "PlayerQueuePane": {
+   "ios": {
+    "gallery": true
+   },
+   "expect": "Up next|Queue|Lunch Kit"
+  },
+  "PeopleSheet": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "People"
+  },
+  "ReportSheet": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "Report"
+  },
+  "ReportScriptSheet": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "Report"
+  },
+  "AgeQuestionSheet": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "Year"
+  },
+  "ClassCodeSheet": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "ABCD"
+  },
+  "ConsentSheet": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "Your recording is shared"
+  },
+  "InviteSignInSheet": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "Sign in"
+  },
+  "JoinSheet": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "Join"
+  },
+  "SignInSheet": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "Sign in"
+  },
+  "TranscriptSheet_iOS": {
+   "ios": {
+    "gallery": true
+   },
+   "expect": "Lunch Kit|Transcript|SUSPENSE"
   }
  },
- "cannot": {},
+ "cannot": {
+  "apple:SafariView": "It shows another site inside the system's browser."
+ },
  "owed": [
   "AccountScreen_tvOS",
   "AccountSheet",
   "ActivitySheet",
-  "AgeQuestionSheet",
   "AppRoot",
   "BetterVoicesLink",
   "CastingBoardScreen",
   "ClassCodeDialog",
-  "ClassCodeSheet",
   "ClassPageScreen",
   "ClassPickScreen",
-  "ConsentSheet",
   "ContentProvider",
   "ContentView_macOS",
   "ContentsSheet",
@@ -891,9 +962,7 @@
   "HistoryScreen_tvOS",
   "InvitationScreen",
   "InviteScreen",
-  "InviteSignInSheet",
   "JoinContent, entry",
-  "JoinSheet",
   "LibraryListScreen",
   "LibraryScreen_tvOS",
   "ListenScreen_tvOS",
@@ -917,13 +986,10 @@
   "PanelPresentation, fullScreenCover",
   "PanelPresentation, popover",
   "PanelPresentation, sheet",
-  "PartScreen",
-  "PeopleSheet",
   "PersonScreen_tvOS",
   "PhoneOnlyScreen",
   "PlayCollectionScreen",
   "PlayFiltersSheet",
-  "PlayerQueuePane",
   "PlayerSheet",
   "ProductionWindow_macOS",
   "RadioFullScreen_macOS",
@@ -947,13 +1013,10 @@
   "ReaderContents",
   "ReaderLineView",
   "ReaderWindow_macOS",
-  "ReportScriptSheet",
-  "ReportSheet",
   "RoomPartsSheet",
   "RoomPeopleSheet",
   "RoomScreenSheet",
   "RoomSoundSearch",
-  "SafariView",
   "SchoolApprovalRows",
   "ScriptScreen",
   "SearchScreen_tvOS",
@@ -966,7 +1029,6 @@
   "SharedPlayScreen_tvOS",
   "ShowGridPage",
   "ShowTile",
-  "SignInSheet",
   "SiteLinkRows",
   "SoundScreen",
   "SoundStudio",
@@ -978,7 +1040,6 @@
   "TextSheet",
   "TranscriptScreen",
   "TranscriptScreen_tvOS",
-  "TranscriptSheet_iOS",
   "TranscriptWindow_macOS",
   "VoiceCast, entry",
   "VoicePickerSheet",
@@ -990,6 +1051,7 @@
   "android:EarPage",
   "android:EarScreen",
   "android:EpisodeScreen",
+  "android:JoinSheet",
   "android:LibraryScreen",
   "android:ListenScreen",
   "android:OwnPartsPage",
@@ -998,12 +1060,14 @@
   "android:PersonScreen",
   "android:PlayProductionsScreen",
   "android:PlayScenesScreen",
+  "android:PlayerQueuePane",
   "android:ProductionScreen",
   "android:RadioScreen",
   "android:ReaderScreen",
   "android:RecordScreen",
   "android:SearchScreen",
   "android:SeriesScreen",
+  "android:SignInSheet",
   "android:StudioPanel",
   "android:SurpriseScreen",
   "android:VoicesStepSheet",
