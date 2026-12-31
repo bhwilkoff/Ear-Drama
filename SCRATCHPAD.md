@@ -16,6 +16,9 @@
 
 ## Current state
 
+- **Screen pictures (2026-12-30):** the Apple capture build is `tools/shots.json` `app.apple`, with its hooks in
+  `apple/Shots/` under `#if SHOTS`. GitHub builds and photographs it on a push to main. Still owed: sheets that need
+  the Gallery, signed-in class and room screens, and every Android, watch, TV, and Roku screen (no engine lane yet).
 - **Waiting on you** (most valuable first; numbers stay stable as items close;
   item 1, the palette, closed 2026-10-23: On Air, Decision 064):
   (Items 2, 4-9, 12, 14 and the store category answered 2026-10-23: Decision 067.)
