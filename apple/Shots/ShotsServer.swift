@@ -138,7 +138,8 @@ nonisolated final class ShotsServer: URLProtocol, @unchecked Sendable {
             joined["transport"] = "poll"
             return (200, joined)
         case ("GET", "/v1/read/\(roomCode)"):
-            return key == "-" ? (403, ["error": "not_a_member"]) : (200, room())
+            if key == "-" { return (403, ["error": "not_a_member"]) }
+            return (200, room())
         case ("POST", "/v1/read/\(roomCode)/send"):
             return (200, room())
         default:
