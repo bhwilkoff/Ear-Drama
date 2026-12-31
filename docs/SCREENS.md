@@ -257,7 +257,7 @@ For: play a show on the television or speaker a phone sent it to
 
 ## Now playing
 
-Files: apple/iOS/PlayerViews_iOS.swift
+Files: apple/iOS/PlayerViews_iOS.swift, apple/iOS/RadioMode_iOS.swift
 Views: PlayerSheet_iOS
 From: Search > an item > Play
 For: listen, and move around in what is playing
