@@ -10,7 +10,11 @@ import Foundation
 /// a refresh token sent twice as stolen and ends every session of that sign-in.
 /// A 401 on a call gets one refresh and one retry, then surfaces.
 actor APIClient {
+    #if SHOTS
+    static let shared = APIClient(config: .bundled, vault: ShotsServer.sessionVault())
+    #else
     static let shared = APIClient(config: .bundled, vault: KeychainVault())
+    #endif
 
     /// Refresh when less than this is left on the access token.
     static let refreshMargin: TimeInterval = 5 * 60

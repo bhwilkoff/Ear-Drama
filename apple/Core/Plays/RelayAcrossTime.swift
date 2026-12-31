@@ -662,11 +662,20 @@ final class RelayHub {
     @ObservationIgnored private var foreground = true
 
     init(store: ProductionStore, seatWire: any SeatWire = WorkerSeat(api: .shared), transport: any PlaysTransport = WorkerPlays(api: .shared),
-         receiver: any MemberReceiverWire = WorkerMemberReceiver(api: .shared), vault: any SeatKeyVault = KeychainSeatVault(),
+         receiver: any MemberReceiverWire = WorkerMemberReceiver(api: .shared), vault: any SeatKeyVault = RelayHub.deviceVault(),
          me: @escaping () -> String? = { APIClient.shared.storedSession()?.userId }, sleep: @escaping @Sendable (Int) async -> Void = { try? await Task.sleep(for: .milliseconds($0)) },
          online: @escaping () -> Bool = { true }) {
         self.store = store; self.seatWire = seatWire; self.transport = transport; self.receiverWire = receiver; self.vault = vault
         self.me = me; self.sleep = sleep; self.online = online
+    }
+
+    /// The seat keys' home: the keychain, or nothing kept at all in the capture build (tools/shots.json).
+    static func deviceVault() -> any SeatKeyVault {
+        #if SHOTS
+        MemorySeatVault()
+        #else
+        KeychainSeatVault()
+        #endif
     }
 
     func sender(for localID: String) -> RelaySender? {

@@ -5,6 +5,23 @@
    "stub": "tools/shots_web.js",
    "network": true,
    "views": "/?view={view}"
+  },
+  "apple": {
+   "project": "EarDrama.xcodeproj",
+   "scheme": "EarDrama",
+   "id": "app.eardrama",
+   "prepare": "bash tools/shots_prepare.sh",
+   "fixtures": [
+    "apple/Shots/ShotsServer.swift",
+    "apple/Shots/Gallery.swift"
+   ],
+   "never_built": [
+    "eardrama-api.benwilkoff.workers.dev"
+   ],
+   "env": {
+    "APP_STARTED_COUNT": "3",
+    "APP_WINDOW": "1200x850"
+   }
   }
  },
  "fixture": {
@@ -513,16 +530,182 @@
     ]
    },
    "expect": "Exit Ear Drama"
+  },
+  "ListenScreen": {
+   "apple": {
+    "door": {
+     "APP_START_TAB": "home"
+    }
+   },
+   "expect": "Start a show|Most heard voices"
+  },
+  "SearchScreen": {
+   "apple": {
+    "door": {
+     "APP_START_TAB": "search"
+    }
+   },
+   "expect": "Search"
+  },
+  "RecordScreen": {
+   "apple": {
+    "door": {
+     "APP_START_TAB": "record"
+    }
+   },
+   "expect": "Join With a Code"
+  },
+  "LibraryScreen": {
+   "apple": {
+    "door": {
+     "APP_START_TAB": "library"
+    }
+   },
+   "expect": "Library"
+  },
+  "RadioScreen": {
+   "apple": {
+    "door": {
+     "APP_START_TAB": "stations"
+    }
+   },
+   "expect": "Stations"
+  },
+  "SurpriseScreen": {
+   "apple": {
+    "door": {
+     "APP_START_TAB": "surprise"
+    }
+   },
+   "expect": "Shuffle|Surprise"
+  },
+  "AccountScreen": {
+   "apple": {
+    "door": {
+     "APP_START_TAB": "account"
+    }
+   },
+   "expect": "Sign Out"
+  },
+  "SeriesScreen": {
+   "apple": {
+    "door": {
+     "APP_START_TAB": "home",
+     "APP_START_ITEM": "suspense"
+    }
+   },
+   "expect": "Suspense"
+  },
+  "EpisodeScreen": {
+   "apple": {
+    "door": {
+     "APP_START_TAB": "home",
+     "APP_START_ITEM": "suspense|1949-06-09"
+    }
+   },
+   "expect": "Lunch Kit"
+  },
+  "PersonScreen": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "Arthur Q\\. Bryan"
+  },
+  "AboutScreen": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "About Ear Drama"
+  },
+  "UpNextScreen": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "Up next"
+  },
+  "HistoryScreen": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "History"
+  },
+  "OnThisDeviceScreen": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "On this device"
+  },
+  "DownloadsScreen": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "Downloads"
+  },
+  "PlayProductionsScreen": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "Yours"
+  },
+  "PlayScenesScreen": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "Scenes for two voices"
+  },
+  "PartsScreen": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "Your Parts"
+  },
+  "PlayScriptScreen": {
+   "apple": {
+    "door": {
+     "APP_START_PLAY": "gut-47826"
+    }
+   },
+   "expect": "A Tender Attachment"
+  },
+  "ReaderScreen": {
+   "apple": {
+    "door": {
+     "APP_READER": "gut-47826"
+    }
+   },
+   "expect": "Tender Attachment|EBEN"
+  },
+  "AddScriptScreen": {
+   "apple": {
+    "door": {
+     "APP_START_OWN": "add"
+    }
+   },
+   "expect": "Add a Script"
+  },
+  "VoicesStepSheet": {
+   "apple": {
+    "door": {
+     "APP_VOICES_STEP": "1"
+    }
+   },
+   "expect": "Better voices"
+  },
+  "PlayerSheet_iOS": {
+   "apple": {
+    "door": {
+     "APP_START_ITEM": "suspense|1949-06-09",
+     "APP_AUTOPLAY": "1"
+    }
+   },
+   "expect": "Lunch Kit"
   }
  },
  "cannot": {},
  "owed": [
-  "AboutScreen",
-  "AccountScreen",
   "AccountScreen_tvOS",
   "AccountSheet",
   "ActivitySheet",
-  "AddScriptScreen",
   "AgeQuestionSheet",
   "AppRoot",
   "BetterVoicesLink",
@@ -539,17 +722,14 @@
   "ContinueScreen",
   "ContinueView_watchOS",
   "CueRecord",
-  "DownloadsScreen",
   "DramaScreen",
   "EarLinePanel",
   "EarPage",
   "EarScreen",
-  "EpisodeScreen",
   "EpisodeScreen_tvOS",
   "ExportRow",
   "FinishedDramaScreen",
   "HereSheet",
-  "HistoryScreen",
   "HistoryScreen_tvOS",
   "InvitationScreen",
   "InviteScreen",
@@ -558,9 +738,7 @@
   "JoinContent, entry",
   "JoinSheet",
   "LibraryListScreen",
-  "LibraryScreen",
   "LibraryScreen_tvOS",
-  "ListenScreen",
   "ListenScreen_tvOS",
   "ListenTogetherSheet",
   "LiveListenPanel",
@@ -575,7 +753,6 @@
   "NotebookSheet",
   "NowPlayingPeople",
   "NowPlaying_tvOS",
-  "OnThisDeviceScreen",
   "OpeningPage",
   "OwnAddScreen",
   "OwnBottomSheet",
@@ -589,19 +766,13 @@
   "PanelPresentation, popover",
   "PanelPresentation, sheet",
   "PartScreen",
-  "PartsScreen",
   "PeopleSheet",
-  "PersonScreen",
   "PersonScreen_tvOS",
   "PhoneOnlyScreen",
   "PlayCollectionScreen",
   "PlayFiltersSheet",
-  "PlayProductionsScreen",
-  "PlayScenesScreen",
-  "PlayScriptScreen",
   "PlayerQueuePane",
   "PlayerSheet",
-  "PlayerSheet_iOS",
   "ProductionScreen",
   "ProductionWindow_macOS",
   "RadioFullScreen_macOS",
@@ -609,7 +780,6 @@
   "RadioModeScreen",
   "RadioMode_iOS",
   "RadioPanel",
-  "RadioScreen",
   "RadioScreen_tvOS",
   "RadioWindow_macOS",
   "ReadAlongPanel",
@@ -625,9 +795,7 @@
   "ReadTakesSheet",
   "ReaderContents",
   "ReaderLineView",
-  "ReaderScreen",
   "ReaderWindow_macOS",
-  "RecordScreen",
   "ReportScriptSheet",
   "ReportSheet",
   "RoomPartsSheet",
@@ -639,13 +807,11 @@
   "SchoolApprovalRows",
   "ScriptReaderView",
   "ScriptScreen",
-  "SearchScreen",
   "SearchScreen_tvOS",
   "SearchSheet",
   "SeatCardsSheet",
   "SecondProductionSheet",
   "SeriesAboutReader_tvOS",
-  "SeriesScreen",
   "SeriesScreen_tvOS",
   "ShareCodeSheet_tvOS",
   "SharedPlayScreen_tvOS",
@@ -659,7 +825,6 @@
   "StudioPanel",
   "StudioSheet",
   "StudioWindow_macOS",
-  "SurpriseScreen",
   "SurpriseScreen_tvOS",
   "TVAboutScreen",
   "TakesSheet",
@@ -668,15 +833,28 @@
   "TranscriptScreen_tvOS",
   "TranscriptSheet_iOS",
   "TranscriptWindow_macOS",
-  "UpNextScreen",
   "VoiceCast, entry",
   "VoicePickerScreen",
   "VoicePickerSheet",
   "VoicePickerSheet, entry",
   "VoicesSheet",
-  "VoicesStepSheet",
   "WordMeaningSheet",
   "YoursScreen",
+  "android:DownloadsScreen",
+  "android:EpisodeScreen",
+  "android:LibraryScreen",
+  "android:ListenScreen",
+  "android:PartsScreen",
+  "android:PersonScreen",
+  "android:PlayProductionsScreen",
+  "android:PlayScenesScreen",
+  "android:RadioScreen",
+  "android:ReaderScreen",
+  "android:RecordScreen",
+  "android:SearchScreen",
+  "android:SeriesScreen",
+  "android:SurpriseScreen",
+  "android:VoicesStepSheet",
   "dialog consentSheet in plays-ui.js",
   "dialog draw in ear-ui.js, 3",
   "dialog renderParts in own-ui.js, 4"

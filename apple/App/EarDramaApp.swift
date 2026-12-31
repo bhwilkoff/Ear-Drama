@@ -27,6 +27,9 @@ struct EarDramaApp: App {
 
     init() {
         LaunchDiag.mark("app.init")
+        #if SHOTS
+        ShotsServer.start()
+        #endif
         LaunchDiag.watchMain()
         #if DEBUG && (os(iOS) || os(macOS))
         if SoundPass.asked { Task { @MainActor in await SoundPass.run() } }
@@ -309,6 +312,9 @@ struct RootView: View {
 
     var body: some View {
         platformRoot
+            #if DEBUG && SHOTS && (os(iOS) || os(macOS))
+            .shotsGallery()
+            #endif
             .tint(Color.brandSecondary)
             .task { await catalog.start() }
             .task { await account.start(); LaunchDiag.mark("account.start end") }

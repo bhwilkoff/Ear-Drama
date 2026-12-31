@@ -30,6 +30,8 @@ configFiles:
 settings:
   base:
     SWIFT_VERSION: "6.0"
+    # Empty in every build anyone gets. The screen capture build passes ".shots" (tools/shots.json), so it is another app.
+    APP_ID_SUFFIX: ""
     # Approachable concurrency: code is MainActor-isolated by default, so
     # SwiftUI views and @Observable stores need no annotation. APIClient is an
     # actor and stays off the main actor on its own.
@@ -106,7 +108,7 @@ targets:
       Release: Accounts.xcconfig
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: app.eardrama
+        PRODUCT_BUNDLE_IDENTIFIER: app.eardrama$(APP_ID_SUFFIX)
         PRODUCT_NAME: EarDrama
         # Xcode writes the Info.plist from INFOPLIST_KEY_* settings, so there
         # is no plist file to drift. CFBundleVersion and the short version are
@@ -206,7 +208,7 @@ targets:
       - path: apple/Core/TopShelf/TopShelfSnapshot.swift
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: app.eardrama.TopShelf
+        PRODUCT_BUNDLE_IDENTIFIER: app.eardrama$(APP_ID_SUFFIX).TopShelf
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_FILE: apple/TopShelf/Info.plist
         INFOPLIST_KEY_CFBundleDisplayName: "Ear Drama Top Shelf"
