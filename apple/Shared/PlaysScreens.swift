@@ -583,6 +583,7 @@ struct CastSheet: View {
                 VoicePickerScreen(model: voices, script: script, part: part) { pickerPart = nil }
             }
             .presentationDetents([.medium, .large])
+            .modifier(SheetGround())
         }
         #endif
         .alert("Take this part", isPresented: Binding(get: { taking != nil }, set: { if !$0 { taking = nil } })) {

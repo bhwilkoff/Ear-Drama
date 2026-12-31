@@ -373,6 +373,10 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   5 pt in, 2026-12-31). These rows are buttons and a sentence, so no hairline
   stands between them (it began under the buttons' words and touched the
   part cards, 2026-12-31).
+- **§3.6k A half-height sheet has its own ground** (`SheetGround`, iPhone, iPad and
+  Duo; 2026-12-31): the grouped background, never the system's glass. *Why:* Home's
+  picture and tiles showed through the words and rows of Filters, a voice's page, and
+  the sign-in sheets.
 - **§3.6h A card is whole: clear rows and filled rows are never one Section**
   (B15b, 2026-11-24; every width, iPhone, iPad and Duo). An inset-grouped
   Section rounds its own first and last rows, so a filled row under clear

@@ -288,6 +288,7 @@ struct SignInSheet: View {
         }
         #if os(iOS)
         .presentationDetents([.medium])
+        .modifier(SheetGround())
         #else
         .frame(minWidth: 360, minHeight: 240)
         #endif

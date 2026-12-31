@@ -27,6 +27,7 @@ struct InviteSignInSheet: View {
         .frame(minWidth: 360, minHeight: 240)
         #else
         .presentationDetents([.medium])
+        .modifier(SheetGround())
         #endif
         .onChange(of: account.isSignedIn) { _, signedIn in if signedIn { dismiss() } }
         .accessibilityIdentifier("invite-sign-in")
@@ -732,6 +733,7 @@ private struct MakeClassSheets: ViewModifier {
                 .frame(minWidth: 360, minHeight: 240)
                 #else
                 .presentationDetents([.medium])
+                .modifier(SheetGround())
                 #endif
                 .onChange(of: account.isSignedIn) { _, signedIn in if signedIn { asking = false } }
                 .accessibilityIdentifier("class-account")

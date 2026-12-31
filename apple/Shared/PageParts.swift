@@ -746,6 +746,17 @@ extension View {
     func pageBarPadding() -> some View { modifier(WidthPadding(compact: Spacing.s4, regular: Spacing.s6)) }
 }
 
+/// A half-height sheet stands on its own ground: the system's glass let the page show through its rows and words.
+struct SheetGround: ViewModifier {
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        content.presentationBackground(Color(uiColor: .systemGroupedBackground))
+        #else
+        content
+        #endif
+    }
+}
+
 /// The grouped backdrop of a page that scrolls without a List, behind the bars too: under `ReadableColumn` alone it
 /// stopped at the words and left the rest of the page white.
 struct PageBackdrop: ViewModifier {

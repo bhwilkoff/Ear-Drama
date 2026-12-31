@@ -846,13 +846,17 @@ private struct ReaderScreen: View {
                 switch which {
                 case .contents: ReaderContents(model: model, dismiss: { sheet = nil })
                         .presentationDetents([.medium, .large])
+                        .modifier(SheetGround())
                 case .search: ReaderSearch(model: model, dismiss: { sheet = nil })
                         .presentationDetents([.medium, .large])
+                        .modifier(SheetGround())
                 case .text: EmptyView()
                 case .voices: ReaderVoices(model: model.voices, script: model.script, dismiss: { sheet = nil }, recasts: !(studio?.isSeat ?? false))
                         .presentationDetents([.medium, .large])
+                        .modifier(SheetGround())
                 case .marks: MarksNotebook(model: model, dismiss: { sheet = nil })
                         .presentationDetents([.medium, .large])
+                        .modifier(SheetGround())
                 }
             }
         #endif
@@ -951,6 +955,7 @@ private struct ReaderScreen: View {
                     .navigationBarTitleDisplayMode(.inline)
             }
             .presentationDetents([.medium, .large])
+            .modifier(SheetGround())
             #else
             VStack(spacing: 0) {
                 VoicePickerForm(model: model.voices, script: model.script, part: part)
@@ -1204,10 +1209,12 @@ private struct ReaderScreen: View {
                     }
                 }
             } label: {
-                // The words are the control's name, so the mask gives way to them on a phone.
+                // The words are the control's name, so the mask gives way to them on a phone, and the mask alone stands before a cut word.
                 ViewThatFits(in: .horizontal) {
                     Label(model.part?.title ?? "I\u{2019}m Playing", systemImage: "theatermasks").lineLimit(1).fixedSize()
-                    Text(verbatim: model.part?.title ?? "I\u{2019}m Playing").lineLimit(1).minimumScaleFactor(0.8)
+                    Text(verbatim: model.part?.title ?? "I\u{2019}m Playing").lineLimit(1).fixedSize()
+                    Text(verbatim: model.part?.title ?? "I\u{2019}m Playing").font(TypeRamp.caption).lineLimit(1).fixedSize()
+                    Label(model.part?.title ?? "I\u{2019}m Playing", systemImage: "theatermasks").labelStyle(.iconOnly)
                 }
             }
             .accessibilityIdentifier("reader-part")

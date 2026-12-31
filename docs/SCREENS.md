@@ -411,3 +411,40 @@ For: read a play aloud with people, each on their own phone
 | --- | --- | --- | --- | --- |
 | Your name, and Join | someone who was given a code | get in with the others | most visits | |
 | Your Parts | someone who has joined | see which lines are theirs | many visits | |
+
+## Filters
+
+Files: apple/Shared/FiltersControl.swift
+Views: FiltersControl, PanelPresentation
+From: Search > Filters
+For: narrow a long list of shows or plays by what they are
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| The choices, each with its count | someone with a kind of show in mind | cut the list down before reading it | some visits | |
+| Done | the same person | go back to the shorter list | some visits | |
+
+## Sharing an ear drama
+
+Files: apple/Shared/SharedPlaysViews.swift
+Views: InviteSignInSheet, PeopleSheet, ConsentSheet
+From: Record > An ear drama > Invite
+For: get other people into a drama, and publish it when everyone agrees
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| Sign in with Apple or Google | someone inviting for the first time | send the invitation | once | |
+| The people and their parts | whoever started the drama | see who has joined and who has recorded | some visits | |
+| I agree to publish, and Not Now | everyone who recorded | say yes or no for their own voice | once a drama | |
+
+## Better voices
+
+Files: apple/Shared/VoicesStep.swift
+Views: VoicesStepSheet
+From: Record > An ear drama, the first time a device voice reads
+For: have the parts nobody has cast read by a better voice
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| Download Voices, with its size | someone hearing the device's plain voice | get the better ones once | once | |
+| Not Now | someone short of space or time | go on with what is here | once | |

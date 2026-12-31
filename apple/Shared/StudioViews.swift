@@ -894,6 +894,7 @@ private struct PanelChrome: ViewModifier {
                         .navigationBarTitleDisplayMode(.inline)
                 }
                 .presentationDetents([.medium, .large])
+                .modifier(SheetGround())
             }
         } else {
             content

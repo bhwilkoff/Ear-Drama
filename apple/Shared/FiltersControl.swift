@@ -77,7 +77,7 @@ private struct PanelPresentation<Panel: View>: ViewModifier {
 
     func body(content: Content) -> some View {
         #if os(iOS)
-        content.sheet(isPresented: $open) { panel().presentationDetents([.medium, .large]) }
+        content.sheet(isPresented: $open) { panel().presentationDetents([.medium, .large]).modifier(SheetGround()) }
         #elseif os(macOS)
         content.popover(isPresented: $open, arrowEdge: .bottom) { panel().frame(width: 340, height: 460) }
         #else
