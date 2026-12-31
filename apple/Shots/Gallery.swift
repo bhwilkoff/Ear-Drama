@@ -43,8 +43,8 @@ struct Gallery: ViewModifier {
         case "PlayScenesScreen": push(.record, PlayRoute.scenes(2))
         case "PartsScreen": push(.record, Route.parts)
         case "PartScreen":
-            guard let made = await made() else { unknown = name; return }
-            push(.record, PlayRoute.recording(made.0.id, PartID.role("EBEN"), nil))
+            guard let drama = await made() else { unknown = name; return }
+            push(.record, PlayRoute.recording(drama.0.id, PartID.role("EBEN"), nil))
         case "PlayerQueuePane":
             guard let detail = await catalog.episodeDetail(Self.episode) else { unknown = name; return }
             PlayEpisodeAction(catalog: catalog, player: player, store: store)(detail.episode.id)
@@ -83,11 +83,11 @@ struct Gallery: ViewModifier {
         case "SignInSheet": SignInSheet { sheet = nil }
         case "PlayerQueuePane": PlayerQueuePane()
         case "PeopleSheet":
-            if let (p, s) = production { PeopleSheet(production: p, script: s) }
+            if let production { PeopleSheet(production: production.0, script: production.1) }
         case "ReportSheet":
-            if let (p, s) = production { ReportSheet(production: p, script: s, takeID: nil, userID: nil) }
+            if let production { ReportSheet(production: production.0, script: production.1, takeID: nil, userID: nil) }
         case "ReportScriptSheet":
-            if let (p, _) = production { ReportScriptSheet(production: p) { _ in sheet = nil } }
+            if let production { ReportScriptSheet(production: production.0) { _ in sheet = nil } }
         #if os(iOS)
         case "TranscriptSheet_iOS":
             if let transcript, let url = transcript.transcriptURL { TranscriptSheet_iOS(url: url, episodeID: transcript.id) }
