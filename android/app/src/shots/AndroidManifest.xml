@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The screen capture build (tools/shots.json). With no INTERNET permission the system refuses every connection this
+     app tries to make; ShotsSeam answers its requests from invented data before the app starts. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove"/>
+
+    <application>
+        <provider
+            android:name="com.example.appname.shots.ShotsSeam"
+            android:authorities="${applicationId}.shotsseam"
+            android:exported="false"/>
+    </application>
+</manifest>

@@ -51,7 +51,8 @@
    },
    "never_built": [
     "eardrama-api.benwilkoff.workers.dev"
-   ]
+   ],
+   "build": "assembleShots"
   }
  },
  "fixture": {
@@ -568,6 +569,12 @@
     }
    },
    "expect": "Start a show|Most heard voices",
+   "mac": {
+    "door": {
+     "APP_START_TAB": "home"
+    },
+    "expect": "Home[\\s\\S]*Library"
+   },
    "android": {
     "door": {
      "appname_start_tab": "home"
@@ -596,6 +603,12 @@
     }
    },
    "expect": "Join With a Code",
+   "mac": {
+    "door": {
+     "APP_START_TAB": "record"
+    },
+    "expect": "Filters[\\s\\S]*Sort"
+   },
    "android": {
     "door": {
      "appname_start_tab": "record"
@@ -628,7 +641,7 @@
     "door": {
      "appname_start_tab": "stations"
     },
-    "expect": "Show schedule|Listen live|No evening is published|Listening live"
+    "expect": "Listen live|Listening live"
    }
   },
   "SurpriseScreen": {
@@ -993,13 +1006,373 @@
    },
    "expect": "Lunch Kit|Transcript|SUSPENSE"
   },
-  "ReadPairScreen": {
-   "android": {
+  "ClassPageScreen": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "Room 7 Radio"
+  },
+  "SchoolApprovalRows": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "School approval|approved Ear Drama"
+  },
+  "CastingBoardScreen": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "Casting"
+  },
+  "InviteScreen": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "Invitation|Take Part"
+  },
+  "FinishedDramaScreen": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "Ear drama"
+  },
+  "ReadScreenHost": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "7K3|Tender Attachment"
+  },
+  "ReadScreenView": {
+   "apple": {
+    "gallery": "ReadScreenHost"
+   },
+   "expect": "7K3|Tender Attachment",
+   "same_as": "ReadScreenHost"
+  },
+  "ReadPairHost": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "Add a Screen"
+  },
+  "ReadPairView": {
+   "apple": {
+    "gallery": "ReadPairHost"
+   },
+   "expect": "Add a Screen",
+   "same_as": "ReadPairHost"
+  },
+  "PlayCollectionScreen": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "[0-9]+ plays|1 play"
+  },
+  "ShowGridPage": {
+   "apple": {
+    "gallery": "PlayCollectionScreen"
+   },
+   "expect": "[0-9]+ plays|1 play",
+   "same_as": "PlayCollectionScreen"
+  },
+  "PlayFiltersSheet": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "Filters"
+  },
+  "RoomPartsSheet": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "Parts"
+  },
+  "RoomPeopleSheet": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "Maya Chen"
+  },
+  "RoomScreenSheet": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "Code on the TV|Add a Screen"
+  },
+  "ReadTakesSheet": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "Takes"
+  },
+  "RoomSoundSearch": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "Search sounds|No sound by that name"
+  },
+  "SeatCardsSheet": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "4821"
+  },
+  "SecondProductionSheet": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "needs an account"
+  },
+  "MarkComposeSheet": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "Say this slowly"
+  },
+  "CueRecord": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "CC0|OpenGameArt|Done|Source|License"
+  },
+  "ReadRoomScreen": {
+   "apple": {
     "door": {
-     "appname_start_read_pair": true
-    },
-    "expect": "Add a screen"
-   }
+     "APP_START_READ_ROOM": "7K3M9Q"
+    }
+   },
+   "expect": "Your name|Your Parts"
+  },
+  "WordMeaningSheet": {
+   "apple": {
+    "gallery": true,
+    "door": {
+     "APP_READER": "gut-49295"
+    }
+   },
+   "expect": "Done"
+  },
+  "MarkPopover": {
+   "apple": {
+    "gallery": true,
+    "door": {
+     "APP_READER": "gut-47826"
+    }
+   },
+   "expect": "Delete"
+  },
+  "OwnPartPanel": {
+   "apple": {
+    "gallery": true,
+    "door": {
+     "APP_START_OWN": "parts"
+    }
+   },
+   "expect": "Rename"
+  },
+  "OwnNameForm": {
+   "apple": {
+    "gallery": true,
+    "door": {
+     "APP_START_OWN": "parts"
+    }
+   },
+   "expect": "New Part"
+  },
+  "EarLinePanel": {
+   "apple": {
+    "gallery": true,
+    "door": {
+     "APP_START_CAST": "suspense|1949-06-09"
+    }
+   },
+   "expect": "Play line|Voice|New Part|Cast by Ear|Lunch Kit"
+  },
+  "PanelPresentation, sheet": {
+   "apple": {
+    "gallery": "PanelPresentation",
+    "door": {
+     "APP_START_TAB": "search"
+    }
+   },
+   "expect": "Done"
+  },
+  "PanelPresentation, popover": {
+   "apple": {
+    "gallery": "PanelPresentation",
+    "door": {
+     "APP_START_TAB": "search"
+    }
+   },
+   "expect": "Done",
+   "same_as": "PanelPresentation, sheet"
+  },
+  "RadioMode_iOS": {
+   "apple": {
+    "door": {
+     "APP_START_ITEM": "suspense|1949-06-09",
+     "APP_AUTOPLAY": "1",
+     "APP_RADIO": "match"
+    }
+   },
+   "expect": "CBS|Suspense|SUSPENSE|1949"
+  },
+  "RadioPanel": {
+   "apple": {
+    "door": {
+     "APP_START_ITEM": "suspense|1949-06-09",
+     "APP_AUTOPLAY": "1",
+     "APP_RADIO": "match"
+    }
+   },
+   "expect": "CBS|Suspense|SUSPENSE|1949",
+   "same_as": "RadioMode_iOS"
+  },
+  "ProductionWindow_macOS": {
+   "apple": {
+    "gallery": true,
+    "door": {
+     "APP_OPEN_SETTINGS": "1"
+    }
+   },
+   "expect": "Tender Attachment"
+  },
+  "ReaderWindow_macOS": {
+   "apple": {
+    "gallery": true,
+    "door": {
+     "APP_OPEN_SETTINGS": "1"
+    }
+   },
+   "expect": "Tender Attachment|EBEN"
+  },
+  "StudioWindow_macOS": {
+   "apple": {
+    "gallery": true,
+    "door": {
+     "APP_OPEN_SETTINGS": "1"
+    }
+   },
+   "expect": "EBEN"
+  },
+  "TranscriptWindow_macOS": {
+   "apple": {
+    "gallery": true,
+    "door": {
+     "APP_OPEN_SETTINGS": "1"
+    }
+   },
+   "expect": "Transcript"
+  },
+  "ReadScreenWindow_macOS": {
+   "apple": {
+    "gallery": true,
+    "door": {
+     "APP_OPEN_SETTINGS": "1"
+    }
+   },
+   "expect": "7K3|Tender Attachment"
+  },
+  "RadioWindow_macOS": {
+   "apple": {
+    "gallery": true,
+    "door": {
+     "APP_OPEN_SETTINGS": "1"
+    }
+   },
+   "expect": "CBS|Suspense|SUSPENSE|1949|Radio"
+  },
+  "RadioFullScreen_macOS": {
+   "apple": {
+    "gallery": true,
+    "door": {
+     "APP_OPEN_SETTINGS": "1"
+    }
+   },
+   "expect": "CBS|Suspense|SUSPENSE|1949|Radio"
+  },
+  "NowPlayingPeople": {
+   "mac": {
+    "gallery": true,
+    "door": {
+     "APP_START_ITEM": "suspense|1949-06-09",
+     "APP_AUTOPLAY": "1",
+     "APP_RADIO": "off"
+    }
+   },
+   "expect": "That night|On the air|Lunch Kit"
+  },
+  "ContentView_macOS": {
+   "apple": {
+    "door": {
+     "APP_START_TAB": "home"
+    }
+   },
+   "expect": "Home[\\s\\S]*Library",
+   "same_as": "ListenScreen"
+  },
+  "ReaderContents": {
+   "apple": {
+    "door": {
+     "APP_READER": "gut-49295"
+    }
+   },
+   "expect": "After Taps"
+  },
+  "ReaderLineView": {
+   "apple": {
+    "door": {
+     "APP_READER": "gut-47826",
+     "APP_READER_PREFS": "{\"layout\":\"scroll\"}"
+    }
+   },
+   "expect": "Tender Attachment|EBEN"
+  },
+  "OwnPartsPage, inspector": {
+   "apple": {
+    "door": {
+     "APP_START_OWN": "parts"
+    }
+   },
+   "expect": "Parts",
+   "same_as": "OwnPartsScreen"
+  },
+  "BetterVoicesLink": {
+   "apple": {
+    "door": {
+     "APP_PRODUCTION": "gut-47826",
+     "APP_PICKER": "role:EBEN"
+    }
+   },
+   "expect": "Voices",
+   "same_as": "VoicePickerScreen"
+  },
+  "dialog consentSheet in plays-ui.js": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"publish\")"
+    ]
+   },
+   "expect": "CC0|cannot be taken back"
+  },
+  "dialog draw in ear-ui.js, 3": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"cast-taken-line\")"
+    ]
+   },
+   "expect": "This line has a take"
+  },
+  "dialog renderParts in own-ui.js, 4": {
+   "web": {
+    "open": "/?mute=1",
+    "do": [
+     "js:shot.run(\"own-taken-line\")"
+    ]
+   },
+   "expect": "This line has a take"
   }
  },
  "cannot": {
@@ -1010,26 +1383,18 @@
   "AccountScreen_tvOS",
   "AccountSheet",
   "AppRoot",
-  "BetterVoicesLink",
-  "CastingBoardScreen",
   "ClassCodeDialog",
-  "ClassPageScreen",
   "ClassPickScreen",
   "ContentProvider",
-  "ContentView_macOS",
   "ContentsSheet",
   "ContinueScreen",
   "ContinueView_watchOS",
-  "CueRecord",
   "DramaScreen",
-  "EarLinePanel",
   "EpisodeScreen_tvOS",
   "ExportRow",
-  "FinishedDramaScreen",
   "HereSheet",
   "HistoryScreen_tvOS",
   "InvitationScreen",
-  "InviteScreen",
   "JoinContent, entry",
   "LibraryListScreen",
   "LibraryScreen_tvOS",
@@ -1037,82 +1402,47 @@
   "ListenTogetherSheet",
   "LiveListenPanel",
   "MainScene",
-  "MarkComposeSheet",
   "MarkEditSheet",
-  "MarkPopover",
   "MicCheckPanel",
   "MiniPlayer",
   "NotebookSheet",
-  "NowPlayingPeople",
   "NowPlaying_tvOS",
   "OpeningPage",
   "OwnAddScreen",
   "OwnBottomSheet",
-  "OwnNameForm",
-  "OwnPartPanel",
-  "OwnPartsPage, inspector",
   "PanelPresentation, fullScreenCover",
-  "PanelPresentation, popover",
-  "PanelPresentation, sheet",
   "PersonScreen_tvOS",
   "PhoneOnlyScreen",
-  "PlayCollectionScreen",
-  "PlayFiltersSheet",
   "PlayerSheet",
-  "ProductionWindow_macOS",
-  "RadioFullScreen_macOS",
   "RadioModePanel",
   "RadioModeScreen",
-  "RadioMode_iOS",
-  "RadioPanel",
   "RadioScreen_tvOS",
-  "RadioWindow_macOS",
   "ReadAlongPanel",
   "ReadAlongPanel_tvOS",
-  "ReadPairHost",
-  "ReadPairView",
-  "ReadRoomScreen",
-  "ReadScreenHost",
+  "ReadPairScreen",
   "ReadScreenScreen",
-  "ReadScreenView",
-  "ReadScreenWindow_macOS",
-  "ReadTakesSheet",
-  "ReaderContents",
-  "ReaderLineView",
-  "ReaderWindow_macOS",
-  "RoomPartsSheet",
-  "RoomPeopleSheet",
-  "RoomScreenSheet",
-  "RoomSoundSearch",
-  "SchoolApprovalRows",
   "ScriptScreen",
   "SearchScreen_tvOS",
   "SearchSheet",
-  "SeatCardsSheet",
-  "SecondProductionSheet",
   "SeriesAboutReader_tvOS",
   "SeriesScreen_tvOS",
   "ShareCodeSheet_tvOS",
   "SharedPlayScreen_tvOS",
-  "ShowGridPage",
   "ShowTile",
   "SiteLinkRows",
   "SoundScreen",
   "SoundStudio",
   "StudioSheet",
-  "StudioWindow_macOS",
   "SurpriseScreen_tvOS",
   "TVAboutScreen",
   "TakesSheet",
   "TextSheet",
   "TranscriptScreen",
   "TranscriptScreen_tvOS",
-  "TranscriptWindow_macOS",
   "VoiceCast, entry",
   "VoicePickerSheet",
   "VoicePickerSheet, entry",
   "VoicesSheet",
-  "WordMeaningSheet",
   "YoursScreen",
   "android:DownloadsScreen",
   "android:EarPage",
@@ -1130,8 +1460,12 @@
   "android:SignInSheet",
   "android:StudioPanel",
   "android:VoicesStepSheet",
-  "dialog consentSheet in plays-ui.js",
-  "dialog draw in ear-ui.js, 3",
-  "dialog renderParts in own-ui.js, 4"
+  "android:ClassPageScreen",
+  "android:CastingBoardScreen",
+  "android:PlayCollectionScreen",
+  "android:PlayFiltersSheet",
+  "android:SeatCardsSheet",
+  "android:ReadRoomScreen",
+  "android:RadioPanel"
  ]
 }

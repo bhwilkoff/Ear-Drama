@@ -24,6 +24,9 @@ struct FiltersControl: View {
         }
         .modifier(ControlStyle())
         .accessibilityIdentifier("search-filters")
+        #if DEBUG && SHOTS && (os(iOS) || os(macOS))
+        .shotsHook("PanelPresentation") { open = true }
+        #endif
         .modifier(PanelPresentation(open: $open) {
             FilterList(filters: $filters, genres: genres, decades: decades, networks: networks, counts: counts,
                        scriptOffered: scriptOffered)

@@ -17,6 +17,7 @@ android {
     buildTypes {
         debug {}
         release {}
+        create("shots") {} // the app's screen capture build type needs its twin here
     }
 
     compileOptions {

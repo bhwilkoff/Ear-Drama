@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The capture build has no launcher shortcuts: main's name the released app's package. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android"/>

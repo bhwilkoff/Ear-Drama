@@ -108,6 +108,12 @@ private struct OwnPartsPage: View {
             .modifier(OwnTitles(title: model.rec.title, sub: OwnText.partsAndLines(model.partCount, model.lines.count)))
             .toolbar { toolbar }
             .sheet(item: $small) { which in smallSheet(which) }
+            #if DEBUG && SHOTS && (os(iOS) || os(macOS))
+            .shotsHook("OwnPartPanel") { if let part = model.parts.first { small = .part(part.name) } }
+            #endif
+            #if DEBUG && SHOTS && (os(iOS) || os(macOS))
+            .shotsHook("OwnNameForm") { small = .newPart }
+            #endif
             .onAppear {
                 model.undoManager = undoManager
                 #if DEBUG

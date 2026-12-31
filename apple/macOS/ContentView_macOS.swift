@@ -196,6 +196,9 @@ struct TransportBar_macOS: View {
                         .accessibilityLabel("More")
                         .accessibilityIdentifier("transport-more")
                         .popover(isPresented: $peopleOpen, arrowEdge: .top) { peoplePopover(item.episode) }
+                        #if DEBUG && SHOTS
+                        .shotsHook("NowPlayingPeople") { peopleOpen = true }
+                        #endif
                     } else {
                         PlayerQueueButton(episodeID: item.episode.id)
                             .labelStyle(.iconOnly)
@@ -214,6 +217,9 @@ struct TransportBar_macOS: View {
                         .help("On the air, and that night on the radio")
                         .accessibilityLabel("On the air")
                         .popover(isPresented: $peopleOpen, arrowEdge: .top) { peoplePopover(item.episode) }
+                        #if DEBUG && SHOTS
+                        .shotsHook("NowPlayingPeople") { peopleOpen = true }
+                        #endif
                     }
                 }
                 if !compact, let item = player.item, let url = item.episode.transcriptURL {

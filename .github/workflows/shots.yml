@@ -19,9 +19,11 @@ permissions:
 env:
   NATIVE_PICTURES: simulator
 
+# An Android change starts this too now, so a newer push waits for a run that is taking pictures instead of cancelling it
+# (and losing what it had not published). A pull request's check is still replaced.
 concurrency:
   group: shots-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   shots:

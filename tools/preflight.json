@@ -79,7 +79,7 @@
       ],
       "heavy": true,
       "minutes": 30,
-      "run": "cd android && ./gradlew :app:compileDebugKotlin :app:compileDebugUnitTestKotlin --no-daemon --max-workers=3 --quiet"
+      "run": "cd android && ./gradlew :app:compileDebugKotlin :app:compileDebugUnitTestKotlin :app:compileShotsKotlin --no-daemon --max-workers=3 --quiet"
     },
     {
       "name": "Android tests",
