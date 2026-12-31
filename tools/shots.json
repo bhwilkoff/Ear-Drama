@@ -42,6 +42,16 @@
     "APP_STARTED_COUNT": "3",
     "APP_WINDOW": "1200x850"
    }
+  },
+  "android": {
+   "id": "app.eardrama.shots",
+   "extras": {
+    "appname_mute": true,
+    "appname_skip_onboard": true
+   },
+   "never_built": [
+    "eardrama-api.benwilkoff.workers.dev"
+   ]
   }
  },
  "fixture": {
@@ -557,7 +567,13 @@
      "APP_START_TAB": "home"
     }
    },
-   "expect": "Start a show|Most heard voices"
+   "expect": "Start a show|Most heard voices",
+   "android": {
+    "door": {
+     "appname_start_tab": "home"
+    },
+    "expect": "Most heard voices|Start a show"
+   }
   },
   "SearchScreen": {
    "apple": {
@@ -565,7 +581,13 @@
      "APP_START_TAB": "search"
     }
    },
-   "expect": "Search"
+   "expect": "Search",
+   "android": {
+    "door": {
+     "appname_start_tab": "search"
+    },
+    "expect": "Titles, people, spoken words"
+   }
   },
   "RecordScreen": {
    "apple": {
@@ -573,7 +595,13 @@
      "APP_START_TAB": "record"
     }
    },
-   "expect": "Join With a Code"
+   "expect": "Join With a Code",
+   "android": {
+    "door": {
+     "appname_start_tab": "record"
+    },
+    "expect": "Join with a code|Make a class"
+   }
   },
   "LibraryScreen": {
    "apple": {
@@ -581,7 +609,13 @@
      "APP_START_TAB": "library"
     }
    },
-   "expect": "Library"
+   "expect": "Library",
+   "android": {
+    "door": {
+     "appname_start_tab": "library"
+    },
+    "expect": "Shows you follow|Nothing played yet|About Ear Drama"
+   }
   },
   "RadioScreen": {
    "apple": {
@@ -589,7 +623,13 @@
      "APP_START_TAB": "stations"
     }
    },
-   "expect": "Stations"
+   "expect": "Stations",
+   "android": {
+    "door": {
+     "appname_start_tab": "stations"
+    },
+    "expect": "Show schedule|Listen live|No evening is published|Listening live"
+   }
   },
   "SurpriseScreen": {
    "apple": {
@@ -597,7 +637,13 @@
      "APP_START_TAB": "surprise"
     }
    },
-   "expect": "Shuffle|Surprise"
+   "expect": "Shuffle|Surprise",
+   "android": {
+    "door": {
+     "appname_start_tab": "surprise"
+    },
+    "expect": "Shuffle"
+   }
   },
   "AccountScreen": {
    "apple": {
@@ -614,7 +660,14 @@
      "APP_START_ITEM": "suspense"
     }
    },
-   "expect": "Suspense"
+   "expect": "Suspense",
+   "android": {
+    "door": {
+     "appname_start_tab": "home",
+     "appname_start_item": "suspense"
+    },
+    "expect": "Broadcast history|All episodes"
+   }
   },
   "EpisodeScreen": {
    "apple": {
@@ -623,7 +676,14 @@
      "APP_START_ITEM": "suspense|1949-06-09"
     }
    },
-   "expect": "Lunch Kit"
+   "expect": "Lunch Kit",
+   "android": {
+    "door": {
+     "appname_start_tab": "home",
+     "appname_start_item": "suspense|1949-06-09"
+    },
+    "expect": "Open show|Read the script"
+   }
   },
   "PersonScreen": {
    "apple": {
@@ -932,6 +992,14 @@
     "gallery": true
    },
    "expect": "Lunch Kit|Transcript|SUSPENSE"
+  },
+  "ReadPairScreen": {
+   "android": {
+    "door": {
+     "appname_start_read_pair": true
+    },
+    "expect": "Add a screen"
+   }
   }
  },
  "cannot": {
@@ -1002,7 +1070,6 @@
   "ReadAlongPanel",
   "ReadAlongPanel_tvOS",
   "ReadPairHost",
-  "ReadPairScreen",
   "ReadPairView",
   "ReadRoomScreen",
   "ReadScreenHost",
@@ -1050,10 +1117,7 @@
   "android:DownloadsScreen",
   "android:EarPage",
   "android:EarScreen",
-  "android:EpisodeScreen",
   "android:JoinSheet",
-  "android:LibraryScreen",
-  "android:ListenScreen",
   "android:OwnPartsPage",
   "android:OwnPartsScreen",
   "android:PartsScreen",
@@ -1062,14 +1126,9 @@
   "android:PlayScenesScreen",
   "android:PlayerQueuePane",
   "android:ProductionScreen",
-  "android:RadioScreen",
   "android:ReaderScreen",
-  "android:RecordScreen",
-  "android:SearchScreen",
-  "android:SeriesScreen",
   "android:SignInSheet",
   "android:StudioPanel",
-  "android:SurpriseScreen",
   "android:VoicesStepSheet",
   "dialog consentSheet in plays-ui.js",
   "dialog draw in ear-ui.js, 3",
