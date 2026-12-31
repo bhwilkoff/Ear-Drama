@@ -579,7 +579,7 @@
     "door": {
      "appname_start_tab": "home"
     },
-    "expect": "Most heard voices|Start a show"
+    "expect": "On the air|Most heard voices|Start a show"
    }
   },
   "SearchScreen": {
@@ -679,7 +679,7 @@
      "appname_start_tab": "home",
      "appname_start_item": "suspense"
     },
-    "expect": "Broadcast history|All episodes"
+    "expect": "Broadcast history|All episodes|[0-9,]+ episodes"
    }
   },
   "EpisodeScreen": {
@@ -695,7 +695,7 @@
      "appname_start_tab": "home",
      "appname_start_item": "suspense|1949-06-09"
     },
-    "expect": "Open show|Read the script"
+    "expect": "Open show|Read the script|SUSPENSE[\\s\\S]*June 9, 1949"
    }
   },
   "PersonScreen": {
