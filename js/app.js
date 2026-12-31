@@ -3067,16 +3067,19 @@
     return null;
   }
 
-  /** One published evening and its first surviving slot the catalog serves. */
+  /** A published evening and its first surviving slot the catalog serves: a few draws, so the pick can be played (§4.13). */
   async function randomEvening() {
     const file = await API.tonightFile();
     const days = file ? Object.values(file.days || {}) : [];
     if (!days.length) return null;
-    const day = pickOf(days);
-    for (const s of day.slots) {
-      if (!s.episode) continue;
-      const d = await API.episodeDetail(s.episode.id).catch(() => null);
-      if (d && d.recordings.length) return { day, first: cardOf(d, s.episode.series) };
+    let day = null;
+    for (let tries = 0; tries < 6; tries++) {
+      day = pickOf(days);
+      for (const s of day.slots) {
+        if (!s.episode) continue;
+        const d = await API.episodeDetail(s.episode.id).catch(() => null);
+        if (d && d.recordings.length) return { day, first: cardOf(d, s.episode.series) };
+      }
     }
     return { day, first: null };
   }
@@ -3114,12 +3117,15 @@
       }
       if (scripts.length) {
         const script = pickOf(scripts);
-        picks.append(pickBox('A play', headBoard({ series: playArt(script),
+        // A TV cannot record, and tv.js marks the page a TV only after a deep link has started to draw.
+        const play = pickBox('A play', headBoard({ series: playArt(script),
           name: script.title, href: `?play=${encodeURIComponent(script.id)}`,
           facts: [PlaysCore.authorLine(script),
             plural(PlaysCore.partCountOf(script), 'part', 'parts')],
           first: null, last: null }),
-          el('div', { class: 'actions ear-drama-only' }, PlaysUI.startButton(script, playsHelpers))));
+          el('div', { class: 'actions' }, PlaysUI.startButton(script, playsHelpers)));
+        play.classList.add('ear-drama-only');
+        picks.append(play);
       }
       if (!picks.children.length) { body.append(stateBox('empty', { text: 'Nothing to pick from yet.' })); return; }
       body.append(picks);
