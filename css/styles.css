@@ -579,7 +579,8 @@ a.g-field-cell:hover { background: var(--color-surface-alt); }
 .g-kicker-link { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .g-kicker-link:hover { text-decoration-thickness: 2px; }
 .g-head-link { text-decoration: none; }
-.g-head-link .g-head-name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+/* The box clips at its last line, so it keeps room under it for that line's own rule. */
+.g-head-link .g-head-name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; padding-bottom: 5px; }
 .g-head-link:hover .g-head-name { text-decoration-thickness: 2px; }
 .g-head-link:hover { filter: brightness(1.06); }
 /* An item page's head (WEB-DESIGN 6.4g): Home's hero geometry. The window spans the board's top on a phone
@@ -915,7 +916,7 @@ button.rx-ctl { border-radius: 10px; cursor: pointer; }
   border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-background); }
 .filter-check:has(input:checked) { border-color: var(--color-text); background: var(--color-surface-alt); }
 .filter-check input { width: 20px; height: 20px; margin: 0; accent-color: var(--color-secondary); }
-@media (min-width: 768px) { .filters { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 768px) { .filters { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
 /* ---- Surprise (WEB-DESIGN §4.13): three picks, each one tap from playing ---- */
 .picks { display: grid; gap: var(--space-3); }
@@ -1375,6 +1376,7 @@ li.pl-lx.sel .pl-mine { margin-left: 0; }
 .site-home:hover { text-decoration: underline; }
 .site-page #main-content { flex: 1; min-height: 0; overflow-y: auto; }
 .prose, .site-page .site-footer { max-width: 42rem; }
+.site-page > .prose { width: 100%; }
 .prose > .view-heading { margin-bottom: var(--space-4); }
 .prose > .section-header { margin: var(--space-6) 0 var(--space-2); }
 .prose > p, .prose > ol, .prose > ul { margin-bottom: var(--space-3); }

@@ -3067,16 +3067,20 @@
     return null;
   }
 
-  /** One published evening and its first surviving slot the catalog serves. */
+  /** A published evening and its first surviving slot the catalog serves: drawn until one has something to play (§4.13). */
   async function randomEvening() {
     const file = await API.tonightFile();
     const days = file ? Object.values(file.days || {}) : [];
     if (!days.length) return null;
-    const day = pickOf(days);
-    for (const s of day.slots) {
-      if (!s.episode) continue;
-      const d = await API.episodeDetail(s.episode.id).catch(() => null);
-      if (d && d.recordings.length) return { day, first: cardOf(d, s.episode.series) };
+    let day = null;
+    const left = [...days];
+    while (left.length) {
+      day = left.splice(Math.floor(Math.random() * left.length), 1)[0];
+      for (const s of day.slots) {
+        if (!s.episode) continue;
+        const d = await API.episodeDetail(s.episode.id).catch(() => null);
+        if (d && d.recordings.length) return { day, first: cardOf(d, s.episode.series) };
+      }
     }
     return { day, first: null };
   }

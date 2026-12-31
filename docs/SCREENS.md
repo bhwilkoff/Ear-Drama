@@ -26,7 +26,7 @@ Order on a phone: Join With a Code and Make a Class beside the title, then Yours
 
 ## Join
 
-Files: apple/Shared/JoinSheet.swift, android/app/src/main/java/com/example/appname/ui/screens/JoinScreens.kt, js/read-ui.js
+Files: apple/Shared/JoinSheet.swift, android/app/src/main/java/com/example/appname/ui/screens/JoinScreens.kt, js/read-ui.js, tv.css
 From: Record > Join With a Code
 For: turn a code someone gave you into the reading or the class parts it opens
 
@@ -57,7 +57,7 @@ For: correct the words of one line
 
 ## Reader
 
-Files: apple/Shared/ScriptReader.swift, apple/Shared/ReaderMarks.swift, apple/Shared/ReadRoomReader.swift, android/app/src/main/java/com/example/appname/ui/screens/ReaderScreen.kt, js/read-ui.js
+Files: apple/Shared/ScriptReader.swift, apple/Shared/ReaderMarks.swift, apple/Shared/ReadRoomReader.swift, android/app/src/main/java/com/example/appname/ui/screens/ReaderScreen.kt, js/read-ui.js, css/styles.css, tv.css
 From: Record > Read
 For: read a play, alone or aloud with a part
 
@@ -151,3 +151,102 @@ For: find an answer about the app, or how to reach a person
 | The answers, plain text to read with nothing to tap, under a heading for where it works, listening, recording, and your account | someone with a question others have had | find out whether it runs on their TV | many visits | |
 | The links to Security, Take-down requests, and For schools | someone with one of those three needs | have a recording they own come off the site | rarely | |
 | The links to eardrama.org and Google Play | someone who came here first | start using it on another device | rarely | |
+
+## Listening home
+
+Files: index.html, js/app.js, css/styles.css, tv.css
+Views: view listen
+From: open
+For: put on an old radio show
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| On the air, and Listen live | someone who wants company | hear whatever is playing now | most visits | |
+| Start a show | someone choosing for the evening | find a series to follow | most visits | |
+| Surprise | someone who cannot decide | be handed something | some visits | |
+
+## Show
+
+Files: index.html, js/app.js, css/styles.css, tv.css
+Views: view show
+From: Search > an item
+For: choose an episode of one series
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| Play | someone new to it | start hearing it | most visits | |
+| The seasons, and the episodes | someone after one night of it | find that broadcast | many visits | |
+| Follow | someone who liked it | get back to it later | some visits | |
+
+## Episode
+
+Files: index.html, js/app.js, css/styles.css, tv.css
+Views: view episode
+From: Search > an item > an item
+For: hear one broadcast
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| Play | someone who chose it | hear it | most visits | |
+| Automatic transcript | someone who missed a line | read what was said | some visits | |
+| Cast and credits | someone who knows that voice | find out who it was | some visits | |
+
+## Find a show
+
+Files: index.html, js/app.js, css/styles.css, tv.css
+Views: view search
+From: Search
+For: find a show, a person, or words they remember
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| The field | someone with a name in mind | find it | most visits | |
+| Most downloaded first | someone with nothing in mind | see what others listen to | many visits | |
+| Genre, Decade, Network, Sort | someone after a kind of show | see only those | some visits | |
+| By decade and genre | someone curious about the years | see when each kind was on the air | some visits | |
+
+## Surprise
+
+Files: index.html, js/app.js, css/styles.css, tv.css
+Views: view surprise
+From: Surprise
+For: be handed something to hear or perform
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| The picks | someone who cannot decide | get one thing of each kind | most visits | |
+| Shuffle | someone the picks said nothing to | get others | many visits | |
+
+## Class signed out
+
+Files: js/class-ui.js, js/app.js, css/styles.css, tv.css
+Views: view class
+From: open
+For: get to a class they run
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| Sign in | a teacher on a new computer | get back to their class | most visits | |
+
+## Back from Apple
+
+Files: auth/apple/index.html, css/styles.css
+Views: page auth/apple
+From: open
+For: return to the Android app after signing in
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| Open Ear Drama | someone the browser kept | get back to where they were | rarely | |
+
+## Cast receiver
+
+Files: cast/index.html
+Views: page cast
+From: open
+For: play a show on the television or speaker a phone sent it to
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| The show | someone who sent it from their phone | hear it in the room | most visits | |
+| The credit | someone waiting for it to start | know it was received | most visits | |
