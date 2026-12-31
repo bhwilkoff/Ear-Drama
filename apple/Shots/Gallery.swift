@@ -44,7 +44,7 @@ struct Gallery: ViewModifier {
         case "PartsScreen": push(.record, Route.parts)
         case "PartScreen":
             guard let drama = await made() else { unknown = name; return }
-            push(.record, PlayRoute.recording(drama.0.id, PartID.role("EBEN"), nil))
+            push(.record, PlayRoute.recording(production: drama.0.id, part: .role("EBEN"), line: nil))
         case "PlayerQueuePane":
             guard let detail = await catalog.episodeDetail(Self.episode) else { unknown = name; return }
             PlayEpisodeAction(catalog: catalog, player: player, store: store)(detail.episode.id)
