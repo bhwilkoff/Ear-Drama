@@ -935,12 +935,12 @@
   }
  },
  "cannot": {
-  "apple:SafariView": "It shows another site inside the system's browser."
+  "apple:SafariView": "It shows another site inside the system's browser.",
+  "apple:ActivitySheet": "It is the system share sheet, which shows the device's own contacts, so it is never photographed."
  },
  "owed": [
   "AccountScreen_tvOS",
   "AccountSheet",
-  "ActivitySheet",
   "AppRoot",
   "BetterVoicesLink",
   "CastingBoardScreen",
