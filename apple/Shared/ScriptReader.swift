@@ -933,6 +933,9 @@ private struct ReaderScreen: View {
         }
         .background(Color.brandBackground)
         .sheet(item: Bindable(model).meaning) { WordMeaningSheet(word: $0, dismiss: { model.meaning = nil }) }
+        #if DEBUG && SHOTS && (os(iOS) || os(macOS))
+        .shotsHook("WordMeaningSheet") { model.meaning = CraftWords.bundled?.words?.first }
+        #endif
         .navigationTitle(model.script.title)
         .modifier(ReaderSubtitle(text: model.placeLine))
         #if os(iOS)
@@ -1426,6 +1429,16 @@ private struct ReaderSpread: View {
             .contentShape(Rectangle())
             .onTapGesture(coordinateSpace: .local) { model.tap(at: $0) }
             .modifier(MarkSelecting(model: model, spread: spread))
+            #if DEBUG && SHOTS && (os(iOS) || os(macOS))
+            .shotsHook("MarkPopover") { 
+                guard model.spread == spread, let line = model.script.lines.first(where: { $0.kind == .speech }) else { return }
+                let marks = MarksCore.fromSelection(model.script, [MarkPiece(line: line.id, start: 0, end: 12)], .highlight,
+                                                    MarkExtra(hue: MarkHue.all.first))
+                guard let mark = marks.first else { return }
+                model.marks = marks
+                model.markTarget = MarkTarget(id: mark.id, spread: spread, rect: CGRect(x: 120, y: 160, width: 90, height: 22))
+             }
+            #endif
             .popover(item: Binding(get: { model.markTarget.flatMap { $0.spread == spread ? $0 : nil } }, set: { model.markTarget = $0 }),
                      attachmentAnchor: .rect(.rect(model.markTarget?.rect ?? .zero)), arrowEdge: .top) { target in
                 MarkPopover(model: model, target: target)

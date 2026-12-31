@@ -13,6 +13,12 @@ struct Gallery: ViewModifier {
     @State private var production: (Production, PlayScript)?
     @State private var unknown: String?
     @State private var transcript: EpisodeRow?
+    @State private var room: RoomReaderModel?
+    @State private var reader: ReaderModel?
+    @State private var soundPack: SoundPackStore?
+    #if os(macOS)
+    @Environment(\.openWindow) private var openWindow
+    #endif
     private static let name = ProcessInfo.processInfo.environment["APP_SHOW"]
 
     func body(content: Content) -> some View {
@@ -57,6 +63,60 @@ struct Gallery: ViewModifier {
              "TranscriptSheet_iOS":
             if name == "TranscriptSheet_iOS" { transcript = await catalog.episodeDetail(Self.episode)?.episode }
             sheet = Sheet(name: name)
+        case "ClassPageScreen": push(.record, Route.classPage("C1"))
+        case "SchoolApprovalRows": push(.record, Route.classPage("C2"))
+        case "CastingBoardScreen": push(.record, Route.classCasting("C1", "P1"))
+        case "InviteScreen": push(.record, Route.invitation(ShotsServer.inviteToken))
+        case "FinishedDramaScreen": push(.record, Route.drama("d0"))
+        case "ReadScreenHost": push(.record, Route.readScreen(ShotsServer.roomCode))
+        case "ReadPairHost": push(.record, Route.readPair)
+        case "PlayCollectionScreen":
+            await plays.load()
+            guard let first = (plays.collections?.editor.first ?? plays.collections?.data.first)?.id else { unknown = name; return }
+            push(.record, PlayRoute.collection(first))
+        case "PlayFiltersSheet":
+            await plays.load()
+            sheet = Sheet(name: name)
+        case "RoomPartsSheet", "RoomPeopleSheet", "RoomScreenSheet", "ReadTakesSheet", "RoomSoundSearch":
+            guard let script = try? await plays.script(id: "gut-47826") else { unknown = name; return }
+            let session = ReadSession.system()
+            do { try await session.join(code: ShotsServer.roomCode, [:]) } catch { unknown = name; return }
+            room = RoomReaderModel(session: session, script: script, store: plays.store, publishing: WorkerPlays(api: .shared))
+            if name == "RoomSoundSearch" {
+                soundPack = SoundPackStore()
+                await soundPack?.load()
+            }
+            sheet = Sheet(name: name)
+        case "SeatCardsSheet", "SecondProductionSheet": sheet = Sheet(name: name)
+        case "MarkComposeSheet":
+            guard let script = try? await plays.script(id: "gut-47826") else { unknown = name; return }
+            reader = ReaderModel(script: script, startLine: nil)
+            sheet = Sheet(name: name)
+        case "CueRecord":
+            soundPack = SoundPackStore()
+            await soundPack?.load()
+            sheet = Sheet(name: name)
+        #if os(macOS)
+        case "ProductionWindow_macOS":
+            guard let drama = await made() else { unknown = name; return }
+            openWindow(id: ProductionWindow_macOS.id, value: drama.0.id)
+        case "ReaderWindow_macOS": openWindow(id: ReaderWindow_macOS.id, value: ReaderWindow_macOS.value("gut-47826"))
+        case "StudioWindow_macOS":
+            guard let drama = await made() else { unknown = name; return }
+            openWindow(id: StudioWindow_macOS.id,
+                       value: StudioWindowValue(target: StudioTarget(production: drama.0.id, part: "role:EBEN"), line: nil))
+        case "TranscriptWindow_macOS":
+            guard let episode = await catalog.episodeDetail(Self.episode)?.episode, let url = episode.transcriptURL else { unknown = name; return }
+            openWindow(id: TranscriptRef.windowID, value: TranscriptRef(title: episode.displayTitle, url: url, episodeID: episode.id))
+        case "ReadScreenWindow_macOS": openWindow(id: ReadScreenWindow_macOS.id, value: ShotsServer.roomCode)
+        case "RadioWindow_macOS", "RadioFullScreen_macOS":
+            guard let detail = await catalog.episodeDetail(Self.episode) else { unknown = name; return }
+            PlayEpisodeAction(catalog: catalog, player: player, store: store)(detail.episode.id)
+            openWindow(id: RadioWindowID.id)
+        #endif
+        // Opened by a launch door, then finished by the screen's own `shotsHook`.
+        case "WordMeaningSheet", "MarkPopover", "OwnPartPanel", "OwnNameForm", "EarLinePanel", "PanelPresentation",
+             "NowPlayingPeople": break
         default: unknown = name
         }
     }
@@ -92,6 +152,29 @@ struct Gallery: ViewModifier {
         case "TranscriptSheet_iOS":
             if let transcript, let url = transcript.transcriptURL { TranscriptSheet_iOS(url: url, episodeID: transcript.id) }
         #endif
+        case "PlayFiltersSheet":
+            PlayFiltersSheet(rows: plays.rows, facets: FindCore.facets(plays.facets), state: .constant(FindCore.State()))
+        case "RoomPartsSheet":
+            if let room { RoomPartsSheet(room: room) }
+        case "RoomPeopleSheet":
+            if let room { RoomPeopleSheet(room: room) }
+        case "RoomScreenSheet":
+            if let room { RoomScreenSheet(room: room) }
+        case "ReadTakesSheet":
+            if let room { ReadTakesSheet(room: room) }
+        case "RoomSoundSearch":
+            if let soundPack { RoomSoundSearch(pack: soundPack, taken: []) { _ in } }
+        case "SeatCardsSheet":
+            SeatCardsSheet(page: SeatCardsPage(className: "Room 7 Radio", code: "ABCD2345", cards: [
+                SeatCard(id: "S1", label: "Sam Rivera", pin: "4821"), SeatCard(id: "S2", label: "Maya Chen", pin: "9057"),
+                SeatCard(id: "S3", label: "Noah Brooks", pin: "3316")])) { sheet = nil }
+        case "SecondProductionSheet": SecondProductionSheet()
+        case "MarkComposeSheet":
+            if let reader {
+                MarkComposeSheet(model: reader, compose: MarkCompose(kind: .note, words: "a tender attachment", text: "Say this slowly."))
+            }
+        case "CueRecord":
+            if let cue = soundPack?.cues.first { shotsCueRecord(cue) }
         default: Text("NO SUCH SCREEN: \(name)")
         }
     }
@@ -104,7 +187,23 @@ struct Gallery: ViewModifier {
     }
 }
 
+/// A screen that only its owner can open (its state is private): the capture build presses it here, once it is drawn.
+private struct ShotsHook: ViewModifier {
+    let name: String
+    let act: () -> Void
+
+    func body(content: Content) -> some View {
+        content.task {
+            guard ProcessInfo.processInfo.environment["APP_SHOW"] == name else { return }
+            try? await Task.sleep(for: .seconds(2.5))
+            act()
+        }
+    }
+}
+
 extension View {
+    func shotsHook(_ name: String, _ act: @escaping () -> Void) -> some View { modifier(ShotsHook(name: name, act: act)) }
+
     func shotsGallery() -> some View { modifier(Gallery()) }
 
     /// A sheet on the Mac takes its size from what is in it.

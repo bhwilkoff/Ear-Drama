@@ -272,7 +272,9 @@
       // Scrolling, so a direction further down can be brought into view.
       localStorage.setItem('ed.reader.prefs', JSON.stringify({ layout: 'scroll' }));
       await reader(); await press('Contents');
-      const terms = $$('dialog[open] .rd-word summary').map((s) => s.textContent.trim().toLowerCase()); $$('dialog[open]').forEach((d) => d.close());
+      // The words are read from the script after the sheet is built: wait for them, or any word would do.
+      await wait('.rd-word summary', 'the words of this script');
+      const terms = $$('.rd-word summary').map((s) => s.textContent.trim().toLowerCase()); $$('dialog[open]').forEach((d) => d.close());
       if (!await select(new RegExp(`\\b(${terms.join('|')})\\b`), '.rd-line')) throw new Error(`no line of the page says ${terms}`);
       await press('Meaning', '.mk-bar'); await wait('dialog[open] .rd-meaning');
     },

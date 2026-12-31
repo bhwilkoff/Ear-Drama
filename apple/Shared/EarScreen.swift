@@ -142,6 +142,9 @@ private struct EarPage: View {
         }
         .background(Color.brandBackground)
         .modifier(OwnTitles(title: model.title, sub: OwnText.castLine(model.count.cast, model.count.lines)))
+        #if DEBUG && SHOTS && (os(iOS) || os(macOS))
+        .shotsHook("EarLinePanel") { openLine = model.rows.first?.k }
+        #endif
         .toolbar { toolbar }
         #if os(iOS)
         .toolbar(wide ? .automatic : .hidden, for: .tabBar)

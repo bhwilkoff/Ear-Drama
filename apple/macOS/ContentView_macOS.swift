@@ -112,6 +112,13 @@ struct TransportBar_macOS: View {
     }
 
     var body: some View {
+        bar
+            #if DEBUG && SHOTS
+            .shotsHook("NowPlayingPeople") { peopleOpen = true }
+            #endif
+    }
+
+    private var bar: some View {
         VStack(spacing: Spacing.s2) {
             Divider()
             HStack(spacing: compact ? Spacing.s4 : Spacing.s6) {

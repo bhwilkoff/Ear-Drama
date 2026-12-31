@@ -38,6 +38,9 @@ struct RadioWindow_macOS: View {
         .frame(minWidth: 240, minHeight: 240)
         .navigationTitle(title)
         .background(RadioWindowHooks(aspect: aspect, onFullScreen: { fullScreen = $0 }))
+        #if DEBUG && SHOTS
+        .shotsHook("RadioFullScreen_macOS") { fullScreen = true }
+        #endif
     }
 
     private var radioID: String? {
