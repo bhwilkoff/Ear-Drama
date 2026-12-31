@@ -957,7 +957,7 @@ const ReadUI = (() => {
       const hue = C.partHue(script, part) || 'none';
       return h.el('div', { class: `rs-line ${cls}` },
         line.kind === 'speech' ? h.el('p', { class: 'rs-who', dataset: { hue } }, C.partTitle(part)) : null,
-        h.el('p', { class: 'rs-words' }, C.spokenText(line) || line.source || ''));
+        h.el('p', { class: 'rs-words' }, C.printed(C.spokenText(line) || line.source)));
     };
     function paint() {
       if (my !== token) return;

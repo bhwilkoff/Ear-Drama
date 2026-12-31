@@ -369,6 +369,8 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   part cards stand. *Why:* the plain List's rows began 20 pt in and ran to
   the divider, so the Personal Voice switch and the sign-in buttons
   touched it (`before/19-production.png`): the owner's "left column".
+  The Mac's cast column keeps the same 16 pt (its plain List's rows began
+  5 pt in, 2026-12-31).
 - **§3.6h A card is whole: clear rows and filled rows are never one Section**
   (B15b, 2026-11-24; every width, iPhone, iPad and Duo). An inset-grouped
   Section rounds its own first and last rows, so a filled row under clear
@@ -385,7 +387,15 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   on a scroll down (`tabBarMinimizeBehavior(.onScrollDown)`, iOS 26.1), the
   mini player joining it in one row (§5.2). *Why:* Browse's pinned title,
   scope and chips with the mini player and the tab bar left no tiles at all
-  on an iPhone 12 in landscape.
+  on an iPhone 12 in landscape. **A page of work, and the screen a room reads
+  from, have no tab bar on a phone** (picture audit, 2026-12-31): casting by
+  ear (§4.22), Your Script's parts (`OwnPartsScreen`), and the shared screen
+  (`ReadScreenHost`) hide it at compact width and in a short window, because
+  words that do not scroll away stood under it. The shared screen also drops
+  its 24 pt above and below to 8 pt there, and its address is never cut.
+  **Now Playing in a short window is two columns**: the picture, then the
+  title, the scrubber, the transport, and the options beside it, so Play is on
+  the first screen (R11a); the picture on top had shrunk to a dot.
 - **§3.6f Seeing it.** The open Duo refuses XCUITest until a person
   confirms UI Automation on it, and XCUITest frames come from the dark
   outer display, so frames are taken with `devicectl device capture
@@ -552,7 +562,11 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   **The primary action is on a phone's first screen, above the tab bar** (audit F5, 2026-12-26): under 560 pt the window is at
   most the screen's height less 580 pt (never under 150 pt; 70 pt less while the mini player stands), keeping its shape and
   centered (`ItemLead.headCap`). *Replaced:* the window as tall as the picture's own cap, which on an iPhone 12 put Play,
-  Follow and Record This under the tab bar. Today's Scene draws its row of buttons above the opening for the same reason
+  Follow and Record This under the tab bar. **A phone on its side** (a window under 500 pt tall; picture audit, 2026-12-31) keeps the
+  window beside the words, a wide picture too, and caps it at the screen's height less 232 pt (never under 120 pt;
+  `ItemLead.shortReserve`), with 12 pt around the words and a 24 pt strip; Home's hero, whose buttons are in the board, at the
+  screen's height less 214 pt (`ItemLead.shortHero`), clear of the mini player. *Why:* the 320 pt window put Play and Listen
+  Live under the tab bar on every phone held sideways. Today's Scene draws its row of buttons above the opening for the same reason
   (§4.1).
 - **§4.3 A series page** carries Follow / Following as the toolbar's
   primary action (the web's verb and words; a plus, then a checkmark once
@@ -942,6 +956,8 @@ device. Audit frames: `build/qa/duo-audit/` (local).
   - The line is addressable by id (an `id` per line view, `ScrollViewReader`)
     and each printed run keeps its offset into `lineText`, for marks (S5),
     the read-along's `follow(line)`, and the studio dock (S3).
+    A run of spaces where a transcriber wrapped a line is drawn as one space, and
+    the words after it keep their offsets (picture audit, 2026-12-31).
   - **Distance and radio cues** (PLAYS-DESIGN §2.7): the `mic` SF Symbol, muted, before the
     parenthesis, on both the Core Text page (drawn over two figure spaces, so no word or mark offset
     moves) and Scroll. The studio's act (§2.9 rule 6a) is body strong in ink in the status row.

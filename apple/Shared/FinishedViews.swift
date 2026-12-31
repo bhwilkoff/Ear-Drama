@@ -308,6 +308,7 @@ struct FinishedDramaScreen: View {
             #endif
             .modifier(ReadableColumn())
         }
+        .modifier(PageBackdrop())
     }
 
     @ViewBuilder private func bill(_ play: FinishedPlay, script: PlayScript?) -> some View {

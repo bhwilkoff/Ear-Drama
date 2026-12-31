@@ -72,6 +72,7 @@ struct SurpriseScreen: View {
             .modifier(ReadableColumn())
             #endif
         }
+        .modifier(PageBackdrop())
         .navigationTitle("Surprise")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {

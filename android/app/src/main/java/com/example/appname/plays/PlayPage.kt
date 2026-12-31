@@ -98,6 +98,9 @@ object PlayPage {
     /** A run's words as drawn: a transcriber's wrap, kept as spaces so offsets hold, is one space on the page. */
     fun drawn(text: String): String = text.replace(Regex(" {2,}"), " ")
 
+    /** A printed line outside the reader (the shared screen, a cue in the studio): no italic marks, no transcriber's breaks. */
+    fun plain(text: String): String = text.replace("_", "").replace(Regex("\\s+"), " ").trim()
+
     private fun flatten(text: String): String = text.replace(Regex("\n\\s*")) { " ".repeat(it.value.length) }
 
     private val OPEN_BRACKET = Regex("^\\s*[\\[(]\\s*")

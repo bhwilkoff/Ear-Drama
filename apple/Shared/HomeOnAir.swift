@@ -142,7 +142,9 @@ struct OnAirHeroBoard: View {
         let genre = series?.genre
         let ink = Color.onBoard(genre)
         let episode = on.episode
-        let side = beside ? Self.window : max(width, 1)
+        // A phone on its side: Listen Live stands above the mini player and the tab bar (iOS-DESIGN §4.3g).
+        let low = beside && ItemLead.isShort(screenHeight)
+        let side = low ? min(Self.window, ItemLead.shortHero(screenHeight: screenHeight)) : beside ? Self.window : max(width, 1)
         let short: CGFloat? = beside ? nil : ItemLead.heroHeight(width: max(width, 1), screenHeight: screenHeight)
         let window = PushLink(value: Route.episode(episode.id)) {
             PictureWindow(art: series?.windowArt, name: episode.series, genre: genre, side: side, label: label, height: short)
@@ -178,7 +180,7 @@ struct OnAirHeroBoard: View {
             if beside {
                 HStack(alignment: .center, spacing: 0) {
                     window
-                    words.padding(Spacing.s6)
+                    words.padding(low ? Spacing.s3 : Spacing.s6)
                 }
             } else {
                 VStack(alignment: .leading, spacing: 0) {

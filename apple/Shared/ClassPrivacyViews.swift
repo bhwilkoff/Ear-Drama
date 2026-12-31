@@ -211,12 +211,20 @@ struct AgeQuestionSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Picker("Year", selection: $year) {
-                    Text("Year").tag(Int?.none)
-                    ForEach(years, id: \.self) { Text(verbatim: String($0)).tag(Int?.some($0)) }
+                // The question stands on the page: between Cancel and Continue a phone's bar cut it to "What year were you b...".
+                Section {
+                    Picker("Year", selection: $year) {
+                        Text("Year").tag(Int?.none)
+                        ForEach(years, id: \.self) { Text(verbatim: String($0)).tag(Int?.some($0)) }
+                    }
+                } header: {
+                    Text("What year were you born?")
+                        .font(TypeRamp.sectionHeader)
+                        .foregroundStyle(Color.brandText)
+                        .textCase(nil)
                 }
             }
-            .navigationTitle("What year were you born?")
+            .formStyle(.grouped)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif

@@ -145,6 +145,7 @@ struct ReadRoomScreen: View {
             }
             if let failure { Label(failure, systemImage: "exclamationmark.triangle").foregroundStyle(Color.semanticError) }
         }
+        .formStyle(.grouped)
     }
 
     private func join(seatKey: String? = nil, seatID: String? = nil, move: Bool = false) async {

@@ -52,6 +52,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.appname.BuildConfig
 import com.example.appname.navigation.LaunchDoors
+import com.example.appname.plays.PlayPage
 import com.example.appname.plays.PlayScript
 import com.example.appname.plays.ReadClass
 import com.example.appname.plays.ReadClassDetail
@@ -509,7 +510,7 @@ private fun ScreenLine(line: ScriptLine?, large: Boolean) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         if (line.kind == ScriptLine.Kind.Speech) Text(line.part.title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(
-            line.spokenText.ifEmpty { line.source.orEmpty() },
+            PlayPage.plain(line.spokenText.ifEmpty { line.source.orEmpty() }),
             style = if (large) MaterialTheme.typography.displaySmall else MaterialTheme.typography.bodyMedium,
             color = if (large) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

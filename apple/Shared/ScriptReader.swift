@@ -1195,7 +1195,7 @@ private struct ReaderScreen: View {
     }
 
     private var readerBar: some View {
-        HStack(spacing: Spacing.s3) {
+        HStack(spacing: Spacing.s2) {
             Menu {
                 Picker("I\u{2019}m Playing", selection: $model.part) {
                     Text("Nobody").tag(PartID?.none)
@@ -1204,8 +1204,11 @@ private struct ReaderScreen: View {
                     }
                 }
             } label: {
-                Label(model.part?.title ?? "I\u{2019}m Playing", systemImage: "theatermasks")
-                    .lineLimit(1)
+                // The words are the control's name, so the mask gives way to them on a phone.
+                ViewThatFits(in: .horizontal) {
+                    Label(model.part?.title ?? "I\u{2019}m Playing", systemImage: "theatermasks").lineLimit(1).fixedSize()
+                    Text(verbatim: model.part?.title ?? "I\u{2019}m Playing").lineLimit(1).minimumScaleFactor(0.8)
+                }
             }
             .accessibilityIdentifier("reader-part")
             Button { model.nextMine(1) } label: { Label("Next Line", systemImage: "arrow.down.to.line") }

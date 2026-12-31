@@ -143,6 +143,7 @@ struct InviteScreen: View {
             .padding(Spacing.s4)
             .modifier(ReadableColumn())
         }
+        .modifier(PageBackdrop())
     }
 
     @ViewBuilder private func card(_ part: OpenInvite.Part, _ inv: OpenInvite, _ script: PlayScript?) -> some View {

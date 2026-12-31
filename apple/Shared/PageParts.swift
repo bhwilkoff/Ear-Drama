@@ -467,7 +467,7 @@ struct WideSection<Rows: View>: View {
                     .accessibilityAddTraits(.isHeader)
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Spacing.s6, alignment: .top), count: count),
-                      alignment: .leading, spacing: 0) { rows() }
+                      alignment: .leading, spacing: 0) { rows().frame(maxWidth: .infinity, alignment: .leading) }
         }
     }
 }
@@ -744,6 +744,18 @@ extension View {
     /// The padding of a bar pinned above a page List (Browse's scope and chips): 16 pt on a phone, the page margin at
     /// regular width, so it lines up with the List under it (iOS-DESIGN §3.6a).
     func pageBarPadding() -> some View { modifier(WidthPadding(compact: Spacing.s4, regular: Spacing.s6)) }
+}
+
+/// The grouped backdrop of a page that scrolls without a List, behind the bars too: under `ReadableColumn` alone it
+/// stopped at the words and left the rest of the page white.
+struct PageBackdrop: ViewModifier {
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        content.background(Color(uiColor: .systemGroupedBackground))
+        #else
+        content
+        #endif
+    }
 }
 
 /// The page's column: at regular width the content keeps a readable measure and the head board

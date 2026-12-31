@@ -107,7 +107,7 @@ const PlaysUI = (() => {
         text.append(C.pieceKind(piece) === 'say' ? words : h.el('span', { class: 'line-aside' }, `(${words})`));
       });
     } else {
-      text.append(h.el('span', { class: 'line-aside' }, line.source || ''));
+      text.append(h.el('span', { class: 'line-aside' }, C.printed(line.source)));
     }
     box.append(text);
     return box;

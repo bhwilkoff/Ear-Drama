@@ -93,6 +93,7 @@ private struct OwnPartsPage: View {
     @AccessibilityFocusState private var focus: Int?
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.verticalSizeClass) private var height
     #endif
 
     private var wide: Bool {
@@ -107,6 +108,10 @@ private struct OwnPartsPage: View {
         page
             .modifier(OwnTitles(title: model.rec.title, sub: OwnText.partsAndLines(model.partCount, model.lines.count)))
             .toolbar { toolbar }
+            #if os(iOS)
+            // A page of work, as the studio is: on a phone the tab bar never stands over the script (iOS-DESIGN §3.6i).
+            .toolbar(wide && height != .compact ? .automatic : .hidden, for: .tabBar)
+            #endif
             .sheet(item: $small) { which in smallSheet(which) }
             #if DEBUG && SHOTS && (os(iOS) || os(macOS))
             .shotsHook("OwnPartPanel") { if let part = model.parts.first { small = .part(part.name) } }

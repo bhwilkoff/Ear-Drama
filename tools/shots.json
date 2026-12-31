@@ -1058,7 +1058,10 @@
   },
   "SecondProductionSheet": {
    "apple": {
-    "gallery": true
+    "gallery": true,
+    "door": {
+     "APP_SIGNED_OUT": "1"
+    }
    },
    "expect": "needs an account"
   },

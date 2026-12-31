@@ -318,6 +318,8 @@ struct ReaderOpener {
 struct SceneCard: View {
     let hit: FindCore.SceneHit
     var inPlay = false
+    /// In a grid the card is its column's width; on a rail it keeps its own.
+    var fills = false
     @Environment(AppStore.self) private var app
     @Environment(PlaysLibrary.self) private var plays
     @Environment(AccountStore.self) private var account
@@ -383,7 +385,7 @@ struct SceneCard: View {
                 Spacer(minLength: 0)
             }
             .padding(Spacing.s3)
-            .frame(width: Self.width, alignment: .topLeading)
+            .frame(minWidth: fills ? nil : Self.width, maxWidth: fills ? .infinity : Self.width, alignment: .topLeading)
             .frame(minHeight: inPlay ? 72 : 104, alignment: .topLeading)
             .background(Color.board(hit.row.hue), in: RoundedRectangle(cornerRadius: Radius.card))
             .contentShape(Rectangle())
@@ -434,14 +436,17 @@ struct PlayScenesScreen: View {
     let voices: Int
     @Environment(PlaysLibrary.self) private var plays
 
+    /// Two columns on every upright iPhone (375 pt less the margins and the gap is 165 each).
+    private static let column: CGFloat = 160
+
     private var title: String { "Scenes for \(["", "", "two", "three", "four"][min(4, max(0, voices))]) voices" }
 
     var body: some View {
         let all = FindCore.sceneRows(plays.rows, voices: voices)
         ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: SceneCard.width, maximum: SceneCard.width + 80), spacing: Spacing.s3, alignment: .top)],
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: Self.column), spacing: Spacing.s3, alignment: .top)],
                       alignment: .leading, spacing: Spacing.s3) {
-                ForEach(all) { SceneCard(hit: $0) }
+                ForEach(all) { SceneCard(hit: $0, fills: true) }
             }
             .padding(Spacing.s4)
             .overlay {
