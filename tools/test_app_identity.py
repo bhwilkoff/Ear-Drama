@@ -58,7 +58,8 @@ with tempfile.TemporaryDirectory() as tmp:
     check('<string name="app_name">Bird &amp; Log</string>' in read("android/app/src/main/res/values/strings.xml"),
           "Android app name, escaped for XML")
     yml = read("project.yml")
-    check("PRODUCT_BUNDLE_IDENTIFIER: org.someone.birdlog\n" in yml, "Apple bundle identifier")
+    # An app whose screens are photographed builds them under its id plus $(APP_ID_SUFFIX), empty otherwise.
+    check(any(f"PRODUCT_BUNDLE_IDENTIFIER: org.someone.birdlog{end}\n" in yml for end in ("", "$(APP_ID_SUFFIX)")), "Apple bundle identifier")
     check("PRODUCT_BUNDLE_IDENTIFIER: org.someone.birdlog.CoreTests" in yml, "Apple test bundle follows it")
     check("PRODUCT_BUNDLE_IDENTIFIER: org.someone.birdlog.watchkitapp" in yml, "Apple Watch bundle follows it")
     check("INFOPLIST_KEY_WKCompanionAppBundleIdentifier: org.someone.birdlog\n" in yml, "the watch names its phone app")
