@@ -1312,11 +1312,71 @@
     ]
    },
    "expect": "This line has a take"
+  },
+  "ListenScreen_tvOS": {
+   "tvos": {
+    "door": {
+     "APP_START_TAB": "home"
+    },
+    "expect": "Start a show|Most heard|On the air"
+   }
+  },
+  "SearchScreen_tvOS": {
+   "tvos": {
+    "door": {
+     "APP_START_TAB": "search"
+    },
+    "expect": "Search"
+   }
+  },
+  "LibraryScreen_tvOS": {
+   "tvos": {
+    "door": {
+     "APP_START_TAB": "library"
+    },
+    "expect": "Library|History|Favorites"
+   }
+  },
+  "SurpriseScreen_tvOS": {
+   "tvos": {
+    "door": {
+     "APP_START_TAB": "surprise"
+    },
+    "expect": "Shuffle|Surprise"
+   }
+  },
+  "SeriesScreen_tvOS": {
+   "tvos": {
+    "door": {
+     "APP_START_TAB": "home",
+     "APP_START_ITEM": "suspense"
+    },
+    "expect": "Suspense"
+   }
+  },
+  "EpisodeScreen_tvOS": {
+   "tvos": {
+    "door": {
+     "APP_START_TAB": "home",
+     "APP_START_ITEM": "suspense|1949-06-09"
+    },
+    "expect": "Lunch Kit"
+   }
+  },
+  "NowPlaying_tvOS": {
+   "tvos": {
+    "door": {
+     "APP_START_ITEM": "suspense|1949-06-09",
+     "APP_AUTOPLAY": "1"
+    },
+    "expect": "Lunch Kit"
+   }
   }
  },
  "cannot": {
   "apple:SafariView": "It shows another site inside the system's browser.",
-  "apple:ActivitySheet": "It is the system share sheet, which shows the device's own contacts, so it is never photographed."
+  "apple:ActivitySheet": "It is the system share sheet, which shows the device's own contacts, so it is never photographed.",
+  "tvos:ScenePage": "The TV has no Record tab: it records nothing."
  },
  "owed": [
   "AccountScreen_tvOS",
@@ -1329,15 +1389,12 @@
   "ContinueScreen",
   "ContinueView_watchOS",
   "DramaScreen",
-  "EpisodeScreen_tvOS",
   "ExportRow",
   "HereSheet",
   "HistoryScreen_tvOS",
   "InvitationScreen",
   "JoinContent, entry",
   "LibraryListScreen",
-  "LibraryScreen_tvOS",
-  "ListenScreen_tvOS",
   "ListenTogetherSheet",
   "LiveListenPanel",
   "MainScene",
@@ -1345,7 +1402,6 @@
   "MicCheckPanel",
   "MiniPlayer",
   "NotebookSheet",
-  "NowPlaying_tvOS",
   "OpeningPage",
   "OwnAddScreen",
   "OwnBottomSheet",
@@ -1355,16 +1411,14 @@
   "PlayerSheet",
   "RadioModePanel",
   "RadioModeScreen",
-  "RadioScreen_tvOS",
   "ReadAlongPanel",
   "ReadAlongPanel_tvOS",
   "ReadPairScreen",
   "ReadScreenScreen",
+  "RadioScreen_tvOS",
   "ScriptScreen",
-  "SearchScreen_tvOS",
   "SearchSheet",
   "SeriesAboutReader_tvOS",
-  "SeriesScreen_tvOS",
   "ShareCodeSheet_tvOS",
   "SharedPlayScreen_tvOS",
   "ShowTile",
@@ -1372,7 +1426,6 @@
   "SoundScreen",
   "SoundStudio",
   "StudioSheet",
-  "SurpriseScreen_tvOS",
   "TVAboutScreen",
   "TakesSheet",
   "TextSheet",
