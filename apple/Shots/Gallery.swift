@@ -81,7 +81,6 @@ struct Gallery: ViewModifier {
         case "InviteSignInSheet": InviteSignInSheet()
         case "JoinSheet": JoinSheet { _ in sheet = nil }
         case "SignInSheet": SignInSheet { sheet = nil }
-        case "PlayerQueuePane": PlayerQueuePane()
         case "PeopleSheet":
             if let production { PeopleSheet(production: production.0, script: production.1) }
         case "ReportSheet":
@@ -89,6 +88,7 @@ struct Gallery: ViewModifier {
         case "ReportScriptSheet":
             if let production { ReportScriptSheet(production: production.0) { _ in sheet = nil } }
         #if os(iOS)
+        case "PlayerQueuePane": PlayerQueuePane()
         case "TranscriptSheet_iOS":
             if let transcript, let url = transcript.transcriptURL { TranscriptSheet_iOS(url: url, episodeID: transcript.id) }
         #endif
