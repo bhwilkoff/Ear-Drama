@@ -44,10 +44,10 @@ nonisolated final class ShotsServer: URLProtocol, @unchecked Sendable {
 
     private func hold(_ seconds: TimeInterval, _ answer: (Int, Any)?) {
         held = answer
-        perform(#selector(release), with: nil, afterDelay: seconds)
+        perform(#selector(answerHeld), with: nil, afterDelay: seconds)
     }
 
-    @objc private func release() {
+    @objc private func answerHeld() {
         if let held { send(held.0, held.1) } else { send(204, [String: Any]()) }
     }
 
@@ -161,8 +161,8 @@ nonisolated final class ShotsServer: URLProtocol, @unchecked Sendable {
 
     private static func finished() -> [[String: Any]] {
         let plays = [("gut-47826", "A Tender Attachment"), ("gut-49295", "After Taps")]
-        return plays.enumerated().map { i, play in
-            ["id": "d\(i)", "script_id": play.0, "title": play.1, "archive_url": "https://archive.org/details/eardrama-d\(i)",
+        return plays.enumerated().map { i, play -> [String: Any] in
+            return ["id": "d\(i)", "script_id": play.0, "title": play.1, "archive_url": "https://archive.org/details/eardrama-d\(i)",
              "published_at": now.millis - Int64(i) * 9 * 86_400_000,
              "credits": ["EBEN", "CLAP", "HOR"].enumerated().map { j, role in ["part": "role:" + role, "name": names[j]] }]
         }
@@ -177,7 +177,7 @@ nonisolated final class ShotsServer: URLProtocol, @unchecked Sendable {
             return part
         }
         return ["id": "p1", "scriptID": "gut-47826", "scriptRevision": "e59dc8559b3a", "title": "A Tender Attachment",
-                "parts": parts, "members": [["name": "Ana Whitfield", "director": true], ["name": "Sam Rivera", "director": false]],
+                "parts": parts, "members": [["name": "Ana Whitfield", "director": true], ["name": "Sam Rivera", "director": false]] as [[String: Any]],
                 "takes": [Any](), "chosen": [String: String](), "next": "role:TIM"]
     }
 
@@ -185,11 +185,12 @@ nonisolated final class ShotsServer: URLProtocol, @unchecked Sendable {
         ["code": roomCode, "kind": "adult", "mode": "read", "script_id": "gut-47826", "script_revision": "e59dc8559b3a",
          "cursor": "L0003", "cursor_gen": 1, "generation": 1, "locked": false, "ended": false, "leader": "m0", "read_open": false,
          "waiting_for_leader": false,
-         "you": ["id": "m0", "role": role, "name": "Sam Rivera", "leads": role != "screen", "owner": role != "screen", "receives": role != "screen"],
-         "reads_now": ["part": "role:CLAP", "members": [String]()],
+         "you": ["id": "m0", "role": role, "name": "Sam Rivera", "leads": role != "screen", "owner": role != "screen",
+                 "receives": role != "screen"] as [String: Any],
+         "reads_now": ["part": "role:CLAP", "members": [String]()] as [String: Any],
          "members": [["id": "m0", "role": "reader", "name": "Sam Rivera", "live": true],
                      ["id": "m1", "role": "reader", "name": "Maya Chen", "live": true],
-                     ["id": "m2", "role": "reader", "name": "Noah Brooks", "live": true]],
+                     ["id": "m2", "role": "reader", "name": "Noah Brooks", "live": true]] as [[String: Any]],
          "present": 3, "claims": ["role:EBEN": "m1"], "seats": [Any](), "assignments": [Any](), "done": [String](),
          "server_time": Double(Date().millis), "read_at": Double(Date().millis - 760_000)]
     }
