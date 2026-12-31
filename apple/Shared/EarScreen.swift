@@ -15,7 +15,7 @@ struct EarDoor: View {
     var body: some View {
         // A Button, not a link: a List draws a link as a row of its own.
         Button { app.push(PlayRoute.cast(episodeID)) } label: { Label("Cast by Ear", systemImage: "waveform") }
-            .pageAction(primary: true)
+            .pageAction()
             .accessibilityIdentifier("ear-door")
     }
 
