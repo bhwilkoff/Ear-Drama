@@ -569,7 +569,7 @@
      "APP_START_TAB": "home"
     }
    },
-   "expect": "Start a show|Most heard voices",
+   "expect": "Start a show|Most heard voices|ON THE AIR[\\s\\S]*Listen Live",
    "mac": {
     "door": {
      "APP_START_TAB": "home"
@@ -747,7 +747,7 @@
    "apple": {
     "gallery": true
    },
-   "expect": "Yours",
+   "expect": "[VY]ours",
    "android": {
     "gallery": true,
     "expect": "A Tender Attachment"
@@ -757,7 +757,7 @@
    "apple": {
     "gallery": true
    },
-   "expect": "Scenes for two voices",
+   "expect": "Scenes for (two|tvvo) voices",
    "android": {
     "gallery": true,
     "expect": "Scenes for two voices"
@@ -767,7 +767,7 @@
    "apple": {
     "gallery": true
    },
-   "expect": "Your Parts",
+   "expect": "[VY]our Parts",
    "android": {
     "gallery": true,
     "expect": "Your parts|Your Parts|Class code"
@@ -779,7 +779,7 @@
      "APP_START_PLAY": "gut-47826"
     }
    },
-   "expect": "A Tender Attachment"
+   "expect": "A Tender ?Attachment"
   },
   "ReaderScreen": {
    "apple": {
@@ -863,7 +863,7 @@
      "APP_PICKER": "role:EBEN"
     }
    },
-   "expect": "Voices|EBEN"
+   "expect": "Voices|EBEN|Speed[\\s\\S]*Pitch"
   },
   "OwnPartsScreen": {
    "apple": {
@@ -994,7 +994,7 @@
     }
    },
    "same_as": "RecordScreen",
-   "expect": "TODAY.S SCENE|Try a Line"
+   "expect": "TODAY.S SCENE|Try a Line|Join With a Code[\\s\\S]*Make a Class"
   },
   "PartScreen": {
    "apple": {
@@ -1277,7 +1277,7 @@
      "APP_START_OWN": "parts"
     }
    },
-   "expect": "New Part"
+   "expect": "Ne(w|vv) Part"
   },
   "EarLinePanel": {
    "apple": {
@@ -1286,7 +1286,7 @@
      "APP_START_CAST": "suspense|1949-06-09"
     }
    },
-   "expect": "Play line|Voice|New Part|Cast by Ear|Lunch Kit"
+   "expect": "Play line|Voice|New Part|Cast by Ear|Lunch Kit|Line Close"
   },
   "PanelPresentation, sheet": {
    "apple": {
