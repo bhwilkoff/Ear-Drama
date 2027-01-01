@@ -32,6 +32,7 @@ class ShotsServer : Interceptor {
             url.host == "github.com" && path.endsWith("/tonight.json") -> json(tonight())
             url.host == "shots.invalid" -> worker(request, path)
             url.host == "eardrama.org" && path == "/data/plays/library/collections.json" -> json(collections())
+            published && url.host == "eardrama.org" && path == "/data/plays/library/index.json" -> json(index())
             url.host == "archive.org" && path.startsWith("/metadata/") -> json(JSONObject().put("files", JSONArray()))
             url.host == "archive.org" && path.endsWith(".mp3") -> Triple(200, "audio/wav", SILENCE)
             url.host == "archive.org" && path.endsWith(".vtt") -> answer("text/vtt", VTT)
@@ -201,6 +202,13 @@ class ShotsServer : Interceptor {
             .put("done", JSONArray()).put("server_time", now).put("read_at", now - 760_000)
     }
 
+    /** A published index of the collection's two bundled plays: a collection's page reads only a published library. */
+    private fun index(): JSONObject = JSONObject().put("format", 1).put("count", 2).put(
+        "plays", JSONArray()
+            .put(JSONObject().put("id", "gut-47826").put("title", "A Tender Attachment").put("voices", 7).put("minutes", 26))
+            .put(JSONObject().put("id", "gut-49295").put("title", "After Taps").put("voices", 6).put("minutes", 20)),
+    )
+
     /** One editor's shelf of bundled plays, so a collection's page has one to show. */
     private fun collections(): JSONObject = JSONObject().put(
         "data", JSONArray().put(
@@ -224,6 +232,7 @@ class ShotsServer : Interceptor {
 
     companion object {
         /** A reading room's mode: the gallery asks for `record` where the takes are. */
+        @Volatile var published = false
         @Volatile var roomMode = "read"
         const val ROOM_CODE = "7K3M9Q"
         private const val DAY = 86_400_000L

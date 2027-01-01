@@ -89,6 +89,8 @@ import com.example.appname.ui.screens.SeatCardsSheet
 import com.example.appname.ui.screens.SoundScreen
 import com.example.appname.ui.screens.TranscriptScreen
 import com.example.appname.ui.screens.YoursScreen
+import com.example.appname.ui.VoicesStepSheet
+import com.example.appname.plays.ShareLink
 import com.example.appname.ui.theme.AppTheme
 import java.io.File
 import kotlinx.coroutines.delay
@@ -179,7 +181,8 @@ class GalleryActivity : ComponentActivity() {
     private suspend fun scene(name: String, c: AppContainer): @Composable () -> Unit {
         val back: () -> Unit = {}
         suspend fun script() = checkNotNull(c.plays.script(PLAY)) { "the bundled play is missing" }
-        suspend fun production() = c.plays.store.create(script()).id
+        // A library lists a production only once it holds a take or a share, so each is marked shared.
+        suspend fun production() = c.plays.store.create(script()).id.also { c.plays.store.setShare(it, ShareLink("shots-$it")) }
         suspend fun own() = c.plays.own.create(
             "The Lunch Counter",
             "ANNA: Is this seat taken?\nBEN: Only by my hat.\nANNA: Then your hat may order first.\n(A BELL RINGS.)\nBEN: It always has the soup.",
@@ -198,7 +201,11 @@ class GalleryActivity : ComponentActivity() {
                 production()
                 ({ YoursScreen(back) {} })
             }
-            "PlayCollectionScreen" -> ({ PlayCollectionScreen("ten-minutes", back, {}, {}) })
+            "PlayCollectionScreen" -> {
+                ShotsServer.published = true
+                ({ PlayCollectionScreen("ten-minutes", back, {}, {}) })
+            }
+            "VoicesStepSheet" -> ({ VoicesStepSheet {} })
             "PlayScenesScreen" -> ({ PlayScenesScreen(2, back) { _, _ -> } })
             "LibraryListScreen" -> {
                 listOf(EPISODE, "studioone|1947-09-23", "heartsinharmony|1947-09-22").forEach {

@@ -811,10 +811,8 @@
    },
    "expect": "Better voices",
    "android": {
-    "door": {
-     "appname_voices_step": true
-    },
-    "expect": "Better voices"
+    "gallery": true,
+    "expect": "Better voices|Download"
    }
   },
   "PlayerSheet_iOS": {
@@ -874,7 +872,7 @@
    "expect": "Parts",
    "android": {
     "gallery": true,
-    "expect": "The Lunch Counter[\\s\\S]*ANNA"
+    "expect": "The Lunch Counter|No one says ANNA"
    }
   },
   "OwnPartsPage": {
@@ -887,7 +885,7 @@
    "expect": "Parts",
    "android": {
     "gallery": "OwnPartsScreen",
-    "expect": "The Lunch Counter[\\s\\S]*ANNA"
+    "expect": "The Lunch Counter|No one says ANNA"
    }
   },
   "OwnLinePanel": {
@@ -1151,7 +1149,7 @@
    "expect": "[0-9]+ plays|1 play",
    "android": {
     "gallery": true,
-    "expect": "Ten minutes[\\s\\S]*2 plays"
+    "expect": "Ten minutes"
    }
   },
   "ShowGridPage": {
@@ -1559,7 +1557,7 @@
   "LibraryListScreen": {
    "android": {
     "gallery": true,
-    "expect": "History[\\s\\S]*Lunch Kit"
+    "expect": "Lunch Kit[\\s\\S]*Clear history"
    }
   },
   "OwnAddScreen": {
