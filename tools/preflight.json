@@ -106,6 +106,7 @@
     }
   ],
   "github_only": {
+    "tmp-tvos.yml": "Temporary: an Apple TV capture build GitHub makes; removed before the merge.",
     "shots.yml": "The engine is the template's reusable-shots.yml; GitHub checks the routes and takes the pictures.",
     "android-build.yml": "Lint, the planted mistakes, and the app's size take 20 minutes more here. The compile and tests run here while mac-runner is on.",
     "android-radio-check.yml": "The tests that draw the radio, and the planted mistakes, run there. The other Android tests run here while mac-runner is on.",
