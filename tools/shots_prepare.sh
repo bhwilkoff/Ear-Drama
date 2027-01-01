@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Get a fresh checkout ready for the screen capture build (tools/shots.json, app.apple.prepare). Run on GitHub only:
+# Get a fresh checkout ready for the screen capture build (tools/shots.json, app.apple.prepare). Run on GitHub, or in
+# the copy of HEAD the capture engine makes on a Mac (SHOTS_COPY), never in a checkout somebody works in:
 # it rewrites Accounts.xcconfig so the build holds no address of the real Worker, and bundles the published catalog,
 # so the first screen is drawn without waiting on a download.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-[ -n "${GITHUB_ACTIONS:-}" ] || { echo "shots_prepare.sh runs on GitHub only: it rewrites Accounts.xcconfig" >&2; exit 1; }
+[ -n "${GITHUB_ACTIONS:-}${SHOTS_COPY:-}" ] || { echo "shots_prepare.sh runs on GitHub or in a capture copy only: it rewrites Accounts.xcconfig" >&2; exit 1; }
 printf '%s\n' 'EARDRAMA_WORKER_URL = https:/$()/shots.invalid' \
   'EARDRAMA_GOOGLE_IOS_CLIENT_ID = shots.apps.googleusercontent.com' > Accounts.xcconfig
 db=catalog/out/publish-clean/ear-drama.sqlite
