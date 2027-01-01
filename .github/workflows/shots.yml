@@ -1,33 +1,52 @@
 name: Screen pictures
-
-# A current picture of every page and view, on the `screens` branch (tools/shots.json,
-# docs/SCREEN-CAPTURE.md in the template). A pull request only checks that each screen has a route.
 on:
-  push:
-    branches: [main]
-    paths-ignore: ['docs/**', '**/*.md', 'pulse/**']
-  pull_request:
-    paths-ignore: ['docs/**', '**/*.md', 'pulse/**']
-  schedule:
-    - cron: '23 9 * * *'
   workflow_dispatch:
-
 permissions:
-  contents: write
-
-# Native pictures come from a GitHub simulator; saying so here keeps `mac-runner` from taking this on the owner's Mac.
-env:
-  NATIVE_PICTURES: simulator
-
-# An Android change starts this too now, so a newer push waits for a run that is taking pictures instead of cancelling it
-# (and losing what it had not published). A pull request's check is still replaced.
-concurrency:
-  group: shots-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
+  contents: read
 jobs:
-  shots:
-    uses: bhwilkoff/UniversalAppTemplate/.github/workflows/reusable-shots.yml@main
-  # Android: the capture APK is built when a picture is owed; the bench takes it, and GitHub's emulators daily.
-  android:
-    uses: bhwilkoff/UniversalAppTemplate/.github/workflows/reusable-shots-android.yml@main
+  # TEMPORARY, removed before the merge: the branch's iPhone pictures, on a simulator, published nowhere.
+  try:
+    runs-on: xcode-27
+    timeout-minutes: 22
+    env:
+      SHOTS_HOME: ${{ github.workspace }}/.shots-set
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: bhwilkoff/UniversalAppTemplate
+          path: .engine
+          sparse-checkout: |
+            fleet-plugin
+            .github/actions
+          persist-credentials: false
+      - uses: ./.engine/.github/actions/select-xcode
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Set up and build
+        timeout-minutes: 14
+        run: |
+          python3 .engine/fleet-plugin/scripts/shots.py setup
+          if jq -e '.app.apple.prepare // "" | contains("xcodegen")' tools/shots.json > /dev/null; then command -v xcodegen || brew install xcodegen; fi
+          python3 .engine/fleet-plugin/scripts/shots.py pull
+          app=$(python3 .engine/fleet-plugin/scripts/shots.py build --lane sim | tail -1)
+          echo "SHOTS_APP_SIM=$app" >> "$GITHUB_ENV"
+      - name: Take them
+        timeout-minutes: 8
+        env:
+          SHOTS_REFUSED: ${{ runner.temp }}/refused
+        run: |
+          python3 .engine/fleet-plugin/scripts/shots.py run --lane sim --shape "iPhone sideways" --only ListenScreen --max-minutes 3
+          for n in ListenScreen TranscriptSheet_iOS MarkComposeSheet RoomPartsSheet; do
+            python3 .engine/fleet-plugin/scripts/shots.py run --lane sim --shape "iPhone" --only $n --max-minutes 2
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: try-ios
+          include-hidden-files: true
+          path: |
+            ${{ github.workspace }}/.shots-set
+            ${{ runner.temp }}/refused
