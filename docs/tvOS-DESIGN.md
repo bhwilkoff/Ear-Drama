@@ -83,12 +83,22 @@ The common text is in `docs/WEB-DESIGN.md` and `docs/iOS-DESIGN.md`
   Downloads place on iPhone, iPad and Mac only: the download store is
   compiled out of tvOS, so there is no read-only rail, storage line or run
   line here, and Android's TV rail has no Apple counterpart. H7 (seat
-  cards): a TV has no class page, joins no class and records nothing, so
-  nothing to port.
+  cards): a TV has no class page and joins no class, since a student's name
+  shows on their own device only (PLAYS-DESIGN §12.12 item 11), so nothing to
+  port. *Replaced* (2027-01-01, Decision 107): "... and records nothing".
 
 ## §2 Information architecture
 
-- **§2.1 Three sidebar entries, hard set** (Decision 092, owner 2026-11-28:
+- **§2.1 Four sidebar entries, hard set: Home, Search, Record, Library** (Decision 107, owner 2027-01-01: *"I further
+  don't understand why we would deviate from the design patterns that users would already be aware of from our other
+  platforms"*; iOS-DESIGN §3.1; not built yet: TV1 of `docs/tvOS-PARITY-PLAN-2027-01.md`). The sections, their order and
+  symbols, and what each holds are the other platforms': Record holds Join With a Code and Add a Screen, Yours, Today's
+  Scene, then the plays with their own finder, then Made here. **Any TV screen starts from the same screen on iPad, Mac,
+  or the web and keeps its names, order, grouping, and verbs; a difference needs a reason a remote or ten feet gives,
+  written in the rule.** A play tile opens the play's page (§4.14) everywhere, Surprise's too. Until TV1 lands the app has
+  the three entries below.
+  - *Replaced* (2027-01-01, Decision 107), still what the app does until TV1:
+- **Three sidebar entries, hard set** (Decision 092, owner 2026-11-28:
   *"Can we combine the search and browse functionalities? It seems strange to have all of the filters without the ability to search and it seems strange to search without the ability to filter. I don't know that we need two different surfaces/pages at all."*; Decision 092's four less Record): Home, Search,
   Library, in a `TabView` with `.sidebarAdaptable`; Search uses
   `Tab(role: .search)` and holds Browse under its field (§4.2). **Record is n/a on the TV**: it has no microphone
@@ -182,14 +192,16 @@ The only shapes; a new one needs a new rule.
   native `List`s, whose rows the focus engine already lights.
 - **§3.4 Detail**: a scroll view of the header, an action row, the
   credits, and the rights line (§4.4).
-- **§3.5 Full-screen cover**: Now Playing and the transcript reader only.
-- **§3.5a A shared own script on the TV** (R4-5 Apple, 2026-11-24; PLAYS-DESIGN §13). The TV records nothing and offers
+- **§3.5 Full-screen cover**: Now Playing, the transcript reader, and the script reader, which is also the studio and a
+  reading (§4.15 to §4.17; Decision 107; not built yet: TV2). *Replaced* (2027-01-01): "Now Playing and the transcript
+  reader only".
+- **§3.5a A shared own script on the TV** (R4-5 Apple, 2026-11-24; PLAYS-DESIGN §13). The TV adds no script of its own and offers
   no Share, Report Script or Remove; it plays and shows what others shared. A shared production of an own script
   (`SharedPlaysScreen`) and a room of one (the shared screen) get their script from `OwnShare.resolve`, the phone's
   resolver with the library as its catalog: a member's route with the account, a room's with the screen's member key.
   Nothing draws that did not arrive whole; a refusal is one line ("This script was removed.", "This script did not arrive
   whole.") with Try Again where trying again can help. Surprise draws from the published library, not the bundle.
-- **§3.5b Focus stops that do something (2026-12-20, I067, gz:G25)**: a play tile is a real `Button` (never `onTapGesture` on a focusable view), lifting under focus through `\.isFocused`, and opens the small page naming the play, the one line "Read and record on iPhone, iPad or Mac." and Add a Screen. A Part row in a shared drama's page is a plain read-only row, never a focus stop (VoiceOver reads it combined), so Down from Listen reaches People in one press.
+- **§3.5b Focus stops that do something (2026-12-20, I067, gz:G25)**: a play tile is a real `Button` (never `onTapGesture` on a focusable view), lifting under focus through `\.isFocused`, and opens the play's page (§4.14; Decision 107; not built yet: TV1. *Replaced* 2027-01-01: "opens the small page naming the play, the one line 'Read and record on iPhone, iPad or Mac.' and Add a Screen"). A Part row in a shared drama's page is a plain read-only row, never a focus stop (VoiceOver reads it combined), so Down from Listen reaches People in one press.
 - **§3.6 Share is a QR code sheet** (BACKLOG-LOOP B9, 2026-11-23; §8 promised it; tvOS has no
   share sheet). An episode's action row carries **Share** (`qrcode`), last. It opens a system
   `.sheet`: a QR code of the episode's https twin (`SiteLinks.episode`, the address every other
@@ -215,10 +227,15 @@ The only shapes; a new one needs a new rule.
   air it leads, its picture or its tier-L label filling the art area on a full-bleed dark board,
   the title in its own slot at the left, Listen live the first focus stop (otherwise §4.1's hero
   rule stands); the dial of genre stations is one focus row of S-tier labels directly under the
-  hero; there are no doors (the tab bar navigates and the TV records nothing). A show at most once
+  hero; there are no doors (the sidebar navigates). A show at most once
   per Home and one window size per row hold as on every platform; the rim (network · decade) reads
   at the hero's size. Built in Round 3 V6.
-- **§4.2a Browse's Plays scope** (B31 §3.7, owner 2026-11-26: *"We need to research a FAR BETTER way of searching for and finding a play that you might like to perform/record. I'd love to see themes and collections for plays and different ways of finding plays to read or record."*; `apple/tvOS/PlaysBrowse_tvOS.swift`). A fourth scope beside
+- **§4.2a Plays live in Record, not in Search** (Decision 107, owner 2027-01-01; not built yet: TV1 moves the shelves, TV6
+  adds the finder). Search has the three scopes every platform has, Shows, Voices and Ear dramas; typed words still find
+  plays, characters and lines there. Record has Voices, Length, Form, Era, Sort and Filters, the scenes shelf, and All at
+  the end of each shelf. `APP_BROWSE_SCOPE=plays` opens Record. The shelves' form below stands; the scope, "No facets, no
+  scenes, no line search, no record door", and "opens nothing until the reader reaches the TV" are *replaced*.
+- **Browse's Plays scope, until TV1** (B31 §3.7, owner 2026-11-26: *"We need to research a FAR BETTER way of searching for and finding a play that you might like to perform/record. I'd love to see themes and collections for plays and different ways of finding plays to read or record."*; `apple/tvOS/PlaysBrowse_tvOS.swift`). A fourth scope beside
   Shows, Voices and Ear dramas: the count line, then the library's data shelves as focus shelves (`TVShelf`), each
   headed by the rule that fills it with its count: the editor's collections, then Ten minutes or less, Plays for two
   voices, A star part, One Act Plays, then every other data collection but an author's, a play once on the screen
@@ -281,8 +298,9 @@ The only shapes; a new one needs a new rule.
   the credits by role (one focus section; every credited name is a focus
   stop that pushes its person, §4.11), Versions when there is more than one copy (R5),
   and the rights line, except unclaimed, every show's default, which is not drawn (owner,
-  2026-11-09). "Read the script" is not on the TV: there is no browser, and a script is read
-  on the phone (PARITY n/a). Versions is its own focus section of buttons, the
+  2026-11-09). **Read the Script** opens §4.15's reader when the library holds the play, and §3.6's QR code for a page on
+  another site (Decision 107; not built yet: TV2. *Replaced* 2027-01-01: "is not on the TV ... a script is read on the
+  phone"). Versions is its own focus section of buttons, the
   rank 0 copy first and the default; each is named by `recordings.label`, else by its notes,
   bit rate and length (never "Recording 2", never the identifier), and plays that copy in Now
   Playing. Play on the episode already loaded opens Now Playing where
@@ -297,7 +315,7 @@ The only shapes; a new one needs a new rule.
   the query names an air date, then episodes, then **Automatic
   transcript**: each row the episode row plus the line where the words
   are said, verbatim (iOS-DESIGN §4.5).
-- **§4.6 Library** (direction B, owner 2026-11-23: *"Most people we exclusively use this app for listening, so let's do option B ..."*; replaces D3-5 and its rule that every section keeps its header and caption) is **Listening only** on a TV, as focus shelves: **Up next** (the started episodes, then the queue in order, each once; a held Select offers Remove from History or the queue menu) and **Shows you follow** (the grammar's show tiles through `.card`), then, signed in and only when there are some, **Ear dramas** (the shared productions this person is in, newest first, to listen to: §4.12), then the foot headed "Account and preferences": **Account** (§4.9), **Add a Screen** (§4.13), **About Ear Drama** (the site's pages as addresses, §4.9a). After the shelves stands one **History** line with its count, pushing `HistoryScreen_tvOS`: **History lists every episode you have played, newest first, with no limit** (owner 2026-12-26, Decision 104), two 860 x 236 wide cards to a row, the time left or **Played** at the card's foot. Select plays; a held Select offers Open Episode and Remove from History, and focus goes to the neighbor; **Clear History** stands last and asks, with Cancel focused. *Replaced*: a TV had no History. There is no Making side, no Voices, no Export, and no Downloads on a TV. No Better voices step either (PLAYS-DESIGN §2.8 rule 13, Decision 090): the TV runs no Kokoro, so there is nothing to offer. Shared ear dramas stay listed (restored 2026-11-23, owner: they are listening content; Decision 087 item 4 stands); the TV still records and edits nothing. An empty shelf is absent, no header and no caption; a Library with nothing heads with "Nothing played yet" and Search (§7.3a). Not yet seen on a TV.
+- **§4.6 Library** (direction B, owner 2026-11-23: *"Most people we exclusively use this app for listening, so let's do option B ..."*; replaces D3-5 and its rule that every section keeps its header and caption) is **Listening only** on a TV, as focus shelves: **Up next** (the started episodes, then the queue in order, each once; a held Select offers Remove from History or the queue menu) and **Shows you follow** (the grammar's show tiles through `.card`), then, signed in and only when there are some, **Ear dramas** (the shared productions this person is in, newest first, to listen to: §4.12), then the foot headed "Account and preferences": **Account** (§4.9), **Add a Screen** (§4.13), **About Ear Drama** (the site's pages as addresses, §4.9a). After the shelves stands one **History** line with its count, pushing `HistoryScreen_tvOS`: **History lists every episode you have played, newest first, with no limit** (owner 2026-12-26, Decision 104), two 860 x 236 wide cards to a row, the time left or **Played** at the card's foot. Select plays; a held Select offers Open Episode and Remove from History, and focus goes to the neighbor; **Clear History** stands last and asks, with Cancel focused. *Replaced*: a TV had no History. **From TV3 Library has the same Listening and Making sides as every platform** (Decision 107; not built yet): Making holds the shared ear dramas grouped by play, each opening its cast sheet, and is not drawn signed out; Add a Screen moves to Record (TV1). Until then there is no Making side. No Voices until TV8, no Export, and no Downloads on a TV. No Better voices step either (PLAYS-DESIGN §2.8 rule 13, Decision 090): the TV runs no Kokoro, so there is nothing to offer. Shared ear dramas stay listed (restored 2026-11-23, owner: they are listening content; Decision 087 item 4 stands); the TV edits nothing, and records only a part, through an iPhone (§4.16). An empty shelf is absent, no header and no caption; a Library with nothing heads with "Nothing played yet" and Search (§7.3a). Not yet seen on a TV.
 - **§4.9 The account** is the foot of Library, as on iOS
   (`docs/iOS-DESIGN.md` §4.10), never a tab and never at first launch.
   The row pushes `AccountScreen_tvOS`: signed out, Sign in with Apple
@@ -325,7 +343,7 @@ The only shapes; a new one needs a new rule.
   default and remembered: the line said and the next, under the picture, at body size, never focusable. Two lines at
   most, so the controls stay inside the safe area. No times: the plain reader, and no Captions.
 
-- **D3-8** (D3-8, 2026-10-30) Stations, Surprise, Search's people and a person's page follow WEB-DESIGN §6.4f in this platform's idiom: each station is a `ShowTile` on its genre's board under the card style (a focus stop; "Listening live" is a fact line), slots are `GrammarRow`s with "Now" in ink, Surprise's episode and evening are head boards with Play as the default focus, and its play is a `ShowTile` with the cast fingerprint that takes no focus (the TV records nothing). A person is a head board, a shelf of `ShowTile`s, then rows.
+- **D3-8** (D3-8, 2026-10-30) Stations, Surprise, Search's people and a person's page follow WEB-DESIGN §6.4f in this platform's idiom: each station is a `ShowTile` on its genre's board under the card style (a focus stop; "Listening live" is a fact line), slots are `GrammarRow`s with "Now" in ink, Surprise's episode and evening are head boards with Play as the default focus, and its play is a `ShowTile` with the cast fingerprint that opens the play's page (§4.14; not built yet: TV1. *Replaced* 2027-01-01: "that takes no focus (the TV records nothing)"). A person is a head board, a shelf of `ShowTile`s, then rows.
 - **§4.8a Stations at ten feet** (2026-11-04; replaces what disagrees in §4.8): stations are wide cards of one height. "Tonight in 19xx" is said once, by the first card; the evening under them is headed by its date, with the network, station and Year menu on that line. The evening is one shelf of wide cards in time order, each slot's time first ("7:00 PM"), the paper's own time in words at its foot ("Aired 9:00 PM ET"). A run of dead slots is one narrow quiet card that opens in place; surviving broadcasts lead the eye. The Year menu names a date where two evenings share a year.
 - **§4.8 Stations** (`RadioScreen_tvOS`, `apple/tvOS/RadioScreen_tvOS.swift`)
   is the web's §4.9 at ten feet. It opens on the stations shelf
@@ -363,9 +381,11 @@ The only shapes; a new one needs a new rule.
   more episodes (`docs/iOS-DESIGN.md` §4.11), so the row is never one card
   beside an empty screen.
 
-- **§4.12 Shared ear dramas** (PLAYS-DESIGN §11.7 rule 12, binding:
-  "Apple TV plays back ... Nothing is claimed, recorded, uploaded, invited,
-  or published there"). Signed in, Library gains an **Ear dramas** shelf
+- **§4.12 Shared ear dramas** (PLAYS-DESIGN §11.7 rule 12). From TV3 (Decision 107; not built yet) this page is the cast
+  sheet every platform has, as a hero and shelves, never a `List` (§3.0): Listen Through, Read Along, then the parts, each
+  card one stop with its act written on it (Record, Record Again, Take Part), in the phone's order, the shelf opening at the card focus starts on. Inviting and
+  publishing stay with the director's own device. *Replaced* (2027-01-01): "Nothing is claimed, recorded, uploaded,
+  invited, or published there". Until TV3: Signed in, Library gains an **Ear dramas** shelf
   after Shows you follow, above the foot: each shared production by title, newest first
   (`SharedEarDramasSection_tvOS`); loading and empty draw nothing (an empty section is absent, Decision 087), an error or offline is its one line
   with Try Again. Signed out the section is absent. A row pushes
@@ -380,7 +400,10 @@ The only shapes; a new one needs a new rule.
   section. Returning to the app re-reads the record unless it is playing.
 
 - **§4.12a The December 2026 rulings, on a TV** (owner 2026-12-18; Decisions 097 to 100; PLAYS-DESIGN §2.13,
-  §2.14, §2.15). A TV has no microphone and no share sheet, so it draws the states and none of the acts:
+  §2.14, §2.15). A TV has no share sheet and keeps no file, so it offers no Share and no Save a Copy. **Its parts' acts
+  arrive with Decision 107** (owner 2027-01-01; not built yet: Take Part and Put Down in TV3, Record in TV4), and with them
+  the microphone check (PLAYS-DESIGN §4.3) and the age question (§12.12 item 8), in the phone's words; items 1 and 3 below
+  hold until then:
   1. **A part's line** on a shared ear drama's page: "44 lines" or "12 of 44" for an open part, "Pat · 12 of
      44" for a held one, "Pat · recorded", "Left silent". Several parts may read as held at once. No Take Part,
      Put Down, Record or Record Again is offered, and none is focusable.
@@ -404,7 +427,21 @@ The only shapes; a new one needs a new rule.
   first card, never the heading. No bio is written (R13). Back pops to Detail
   or Search (§1.5).
 
-- **§4.13 Scripts on the TV: a read-along panel only** (Decision 076: "TVs get a
+- **§4.14 to §4.17 The play's page, the script reader, the studio, and a reading on the TV** (Decision 107, owner 2027-01-01;
+  not built yet; layouts, focus, states, and the reasons for each difference: `docs/tvOS-PARITY-PLAN-2027-01.md` §5).
+  - **§4.14 A play's page** (TV1) is the other platforms' page: the board, **Record This**, **Read**, **Read Together**, Parts,
+    Scenes for two voices, Same voices and length, More by the author, the rights line. Focus starts on Read, except when a
+    part of mine waits in a shared ear drama of this play: then on Record This.
+  - **§4.15 The script reader** (TV2) is the reader's Scroll layout with its controls in one pane at the right, in the bars'
+    order: one press from any line, where iPad and Mac put the studio. No pages, marks, print, or word mark.
+  - **§4.16 The studio** (TV4) is that reader with its pane changed (PLAYS-DESIGN §2.9 rule 1). **The TV records through a
+    person's own iPhone** (the system's `continuityDevicePicker`), only their part in a shared ear drama or a reading, never
+    a new ear drama. A take waits in Caches, goes to the director's device, and is deleted when it arrives; the Worker's row
+    says what is recorded. Play/Pause never starts a recording. Focus after a take is on Keep.
+  - **§4.17 A reading** (TV5): the TV starts one, leads one, or joins one as a reader, as well as being its screen (§4.13).
+    It offers no Record mode while it leads, since takes go to the leader's device.
+  - **What only a phone can do** opens a QR code to the exact page, in §3.6's form, titled with the button pressed.
+- **§4.13 Scripts on the TV: a read-along panel only, until TV2** (Decision 076: "TVs get a
   read-along panel only"; PLAYS-DESIGN §2.7 is the reader everywhere else). No
   Read door, no pages, no contents, no search, no marks, no recording. When a
   production's Listen Through plays (§4.12), and later an episode whose script we
@@ -415,8 +452,8 @@ The only shapes; a new one needs a new rule.
   focus: focus stays on the transport. No word mark and no speed control on the TV (PLAYS-DESIGN §2.11
   rule 10, 2026-11-23): the listen-through and a drama's files play at the device's remembered read-along speed
   (`ReadAlong.savedSpeed()`, 1× until a speed is chosen on this device, which the TV cannot do yet). Built 2026-11-15 as PLAYS-DESIGN §2.11 rule 10: `ReadAlongPanel` in the Listen Through screen; the line comes from the listen plan, 31 pt body, inside the 5% safe area.
-  **No studio** (PLAYS-DESIGN §2.9): the TV records nothing, so the reader's
-  studio, take lists and Record never appear here. **No sound board** (B32 §4.4,
+  **No studio until TV4** (§4.16; *replaced* 2027-01-01: "the TV records nothing, so the
+  reader's studio, take lists and Record never appear here"). **No sound board** (B32 §4.4,
   2026-11-26: n/a, listen only): no Sound row on a shared production's parts
   unless the record holds the part (`PlaysShare.castParts`), no Mine, no file
   import; a mixed or published ear drama plays with its sound as rendered. **No marks** (PLAYS-DESIGN
@@ -443,10 +480,10 @@ The only shapes; a new one needs a new rule.
   room's link on a 168 pt white plate, and beside it the address `eardrama.org/read` over the
   code split 3 + 3 at the page-title size; no button, since nobody touches a screen. *Replaced*:
   the code alone in tabular body. The pairing screen wears no card: its code is typed on the
-  leader's device, not at that address. A TV has no Join With a Code button and does not join as a reader;
+  leader's device, not at that address. A TV has no Join With a Code button and does not join as a reader until TV5 (§4.17);
   `read` with no code and a `#class=` fragment change nothing on a TV. Compiled in the cloud,
   not seen on an Apple TV. When the leader turns on **Read open parts**, the TV
-  speaks an unheld line with the device cast, never during a take. The TV records
+  speaks an unheld line with the device cast, never during a take. As a screen the TV records
   nothing, holds no part, never leads, and takes no focus from the panel but one
   **Leave** button. (T4, 2026-11-19: built as `ReadScreenHost`, joined by `eardrama://read/CODE?screen` or the debug door. **T5, 2026-11-19, built**: **Add a Screen** is a row in Library under the shared ear dramas (`ReadPairHost`). It asks `POST /v1/read/pair` and shows the code at 112 pt (the floor is 76), split 3 + 3, with the one line "On the leader\u2019s device, choose Add a Screen."; it asks `GET /v1/read/pair/{code}` every 2 seconds; an expired code (10 minutes) is replaced at once without a word; when a leader attaches it, the TV adopts the answer (the room's snapshot and the TV's member key) and becomes that room's screen (`ReadScreenBody`), past a lock. The leader's side is the Reading menu's Add a Screen on iPhone, iPad and Mac. When the leader turns on Read Open Parts and the snapshot says nobody holds the cursor's speech line, the screen reads it with the device voice live (`ScreenSpeaker`, never stored) and stops the moment the cursor moves. The TV records nothing and keeps nothing at rest (the pairing code and key live in memory only; no Application Support). **Not built**: a Leave button (Menu returns), and no TV pass this round (build-verified and rendered at 1920 by 1080 on the Mac only).) A dropped socket falls back to polling silently; the panel says
   "Slow connection" only past 2 s (a warning). "Waiting for Ms. Ortiz" appears when a
@@ -545,7 +582,7 @@ The only shapes; a new one needs a new rule.
   platform; only the focused element is bright. Roles are
   iOS-DESIGN §6.1a's (Decision 064): ink
   (`brandPrimary`) on the progress line, the buttons the system's (§3.0), red
-  only for recording (the TV records nothing, so it shows none), and a
+  only for recording (the TV shows none until §4.16), and a
   genre hue only as the
   series row's mark. Focus itself stays the system's lift and
   highlight (§6.1); the tint does not repaint it.
