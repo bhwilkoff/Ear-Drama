@@ -279,7 +279,7 @@ For: decide to record this play, read it with others, read it alone, or print it
 | --- | --- | --- | --- | --- |
 | Record this | someone who wants to perform the play | make their own recording of it | most visits | |
 | Read | someone choosing | look through the words first | many visits | |
-| Read together | a group | read it aloud, each on their own phone | some visits | |
+| Read together | a group | perform it out loud with friends, each on their own phone | some visits | |
 | Print | a teacher or director | hand people paper copies | rarely | |
 
 ## Here sheet
