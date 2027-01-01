@@ -1331,7 +1331,7 @@
      "appname_autoplay": true,
      "appname_radio": "match"
     },
-    "expect": "Close player|SUSPENSE|Suspense|CBS"
+    "expect": "Close player|SUSPENSE|Suspense|CBS|Tabletop radio"
    }
   },
   "ProductionWindow_macOS": {
@@ -1551,7 +1551,7 @@
   "YoursScreen": {
    "android": {
     "gallery": true,
-    "expect": "lines recorded[\\s\\S]*lines recorded"
+    "expect": "A Tender Attachment[\\s\\S]*lines recorded"
    }
   },
   "LibraryListScreen": {
@@ -1763,7 +1763,7 @@
      "appname_radio": "match",
      "appname_skip_onboard": true
     },
-    "expect": "Close player|SUSPENSE|Suspense|CBS"
+    "expect": "Close player|SUSPENSE|Suspense|CBS|Tabletop radio"
    },
    "same_as": "RadioMode_iOS"
   },
@@ -1775,7 +1775,7 @@
      "appname_radio": "match",
      "appname_mute": true
     },
-    "expect": "Close player|SUSPENSE|Suspense|CBS"
+    "expect": "Close player|SUSPENSE|Suspense|CBS|Tabletop radio"
    },
    "same_as": "RadioMode_iOS"
   },
